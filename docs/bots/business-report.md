@@ -31,6 +31,18 @@
   `docs/bots/business-report-context.md`, taken over from the hand-run scripts on 1 Nov 2026; the old Myntra script was removed on 22 Nov 2026), one workbook per portal:
   `<PORTAL> SALE RETURN ANALYSIS <FIRST MON-YY> TO <LAST MON-YY>.xlsx`; the portal's older one goes
   to the Drive trash.
+* **P&L per portal** (owner, 12 Dec 2026: simple, monthly and yearly): every run that builds a portal's workbook also
+  writes `<PORTAL> P&L <FIRST MON-YY> TO <LAST MON-YY>.xlsx` to the same folder (the older one to the trash), from the
+  same order lines (`business_report/pnl.py`, called by `finish`). Sheet **P&L**: a row per order month and a total per
+  financial year (April to March): GROSS SALE (value of every line), LESS RETURNS (gross less net: cancelled, RTO,
+  customer return, in transit), NET SALE (Delivered), LESS PORTAL CHARGES (net received less net sale), NET RECEIVED
+  (the workbook's Net Received), LESS PRODUCT COST (FINAL COST of the style, FINAL MY SKU, x delivered units: the owner's
+  merged cost sheet `COST_SHEET_ID`, else the MasterSheet's COST), GROSS PROFIT, GROSS PROFIT % of net sale. Sheet
+  **SKU WISE**: the latest financial year by style, only its months with sale and payment known. Sheet **NOTES**: what
+  is `-` and why, the cost source, the styles sold without a cost. `-`, never 0: a month the workbook marks unknown, a
+  month with under 90 % of its sold lines settled (paid in part), a month with a delivered unit without a cost; a
+  year total with any `-` month. Ads are not in it (no ads report gives the spend by order month). A failed P&L is
+  named in Telegram; the analysis still goes out.
 * Inputs: every month of Drive `AGENT WORK/PORTAL REPORTS` from `--from` (default 2025-01; a portal
   starts where its reports do) to last month, and the SKU master `AGENT WORK/MASTER SHEET/MasterSheet.xlsx` (MasterData + REMOVED LISTINGS, since 24 Nov 2026;
   `core/master_sheet.py`, rebuilt by `master-sheet` at 1 AM). Read from the shared

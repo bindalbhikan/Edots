@@ -2,6 +2,10 @@
 
 Updated: 12 Dec 2026.
 
+- P&L per portal (12 Dec): `business_report/pnl.py`, made with every business report (owner approved the simple
+  layout: month rows + FY totals, SKU WISE, NOTES). Draft PR; not yet checked on live data (cost coverage, the 90 %
+  paid-in-part rule). Ads left out until an order-month ads source exists.
+
 - Dynamic workings (12 Dec): built 25-26 Nov (run_adhoc sandbox, send_file, codechange). Its end-to-end sandbox test
   was skipped on GitHub (no image pulled); the Tests workflow now pulls ubuntu:24.04 and requires it. The sandbox
   passes setup-python's LD_LIBRARY_PATH (mounted Python folders only). Verified locally in Docker 12 Dec.
