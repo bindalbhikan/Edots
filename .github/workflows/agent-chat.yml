@@ -62,6 +62,8 @@ jobs:
       IN_APP_REQUEST: ${{ inputs.app_request }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           browser: "true"

@@ -119,6 +119,11 @@ Telegram and the app (25 Nov 2026):
    (`run:<run id>/<path>`): never a GitHub artifact link, those are encrypted.
 4. **Make it permanent**: the `codechange` action (`code-change.yml`, approval first) has Claude Code (fallback
    Gemini CLI) build it as a real working with its page, tests and docs, and open a PR the owner merges.
+   The agent works in a job with a read-only token and no stored credentials; its change leaves that job only
+   as a patch, and a second job that runs no repository code applies it, pushes only its own `ai-change/<run id>`
+   branch and opens the PR (`ci-fix.yml` the same, with `ai-fix/...`). Git there ignores the checkout's
+   fsmonitor and hooks. `ci-fix.yml` and `agent-watch.yml` act only on this repository's own runs, never a pull
+   request's or a fork's.
 
 An ad-hoc result is labelled "Ad-hoc result, not a checked report": it never goes into the reports, the
 dashboard or Drive, so the rule that connected numbers agree is untouched.
