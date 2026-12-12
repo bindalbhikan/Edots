@@ -1,7 +1,7 @@
 import { createAuth, type Env } from './auth';
 import { releases } from './releases';
 import { attachment } from './disposition';
-import { hasBearer, sameSecret } from '../../../worker/guard.js';
+import { clientIp, hasBearer, sameSecret, withinLimit } from '../../../worker/guard.js';
 import { openKey, sealKey } from './keys';
 import { HttpError, identity, PERMISSIONS, requireGrant, requireNotSelf, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
@@ -211,6 +211,8 @@ async function adminExists(env: Env) {
   return Boolean(await env.DB.prepare("SELECT 1 FROM app_access WHERE status='active' AND role_id='admin' LIMIT 1").first());
 }
 async function firstAdmin(request: Request, env: Env) {
+  // the setup code is guessed at most 10 times an hour from one address
+  if (!await withinLimit(env.DB, 'setup:' + clientIp(request), 10, 3600)) throw new HttpError(429, 'Too many tries. Wait an hour.');
   if (await adminExists(env)) throw new HttpError(409, 'ULTRON is already set up. Sign in instead.');
   const input = await body(request);
   const code = typeof input.code === 'string' ? input.code.trim() : '';
@@ -225,12 +227,18 @@ async function firstAdmin(request: Request, env: Env) {
     throw new HttpError(409, 'This username is taken.');
   }
   const created = await createAuth(env).api.signUpEmail({ body: { name, email: internalEmail(user), password: input.password, username: user } });
-  await env.DB.batch([
-    env.DB.prepare(`UPDATE app_access SET status='active',role_id='admin',revision=revision+1,updated_at=? WHERE user_id=?`)
+  // made administrator only if still no one is: two setups at once cannot both pass the check above
+  const [promoted] = await env.DB.batch([
+    env.DB.prepare(`UPDATE app_access SET status='active',role_id='admin',revision=revision+1,updated_at=? WHERE user_id=?
+      AND NOT EXISTS(SELECT 1 FROM app_access WHERE status='active' AND role_id='admin') RETURNING user_id`)
       .bind(Date.now(), created.user.id),
-    env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) VALUES(?,?,'setup.first_admin',?,?)`)
+    env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) SELECT ?,?,'setup.first_admin',?,? WHERE changes()=1`)
       .bind(crypto.randomUUID(), created.user.id, created.user.id, JSON.stringify({ username: user })),
   ]);
+  if (!promoted.results.length) {
+    await env.DB.prepare('DELETE FROM user WHERE id=?').bind(created.user.id).run();   // its access row, sessions go too
+    throw new HttpError(409, 'ULTRON is already set up. Sign in instead.');
+  }
   return json({ ok: true, username: user }, 201);
 }
 
