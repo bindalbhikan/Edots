@@ -120,8 +120,9 @@
   tables, formula (SUM of the known rows; SUMIFS with ORDER MONTH <> the month) and value alike, so their figures and
   percentages cover the same months; Net Received also leaves out its own unknown months. The INPUT LOG names them
   (Totals: known months only).
-* AJIO: a status is as old as its file, so a line Shipped over 60 days ago with no return since counts as Delivered (named
-  in the INPUT LOG).
+* AJIO: a status is as old as its file, so a line Shipped over 60 days before the latest day the order and return reports
+  reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
+  same files give the same report on any day (`ajio.reports_reach`).
 * The same layout for every portal (`business_report/workbook.py`): RAW DATA, MONTH WISE (SALE,
   CANCELLED, RTO, CUSTOMER RETURN, NET SALE with value, ASP, MoM; LAST YEAR once 13 months are in;
   PAYMENT), BRAND WISE, CATEGORY WISE, BRAND CATEGORY WISE (all together, then one block per group,

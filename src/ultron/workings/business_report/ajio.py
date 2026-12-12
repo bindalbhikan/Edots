@@ -19,8 +19,9 @@ reports kept in PORTAL REPORTS.
                   (SOURCE = OMSGuru: order id, SKU, qty, status, its value as INVOICE VALUE, no selling price)
 
 FINAL STATUS: Customer Return / RTO from the RTV line (return qty > 0), Cancelled (status Cancelled),
-Delivered (status Delivered, no return; or Shipped over SHIPPED_DAYS ago with no return: a report's status is as
-old as its file), In Transit (Shipped lately and the rest).
+Delivered (status Delivered, no return; or Shipped over SHIPPED_DAYS before the latest day the order and return
+reports reach, with no return: a report's status is as old as its file; not the run date, so the same files give the
+same report), In Transit (Shipped lately and the rest).
 SALE VALUE = Selling Price x qty; NET SETTLEMENT = G4 received less IC reversed (sign turned so money
 to us is positive), both matched by invoice number. An invoice can hold several order lines: G4 is shared
 by invoice value, IC by the credit note value of the invoice's returned lines, so no rupee counts twice.
@@ -264,6 +265,17 @@ def ledger(ledger_) -> "pl.DataFrame":
               .unique(["DT", "REFERENCE", "DOCNO", "AMOUNT"], keep="first", maintain_order=True))
 
 
+def reports_reach(orders, rtv) -> "datetime | None":
+    """The latest day the order and return (RTV) reports reach (Cust Order Date / Return Created Date): the date of the
+    newest of these files, so "no return line since" is known up to it. None when no date is readable."""
+    pl = _pl()
+    got = [df.select(padate(pl.col(c)).dt.truncate("1d").max()).item()
+           for df, c in ((orders, "Cust Order Date"), (rtv, "Return Created Date"))
+           if df is not None and len(df) and c in df.columns]
+    got = [d for d in got if d is not None]
+    return max(got) if got else None
+
+
 def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | None = None, monthly=None) -> "pl.DataFrame":
     """One row per order line (order report, then lines only the owner's monthly files have) with its final status,
     return and payment (G4 / IC by invoice)."""
@@ -310,10 +322,13 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     titles = {d: d.title() for d in x["Description"].drop_nulls().unique().to_list()}   # pandas' str.title exactly
     cats = category_of_design or {}
     day = padate(pl.col("Cust Order Date")).dt.truncate("1d")
-    today = datetime.combine(datetime.today().date(), datetime.min.time())
+    as_of = reports_reach(o, rtv)
     st0 = pl.col("Status").str.strip_chars().str.to_lowercase()
-    # a status is as old as its file (the order report of a month is saved once): Shipped long ago with no RTV line since was delivered
-    stale = ((pl.lit(today) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) & (st0 == "shipped").fill_null(False)
+    # a status is as old as its file (the order report of a month is saved once): Shipped long before the day the order and
+    # return reports reach, with no RTV line since, was delivered. Dated by the reports, not the run date: the same files
+    # give the same statuses whenever the report is built.
+    stale = (((pl.lit(as_of) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) if as_of is not None
+             else pl.lit(False)) & (st0 == "shipped").fill_null(False)
     st = pl.when(stale).then(pl.lit("delivered")).otherwise(st0)
     rtype, rqty = pl.col("r.Return Type"), pl.col("r.qty").fill_null(0)
     final = (pl.when(rtype == "RTO").then(pl.lit("RTO"))

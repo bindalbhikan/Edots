@@ -623,7 +623,8 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     stale = _count(raw, pl.col("STALE SHIPPED") & (pl.col("FINAL STATUS") == "Delivered"))
     if stale:
         lg.append(["Shipped, counted Delivered", "-", f"{stale:,} order lines", stale, "-", None, None,
-                   f"Shipped in their report, over {ajio.SHIPPED_DAYS} days old, no return line since: a report's status is as old as its file"])
+                   f"Shipped in their report, over {ajio.SHIPPED_DAYS} days before {ajio.reports_reach(o, r):%d %b %Y} (the latest day the order and return reports reach), "
+                   "no return line since: a report's status is as old as its file"])
     if unknown["cq"]:
         lg.append(["Not known: Cancelled", "-", month_names(unknown["cq"]), "-", "-", None, None,
                    "shown as -: the monthly files and OMSGuru leave out most lines cancelled before shipping, so Gross Qty and Gross Value are low in these months"])
