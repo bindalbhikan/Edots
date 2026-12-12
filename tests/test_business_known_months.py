@@ -64,3 +64,16 @@ def test_no_unknown_month_keeps_the_plain_total(tmp_path):
     s, _ = _sheets(tmp_path, _rep({}))
     total = _row(s["MONTH WISE"], "Total")
     assert total[0] == "Total" and total[1] == 2000
+
+
+def test_telegram_summary_leaves_out_and_names_unknown_months():
+    from pathlib import Path
+
+    from ultron.workings.business_report.pipeline import summary
+    o, n = datetime(2026, 10, 1), datetime(2026, 11, 1)
+    rows = [(o, "Delivered")] * 800 + [(o, "Customer Return")] * 200 + [(n, "Delivered")] * 1000   # Nov: returns not known yet
+    raw = pl.DataFrame({"ORDER MONTH": [r[0] for r in rows], "QTY": [1.0] * len(rows), "FINAL STATUS": [r[1] for r in rows]})
+    rep = Report(portal="MYNTRA", raw=raw, raw_cols=[], unknown={k: {n} for k in RETURNS}, settle="x")
+    text = summary(rep, Path("x.xlsx"))
+    assert "return 20.0%" in text and "1,000 qty" in text
+    assert "Nov-26" in text and "left out" in text

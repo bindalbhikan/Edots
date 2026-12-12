@@ -59,6 +59,12 @@ class Report:
     earn_more: dict | None = None             # EARN MORE: order month -> the portal's month figures
 
 
+def unknown_months(rep: Report, keys) -> set:
+    """The months whose figure of any of these measures (Writer.BASE keys) is not known ("-"): a total or a figure over
+    several months leaves them out, so all its parts cover the same months."""
+    return {m for k in keys for m in rep.unknown.get(k, ())}
+
+
 def num(e: pl.Expr) -> pl.Expr:
     """A column as numbers for a sum: text that is no number, NaN and empty cells count 0 (pandas' to_numeric + fillna(0))."""
     return e.cast(pl.Float64, strict=False).fill_nan(None).fill_null(0.0)
@@ -119,8 +125,8 @@ class Writer:
         # months whose figure of a shown measure is not known ("-"): every total and non-month table leaves them out
         # (formula and value), so its figures and ratios cover the same months; Net Received also leaves out its own
         shown = {k for _, _, k in self.spec_month() if k in self.BASE and k != "recv"}
-        self.skip = {m for k in shown for m in rep.unknown.get(k, ()) if m in self.months}
-        self.skip_recv = self.skip | {m for m in rep.unknown.get("recv", ()) if m in self.months and self.r.settle}
+        self.skip = unknown_months(rep, shown) & set(self.months)
+        self.skip_recv = self.skip | (unknown_months(rep, ["recv"]) & set(self.months) if self.r.settle else set())
         self.total_label = "Total (known months)" if self.skip_recv else "Total"
         self._last_vals: list[dict] = []
         self._masks: dict = {}

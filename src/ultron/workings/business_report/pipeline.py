@@ -27,7 +27,7 @@ from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
 from . import ajio, flipkart, myntra, oms, facts, pnl
-from .workbook import LOG_COLS, add_months, build, num, present  # noqa: F401 - LOG_COLS: the INPUT LOG columns
+from .workbook import LOG_COLS, add_months, build, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
 
 log = logging.getLogger("bindal.business_report")
 
@@ -617,15 +617,19 @@ def upload(path: Path, portal: str, kind: str = "SALE RETURN ANALYSIS") -> None:
 
 
 def summary(rep, out: Path) -> str:
-    raw = rep.raw
+    """One Telegram line: qty and the net / return / RTO shares over the months whose figures are all known; the months
+    left out are named (the workbook's Totals leave out the same months)."""
+    m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
+    skip = unknown_months(rep, ("gq", "cq", "rq", "tq", "nq")) & set(rep.raw["ORDER MONTH"].drop_nulls().to_list())
+    raw = rep.raw.filter(~pl.col("ORDER MONTH").is_in(list(skip)))
     q = lambda s: float(raw.filter(pl.col("FINAL STATUS") == s).select(num(pl.col("QTY")).sum()).item())  # noqa: E731
     gross = float(raw.select(num(pl.col("QTY")).sum()).item())
     net, ret, rto, canc = q("Delivered"), q("Customer Return"), q("RTO"), q("Cancelled")
-    m0, m1 = raw["ORDER MONTH"].min(), raw["ORDER MONTH"].max()
     disp = gross - canc
+    left = f" ({month_names(skip)} left out: not known yet)" if skip else ""
     text = (f"✅ <b>{rep.portal}</b> {m0:%b-%y} to {m1:%b-%y}: {int(gross):,} qty, net {net / gross:.1%}, "
-            f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + ("" if rep.settle else ", no payments yet")
-            if gross and disp and (net + ret) else f"✅ <b>{rep.portal}</b>: {out.name}")
+            f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + ("" if rep.settle else ", no payments yet") + left
+            if gross and disp and (net + ret) else f"✅ <b>{rep.portal}</b>: {out.name}" + left)
     err = getattr(rep, "pnl_error", None)
     return text + (f"\n⚠️ {rep.portal} P&amp;L not made: {telegram.esc(err)}" if err else "")
 
