@@ -5,7 +5,9 @@
 * tries: an int, or a function of the last error giving the tries allowed for that kind of error
   (e.g. a server error 7, a refusal 3).
 * wait: seconds before try n+1 as a function of n (1-based); backoff(first, cap) doubles up to cap.
-* on: the errors worth another try; any other error goes straight up, untried.
+* on: the errors worth another try; any other error goes straight up, untried. For an HTTP request use
+  http.resend_on(method, errors): a request that changes something (a ticket, a claim, a comment) is sent again
+  only when it never reached the server, never after a 5xx or a read timeout (it may have been done: a duplicate).
 * sleep: injectable (tests; callers whose own module's time.sleep a test patches).
 Every failed try is logged as a warning "<what> failed: <error> (attempt n)"; after the last one the error
 itself is raised.

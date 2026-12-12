@@ -28,7 +28,10 @@ backoff, stop after N tries, retry only on chosen errors. Pure Python, so the co
     5xx / 429 / rate limit or a dropped connection; the last answer returned, a last dropped connection
     `DriveError` — `tests/test_drive_retries.py`.
   * AJIO `_req`: 3 tries, waits 3, 6 s, on a 5xx or a request error; the last 5xx answer returned —
-    `tests/test_ajio_req.py`.
+    `tests/test_ajio_req.py`. Since 12 Dec 2026 only for a safe request (GET, a report download): a request that
+    changes something is sent again only when it never reached the server (`http.resend_on`, connect errors), and
+    after a 5xx or a read timeout raises `AjioUnsure`; the write calls then read the portal (a lost answer had made
+    a second SPF ticket).
   * Flipkart `login()` (3 tries on a dropped connection, waits 20, 40 s; a refused login once) and `_post()`
     (3 tries on a 5xx or a dropped connection, waits 5, 10 s) — `tests/test_flipkart_retries.py`.
 

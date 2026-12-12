@@ -100,6 +100,12 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   (batchType `SID`, brandId + brand), status in `GET /malekith/schmidt/v1/batch?batchType=SID`, file `GET /malekith/lockjaw/v1/resources/{resourceId}`.
   Seconds, at times 13 minutes; a second one for the same brand within 30 minutes: HTTP 422. It has both stores' stock.
 * SPF tickets (list, detail, comment, create) — used by the AJIO SPF bot.
+* **A write is never sent twice** (12 Dec 2026): a ticket, comment or attachment POST / PUT is tried again only when
+  it never reached AJIO (connect error / connect timeout, `http.resend_on`). After a 5xx or a read timeout AJIO may
+  have made it, so `AjioUnsure` is raised and the portal is read instead: `create_spf` looks for a ticket of that
+  return item (`return_tickets`, `claims_item`), `create_ticket` for one of that order in today's list, `comment`
+  for the comment on the ticket; found counts as done, else the result is "unsure" and the next run checks first.
+  Report downloads sent as POST are reads (`safe=True`) and keep their retries.
 
 ## Flipkart Seller Hub — `portals/flipkart.py`
 

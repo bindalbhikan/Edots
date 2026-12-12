@@ -36,6 +36,11 @@ class AjioError(RuntimeError):
     pass
 
 
+class AjioUnsure(AjioError):
+    """A request that changes something failed after it may have reached AJIO (a 5xx answer, a read timeout):
+    it may have been done. It is never sent again blindly; the portal is checked instead."""
+
+
 class AjioClient:
     def __init__(self, username: str, password: str, timeout: int = 120):
         self.username, self.password, self.timeout = username, password, timeout
@@ -91,9 +96,14 @@ class AjioClient:
         return {"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
                 "X-Tenant-Id": "AJIO", "x-seller-id": self.seller_id}
 
-    def _req(self, method: str, path: str, **kw) -> "http.Response":
-        """Three tries (ultron.core.retry, waits 3, 6 s) on a 5xx or a request error; the last 5xx answer is
-        returned, a last request error raised; any other answer at once."""
+    def _req(self, method: str, path: str, *, safe: bool | None = None, **kw) -> "http.Response":
+        """Three tries (ultron.core.retry, waits 3, 6 s); any other answer at once.
+
+        A safe request (a GET, or a report download sent as a POST: safe=True) is tried again on a 5xx or a
+        request error; the last 5xx answer is returned, a last request error raised. A request that changes
+        something (a ticket, a comment, an attachment) is sent again only when it never reached AJIO
+        (http.resend_on): after a 5xx or a read timeout AJIO may already have made it, so AjioUnsure is raised
+        and the caller checks the portal instead of sending it twice (12 Dec 2026: a lost answer gave two tickets)."""
         from ultron.core.retry import retry_call
 
         class ServerError(Exception):
@@ -107,11 +117,21 @@ class AjioClient:
                 raise ServerError(r)
             return r
 
+        what = f"{method} {path[:80]}"
         try:
-            return retry_call(once, tries=3, wait=lambda n: 3 * n, on=(ServerError, *http.FAILED),
-                              log=log, what=f"{method} {path[:80]}", sleep=lambda s: time.sleep(s))
+            return retry_call(once, tries=3, wait=lambda n: 3 * n,
+                              on=http.resend_on(method, (ServerError, *http.FAILED), safe=safe),
+                              log=log, what=what, sleep=lambda s: time.sleep(s))
         except ServerError as last:
-            return last.response
+            if http.is_safe(method, safe):
+                return last.response
+            raise AjioUnsure(f"{what}: HTTP {last.response.status_code}; AJIO may have done it, not sent again") from None
+        except http.NOT_SENT:
+            raise                                   # never reached AJIO: nothing was done
+        except http.FAILED as exc:
+            if http.is_safe(method, safe):
+                raise
+            raise AjioUnsure(f"{what}: {type(exc).__name__} {exc}; AJIO may have done it, not sent again") from exc
 
     # ------------------------------------------------------------ returns report
     def rtv_reports(self, start: date, end: date, days: int = 30):
@@ -127,7 +147,7 @@ class AjioClient:
     def rtv_report(self, start: date, end: date) -> bytes:
         """The Dropship RTV report (xlsx) for both POBs, by return created date (max 31 days)."""
         r = self._req("POST", f"/malekith/vision/v1/dropship/rtv/report/download?from={start}&to={end}",
-                      data="pobIds=" + "%2C".join(POB_IDS),
+                      safe=True, data="pobIds=" + "%2C".join(POB_IDS),
                       headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
                                "x-pob-id": POB_IDS[0], "businessModel": "B2C",
                                "Content-Type": "application/x-www-form-urlencoded"})
@@ -152,7 +172,7 @@ class AjioClient:
         """The Dropship Credit Note Report (xlsx) for both POBs, by forward invoice date: each credit
         note AJIO received (RECEIVING_DATE) against an invoice, REMARKS POSTING_COMPLETED or NEW."""
         r = self._req("POST", f"/malekith/vision/v1/dropship/credit_note/report/download?from={start}&to={end}",
-                      data="pobIds=" + "%2C".join(POB_IDS),
+                      safe=True, data="pobIds=" + "%2C".join(POB_IDS),
                       headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
                                "x-pob-id": POB_IDS[0], "businessModel": "B2C",
                                "Content-Type": "application/x-www-form-urlencoded"})
@@ -172,7 +192,7 @@ class AjioClient:
     def order_report_or_empty(self, start: date, end: date) -> bytes:
         """The same, b"" for a window with no orders (AJIO answers 404 "No records found")."""
         r = self._req("POST", f"/malekith/vision/v1/dropship/order/report/download?from={start}&to={end}",
-                      data="pobIds=" + "%2C".join(POB_IDS),
+                      safe=True, data="pobIds=" + "%2C".join(POB_IDS),
                       headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
                                "x-pob-id": POB_IDS[0], "businessModel": "B2C",
                                "Content-Type": "application/x-www-form-urlencoded"})
@@ -296,16 +316,24 @@ class AjioClient:
             return [t for t in pool.map(self.ticket_detail, ids) if t]
 
     def comment(self, ticket_id: str, text: str) -> dict:
-        """Post a comment. On a closed / resolved ticket this also re-opens it."""
-        r = self._req("PUT", f"/malekith/castellan/api/v1/tickets/{ticket_id}/comment",
-                      json={"comment": text}, headers=self.castellan)
+        """Post a comment. On a closed / resolved ticket this also re-opens it. When the answer is lost (AjioUnsure)
+        the ticket is read: the comment found on it counts as posted, else AjioUnsure is raised (not sent twice)."""
+        try:
+            r = self._req("PUT", f"/malekith/castellan/api/v1/tickets/{ticket_id}/comment",
+                          json={"comment": text}, headers=self.castellan)
+        except AjioUnsure:
+            if any(_plain(c.get("content")) == _plain(text)
+                   for c in (self.ticket_detail(ticket_id) or {}).get("comments") or []):
+                log.warning("Comment on %s: the answer was lost, but the comment is on the ticket", ticket_id)
+                return {}
+            raise
         if r.status_code not in (200, 201):
             raise AjioError(f"Comment on {ticket_id} failed: HTTP {r.status_code} {r.text[:200]}")
         return (http.json_of(r) or {}).get("result") or {}
 
     def attach(self, ticket_id: str, name: str, data: bytes, mime: str) -> list[dict]:
         """Add a file to a ticket (the Help Center's attach button: multipart "files", after the
-        ticket is created). Returns the ticket's attachments."""
+        ticket is created). Returns the ticket's attachments. Not sent twice: a lost answer raises AjioUnsure."""
         r = self._req("POST", f"/malekith/castellan/api/v1/tickets/{ticket_id}/attachments",
                       files={"files": (name, data, mime)},
                       headers=self.castellan)
@@ -335,19 +363,83 @@ class AjioClient:
             return None
         return (http.json_of(r) or {}).get("result")
 
+    def return_tickets(self, return_order: str) -> list[dict]:
+        """The tickets already open for this return (tickets_for_return), each with orderDetails, the item it
+        claims: a ticket the check names without them is read (ticket_detail). A ticket whose item cannot be read
+        stays without orderDetails, and claims_item counts it for every item of the return."""
+        out = []
+        for t in self.tickets_for_return(return_order):
+            tid = str(t.get("ticketId") or "")
+            if not (t.get("orderDetails") or t.get("orderDetail")) and tid not in ("", "?"):
+                t = self.ticket_detail(tid) or t
+            out.append(t)
+        return out
+
     def create_spf(self, payload: dict) -> str:
-        r = self._req("POST", "/malekith/castellan/api/v1/tickets/spf", json=payload, headers=self.castellan)
+        """An SPF ticket for one return item. When the answer is lost (AjioUnsure) the return's tickets are read:
+        a ticket for this item counts as made, else AjioUnsure is raised (the next run checks again)."""
+        try:
+            r = self._req("POST", "/malekith/castellan/api/v1/tickets/spf", json=payload, headers=self.castellan)
+        except AjioUnsure:
+            od = payload.get("orderDetail") or {}
+            made = claims_item(self.return_tickets(str(od.get("returnOrderId") or "")), od)
+            if made:
+                log.warning("SPF ticket for %s: the answer was lost, but AJIO made it (%s)",
+                            od.get("returnOrderId"), ", ".join(made))
+                return ", ".join(made)
+            raise
         if r.status_code not in (200, 201):
             raise AjioError(f"SPF ticket create failed: HTTP {r.status_code} {r.text[:300]}")
         return str(((http.json_of(r) or {}).get("result") or {}).get("ticketId") or "?")
 
     def create_ticket(self, payload: dict) -> str:
-        """A GENERAL ticket (Help Center > Raise New Ticket)."""
-        r = self._req("POST", "/malekith/castellan/api/v1/tickets", json=payload, headers=self.castellan)
+        """A GENERAL ticket (Help Center > Raise New Ticket). When the answer is lost (AjioUnsure) today's tickets
+        are read: one for the same order and sub issue counts as made, else AjioUnsure is raised."""
+        try:
+            r = self._req("POST", "/malekith/castellan/api/v1/tickets", json=payload, headers=self.castellan)
+        except AjioUnsure:
+            today = datetime.now(IST).date()
+            made = [str(t["ticketId"]) for t in self.ticket_list(today - timedelta(days=1), today)
+                    if str(t.get("orderId") or "") == str(payload.get("orderId") or "")
+                    and str(t.get("subCategory") or "").upper() == str(payload.get("subIssueType") or "").upper()]
+            if made:
+                log.warning("Ticket for order %s: the answer was lost, but AJIO made it (%s)", payload.get("orderId"), made[0])
+                return made[0]
+            raise
         if r.status_code not in (200, 201):
             raise AjioError(f"Ticket create failed: HTTP {r.status_code} {r.text[:300]}")
         return str(((http.json_of(r) or {}).get("result") or {}).get("ticketId") or "?")
 
+
+def _plain(text) -> str:
+    """A comment as plain text, to compare (the portal stores some as HTML)."""
+    t = re.sub(r"<[^>]+>", " ", str(text or "")).replace("&nbsp;", " ")
+    return re.sub(r"\s+", " ", t).strip().casefold()
+
+
+def _item_keys(return_item_id, jio_code, sku) -> set[str]:
+    return {f"{k}:{v}" for k, v in (("id", return_item_id), ("jio", jio_code), ("sku", sku))
+            if v not in (None, "") and str(v).strip()}
+
+
+def item_keys(item: dict) -> set[str]:
+    """What names a return order item (returnOrderItems of return_order; or an SPF payload's orderDetail)."""
+    product = item.get("product") or {}
+    return _item_keys(item.get("returnItemId"), product.get("itemCode") or item.get("jioCode"),
+                      product.get("sellerSkuId") or item.get("skuId"))
+
+
+def claims_item(tickets: list[dict], item: dict) -> list[str]:
+    """The ids of the tickets that claim this return item: one whose orderDetails name the same item (return item
+    id, JIO code or seller SKU), and one that names no item at all (it may be for any item of the return)."""
+    want = item_keys(item)
+    out = []
+    for t in tickets:
+        od = t.get("orderDetails") or t.get("orderDetail") or {}
+        have = _item_keys(od.get("returnItemId"), od.get("jioCode"), od.get("skuId"))
+        if not have or have & want:
+            out.append(str(t.get("ticketId") or "?"))
+    return out
 
 PICKUP_NOT_DONE = "PICKUP NOT DONE / SHIPMENT NOT SCANNING"
 
