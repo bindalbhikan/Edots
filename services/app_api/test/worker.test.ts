@@ -87,7 +87,7 @@ test('the standalone worker binds the D1 database its approvals use, and says so
   const toml = readFileSync('../../worker/wrangler.example.toml', 'utf8');
   assert.match(toml, /\[\[d1_databases\]\]\s*\nbinding = "AGENT_DB"/);
   const dir = toml.match(/migrations_dir = "([^"]+)"/)![1];
-  assert.ok(readdirSync(new URL('../../../worker/' + dir + '/', import.meta.url)).some((f) => f.endsWith('.sql')));
+  assert.ok(readdirSync('../../worker/' + dir).some((f) => f.endsWith('.sql')));
   stored.set('approval:abc123abc123', JSON.stringify({ action: 'report', inputs: {}, chat: 'owner-chat', at: Date.now() }));
   const tap = { id: 'q', from: { first_name: 'Owner' }, message: { chat: { id: 'owner-chat' }, message_id: 2, text: 'Approve this?' } };
   const standalone = makeAgent({ repo: 'example/test' }) as unknown as { decide: (e: unknown, cb: unknown, d: string) => Promise<Response> };

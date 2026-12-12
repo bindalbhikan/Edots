@@ -333,3 +333,21 @@ test('real chat routes isolate users, serialize requests and persist answers exa
     assert.equal(expiredHistory.messages[0].status,'failed');
   } finally {globalThis.fetch=original;}
 });
+
+test('a file with a non-Latin name downloads, named with an ASCII fallback and its UTF-8 name',async()=>{
+  await db.prepare("INSERT INTO user(id,name,email,created_at,updated_at) VALUES('file-owner','File owner','file.owner@example.test',1,1)").run();
+  const job='20000000-0000-4000-8000-000000000002';
+  await db.prepare("INSERT INTO app_chat_job(id,user_id,question,status,created_at,updated_at) VALUES(?,'file-owner','q','completed',1,1)").bind(job).run();
+  await db.prepare("INSERT INTO app_chat_file(id,job_id,name,mime,size,data,created_at) VALUES('f-1',?,?,'text/csv',2,?,1)")
+    .bind(job,'रिपोर्ट "नवंबर" 1.csv',btoa('ok')).run();
+  const token='ab'.repeat(32);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].map((b)=>b.toString(16).padStart(2,'0')).join('');
+  await db.prepare('INSERT INTO app_chat_file_ticket(token_hash,file_id,expires_at) VALUES(?,?,?)').bind(hash,'f-1',Date.now()+60000).run();
+  const response=await call(`/api/agent/chat/download/${token}`);
+  assert.equal(response.status,200);
+  assert.equal(await response.text(),'ok');
+  const disposition=response.headers.get('Content-Disposition')!;
+  assert.match(disposition,/^attachment; filename="[\x20\x21\x23-\x5b\x5d-\x7e]+"; filename\*=UTF-8''[A-Za-z0-9%._~!$&+^`|-]+$/);
+  const encoded=disposition.split("filename*=UTF-8''")[1];
+  assert.equal(decodeURIComponent(encoded),'रिपोर्ट "नवंबर" 1.csv');
+});

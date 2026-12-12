@@ -1,4 +1,5 @@
 import type { Env } from './auth';
+import { attachment } from './disposition';
 import { chargeR2, reserveStorage, RELEASE_LIMITS, ReleaseLimitError } from './release_limits';
 
 const files: Record<string, string> = { android: 'ULTRON.apk', windows: 'ULTRON-Windows.zip', macos: 'ULTRON-macOS.zip', linux: 'ULTRON-Linux.tar.gz' };
@@ -34,7 +35,7 @@ async function releaseRoute(request: Request, env: Env): Promise<Response | null
     const object = request.method === 'HEAD' ? await bucket.head(key) : await bucket.get(key, { range: request.headers });
     if (!object) return fail('Release file is unavailable.', 404);
     const headers = new Headers({ 'Content-Type': 'application/octet-stream', 'Accept-Ranges': 'bytes',
-      'Content-Disposition': 'attachment; filename="' + key.split('/').pop() + '"', ETag: object.httpEtag });
+      'Content-Disposition': attachment(key.split('/').pop()!), ETag: object.httpEtag });
     const range = request.method === 'GET' && request.headers.has('Range') && 'range' in object ? object.range : undefined;
     const offset = range && 'offset' in range ? range.offset ?? 0 : 0;
     const length = range && 'length' in range ? range.length ?? object.size : object.size;

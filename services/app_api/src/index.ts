@@ -1,5 +1,6 @@
 import { createAuth, type Env } from './auth';
 import { releases } from './releases';
+import { attachment } from './disposition';
 import { openKey, sealKey } from './keys';
 import { HttpError, identity, PERMISSIONS, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
@@ -390,7 +391,7 @@ type ChatFile = { id: string; name: string; mime: string; data: string };
 function fileResponse(file: ChatFile) {
   const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
   return new Response(bytes, { headers: { 'Content-Type': file.mime, 'Content-Length': String(bytes.length),
-    'Content-Disposition': `attachment; filename="${file.name.replace(/["\\]/g, '_')}"`,
+    'Content-Disposition': attachment(file.name),
     'Content-Security-Policy': "sandbox; default-src 'none'" } });
 }
 async function ownFile(env: Env, actor: Identity, id: string) {
