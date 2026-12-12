@@ -54,3 +54,14 @@ test('PUT /api/models saves the provider model lists; GET still lists the Worker
   assert.equal(list.status, 200);
   assert.equal((await list.json() as { object: string }).object, 'list');
 });
+
+test('the app workspace is answered even when its KV cache cannot be written', async () => {
+  answer = (url) => url.includes('/actions/workflows?') ? Response.json({ workflows: [] })
+    : url.includes('/actions/runs?') ? Response.json({ workflow_runs: [] }) : undefined;
+  const failing = { ...kv, put: async () => { throw new Error('KV put() limit exceeded for the day.'); } };
+  const response = await route('/api/app/workspace', {}, { ...env(), AGENT_KV: failing });
+  assert.equal(response.status, 200);
+  const out = await response.json() as { github: string; workflows: unknown[] };
+  assert.equal(out.github, 'ok');
+  assert.deepEqual(out.workflows, []);
+});

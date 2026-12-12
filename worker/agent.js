@@ -572,7 +572,9 @@ export function makeAgent({
                        detail: phone ? `${phone.device || "phone"} · last seen ${new Date(phone.at).toISOString()}` : "never seen" });
     const out = { at: Date.now(), workflows, runs: recent, approvals, reports, connections, schedule: activeSchedule,
                   github: wfRes.ok && runRes.ok ? "ok" : `GitHub said ${wfRes.status}/${runRes.status}` };
-    await env[kv].put("app:workspace", JSON.stringify(out), { expirationTtl: 600 });
+    // the cache only saves GitHub calls: a failed write (KV's daily write limit) never fails the answer
+    try { await env[kv].put("app:workspace", JSON.stringify(out), { expirationTtl: 600 }); }
+    catch (e) { console.log(`workspace cache not saved: ${e && e.message || e}`); }
     return Response.json(out);
   }
 
