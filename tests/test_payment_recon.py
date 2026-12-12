@@ -1,0 +1,135 @@
+"""Payment reconciliation (workings/payment_recon): what each order line should get against what it got."""
+from datetime import date, datetime
+from types import SimpleNamespace
+
+import polars as pl
+from python_calamine import CalamineWorkbook
+
+from ultron.workings.payment_recon import recon, report
+
+TODAY = date(2026, 12, 12)
+OLD = datetime(2026, 9, 5)          # due: over 60 days before TODAY
+NEW = datetime(2026, 12, 1)         # not due yet
+PAID = datetime(2026, 12, 10)       # the latest payment in the data
+
+
+def problems(rec) -> dict:
+    return dict(zip(rec.problems["ORDER ID"].to_list(), rec.problems["PROBLEM"].to_list()))
+
+
+def myntra(rows):
+    base = {"ACCOUNT": "MAIN", "ORDER DATE": OLD, "ORDER MONTH": datetime(OLD.year, OLD.month, 1), "STORE ORDER ID": "",
+            "ORDER LINE ID": "", "SELLER SKU CODE": "SKU1", "QTY": 1, "SALE PRICE (FINAL AMOUNT)": 1000.0,
+            "PORTAL ORDER STATUS": "Complete", "FINAL STATUS": "Delivered", "RETURN CREATED DATE": None, "RTO DATE": None,
+            "FWD SETTLED AMT": 800.0, "FWD PAYMENT DATE": PAID, "COMMISSION": -150.0, "FWD LOGISTICS": -40.0, "TCS + TDS": -10.0,
+            "REVERSE SETTLED AMT": None, "RETURN LOGISTICS FEE": None, "SPF / NOD AMT": None,
+            "NET SETTLEMENT": 800.0, "PAYMENT STATUS": "Settled"}
+    return pl.DataFrame([{**base, **r} for r in rows], infer_schema_length=None)
+
+
+def test_myntra_delivered_paid_short_and_unpaid():
+    raw = myntra([
+        {"STORE ORDER ID": "ok", "ORDER LINE ID": "1"},
+        {"STORE ORDER ID": "short", "ORDER LINE ID": "2", "FWD SETTLED AMT": 700.0, "NET SETTLEMENT": 700.0},
+        {"STORE ORDER ID": "unpaid", "ORDER LINE ID": "3", "FWD SETTLED AMT": None, "NET SETTLEMENT": None,
+         "PAYMENT STATUS": "Payment Pending"},
+        {"STORE ORDER ID": "recent", "ORDER LINE ID": "4", "ORDER DATE": NEW, "FWD SETTLED AMT": None,
+         "NET SETTLEMENT": None},
+        {"STORE ORDER ID": "taken", "ORDER LINE ID": "5", "REVERSE SETTLED AMT": -800.0, "NET SETTLEMENT": 0.0},
+    ])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert problems(rec) == {"short": "Short paid", "unpaid": "Not paid", "taken": "Payment taken back"}
+    short = rec.lines.filter(pl.col("ORDER ID") == "short")
+    assert short["SHOULD GET"].item() == 800.0 and short["DIFFERENCE"].item() == -100.0
+
+
+def test_myntra_returns_rto_cancelled_and_not_dispatched():
+    ret = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": datetime(2026, 9, 20), "RETURN LOGISTICS FEE": -60.0,
+           "REVERSE SETTLED AMT": -1000.0}
+    raw = myntra([
+        {**ret, "STORE ORDER ID": "fair", "ORDER LINE ID": "1", "NET SETTLEMENT": -260.0},
+        {**ret, "STORE ORDER ID": "over", "ORDER LINE ID": "2", "NET SETTLEMENT": -400.0},
+        {**ret, "STORE ORDER ID": "lost", "ORDER LINE ID": "3", "NET SETTLEMENT": -260.0},
+        {**ret, "STORE ORDER ID": "claimed", "ORDER LINE ID": "4", "NET SETTLEMENT": -260.0},
+        {"STORE ORDER ID": "rto", "ORDER LINE ID": "5", "FINAL STATUS": "RTO", "PORTAL ORDER STATUS": "RTO",
+         "FWD SETTLED AMT": None, "NET SETTLEMENT": -300.0, "COMMISSION": None, "FWD LOGISTICS": -40.0, "TCS + TDS": None},
+        {"STORE ORDER ID": "cancel", "ORDER LINE ID": "6", "FINAL STATUS": "Cancelled", "PORTAL ORDER STATUS": "Cancelled",
+         "FWD SETTLED AMT": None, "NET SETTLEMENT": None},
+        {"STORE ORDER ID": "stuck", "ORDER LINE ID": "7", "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed",
+         "ORDER DATE": datetime(2026, 12, 1), "FWD SETTLED AMT": None, "NET SETTLEMENT": None},
+    ])
+    back = {"1": "Return Received", "2": "Return Received", "3": "", "4": "SPF Paid"}
+    rec = recon.reconcile("MYNTRA", raw, TODAY, back)
+    assert problems(rec) == {"over": "Charged more than return fee", "lost": "Debited, item not received",
+                             "rto": "Charged more than RTO fee", "stuck": "Not dispatched in 7 days"}
+    assert rec.lines.filter(pl.col("ORDER ID") == "fair")["SHOULD GET"].item() == -260.0
+    # without the SPF master no line is called not received
+    assert "lost" not in problems(recon.reconcile("MYNTRA", raw, TODAY))
+
+
+def test_flipkart_should_is_the_settlement_before_money_taken_back():
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SKU": "S", "QTY": 1, "SALE VALUE": 600.0,
+            "OMS STATUS": "", "FINAL STATUS": "Delivered", "DISPATCHED DATE": "2026-09-06", "RETURN DATE": None,
+            "MARKETPLACE FEE": -90.0, "REVERSE SHIPPING FEE": None, "REFUND": None, "TCS": -3.0, "TDS": -2.0,
+            "NET SETTLEMENT": 505.0, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([
+        {**base, "ORDER ID": "ok"},
+        {**base, "ORDER ID": "reverse", "REVERSE SHIPPING FEE": -45.0, "NET SETTLEMENT": 460.0},
+        {**base, "ORDER ID": "nopay", "NET SETTLEMENT": None, "PAYMENT STATUS": "Payment Pending"},
+        {**base, "ORDER ID": "noreport", "NET SETTLEMENT": None, "PAYMENT STATUS": "No Payment Report"},
+        {**base, "ORDER ID": "ret", "FINAL STATUS": "Customer Return", "REFUND": -600.0, "REVERSE SHIPPING FEE": -45.0,
+         "NET SETTLEMENT": -140.0, "OMS STATUS": "RETURN RECEIVED"},
+    ], infer_schema_length=None)
+    rec = recon.reconcile("FLIPKART", raw, TODAY)
+    assert problems(rec) == {"reverse": "Short paid", "nopay": "Not paid"}
+    assert rec.left_out == 1                                     # its month has no payment report: not shown as 0
+    assert rec.lines.filter(pl.col("ORDER ID") == "ret")["SHOULD GET"].item() == -140.0
+
+
+def test_ajio_uses_the_ledger_and_leaves_out_monthly_file_payments():
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 700.0,
+            "INVOICE VALUE": 700.0, "OMS STATUS": "", "FINAL STATUS": "Delivered", "SHIPMENT DATE": "2026-09-06",
+            "RETURN CREATED DATE": None, "INVOICE PAID": 700.0, "CREDIT NOTE DEBIT": None, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([
+        {**base, "CUST ORDER NO": "ok"},
+        {**base, "CUST ORDER NO": "short", "INVOICE PAID": 650.0},
+        {**base, "CUST ORDER NO": "file", "INVOICE PAID": 700.0, "PAYMENT STATUS": "As per monthly file"},
+        {**base, "CUST ORDER NO": "late", "ORDER DATE": datetime(2026, 11, 1), "INVOICE PAID": None},
+    ], infer_schema_length=None)
+    rec = recon.reconcile("AJIO", raw, TODAY)
+    assert problems(rec) == {"short": "Short paid"}             # 60 days: November not due yet
+    assert rec.left_out == 1 and recon.month_text(rec.left_out_months) == "Sep-26"
+    s = recon.summary(rec)
+    assert s["ORDER MONTH"].to_list()[-1] == "TOTAL"
+    assert s.filter(pl.col("ORDER MONTH") == "TOTAL")["NOT DUE YET"].item() == 1
+
+
+def test_due_is_counted_to_the_latest_payment_not_today():
+    raw = myntra([{"STORE ORDER ID": "a", "ORDER LINE ID": "1", "FWD PAYMENT DATE": datetime(2026, 9, 30)},
+                  {"STORE ORDER ID": "b", "ORDER LINE ID": "2", "ORDER DATE": datetime(2026, 9, 20),
+                   "FWD SETTLED AMT": None, "FWD PAYMENT DATE": None, "NET SETTLEMENT": None}])
+    # payment reports end 30 Sep: an order of 20 Sep is not due yet, whatever today is
+    assert problems(recon.reconcile("MYNTRA", raw, TODAY)) == {}
+    # no payment at all: nothing is due, nothing is called not paid
+    none = raw.with_columns(pl.lit(None, dtype=pl.Datetime("us")).alias("FWD PAYMENT DATE"))
+    assert recon.reconcile("MYNTRA", none, TODAY).lines["DUE"].sum() == 0
+
+
+def test_workbook_is_a_heading_and_data_only(tmp_path):
+    raw = myntra([{"STORE ORDER ID": "short", "ORDER LINE ID": "2", "FWD SETTLED AMT": 700.0, "NET SETTLEMENT": 700.0}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    path = report.write(rec, tmp_path / report.file_name(SimpleNamespace(portal="MYNTRA", raw=raw)))
+    assert path.name == "MYNTRA PAYMENT RECON SEP-26 TO SEP-26.xlsx"
+    wb = CalamineWorkbook.from_path(str(path))
+    assert wb.sheet_names == ["SUMMARY", "PROBLEM LIST"]
+    summary = wb.get_sheet_by_name("SUMMARY").to_python()
+    assert summary[0] == recon.SUMMARY_COLS and summary[1][0] == "2026-09-01" and summary[-1][0] == "TOTAL"
+    problem = wb.get_sheet_by_name("PROBLEM LIST").to_python()
+    assert problem[0][:3] == ["ORDER DATE", "ACCOUNT", "ORDER ID"] and len(problem) == 2
+
+
+def test_spf_master_return_results(tmp_path):
+    from ultron.workings.core.xlsx import write_sheets
+    path = write_sheets(tmp_path / "m.xlsx", {"MAIN": (["order_line_id", "OMSGURU STATUS", "SPF PAID"],
+                                                       [[101.0, "RETURN RECEIVED", None], [102, "", 500]])})
+    assert report.back_of(path) == {"101": "Return Received", "102": "SPF Paid"}

@@ -117,3 +117,34 @@ The old Oct-26 outputs had six extra Myntra returns from order-report flags abse
 sheets (one also after 14 Nov), and Flipkart mixed invoice-month and order-month units. AJIO's
 `SELF_SHIP_WITHOUT_SHIPPING_CHARGE` is now a customer return like `SELF_SHIP`: the old exact-type list
 left three Oct-26 units Delivered (909 returns instead of 912). Positive quantity and the window apply.
+
+## Payment reconciliation (12 Dec 2026)
+
+Made with every portal's business report (`business_report.pipeline.payment_recon`, rules in
+`workings/payment_recon/recon.py`), from the report's own order lines (RAW DATA), so a line's status and its payments are
+the report's. Not on `--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and
+never stops the report.
+
+* **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`
+  (the older one goes to the trash). Two sheets, each **a heading row and the data under it, nothing else** (owner, 12 Dec
+  2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED,
+  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
+  ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
+* **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it
+  (Myntra: final amount less commission, forward logistics, TCS + TDS; Flipkart: the item's settlement before any refund or
+  reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value, paid by G4). Customer Return /
+  RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee; AJIO charges none). Cancelled = 0.
+  In Transit = nothing due.
+* **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
+  Debited, item not received (money taken back, the item known not back, no SPF claim paid, return over 45 days old: Myntra
+  only, from the SPF master's FINAL RETURN STATUS; without the master the check is skipped and named). Cancelled: Charged on
+  cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP, Flipkart and AJIO no dispatch / shipment
+  date). ₹1 tolerance.
+* **Due**: a line is due `PAYMENT_DUE_DAYS_<PORTAL>` days after its order date (default Myntra 30, Flipkart 30, AJIO 60),
+  counted to the latest payment date in the portal's payment data, not to today, so a payment report not yet fetched never
+  shows lines as not paid; newer lines are NOT DUE YET.
+* **Left out, never 0**: AJIO lines paid "As per monthly file" / "As per OMSGuru" (no SRM ledger line) and lines with "No
+  Payment Report"; their count and months are on the Telegram line.
+* **Not caught**: a commission charged at the wrong rate (no rate card is read): such a line is paid what Myntra / Flipkart
+  computed and shows no difference.
+* Telegram: one line per portal (problem orders, rupees short, what was left out).
