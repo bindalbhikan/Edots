@@ -55,3 +55,4 @@ def test_a_failed_run_always_alerts_even_when_the_model_says_ok(monkeypatch, cap
     watch.run(argparse.Namespace(run_id=9, no_telegram=True))
     out = capsys.readouterr().out
     assert "Myntra SPF master" in out and "ERROR boom" in out and "conclusion failure" in out
+

@@ -105,7 +105,8 @@ def check(info: dict, earlier: list[dict], why: list[str], errors: str, tail: st
     cfg = config.get()
     task = "\n\n".join([
         f"Run {info['id']} of workflow {info['workflow']} ({info['workflow_file']}): conclusion "
-        f"{info['conclusion']}, started {info['started']}, {info['minutes']} minutes, started by "
+        f"{info['conclusion']}, started {info.get('started_local') or info['started']} (the owner's local time), "
+        f"{info['minutes']} minutes, started by "
         f"{info['event']}, commit {info['commit']}. Looks unusual because: {'; '.join(why)}.",
         "Earlier runs (newest first): " + "; ".join(
             f"{r['id']} {r['conclusion']} {r['minutes']}min {r['event']}" for r in earlier[:8]),
