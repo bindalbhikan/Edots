@@ -4,7 +4,9 @@ phone in Termux), with no GitHub Actions or Cloudflare worker in between.
 It asks Telegram for new messages (long polling: nothing to open on the machine, it works behind
 a home router), answers the owner's plain messages with agents/chat.py, and keeps the Approve /
 Reject buttons itself (core/approvals.py, local backend). Only the owner's chats are answered:
-ALLOWED_CHAT_IDS, else TELEGRAM_CHAT_ID.
+ALLOWED_CHAT_IDS, else TELEGRAM_CHAT_ID; and in a group chat only the owner's own messages and taps, by
+sender: ALLOWED_USER_IDS, plus the private chat ids above (a private chat's id is its user's id). A command
+addressed to another bot (/help@other_bot) is ignored.
 
 A Telegram bot is either polled or has a webhook, not both: give ultron serve its own bot, or
 remove the webhook of a bot a worker used to answer.
@@ -43,9 +45,26 @@ HELP = (f"🤖 <b>{TITLE}</b>\n\nWrite to me in plain words, e.g.\n• how many 
         "/new starts a fresh conversation.")
 
 
+BOT_NAME = ""          # this bot's username (getMe), so a /command@other_bot is not taken as ours
+
+
 def allowed() -> set[str]:
     ids = env("ALLOWED_CHAT_IDS") or env("TELEGRAM_CHAT_ID")
     return {c.strip() for c in ids.split(",") if c.strip()}
+
+
+def allowed_users() -> set[str]:
+    """The owner's Telegram user ids: ALLOWED_USER_IDS, plus every private chat in allowed() (its id is the user's)."""
+    ids = {c.strip() for c in env("ALLOWED_USER_IDS").split(",") if c.strip()}
+    return ids | {c for c in allowed() if not c.startswith("-")}
+
+
+def admitted(msg: dict, owners: set[str], users: set[str], sender: dict | None = None) -> bool:
+    """An owner's chat and, by sender, the owner: in a group every member writes in the same chat, so its id alone
+    would let any of them run live jobs or approve one. `sender`: a tap's own `from` (the message's is the bot)."""
+    chat = str((msg.get("chat") or {}).get("id", ""))
+    who = str(((sender if sender is not None else msg.get("from")) or {}).get("id", ""))
+    return chat in owners and bool(who) and (who == chat or who in users)
 
 
 def on_message(msg: dict) -> None:
@@ -53,7 +72,10 @@ def on_message(msg: dict) -> None:
     if not text:
         return
     cmd, _, rest = text.partition(" ")
-    cmd = cmd.split("@")[0].lower()
+    cmd, _, to = cmd.partition("@")
+    if to and to.lower() != BOT_NAME.lower():
+        return                                # a command for another bot in the same group
+    cmd = cmd.lower()
     if cmd in ("/start", "/help"):
         telegram.send(HELP, chat_id)
         return
@@ -104,14 +126,16 @@ def on_tap(cb: dict) -> None:
 
 
 def dispatch(u: dict, owners: set[str], pool: ThreadPoolExecutor) -> None:
-    """Hand one update to its handler, or log it as not the owner's."""
-    msg, cb = u.get("message"), u.get("callback_query")
-    if msg and str(msg["chat"]["id"]) in owners:
+    """Hand one update to its handler, or log it as not the owner's (chat and sender, admitted())."""
+    msg, cb, users = u.get("message"), u.get("callback_query"), allowed_users()
+    if msg and admitted(msg, owners, users):
         pool.submit(on_message, msg)
-    elif cb and cb.get("message") and str(cb["message"]["chat"]["id"]) in owners:
+    elif cb and cb.get("message") and admitted(cb["message"], owners, users, sender=cb.get("from") or {}):
         pool.submit(on_tap, cb)
     elif msg or cb:
-        log.info("Ignored an update from chat %s (not an owner chat)", ((msg or (cb or {}).get("message") or {}).get("chat") or {}).get("id"))
+        log.info("Ignored an update from chat %s, user %s (not the owner: ALLOWED_CHAT_IDS / ALLOWED_USER_IDS)",
+                 ((msg or (cb or {}).get("message") or {}).get("chat") or {}).get("id"),
+                 ((msg or cb or {}).get("from") or {}).get("id"))
 
 
 def serve(args) -> int:
@@ -123,6 +147,8 @@ def serve(args) -> int:
         raise RuntimeError("no owner chat: set ALLOWED_CHAT_IDS or TELEGRAM_CHAT_ID")
     approvals.use_local()
     me = telegram.call("getMe") or {}
+    global BOT_NAME
+    BOT_NAME = str(me.get("username") or "")
     log.info("Ultron for %s on @%s: answering %d chat(s); Ctrl+C to stop", cfg.company, me.get("username"), len(owners))
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
