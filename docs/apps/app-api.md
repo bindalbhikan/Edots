@@ -24,6 +24,7 @@ The database is called `ultron`. Its tables come from `services/app_api/migratio
 | Migration | Tables | Used by |
 |---|---|---|
 | `0013_sms_phone_token.sql` | `sms_phone.token_hash` (SHA-256 of each SMS-only phone's own token) and `approved` (the phones of before stay approved); `request_limit`, requests per client address and window (`worker/guard.js`) | the Telegram worker registers phones and counts; the app API approves |
+| `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the dashboard worker |
 | `0011_agent_controls.sql` | Shared schedule state/history and control audit events | operations worker; reporting reads its authenticated endpoint |
 | `0010_release_limits.sql` | Durable R2 operation counters and storage reservations; reject before exceeding app cutoffs | app API |
 | `0009_app_release.sql` | Current completed R2 package per platform | app API; see app-updates.md |

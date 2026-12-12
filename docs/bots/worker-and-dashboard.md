@@ -12,7 +12,13 @@ for the saved Myntra sessions (`?account=main|dbcc|fmcc`). Deploy after every ch
 `ALLOWED_CHAT_IDS`, `EXTRA_CHAT_IDS`, `DASHBOARD_TOKEN`, `SESSION_KEY`.
 
 **Dashboard** `bindal-dashboard` (`dashboard/`): reads KV `DASH`; sign-in through `/dashboard` in
-Telegram (one-time link valid 10 minutes, then a 30-day cookie, signed with `SESSION_KEY`).
+Telegram (one-time link valid 10 minutes, claimed once in D1 `dashboard_login`, then a 30-day cookie,
+signed with `SESSION_KEY`). The cookie works only while its chat is in the dashboard's
+`ALLOWED_CHAT_IDS` / `EXTRA_CHAT_IDS` secrets (the same values as the worker's): removing a chat signs
+it out; changing `SESSION_KEY` signs everyone out. **After deploying this (12 Dec 2026)**: apply
+migration `0014_dashboard_login.sql`, then `cd dashboard && npx wrangler secret put ALLOWED_CHAT_IDS`
+and `EXTRA_CHAT_IDS` (same values as the worker), then deploy; until both are set the dashboard
+serves nothing.
 Sections per bot from the pushed numbers (see `dashboard/src/page.html`); the data keys it reads
 are `KEYS` in `dashboard/src/index.js` and must also be in the worker's `DASH_KEYS`.
 

@@ -6,8 +6,10 @@
 // Sign-in goes through the Telegram bot, which already obeys only the allowed chats:
 //   /dashboard in Telegram -> a link with a token signed by SESSION_KEY, valid 10 minutes, once
 //   /login?t=<token>       -> a "Continue" button (link-preview fetchers never press it)
-//   POST /login            -> checks the token, burns it in KV, sets a 30-day signed cookie
-// Every other page needs that cookie. Without SESSION_KEY nothing is served at all.
+//   POST /login            -> checks the token, claims it once in D1, sets a 30-day signed cookie
+// Every other page needs that cookie, and its chat must still be in ALLOWED_CHAT_IDS / EXTRA_CHAT_IDS
+// (the same secrets as the Telegram worker): removing a chat there signs it out here. Without
+// SESSION_KEY or the allowlist nothing is served at all.
 
 import PAGE from "./page.html";
 
@@ -19,7 +21,7 @@ const SESSION_DAYS = 30;
 
 export default {
   async fetch(request, env) {
-    if (!env.SESSION_KEY) return text("Dashboard sign-in is not set up yet.", 503);
+    if (!env.SESSION_KEY || !allowedChats(env).length) return text("Dashboard sign-in is not set up yet.", 503);
     const url = new URL(request.url);
 
     if (url.pathname === "/login") return login(request, env, url);
@@ -28,7 +30,7 @@ export default {
     }
 
     const session = await readSigned(env, cookie(request, COOKIE));
-    if (!session || session.kind !== "session") return signInPage();
+    if (!session || session.kind !== "session" || !allowedChats(env).includes(String(session.chat))) return signInPage();
 
     if (url.pathname === "/api/data") {
       const values = await Promise.all(KEYS.map((k) => env.DASH.get(k, "json")));
@@ -53,15 +55,23 @@ async function login(request, env, url) {
   if (request.method !== "POST") return text("Method not allowed", 405);
   const t = String((await request.formData()).get("t") || "");
   const claim = await readSigned(env, t);
-  if (!claim || claim.kind !== "login") return signInPage("This sign-in link has expired. Ask the bot for a new one with /dashboard.");
-  const used = `used:${claim.nonce}`;
-  if (await env.DASH.get(used)) return signInPage("This sign-in link was already used. Ask the bot for a new one with /dashboard.");
-  await env.DASH.put(used, "1", { expirationTtl: 3600 });
+  if (!claim || claim.kind !== "login" || !allowedChats(env).includes(String(claim.chat))) {
+    return signInPage("This sign-in link has expired. Ask the bot for a new one with /dashboard.");
+  }
+  // one INSERT claims the link: of two taps at the same moment only one gets a row back
+  const first = await env.AGENT_DB.prepare("INSERT INTO dashboard_login(nonce,expires) VALUES(?,?) ON CONFLICT(nonce) DO NOTHING RETURNING nonce")
+    .bind(String(claim.nonce), claim.exp).first();
+  if (!first) return signInPage("This sign-in link was already used. Ask the bot for a new one with /dashboard.");
+  await env.AGENT_DB.prepare("DELETE FROM dashboard_login WHERE expires<?").bind(Date.now()).run();
   const session = await sign(env, { kind: "session", chat: claim.chat, exp: Date.now() + SESSION_DAYS * 86400000 });
   return new Response(null, {
     status: 303,
     headers: { Location: "/", "Set-Cookie": `${COOKIE}=${session}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` },
   });
+}
+
+function allowedChats(env) {
+  return `${env.ALLOWED_CHAT_IDS || ""},${env.EXTRA_CHAT_IDS || ""}`.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
 function signInPage(message) {
