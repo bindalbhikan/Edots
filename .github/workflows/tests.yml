@@ -21,9 +21,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: uv pip install --system "pytest>=8"
+      # the dynamic workings sandbox (src/ultron/core/sandbox.py): its end-to-end test runs a real script in
+      # Docker on this runner, the same way agent-chat.yml does, instead of being skipped
+      - name: Sandbox image
+        run: docker pull -q ubuntu:24.04
       - name: Versions installed
         run: python -c "import polars, fastexcel, xlsxwriter, httpx, orjson, scrapy, openai; print('polars', polars.__version__, 'fastexcel', fastexcel.__version__, 'xlsxwriter', xlsxwriter.__version__, 'httpx', httpx.__version__, 'orjson', orjson.__version__, 'scrapy', scrapy.__version__, 'openai', openai.__version__)"
       - run: python -m pytest -q tests
+        env:
+          ULTRON_SANDBOX_REQUIRED: "1"
 
   app-api:
     # the app API and the Telegram worker's routes on the real Workers runtime (wrangler's test

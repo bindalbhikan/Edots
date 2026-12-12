@@ -106,8 +106,12 @@ Telegram and the app (25 Nov 2026):
    runs the model's Polars script in the sandbox (`src/ultron/core/sandbox.py`): Docker with no network, an empty
    environment (no secrets), user `nobody`, every capability dropped, a read-only root, `/data` read-only, `/out`
    the only writable folder, 240 s, 3 GB, 256 processes. The host's own Python is mounted read-only, so the script
-   has exactly uv.lock's libraries (Polars, calamine, xlsxwriter, Pillow). A failed script shows its error; the
-   agent fixes it and runs it again. GitHub's ubuntu runner only (a Windows PC answers that it cannot run there).
+   has exactly uv.lock's libraries (Polars, calamine, xlsxwriter, Pillow); the host's `LD_LIBRARY_PATH` goes in
+   only for folders inside that mounted Python (setup-python's shared libpython), nothing else of the host's
+   environment. A failed script shows its error; the agent fixes it and runs it again. GitHub's ubuntu runner
+   only (a Windows PC answers that it cannot run there). The Tests workflow pulls the sandbox image and sets
+   `ULTRON_SANDBOX_REQUIRED=1`, so `test_run_adhoc_end_to_end` runs a real script in Docker on every push
+   (no network, no secrets, the result read back) instead of being skipped.
 3. **Send the result**: `send_file` (`src/ultron/tools/files.py`) attaches a file to the reply
    (`core/attachments.py`): Telegram sends it as a photo (+ full-size document) or document; the app stores it
    with the answer (D1 `app_chat_file`, migration 0012, at most 1.4 MB a file, 5 an answer, kept 30 days) and shows
