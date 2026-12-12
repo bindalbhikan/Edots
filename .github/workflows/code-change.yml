@@ -23,10 +23,8 @@ on:
         description: "Telegram chat to tell (empty or an app chat = the owner's chat)"
         default: ""
 
-concurrency:
-  group: code-change
-  cancel-in-progress: false
-
+# No concurrency group: GitHub keeps only one pending run per group and cancels the others, which dropped an approved
+# change (bug report #19). Each run works on a branch of its own (ai-change/<run id>).
 permissions:
   contents: read
 

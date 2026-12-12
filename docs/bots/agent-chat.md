@@ -36,6 +36,8 @@ sends the answer or failure to Telegram. The worker rechecks access when the age
   `propose_action`: the owner gets Approve / Reject buttons and only an Approve tap starts it, from
   the fixed list in `agent.toml [actions]` (the worker's `AGENT_ACTIONS` must list the same).
 * Memory: notes and earlier incidents from the worker's D1 database (`[memory]` in `agent.toml`).
-* One message at a time per chat (`concurrency: agent-chat-<chat id>`); about 15 minutes at most.
+* Every message gets its own run (no concurrency group: GitHub cancels all but one pending run of a group, which
+  dropped messages); the conversation is one D1 row per turn, so runs side by side lose nothing, but a follow-up
+  sent before the earlier answer is out does not see it yet. About 15 minutes at most.
 * Not checked by the watcher (`[watch] skip`).
 * Locally: `ultron serve` answers the same messages by Telegram long polling (`host/polling.py`).

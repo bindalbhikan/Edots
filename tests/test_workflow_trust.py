@@ -81,3 +81,13 @@ def test_workflow_run_jobs_only_trust_this_repositorys_own_runs(name):
             continue
         assert "github.event.workflow_run.event != 'pull_request'" in cond, job_name
         assert "github.event.workflow_run.head_repository.full_name == github.repository" in cond, job_name
+
+
+@pytest.mark.parametrize("name", ["agent-chat.yml", "code-change.yml"])
+def test_no_owner_message_or_approved_change_is_dropped(name):
+    """GitHub keeps one pending run per concurrency group and cancels the rest (#19): these runs share none."""
+    wf = load(name)
+    groups = [wf.get("concurrency")] + [j.get("concurrency") for j in wf["jobs"].values()]
+    for group in filter(None, groups):
+        text = group if isinstance(group, str) else group.get("group", "")
+        assert "github.run_id" in text, f"{name}: concurrency group {text!r} is shared between runs"

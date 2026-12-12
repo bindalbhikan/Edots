@@ -21,10 +21,10 @@ permissions:
   actions: read
   contents: read
 
-concurrency:
-  group: agent-chat-${{ inputs.chat_id }}
-  cancel-in-progress: false
-
+# No concurrency group: GitHub keeps only one pending run per group and cancels the others, so a third message sent
+# while one was answered dropped the second without a word (bug report #19). Each message gets its own run; the
+# conversation is kept one D1 row per turn (core/memory.py WorkerStore), so runs side by side lose nothing. A
+# follow-up sent before the earlier answer is out does not see that answer yet.
 jobs:
   run:
     runs-on: ubuntu-latest
