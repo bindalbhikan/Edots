@@ -121,24 +121,27 @@ def _add(record: pl.DataFrame, rows: list[dict]) -> pl.DataFrame:
     return pl.concat([record, new], how="vertical")
 
 
-def sync_jobs(record: pl.DataFrame, accounts: list[str] | None = None) -> tuple[pl.DataFrame, list[str]]:
-    """The portal's jobs into the record, every status read again; problems, one line each."""
+def sync_jobs(record: pl.DataFrame, accounts: list[str] | None = None) -> tuple[pl.DataFrame, list[str], set[str]]:
+    """The portal's jobs into the record, every status read again; problems, one line each; the accounts whose jobs
+    were not read (nothing is submitted on them: a job waiting on Myntra would not hold its styles back)."""
     from ..portals import myntra as mp
     from ..return_analysis.sources import env, myntra_portal
-    problems, new, seen = [], [], {}
+    problems, new, seen, unread = [], [], {}, set()
     for account in accounts or list(SELLER_OF):
         try:
             portal = myntra_portal(account)
-            jobs, page = [], 1
-            while True:         # every page: a job past the first would keep its old status for good
-                got = portal.style_grouping_jobs(200, page)
-                jobs += got
-                if len(got) < 200:
+            jobs, ids, page = [], set(), 1
+            while True:         # every page, to an empty one: a job past the first would keep its old status for good
+                got = [j for j in portal.style_grouping_jobs(200, page) if j.get("id") not in ids]
+                if not got:     # empty, or the same page again
                     break
+                jobs += got
+                ids.update(j.get("id") for j in got)
                 page += 1
             mp.save_to_worker(env, portal.cookies(), account)
         except Exception as exc:  # noqa: BLE001 - one account never stops the others
             problems.append(f"{account}: grouping jobs not read ({str(exc).splitlines()[0][:100]})")
+            unread.add(account)
             continue
         known = set(record["JOB ID"].fill_null("nan").to_list())
         for j in jobs:
@@ -158,7 +161,7 @@ def sync_jobs(record: pl.DataFrame, accounts: list[str] | None = None) -> tuple[
     if seen:
         fresh = pl.DataFrame(list(seen.values()), schema={c: pl.Utf8 for c in next(iter(seen.values()))})
         record = record.update(fresh, on="JOB ID", how="left")
-    return _add(record, new), problems
+    return _add(record, new), problems, unread
 
 
 def read_reasons(path: Path | None) -> pl.DataFrame:
@@ -290,9 +293,11 @@ def changed_jobs(old: pl.DataFrame, new: pl.DataFrame) -> Counter:
 
 
 def submit(folder: Path, record: pl.DataFrame, limit: int = 0, pause: float = 0.005,
-           again: bool = False) -> tuple[pl.DataFrame, list[str], int, Counter]:
+           again: bool = False, unread: set[str] = frozenset()) -> tuple[pl.DataFrame, list[str], int, Counter]:
     """Upload the files of folder/ACC-<seller id>/; (record, problems, submitted, reason -> skipped).
-    limit: at most that many groups in all (a test). again: see skip_reason."""
+    limit: at most that many groups in all (a test). again: see skip_reason. unread: accounts whose jobs sync_jobs
+    could not read: none of their files go. A file just sent holds back a later file with any of its styles, like
+    a job waiting on Myntra; so does one whose answer was lost (it may be on the portal: the next sync shows it)."""
     from ..portals import myntra as mp
     from ..return_analysis.sources import env, myntra_portal
     rows, problems, skipped = [], [], Counter()
@@ -300,6 +305,9 @@ def submit(folder: Path, record: pl.DataFrame, limit: int = 0, pause: float = 0.
     for acc_dir in sorted(p for p in folder.iterdir() if p.is_dir() and p.name.startswith("ACC-")):
         seller = acc_dir.name[4:]
         account = ACCOUNT_OF.get(seller, seller)
+        if account in unread:
+            problems.append(f"{account}: nothing submitted, its grouping jobs were not read")
+            continue
         try:
             portal = myntra_portal(account)
         except Exception as exc:  # noqa: BLE001
@@ -318,9 +326,15 @@ def submit(folder: Path, record: pl.DataFrame, limit: int = 0, pause: float = 0.
             brand, article = (m.group(2), m.group(3)) if m else ("", "")
             try:
                 job, status = str(portal.style_grouping_submit(f.name, f.read_bytes())), "SUBMITTED"
+            except mp.PortalUnsure as exc:   # it may be on the portal: not sent again, the next sync shows it
+                job, status = "", f"ANSWER LOST: {str(exc).splitlines()[0][:120]}"
+                problems.append(f"{account} {f.name}: {status}")
             except Exception as exc:  # noqa: BLE001 - one group never stops the others
                 job, status = "", f"NOT SUBMITTED: {str(exc).splitlines()[0][:120]}"
                 problems.append(f"{account} {f.name}: {status}")
+            if job or status.startswith("ANSWER LOST"):
+                jobs.append({"id": int(job) if job.isdigit() else 0, "seller": seller, "day": f"{today}",
+                             "status": "SUBMITTED", "styles": set(styles), "remark": ""})
             rows.append({"SUBMITTED ON": f"{datetime.now():%Y-%m-%d}", "TIME": f"{datetime.now():%H:%M}", "ACCOUNT": account,
                          "SELLER ID": seller, "UNIQUE ID": uid, "BRAND": brand, "ARTICLE TYPE": article, "FILE": f.name,
                          "STYLES": str(len(styles)), "STYLE IDS": ", ".join(styles), "JOB ID": job, "JOB STATUS": status,

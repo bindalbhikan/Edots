@@ -58,7 +58,10 @@ starts it with `runner=cloud` and the styles are looked up by the ULTRON app's A
   store, `diy-cataloguing/style-grouping/bulk-upload/submit`); Myntra then approves it, usually within hours (status IN_PROGRESS, then COMPLETED, or REJECTED by the approver).
   Myntra fails a whole upload holding more than one style that already has a colour group, so a file
   carries the style of the biggest existing group plus the ungrouped ones; a style in another group is
-  marked `IN ANOTHER GROUP: UNGROUP FIRST` in REMARK. Some styles fail although myntra.com shows them in no group (a group the buyer site does not show, seen since Aug 2026): an upload cannot fix those.
+  marked `IN ANOTHER GROUP: UNGROUP FIRST` in REMARK. An account whose job list could not be read this run
+  sends nothing (its waiting jobs are unknown, so a group could go up twice); the job list is read page by
+  page until an empty page. Each job sent counts at once as waiting, so a later group with the same styles
+  waits; a send whose answer was lost (`ANSWER LOST`) is not sent again and holds its styles back too. Some styles fail although myntra.com shows them in no group (a group the buyer site does not show, seen since Aug 2026): an upload cannot fix those.
 * **What is not sent again** (`submit.skip_reason`; only the newest attempt counts, so a failed upload that later went through blocks nothing): a style in a job still waiting; styles all approved in the last 7 days (myntra.com can lag behind the approval: on 2 Nov 2026 only 35 of 143 approved jobs showed fully on the site hours later); the same styles whose newest upload was REJECTED (change the styles first); the same styles whose newest upload failed or partly failed in the last 7 days. Telegram counts each reason.
 * `GROUPING SUBMISSIONS.xlsx` (and the SUBMISSIONS sheet of the master): every job of the portal, by hand
   too, date-wise: date, time, account, unique id, styles, JOB ID, status, counts; each run reads the

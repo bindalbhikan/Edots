@@ -174,7 +174,7 @@ def run_status(args) -> int:
     work = Path(tempfile.mkdtemp(prefix="myntra_grouping_"))
     lg = subfolder(agent_work(), FOLDER, create=True)
     old = sb.read_record(lg.download(sb.RECORD, work / "old_record.xlsx"))
-    record, problems = sb.sync_jobs(old)
+    record, problems, _ = sb.sync_jobs(old)
     reasons = sb.read_reasons(lg.download(sb.REASONS, work / "old_reasons.xlsx"))
     record, reasons, more = sb.update_reasons(record, reasons)
     problems += more
@@ -270,12 +270,13 @@ def run(args) -> int:
 
     # the portal's upload jobs, the pending groups submitted (only --submit), the record into the report
     record = sb.read_record(lg.download(sb.RECORD, work / "old_record.xlsx"))
-    record, problems = sb.sync_jobs(record)
+    record, problems, unread = sb.sync_jobs(record)
     submitted, skipped = 0, {}
     if args.submit and not args.no_upload:
-        record, bad, submitted, skipped = sb.submit(Path(e.TEMPLATE_DIR) / stamp, record, args.submit_limit, again=args.again)
+        record, bad, submitted, skipped = sb.submit(Path(e.TEMPLATE_DIR) / stamp, record, args.submit_limit, again=args.again,
+                                                    unread=unread)
         problems += bad
-        record, more = sb.sync_jobs(record)
+        record, more, _ = sb.sync_jobs(record)
         problems += more
     reasons = sb.read_reasons(lg.download(sb.REASONS, work / "old_reasons.xlsx"))
     record, reasons, more = sb.update_reasons(record, reasons)
