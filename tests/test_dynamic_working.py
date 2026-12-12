@@ -1,5 +1,6 @@
 """Files in replies and dynamic workings: the same for Telegram and the app (tools/files.py, tools/adhoc.py)."""
 import base64
+import os
 import subprocess
 from types import SimpleNamespace
 
@@ -105,6 +106,20 @@ def test_sandbox_line_locks_everything(tmp_path):
     assert "--env" in line and not any(a.startswith("--env-file") or a == "-e" for a in line)
 
 
+def test_sandbox_library_path_keeps_only_the_mounted_python(tmp_path, monkeypatch):
+    root = tmp_path / "python"
+    (root / "lib").mkdir(parents=True)
+    monkeypatch.setattr(sandbox, "_python_paths", lambda: [root.resolve()])
+    monkeypatch.setenv("LD_LIBRARY_PATH", f"{root / 'lib'}::/usr/local/secret-lib:{root / 'lib'}")
+    line = sandbox.command("n", tmp_path / "job", tmp_path / "data", tmp_path / "out")
+    assert f"LD_LIBRARY_PATH={(root / 'lib').resolve()}" in line
+    assert not any("secret-lib" in a for a in line)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/usr/local/other")
+    assert not any(a.startswith("LD_LIBRARY_PATH") for a in sandbox.command("n", tmp_path, tmp_path, tmp_path))
+    monkeypatch.delenv("LD_LIBRARY_PATH")
+    assert not any(a.startswith("LD_LIBRARY_PATH") for a in sandbox.command("n", tmp_path, tmp_path, tmp_path))
+
+
 def test_run_adhoc_says_why_it_cannot_run(monkeypatch):
     monkeypatch.setattr(sandbox, "unavailable", lambda: "Docker is not installed on this machine")
     assert "cannot run here: Docker" in adhoc.run_adhoc("print(1)")
@@ -123,7 +138,10 @@ def _docker_ready() -> bool:
         return False
 
 
-@pytest.mark.skipif(not _docker_ready(), reason="needs Docker with the sandbox image")
+# The Tests workflow pulls the sandbox image and sets ULTRON_SANDBOX_REQUIRED=1, so on GitHub's runner (where the
+# agent runs) this test always runs and a broken sandbox fails it instead of being skipped.
+@pytest.mark.skipif(not _docker_ready() and os.environ.get("ULTRON_SANDBOX_REQUIRED") != "1",
+                    reason="needs Docker with the sandbox image")
 def test_run_adhoc_end_to_end(tmp_path, monkeypatch):
     src = files.adhoc_root() / "fedcbafedcba" / "out"
     src.mkdir(parents=True, exist_ok=True)

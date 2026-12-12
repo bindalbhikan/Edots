@@ -61,15 +61,38 @@ def unavailable() -> str:
     return "" if r.returncode == 0 else f"Docker does not answer: {r.stderr.strip()[:200]}"
 
 
-def _mounts() -> list[str]:
+def _python_paths() -> list[Path]:
+    """The host folders that hold this Python and its libraries (mounted read-only at the same paths)."""
     paths = {Path(sys.base_prefix).resolve(), Path(sys.prefix).resolve()}
     exe = Path(sys.executable).resolve()
     if not any(exe.is_relative_to(p) for p in paths):
         paths.add(exe.parent.parent)
+    return sorted(paths)
+
+
+def _mounts() -> list[str]:
     out = []
-    for p in sorted(paths):
+    for p in _python_paths():
         out += ["-v", f"{p}:{p}:ro"]
     return out
+
+
+def _library_path() -> list[str]:
+    """LD_LIBRARY_PATH for the script, when the host has one: only the folders inside the mounted Python.
+
+    actions/setup-python builds a shared libpython and points LD_LIBRARY_PATH at it, and the container starts
+    with an empty environment, so without this the interpreter could fail to load. Folders outside the mounted
+    Python are dropped (they do not exist in the container); the value holds paths only, never a secret.
+    """
+    roots = _python_paths()
+    keep = []
+    for part in os.environ.get("LD_LIBRARY_PATH", "").split(":"):
+        if not part.strip():
+            continue
+        path = Path(part).resolve()
+        if any(path.is_relative_to(r) for r in roots) and str(path) not in keep:
+            keep.append(str(path))
+    return ["--env", f"LD_LIBRARY_PATH={':'.join(keep)}"] if keep else []
 
 
 def command(name: str, job: Path, data: Path, out: Path) -> list[str]:
@@ -79,7 +102,7 @@ def command(name: str, job: Path, data: Path, out: Path) -> list[str]:
             "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--pids-limit", "256", "--memory", "3g", "--cpus", "2",
             "--env", "HOME=/tmp", "--env", "PYTHONDONTWRITEBYTECODE=1", "--env", "TZ=Asia/Kolkata",
-            "--env", "POLARS_MAX_THREADS=2",
+            "--env", "POLARS_MAX_THREADS=2", *_library_path(),
             "-v", f"{job}:/job:ro", "-v", f"{data}:/data:ro", "-v", f"{out}:/out:rw",
             *_mounts(), "--workdir", "/out", image(),
             str(Path(sys.executable)), "-I", "/job/main.py"]

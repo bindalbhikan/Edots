@@ -1,6 +1,10 @@
 # Project context
 
-Updated: 8 Dec 2026.
+Updated: 12 Dec 2026.
+
+- Dynamic workings (12 Dec): built 25-26 Nov (run_adhoc sandbox, send_file, codechange). Its end-to-end sandbox test
+  was skipped on GitHub (no image pulled); the Tests workflow now pulls ubuntu:24.04 and requires it. The sandbox
+  passes setup-python's LD_LIBRARY_PATH (mounted Python folders only). Verified locally in Docker 12 Dec.
 
 - Flipkart calculator: FBF and NON_FBF use separate national quotes on both pricing sheets.
   On 2 Dec the Drive workbook was verified by checksum. All 292 independent quotes matched,
