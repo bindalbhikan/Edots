@@ -86,3 +86,26 @@ def test_facts_keep_the_unknown_months():
     jan = f.filter(pl.col("ORDER MONTH") == J.date())["NOT KNOWN"].unique().to_list()
     assert jan == ["nq,nv,rq,tq,tv"]
     assert f.filter(pl.col("ORDER MONTH") == F.date())["NOT KNOWN"].is_null().all()
+
+
+def test_facts_upload_failure_is_named_not_swallowed(tmp_path, monkeypatch):
+    import argparse
+
+    import pytest
+
+    from ultron.workings.business_report import facts as bf
+    from ultron.workings.business_report import pipeline as bp
+
+    def fail(*a, **k):
+        raise RuntimeError("Drive said 500")
+    monkeypatch.setattr("ultron.workings.core.config.agent_work_id", fail)
+    with pytest.raises(RuntimeError):
+        bf.upload(_rep({}), tmp_path)
+    monkeypatch.setattr(bp, "upload", lambda *a, **k: None)
+    args = argparse.Namespace(no_upload=False, from_month="2026-01", facts_only=False)
+    rep = _rep({})
+    bp.finish(rep, tmp_path, args)
+    assert "Drive said 500" in rep.facts_error
+    assert any("facts" in line and "Drive said 500" in line for line in bp.missing_line(rep))
+    with pytest.raises(RuntimeError):                       # a facts-only run has nothing else to do: it fails
+        bp.finish(_rep({}), tmp_path, argparse.Namespace(no_upload=False, from_month="2026-01", facts_only=True))

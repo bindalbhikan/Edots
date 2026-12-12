@@ -58,6 +58,7 @@ class Report:
     pay_match: list[tuple[str, float]] = field(default_factory=list)   # PAYMENT: from the bank to the order lines, step by step
     earn_more: dict | None = None             # EARN MORE: order month -> the portal's month figures
     missing: list[str] = field(default_factory=list)   # reports missing from PORTAL REPORTS, by name (Telegram)
+    facts_error: str = ""                     # the agent's facts were not updated (Telegram names it)
 
 
 def unknown_months(rep: Report, keys) -> set:

@@ -671,10 +671,14 @@ def summary(rep, out: Path) -> str:
 
 
 def missing_line(rep) -> list[str]:
-    """The Telegram line naming the reports missing from PORTAL REPORTS (their months are low, or - for a payment)."""
-    if not rep.missing:
-        return []
-    return [f"⚠️ Reports missing (their months' figures are low or -): {telegram.esc('; '.join(rep.missing))}"]
+    """The Telegram lines naming the reports missing from PORTAL REPORTS (their months are low, or - for a payment) and
+    agent facts that could not be updated."""
+    out = []
+    if rep.missing:
+        out.append(f"⚠️ Reports missing (their months' figures are low or -): {telegram.esc('; '.join(rep.missing))}")
+    if rep.facts_error:
+        out.append(f"⚠️ Agent facts not updated (the agent answers from the older ones): {telegram.esc(rep.facts_error)}")
+    return out
 
 
 def myntra_orders_only(files: list[dict]) -> pl.DataFrame:
@@ -750,13 +754,17 @@ def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:
     m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
     out = out_dir / f"{rep.portal} SALE RETURN ANALYSIS {m0:%b-%y} TO {m1:%b-%y}".upper()
     out = out.with_name(out.name + ".xlsx")
-    if getattr(args, "facts_only", False):    # only the agent's facts: the workbook on Drive is left as it is
+    if getattr(args, "facts_only", False):    # only the agent's facts: the workbook on Drive is left as it is; a failure fails
         facts.upload(rep, out_dir)
         return out
     build(rep, out)
     if not args.no_upload:
         upload(out, rep.portal)
-        facts.upload(rep, out_dir)            # the agent's facts (tools/business.py), the report's own numbers
+        try:                                  # the agent's facts (tools/business.py), the report's own numbers
+            facts.upload(rep, out_dir)
+        except Exception as exc:  # noqa: BLE001 - the workbook stands; the stale facts are named on Telegram
+            log.exception("Business facts of %s not uploaded", rep.portal)
+            rep.facts_error = (str(exc).splitlines() or [type(exc).__name__])[0][:160]
     make_pnl(rep, out_dir, args, m0, m1)
     return out
 

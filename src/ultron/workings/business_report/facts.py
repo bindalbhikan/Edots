@@ -52,13 +52,11 @@ def facts(rep) -> pl.DataFrame:
 
 
 def upload(rep, out_dir: Path) -> None:
-    """The portal's facts to Drive AGENT WORK/BUSINESS FACTS (replaced in place); a failure is logged, the report stands."""
+    """The portal's facts to Drive AGENT WORK/BUSINESS FACTS (replaced in place). A failure raises: the caller names it,
+    because the agent would otherwise answer from the older facts without a word (pipeline.finish)."""
     from ..core.drive import DriveFolder
     from ..core.config import agent_work_id
-    try:
-        path = out_dir / f"{rep.portal}.parquet"
-        facts(rep).write_parquet(path, compression="zstd")
-        DriveFolder(agent_work_id()).subfolder(FOLDER, create=True).put(path, "application/vnd.apache.parquet")
-        log.info("Business facts of %s: %s (Drive AGENT WORK/%s)", rep.portal, path.name, FOLDER)
-    except Exception:  # noqa: BLE001 - the agent's facts are extra; the workbook is the report
-        log.exception("Business facts of %s not uploaded", rep.portal)
+    path = out_dir / f"{rep.portal}.parquet"
+    facts(rep).write_parquet(path, compression="zstd")
+    DriveFolder(agent_work_id()).subfolder(FOLDER, create=True).put(path, "application/vnd.apache.parquet")
+    log.info("Business facts of %s: %s (Drive AGENT WORK/%s)", rep.portal, path.name, FOLDER)

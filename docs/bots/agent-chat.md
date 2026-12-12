@@ -29,7 +29,8 @@ sends the answer or failure to Telegram. The worker rechecks access when the age
   (Drive AGENT WORK/BUSINESS FACTS, refreshed with each report; `run.py business-report --facts-only` rebuilds only them),
   so the agent's numbers are the report's. A measure the report shows as `-` for an order month (facts column NOT KNOWN)
   is `-` in the answer and its months are named; a requested portal with no facts, or facts that do not reach the whole
-  period, is named.
+  period, is named. Facts that could not be uploaded are named on the business report's Telegram message (a
+  `--facts-only` run fails), so stale facts are never served without a word.
 * A report-only action (`auto = true` in `agent.toml` and the worker's `AGENT_ACTIONS`: sale, VMS, morning, SLA, stock,
   evening, weekly, deadstock, listings, MIS, Myntra / Flipkart TAT, returns, AJIO ads) starts at once with `run_now`
   (worker `POST /api/run`, which refuses any other). Anything that changes something outside is proposed with
