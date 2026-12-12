@@ -37,4 +37,7 @@ def publish_updates(files: dict[str, Path], *, api: str, token: str, version: st
             response = client.post(f"{api}/api/releases/complete", params=upload, json={"parts": parts})
             if response.status_code != 200:
                 raise RuntimeError(f"Cloudflare update publication failed for {platform} ({response.status_code}).")
-            print(f"{name}: Cloudflare update manifest published")
+            if response.json().get("skipped"):
+                print(f"{name}: not published, a newer build is already the update (this upload was removed)")
+            else:
+                print(f"{name}: Cloudflare update manifest published")

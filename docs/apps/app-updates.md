@@ -41,12 +41,13 @@ Fixed application ceilings are deliberately much smaller than Cloudflare's accou
 Conditional SQL claims prevent concurrent requests from crossing the ceilings.
 Every paid-class R2 call is counted before it runs, including calls that later fail.
 D1 accounting failures stop the request. Monthly operation counters reset by UTC month; even a billing window spanning two calendar months stays far below the free allowance.
-Storage reservations NEVER reset automatically, including after failed uploads, lifecycle expiry or month changes. This deliberately overcounts storage.
+Storage reservations are never reset in bulk. A reservation is released only after its own R2 object is gone: when a build is published, the completed build it replaces is deleted and so are unfinished uploads of older builds of that platform (aborted); a completed upload of a build older than the published one is answered `{"skipped": ...}`, deleted and released. R2 deletes and aborts are free operations. Anything else (failed uploads of the newest build, lifecycle expiry, month changes) keeps its reservation, which deliberately overcounts storage.
 Part indices and exact byte counts must match the reservation; retries cannot upload extra parts or larger bodies.
 At a cutoff, requests return 429 and updates pause. There is no paid fallback. Existing releases remain available at the storage cutoff, subject to the read cutoff.
 After enough releases fill the 2 GB reservation budget, audit completed objects and pending uploads before any cleanup/accounting adjustment; never reset the ledger blindly.
 The private GET /api/releases/usage endpoint exposes the application limits and reserved usage.
-Full downloads and HEAD responses use HTTP 200 even if R2 includes full-object range metadata; only explicit GET Range requests use 206. Android requires 200 for its complete APK download.
+Full downloads and HEAD responses use HTTP 200 even if R2 includes full-object range metadata; only explicit GET Range requests use 206, with the exact bytes of open (`bytes=5-`) and suffix (`bytes=-5`) ranges. Android requires 200 for its complete APK download.
+Downloads stay public (the Android updater and the desktop browser send no account), so each address may start 30 downloads (GET or HEAD) an hour; past that it gets 429 before the read budget is touched. One update is one download.
 
 These are application safeguards, not a Cloudflare billing cap. They cannot limit unrelated buckets, direct account uploads/downloads, other credentials or another service.
 Keep public bucket access disabled and all app release traffic behind this Worker.
