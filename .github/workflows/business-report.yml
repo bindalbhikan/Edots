@@ -27,6 +27,10 @@ concurrency:
   group: business-report
   cancel-in-progress: false
 
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+
 jobs:
   run:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'

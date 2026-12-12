@@ -91,3 +91,10 @@ def test_no_owner_message_or_approved_change_is_dropped(name):
     for group in filter(None, groups):
         text = group if isinstance(group, str) else group.get("group", "")
         assert "github.run_id" in text, f"{name}: concurrency group {text!r} is shared between runs"
+
+
+def test_every_workflow_names_its_token_permissions():
+    """A workflow without a permissions block gets the repository's default token, possibly write-all (Low list)."""
+    for path in sorted(WF.glob("*.yml")):
+        wf = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert "permissions" in wf or all("permissions" in j for j in wf["jobs"].values()), path.name
