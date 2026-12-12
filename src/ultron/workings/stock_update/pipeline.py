@@ -74,8 +74,8 @@ def day_names(day: date) -> tuple[str, str, str]:
     return f"{day:%Y}", f"{day:%B}".upper(), f"{day:%d-%m-%Y}"
 
 
-def last_added(root: DriveFolder, today: date) -> tuple[date, DriveFolder] | None:
-    """The newest day before today with a STOCK ADD.xlsx."""
+def stock_days(root: DriveFolder, today: date) -> list[tuple[date, DriveFolder]]:
+    """Every day folder before today, newest first."""
     days = []
     for year, y in root.children().items():
         if not (year.isdigit() and len(year) == 4 and y["mimeType"] == DriveFolder.FOLDER):
@@ -90,7 +90,30 @@ def last_added(root: DriveFolder, today: date) -> tuple[date, DriveFolder] | Non
                     continue
                 if day < today:
                     days.append((day, DriveFolder(d["id"], root.http)))
-    return next(((day, f) for day, f in sorted(days, key=lambda x: x[0], reverse=True) if ADDED in f.children()), None)
+    return sorted(days, key=lambda x: x[0], reverse=True)
+
+
+def last_added(days: list[tuple[date, DriveFolder]]) -> tuple[date, DriveFolder] | None:
+    """The newest day (of stock_days) with a STOCK ADD.xlsx: the last stock put in."""
+    return next(((day, f) for day, f in days if ADDED in f.children()), None)
+
+
+def removed_since(days: list[tuple[date, DriveFolder]], last: date, work: Path) -> tuple[date, Path] | None:
+    """A later day's STOCK REMOVED.xlsx that took out the stock put in on `last`: a day whose removal ran and whose ADD
+    then failed, so it has no STOCK ADD.xlsx and `last` is still the newest one (12 Dec 2026: the next run took the same
+    stock out again, which removed returns and hand putaways from the rack). Raises when such a record cannot be read:
+    nothing is removed on a guess."""
+    for day, folder in days:                # newest first
+        if day <= last:
+            return None
+        if REMOVED not in folder.children():
+            continue
+        path = folder.download(REMOVED, work / f"removed {day:%d-%m-%Y}" / REMOVED)
+        if path is None:
+            raise RuntimeError(f"{REMOVED} of {day:%d-%m-%Y} not read: nothing changed")
+        if put_in_on(path) == f"{last:%d-%m-%Y}":
+            return day, path
+    return None
 
 
 def to_remove(added: dict[str, int], rack: dict[str, int]) -> dict[str, int]:
@@ -185,8 +208,13 @@ def run(args) -> int:
         telegram_text = f"📦 <b>Stock update · {today:%d %b %Y}</b>\n\nAlready done today, nothing changed."
         print(telegram_text) if args.no_telegram else telegram.send(telegram_text)
         return 0
-    last = last_added(root, today)
+    days = stock_days(root, today)
+    last = last_added(days)
     added = read_list(p) if last and (p := last[1].download(ADDED, work / "last" / ADDED)) else {}
+    earlier = removed_since(days, last[0], work) if last else None      # a later day took this stock out already
+    if earlier and read_removed(earlier[1])[3]:
+        log.info("The stock of %s was taken out on %s already", last[0], earlier[0])
+        added = {}
 
     client = clients.omsguru()
     client.set_warehouse(warehouse)
@@ -206,8 +234,16 @@ def run(args) -> int:
     record = day.download(REMOVED, work / REMOVED) if REMOVED in have else None
     if record:          # an earlier try today got this far
         added, start, removed, finished = read_removed(record)
+    elif earlier and not read_removed(earlier[1])[3]:
+        # a later day's removal of this stock broke off: it goes on with that plan, never a new one
+        added, start, _, finished = read_removed(earlier[1])
+        removed = {}
+        notes.append(f"The removal of {earlier[0]:%d %b} broke off: it goes on with that day's plan")
     else:
         start, removed, finished = oms.rack_stock(client, rack), {}, not added
+        if earlier:
+            notes.append(f"The stock of {last[0]:%d %b} was taken out on {earlier[0]:%d %b} already (no stock was "
+                         "added that day): nothing removed today")
     on = f"{last[0]:%d-%m-%Y}" if last else ""
     if not finished:
         # the plan is on Drive before anything is sent, so a run that breaks off here goes on with the same plan
@@ -234,6 +270,13 @@ def write_removed(path: Path, added: dict, start: dict, removed: dict, on: str, 
     plan = to_remove(added, start)
     return write_sheets(path, [("STOCK REMOVED", ["SKU", "PUT IN", "PUT IN ON", "IN RACK", "SOLD / BLOCKED", "REMOVED", "STATUS"], [
         [sku, qty, on, start.get(sku, 0), qty - plan.get(sku, 0), removed.get(sku, 0), status] for sku, qty in added.items()])])
+
+
+def put_in_on(path: Path) -> str:
+    """The day (dd-mm-yyyy) whose stock a STOCK REMOVED.xlsx took out; "" when it names none."""
+    with CalamineWorkbook.from_path(str(path)) as wb:
+        rows = [r for r in wb.get_sheet_by_index(0).to_python(skip_empty_area=False)[1:] if r and r[0]]
+    return str(rows[0][2]).strip() if rows else ""
 
 
 def read_removed(path: Path) -> tuple[dict[str, int], dict[str, int], dict[str, int], bool]:
