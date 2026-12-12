@@ -27,7 +27,7 @@ from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
 from . import ajio, flipkart, myntra, oms, facts, pnl
-from .workbook import LOG_COLS, add_months, build, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
+from .workbook import LOG_COLS, add_months, build, drop_undated, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
 
 log = logging.getLogger("bindal.business_report")
 
@@ -481,6 +481,12 @@ def ajio_with_oms(raw: pl.DataFrame, lines: pl.DataFrame, master: pl.DataFrame |
     return raw, changed
 
 
+def from_month(start) -> pl.Expr:
+    """Lines of order months from start on, and the lines with no readable order date: those are not dropped here but
+    named and left out once, by workbook.drop_undated (INPUT LOG "Order date not read")."""
+    return ((pl.col("ORDER MONTH") >= start) | pl.col("ORDER MONTH").is_null()).fill_null(True)
+
+
 def _count(raw: pl.DataFrame, expr: pl.Expr) -> int:
     return int(raw.select(expr.fill_null(False).sum()).item())
 
@@ -505,8 +511,8 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     # a month with no order, sales or monthly report is left out and named: stray items of it in other
     # months' files (a return or settlement event) are not that month's sale
     have, start = list(months_of("ORDER", "SALES", "MONTHLY")), mon(first)
-    in_have = pl.col("ORDER MONTH").is_in(have).fill_null(False)
-    late = (pl.col("ORDER MONTH") >= start).fill_null(False)
+    in_have = pl.col("ORDER MONTH").is_in(have).fill_null(False) | pl.col("ORDER MONTH").is_null()
+    late = from_month(start)
     lacking = raw.filter(~in_have & late)
     raw = raw.filter(in_have & late).with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
@@ -596,10 +602,10 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     start = mon(first)
     monthly = ajio.read_monthly(paths("MONTHLY"))
     raw = ajio.raw_data(o, r, p, master, cats, monthly)
-    raw = raw.filter((pl.col("ORDER MONTH") >= start).fill_null(False))
+    raw = raw.filter(from_month(start))
     lines = oms.read(paths("OMSGURU"))
     raw, changed = ajio_with_oms(raw, lines, master, cats)
-    raw = raw.filter((pl.col("ORDER MONTH") >= start).fill_null(False))
+    raw = raw.filter(from_month(start))
     ledger_date = lambda e: e.cast(pl.Utf8).str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us")  # noqa: E731
     lg = log_rows(files, by_file(o, r, p, monthly, lines),
                   {"ORDER": ("Cust Order Date", ajio.padate), "RETURN": ("Return Created Date", ajio.padate),
@@ -783,7 +789,8 @@ def payment_recon(rep, out_dir: Path, args) -> list[str]:
 
 def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:
     # a report of the first month also carries a few older orders (their events fell in it): not a month of the report
-    rep.raw = rep.raw.filter((pl.col("ORDER MONTH") >= mon(first or month_of(args.from_month))).fill_null(False))
+    rep.raw = rep.raw.filter(from_month(mon(first or month_of(args.from_month))))
+    drop_undated(rep)
     m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
     out = out_dir / f"{rep.portal} SALE RETURN ANALYSIS {m0:%b-%y} TO {m1:%b-%y}".upper()
     out = out.with_name(out.name + ".xlsx")

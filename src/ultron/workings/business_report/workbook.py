@@ -667,11 +667,27 @@ class Writer:
         self.wb.close()
 
 
+def drop_undated(rep: Report) -> None:
+    """The order lines with no readable order date (ORDER MONTH null) are in no month and no Total: left out of the
+    report and its facts, and named in the INPUT LOG, never dropped silently."""
+    undated = rep.raw.filter(pl.col("ORDER MONTH").is_null())
+    if not undated.height:
+        return
+    units = undated.select(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(0).sum()).item()
+    log.warning("%s: %d order lines with no readable order date left out", rep.portal, undated.height)
+    if rep.input_log is not None:
+        rep.input_log.append(["Order date not read", "-", f"{undated.height:,} order lines ({units:,.0f} units) left out",
+                              undated.height, "Order date", None, None,
+                              "their order date is blank or in a form not read, so they are in no month and no Total"])
+    rep.raw = rep.raw.filter(pl.col("ORDER MONTH").is_not_null())
+
+
 def build(rep: Report, out: Path) -> Path:
     missing = [c for c in STANDARD if c not in rep.raw_cols]
     if missing:
         raise ValueError(f"RAW DATA lacks {missing}")
-    rep.raw = rep.raw.with_columns(num(pl.col("QTY")).alias("QTY")).filter(pl.col("ORDER MONTH").is_not_null())
+    rep.raw = rep.raw.with_columns(num(pl.col("QTY")).alias("QTY"))
+    drop_undated(rep)
     Writer(rep, out).write()
     log.info("%s analysis: %d order lines -> %s (%.1f MB)", rep.portal, rep.raw.height, out.name, out.stat().st_size / 1e6)
     return out

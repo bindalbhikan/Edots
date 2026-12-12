@@ -109,3 +109,12 @@ def test_facts_upload_failure_is_named_not_swallowed(tmp_path, monkeypatch):
     assert any("facts" in line and "Drive said 500" in line for line in bp.missing_line(rep))
     with pytest.raises(RuntimeError):                       # a facts-only run has nothing else to do: it fails
         bp.finish(_rep({}), tmp_path, argparse.Namespace(no_upload=False, from_month="2026-01", facts_only=True))
+
+
+def test_lines_with_no_readable_order_date_are_named(tmp_path):
+    rep = _rep({})
+    rep.raw = pl.concat([rep.raw, rep.raw.head(3).with_columns(pl.lit(None, dtype=pl.Datetime("us")).alias("ORDER MONTH"),
+                                                               pl.lit(2.0).alias("QTY"))])
+    s, _ = _sheets(tmp_path, rep)
+    row = _row(s["INPUT LOG"], "Order date not read")
+    assert row[3] == 3 and "6 units" in row[2]

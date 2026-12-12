@@ -95,3 +95,15 @@ def test_no_ledger_at_all_is_unknown_never_paid(frames, monkeypatch):
 def test_ledger_start_is_the_first_g4():
     assert ajio.ledger_start(LEDGER) == datetime(2026, 2, 28)
     assert ajio.ledger_start(pl.DataFrame()) is None
+
+
+def test_line_with_unreadable_order_date_is_named_not_dropped(frames, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    odd = pl.concat([ORDERS, pl.DataFrame([_order("O4", "15/11/2026", "INV4")])])
+    monkeypatch.setattr(ajio, "read", lambda paths: odd if {str(p).split("-")[0] for p in paths} == {"ORDER"}
+                        else (LEDGER if paths else pl.DataFrame(schema={c: pl.Utf8 for c in RTV_COLS})))
+    rep = bp.build_ajio(_files([date(2026, m, 1) for m in range(2, 12)]), MASTER, {}, date(2025, 4, 1))
+    assert rep.raw.filter(pl.col("CUST ORDER NO") == "O4").height == 1        # kept until the report names it
+    bp.finish(rep, tmp_path, SimpleNamespace(from_month="2025-04", facts_only=False, no_upload=True), date(2025, 4, 1))
+    assert "O4" not in rep.raw["CUST ORDER NO"].to_list()
+    assert any(row[0] == "Order date not read" and row[3] == 1 for row in rep.input_log)

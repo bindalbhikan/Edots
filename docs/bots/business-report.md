@@ -126,6 +126,8 @@
   tables, formula (SUM of the known rows; SUMIFS with ORDER MONTH <> the month) and value alike, so their figures and
   percentages cover the same months; Net Received also leaves out its own unknown months. The INPUT LOG names them
   (Totals: known months only).
+* An order line whose order date is blank or not read is in no month: it is left out of the report and the agent's facts
+  and named in the INPUT LOG ("Order date not read", lines and units; `workbook.drop_undated`), never dropped silently.
 * AJIO: a status is as old as its file, so a line Shipped over 60 days before the latest day the order and return reports
   reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
   same files give the same report on any day (`ajio.reports_reach`).
