@@ -174,3 +174,46 @@ test('a command is obeyed only from an allowed sender, when senders are listed, 
   await post(standalone, listed, message('owner-user', 'how many orders yesterday?'));
   assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 1);
 });
+
+test('/status reads the runs in one GitHub call, shows the live schedule, and every message fits Telegram', async () => {
+  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const actions = JSON.parse(readFileSync('../../worker/actions.json', 'utf8')) as Record<string, { workflow: string }>;
+  const workflows = [...new Set(Object.values(actions).map((a) => a.workflow))];
+  const e = { WEBHOOK_SECRET: 'hook', ALLOWED_CHAT_IDS: 'owner-chat', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_TOKEN: 'test-token',
+    AGENT_DB: db, DASH: kv, BOT_USERNAME: 'test_bot' };
+  const at = new Date(Date.now() - 3600000).toISOString();
+  answer = (url) => url.includes('/actions/runs?') ? Response.json({ total_count: workflows.length, workflow_runs: workflows.map((w, i) => ({
+    path: '.github/workflows/' + w, status: 'completed', conclusion: i % 2 ? 'success' : 'startup_failure', created_at: at, updated_at: at })) }) : undefined;
+  const status = async () => {
+    sent = [];
+    const waiting: Promise<unknown>[] = [];
+    await telegramWorker.fetch(new Request('https://worker.test/', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' },
+      body: JSON.stringify({ message: { message_id: 1, text: '/status', chat: { id: 'owner-chat' }, from: { id: 1 } } }) }), e,
+      { waitUntil: (p: Promise<unknown>) => waiting.push(p) });
+    await Promise.all(waiting);
+    return sent.filter((s) => s.url.endsWith('/sendMessage')).map((s) => String(s.body.text));
+  };
+  let parts = await status();
+  assert.ok(sent.filter((s) => s.url.includes('api.github.com')).length <= 3, 'one runs call (a few pages at most), not one per workflow');
+  assert.ok(parts.length >= 1);
+  for (const p of parts) assert.ok(p.length <= 4096, `a message of ${p.length} characters`);
+  assert.match(parts.join('\n'), /⏰ 3:30 PM daily/);
+  assert.doesNotMatch(parts.join('\n'), /No runs yet|GitHub \d/);
+
+  // the owner paused the 3:30 PM sale run in the app: /status no longer shows it
+  const list = await (await telegramWorker.fetch(new Request('https://worker.test/api/control', { method: 'POST',
+    headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ actor: { source: 'telegram', chatId: 'owner-chat' }, operation: 'schedule.list', args: {} }) }), e, {})).json() as any;
+  const sale = list.schedule.find((s: any) => s.cmd === 'sale' && s.cron === '0 10 * * *');
+  await db.prepare('INSERT INTO agent_schedule(id,enabled,cron,revision,updated_at,updated_by,change_id) VALUES(?,0,NULL,1,1,?,?)')
+    .bind(sale.id, 'test', 'c-1').run();
+  parts = await status();
+  assert.doesNotMatch(parts.join('\n'), /⏰ 3:30 PM daily/);
+  await db.prepare('DELETE FROM agent_schedule WHERE id=?').bind(sale.id).run();
+
+  // GitHub refused: every row says so, none says there were no runs
+  answer = (url) => url.includes('/actions/runs') ? new Response('{}', { status: 500 }) : undefined;
+  parts = await status();
+  assert.match(parts.join('\n'), /GitHub 500/);
+  assert.doesNotMatch(parts.join('\n'), /No runs yet/);
+});

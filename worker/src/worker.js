@@ -554,10 +554,6 @@ function expandPeriod(name, args) {
   return [from, ist(end)];
 }
 
-function scheduleOf(key) {
-  return [...new Set(SCHEDULE.filter((s) => s.cmd === key && !s.inputs).map((s) => s.ist))];
-}
-
 function helpText() {
   const blocks = PORTALS.map(([key, title]) => [
     `<b>${title}</b>`,
@@ -683,7 +679,7 @@ async function handleTap(env, cb) {
   }
   if (data === "st") {
     await answer("Checking…");
-    return show(await statusText(env), [[["🔄 Refresh", "st"], ["🏠 Menu", "m:main"]]]);
+    return sendStatus(env, chatId, undefined, messageId);
   }
   if (data === "db") {
     await answer();
@@ -742,7 +738,7 @@ async function handle(env, chatId, replyTo, text) {
     if (name === "help") return await reply(helpText());
     if (name === "dashboard") return await sendDashboardLink(env, chatId, replyTo);
     if (name === "menu") return await reply(SCREENS.main.title, keyboard(SCREENS.main.rows));
-    if (name === "status") return await reply(await statusText(env), keyboard([[["🔄 Refresh", "st"], ["🏠 Menu", "m:main"]]]));
+    if (name === "status") return await sendStatus(env, chatId, replyTo);
 
     const cmd = COMMANDS[name];
     // not a command: Ultron reads it like any message ("/sales yesterday", "/where is FN123")
@@ -837,30 +833,80 @@ function fmt(minutes) {
   return minutes < 1.5 ? "1 min" : `${Math.round(minutes)} min`;
 }
 
-// The last run of every report, portal by portal (one GitHub call per workflow).
+// The last run of every report, portal by portal, as Telegram messages of at most STATUS_PART characters.
+// The runs come from one list of the repo's latest runs (a few pages at most), grouped by workflow: a
+// call per workflow would pass the 50 subrequests a free worker may make. The times shown are the live
+// schedule (paused runs left out). A run GitHub did not answer for is named, never shown as "no runs".
+const STATUS_PART = 4000;       // Telegram's limit is 4,096; the HTML tags make the shown text shorter
+const RUN_PAGES = 3;
 async function statusText(env) {
-  const line = async ([key, c]) => {
+  const wanted = new Set(Object.values(COMMANDS).filter((c) => !c.picture).map((c) => c.workflow));
+  const last = new Map();
+  let failed = null, complete = false;
+  for (let page = 1; page <= RUN_PAGES && !complete; page++) {
+    const res = await github(env, `/repos/${OWNER}/${REPO}/actions/runs?per_page=100&page=${page}`);
+    if (!res.ok) { failed = `⚠️ GitHub ${res.status}`; break; }
+    const runs = (await res.json()).workflow_runs || [];
+    for (const run of runs) {
+      const file = String(run.path || "").split("/").pop().split("@")[0];
+      if (!last.has(file)) last.set(file, run);           // newest first
+    }
+    complete = runs.length < 100 || [...wanted].every((w) => last.has(w));
+  }
+  let times = new Map(), timesFailed = false;
+  try {
+    for (const s of await effectiveSchedule(env.AGENT_DB, SCHEDULE)) {
+      if (!s.enabled || s.inputs) continue;
+      times.set(s.cmd, [...new Set([...(times.get(s.cmd) || []), s.ist])]);
+    }
+  } catch (e) {
+    console.log(`status: schedule not read: ${e.stack || e}`);
+    timesFailed = true;
+  }
+  const row = ([key, c]) => {
     const head = `${c.icon} <b>${c.name}</b>`;
-    const auto = scheduleOf(key).map((t) => `⏰ ${t}`);
-    const res = await github(env, `/repos/${OWNER}/${REPO}/actions/workflows/${c.workflow}/runs?per_page=1`);
-    if (!res.ok) return [head, `⚠️ GitHub ${res.status}`].join("\n");
-    const run = (await res.json()).workflow_runs?.[0];
-    if (!run) return [head, "No runs yet", ...auto].join("\n");
+    const auto = timesFailed ? ["⚠️ schedule not read"] : (times.get(key) || []).map((t) => `⏰ ${t}`);
+    const run = last.get(c.workflow);
+    if (!run) return [head, failed || (complete ? "No runs yet" : `No run in the latest ${RUN_PAGES * 100}`), ...auto].join("\n");
     const when = new Date(run.created_at).toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
     });
     const took = ((run.status === "completed" ? Date.parse(run.updated_at) : Date.now()) - Date.parse(run.created_at)) / 60000;
     const state = run.status !== "completed"
       ? `⏳ Running · ${fmt(took)}`
-      : run.conclusion === "success" ? `✅ Done · ${fmt(took)}` : `❌ ${run.conclusion}`;
+      : run.conclusion === "success" ? `✅ Done · ${fmt(took)}` : `❌ ${esc(run.conclusion)}`;
     return [head, `${state} · 🕒 ${when}`, ...auto].join("\n");
   };
-  const sections = await Promise.all(PORTALS.map(async ([key, title]) => {
-    const rows = await Promise.all(Object.entries(COMMANDS).filter(([, c]) => c.portal === key && !c.picture).map(line));
-    return [`<b>${title}</b>`, "", rows.join("\n\n")].join("\n");
-  }));
   const now = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
-  return [`📋 <b>Status</b> · ${now}`, "", sections.join("\n\n")].join("\n");
+  // blocks never split: a portal title, then its rows; a part ends before the block that would not fit
+  const blocks = [`📋 <b>Status</b> · ${now}`];
+  for (const [key, title] of PORTALS) {
+    const rows = Object.entries(COMMANDS).filter(([, c]) => c.portal === key && !c.picture).map(row);
+    rows.forEach((r, i) => blocks.push(i ? r : `<b>${title}</b>\n\n${r}`));
+  }
+  const parts = [];
+  for (const block of blocks) {
+    const tail = parts.length ? parts[parts.length - 1] : null;
+    if (tail !== null && tail.length + 2 + block.length <= STATUS_PART) parts[parts.length - 1] = tail + "\n\n" + block;
+    else parts.push(block);
+  }
+  return parts;
+}
+
+// /status and its Refresh tap: the first part in place of the old message (a tap) or as a reply,
+// the rest as new messages; the buttons go under the last part.
+async function sendStatus(env, chatId, replyTo, editMessageId) {
+  const parts = await statusText(env);
+  const buttons = keyboard([[["🔄 Refresh", "st"], ["🏠 Menu", "m:main"]]]);
+  for (const [i, text] of parts.entries()) {
+    const markup = i === parts.length - 1 ? buttons : undefined;
+    if (i === 0 && editMessageId) {
+      await telegram(env, "editMessageText", { chat_id: chatId, message_id: editMessageId, text, parse_mode: "HTML",
+                                               disable_web_page_preview: true, ...(markup ? { reply_markup: markup } : {}) });
+    } else {
+      await sendMessage(env, chatId, text, i === 0 ? replyTo : undefined, markup);
+    }
+  }
 }
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
