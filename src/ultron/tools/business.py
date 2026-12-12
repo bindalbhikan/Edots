@@ -10,7 +10,8 @@ in Drive AGENT WORK/BUSINESS FACTS, refreshed with each report), so every number
     Net sale        FINAL STATUS Delivered (net qty, net value)
 
 Dates are ORDER dates (what happened to the orders placed then), as in the report. A portal whose facts are not
-there is named, never counted as 0. business_query answers anything else (brand, category, design, top N ...).
+there, or do not reach the whole period, is named, never counted as 0; a measure the report shows as "-" for an order
+month (facts column NOT KNOWN) is "-" here too, and its months are named. business_query answers anything else (brand, category, design, top N ...).
 """
 from __future__ import annotations
 
@@ -51,6 +52,8 @@ def _facts():
     return found, missing
 
 
+NAMES = {"gq": "gross qty", "gv": "GMV", "cq": "cancelled", "rq": "RTO", "tq": "customer returns", "tv": "return value",
+         "nq": "net qty", "nv": "net sale value"}          # facts NOT KNOWN keys (workbook Writer.BASE)
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
@@ -114,7 +117,15 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
     data = [frames[p] for p in want if p in frames]
     if not data:
         return f"No business facts yet for {', '.join(want)} (they come with the next business report run)."
+    short = []          # a requested portal whose facts do not reach the whole period
+    for p in want:
+        if p in frames and frames[p].height:
+            lo, hi = frames[p]["ORDER DATE"].min(), frames[p]["ORDER DATE"].max()
+            if lo > start or hi < end:
+                short.append(f"{p} facts cover {lo:%d %b %Y} to {hi:%d %b %Y} only")
     d = pl.concat(data, how="diagonal_relaxed").filter(pl.col("ORDER DATE").is_between(start, end))
+    if "NOT KNOWN" not in d.columns:      # facts made before the report kept its unknown months
+        d = d.with_columns(pl.lit(None, dtype=pl.Utf8).alias("NOT KNOWN"))
     keys = {"portal": ["PORTAL"], "month": ["ORDER MONTH"], "portal,month": ["PORTAL", "ORDER MONTH"],
             "account": ["PORTAL", "ACCOUNT"], "brand": ["BRAND"]}.get(by.replace(" ", ""), ["PORTAL"])
     st = pl.col("FINAL STATUS")
@@ -123,25 +134,38 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
         cq=pl.col("QTY").filter(st == "Cancelled").sum(), rq=pl.col("QTY").filter(st == "RTO").sum(),
         xq=pl.col("QTY").filter(st == "Customer Return").sum(), xv=pl.col("VALUE").filter(st == "Customer Return").sum(),
         nq=pl.col("QTY").filter(st == "Delivered").sum(), nv=pl.col("VALUE").filter(st == "Delivered").sum(),
+        nk=pl.col("NOT KNOWN").drop_nulls().str.split(",").list.explode(keep_nulls=False, empty_as_null=False).unique().sort(),
     ).sort(keys)
+    no = d.filter(pl.col("NOT KNOWN").is_not_null())
+    not_known = sorted({(p, m, k) for p, m, ks in no.select("PORTAL", "ORDER MONTH", "NOT KNOWN").unique().iter_rows()
+                        for k in ks.split(",") if k in NAMES})
     lines = [f"Orders placed {start:%d %b %Y} to {end:%d %b %Y} (by order date, the business report's numbers):",
              " | ".join([*keys, "Gross qty", "GMV", "Cancelled", "RTO", "RTO %", "Cust. return", "Return %",
                          "Return value", "Net qty", "Net sale value"])]
     for r in agg.iter_rows(named=True):
+        nk = set(r["nk"] or ())
         disp, deliv = r["gq"] - r["cq"], r["nq"] + r["xq"]
         v = (lambda x: x) if r["has_v"] else (lambda x: None)   # noqa: E731 - a portal without values shows "-"
-        lines.append(" | ".join([*(f"{r[k]:%b-%y}" if hasattr(r[k], "strftime") else str(r[k]) for k in keys),
-                                 _fmt(r["gq"]), _fmt(v(r["gv"])), _fmt(r["cq"]), _fmt(r["rq"]),
-                                 f"{r['rq'] / disp:.1%}" if disp else "-", _fmt(r["xq"]),
-                                 f"{r['xq'] / deliv:.1%}" if deliv else "-", _fmt(v(r["xv"])), _fmt(r["nq"]),
-                                 _fmt(v(r["nv"]))]))
+        k = lambda key, x: None if key in nk else x             # noqa: E731 - a measure the report shows as "-"
+        rto = f"{r['rq'] / disp:.1%}" if disp and not nk & {"gq", "cq", "rq"} else "-"
+        ret = f"{r['xq'] / deliv:.1%}" if deliv and not nk & {"tq", "nq"} else "-"
+        lines.append(" | ".join([*(f"{r[c]:%b-%y}" if hasattr(r[c], "strftime") else str(r[c]) for c in keys),
+                                 _fmt(k("gq", r["gq"])), _fmt(k("gv", v(r["gv"]))), _fmt(k("cq", r["cq"])), _fmt(k("rq", r["rq"])),
+                                 rto, _fmt(k("tq", r["xq"])), ret, _fmt(k("tv", v(r["xv"]))), _fmt(k("nq", r["nq"])),
+                                 _fmt(k("nv", v(r["nv"])))]))
     if agg.height == 0:
         lines.append("(no orders in this period)")
-    if missing and portal.strip().lower() == "all":
-        lines.append(f"Not included (no facts yet): {', '.join(missing)}")
-    newest = d["ORDER DATE"].max() if d.height else None
-    if newest and newest < end:
-        lines.append(f"Note: the facts reach {newest:%d %b %Y}; later orders come with the next business report.")
+    if not_known:
+        named: dict = {}
+        for p, m, key in not_known:
+            named.setdefault((p, m), []).append(NAMES[key])
+        lines.append("Not known yet, shown as - (the report shows - too): " + "; ".join(
+            f"{p} {m:%b-%y}: {', '.join(dict.fromkeys(ns))}" for (p, m), ns in sorted(named.items())))
+    gone = [p for p in want if p in missing or p not in frames]
+    if gone:
+        lines.append(f"Not included (no facts yet): {', '.join(gone)}")
+    if short:
+        lines.append("Not the whole period: " + "; ".join(short) + " (later orders come with the next business report).")
     return "\n".join(lines)
 
 

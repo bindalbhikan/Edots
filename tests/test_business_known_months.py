@@ -77,3 +77,12 @@ def test_telegram_summary_leaves_out_and_names_unknown_months():
     text = summary(rep, Path("x.xlsx"))
     assert "return 20.0%" in text and "1,000 qty" in text
     assert "Nov-26" in text and "left out" in text
+
+
+def test_facts_keep_the_unknown_months():
+    from ultron.workings.business_report.facts import facts
+    rep = _rep({k: {J} for k in RETURNS})
+    f = facts(rep)
+    jan = f.filter(pl.col("ORDER MONTH") == J.date())["NOT KNOWN"].unique().to_list()
+    assert jan == ["nq,nv,rq,tq,tv"]
+    assert f.filter(pl.col("ORDER MONTH") == F.date())["NOT KNOWN"].is_null().all()

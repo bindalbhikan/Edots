@@ -3,9 +3,11 @@
     AGENT WORK/BUSINESS FACTS/<PORTAL>.parquet   one row per order line of the report's RAW DATA
 
 Columns: PORTAL, ACCOUNT, ORDER DATE, ORDER MONTH, BRAND, CATEGORY, DESIGN-NO, QTY, VALUE (the sale value the
-report uses; null where the portal gives none), FINAL STATUS, RETURN MONTH. No order ids, customer, address or
-phone: the agent answers sale / return / GMV questions from it (tools/business.py) with the report's own
-definitions, so its numbers are the report's numbers.
+report uses; null where the portal gives none), FINAL STATUS, RETURN MONTH, NOT KNOWN (the measures the report shows
+as "-" for the line's order month, workbook Writer.BASE keys with commas: gq gross qty, gv gross value, cq cancelled,
+rq RTO, tq / tv customer return qty / value, pq return type pending, nq / nv net qty / value, recv net received; null:
+all known). No order ids, customer, address or phone: the agent answers sale / return / GMV questions from it
+(tools/business.py) with the report's own definitions, so its numbers are the report's numbers, "-" included.
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ log = logging.getLogger("ultron")
 
 FOLDER = "BUSINESS FACTS"
 COLUMNS = ["PORTAL", "ACCOUNT", "ORDER DATE", "ORDER MONTH", "BRAND", "CATEGORY", "DESIGN-NO", "QTY", "VALUE",
-           "FINAL STATUS", "RETURN MONTH"]
+           "FINAL STATUS", "RETURN MONTH", "NOT KNOWN"]
 
 
 def facts(rep) -> pl.DataFrame:
@@ -28,6 +30,12 @@ def facts(rep) -> pl.DataFrame:
     def col(name: str, dtype) -> pl.Expr:
         return (pl.col(name) if name in raw.columns else pl.lit(None)).cast(dtype, strict=False).alias(name)
 
+    by_month: dict = {}
+    for key, months in (rep.unknown or {}).items():
+        for m in months:
+            by_month.setdefault(m.date() if hasattr(m, "date") else m, set()).add(key)
+    not_known = pl.DataFrame({"ORDER MONTH": list(by_month), "NOT KNOWN": [",".join(sorted(k)) for k in by_month.values()]},
+                             schema={"ORDER MONTH": pl.Date, "NOT KNOWN": pl.Utf8})
     value = (pl.col(rep.value).cast(pl.Float64, strict=False) if rep.value and rep.value in raw.columns
              else pl.lit(None, dtype=pl.Float64)).alias("VALUE")
     return raw.select(
@@ -40,7 +48,7 @@ def facts(rep) -> pl.DataFrame:
         value,
         pl.col("FINAL STATUS").cast(pl.Utf8).alias("FINAL STATUS"),
         col("RETURN MONTH", pl.Date),
-    ).select(COLUMNS)
+    ).join(not_known, on="ORDER MONTH", how="left", maintain_order="left").select(COLUMNS)
 
 
 def upload(rep, out_dir: Path) -> None:

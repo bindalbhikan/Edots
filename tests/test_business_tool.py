@@ -55,3 +55,31 @@ def test_query_is_read_only_and_answers(monkeypatch):
     assert "AJIO" in out and "MYNTRA" in out
     assert business.business_query("DELETE FROM facts").startswith("Error")
     assert business.business_query("SELECT 1; SELECT 2").startswith("Error")
+
+
+def _facts_with_unknown():
+    frames, missing = _facts()
+    nov = pl.DataFrame({"PORTAL": ["MYNTRA"], "ORDER DATE": [date(2026, 11, 3)], "QTY": [4.0], "VALUE": [4000.0],
+                        "FINAL STATUS": ["Delivered"], "ORDER MONTH": [date(2026, 11, 1)], "BRAND": ["Brand A"],
+                        "NOT KNOWN": ["nq,nv,rq,tq,tv"]})
+    frames["MYNTRA"] = pl.concat([frames["MYNTRA"].with_columns(pl.lit(None, dtype=pl.Utf8).alias("NOT KNOWN")), nov],
+                                 how="diagonal_relaxed")
+    frames["AJIO"] = frames["AJIO"].with_columns(pl.lit(None, dtype=pl.Utf8).alias("NOT KNOWN"))
+    return frames, missing
+
+
+def test_unknown_month_is_dash_and_named(monkeypatch):
+    monkeypatch.setattr(business, "_facts", _facts_with_unknown)
+    text = business.business_numbers("Nov-26", portal="MYNTRA")
+    cells = [c.strip() for c in next(line for line in text.splitlines() if line.startswith("MYNTRA")).split("|")]
+    # gross is known; RTO, returns and net are not: "-", never 0
+    assert cells == ["MYNTRA", "4", "4,000", "0", "-", "-", "-", "-", "-", "-", "-"]
+    assert "Nov-26" in text and "not known" in text.lower()
+
+
+def test_requested_portal_missing_or_short_is_named(monkeypatch):
+    monkeypatch.setattr(business, "_facts", _facts)
+    text = business.business_numbers("Oct-26", portal="MYNTRA,FLIPKART")
+    assert "FLIPKART" in text and "no facts yet" in text
+    text = business.business_numbers("2026-10-01 to 2026-10-31", portal="AJIO")
+    assert "AJIO" in text and "10 Oct 2026" in text           # its facts reach only 10 Oct 2026
