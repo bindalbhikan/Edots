@@ -82,3 +82,19 @@ test('an approval prompt fits Telegram, and one Telegram refuses is not left wai
   assert.equal(refused.status, 502);
   assert.equal([...stored.keys()].filter((k) => k.startsWith('approval:')).length, 0);
 });
+
+test('the standalone worker binds the D1 database its approvals use, and says so when it is missing', async () => {
+  const toml = readFileSync('../../worker/wrangler.example.toml', 'utf8');
+  assert.match(toml, /\[\[d1_databases\]\]\s*\nbinding = "AGENT_DB"/);
+  const dir = toml.match(/migrations_dir = "([^"]+)"/)![1];
+  assert.ok(readdirSync(new URL('../../../worker/' + dir + '/', import.meta.url)).some((f) => f.endsWith('.sql')));
+  stored.set('approval:abc123abc123', JSON.stringify({ action: 'report', inputs: {}, chat: 'owner-chat', at: Date.now() }));
+  const tap = { id: 'q', from: { first_name: 'Owner' }, message: { chat: { id: 'owner-chat' }, message_id: 2, text: 'Approve this?' } };
+  const standalone = makeAgent({ repo: 'example/test' }) as unknown as { decide: (e: unknown, cb: unknown, d: string) => Promise<Response> };
+  const { AGENT_DB: _, ...noDatabase } = env();
+  await standalone.decide(noDatabase, tap, 'ap:abc123abc123');
+  const edit = sent.find((s) => s.url.endsWith('/editMessageText'))!.body;
+  assert.match(edit.text, /D1 database/);
+  assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 0);
+  assert.ok(stored.has('approval:abc123abc123'));
+});

@@ -42,3 +42,12 @@ Telegram's secret header.
 
 After a code change: `npx wrangler deploy` from this folder. While the webhook is set,
 `getUpdates` does not work for this bot (Telegram allows one or the other).
+
+## A seller's own worker (`index.js`)
+
+`index.js` + `agent.js` make a worker for a seller without this bot: plain messages go to the agent, its
+approvals come back as buttons. Copy `wrangler.example.toml` to `wrangler.toml` next to them and fill in the
+KV namespace and the D1 database: approvals are claimed in D1 (`AGENT_DB`), so one tap never starts a run
+twice. Make the database with `npx wrangler d1 create ultron`, then apply the tables once (and after every
+update) with `npx wrangler d1 migrations apply ultron --remote` from this folder; the migrations are
+`../services/app_api/migrations`. Without the D1 binding an Approve tap answers that the database is missing.

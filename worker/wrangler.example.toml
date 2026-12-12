@@ -25,3 +25,12 @@ binding = "AI"
 [[kv_namespaces]]
 binding = "AGENT_KV"
 id = "<kv namespace id>"
+
+# approvals (claimed here, so one tap never starts a run twice), the agent's memory, settings and the control
+# panel: npx wrangler d1 create ultron, paste its id, then from this folder
+# npx wrangler d1 migrations apply ultron --remote   (the tables: ../services/app_api/migrations)
+[[d1_databases]]
+binding = "AGENT_DB"
+database_name = "ultron"
+database_id = "<d1 database id>"
+migrations_dir = "../services/app_api/migrations"

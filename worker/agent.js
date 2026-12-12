@@ -203,6 +203,8 @@ export function makeAgent({
   async function resolveApproval(env, id, approve, chat = "", approver = null) {
     const key = `approval:${id}`;
     const database = env[db];
+    // approvals are claimed in D1 so one is never started twice (wrangler.example.toml binds it)
+    if (!database) return { status: 503, error: `No D1 database is bound as ${db}: bind it and apply the migrations (worker/README.md).` };
     const existing = await database.prepare("SELECT payload FROM agent_approval WHERE id=? AND expires>?").bind(id, Date.now()).first();
     const saved = existing ? JSON.parse(existing.payload) : await env[kv].get(key, "json");
     if (!saved || (chat && String(saved.chat) !== String(chat))) return { status: 404, error: "expired or already decided" };
