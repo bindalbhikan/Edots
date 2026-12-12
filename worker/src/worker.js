@@ -42,10 +42,10 @@ const oneDate = (key, usage) => (args) => {
 const COMMANDS = {
   mastersheet: { workflow: "master-sheet.yml", name: "MasterSheet", icon: "📋", portal: "all", minutes: 5, examples: ["/mastersheet"], inputs: none("/mastersheet") },
   // Myntra
-  vms: { workflow: "vms.yml", icon: "📹", name: "Myntra VMS", portal: "myntra", chat: true, minutes: 2,
+  vms: { workflow: "vms.yml", icon: "📹", name: "Myntra VMS", portal: "myntra", minutes: 2,
          examples: ["/vms", "/vms 2026-10-01 2026-10-07", "/vms erp"],
          inputs: (args) => (args.length === 1 && args[0].toLowerCase() === "erp" ? { erp_only: "1" } : dateRange(args)) },
-  vmspic: { workflow: "vms.yml", icon: "🖼", name: "VMS sheet photo", portal: "myntra", chat: true, picture: true, minutes: 4,
+  vmspic: { workflow: "vms.yml", icon: "🖼", name: "VMS sheet photo", portal: "myntra", picture: true, minutes: 4,
             examples: ["/vmspic", "/vmspic last", "/vmspic 2026-09", "/vmspic erp", "/vmspic erp last"],
             inputs: (args) => {
               // "erp": the ERP VS VMS sheet of that month instead of the VMS month sheet
@@ -53,7 +53,7 @@ const COMMANDS = {
               const r = monthArg(erp ? args.slice(1) : args);
               return typeof r === "string" || !erp ? r : { ...r, erp_only: "1" };
             } },
-  myntraspf: { workflow: "myntra-spf.yml", icon: "🧾", name: "Myntra SPF", portal: "myntra", chat: true, minutes: 30,
+  myntraspf: { workflow: "myntra-spf.yml", icon: "🧾", name: "Myntra SPF", portal: "myntra", minutes: 30,
                examples: ["/myntraspf"], inputs: none("/myntraspf") },
   myntraotp: { workflow: "myntra-otp.yml", icon: "🔐", name: "Myntra courier OTP", portal: "myntra", minutes: 1,
                examples: ["/myntraotp"], inputs: none("/myntraotp") },
@@ -62,7 +62,7 @@ const COMMANDS = {
                    inputs: oneDate("date", "/myntrareports or /myntrareports YYYY-MM-DD") },
   myntrazerotd: { workflow: "myntra-zero-td.yml", icon: "🏷", name: "Myntra zero TD", portal: "myntra", minutes: 3, office: true,
                   examples: ["/myntrazerotd"], inputs: none("/myntrazerotd") },
-  myntraads: { workflow: "myntra-ads.yml", icon: "📣", name: "Myntra Ads report", portal: "myntra", chat: true, minutes: 3,
+  myntraads: { workflow: "myntra-ads.yml", icon: "📣", name: "Myntra Ads report", portal: "myntra", minutes: 3,
                 examples: ["/myntraads"], inputs: none("/myntraads") },
   myntrapay: { workflow: "myntra-payment.yml", icon: "💰", name: "Myntra monthly payment", portal: "myntra", minutes: 2,
                examples: ["/myntrapay"], inputs: none("/myntrapay") },
@@ -86,20 +86,20 @@ const COMMANDS = {
               ? { accounts: args[0].toUpperCase() } : "Use /mycalc or /mycalc MAIN,DBCC" },
   fkcalc: { workflow: "flipkart-calc.yml", icon: "🧮", name: "Flipkart calculator", portal: "flipkart", minutes: 8,
             examples: ["/fkcalc"], inputs: none("/fkcalc") },
-  fktat: { workflow: "flipkart-tat.yml", icon: "📦", name: "Flipkart TAT", portal: "flipkart", chat: true, minutes: 6,
+  fktat: { workflow: "flipkart-tat.yml", icon: "📦", name: "Flipkart TAT", portal: "flipkart", minutes: 6,
            examples: ["/fktat"], inputs: none("/fktat") },
   // the ULTRON app's Agent mode: courier SMS the SMS sheet's script did not file (returns OTP / POD), worked again
   smscatchup: { workflow: "sms-catchup.yml", icon: "📨", name: "Returns SMS catch-up", portal: "all", minutes: 2,
                 examples: ["/smscatchup"], inputs: none("/smscatchup") },
   // AJIO
-  ajiotat: { workflow: "ajio-tat.yml", icon: "📦", name: "AJIO TAT", portal: "ajio", chat: true, minutes: 2,
+  ajiotat: { workflow: "ajio-tat.yml", icon: "📦", name: "AJIO TAT", portal: "ajio", minutes: 2,
              examples: ["/ajiotat", "/ajiotat 3"],
              inputs: (args) => {
                if (args.length === 0) return {};
                if (args.length === 1 && /^\d{1,2}$/.test(args[0])) return { days: args[0] };
                return "Days must be a number, e.g. /ajiotat 3";
              } },
-  ajiospf: { workflow: "ajio-spf.yml", icon: "🧾", name: "AJIO SPF", portal: "ajio", chat: true, minutes: 13,
+  ajiospf: { workflow: "ajio-spf.yml", icon: "🧾", name: "AJIO SPF", portal: "ajio", minutes: 13,
              examples: ["/ajiospf dry", "/ajiospf master", "/ajiospf"],
              inputs: (args) => {
                if (args.length === 0) return {};
@@ -108,15 +108,15 @@ const COMMANDS = {
                if (a === "master") return { master_only: "1" };
                return "Use /ajiospf, /ajiospf dry or /ajiospf master";
              } },
-  ajioads: { workflow: "ajio-ads.yml", icon: "📣", name: "AJIO Ads / TOT gap", portal: "ajio", chat: true, minutes: 3,
+  ajioads: { workflow: "ajio-ads.yml", icon: "📣", name: "AJIO Ads / TOT gap", portal: "ajio", minutes: 3,
              examples: ["/ajioads"], inputs: none("/ajioads") },
   // All channels (OMSGuru)
-  sale: { workflow: "sale.yml", icon: "📈", name: "Daily Sale", portal: "all", chat: true, minutes: 1,
+  sale: { workflow: "sale.yml", icon: "📈", name: "Daily Sale", portal: "all", minutes: 1,
           examples: ["/sale", "/sale today", "/sale 2026-10-01 2026-10-07"],
           inputs: (args) => (args.length === 1 && args[0].toLowerCase() === "today" ? { today: "1" } : dateRange(args)) },
-  salepic: { workflow: "sale.yml", icon: "🖼", name: "Sale sheet photo", portal: "all", chat: true, picture: true, minutes: 4,
+  salepic: { workflow: "sale.yml", icon: "🖼", name: "Sale sheet photo", portal: "all", picture: true, minutes: 4,
              examples: ["/salepic", "/salepic last", "/salepic 2026-09"], inputs: monthArg },
-  morning: { workflow: "morning.yml", icon: "🌅", name: "Morning report", portal: "all", chat: true, minutes: 2,
+  morning: { workflow: "morning.yml", icon: "🌅", name: "Morning report", portal: "all", minutes: 2,
              examples: ["/morning", "/morning 2026-10-23"], inputs: oneDate("day", "/morning or /morning YYYY-MM-DD") },
   sla: { workflow: "sla.yml", icon: "⏰", name: "SLA warning", portal: "all", minutes: 2,
          examples: ["/sla"], inputs: none("/sla") },
@@ -144,7 +144,7 @@ const COMMANDS = {
   evening: { workflow: "evening.yml", icon: "🌙", name: "Evening summary", portal: "all", minutes: 3,
              examples: ["/evening"], inputs: none("/evening") },
   // Reports & MIS
-  returns: { workflow: "returns.yml", icon: "↩️", name: "Return Analysis", portal: "reports", chat: true, minutes: 25,
+  returns: { workflow: "returns.yml", icon: "↩️", name: "Return Analysis", portal: "reports", minutes: 25,
              examples: ["/returns", "/returns 2026-09"],
              inputs: (args) => {
                if (args.length === 0) return {};
@@ -645,10 +645,9 @@ export default {
               return;
             }
             const action = Object.entries(ACTIONS).find(([, a]) => a.workflow === cmd.workflow)?.[0];
-            const result = await agent.control.execute(env, { source: "system" }, "workflow.run", { action, inputs: s.inputs || {} }, { confirmed: true });
-            const res = { status: result.started ? 204 : 502 };
-            console.log(`cron ${event.cron} -> ${cmd.workflow} ${res.status}`);
-            if (res.status !== 204) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+            // a start GitHub did not confirm throws (control.js) and is reported below
+            await agent.control.execute(env, { source: "system" }, "workflow.run", { action, inputs: s.inputs || {} }, { confirmed: true });
+            console.log(`cron ${event.cron} -> ${cmd.workflow} started`);
           } catch (e) {
             console.log(`cron ${s.cmd} failed: ${e.stack || e}`);
             const chat = String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
@@ -754,12 +753,13 @@ async function handle(env, chatId, replyTo, text) {
     const eta = await estimate(env, cmd, inputs);
     // The run's report goes back to the chat that asked for it, when the workflow can.
     const action = Object.entries(ACTIONS).find(([, a]) => a.workflow === cmd.workflow)?.[0];
-    const result = await agent.telegramControl(env, chatId, "workflow.run", { action, inputs }, { confirmed: true });
-    const res = { status: result.started ? 204 : 502 };
-    console.log(`dispatch ${cmd.workflow} -> ${res.status}`);
-    if (res.status !== 204) {
-      return await reply(`❌ <b>${cmd.name} did not start</b>\n\nGitHub said ${res.status}\n<code>${esc((await res.text()).slice(0, 200))}</code>`);
+    try {
+      await agent.telegramControl(env, chatId, "workflow.run", { action, inputs }, { confirmed: true });
+    } catch (e) {          // control.js throws when GitHub did not confirm the start
+      console.log(`dispatch ${cmd.workflow} failed: ${e.message}`);
+      return await reply(`❌ <b>${cmd.name} did not start</b>\n\n<code>${esc(e.message)}</code>`);
     }
+    console.log(`dispatch ${cmd.workflow} started`);
     const what = describe(name, inputs);
     await reply([
       `⏳ <b>${cmd.name} started</b>`,
@@ -767,7 +767,8 @@ async function handle(env, chatId, replyTo, text) {
       ...(what ? [`📅 ${esc(what)}`] : []),
       eta,
       "",
-      `<i>${cmd.chat ? "Report will come here." : "Report will come to the main chat."}</i>`,
+      // where the report goes is the action's own chat flag (actions.json, from agent.toml)
+      `<i>${ACTIONS[action]?.chat ? "Report will come here." : "Report will come to the main chat."}</i>`,
     ].join("\n"));
   } catch (e) {
     console.log(`handle /${name} failed: ${e.stack || e}`);

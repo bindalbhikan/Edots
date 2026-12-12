@@ -217,3 +217,31 @@ test('/status reads the runs in one GitHub call, shows the live schedule, and ev
   assert.match(parts.join('\n'), /GitHub 500/);
   assert.doesNotMatch(parts.join('\n'), /No runs yet/);
 });
+
+const command = async (text: string, e: object = {}) => {
+  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const base = { WEBHOOK_SECRET: 'hook', ALLOWED_CHAT_IDS: 'owner-chat', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_TOKEN: 'test-token',
+    AGENT_DB: db, DASH: kv, BOT_USERNAME: 'test_bot', ...e };
+  const waiting: Promise<unknown>[] = [];
+  await telegramWorker.fetch(new Request('https://worker.test/', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' },
+    body: JSON.stringify({ message: { message_id: 1, text, chat: { id: 'owner-chat' }, from: { id: 1 } } }) }), base,
+    { waitUntil: (p: Promise<unknown>) => waiting.push(p) });
+  await Promise.all(waiting);
+  return sent.filter((s) => s.url.endsWith('/sendMessage')).map((s) => String(s.body.text));
+};
+
+test('a command says where its report goes as its action does, and a refused start says it did not start', async () => {
+  const actions = JSON.parse(readFileSync('../../worker/actions.json', 'utf8')) as Record<string, { chat?: boolean }>;
+  for (const name of ['portalsale', 'myntrapay', 'myntraexp', 'stock']) {
+    sent = [];
+    const replies = await command('/' + name);
+    const last = replies[replies.length - 1];
+    assert.match(last, /started/, name);
+    assert.match(last, actions[name].chat ? /Report will come here/ : /Report will come to the main chat/, name);
+  }
+  sent = [];
+  answer = (url) => url.endsWith('/dispatches') ? new Response('{"message":"Resource not accessible"}', { status: 403 }) : undefined;
+  const replies = await command('/stock');
+  assert.match(replies[replies.length - 1], /Stock.*did not start/s);
+  assert.doesNotMatch(replies.join('\n'), /is not a function/);
+});
