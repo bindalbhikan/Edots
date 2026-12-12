@@ -447,9 +447,9 @@ function renderVms() {
   el.innerHTML =
     card("VMS % by SLA date", "Orders with a packing video", `<div class="chart" id="c-vms"></div>${legend(series)}`) +
     card("Day by day", "",
-      `<div class="scroll list"><table><thead><tr><th>SLA</th>${vms.codes.map((c) => `<th class="num">${c}</th>`).join("")}<th class="num hide-sm">VMS/Orders</th><th class="num">Total</th></tr></thead><tbody>${table}</tbody></table></div>`) +
-    card(`NO VMS · ${n((vms.no_vms || []).length)} AWB`, vms.label_errors ? `${vms.label_errors} label(s) could not be read` : "Latest run's SLA dates",
-      `<div class="chips">${["All", ...vms.codes].map((c) => `<button class="chip" type="button" data-code="${c}" aria-pressed="${c === vmsCode}">${c}</button>`).join("")}
+      `<div class="scroll list"><table><thead><tr><th>SLA</th>${vms.codes.map((c) => `<th class="num">${esc(c)}</th>`).join("")}<th class="num hide-sm">VMS/Orders</th><th class="num">Total</th></tr></thead><tbody>${table}</tbody></table></div>`) +
+    card(`NO VMS · ${n((vms.no_vms || []).length)} AWB`, vms.label_errors ? `${esc(vms.label_errors)} label(s) could not be read` : "Latest run's SLA dates",
+      `<div class="chips">${chips("code", ["All", ...vms.codes], vmsCode)}
         <input type="search" id="vms-q" placeholder="Search AWB" value="${esc(vmsQuery)}" aria-label="Search AWB">${copyBtn("vms-copy", "Copy AWBs")}</div>
        <div class="scroll list"><table><thead><tr><th>AWB</th><th>Code</th><th class="num">SLA</th></tr></thead>
        <tbody>${list.map((r) => `<tr><td>${esc(r.awb)}</td><td>${esc(r.code)}</td><td class="num">${dshort(r.date)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty">Nothing here 🎉</td></tr>`}</tbody></table></div>`);
@@ -492,7 +492,7 @@ function renderErp(el) {
        ${byPacker.length ? `<p class="hint" style="margin:12px 0 6px">No VMS by who packed</p><table><tbody>${byPacker.map(([p, c]) =>
          `<tr><td>${esc(p)}</td><td class="barcell"><div class="bar" style="width:${(c / byPacker[0][1]) * 100}%;background:${css("--s2")}"></div></td><td class="num">${n(c)}</td></tr>`).join("")}</tbody></table>` : ""}`) +
     card(`ERP NO VMS · ${n(erp.missing_count ?? erp.missing.length)} AWB`, erp.missing_count > erp.missing.length ? `Latest ${n(erp.missing.length)} shown · full list in the ERP NO VMS sheet` : "Packed in the ERP, no VMS scan",
-      `<div class="chips">${["All", ...codes].map((c) => `<button class="chip" type="button" data-ecode="${c}" aria-pressed="${c === erpCode}">${c}</button>`).join("")}
+      `<div class="chips">${chips("ecode", ["All", ...codes], erpCode)}
         <select class="chip" id="erp-p" aria-label="Packed by">${["All", ...byPacker.map(([p]) => p)].map((p) => `<option ${p === erpPacker ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
         <input type="search" id="erp-q" placeholder="Search AWB / SKU" value="${esc(erpQuery)}" aria-label="Search AWB or SKU">${copyBtn("erp-copy", "Copy AWBs")}</div>
        <div class="scroll list"><table><thead><tr><th>AWB</th><th>Code</th><th class="hide-sm">Packed by</th><th class="num">Date</th></tr></thead>
@@ -527,7 +527,7 @@ function renderTat() {
        <tbody>${tat.couriers.map((c) => `<tr><td>${esc(c.courier)}</td><td class="num">${n(c.orders)}</td><td class="num">${n(c.done)}</td>
          <td class="num ${c.pend ? "down" : ""}">${n(c.pend)}</td><td class="num">${n(c.due)}</td><td class="num">${n(c.proc)}</td></tr>`).join("")}
        <tr class="total"><td>Total</td><td class="num">${n(tot.orders)}</td><td class="num">${n(tot.done)}</td><td class="num">${n(tot.pend)}</td><td class="num">${n(tot.due)}</td><td class="num">${n(tot.proc)}</td></tr></tbody></table></div>`) +
-    card(`Pickup pending · ${n(tat.pickup_pending.length)} AWB`, tat.lookup_errors ? `${tat.lookup_errors} lookup(s) failed in the last run` : "Packed, not picked by the courier",
+    card(`Pickup pending · ${n(tat.pickup_pending.length)} AWB`, tat.lookup_errors ? `${esc(tat.lookup_errors)} lookup(s) failed in the last run` : "Packed, not picked by the courier",
       `<div class="chips">${["Over", "Due", "All"].map((f) => `<button class="chip" type="button" data-f="${f}" aria-pressed="${f === tatFilter}">${f === "Over" ? "🔴 TAT over" : f === "Due" ? "🟡 Due" : "All"}</button>`).join("")}
         <select class="chip" id="tat-c" aria-label="Courier">${couriers.map((c) => `<option ${c === tatCourier ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
         ${copyBtn("tat-copy", "Copy AWBs")}</div>
@@ -552,7 +552,7 @@ function renderSpf() {
   el.className = "grid two";
   el.innerHTML =
     card(`Open returns by age · ${n(spf.open)}`, "Days since the return was created · invoice value",
-      `<table><tbody>${spf.open_by_age.map((a, i) => `<tr><td>${a.age} days</td>
+      `<table><tbody>${spf.open_by_age.map((a, i) => `<tr><td>${esc(a.age)} days</td>
         <td class="barcell"><div class="bar" style="width:${(a.count / maxAge) * 100}%;background:${steps[i]}"></div></td>
         <td class="num">${n(a.count)}</td><td class="num">${rs(a.value)}</td></tr>`).join("")}</tbody></table>`) +
     card(`Run · ${dshort(spf.date)}`, spf.dry ? "🧪 Dry run — nothing posted" : "LIVE — posted on AJIO",
@@ -601,7 +601,7 @@ function renderReturns() {
   const portals = (src.portals || []).map((p) => p.portal);
   if (!portals.includes(retPortal)) retPortal = portals.includes("ALL PORTAL") ? "ALL PORTAL" : portals[0];
   const d = details[retPortal];
-  const title = retScope === "Year" ? `Year ${year.year}` : month.month;
+  const title = esc(retScope === "Year" ? `Year ${year.year}` : month.month);
   const maxRate = Math.max(1, ...(src.portals || []).map((p) => p.rate));
   const summary = (src.portals || []).map((p) => `<tr${p.portal.includes("COMBINED") || p.portal === "ALL PORTAL" ? ' class="total"' : ""}>
       <td>${esc(p.portal)}</td><td class="num">${n(p.sold)}</td><td class="num">${n(p.returned)}</td>
@@ -669,7 +669,7 @@ function renderMspf() {
   const steps = [css("--seq-1"), css("--seq-2"), css("--seq-3"), css("--seq-4")];
   const ages = Object.entries(a.open_age);
   const maxAge = Math.max(1, ...ages.map(([, v]) => v.count));
-  const perAccount = names.map((k) => { const x = m.accounts[k]; return `<tr><td>${k}</td><td class="num">${n(x.rows)}</td><td class="num">${n(x.final.Open || 0)}</td>
+  const perAccount = names.map((k) => { const x = m.accounts[k]; return `<tr><td>${esc(k)}</td><td class="num">${n(x.rows)}</td><td class="num">${n(x.final.Open || 0)}</td>
       <td class="num">${n(x.claims.ELIGIBLE?.count || 0)}</td><td class="num">${rs(x.claims.ELIGIBLE?.value || 0)}</td></tr>`; }).join("");
   el.className = "grid two";
   el.innerHTML =
@@ -691,7 +691,7 @@ function renderMspf() {
          ? `<p class="hint error" style="margin-top:10px">⚠ ${n(e.count - e.valued)} eligible returns have no order amount yet (order report not read): their value is missing above.</p>` : ""; })()}`) +
     card("Returns per month", "Return created month · received vs still open", `<div class="chart" id="c-mspf"></div>${legend([{ name: "Received", color: css("--good") }, { name: "Open", color: css("--warning") }, { name: "Other", color: css("--axis") }])}`) +
     card(`Open returns by age · ${n(a.final.Open || 0)}`, "Days since delivered to seller (or created) · order value",
-      `<table><tbody>${ages.map(([k, v], i) => `<tr><td>${k} days</td><td class="barcell"><div class="bar" style="width:${(v.count / maxAge) * 100}%;background:${steps[i % 4]}"></div></td>
+      `<table><tbody>${ages.map(([k, v], i) => `<tr><td>${esc(k)} days</td><td class="barcell"><div class="bar" style="width:${(v.count / maxAge) * 100}%;background:${steps[i % 4]}"></div></td>
         <td class="num">${n(v.count)}</td><td class="num">${rs(v.value)}</td></tr>`).join("")}</tbody></table>`) +
     card("Accounts", "", `<div class="scroll"><table><thead><tr><th>Account</th><th class="num">Rows</th><th class="num">Open</th><th class="num">Eligible</th><th class="num">Value</th></tr></thead><tbody>${perAccount}</tbody></table></div>`) +
     (m.notes?.length ? card("Notes", "Last run", `<ul class="notes">${m.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`) : "");
@@ -707,15 +707,15 @@ function myntraAdsCards() {
   if (!m || !m.accounts?.length) return "";
   const row = (label, r, fresh = true) => `<tr><td>${label}</td><td class="num">${rs(r.SPEND)}</td>
     <td class="num">${fresh && r.REVENUE != null ? rs(r.REVENUE) : "—"}</td><td class="num">${fresh && r.ROI != null ? r.ROI.toFixed(2) : "—"}</td>
-    <td class="num">${r.UNITS ?? "—"}</td></tr>`;
+    <td class="num">${esc(r.UNITS ?? "—")}</td></tr>`;
   const st = m.styles || {};
   return m.accounts.map((a) => card(`Myntra Ads · ${esc(a.name)}`, `Yesterday ${dshort(m.date)} · ad revenue is Myntra's attributed revenue`,
     `<table><thead><tr><th></th><th class="num">Spend</th><th class="num">Revenue</th><th class="num">ROI</th><th class="num">Units</th></tr></thead><tbody>
      ${row("Yesterday", a.yesterday, a.fresh)}${row("Last 7 days", a.week)}${row("Month to date", a.month)}</tbody></table>
      ${a.wallet != null ? `<p class="hint" style="margin-top:10px">Wallet ${rs(a.wallet)} · PLA credit ${rs(a.pla_credit)}</p>` : ""}`)).join("") +
-    card("Myntra Ads · styles, last 30 days", `${st.total ?? 0} styles advertised`,
-      `<table><tbody><tr><td>No sale (pause)</td><td class="num">${st.pause ?? 0} · ${rs(st.pause_spend ?? 0)}</td></tr>
-       <tr><td>Low ROI (check)</td><td class="num">${st.low_roi ?? 0}</td></tr><tr><td>High ROI (boost)</td><td class="num">${st.boost ?? 0}</td></tr></tbody></table>
+    card("Myntra Ads · styles, last 30 days", `${esc(st.total ?? 0)} styles advertised`,
+      `<table><tbody><tr><td>No sale (pause)</td><td class="num">${esc(st.pause ?? 0)} · ${rs(st.pause_spend ?? 0)}</td></tr>
+       <tr><td>Low ROI (check)</td><td class="num">${esc(st.low_roi ?? 0)}</td></tr><tr><td>High ROI (boost)</td><td class="num">${esc(st.boost ?? 0)}</td></tr></tbody></table>
        ${(m.checks || []).length ? `<p class="hint" style="margin-top:10px">Left out: ${m.checks.map(esc).join("; ")}</p>` : ""}`);
 }
 

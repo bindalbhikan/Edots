@@ -56,3 +56,50 @@ test('a session stops working once its chat is no longer allowed', async () => {
   const fresh = await signed({ kind: 'login', chat: 'someone-else', nonce: crypto.randomUUID(), exp: Date.now() + 600000 });
   assert.equal((await login(fresh, env())).status, 401, 'a link for a chat that is not allowed signs no one in');
 });
+
+test('the page never puts a pushed value into its HTML unescaped', async () => {
+  const vm = await import('node:vm');
+  const page = readFileSync('../../dashboard/src/page.html', 'utf8');
+  const script = page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>'));
+  const P = '<img src=x onerror=alert(1)>';
+  const written: string[] = [];
+  let tab = 'sale';
+  const element = (): any => new Proxy({ dataset: { tab }, style: {}, hidden: false, clientWidth: 600, value: '' }, {
+    get(t: any, k) {
+      if (k in t) return t[k];
+      if (k === 'querySelector') return () => element();
+      if (k === 'querySelectorAll') return () => [];
+      return () => element();
+    },
+    set(t: any, k, v) { if (k === 'innerHTML') written.push(String(v)); t[k] = v; return true; },
+  });
+  const documentElement = element();
+  const context: any = {
+    document: { documentElement, querySelector: (s: string) => { const e = element(); e.dataset.tab = tab; return e; },
+      querySelectorAll: () => [], createElement: () => element(), getElementById: () => element() },
+    localStorage: { getItem: () => null, setItem: () => {} }, matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => '#000' }), addEventListener: () => {}, setInterval: () => {},
+    setTimeout: () => {}, clearTimeout: () => {}, innerWidth: 800, Intl, Math, Date, JSON, Object, String, Number, Array, Set, Map,
+    fetch: async () => ({ ok: true, json: async () => ({}) }), navigator: {},
+  };
+  vm.createContext(context);
+  vm.runInContext(script, context);
+  const day = '2026-12-10';
+  const data = {
+    vms: { day, days: [{ date: day, codes: { [P]: [2, 1] } }], codes: [P], no_vms: [{ awb: 'A1', code: P, date: day }], label_errors: P },
+    vms_erp: { codes: [P], total: { [P]: [1, 0] }, from: day, to: day, days: [], missing: [{ awb: 'A2', code: P, packed_by: 'x', date: day, skus: 's' }] },
+    ajio_tat: { days: [], couriers: [], pickup_pending: [], lookup_errors: P },
+    ajio_spf: { date: day, open: 1, open_with_ticket: 0, open_by_age: [{ age: P, count: 1, value: 1 }], returns: 1, received: 0, raised: [], replies: [], pickup: {} },
+    myntra_spf: { day, accounts: { [P]: { rows: 1, final: { Open: 1 }, received_by: {}, claims: {}, open_age: { [P]: { count: 1, value: 1 } }, months: [] } } },
+    returns_year: { year: P, portals: [{ portal: 'ALL PORTAL', sold: 1, returned: 0, rate: 0 }], details: {} },
+    myntra_ads: { date: day, accounts: [{ name: 'a', yesterday: { SPEND: 1, UNITS: P }, week: { SPEND: 1 }, month: { SPEND: 1 } }],
+      styles: { total: P, pause: P, low_roi: P, boost: P } },
+  };
+  context.__data = data;
+  for (tab of ['vms', 'tat', 'spf', 'mspf', 'ret', 'ads']) {
+    written.length = 0;
+    vm.runInContext('DATA = __data; render();', context);
+    assert.ok(written.length, tab);
+    for (const html of written) assert.ok(!html.includes('<img'), `${tab}: ${html.slice(Math.max(0, html.indexOf('<img') - 80), html.indexOf('<img') + 40)}`);
+  }
+});
