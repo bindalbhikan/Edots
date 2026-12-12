@@ -16,7 +16,7 @@ row), `SOURCES`, `PAPER CHECK` (month totals beside SALE REPORT's).
 
 | Channel | GROSS | RETURN | CANCEL |
 |---|---|---|---|
-| MYNTRA (PPMP, MAIN + DBCC + FMCC), SJIT (FBM / SJIT lines) | `Seller_Orders_Report` by created on | an RTO or a return creation date | status F |
+| MYNTRA (PPMP, MAIN + DBCC + FMCC), SJIT (FBM / SJIT lines) | `Seller_Orders_Report` by created on | an RTO (also with status F: Myntra marks a returned RTO cancelled, as in the business report) or a return creation date | status F with no RTO |
 | AJIO B2C | Dropship order report by order date | RTV lines of those customer orders, without cancelled pickups | Cancelled Qty |
 | FLIPKART, FBF | Flipkart Orders by order date | RETURNED, RETURN_REQUESTED | CANCELLED |
 | AZ/FX/FBA, COCOBLU, MEESHO, NYKAA | OMSGuru order list by order date | Return Init, Return Received, Partial Return Received | Cancelled, Cancelled Before Shipping, Cancel Init, Cancelled Return Received, Partial Cancelled Return Received |
