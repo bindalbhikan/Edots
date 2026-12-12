@@ -28,7 +28,28 @@ def _cut_start(head: str, body: str) -> str:
     return f"{head}\n({len(body) - MAX_CHARS} earlier characters cut) ...\n{body[-MAX_CHARS:]}"
 
 
+# Runs of a private conversation or request: the owner's and every app user's chat (agent-chat.yml, its log holds
+# each question and answer) and the code-change requests. An app user reads none of them (bug report #20); the owner's
+# Telegram chat and the watcher still do.
+PRIVATE_WORKFLOWS = ("agent-chat.yml", "code-change.yml")
+
+
+def for_app() -> bool:
+    """True when the tool runs for a private app chat (chat.app_reply), not the owner's Telegram chat or the watcher."""
+    from . import controls
+    return (controls.actor.get() or {}).get("source") == "job"
+
+
+def _private(workflow_file: str) -> str:
+    return f"{workflow_file} runs are private conversations: they cannot be read from the app"
+
+
 def _out(run_id: int) -> Path:
+    """A run's decrypted output: the one place every tool reads a run from (runs, files, adhoc)."""
+    if for_app():
+        workflow_file = github.run(run_id).get("workflow_file", "")
+        if not workflow_file or workflow_file in PRIVATE_WORKFLOWS:
+            raise ValueError(_private(workflow_file or f"run {run_id}"))
     path = github.output(run_id)
     if path is None:
         raise ValueError(f"run {run_id} kept no encrypted output (cancelled before upload, or an old run)")
@@ -46,6 +67,8 @@ def recent_runs(workflow_file: str, count: int = 10) -> str:
         workflow_file: workflow file name, e.g. "ajio-tat.yml", "myntra-spf.yml", "inv-push.yml".
         count: how many runs (max 30).
     """
+    if for_app() and Path(workflow_file.strip()).name in PRIVATE_WORKFLOWS:
+        return f"Error: {_private(workflow_file.strip())}"
     return json.dumps(github.runs(workflow_file, min(max(count, 1), 30)), default=str)
 
 

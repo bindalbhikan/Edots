@@ -39,19 +39,16 @@ def resolve(source: str) -> Path:
     kind, _, rest = source.strip().partition(":")
     head, _, rel = rest.partition("/")
     if kind == "run" and head.isdigit():
-        from ..integrations import github
-        root = github.output(int(head))
-        if root is None:
-            raise ValueError(f"run {head} kept no output")
-        return _inside(root, rel)
+        from .runs import _out            # the one place a run is read: an app chat never reads a private run
+        return _inside(_out(int(head)), rel)
     if kind == "adhoc" and ADHOC_ID.fullmatch(head):
         return _inside(adhoc_root() / head / "out", rel)
     raise ValueError(f"unknown source {source!r}: use run:<run id>/<path> or adhoc:<id>/<file>")
 
 
 def for_app() -> bool:
-    from . import controls
-    return (controls.actor.get() or {}).get("source") == "job"
+    from .runs import for_app as app
+    return app()
 
 
 @tool

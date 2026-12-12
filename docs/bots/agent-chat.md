@@ -7,6 +7,8 @@ the question and plain-text reply stay in D1 `app_chat_job`, isolated by the sig
 App chat uses the same model/fallback chain and private conversation history, with only read-only
 run/order/business/knowledge tools. It has no owner action tools or shared-note writes, and never
 sends the answer or failure to Telegram. The worker rechecks access when the agent claims its request.
+Its run tools (`runs`, `send_file`, `run_adhoc`) never read a private run: `agent-chat.yml` (every user's
+conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the one place a run is read).
 
 * The owner writes to the Telegram bot in plain words; Ultron (`src/ultron/agents/chat.py`) reads what
   it needs with its tools (`[chat] tools` in `agent.toml`: run history and logs, OMSGuru, the Myntra
