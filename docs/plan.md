@@ -99,6 +99,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | M6 | Flipkart settlement to the owner's Final TP | ✅ (14 Nov 2026); TP ↔ SP calculator workbook per brand + category ✅ | `flipkart-price` on request, `flipkart-calc` Monday 7 AM |
 | M4 | Dead / slow stock | ✅ | `deadstock` the 1st, 11 AM |
 | M5 | Next month's plan | ✅ | inside `mis` |
+| M9 | P&L per portal, by order month and financial year, with SKU wise profit (owner, 12 Dec 2026) | 🟡 built with every business report (`business_report/pnl.py`); ads not in it yet (no ads report by order month); not yet checked on live data | `business-report` |
 
 ### On demand
 
@@ -130,6 +131,8 @@ instruction. Instructions come only from the owner's Telegram chat.
 - Monthly updates from PORTAL REPORTS (Myntra, Flipkart, AJIO) are built: `business-report` follows
   portal and return exports. Since 19 Nov 2026 Return Analysis reuses the same order-line builders
   for matching customer-return quantities, including yearly revalidation of old saved months.
+- Simple P&L per portal (12 Dec 2026): `<PORTAL> P&L <MON-YY> TO <MON-YY>.xlsx` next to each analysis, from the same
+  order lines (`business_report/pnl.py`, `docs/bots/business-report.md`).
 
 ## 7. Open — needs the owner
 

@@ -26,7 +26,7 @@ from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
-from . import ajio, flipkart, myntra, oms, facts
+from . import ajio, flipkart, myntra, oms, facts, pnl
 from .workbook import LOG_COLS, add_months, build, num, present  # noqa: F401 - LOG_COLS: the INPUT LOG columns
 
 log = logging.getLogger("bindal.business_report")
@@ -561,11 +561,12 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
 
 
 # ------------------------------------------------------------------ run
-def upload(path: Path, portal: str) -> None:
+def upload(path: Path, portal: str, kind: str = "SALE RETURN ANALYSIS") -> None:
+    """A portal's workbook to BUSINESS REPORTING; its older one of the same kind goes to the trash."""
     folder = agent_folder(FOLDER, create=True)
     folder.put(path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     for name, meta in folder.children().items():
-        if name.startswith(f"{portal} SALE RETURN ANALYSIS") and name != path.name:
+        if name.startswith(f"{portal} {kind} ") and name != path.name:
             r = folder.http.patch(f"{API}/{meta['id']}", params={"supportsAllDrives": "true"}, json={"trashed": True}, timeout=60)
             folder._check(r, f"trash of {name}")
             log.info("Older %s moved to the trash", name)
@@ -578,9 +579,11 @@ def summary(rep, out: Path) -> str:
     net, ret, rto, canc = q("Delivered"), q("Customer Return"), q("RTO"), q("Cancelled")
     m0, m1 = raw["ORDER MONTH"].min(), raw["ORDER MONTH"].max()
     disp = gross - canc
-    return (f"✅ <b>{rep.portal}</b> {m0:%b-%y} to {m1:%b-%y}: {int(gross):,} qty, net {net / gross:.1%}, "
+    text = (f"✅ <b>{rep.portal}</b> {m0:%b-%y} to {m1:%b-%y}: {int(gross):,} qty, net {net / gross:.1%}, "
             f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + ("" if rep.settle else ", no payments yet")
             if gross and disp and (net + ret) else f"✅ <b>{rep.portal}</b>: {out.name}")
+    err = getattr(rep, "pnl_error", None)
+    return text + (f"\n⚠️ {rep.portal} P&amp;L not made: {telegram.esc(err)}" if err else "")
 
 
 def myntra_orders_only(files: list[dict]) -> pl.DataFrame:
@@ -663,7 +666,20 @@ def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:
     if not args.no_upload:
         upload(out, rep.portal)
         facts.upload(rep, out_dir)            # the agent's facts (tools/business.py), the report's own numbers
+    make_pnl(rep, out_dir, args, m0, m1)
     return out
+
+
+def make_pnl(rep, out_dir: Path, args, m0, m1) -> None:
+    """The portal's simple P&L (pnl.py) from the same order lines; a failure is named in Telegram, the report stands."""
+    try:
+        cost_map, note = pnl.costs(out_dir)
+        path = pnl.write(rep, out_dir / pnl.file_name(rep.portal, m0, m1), cost_map, note)
+        if not args.no_upload:
+            upload(path, rep.portal, pnl.NAME)
+    except Exception as exc:  # noqa: BLE001 - the P&L is extra; the sale return analysis is the report
+        log.exception("P&L of %s not made", rep.portal)
+        rep.pnl_error = (str(exc).splitlines() or [type(exc).__name__])[0][:150]
 
 
 def main(argv=None) -> int:
