@@ -358,3 +358,32 @@ test('a file with a non-Latin name downloads, named with an ASCII fallback and i
   const encoded=disposition.split("filename*=UTF-8''")[1];
   assert.equal(decodeURIComponent(encoded),'रिपोर्ट "नवंबर" 1.csv');
 });
+
+test('only an administrator hands out or edits the rights that manage accounts, and no one widens their own role',async()=>{
+  const adminToken=await signin('admin@example.test');
+  const managing=['app.access','users.manage','roles.manage'];
+  assert.equal((await call('/api/admin/roles/people','PUT',{name:'People',permissions:managing,revision:null},adminToken)).status,200);
+  assert.equal((await call('/api/admin/roles/helper','PUT',{name:'Helper',permissions:['app.access','reports.read'],revision:null},adminToken)).status,200);
+  const created=await call('/api/admin/users','POST',{name:'People Lead',username:'peoplelead',password:'a-long-public-test-pass',roleId:'people'},adminToken);
+  assert.equal(created.status,201);
+  const lead=await signin2('peoplelead','a-long-public-test-pass');
+  const leadId=(await db.prepare("SELECT id FROM user WHERE username='peoplelead'").first<{id:string}>())!.id;
+  const target=await call('/api/admin/users','POST',{name:'Target',username:'targetuser',password:'a-long-public-test-pass',roleId:'helper'},adminToken);
+  const targetId=((await target.json()) as {user:{id:string}}).user.id;
+  const rev=async(id:string)=>(await db.prepare('SELECT revision FROM app_access WHERE user_id=?').bind(id).first<{revision:number}>())!.revision;
+  // escalation attempts by a user who may manage accounts and roles, but is not an administrator
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'admin',revision:await rev(targetId)},lead)).status,403);
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'people',revision:await rev(targetId)},lead)).status,403);
+  assert.equal((await call('/api/admin/users','POST',{name:'Twin',username:'twinlead',password:'a-long-public-test-pass',roleId:'people'},lead)).status,403);
+  assert.equal((await call(`/api/admin/users/${leadId}`,'PATCH',{status:'active',roleId:'helper',revision:await rev(leadId)},lead)).status,403);
+  const adminId=(await db.prepare("SELECT id FROM user WHERE email='admin@example.test'").first<{id:string}>())!.id;
+  assert.equal((await call(`/api/admin/users/${adminId}`,'PATCH',{status:'disabled',roleId:'admin',revision:await rev(adminId)},lead)).status,403);
+  const roleRev=async(id:string)=>(await db.prepare('SELECT revision FROM app_role WHERE id=?').bind(id).first<{revision:number}>())!.revision;
+  assert.equal((await call('/api/admin/roles/people','PUT',{name:'People',permissions:[...managing,'agent.manage'],revision:await roleRev('people')},lead)).status,403);
+  assert.equal((await call('/api/admin/roles/helper','PUT',{name:'Helper',permissions:['app.access','users.manage'],revision:await roleRev('helper')},lead)).status,403);
+  // what such a user may still do: ordinary roles and accounts
+  assert.equal((await call('/api/admin/roles/helper','PUT',{name:'Helper',permissions:['app.access','reports.read','agent.chat'],revision:await roleRev('helper')},lead)).status,200);
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'disabled',roleId:'helper',revision:await rev(targetId)},lead)).status,200);
+  // an administrator may do all of it
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'people',revision:await rev(targetId)},adminToken)).status,200);
+});

@@ -3,7 +3,7 @@ import { releases } from './releases';
 import { attachment } from './disposition';
 import { hasBearer, sameSecret } from '../../../worker/guard.js';
 import { openKey, sealKey } from './keys';
-import { HttpError, identity, PERMISSIONS, requirePermission, rolePermissions, type Identity, type Permission } from './access';
+import { HttpError, identity, PERMISSIONS, requireGrant, requireNotSelf, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
 const json = (value: unknown, status = 200) => Response.json(value, { status });
 const publicAuthPaths = new Set(['/sign-up/email', '/sign-in/email', '/sign-in/username', '/sign-out', '/get-session',
@@ -56,6 +56,11 @@ function cleanUsername(value: unknown) {
 
 // An administrator creates an account: the user signs in with the password given here (and should
 // change it); the account starts active with the chosen role. Public sign-up still starts pending.
+async function roleOf(env: Env, id: unknown) {
+  const row = typeof id === 'string'
+    ? await env.DB.prepare('SELECT id,permissions FROM app_role WHERE id=?').bind(id).first<{ id: string; permissions: string }>() : null;
+  return row ? { id: row.id, permissions: JSON.parse(row.permissions) as string[] } : null;
+}
 async function createUser(request: Request, env: Env, actor: Identity) {
   requirePermission(actor, 'users.manage');
   const input = await body(request);
@@ -67,9 +72,9 @@ async function createUser(request: Request, env: Env, actor: Identity) {
   if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) {
     throw new HttpError(400, 'Use a password of 8 to 128 characters.');
   }
-  const role = typeof input.roleId === 'string'
-    ? await env.DB.prepare("SELECT id FROM app_role WHERE id=? AND id!='pending'").bind(input.roleId).first() : null;
-  if (!role) throw new HttpError(400, 'Choose an approved role.');
+  const role = await roleOf(env, input.roleId);
+  if (!role || role.id === 'pending') throw new HttpError(400, 'Choose an approved role.');
+  requireGrant(actor, role);
   if (await env.DB.prepare('SELECT id FROM user WHERE email=? OR username=?').bind(email, user.toLowerCase()).first()) {
     throw new HttpError(409, 'An account with this username or email already exists.');
   }
@@ -445,8 +450,13 @@ async function updateUser(request: Request, env: Env, actor: Identity, id: strin
     throw new HttpError(400, 'Select a valid status and role.');
   }
   const expected = revision(input.revision);
-  const role = await env.DB.prepare('SELECT id FROM app_role WHERE id=?').bind(input.roleId).first();
+  const role = await roleOf(env, input.roleId);
   if (!role || (input.status === 'active' && input.roleId === 'pending')) throw new HttpError(400, 'Choose an approved role.');
+  requireNotSelf(actor, { user: id });
+  requireGrant(actor, role);
+  const current = await env.DB.prepare('SELECT role_id FROM app_access WHERE user_id=?').bind(id).first<{ role_id: string }>();
+  const held = current && await roleOf(env, current.role_id);
+  if (held) requireGrant(actor, held);           // nor take them away from someone who has them
   const detail = JSON.stringify({ status: input.status, roleId: input.roleId });
   try {
     const result = await env.DB.batch([
@@ -470,9 +480,13 @@ async function saveRole(request: Request, env: Env, actor: Identity, id: string)
   if (!/^[a-z][a-z0-9-]{1,39}$/.test(id) || ['admin', 'pending'].includes(id)) {
     throw new HttpError(400, 'This role cannot be changed.');
   }
+  requireNotSelf(actor, { role: id });
   const input = await body(request);
   const name = cleanName(input.name);
   const permissions = rolePermissions(input.permissions);
+  requireGrant(actor, { id, permissions });
+  const before = await roleOf(env, id);
+  if (before) requireGrant(actor, before);
   const expected = input.revision === null ? null : revision(input.revision);
   const detail = JSON.stringify({ name, permissions });
   const sql = expected === null
