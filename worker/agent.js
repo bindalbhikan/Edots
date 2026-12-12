@@ -726,7 +726,8 @@ export function makeAgent({
     if ((path === "/api/app/chat" || path === "/api/app/chat/history") && request.method === "POST"
         || path.startsWith("/api/app/chat/job/") || path.startsWith("/api/app/chat/report/")) return appChat(request, env, path);
     if (path === "/api/ai" || path === "/api/chat/completions") return runAI(request, env);
-    if (path === "/api/models") return listModels(request, env);
+    if (path === "/api/models" && request.method === "GET") return listModels(request, env);
+    if (path === "/api/models" && request.method === "PUT") return putModels(request, env);
     if (path === "/api/approval") return saveApproval(request, env);
     if (path === "/api/memory" || path.startsWith("/api/memory/")) return memory(request, env, path);
     if (path === "/api/settings" && request.method === "GET") return settings(request, env);
@@ -736,7 +737,6 @@ export function makeAgent({
     if (path === "/api/app/run" && request.method === "POST") return appRun(request, env);
     if (path === "/api/app/decide" && request.method === "POST") return appDecide(request, env);
     if (path === "/api/keys" || path === "/api/keys/report") return keys(request, env, path);
-    if (path === "/api/models" && request.method === "PUT") return putModels(request, env);
     return null;
   }
 
