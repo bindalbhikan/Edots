@@ -162,3 +162,35 @@ except OSError: print("no network")
     assert "must-not-leak" not in text and "NET OPEN" not in text
     source = next(line.split()[0] for line in text.splitlines() if line.startswith("adhoc:"))
     assert files.resolve(source).read_text().splitlines() == ["style,qty", "A,3", "B,3"]
+
+
+def _fake_container(monkeypatch, code: str):
+    """The sandbox's run() with a plain local Python in place of docker (no Docker here)."""
+    import sys
+    monkeypatch.setattr(sandbox, "unavailable", lambda: "")
+    monkeypatch.setattr(sandbox, "_ensure_image", lambda: None)
+    monkeypatch.setattr(sandbox, "command", lambda name, job, data, out: [sys.executable, "-c", code, str(out)])
+
+
+def test_sandbox_keeps_only_the_end_of_a_flood_of_output(tmp_path, monkeypatch):
+    _fake_container(monkeypatch, "import sys\nfor i in range(200000): sys.stdout.write('line %d of noise\\n' % i)\n"
+                                 "print('THE END')")
+    (tmp_path / "data").mkdir()
+    result = sandbox.run("", tmp_path / "data", tmp_path / "w")
+    assert result.code == 0 and result.output.rstrip().endswith("THE END")
+    assert "earlier characters cut" in result.output and len(result.output) < sandbox.OUTPUT_CHARS + 200
+
+
+def test_sandbox_stops_a_script_that_fills_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(sandbox, "OUT_MAX_BYTES", 2 * 1024 * 1024)
+    _fake_container(monkeypatch, "import sys, time, pathlib\nout = pathlib.Path(sys.argv[1])\n"
+                                 "for i in range(10000):\n    (out / f'f{i}.bin').write_bytes(b'x' * 65536)\n"
+                                 "    time.sleep(0.01)\nprint('NEVER')")
+    (tmp_path / "data").mkdir()
+    result = sandbox.run("", tmp_path / "data", tmp_path / "w", timeout=60)
+    assert result.code != 0 and "NEVER" not in result.output and "results passed" in result.output
+    assert result.files == [] and not any((tmp_path / "w" / "out").iterdir())
+
+
+def test_sandbox_line_caps_file_size(tmp_path):
+    assert f"fsize={sandbox.OUT_MAX_BYTES}" in sandbox.command("n", tmp_path, tmp_path, tmp_path)
