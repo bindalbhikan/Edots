@@ -17,6 +17,7 @@ export interface Env {
   // service binding to that worker (wrangler.jsonc "services"): the way one Worker reaches another
   OPS?: Fetcher;
   WORKER_TOKEN?: string;
+  MODEL_LIST_ORIGIN?: string;
   AUTH_BASE_URL: string;
   APP_ORIGIN: string;
 }

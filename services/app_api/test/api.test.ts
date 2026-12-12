@@ -33,7 +33,8 @@ async function signin2(username: string, pass: string) {
 }
 before(async () => {
   server=createTestHarness({workers:[{configPath:'wrangler.jsonc',
-    vars:{AUTH_BASE_URL:'https://api.example.test',APP_ORIGIN:'https://app.example.test'},
+    // MODEL_LIST_ORIGIN: an address that answers nothing, so adding a key never reaches the provider
+    vars:{AUTH_BASE_URL:'https://api.example.test',APP_ORIGIN:'https://app.example.test',MODEL_LIST_ORIGIN:'http://127.0.0.1:9'},
     secrets:{AUTH_SECRET:'integration-tests-only-secret-32-characters-minimum',
       KEYS_SECRET:'integration-tests-only-keys-secret-32-chars-min',
       SETUP_CODE_HASH:'5b02d4eb46b7e8525e3b26acb6b37563dcffc9981c86f352c70c2d4347fb5591',

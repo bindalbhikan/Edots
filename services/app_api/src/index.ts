@@ -263,7 +263,7 @@ async function addApiKey(request: Request, env: Env, actor: Identity) {
     throw new HttpError(409, 'This key looks added already.');
   }
   const { iv, ciphertext } = await sealKey(env.KEYS_SECRET, key);
-  const models = await readModels(provider, key);   // the provider's models, read with the new key at once
+  const models = await readModels(env, provider, key);   // the provider's models, read with the new key at once
   if (models && models.length) await saveModels(env, provider, models);
   const next = await env.DB.prepare('SELECT COALESCE(MAX(position),-1)+1 AS p FROM api_key WHERE provider=?').bind(provider).first<{ p: number }>();
   const id = crypto.randomUUID();
@@ -318,11 +318,14 @@ const MODEL_LIST: Record<string, string> = {
   groq: 'https://api.groq.com/openai/v1/models',
 };
 const NOT_CHAT = /embed|tts|whisper|audio|image|dall-e|moderation|realtime|transcribe|search|rerank|guard/i;
-async function readModels(provider: string, key: string): Promise<string[] | null> {
+// MODEL_LIST_ORIGIN (optional var) reads every list from <origin>/<provider> instead: the tests point it
+// at an address that answers nothing, so they never reach a provider.
+async function readModels(env: Env, provider: string, key: string): Promise<string[] | null> {
   const headers: Record<string, string> = provider === 'anthropic'
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : { Authorization: `Bearer ${key}` };
+  const url = env.MODEL_LIST_ORIGIN ? env.MODEL_LIST_ORIGIN.replace(/\/$/, '') + '/' + provider : MODEL_LIST[provider];
   try {
-    const r = await fetch(MODEL_LIST[provider], { headers, signal: AbortSignal.timeout(10000) });
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
     if (!r.ok) return null;
     const data = await r.json() as { data?: { id?: string }[] };
     const ids = (data.data || []).map((m) => String(m.id || '').replace(/^models\//, '')).filter((id) => id && !NOT_CHAT.test(id));
@@ -352,7 +355,7 @@ async function refreshModels(env: Env, onlyStale: boolean) {
   const age = Object.fromEntries(results.map((r) => [r.provider, r.updated_at]));
   await Promise.all(Object.entries(keys).map(async ([provider, key]) => {
     if (onlyStale && Date.now() - (age[provider] || 0) < 24 * 3600 * 1000) return;
-    const ids = await readModels(provider, key);
+    const ids = await readModels(env, provider, key);
     if (ids && ids.length) await saveModels(env, provider, ids);
   }));
 }
