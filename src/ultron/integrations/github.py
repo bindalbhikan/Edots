@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import io
 import logging
+import re
+import shutil
 import subprocess
 import tarfile
 import zipfile
@@ -126,25 +128,46 @@ def rerun_failed(run_id: int) -> None:
         raise RuntimeError(f"GitHub said {r.status_code}: {r.text[:200]}")
 
 
+def _artifact_dir(name: str, index: int) -> str:
+    """A folder name for an artifact: its own name when it is a plain one, else its place in the list."""
+    return name if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", name or "") else f"artifact-{index + 1}"
+
+
 def output(run_id: int) -> Path | None:
-    """The run's output/ folder (run.log + files), decrypted into output/agent/runs/<id>/;
-    None when the run kept no encrypted output."""
-    dest = config.get().output / "agent" / "runs" / str(run_id)
-    if (dest / "output").is_dir():
-        return dest / "output"
-    arts = http.json_of(get(f"/actions/runs/{run_id}/artifacts")).get("artifacts", [])
-    if not arts:
-        return None
+    """The run's decrypted output (run.log + files), kept in output/agent/run-output/<id>/; None when the run kept
+    no encrypted output. A run with one artifact: that artifact's output/ folder. A run with several (flipkart-price
+    parts, myntra-history, agent-watch's two jobs): a folder with one subfolder per artifact, named as the artifact,
+    so no artifact is left out or mixed with another. Each artifact is downloaded once; the whole run is cached once
+    the run has finished."""
+    base = config.get().output / "agent" / "run-output"
+    dest, done = base / str(run_id), base / f"{run_id}.done"
+    if done.is_file():
+        names = [n for n in done.read_text(encoding="utf-8").split("\n") if n]
+        return (dest / names[0] if len(names) == 1 else dest) if names else None
+    arts = http.json_of(get(f"/actions/runs/{run_id}/artifacts", per_page=100)).get("artifacts", [])
     key = env("ARTIFACT_KEY")
-    if not key:
-        raise RuntimeError("ARTIFACT_KEY not set: the run's output cannot be read")
-    blob = get(arts[0]["archive_download_url"]).content
-    with zipfile.ZipFile(io.BytesIO(blob)) as z:
-        name = next((n for n in z.namelist() if n.endswith("output.tar.gz.enc")), None)
-        if not name:
-            return None
-        data = decrypt(z.read(name), key)
-    dest.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
-        tar.extractall(dest, filter="data")
-    return dest / "output" if (dest / "output").is_dir() else dest
+    names: list[str] = []
+    for index, art in enumerate(arts):
+        name = _artifact_dir(str(art.get("name") or ""), index)
+        if not (dest / name).is_dir():
+            if not key:
+                raise RuntimeError("ARTIFACT_KEY not set: the run's output cannot be read")
+            blob = get(art["archive_download_url"]).content
+            with zipfile.ZipFile(io.BytesIO(blob)) as z:
+                member = next((n for n in z.namelist() if n.endswith("output.tar.gz.enc")), None)
+                if not member:
+                    continue                          # an artifact that is not a run's encrypted output
+                data = decrypt(z.read(member), key)
+            tmp = dest / f".{name}.part"
+            shutil.rmtree(tmp, ignore_errors=True)
+            tmp.mkdir(parents=True)
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+                tar.extractall(tmp, filter="data")
+            (tmp / "output" if (tmp / "output").is_dir() else tmp).rename(dest / name)
+            shutil.rmtree(tmp, ignore_errors=True)
+        names.append(name)
+    if names and run(run_id).get("status") == "completed":
+        done.write_text("\n".join(names), encoding="utf-8")
+    if not names:
+        return None
+    return dest / names[0] if len(names) == 1 else dest

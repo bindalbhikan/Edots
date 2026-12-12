@@ -39,21 +39,27 @@ def main(argv: list[str]) -> int:
         if r.returncode:
             print(f"Download failed: {(r.stderr or r.stdout).strip()}")
             return 1
-        found = list(Path(tmp).rglob("output.tar.gz.enc"))
+        found = sorted(Path(tmp).rglob("output.tar.gz.enc"))
         if not found:
             print("This run has no encrypted output (older runs kept plain files)")
             return 1
-        data = decrypt(found[0].read_bytes(), key)
-    from ultron.core.paths import output_root
-    dest = output_root() / "runs" / run_id
-    dest.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
-        tar.extractall(dest, filter="data")
-    log = dest / "output" / "run.log"
+        from ultron.core.paths import output_root
+        dest = output_root() / "runs" / run_id
+        # a run with several artifacts (flipkart-price parts, myntra-history): each one in its artifact's folder
+        targets = []
+        for enc in found:
+            sub = enc.parent.relative_to(tmp)
+            target = dest if len(found) == 1 else dest / sub
+            target.mkdir(parents=True, exist_ok=True)
+            with tarfile.open(fileobj=io.BytesIO(decrypt(enc.read_bytes(), key)), mode="r:gz") as tar:
+                tar.extractall(target, filter="data")
+            targets.append(target)
     print(f"Saved to {dest}")
-    if log.is_file():
-        print("--- end of run.log ---")
-        print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]))
+    for target in targets:
+        log = target / "output" / "run.log"
+        if log.is_file():
+            print(f"--- end of {log.relative_to(dest).as_posix()} ---")
+            print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]))
     return 0
 
 

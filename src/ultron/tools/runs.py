@@ -51,18 +51,24 @@ def recent_runs(workflow_file: str, count: int = 10) -> str:
 
 @tool
 def run_log(run_id: int, grep: str = "", tail: int = 120) -> str:
-    """The bot's own log of a run (output/run.log, decrypted). With grep: only the lines matching
-    that regular expression (case-insensitive), with a line before and after; else the last lines.
+    """The bot's own log of a run (output/run.log, decrypted; a run with several artifacts gives each one's log
+    under its artifact's name). With grep: only the lines matching that regular expression (case-insensitive),
+    with a line before and after; else the last lines.
 
     Args:
         run_id: the GitHub Actions run id.
         grep: optional regex, e.g. "ERROR|WARNING|Traceback" or "Master after merge".
         tail: lines from the end when grep is empty (max 400).
     """
-    log = _out(run_id) / "run.log"
-    if not log.is_file():
+    root = _out(run_id)
+    logs = [root / "run.log"] if (root / "run.log").is_file() else sorted(root.glob("*/run.log"))
+    if not logs:
         return "this run has no run.log"
-    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = []
+    for log in logs:              # a run with several artifacts: each one's log, under its artifact's name
+        if len(logs) > 1:
+            lines.append(f"===== {log.parent.name}/run.log =====")
+        lines += log.read_text(encoding="utf-8", errors="replace").splitlines()
     if grep:
         rx = re.compile(grep, re.I)
         keep = sorted({j for i, ln in enumerate(lines) if rx.search(ln) for j in (i - 1, i, i + 1)
