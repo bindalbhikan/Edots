@@ -123,6 +123,19 @@ def oldest_open() -> date | None:
     return min(days) if days else None
 
 
+def spf_ticket_details(client, listed: list[dict]) -> tuple[list[dict], str | None]:
+    """The details of the SPF tickets listed, and the source error naming those not read (None when all were):
+    a ticket left out would make its return look ticket-free, so the run names it and posts nothing."""
+    ids = [str(t["ticketId"]) for t in listed if str(t.get("ticketType") or "").strip().upper() == "SPF"]
+    details = client.ticket_details(ids)
+    read = {str(d.get("ticketId")) for d in details}
+    missing = [i for i in ids if i not in read]
+    if not missing:
+        return details, None
+    return details, (f"AJIO tickets: {len(missing)} of {len(ids)} SPF tickets' details not read "
+                     f"({', '.join(missing[:10])}{' ...' if len(missing) > 10 else ''})")
+
+
 def fetch_all(today: date, ctx: dict) -> None:
     """Fill WORK/input with fresh exports. Any failure is recorded in ctx['errors']."""
     from ..portals.erp import Erp
@@ -157,8 +170,9 @@ def fetch_all(today: date, ctx: dict) -> None:
             (inp / f"CreditNoteReports {a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx").write_bytes(blob)
         log.info("AJIO: credit note report from %s", cn_from)
         listed = client.ticket_list(today - timedelta(days=num("TICKET_DAYS", 240)), today)
-        spf_ids = [str(t["ticketId"]) for t in listed if str(t.get("ticketType") or "").upper() == "SPF"]
-        details = client.ticket_details(spf_ids)
+        details, unread = spf_ticket_details(client, listed)
+        if unread:
+            ctx["errors"].append(unread)
         ctx["tickets"] = details
         write_xlsx(inp / "Tickets.xlsx", inputs.ticket_sheets(details, client.seller_id))
         log.info("AJIO: %d tickets listed, %d SPF tickets read", len(listed), len(details))

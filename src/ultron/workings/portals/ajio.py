@@ -312,8 +312,14 @@ class AjioClient:
         return result
 
     def ticket_details(self, ids: list[str], workers: int = 4) -> list[dict]:
+        """The details of the tickets that could be read, in the order of ids. A ticket not read is left out (and
+        logged): a caller that needs them all compares the ids and names the missing ones."""
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            return [t for t in pool.map(self.ticket_detail, ids) if t]
+            got = list(pool.map(self.ticket_detail, ids))
+        missing = [i for i, t in zip(ids, got) if not t]
+        if missing:
+            log.warning("%d of %d ticket details not read: %s", len(missing), len(ids), ", ".join(missing[:10]))
+        return [t for t in got if t]
 
     def comment(self, ticket_id: str, text: str) -> dict:
         """Post a comment. On a closed / resolved ticket this also re-opens it. When the answer is lost (AjioUnsure)

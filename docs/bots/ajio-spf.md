@@ -48,4 +48,4 @@ code or seller SKU on the ticket; a ticket that names no item covers the whole r
 never stops the others; every ticket made is recorded and written on its own item's master row, so the next run
 claims only the items still without one (result `created n, failed m: ...`).
 
-**No ticket on a guess**: nothing is posted to AJIO on a run where a source failed, and that includes the courier pickup check. A few failed OMSGuru lookups do not stop the run: those return orders get no ticket that run (result `skipped (OMSGuru lookup failed)` in the actions file).
+**No ticket on a guess**: nothing is posted to AJIO on a run where a source failed, and that includes the courier pickup check and an SPF ticket whose details could not be read (its return would look ticket-free; named on Telegram). A few failed OMSGuru lookups do not stop the run: those return orders get no ticket that run (result `skipped (OMSGuru lookup failed)` in the actions file).
