@@ -6,7 +6,9 @@
 
 * **Windows** (owner, 16 Nov 2026): sale = each month 1st to 30th / 31st; returns = that + the next month's 1st to
   14th: for the last month the next month's PARTIAL return report (kept by the 15th's return analysis) is read
-  too (`portal_files`); for older months the next month's whole return report holds them.
+  too (`portal_files`); for older months the next month's whole return report holds them. A PARTIAL report Drive
+  saved before that month's 15th (the 10th's return analysis: exports to the 9th) does not reach the 14th, so the
+  month's returns, RTO and net are "-" until the 15th's run (`tail_open`, named in the INPUT LOG).
 * **Return and RTO from the return sheet only** (owner, 16 Nov 2026: the order report's return / RTO status is not
   kept up to date): an order line is Customer Return / RTO only by a return sheet line dated from its order month's
   1st to the next month's 14th (Myntra `raw_data_pl`, Flipkart `windowed_returns`, AJIO `windowed_rtv`; the units

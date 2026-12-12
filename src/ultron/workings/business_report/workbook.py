@@ -59,6 +59,7 @@ class Report:
     earn_more: dict | None = None             # EARN MORE: order month -> the portal's month figures
     missing: list[str] = field(default_factory=list)   # reports missing from PORTAL REPORTS, by name (Telegram)
     facts_error: str = ""                     # the agent's facts were not updated (Telegram names it)
+    returns_waiting: set = field(default_factory=set)   # months "-" only as the returns window's tail is not over yet
 
 
 def unknown_months(rep: Report, keys) -> set:

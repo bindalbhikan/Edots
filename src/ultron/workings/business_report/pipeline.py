@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import logging
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import polars as pl
@@ -87,9 +87,17 @@ def portal_files(portal: str, first: date, last: date, dest: Path | None = None,
                     continue
                 path = folder.cached(name, cache, meta)    # downloaded only when the file changed on Drive
                 out.append({"path": path, "month": month, "kind": m["kind"], "account": m["acc"] or "",
-                            "partial": bool(m["partial"]), "name": name})
+                            "partial": bool(m["partial"]), "name": name, "saved": saved_day(meta)})
     log.info("PORTAL REPORTS/%s: %d files %s..%s", portal, len(out), first, last)
     return sorted(out, key=lambda x: (x["month"], x["kind"], x["account"]))
+
+
+def saved_day(meta: dict | None) -> date | None:
+    """The day (IST) Drive last saved the file (its modifiedTime), None when not given."""
+    stamp = (meta or {}).get("modifiedTime")
+    if not stamp:
+        return None
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=5, minutes=30))).date()
 
 
 def master_sheet(dest: Path | None = None) -> pl.DataFrame:
@@ -215,11 +223,13 @@ def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = (
     lg.append(["SKU master", "ALL", "MASTER SHEET/MasterSheet.xlsx (MasterData + REMOVED LISTINGS)", master.height, "-", None, None, ""])
     for gap in missing:
         lg.append(["Report missing", "-", gap, "-", "-", None, None, "not in PORTAL REPORTS: the figures of these months are low"])
-    unknown = mark_returns_not_known({}, files, set(raw["ORDER MONTH"].drop_nulls().to_list()), lg)
+    unknown: dict = {}
+    waiting = mark_returns_not_known(unknown, files, set(raw["ORDER MONTH"].drop_nulls().to_list()), lg)
     raw, pay_gaps = mark_payment_not_known(unknown, raw, files, myntra.ACCOUNT_OF.values(), raw["ORDER MONTH"].max().date(), lg)
     rep = myntra.report_pl(raw, p, lg)
     rep.unknown = {k: set(rep.unknown.get(k, set())) | v for k, v in unknown.items()} if rep.unknown else unknown
     rep.missing = [*missing, *pay_gaps]
+    rep.returns_waiting = waiting
     return rep, o
 
 
@@ -245,11 +255,20 @@ def category_map(myntra_orders, master: pl.DataFrame) -> dict[str, str]:
 RETURN_KEYS = ("rq", "tq", "tv", "nq", "nv")     # RTO, customer return, and the net (delivered) that rests on them
 
 
-def returns_not_known(files: list[dict], months: set) -> set:
+def tail_open(f: dict) -> bool:
+    """A month's PARTIAL return report saved before that month's 15th: the return analysis saves the window's tail with
+    exports to the day before its run (return_analysis/sources.windows), so one saved on the 10th reaches the 9th, not
+    the 14th the window needs. Saved date unknown: not over."""
+    saved = f.get("saved")
+    return bool(f.get("partial")) and (saved is None or saved < date(f["month"].year, f["month"].month, 15))
+
+
+def returns_not_known(files: list[dict], months: set, open_tail: bool = False) -> set:
     """Order months whose returns are not all in PORTAL REPORTS (owner, 17 Nov 2026: returns / RTO only from the return
     sheet): a month's orders come back in its own and the next month's return report (to the 14th), for every account
-    with orders that month. Their RTO, returns and net are "-", never 0 (Flipkart keeps returns about 4 months)."""
-    have = {(f["account"], mon(f["month"])) for f in files if f["kind"] == "RETURN"}
+    with orders that month. Their RTO, returns and net are "-", never 0 (Flipkart keeps returns about 4 months).
+    A next month's report that does not reach its 14th yet (tail_open) does not count, unless open_tail."""
+    have = {(f["account"], mon(f["month"])) for f in files if f["kind"] == "RETURN" and (open_tail or not tail_open(f))}
     every = {a for a, _ in have} or {""}
     out = set()
     for m in months:
@@ -260,15 +279,22 @@ def returns_not_known(files: list[dict], months: set) -> set:
     return out
 
 
-def mark_returns_not_known(unknown: dict, files: list[dict], months: set, lg: list) -> dict:
+def mark_returns_not_known(unknown: dict, files: list[dict], months: set, lg: list) -> set:
+    """Marks the months whose returns are not known (RETURN_KEYS); the months of them only waiting for the window's tail
+    (the next month's 14th not reached yet), which the return analysis may still show as not final."""
     gap = returns_not_known(files, months)
+    waiting = gap - returns_not_known(files, months, open_tail=True)
     for k in RETURN_KEYS:
         unknown[k] = set(unknown.get(k, set())) | gap
-    if gap:
-        lg.append(["Not known: Returns", "-", month_names(gap), "-", "-", None, None,
+    if gap - waiting:
+        lg.append(["Not known: Returns", "-", month_names(gap - waiting), "-", "-", None, None,
                    "shown as -: the return report of these months or of the month after them is not in PORTAL REPORTS, and "
                    "returns / RTO come from the return sheet only; every Total and the brand / category / reason tables leave these months out"])
-    return unknown
+    if waiting:
+        lg.append(["Not known: Returns", "-", month_names(waiting), "-", "-", None, None,
+                   "shown as -: the window to the next month's 14th is not over (its return report was saved before the 15th, "
+                   "so it reaches only the day before); every Total and the brand / category / reason tables leave these months out"])
+    return waiting
 
 
 def month_names(months) -> str:
@@ -503,7 +529,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     with_orders, with_sales = months_of("ORDER"), months_of("SALES")
     unknown = {"cq": months - with_orders - with_sales, "rq": set() if lines.height else months - with_orders - with_sales,
                "recv": no_payment_months(raw, "NET SETTLEMENT", 0.10)}     # a few stray settlements are not a month's payment
-    mark_returns_not_known(unknown, files, months, lg)
+    waiting = mark_returns_not_known(unknown, files, months, lg)
     raw = mark_no_payment(raw, unknown["recv"])
     # a monthly file is the payment of a month with no Settled Transactions file
     raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(months, default=mon(first)).date(), lg,
@@ -544,6 +570,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     rep.earn_more = earn
     rep.unknown = unknown
     rep.missing = pay_gaps
+    rep.returns_waiting = waiting
     pm = rep.pay_months
     if pm is not None and "Net Bank Paid" in pm.columns:
         total = lambda c: float(pm.select(pl.col(c).fill_nan(None).sum()).item() or 0.0)  # noqa: E731
@@ -612,7 +639,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     month_set = lambda df: set(df["ORDER MONTH"].drop_nulls().to_list())  # noqa: E731
     order_months = month_set(raw)
     unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": set(), "gv": no_value, "tv": no_value, "nv": no_value}
-    mark_returns_not_known(unknown, files, order_months, lg)
+    waiting = mark_returns_not_known(unknown, files, order_months, lg)
     # the PAYMENT report is the SRM ledger of the month; the months before it are worked out from the monthly files
     raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(order_months, default=start).date(), lg, skip=before_ledger)
     if from_oms.height:
@@ -635,6 +662,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     rep = ajio.report(raw, p, lg, ajio.file_payment_months(raw, r, before_ledger, charges))
     rep.unknown = unknown
     rep.missing = pay_gaps
+    rep.returns_waiting = waiting
     if rep.pay_months is not None and p.height:
         ledger_months = rep.pay_months.filter(present_expr("Bank Paid (KP)"))
         rep.pay_match = ajio.payment_match(raw, p, ledger_months)

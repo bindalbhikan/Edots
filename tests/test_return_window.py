@@ -68,3 +68,20 @@ def test_flipkart_raw_polars_small():
     assert by["1"]["PAYMENT STATUS"] == "Settled" and by["2"]["PAYMENT STATUS"] == "Not Applicable"
     assert by["1"]["COURIER"] == "E" and by["2"]["COURIER"] == "D" and by["1"]["PRODUCT TITLE"] == "T"
     assert flipkart.returned_units(raw, returns).to_list() == [0.0, 2.0, 0.0]
+
+
+def test_return_window_not_over_until_the_tail_reaches_the_14th():
+    """A next month's PARTIAL return report saved before that month's 15th reaches only the day before it was saved
+    (the 10th's run: to the 9th), so the month's returns are not known yet: "-" in the business report."""
+    from ultron.workings.business_report.pipeline import returns_not_known
+    f = lambda kind, m, saved=None, partial=False: {"kind": kind, "month": m, "account": "", "partial": partial,  # noqa: E731
+                                                    "saved": saved}
+    files = [f("ORDER", date(2026, 11, 1)), f("RETURN", date(2026, 11, 1), date(2026, 12, 2)),
+             f("RETURN", date(2026, 12, 1), date(2026, 12, 10), partial=True)]
+    months = {datetime(2026, 11, 1)}
+    assert returns_not_known(files, months) == months                       # tail to 9 Dec: window to 14 Dec not over
+    assert returns_not_known(files, months, open_tail=True) == set()        # only the open tail: the 10th's run
+    files[-1]["saved"] = date(2026, 12, 15)
+    assert returns_not_known(files, months) == set()                        # the 15th's run reaches the 14th
+    files[-1].update(partial=False, saved=date(2026, 12, 3))
+    assert returns_not_known(files, months) == set()                        # a whole month's report

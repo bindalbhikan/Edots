@@ -8,7 +8,9 @@ run takes the newest), 2:00 PM the report again (owner's rule, 1 Nov 2026). On d
 
 **Windows**: order month = 1st to last day; returns = that month's 1st through the next month's 14th.
 The 10th's fresh exports only reach the 9th; the 15th's exports reach the final cutoff. Reusing a
-saved month never counts returns after its next 14th, even when run later.
+saved month never counts returns after its next 14th, even when run later. The 10th's report is named
+on Telegram as not final (the window is not over; Business Reporting shows these returns as "-" until the
+15th's run), and the yearly report leaves that month out until then (`reconciled.template_rows`).
 **PORTAL REPORTS**: the month's return report (1st to last day) and, since 16 Nov 2026 (owner: returns of a month's
 orders = that month + the next 1st to 14th), the window's tail as the **next month's PARTIAL return report**
 (`pr.save_partial`: never over a whole report of that month; the month's own run replaces it later).
