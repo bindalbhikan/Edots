@@ -48,7 +48,7 @@ def test_a_failed_run_always_alerts_even_when_the_model_says_ok(monkeypatch, cap
             "event": "workflow_dispatch", "commit": "abc1234", "url": "https://x/9", "attempt": 2}
     monkeypatch.setattr(watch.github, "run", lambda run_id: info)
     monkeypatch.setattr(watch.github, "runs", lambda wf, n: [])
-    monkeypatch.setattr(watch, "run_log", lambda run_id, grep="", tail=0: "3 lines in the log, 1 shown\nERROR boom")
+    monkeypatch.setattr(watch, "log_text", lambda run_id, rx=None, tail=0: "3 lines in the log, 1 shown\nERROR boom")
     monkeypatch.setattr(watch, "move_to_cloud", lambda info, quiet: False)
     monkeypatch.setattr(watch, "note_incident", lambda info, msg: None)
     monkeypatch.setattr(watch, "check", lambda *a: ("OK", "", {"model": "m", "steps": 1, "input": 0, "output": 0}))

@@ -26,7 +26,7 @@ from ..core.style import tidy
 from ..integrations import github, telegram, whatsapp
 from ..tools import memory as memory_tools
 from ..tools import runs
-from ..tools.runs import run_log
+from ..tools.runs import log_text
 
 log = logging.getLogger("ultron")
 
@@ -221,8 +221,8 @@ def run(args) -> int:
     earlier = github.runs(info["workflow_file"], 12)
     try:
         pattern = r"\bERROR\b|Traceback|CRITICAL|failed:" if info["conclusion"] == "failure" else ERROR_LINES
-        errors = run_log(run_id=args.run_id, grep=pattern)
-        tail = run_log(run_id=args.run_id, tail=40)
+        errors = log_text(args.run_id, re.compile(pattern, re.I))
+        tail = log_text(args.run_id, tail=40)
     except Exception as exc:  # noqa: BLE001 - no encrypted output (cancelled before upload)
         errors, tail = f"(log not readable: {exc})", ""
     why = unusual(info, earlier, errors)

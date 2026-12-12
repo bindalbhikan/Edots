@@ -72,17 +72,9 @@ def recent_runs(workflow_file: str, count: int = 10) -> str:
     return json.dumps(github.runs(workflow_file, min(max(count, 1), 30)), default=str)
 
 
-@tool
-def run_log(run_id: int, grep: str = "", tail: int = 120) -> str:
-    """The bot's own log of a run (output/run.log, decrypted; a run with several artifacts gives each one's log
-    under its artifact's name). With grep: only the lines matching that regular expression (case-insensitive),
-    with a line before and after; else the last lines.
-
-    Args:
-        run_id: the GitHub Actions run id.
-        grep: optional regex, e.g. "ERROR|WARNING|Traceback" or "Master after merge".
-        tail: lines from the end when grep is empty (max 400).
-    """
+def log_text(run_id: int, rx: re.Pattern | None = None, tail: int = 120) -> str:
+    """A run's log (every artifact's, under its name): the lines `rx` matches with a line before and after, else
+    the last `tail` lines. `rx` is the caller's own pattern (the watcher's); a model's words go through run_log."""
     root = _out(run_id)
     logs = [root / "run.log"] if (root / "run.log").is_file() else sorted(root.glob("*/run.log"))
     if not logs:
@@ -92,14 +84,34 @@ def run_log(run_id: int, grep: str = "", tail: int = 120) -> str:
         if len(logs) > 1:
             lines.append(f"===== {log.parent.name}/run.log =====")
         lines += log.read_text(encoding="utf-8", errors="replace").splitlines()
-    if grep:
-        rx = re.compile(grep, re.I)
+    if rx is not None:
         keep = sorted({j for i, ln in enumerate(lines) if rx.search(ln) for j in (i - 1, i, i + 1)
                        if 0 <= j < len(lines)})
-        body = "\n".join(lines[j] for j in keep) or f"no line matches {grep!r}"
+        body = "\n".join(lines[j] for j in keep) or f"no line matches {rx.pattern!r}"
         return _cut_start(f"{len(lines)} lines in the log, {len(keep)} shown", body)
     n = min(max(tail, 1), 400)
     return _cut(f"{len(lines)} lines in the log, last {min(n, len(lines))}:\n" + "\n".join(lines[-n:]))
+
+
+def words(grep: str) -> re.Pattern | None:
+    """The model's grep as plain words: alternatives split on "|", each matched as written (case-insensitive).
+    Never a regular expression of the model's: one like "(a+)+$" backtracks for hours on a long log."""
+    alts = [a.strip() for a in grep.split("|") if a.strip()]
+    return re.compile("|".join(re.escape(a) for a in alts), re.I) if alts else None
+
+
+@tool
+def run_log(run_id: int, grep: str = "", tail: int = 120) -> str:
+    """The bot's own log of a run (output/run.log, decrypted; a run with several artifacts gives each one's log
+    under its artifact's name). With grep: only the lines holding one of those words or phrases (case-insensitive,
+    as written, several separated by |), with a line before and after; else the last lines.
+
+    Args:
+        run_id: the GitHub Actions run id.
+        grep: optional words to find, e.g. "ERROR|WARNING|Traceback" or "Master after merge".
+        tail: lines from the end when grep is empty (max 400).
+    """
+    return log_text(run_id, words(grep), tail)
 
 
 @tool
