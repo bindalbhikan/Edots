@@ -38,6 +38,11 @@ jobs:
       ERP_USERNAME: ${{ secrets.ERP_USERNAME }}
       ERP_PASSWORD: ${{ secrets.ERP_PASSWORD }}
       ERP_USER_TOKEN: ${{ secrets.ERP_USER_TOKEN }}
+      # the ERP's address and company ids (never in the repo)
+      ERP_API_URL: ${{ secrets.ERP_API_URL }}
+      ERP_COMPANY_ID: ${{ secrets.ERP_COMPANY_ID }}
+      ERP_COMPANY_YEAR_ID: ${{ secrets.ERP_COMPANY_YEAR_ID }}
+      ERP_BRANCH_ID: ${{ secrets.ERP_BRANCH_ID }}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}

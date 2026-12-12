@@ -19,17 +19,41 @@ from urllib.parse import urljoin
 
 from ultron.core import http
 
+from ..core.config import required
+
 log = logging.getLogger(__name__)
 
 BASE = "https://seller.ajio.com"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36")
-POB_IDS = ("DV00348890", "DV00316239")
-STORE_NAMES = {"DV00348890": "Fashfun - 394210", "DV00316239": "FASHFUN CLOTHING - 394210"}
 IST = timezone(timedelta(hours=5, minutes=30))      # the portal's times
-SAP_ID = "394210"
-CONTACT_NO = "9898896895"
 ASSIGNMENT_GROUP = "Primary_B2C"
+
+
+# The seller's own AJIO ids are settings (GitHub secrets / .env), never in this public repo; read when used.
+def pob_ids() -> list[str]:
+    """AJIO_POB_IDS: the seller's POB ids, comma separated; the first is the main one (its tickets, the forms)."""
+    return [x.strip() for x in required("AJIO_POB_IDS").split(",") if x.strip()]
+
+
+def main_pob() -> str:
+    return pob_ids()[0]
+
+
+def store_name(pob_id: str) -> str:
+    """AJIO_STORE_NAMES: each POB's store name as the Help Center shows it, `POB=name` pairs, comma separated."""
+    pairs = (x.split("=", 1) for x in required("AJIO_STORE_NAMES").split(",") if "=" in x)
+    return {k.strip(): v.strip() for k, v in pairs}.get(pob_id, "")
+
+
+def sap_id() -> str:
+    """AJIO_SAP_ID: the seller's SAP id (the listings call)."""
+    return required("AJIO_SAP_ID")
+
+
+def contact_no() -> str:
+    """AJIO_CONTACT_NO: the seller contact number put on every ticket raised."""
+    return required("AJIO_CONTACT_NO")
 
 
 class AjioError(RuntimeError):
@@ -147,9 +171,9 @@ class AjioClient:
     def rtv_report(self, start: date, end: date) -> bytes:
         """The Dropship RTV report (xlsx) for both POBs, by return created date (max 31 days)."""
         r = self._req("POST", f"/malekith/vision/v1/dropship/rtv/report/download?from={start}&to={end}",
-                      safe=True, data="pobIds=" + "%2C".join(POB_IDS),
+                      safe=True, data="pobIds=" + "%2C".join(pob_ids()),
                       headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
-                               "x-pob-id": POB_IDS[0], "businessModel": "B2C",
+                               "x-pob-id": main_pob(), "businessModel": "B2C",
                                "Content-Type": "application/x-www-form-urlencoded"})
         if r.status_code == 404 and "No records found" in r.text:
             return b""          # a window with no returns yet (e.g. just after midnight)
@@ -172,9 +196,9 @@ class AjioClient:
         """The Dropship Credit Note Report (xlsx) for both POBs, by forward invoice date: each credit
         note AJIO received (RECEIVING_DATE) against an invoice, REMARKS POSTING_COMPLETED or NEW."""
         r = self._req("POST", f"/malekith/vision/v1/dropship/credit_note/report/download?from={start}&to={end}",
-                      safe=True, data="pobIds=" + "%2C".join(POB_IDS),
+                      safe=True, data="pobIds=" + "%2C".join(pob_ids()),
                       headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
-                               "x-pob-id": POB_IDS[0], "businessModel": "B2C",
+                               "x-pob-id": main_pob(), "businessModel": "B2C",
                                "Content-Type": "application/x-www-form-urlencoded"})
         if r.status_code == 404 and "No records found" in r.text:
             return b""
@@ -192,9 +216,9 @@ class AjioClient:
     def order_report_or_empty(self, start: date, end: date) -> bytes:
         """The same, b"" for a window with no orders (AJIO answers 404 "No records found")."""
         r = self._req("POST", f"/malekith/vision/v1/dropship/order/report/download?from={start}&to={end}",
-                      safe=True, data="pobIds=" + "%2C".join(POB_IDS),
+                      safe=True, data="pobIds=" + "%2C".join(pob_ids()),
                       headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
-                               "x-pob-id": POB_IDS[0], "businessModel": "B2C",
+                               "x-pob-id": main_pob(), "businessModel": "B2C",
                                "Content-Type": "application/x-www-form-urlencoded"})
         if r.status_code == 404 and "No records found" in r.text:
             return b""
@@ -215,7 +239,7 @@ class AjioClient:
             while True:
                 r = self._req("GET", "/malekith/api/inventory/AJIO", headers={
                     "Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO"}, params={
-                    "sellerId": self.seller_id, "page": page, "size": size, "sapId": SAP_ID, "pobId": ",".join(POB_IDS),
+                    "sellerId": self.seller_id, "page": page, "size": size, "sapId": sap_id(), "pobId": ",".join(pob_ids()),
                     "businessModel": "B2C", "productType": "STYLE", "status": status})
                 if r.status_code != 200:
                     raise AjioError(f"AJIO listings: HTTP {r.status_code} {r.text[:200]}")
@@ -459,9 +483,9 @@ def pickup_payload(order_id: str, subject: str, description: str, pob_id: str, e
         "subIssueType": PICKUP_NOT_DONE,
         "orderId": order_id,
         "priority": "CRITICAL",
-        "sellerContactNo": CONTACT_NO,
+        "sellerContactNo": contact_no(),
         "sellerEmail": email,
-        "storeName": STORE_NAMES.get(pob_id, ""),
+        "storeName": store_name(pob_id),
         "issueType": "ORDERS",
         "pobId": pob_id,
         "fulfilmentType": "DROPSHIP",
@@ -480,9 +504,9 @@ def spf_payload(ro: dict, item: dict, sub_issue: str, description: str, pob_id: 
         "subIssueType": sub_issue,
         "orderId": ro.get("orderId"),
         "priority": "CRITICAL",
-        "sellerContactNo": CONTACT_NO,
+        "sellerContactNo": contact_no(),
         "sellerEmail": email,
-        "storeName": STORE_NAMES.get(pob_id, ""),
+        "storeName": store_name(pob_id),
         "issueType": "RETURNS",
         "pobId": pob_id,
         "fulfilmentType": "DROPSHIP",

@@ -20,14 +20,26 @@ from ..core.config import env
 
 log = logging.getLogger("bindal.ajio_tat.form")
 
-FORM_URL = ("https://forms.cloud.microsoft/formapi/api/fe1d95a9-4ce1-41a5-8eab-6dd43aa26d9f/users/"
-            "645a1c2c-9fd1-42d2-b186-680be4e3cef7/forms('qZUd_uFMpUGOq23UOqJtnywcWmTRn9JCsYZoC-TjzvdUREtLUFZBNjZUSTZHTEY1Wk1VOEJORTYwOS4u')/responses")
-Q_SELLER = "rc1b468078f4f4140b22c49c59ba7c3a0"
-Q_POB = "r5976724aaa7b408f8c0349da4dc00978"
-Q_CONTACT = "r4bc9978791fb4186ac85eda9a2f08a37"
-Q_ISSUE = "rbc5605104cdf4c9cbe25b9f05d97d9ee"        # Pick-up not done / Partial Handover
-Q_COURIER = "rb9a3c53db95a4585913e8bad57436bbd"      # the courier list on the "Pick-up not done" path
-Q_SINCE = "r1df571e5e07f450283b481b913dcae66"
+# The form's address and its question ids are settings (GitHub secrets / .env), never in this public repo:
+# AJIO_PICKUP_FORM_URL = its submit address (POST .../forms('<id>')/responses, from the form page's own call);
+# AJIO_PICKUP_FORM_QUESTIONS = the question ids, `name=id` pairs, comma separated, for these names:
+QUESTIONS = ("seller", "pob", "contact", "issue", "courier", "since")   # issue: Pick-up not done / Partial Handover;
+                                                                        # courier: the list on the "Pick-up not done" path
+
+
+def form_settings() -> tuple[str, dict[str, str]]:
+    """(submit address, question name -> id); raises naming what is missing."""
+    url = env("AJIO_PICKUP_FORM_URL")
+    pairs = (x.split("=", 1) for x in env("AJIO_PICKUP_FORM_QUESTIONS").split(",") if "=" in x)
+    q = {k.strip(): v.strip() for k, v in pairs}
+    missing = [n for n in QUESTIONS if not q.get(n)]
+    if not url or missing:
+        raise RuntimeError("Setting " + " / ".join((["AJIO_PICKUP_FORM_URL"] if not url else [])
+                                                   + ([f"AJIO_PICKUP_FORM_QUESTIONS ({', '.join(missing)})"] if missing else []))
+                           + " is missing: set it as a GitHub secret or in .env")
+    return url, q
+
+
 COURIERS = {"BLUEDART": "Bluedart", "XPRESSBEES": "Xpressbees", "SHADOWFAX": "Shadowfax",
             "DELHIVERY": "Delhivery", "SHIPROCKET": "Shiprocket", "BLITZ": "Blitz"}
 
@@ -56,20 +68,21 @@ def responses(done: list[dict], now) -> list[dict]:
 
 
 def submit(courier: str, since) -> None:
-    pob = env("POB_ID", "DV00348890")
+    from ..portals.ajio import main_pob
+    url, q = form_settings()
     answers = [
-        {"questionId": Q_SELLER, "answer1": env("AJIO_FORM_SELLER", "Bindal Exports Limited")},
-        {"questionId": Q_POB, "answer1": pob[-6:]},
-        {"questionId": Q_CONTACT, "answer1": env("AJIO_FORM_CONTACT")},
-        {"questionId": Q_ISSUE, "answer1": "Pick-up not done"},
-        {"questionId": Q_COURIER, "answer1": json.dumps([courier])},
-        {"questionId": Q_SINCE, "answer1": f"{since:%Y-%m-%d}"},
+        {"questionId": q["seller"], "answer1": env("AJIO_FORM_SELLER", "Bindal Exports Limited")},
+        {"questionId": q["pob"], "answer1": main_pob()[-6:]},
+        {"questionId": q["contact"], "answer1": env("AJIO_FORM_CONTACT")},
+        {"questionId": q["issue"], "answer1": "Pick-up not done"},
+        {"questionId": q["courier"], "answer1": json.dumps([courier])},
+        {"questionId": q["since"], "answer1": f"{since:%Y-%m-%d}"},
     ]
     now = datetime.now(timezone.utc)
     body = {"startDate": (now - timedelta(minutes=2)).isoformat().replace("+00:00", "Z"),
             "submitDate": now.isoformat().replace("+00:00", "Z"),
             "answers": json.dumps(answers), "submitLanguage": "en-US", "emailReceiptConsent": False}
-    r = http.post(FORM_URL, json=body, timeout=60, headers={
+    r = http.post(url, json=body, timeout=60, headers={
         "Accept": "application/json", "Content-Type": "application/json",
         "Origin": "https://forms.cloud.microsoft", "Referer": "https://forms.cloud.microsoft/",
         "x-ms-form-request-ring": "business", "x-ms-form-request-source": "ms-formweb",
@@ -91,6 +104,13 @@ def send_forms(done: list[dict], now, already: set[str], claim=None) -> tuple[li
     live = env("AJIO_PICKUP_FORM", "").lower() in ("1", "true", "yes")
     if live and not env("AJIO_FORM_CONTACT"):
         return ["⚠️ AJIO pickup form not sent: AJIO_FORM_CONTACT (contact number) is not set"], set()
+    if live:
+        try:
+            from ..portals.ajio import main_pob
+            form_settings()
+            main_pob()
+        except Exception as exc:  # noqa: BLE001 - named, nothing sent
+            return [f"⚠️ AJIO pickup form not sent: {str(exc)[:160]}"], set()
     if live:
         try:
             if claim is None:

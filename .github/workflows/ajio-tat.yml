@@ -39,9 +39,19 @@ jobs:
       ERP_USERNAME: ${{ secrets.ERP_USERNAME }}
       ERP_PASSWORD: ${{ secrets.ERP_PASSWORD }}
       ERP_USER_TOKEN: ${{ secrets.ERP_USER_TOKEN }}
+      # the ERP's address and company ids (never in the repo)
+      ERP_API_URL: ${{ secrets.ERP_API_URL }}
+      ERP_COMPANY_ID: ${{ secrets.ERP_COMPANY_ID }}
+      ERP_COMPANY_YEAR_ID: ${{ secrets.ERP_COMPANY_YEAR_ID }}
+      ERP_BRANCH_ID: ${{ secrets.ERP_BRANCH_ID }}
       # AJIO Dropship order report: pickup times the couriers no longer give for old orders
       AJIO_USERNAME: ${{ secrets.AJIO_USERNAME }}
       AJIO_PASSWORD: ${{ secrets.AJIO_PASSWORD }}
+      # the seller's AJIO ids (never in the repo)
+      AJIO_POB_IDS: ${{ secrets.AJIO_POB_IDS }}
+      AJIO_STORE_NAMES: ${{ secrets.AJIO_STORE_NAMES }}
+      AJIO_SAP_ID: ${{ secrets.AJIO_SAP_ID }}
+      AJIO_CONTACT_NO: ${{ secrets.AJIO_CONTACT_NO }}
       TAT_GOOGLE_SHEET_ID: ${{ secrets.TAT_GOOGLE_SHEET_ID }}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       # new Drive files are created with the owner's OAuth token (service accounts have no Drive storage)
@@ -75,6 +85,9 @@ jobs:
       # variable, not in this public file)
       AJIO_PICKUP_FORM: ${{ vars.AJIO_PICKUP_FORM }}
       AJIO_FORM_CONTACT: ${{ vars.AJIO_FORM_CONTACT }}
+      # the AJIO pickup form's address and question ids (never in the repo)
+      AJIO_PICKUP_FORM_URL: ${{ secrets.AJIO_PICKUP_FORM_URL }}
+      AJIO_PICKUP_FORM_QUESTIONS: ${{ secrets.AJIO_PICKUP_FORM_QUESTIONS }}
       IN_ORDERS: ${{ inputs.orders }}
     steps:
       - uses: actions/checkout@v4

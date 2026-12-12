@@ -35,9 +35,11 @@ class Folder:
 @pytest.fixture
 def live(monkeypatch):
     sent = []
-    vals = {"AJIO_PICKUP_FORM": "1", "AJIO_FORM_CONTACT": "x", "TAT_DRIVE_FOLDER_ID": "f"}
-    monkeypatch.setattr(pf, "env", lambda k, d=None: vals.get(k, d))
-    monkeypatch.setattr(pp, "env", lambda k, d=None: vals.get(k, d))
+    import os
+    vals = {"AJIO_PICKUP_FORM": "1", "AJIO_FORM_CONTACT": "x", "TAT_DRIVE_FOLDER_ID": "f",
+            **{k: os.environ[k] for k in ("AJIO_PICKUP_FORM_URL", "AJIO_PICKUP_FORM_QUESTIONS")}}
+    monkeypatch.setattr(pf, "env", lambda k, d="": vals.get(k, d))
+    monkeypatch.setattr(pp, "env", lambda k, d="": vals.get(k, d))
     monkeypatch.setattr(pf, "submit", lambda courier, since: sent.append((courier, len(sent))))
     monkeypatch.setattr(pp, "datetime", type("D", (), {"now": staticmethod(lambda: NOW)}))
     return vals, sent
@@ -104,3 +106,13 @@ def test_without_the_folder_a_dry_list_still_shows(live, monkeypatch):
     vals.pop("AJIO_PICKUP_FORM")
     lines = pp.pickup_forms(DONE, dry=False)
     assert sent == [] and len([x for x in lines if "would send" in x]) == 2
+
+
+def test_without_the_form_settings_no_form_goes(live, monkeypatch):
+    vals, sent = live
+    vals.pop("AJIO_PICKUP_FORM_QUESTIONS")
+    folder = Folder()
+    _use(monkeypatch, folder)
+    lines = pp.pickup_forms(DONE, dry=False)
+    assert sent == [] and folder.puts == []
+    assert any("AJIO_PICKUP_FORM_QUESTIONS" in x for x in lines), lines

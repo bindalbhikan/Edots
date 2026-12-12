@@ -394,7 +394,8 @@ def pickup_pending_report(df: pl.DataFrame, now=None) -> list:
     if not pend.height:
         return []
     n_over = int(pend["_over"].sum())
-    pob = env("POB_ID", "DV00348890")
+    from ..portals.ajio import main_pob
+    pob = main_pob()
     recs = list(pend.iter_rows(named=True))
     table = [f"{str(r['AWB'])[:15]:<15} {short_courier(r['Courier'])[:7]:<7} {'Over' if r['_over'] else 'Due'}" for r in recs]
     rows = [{"AWB": _text(r["AWB"]), "Courier": _text(r["Courier"]), "TAT": "Over" if r["_over"] else "Due",
@@ -561,7 +562,8 @@ def raise_pickup_tickets(df, now, dry: bool) -> tuple[list[dict], dict[str, list
     if not cands.height:
         return [], ids
     courier = courier_pickup_check(cands)
-    pob, cap, batch, done = env("POB_ID", "DV00348890"), num("TICKET_CAP", 200), num("TICKET_BATCH", 50), []
+    from ..portals.ajio import main_pob
+    pob, cap, batch, done = main_pob(), num("TICKET_CAP", 200), num("TICKET_BATCH", 50), []
     follow_cap, follow_hours = num("TICKET_FOLLOWUP_CAP", 40), num("TICKET_FOLLOWUP_HOURS", 22)
     gap = num("TICKET_DELAY_MS", 30) / 1000     # pause between two AJIO ticket / comment calls
     to_raise: dict[str, list[dict]] = {}

@@ -2,7 +2,7 @@
 
 **When**: 10 AM daily (`stock-update.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). By hand: Menu > Inventory push > Stock update, `/stockupdate` (`/stockupdate dry` only shows), or the workflow (input `dry_run`).
 
-**What it does** (owner, 3 Dec 2026): OMSGuru's ready stock rack (`STOCK_UPDATE_RACK`, `READY-STOCK`, in warehouse `STOCK_UPDATE_WAREHOUSE`, Warehouse 4) gets the owner's stock list every morning. First the last run's stock is taken out, then today's is put in.
+**What it does** (owner, 3 Dec 2026): OMSGuru's ready stock rack (`STOCK_UPDATE_RACK`, `READY-STOCK`, in warehouse `STOCK_UPDATE_WAREHOUSE`, Warehouse 4; a setting with no default, the run stops when it is missing) gets the owner's stock list every morning. First the last run's stock is taken out, then today's is put in.
 
 **Input**: Drive `AGENT WORK/STOCK UPDATE/MASTER-SKU.xlsx`, columns `SKU` and `QTY`. The team changes it whenever it likes; the same list again is fine (the rack is filled up to QTY). A missing file or column, a QTY that is no whole number or a SKU listed twice stops the run before anything changes.
 

@@ -22,7 +22,7 @@ from ultron.portals.omsguru import OmsGuruClient
 
 from ..core import clients, telegram
 from ..core.app import run_bot
-from ..core.config import env
+from ..core.config import env, required
 from ..core.drive import XLSX, DriveFolder, agent_folder
 from ..core.xlsx import write_sheets
 from . import oms
@@ -192,7 +192,7 @@ def add(client: OmsGuruClient, warehouse: str, rack: str, wanted: dict[str, int]
 
 
 def run(args) -> int:
-    warehouse, rack = env("STOCK_UPDATE_WAREHOUSE", "27374"), env("STOCK_UPDATE_RACK", "READY-STOCK")
+    warehouse, rack = required("STOCK_UPDATE_WAREHOUSE"), env("STOCK_UPDATE_RACK", "READY-STOCK")
     today = date.today()
     work = Path(tempfile.mkdtemp(prefix="stock_update_"))
     root = agent_folder(FOLDER)

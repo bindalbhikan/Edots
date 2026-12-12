@@ -20,11 +20,26 @@ from ultron.core import http
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+from ..core.config import required
+
 log = logging.getLogger(__name__)
 
-API = "https://digicorptech.net/DigiBizzErpBindalApi/api"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
-COMPANY = [{"key": "companyId", "value": 1}, {"key": "companyYearId", "value": 50}, {"key": "officeBranchId", "value": 1}]
+
+
+# The seller's ERP address and company ids are settings (GitHub secrets / .env), never in this public repo.
+def api() -> str:
+    """ERP_API_URL: the ERP's API address, ending in /api."""
+    return required("ERP_API_URL").rstrip("/")
+
+
+def company() -> list[dict]:
+    """The company the token is for: ERP_COMPANY_ID, ERP_COMPANY_YEAR_ID, ERP_BRANCH_ID (the ERP's companyId,
+    companyYearId and officeBranchId)."""
+    return [{"key": key, "value": int(required(name))} for key, name in
+            (("companyId", "ERP_COMPANY_ID"), ("companyYearId", "ERP_COMPANY_YEAR_ID"), ("officeBranchId", "ERP_BRANCH_ID"))]
+
+
 # One request for the whole report, sorted, never pages (seen 4 Nov 2026): without a sort the ERP orders each page its own way, so a
 # paged read of 28,071 rows could repeat about 1,200 and lose about 700 with its count still right; with a filter it ignores skip, so
 # every page repeats the first and the rows past 10,000, the newest among them, never come.
@@ -80,21 +95,21 @@ class Erp:
         self.user_id = None
 
     def login(self) -> None:
-        j = http.json_of(self.s.post(f"{API}/Login/Login", json=self.body, timeout=60))
+        j = http.json_of(self.s.post(f"{api()}/Login/Login", json=self.body, timeout=60))
         if not j.get("IsAuthSuccessful"):
             raise ErpError(f"ERP login failed: {j.get('ErrorMessage')}")
         if j.get("isReqOtpVerification"):
             raise ErpError("ERP login now asks for an OTP - the bot cannot answer it")
         self.user_id = j["userId"]
         self.s.headers["Authorization"] = f"Bearer {j['Token']}"
-        t = http.json_of(self.s.post(f"{API}/Login/RefreshToken", json=COMPANY, timeout=60))
+        t = http.json_of(self.s.post(f"{api()}/Login/RefreshToken", json=company(), timeout=60))
         self.s.headers.update({"Authorization": f"Bearer {t['Token']}",
                                "UserToken": j.get("UserToken") or self.body["UserToken"],
                                "X-Requested-With": "XMLHttpRequest"})
         log.info("Logged in to DigiBizz ERP")
 
     def _fields(self, report_id: int) -> dict[str, str]:
-        v = http.json_of(self.s.get(f"{API}/TblRptReports/GetSingleReportPreviewBE", params={"reportId": report_id},
+        v = http.json_of(self.s.get(f"{api()}/TblRptReports/GetSingleReportPreviewBE", params={"reportId": report_id},
                                     timeout=60))
         sql = (v.get("objBE") or {}).get("sqlQueryData") or ""
         inner = sql[sql.find("FROM (") + 6:] if "FROM (" in sql else sql
@@ -134,7 +149,7 @@ class Erp:
         from ultron.core.retry import retry_call
 
         def once() -> list:
-            r = self.s.get(f"{API}/TblRptReports/GetReportPreviewDataSource", params=p, timeout=self.timeout)
+            r = self.s.get(f"{api()}/TblRptReports/GetReportPreviewDataSource", params=p, timeout=self.timeout)
             if r.status_code != 200:
                 raise ErpError(f"ERP report {report_id}: HTTP {r.status_code}")
             try:

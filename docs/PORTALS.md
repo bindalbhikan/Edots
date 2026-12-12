@@ -93,8 +93,12 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 ## AJIO Seller Central — `portals/ajio.py`
 
 * Login: Reliance seller OAuth form, username + password, no OTP (`AJIO_USERNAME/PASSWORD`).
+* The seller's own ids are settings (GitHub secrets / .env, never in the repo): `AJIO_POB_IDS` (comma separated, the
+  first is the main POB: `x-pob-id`, tickets, the pickup form), `AJIO_STORE_NAMES` (`POB=store name`, comma separated:
+  a ticket's `storeName`), `AJIO_SAP_ID` (the listings call), `AJIO_CONTACT_NO` (a ticket's `sellerContactNo`). A
+  missing one stops the call that needs it, named.
 * Dropship **order report**: `POST /malekith/vision/v1/dropship/order/report/download?from=&to=`,
-  **RTV report**: `.../dropship/rtv/report/download`; form `pobIds=DV00348890,DV00316239`,
+  **RTV report**: `.../dropship/rtv/report/download`; form `pobIds=<the POB ids, comma separated>`,
   headers `X-Tenant: AJIO`, `x-pob-id`, `businessModel: B2C`. Max **31 days** per download.
   Direct downloads — nothing to reuse or wait for.
 * RTV `Return Type` also uses `SELF_SHIP_WITHOUT_SHIPPING_CHARGE` for customer returns (seen in
@@ -236,7 +240,9 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 ## DigiBizz ERP — `portals/erp.py`
 
 * Report preview API (`ERP_USERNAME`, `ERP_PASSWORD`, `ERP_USER_TOKEN`; password AES-encrypted
-  like the web app). Report **58** GR GRN (returns booked into the warehouse), report **62**
+  like the web app). Its address and the company the token is for are settings, never in the repo: `ERP_API_URL` (ending in `/api`),
+  `ERP_COMPANY_ID`, `ERP_COMPANY_YEAR_ID`, `ERP_BRANCH_ID` (the RefreshToken body's companyId, companyYearId,
+  officeBranchId). Report **58** GR GRN (returns booked into the warehouse), report **62**
   Shipping Label Print / packing (`packed(portal, since)`).
 * In report 62 the "Order ID" is the **AWB** for AJIO and the **Myntra tracking number** for Myntra.
 * **Never page a report** (`skip` / `take`), measured 4 Nov 2026. Without a sort each page has its own order: a read of 28,071 rows
