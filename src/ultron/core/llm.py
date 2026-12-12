@@ -51,10 +51,21 @@ def tool(fn: Callable) -> Callable:
 
 
 _clients: dict[str, "OpenAI"] = {}
-_resting: dict[str, float] = {}         # key id -> until when it is left out (its limit, or a refusal)
+_resting: dict[str, float] = {}         # "provider|key id" -> until when it is left out (its limit, or a refusal)
 _lock = threading.Lock()
 LIMIT_REST = 3600                       # a key at its limit rests an hour unless the provider says how long
 _keys_cache: dict = {"at": 0.0, "keys": []}
+
+
+def _rest_id(provider: str, key_id: str) -> str:
+    """A key's own name in _resting: every provider's env key has the id "env", so the provider is part of it
+    (one provider's limit never rests the others)."""
+    return f"{provider}|{key_id}"
+
+
+def resting(choice: models.Choice) -> bool:
+    """The choice's key is left out now (its limit, or a refusal)."""
+    return _resting.get(_rest_id(choice.provider, choice.key), 0) > time.time()
 
 
 def worker_get(path: str):
@@ -105,7 +116,8 @@ def keys() -> dict[str, list[tuple[str, str]]]:
     for k in app_keys():
         if k.get("provider") in models.PROVIDERS and k.get("key"):
             if float(k.get("restingUntil") or 0) > now_ms:
-                _resting[k["id"]] = max(_resting.get(k["id"], 0), float(k["restingUntil"]) / 1000)
+                name = _rest_id(k["provider"], k["id"])
+                _resting[name] = max(_resting.get(name, 0), float(k["restingUntil"]) / 1000)
             out.setdefault(k["provider"], []).append((k["id"], k["key"]))
     return out
 
@@ -130,13 +142,13 @@ def client(provider: str, key_id: str = "") -> "OpenAI":
 
 def _list_ids(provider: str) -> list[str]:
     """A provider's model list, through its first key that is not resting."""
-    usable = [k for k, _ in keys().get(provider, []) if _resting.get(k, 0) <= time.time()] or [""]
+    usable = [k for k, _ in keys().get(provider, []) if _resting.get(_rest_id(provider, k), 0) <= time.time()] or [""]
     return [m.id for m in client(provider, usable[0]).models.list()]
 
 
 def _rest(choice: models.Choice, status: str, error: str, until: float) -> None:
     """Leave a key out until `until`, and tell the app (a key added there) why."""
-    _resting[choice.key] = until
+    _resting[_rest_id(choice.provider, choice.key)] = until
     if choice.key not in ("", "env", "worker"):
         worker_send("POST", "/api/keys/report", {"id": choice.key, "status": status, "error": error[:200],
                                                  "until": int(until * 1000)})
@@ -176,8 +188,7 @@ def choices(tier: str = "") -> list[models.Choice]:
                               fresh=lambda provider, ids: worker_send("PUT", "/api/models", {provider: ids}))
     key_ids = {provider: [k for k, _ in found] for provider, found in keys().items()}
     found = models.candidates(models.parse(spec), order, tier or default_tier, bool(url and token), lists, key_ids)
-    now = time.time()
-    return sorted(found, key=lambda c: _resting.get(c.key, 0) > now)
+    return sorted(found, key=resting)
 
 
 def chat(messages: list[dict], tools: Sequence[Callable] = (), model: str = "", max_tokens: int = 4000,
