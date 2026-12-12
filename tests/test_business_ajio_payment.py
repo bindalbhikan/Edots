@@ -107,3 +107,11 @@ def test_line_with_unreadable_order_date_is_named_not_dropped(frames, monkeypatc
     bp.finish(rep, tmp_path, SimpleNamespace(from_month="2025-04", facts_only=False, no_upload=True), date(2025, 4, 1))
     assert "O4" not in rep.raw["CUST ORDER NO"].to_list()
     assert any(row[0] == "Order date not read" and row[3] == 1 for row in rep.input_log)
+
+
+def test_categories_without_myntra_are_named(frames):
+    months = [date(2026, m, 1) for m in range(2, 12)]
+    rep = bp.build_ajio(_files(months), MASTER, {}, date(2025, 4, 1))
+    assert any(row[0] == "Category" and "Myntra" in row[2] for row in rep.input_log)
+    rep = bp.build_ajio(_files(months), MASTER, {"D": "Tops"}, date(2025, 4, 1))
+    assert not any(row[0] == "Category" for row in rep.input_log)

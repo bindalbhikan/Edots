@@ -143,7 +143,8 @@
   over the invoice's lines by invoice value; IC = reversed, by INVOICE REFERENCE NUMBER = the DOCNO of
   that invoice's G4, shared by the credit note value of its returned lines; Net Payout = G4 + IC, other
   ledger types shown apart; money not reaching an order line is named in the INPUT LOG). Category of Flipkart and AJIO = the article
-  type Myntra lists the same design under.
+  type Myntra lists the same design under; when Myntra's order reports cannot be read, the portal's own product
+  description, named in their INPUT LOG ("Category") and on Telegram (`no_category_map`).
 * Telegram: one line per portal (months, qty, net %, return %, RTO %), over the months whose figures are all known (the
   same months the workbook's Totals keep); a month left out is named ("Nov-26 left out: not known yet").
 

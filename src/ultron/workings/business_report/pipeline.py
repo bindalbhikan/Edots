@@ -252,6 +252,17 @@ def category_map(myntra_orders, master: pl.DataFrame) -> dict[str, str]:
     return dict(zip(best["d"].to_list(), best["a"].to_list()))
 
 
+NO_CATEGORY_MAP = "Myntra's article types not available (its order reports could not be read)"
+
+
+def no_category_map(cats: dict, lg: list) -> None:
+    """Flipkart's and AJIO's CATEGORY is the article type Myntra lists the same design under; without Myntra's map it is
+    the portal's own product description: named in the INPUT LOG, never a silent change of categories."""
+    if not cats:
+        lg.append(["Category", "-", NO_CATEGORY_MAP, "-", "-", None, None,
+                   "CATEGORY is the portal's own product description (else Not Mapped), so CATEGORY WISE does not match Myntra's"])
+
+
 RETURN_KEYS = ("rq", "tq", "tv", "nq", "nv")     # RTO, customer return, and the net (delivered) that rests on them
 
 
@@ -572,6 +583,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
         lg.append(["Earn More", "-", f"{len(earn)} months from Seller Hub", len(earn), "Order date", None, None,
                    "its Gross counts items never invoiced and its rupees run above the Sales Report's prices, so it is above RAW DATA; "
                    "its Cancellations hold RTO" + (f"; shown as -: {month_names(empty)} (the portal has no data)" if empty else "")])
+    no_category_map(cats, lg)
     rep = flipkart.report(raw, s, lg, bank)
     rep.earn_more = earn
     rep.unknown = unknown
@@ -669,6 +681,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
         lg.append(["Payment as per monthly files", "-", month_names(before_ledger), "-", "-", None, None,
                    f"the SRM ledger's first G4 is on {start_of_ledger:%d %b %Y}: Invoice Value less FWD B2B Invoice Amt of returns, as the owner's monthly files work it out (their EXP sheets not taken off); what is due, not the bank"])
     charges = ajio.monthly_expenses([(f["path"], mon(f["month"])) for f in files if f["kind"] == "MONTHLY"])
+    no_category_map(cats, lg)
     rep = ajio.report(raw, p, lg, ajio.file_payment_months(raw, r, before_ledger, charges))
     rep.unknown = unknown
     rep.missing = pay_gaps
@@ -742,17 +755,19 @@ def run(args) -> int:
             if "MYNTRA" in portals:
                 missing = missing_myntra_reports(files, last)
                 rep, orders = build_myntra(files, master, missing)
+                cats = category_map(orders, master)     # before finish: a failed upload keeps the others' categories
                 done = finish(rep, out_dir, args)
                 lines.append(summary(rep, done))
                 lines.extend(payment_recon(rep, out_dir, args))
                 lines += missing_line(rep)
             else:
-                orders = myntra_orders_only(files)
-            cats = category_map(orders, master)
+                cats = category_map(myntra_orders_only(files), master)
         except Exception as exc:  # noqa: BLE001 - one portal never stops the others
             log.exception("MYNTRA business report failed")
             failed.append("MYNTRA")
             lines.append(f"❌ <b>MYNTRA</b>: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}")
+    if others and not cats:
+        lines.append(f"⚠️ Categories of {', '.join(others)}: {NO_CATEGORY_MAP}; their own product descriptions used")
     for portal in others:
         try:
             start = max(first, START.get(portal, first))
