@@ -294,3 +294,19 @@ test('a saved login whose body is not a JSON object is refused with 400, not a c
   }
   assert.equal((await save('/api/myntra-session?account=main', '{"cookies":[{"name":"a","value":"b"}],"source":"bot"}')).status, 200);
 });
+
+test('a command refuses a date or month that does not exist and a range that runs backwards', async () => {
+  const { COMMANDS } = await import('../../../worker/src/worker.js' as string);
+  const refused = (cmd: string, ...args: string[]) => assert.equal(typeof COMMANDS[cmd].inputs(args), 'string', `/${cmd} ${args.join(' ')}`);
+  const taken = (cmd: string, ...args: string[]) => assert.equal(typeof COMMANDS[cmd].inputs(args), 'object', `/${cmd} ${args.join(' ')}`);
+  refused('sale', '2026-13-45'); refused('sale', '2026-02-30'); refused('sale', '2026-10-05', '2026-10-01');
+  refused('sale', '2026-10-01', '2026-10-02', '2026-10-03');
+  taken('sale', '2026-10-01', '2026-10-05'); taken('sale', '2024-02-29');
+  refused('portalsale', '2026-02-30'); refused('portalsale', '2026-10-31', '2026-10-01'); taken('portalsale', '2026-10-01', '2026-10-31');
+  refused('mis', '2026-02-29'); taken('mis', '2026-10-02');
+  refused('returns', '2026-13'); taken('returns', '2026-09');
+  refused('myntrahistory', '2026-09', '2025-04'); taken('myntrahistory', '2025-04', '2026-09');
+  refused('businessreport', '2026-10', '2026-01'); taken('businessreport', 'AJIO', '2026-01', '2026-10');
+  refused('myntraexp', '2026-11:2026-04'); refused('myntraexp', '2026-00'); taken('myntraexp', '2026-04:2026-11,2026-12');
+  refused('salepic', '2026-13'); taken('salepic', '2026-09');
+});

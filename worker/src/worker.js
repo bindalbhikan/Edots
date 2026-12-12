@@ -20,25 +20,33 @@ import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
 const REPO = "Ultron";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A day or a month that exists (the shape alone took 2026-13-45); every command's date arguments use these.
+const isDate = (s) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+const isMonth = (s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 
 const none = (usage) => (args) => (args.length === 0 ? {} : `Use ${usage}`);
 // a month, a range of months or a list: 2026-11 | 2026-04:2026-11 | 2026-09,2026-11
-const MONTHS = /^\d{4}-\d{2}(:\d{4}-\d{2})?(,\d{4}-\d{2}(:\d{4}-\d{2})?)*$/;
+const monthList = (s) => s.split(",").every((part) => {
+  const [from, to = from, ...rest] = part.split(":");
+  return !rest.length && isMonth(from) && isMonth(to) && from <= to;
+});
 const months = (usage) => (args) => {
   if (args.length === 0) return {};
-  if (args.length === 1 && MONTHS.test(args[0])) return { months: args[0] };
+  if (args.length === 1 && monthList(args[0])) return { months: args[0] };
   return `Use ${usage}`;
 };
 const oneDate = (key, usage) => (args) => {
   if (args.length === 0) return {};
-  if (args.length === 1 && DATE.test(args[0])) return { [key]: args[0] };
+  if (args.length === 1 && isDate(args[0])) return { [key]: args[0] };
   return `Use ${usage}`;
 };
 
 // Each command maps to one workflow. `inputs` turns the command's arguments into workflow_dispatch
-// inputs, or returns a string error to show. `chat` = the workflow takes a chat_id (its report comes
-// back to the chat that asked). `minutes` is the usual run time until the workflow has runs to measure.
+// inputs, or returns a string error to show (whether the report comes back to the chat that asked is the
+// action's own `chat` flag in actions.json). `minutes` is the usual run time until the workflow has runs to measure.
 // `portal` groups it in /status and /help.
 const COMMANDS = {
   mastersheet: { workflow: "master-sheet.yml", name: "MasterSheet", icon: "📋", portal: "all", minutes: 5, examples: ["/mastersheet"], inputs: none("/mastersheet") },
@@ -149,7 +157,7 @@ const COMMANDS = {
              examples: ["/returns", "/returns 2026-09"],
              inputs: (args) => {
                if (args.length === 0) return {};
-               if (args.length === 1 && /^\d{4}-\d{2}$/.test(args[0])) return { month: args[0] };
+               if (args.length === 1 && isMonth(args[0])) return { month: args[0] };
                return "Month must be YYYY-MM, e.g. /returns 2026-09";
              } },
   weekly: { workflow: "weekly.yml", icon: "📅", name: "Weekly review", portal: "reports", minutes: 5,
@@ -165,7 +173,7 @@ const COMMANDS = {
                 examples: ["/readystock", "/readystock 2026-12-01"],
                 inputs: (args) => {
                   if (args.length === 0) return {};
-                  if (args.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(args[0])) return { since: args[0] };
+                  if (args.length === 1 && isDate(args[0])) return { since: args[0] };
                   return "Use /readystock or /readystock YYYY-MM-DD";
                 } },
   erpomsreturn: { workflow: "erp-oms-return.yml", icon: "↩️", name: "ERP to OMSGuru returns", portal: "reports", minutes: 30,
@@ -188,31 +196,26 @@ const COMMANDS = {
   myntrahistory: { workflow: "myntra-history.yml", icon: "🗄", name: "Myntra order + return history", portal: "myntra", minutes: 60,
                    examples: ["/myntrahistory", "/myntrahistory 2025-04 2026-09"], inputs: (args) => {
                      if (args.length === 0) return {};
-                     return args.length === 2 && args.every((a) => /^\d{4}-\d{2}$/.test(a)) ? { from: args[0], to: args[1] }
+                     return args.length === 2 && args.every(isMonth) && args[0] <= args[1] ? { from: args[0], to: args[1] }
                        : "Use /myntrahistory or /myntrahistory YYYY-MM YYYY-MM";
                    } },
   businessreport: { workflow: "business-report.yml", icon: "📑", name: "Business reporting", portal: "reports", minutes: 17,
                     examples: ["/businessreport", "/businessreport AJIO", "/businessreport AJIO,MYNTRA 2026-01 2026-10"], inputs: (args) => {
                       const usage = "Use /businessreport [MYNTRA,FLIPKART,AJIO] [YYYY-MM [YYYY-MM]]";
-                      const months = args.filter((a) => /^\d{4}-\d{2}$/.test(a));
+                      const months = args.filter(isMonth);
                       const portals = args.filter((a) => /^(MYNTRA|FLIPKART|AJIO)(,(MYNTRA|FLIPKART|AJIO))*$/i.test(a));
                       if (months.length > 2 || portals.length > 1 || months.length + portals.length !== args.length) return usage;
+                      if (months.length === 2 && months[0] > months[1]) return usage;
                       return { ...(portals[0] && { portals: portals[0].toUpperCase() }),
                                ...(months[0] && { from: months[0] }), ...(months[1] && { to: months[1] }) };
                     } },
   portalreports: { workflow: "portal-reports.yml", icon: "🗂", name: "Portal reports", portal: "reports", minutes: 30,
                  examples: ["/portalreports", "/portalreports 2026-10"], inputs: (args) => {
                    if (args.length === 0) return {};
-                   return /^\d{4}-\d{2}$/.test(args[0]) ? { month: args[0] } : "Use /portalreports or /portalreports YYYY-MM";
+                   return args.length === 1 && isMonth(args[0]) ? { month: args[0] } : "Use /portalreports or /portalreports YYYY-MM";
                  } },
   portalsale: { workflow: "portal-sale.yml", icon: "🧾", name: "Portal sale", portal: "reports", minutes: 30,
-                examples: ["/portalsale", "/portalsale 2026-10-01 2026-10-31"], inputs: (args) => {
-                  if (args.length === 0) return {};
-                  if (args.every((a) => /^\d{4}-\d{2}-\d{2}$/.test(a)) && args.length <= 2) {
-                    return args.length === 2 ? { from: args[0], to: args[1] } : { from: args[0] };
-                  }
-                  return "Use /portalsale or /portalsale YYYY-MM-DD YYYY-MM-DD";
-                } },
+                examples: ["/portalsale", "/portalsale 2026-10-01 2026-10-31"], inputs: dateRange },
   mis: { workflow: "mis.yml", icon: "📆", name: "Monthly MIS", portal: "reports", minutes: 6,
          examples: ["/mis", "/mis 2026-10-02"], inputs: oneDate("day", "/mis or /mis YYYY-MM-DD") },
   deadstock: { workflow: "deadstock.yml", icon: "🪦", name: "Dead stock", portal: "reports", minutes: 6,
@@ -230,7 +233,7 @@ function monthArg(args) {
     const prev = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1));
     return { snapshot: prev.toISOString().slice(0, 7) };
   }
-  if (args.length === 1 && /^\d{4}-\d{2}$/.test(args[0])) return { snapshot: args[0] };
+  if (args.length === 1 && isMonth(args[0])) return { snapshot: args[0] };
   return "Month must be YYYY-MM (e.g. 2026-09) or last";
 }
 
@@ -542,7 +545,8 @@ const BOT_COMMANDS = [
 
 function dateRange(args) {
   if (args.length === 0) return {};
-  if (args.length > 2 || !args.every((a) => DATE.test(a))) return "Dates must be YYYY-MM-DD";
+  if (args.length > 2 || !args.every(isDate)) return "Dates must be real days, YYYY-MM-DD (at most two)";
+  if (args.length === 2 && args[0] > args[1]) return "The first date must not be after the second";
   return args.length === 2 ? { from: args[0], to: args[1] } : { from: args[0] };
 }
 
