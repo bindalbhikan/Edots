@@ -341,8 +341,17 @@ def describe(cand: claims.Candidate) -> str:
             f"refund the invoice amount under SPF.")
 
 
+def posted(rec: dict) -> bool:
+    """A raise record whose tickets (all, or some of its items') were made on AJIO this run."""
+    return str(rec.get("result") or "").startswith("created")
+
+
 def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[dict]:
-    from ..portals.ajio import spf_payload
+    """One SPF ticket per item of each candidate return. Each item is checked and raised on its own: an item a ticket
+    already claims (ajio.claims_item) is left, one item's failure never stops or hides the others, and every ticket
+    made is recorded (rec["ticket"], and per seller SKU in rec["by_sku"] for the master), so the next run claims only
+    the items still without one."""
+    from ..portals.ajio import AjioUnsure, claims_item, spf_payload
     client = ctx.get("ajio")
     done, cap = [], num("MAX_RAISE_PER_RUN", 40)
     for cand in cands:
@@ -355,7 +364,7 @@ def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[d
             rec["result"] = "skipped (OMSGuru lookup failed)"
             done.append(rec)
             continue
-        if len([d for d in done if d["result"] in ("created", "dry-run")]) >= cap:
+        if len([d for d in done if posted(d) or d["result"] == "dry-run"]) >= cap:
             rec["result"] = "over daily cap"
             done.append(rec)
             continue
@@ -364,8 +373,8 @@ def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[d
             done.append(rec)
             continue
         try:
-            existing = client.tickets_for_return(cand.return_order)
-            if existing:
+            existing = client.return_tickets(cand.return_order)
+            if any(claims_item([t], {}) for t in existing):        # a ticket naming no item: it may cover them all
                 rec.update(result="already has ticket", ticket=", ".join(str(t.get("ticketId")) for t in existing))
                 done.append(rec)
                 continue
@@ -375,12 +384,31 @@ def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[d
                 done.append(rec)
                 continue
             sub = claims.DISPUTE if str(ro.get("returnStatus")).upper() == "RETURN_DELIVERED" else cand.sub_issue
-            ids = []
+            made, have, failed, by_sku = [], [], [], {}
             for item in ro["returnOrderItems"]:
-                payload = spf_payload(ro, item, sub, describe(cand), cand.pob_id, env("AJIO_USERNAME"))
-                ids.append(client.create_spf(payload))
-                time.sleep(1.2)
-            rec.update(result="created", ticket=", ".join(ids), type=sub)
+                on = claims_item(existing, item)
+                if on:
+                    have += on
+                    continue
+                what = (item.get("product") or {}).get("sellerSkuId") or item.get("returnItemId")
+                try:
+                    tid = client.create_spf(spf_payload(ro, item, sub, describe(cand), cand.pob_id, env("AJIO_USERNAME")))
+                    made.append(tid)
+                    by_sku[claims.txt((item.get("product") or {}).get("sellerSkuId"))] = tid
+                    time.sleep(1.2)
+                except AjioUnsure as exc:   # AJIO may have made it: not sent again, the next run checks the item
+                    failed.append(f"{what}: unsure ({exc})")
+                except Exception as exc:  # noqa: BLE001 - the next item still goes
+                    failed.append(f"{what}: {exc}")
+            rec.update(ticket=", ".join(dict.fromkeys(made + have)), type=sub, by_sku=by_sku)
+            if made and not failed:
+                rec["result"] = "created"
+            elif made:
+                rec["result"] = f"created {len(made)}, failed {len(failed)}: {'; '.join(failed)}"[:300]
+            elif failed:
+                rec["result"] = f"error: {'; '.join(failed)}"[:300]
+            else:
+                rec["result"] = "already has ticket"
         except Exception as exc:  # noqa: BLE001
             rec["result"] = f"error: {exc}"[:300]
         done.append(rec)
@@ -490,18 +518,30 @@ def write_bot_log(path: Path, previous: list[list], raised: list[dict], replies:
     wb = load_workbook(path)
     if LOG_SHEET in wb.sheetnames:          # the master's old copy, from before 9 Dec 2026
         del wb[LOG_SHEET]
-    created = {r["return_order"]: r["ticket"] for r in raised if r["result"] == "created"}
+    created = {r["return_order"]: r for r in raised if posted(r)}
     for sheet in (master_engine.master_sheets(wb) if created else []):   # Sheet1 and RETURN IN TRANSIT
         head = {str(c.value).strip(): c.column for c in sheet[1] if c.value}
         rt, tid, st = head.get("RETURN ORDER NUMBER"), head.get("TICKET ID"), head.get("STATUS")
+        sku = head.get("SELLER SKU")
         if rt and tid:
             for row in sheet.iter_rows(min_row=2):
-                ticket = created.get(claims.txt(row[rt - 1].value))
+                rec = created.get(claims.txt(row[rt - 1].value))
+                ticket = rec and ticket_of_row(rec, claims.txt(row[sku - 1].value) if sku else "")
                 if ticket:
                     row[tid - 1].value = ticket
                     if st:
                         row[st - 1].value = "CREATED (bot)"
     master_engine.resave(wb, path)      # keeps the formulas' saved values
+
+
+def ticket_of_row(rec: dict, sku: str) -> str:
+    """The ticket id(s) a master row of a return raised this run gets: its own item's ticket; every id of the return
+    when all its items were raised (a row whose SKU the portal names differently); none for a row whose item failed,
+    so the next run claims it."""
+    by_sku = rec.get("by_sku") or {}
+    if sku in by_sku:
+        return by_sku[sku]
+    return rec["ticket"] if rec.get("result") == "created" else ""
 
 
 # ------------------------------------------------------------------ report
@@ -527,7 +567,7 @@ def summary(rows, raised, replies, soon, ctx, dry, today) -> str:
     """Short lines for a phone screen."""
     esc = telegram.esc
     pending = sum(1 for r in rows if not claims.is_received(r))
-    ok_raise = [r for r in raised if r["result"] in ("created", "dry-run")]
+    ok_raise = [r for r in raised if posted(r) or r["result"] == "dry-run"]
     by_type = {}
     for r in ok_raise:
         by_type[r["type"]] = by_type.get(r["type"], 0) + 1
@@ -573,7 +613,7 @@ def summary(rows, raised, replies, soon, ctx, dry, today) -> str:
         lines += [f"• {esc(c.return_order)} <i>{esc(c.reason)}</i>" for c in manual[:10]]
         if len(manual) > 10:
             lines.append(f"… +{len(manual) - 10} more (CLAIM STATUS = MANUAL CLAIM on the master)")
-    other = [r for r in raised if r["result"] not in ("created", "dry-run")]
+    other = [r for r in raised if not (posted(r) and r["result"] == "created") and r["result"] != "dry-run"]
     if other:
         lines.append(f"↪️ Skipped / failed: {len(other)}")
     if ok_raise:
@@ -710,7 +750,7 @@ def run(args) -> int:
         return 1 if upload_failed else 0
     except Exception as exc:
         # Tickets / replies already posted are never lost: their list still goes out.
-        if any(r.get("result") in ("created", "sent") for r in raised + replies):
+        if any(posted(r) or r.get("result") == "sent" for r in raised + replies):
             try:
                 path = actions_file(raised, replies, today)
                 if not args.no_telegram:
