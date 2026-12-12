@@ -750,7 +750,8 @@ class _ControlScreenState extends ConsumerState<ControlScreen> {
                     ),
                     trailing: canAccess(ref, 'phone.manage')
                         ? TextButton(
-                            onPressed: () => _block(ph, ph.approved && !ph.blocked),
+                            onPressed: () =>
+                                _block(ph, ph.approved && !ph.blocked),
                             child: Text(
                               !ph.approved
                                   ? 'Allow'
