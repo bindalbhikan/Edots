@@ -215,7 +215,8 @@ def answer(question: str, chat: str = "", *, read_only: bool = False) -> str:
     said = memory_tools.owner_said.set(
         None if read_only else [question] + [h["content"] for h in history if h.get("role") == "user"])
     try:
-        text, usage = llm.agent_loop(system, question, tools(read_only=True) if read_only else tools(), max_steps=cfg.chat_steps, history=history)
+        text, usage = llm.agent_loop(system, question, tools(read_only=True) if read_only else tools(), max_steps=cfg.chat_steps, history=history,
+                                     budget=cfg.chat_seconds)
         log.info("Answered by %s in %s steps (%s earlier messages), %s in + %s out tokens (%s): %s",
                  usage["model"], usage["steps"], len(history) // 2, usage["input"], usage["output"], llm.cost_text(usage), (text or "")[:300])
     except llm.LLMError as exc:

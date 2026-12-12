@@ -42,6 +42,9 @@ conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the
   chat (`tools/memory.py`): text from a log, a portal page or a file can never become one. Facts stay free.
 * Every message gets its own run (no concurrency group: GitHub cancels all but one pending run of a group, which
   dropped messages); the conversation is one D1 row per turn, so runs side by side lose nothing, but a follow-up
-  sent before the earlier answer is out does not see it yet. About 15 minutes at most.
+  sent before the earlier answer is out does not see it yet.
+* Time: the tool steps of one answer get `[chat] max_seconds` (540 s); then the model answers from what it has
+  (2.5 minutes more at most), or the answer says it ran out of time. `RUN_TIMEOUT: 14m` stops the run before the
+  job's 20 minutes, so its log is still encrypted and kept.
 * Not checked by the watcher (`[watch] skip`).
 * Locally: `ultron serve` answers the same messages by Telegram long polling (`host/polling.py`).

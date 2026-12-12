@@ -54,6 +54,7 @@ _clients: dict[str, "OpenAI"] = {}
 _resting: dict[str, float] = {}         # "provider|key id" -> until when it is left out (its limit, or a refusal)
 _lock = threading.Lock()
 LIMIT_REST = 3600                       # a key at its limit rests an hour unless the provider says how long
+CALL_TIMEOUT = 180                      # seconds for one model call
 _keys_cache: dict = {"at": 0.0, "keys": []}
 
 
@@ -136,7 +137,7 @@ def client(provider: str, key_id: str = "") -> "OpenAI":
                 found = dict(keys().get(provider, []))
                 secret = found.get(key_id) or next(iter(found.values()), "")
                 base = p.base_url
-            _clients[name] = OpenAI(api_key=secret, base_url=base, timeout=180, max_retries=1)
+            _clients[name] = OpenAI(api_key=secret, base_url=base, timeout=CALL_TIMEOUT, max_retries=1)
         return _clients[name]
 
 
@@ -191,10 +192,14 @@ def choices(tier: str = "") -> list[models.Choice]:
     return sorted(found, key=resting)
 
 
+MIN_TRY = 10      # seconds: a model is not tried with less time than this left before the deadline
+
+
 def chat(messages: list[dict], tools: Sequence[Callable] = (), model: str = "", max_tokens: int = 4000,
-         tier: str = "") -> dict:
+         tier: str = "", deadline: float = 0.0) -> dict:
     """One chat-completions answer (a dict in the OpenAI shape, with "model" = "provider:model").
-    `model` ("provider:model") is tried first; then the auto-selected ones."""
+    `model` ("provider:model") is tried first; then the auto-selected ones. `deadline` (time.monotonic(), 0 = none):
+    each try gets only the time left, and no model is tried once it is (nearly) gone."""
     import openai
     tried = choices(tier)
     if model:
@@ -212,6 +217,12 @@ def chat(messages: list[dict], tools: Sequence[Callable] = (), model: str = "", 
         body = {"model": choice.model, "messages": messages, "max_tokens": max_tokens}
         if tools:
             body["tools"] = [t.schema for t in tools]
+        if deadline:
+            left = deadline - time.monotonic()
+            if left < MIN_TRY:
+                failed.append("out of time")
+                break
+            body["timeout"] = min(CALL_TIMEOUT, left)
         try:
             data = client(choice.provider, choice.key).chat.completions.create(**body).model_dump()
         except openai.APIStatusError as exc:
@@ -249,18 +260,44 @@ def _run_tool(fns: dict[str, Callable], call: dict) -> str:
         return f"Error: {type(exc).__name__}: {str(exc)[:300]}"
 
 
+OUT_OF_TIME = ("I ran out of time before the answer was ready. Ask again, or ask for less at once "
+               "(one report, one account or one month).")
+GRACE = 150     # seconds after the budget for the last answer (one model call, a fallback if it fails)
+
+
 def agent_loop(system: str, task: str, tools: list[Callable], max_steps: int = 8,
-               model: str = "", history: Sequence[dict] = ()) -> tuple[str, dict]:
+               model: str = "", history: Sequence[dict] = (), budget: float = 0.0) -> tuple[str, dict]:
     """(final answer text, usage) after letting the model call the tools up to max_steps times.
-    `history`: earlier user / assistant messages of the conversation, oldest first."""
+    `history`: earlier user / assistant messages of the conversation, oldest first.
+    `budget`: seconds of wall clock (0 = none). Once spent, no more tools: the model answers from what it has
+    within GRACE seconds; when even that fails, the answer says it ran out of time (usage["timed_out"]), so a
+    question always gets an answer before the run's own time limit."""
     fns = {t.__name__: t for t in tools}
     messages = [{"role": "system", "content": system}, *history, {"role": "user", "content": task}]
-    usage = {"input": 0, "output": 0, "steps": 0, "model": model}
+    usage = {"input": 0, "output": 0, "steps": 0, "model": model, "timed_out": False}
+    start = time.monotonic()
+    soft = start + budget if budget else 0.0
+    hard = soft + GRACE if budget else 0.0
+
+    def out_of_time() -> bool:
+        return bool(soft) and time.monotonic() >= soft
+
     for step in range(max_steps + 1):
-        last = step == max_steps
-        if last:   # out of steps: answer now from what was read
+        late = out_of_time()
+        last = step == max_steps or late
+        if late:
+            usage["timed_out"] = True
+            messages.append({"role": "user", "content": "Time is up: no more tool calls. Give your answer now from "
+                                                        "what you have, and say plainly what you could not check."})
+        elif last:   # out of steps: answer now from what was read
             messages.append({"role": "user", "content": "No more tool calls: give your answer now."})
-        data = chat(messages, [] if last else tools, model)
+        try:
+            data = chat(messages, [] if last else tools, model, deadline=hard)
+        except LLMError:
+            if not out_of_time():
+                raise
+            usage["timed_out"] = True
+            return OUT_OF_TIME, usage
         usage["steps"] += 1
         usage["model"] = data["model"]
         u = data.get("usage") or {}
@@ -268,12 +305,16 @@ def agent_loop(system: str, task: str, tools: list[Callable], max_steps: int = 8
         usage["output"] += u.get("completion_tokens") or 0
         msg = data["choices"][0]["message"]
         calls = msg.get("tool_calls") or []
-        if not calls:
+        if not calls or last:
             return (msg.get("content") or "").strip(), usage
         messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
         for call in calls:
-            log.info("agent tool %s %s", call["function"]["name"], str(call["function"].get("arguments"))[:200])
-            messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": _run_tool(fns, call)})
+            if out_of_time():          # the budget ran out between calls: the rest are not run
+                result = "Not run: out of time."
+            else:
+                log.info("agent tool %s %s", call["function"]["name"], str(call["function"].get("arguments"))[:200])
+                result = _run_tool(fns, call)
+            messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
     return "", usage
 
 

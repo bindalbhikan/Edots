@@ -75,6 +75,7 @@ class Config:
     chat_steps: int
     chat_tools: tuple[str, ...]
     app_tools: tuple[str, ...] = ("runs", "omsguru", "business", "knowledge", "files", "adhoc")
+    chat_seconds: int = 540                     # wall clock for one answer's tool steps ([chat] max_seconds)
     actions: dict[str, Action] = field(default_factory=dict)
     channel_prefixes: tuple[str, ...] = ()
     channel_names: dict[str, str] = field(default_factory=dict)
@@ -141,6 +142,7 @@ def parse(path: Path) -> Config:
         watch_retry_when=tuple(watch.get("retry_when", [])),
         watch_lost_runner=tuple(watch.get("lost_runner", [])),
         chat_steps=int(chat.get("max_steps", 8)),
+        chat_seconds=int(chat.get("max_seconds", 540)),
         chat_tools=tuple(chat.get("tools", [])),
         app_tools=tuple(chat.get("app_tools", ["runs", "omsguru", "business", "knowledge", "files", "adhoc"])),
         actions=actions,

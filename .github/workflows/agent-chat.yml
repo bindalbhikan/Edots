@@ -28,10 +28,13 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # setup (Python, uv, the browser) takes a few minutes; RUN_TIMEOUT stops the agent before the job limit, so its
+    # log is still encrypted and uploaded. The agent itself answers within [chat] max_seconds (agent.toml) + 2.5 min.
+    timeout-minutes: 20
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
+      RUN_TIMEOUT: 14m
       # the repo is public: this run's log is uploaded only encrypted (scripts/github/ci_run.sh)
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
