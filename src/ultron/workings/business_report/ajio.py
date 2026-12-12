@@ -106,6 +106,19 @@ def _line_key() -> "pl.Expr":
     return _text("CUST ORDER NO") + "|" + _text("SELLER SKU")
 
 
+def ledger_start(ledger_) -> "datetime | None":
+    """The date of the SRM ledger's first G4 (DOCDATE, else its clearing date): AJIO's payments of order lines are in the
+    ledger from that day on (28 Feb 2026). None when there is no ledger."""
+    import polars as pl
+    lg = _frame(ledger_)
+    if not lg.height or "DT" not in lg.columns:
+        return None
+    day = lambda c: (pl.col(c).cast(pl.Utf8).str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us")  # noqa: E731
+                     if c in lg.columns else pl.lit(None, dtype=pl.Datetime("us")))
+    got = lg.filter(pl.col("DT").cast(pl.Utf8).str.strip_chars() == "G4").select(pl.coalesce(day("DOCDATE"), day("CLEARINGDOCUMENTDATE")).min()).item()
+    return got
+
+
 def file_payment(raw: "pl.DataFrame", rtv, months: set) -> "pl.DataFrame":
     """The payment of order months the SRM ledger does not reach, worked out as the owner's monthly files do: the line's
     Invoice Value received, less FWD B2B Invoice Amt of its returns. A statement of what is due, not of the bank."""
@@ -435,9 +448,16 @@ def report(raw: "pl.DataFrame", ledger_, input_log: list, file_months: "pl.DataF
                 else t.select("m", pl.lit(0.0).alias("Bank Paid (KP)")))
         t = t.drop("Other (KP)", strict=False)
         if file_months is not None and file_months.height:        # before the ledger: as the owner's monthly files
-            later = t.filter(~pl.col("m").is_in(file_months["m"].to_list()))
-            names = list(file_months.columns) + [c for c in t.columns if c not in file_months.columns]
-            t = (pl.concat([file_months.with_columns(pl.col("m").cast(pl.Datetime("us"))), later], how="diagonal_relaxed")
+            # a month the ledger has keeps the ledger's own row (cash by payment date); the monthly-file figures fill
+            # only the months the ledger does not reach
+            fm = file_months.with_columns(pl.col("m").cast(pl.Datetime("us")))
+            shadowed = fm.filter(pl.col("m").is_in(t["m"].to_list()))
+            if shadowed.height:
+                input_log.append(["Cash table: ledger month kept", "-", ", ".join(f"{m:%b-%y}" for m in shadowed["m"].to_list()), "-", "-",
+                                  None, None, "the ledger has payments in these months, so the cash table shows them; the monthly-file "
+                                  "figures of these order months are in MONTH WISE and RAW DATA only"])
+            names = list(fm.columns) + [c for c in t.columns if c not in fm.columns]
+            t = (pl.concat([fm.filter(~pl.col("m").is_in(t["m"].to_list())), t], how="diagonal_relaxed")
                    .select(names).fill_null(0).sort("m", maintain_order=True))
         money = [c for c in t.columns if c != "m"]
         t = (t.with_columns(pl.sum_horizontal(money).alias("Net Due"))

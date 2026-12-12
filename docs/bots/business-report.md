@@ -91,7 +91,11 @@
   FBF, most orders cancelled before shipping are missing), so it adds lines only to Flipkart months with no Orders
   report (Oct-25 to Jan-26, SOURCE = OMSGuru: mostly RTO).
 * **AJIO payment before the ledger** (Oct-25 to Feb-26, the SRM ledger starts on 28 Feb 2026): as the owner's monthly files
-  work it out, Invoice Value less FWD B2B Invoice Amt of returns, PAYMENT STATUS = As per monthly file. Against the files'
+  work it out, Invoice Value less FWD B2B Invoice Amt of returns, PAYMENT STATUS = As per monthly file. Before the ledger means
+  an order month that starts before the ledger's first G4 (`ajio.ledger_start`, its DOCDATE) and has almost no line paid; a
+  later month with no G4 is Payment Pending (AJIO has not paid it yet), or `-` (No Payment Report, named in the INPUT LOG)
+  when a PAYMENT report of that month or a later one is missing (`payment_not_known`). A month the ledger has keeps the
+  ledger's own row in the cash table; the monthly-file figures fill only the months it does not reach. Against the files'
   own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
   Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
 * **Payment match, Flipkart and AJIO** (PAYMENT sheet, by payment month). Flipkart: Order Settlement, SPF / Ads / Storage, Net Bank Paid

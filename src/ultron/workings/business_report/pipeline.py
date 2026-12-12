@@ -141,21 +141,45 @@ def months_between(first: date, last: date) -> list[date]:
 
 
 # ------------------------------------------------------------------ portals
+def report_gaps(files: list[dict], kind: str, accounts, last: date) -> dict[str, list[date] | None]:
+    """account -> the months from its first report of `kind` to the last month that have no such report (None: the account
+    has none of that kind). Accounts with no gap are left out."""
+    out = {}
+    for account in accounts:
+        have = {f["month"] for f in files if f["kind"] == kind and f["account"] == account}
+        if not have:
+            out[account] = None
+            continue
+        gaps = [m for m in months_between(min(have), last) if m not in have]
+        if gaps:
+            out[account] = gaps
+    return out
+
+
+def gap_names(kind: str, gaps: dict) -> list[str]:
+    """ "MAIN ORDER: Sep-26" / "PAYMENT: none" for the INPUT LOG and Telegram."""
+    return [f"{a + ' ' if a else ''}{kind}: {'none' if g is None else month_names(g)}" for a, g in gaps.items()]
+
+
 def missing_myntra_reports(files: list[dict], last: date) -> list[str]:
     """Order and return reports an account lacks: from its first report of that kind to the last
     month, or the whole kind when the account has none. Those months' figures are low."""
-    out = []
-    for kind in ("ORDER", "RETURN"):
-        mine = [f for f in files if f["kind"] == kind]
-        for account in myntra.ACCOUNT_OF.values():
-            have = {f["month"] for f in mine if f["account"] == account}
-            if not have:
-                out.append(f"{account} {kind}: none")
-                continue
-            months = [m for m in months_between(min(have), last) if m not in have]
-            if months:
-                out.append(f"{account} {kind}: {month_names(months)}")
-    return out
+    return [name for kind in ("ORDER", "RETURN") for name in gap_names(kind, report_gaps(files, kind, myntra.ACCOUNT_OF.values(), last))]
+
+
+def payment_not_known(files: list[dict], months, last: date, accounts) -> tuple[set, list[str]]:
+    """Order months whose payment is not known because a PAYMENT report is missing (Payment Pending would be a guess):
+    an order line is paid in its own month or a later one, so a month is not known when an account with orders that month
+    has no payment report at all, or lacks the report of that month or of any month after it up to the last month.
+    (months, the missing reports by name)"""
+    gaps = report_gaps(files, "PAYMENT", accounts, last)
+    out = set()
+    for m in months:
+        m = mon(m)
+        with_orders = {f["account"] for f in files if f["kind"] == "ORDER" and mon(f["month"]) == m} or set(accounts)
+        if any(a in gaps and (gaps[a] is None or any(mon(g) >= m for g in gaps[a])) for a in with_orders):
+            out.add(m)
+    return out, gap_names("PAYMENT", gaps)
 
 
 def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = ()) -> tuple:
@@ -525,7 +549,10 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
             lg.append(["Ledger not on these orders", "-", f"G4 {left['G4']:,.0f}, IC {left['IC']:,.0f}", led.height, "-", None, None,
                        "in the ledger, but its order or return line is not in these reports: left out of NET SETTLEMENT"])
     from_file = raw.filter(pl.col("SOURCE") == "Monthly file")
-    before_ledger = no_payment_months(raw, "INVOICE PAID")
+    # before the ledger: an order month that starts before the ledger's first G4 (28 Feb 2026) and has (almost) no line
+    # paid in it. A later month with no G4 is not paid yet (Payment Pending), or not known when its PAYMENT report is missing.
+    start_of_ledger = ajio.ledger_start(p)
+    before_ledger = {m for m in no_payment_months(raw, "INVOICE PAID") if start_of_ledger is not None and m < start_of_ledger}
     raw = ajio.file_payment(raw, r, before_ledger)
     # by quantity, after the payment (it maps a line's money by its key): cancelled units first, then returned ones
     raw = raw.with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
@@ -542,8 +569,17 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     seen = raw.filter(pl.col("ORDER MONTH").is_not_null()).group_by("ORDER MONTH").agg(v=present_expr("SALE VALUE").any())
     no_value = set(seen.filter(~pl.col("v"))["ORDER MONTH"].to_list())
     month_set = lambda df: set(df["ORDER MONTH"].drop_nulls().to_list())  # noqa: E731
-    unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": set(), "gv": no_value, "tv": no_value, "nv": no_value}
-    mark_returns_not_known(unknown, files, month_set(raw), lg)
+    order_months = month_set(raw)
+    no_report, gaps = payment_not_known(files, order_months - before_ledger, max(order_months, default=start).date(), [""])
+    unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": no_report, "gv": no_value, "tv": no_value, "nv": no_value}
+    mark_returns_not_known(unknown, files, order_months, lg)
+    raw = mark_no_payment(raw, no_report)
+    for gap in gaps:
+        lg.append(["Report missing", "-", gap, "-", "-", None, None, "not in PORTAL REPORTS: the payment of the order months up to it is not known"])
+    if no_report:
+        lg.append(["Not known: Payment", "-", month_names(no_report), "-", "-", None, None,
+                   "shown as -: a PAYMENT report (the SRM ledger) of these months or of a month after them is missing, so a line "
+                   "with no G4 may be paid; PAYMENT STATUS = No Payment Report"])
     if from_oms.height:
         lg.append(["Lines from OMSGuru", "-", f"{month_names(month_set(from_oms))}: days with no order report or monthly file", int(from_oms["QTY"].sum()), "-",
                    from_oms["ORDER DATE"].min(), from_oms["ORDER DATE"].max(), "order id, SKU, qty, status; no selling price, so a month with only these shows its values as -"])
@@ -558,7 +594,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
                    "shown as -: the monthly files and OMSGuru leave out most lines cancelled before shipping, so Gross Qty and Gross Value are low in these months"])
     if before_ledger:
         lg.append(["Payment as per monthly files", "-", month_names(before_ledger), "-", "-", None, None,
-                   "the SRM ledger has no line before 28 Feb 2026: Invoice Value less FWD B2B Invoice Amt of returns, as the owner's monthly files work it out (their EXP sheets not taken off); what is due, not the bank"])
+                   f"the SRM ledger's first G4 is on {start_of_ledger:%d %b %Y}: Invoice Value less FWD B2B Invoice Amt of returns, as the owner's monthly files work it out (their EXP sheets not taken off); what is due, not the bank"])
     charges = ajio.monthly_expenses([(f["path"], mon(f["month"])) for f in files if f["kind"] == "MONTHLY"])
     rep = ajio.report(raw, p, lg, ajio.file_payment_months(raw, r, before_ledger, charges))
     rep.unknown = unknown
