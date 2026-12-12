@@ -245,3 +245,19 @@ test('a command says where its report goes as its action does, and a refused sta
   assert.match(replies[replies.length - 1], /Stock.*did not start/s);
   assert.doesNotMatch(replies.join('\n'), /is not a function/);
 });
+
+test('secrets are compared through one constant-time helper', async () => {
+  const { sameSecret } = await import('../../../worker/guard.js' as string);
+  assert.equal(await sameSecret('a-long-shared-secret', 'a-long-shared-secret'), true);
+  assert.equal(await sameSecret('a-long-shared-secreT', 'a-long-shared-secret'), false);
+  assert.equal(await sameSecret('short', 'a-long-shared-secret'), false);
+  assert.equal(await sameSecret('', ''), false, 'an unset secret matches nothing');
+  assert.equal(await sameSecret(null, 'x'), false);
+  // no secret or bearer token is compared with === / !== anywhere else
+  const files = ['../../worker/agent.js', '../../worker/index.js', '../../worker/src/worker.js', '../../worker/phone.js',
+    '../../dashboard/src/index.js', 'src/index.ts', 'src/releases.ts'];
+  for (const f of files) {
+    const code = readFileSync(f, 'utf8');
+    assert.doesNotMatch(code, /[!=]==\s*[`'"]Bearer|Bearer[^\n]*[`'"]\s*\)?\s*[!=]==|[!=]==\s*env\.\w*(SECRET|TOKEN|KEY|HASH)\b|\b(SECRET|TOKEN|HASH)\s*[!=]==/, f);
+  }
+});

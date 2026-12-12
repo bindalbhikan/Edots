@@ -1,6 +1,7 @@
 import { createAuth, type Env } from './auth';
 import { releases } from './releases';
 import { attachment } from './disposition';
+import { hasBearer, sameSecret } from '../../../worker/guard.js';
 import { openKey, sealKey } from './keys';
 import { HttpError, identity, PERMISSIONS, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
@@ -209,7 +210,7 @@ async function firstAdmin(request: Request, env: Env) {
   const input = await body(request);
   const code = typeof input.code === 'string' ? input.code.trim() : '';
   const hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
-  if (!env.SETUP_CODE_HASH || !code || hash !== env.SETUP_CODE_HASH) throw new HttpError(403, 'The setup code is not right.');
+  if (!code || !await sameSecret(hash, env.SETUP_CODE_HASH)) throw new HttpError(403, 'The setup code is not right.');
   const name = cleanName(input.name);
   const user = cleanUsername(input.username);
   if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) {
@@ -488,7 +489,7 @@ async function saveRole(request: Request, env: Env, actor: Identity, id: string)
 
 
 async function internalControl(request: Request, env: Env) {
-  if (!env.WORKER_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.WORKER_TOKEN) throw new HttpError(403, 'Forbidden.');
+  if (!await hasBearer(request, env.WORKER_TOKEN)) throw new HttpError(403, 'Forbidden.');
   const input = await body(request);
   const who = input.actor as {source?: string; id?: string};
   let userId = who?.source === 'app' ? who.id : undefined;

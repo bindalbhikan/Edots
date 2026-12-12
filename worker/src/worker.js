@@ -16,6 +16,7 @@ import ACTIONS from "../actions.json" with { type: "json" };
 import { effectiveSchedule } from "../control.js";
 import { phoneJobs } from "../phone.js";
 import { makeAgent } from "../agent.js";   // Ultron's worker routes (the same for every seller)
+import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
 const REPO = "Ultron";
@@ -591,7 +592,7 @@ export default {
     if (path === "/api/portal-token") return savePortalToken(request, env);
     if (path === "/api/portal-token/read") return readPortalToken(request, env);
     if (path.startsWith("/api/phone/")) return phoneApi(request, env, path.slice("/api/phone/".length));
-    if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
+    if (!await sameSecret(request.headers.get("X-Telegram-Bot-Api-Secret-Token"), env.WEBHOOK_SECRET)) {
       return new Response("forbidden", { status: 403 });
     }
     const update = await request.json().catch(() => null);
@@ -917,8 +918,7 @@ const DASH_KEYS = new Set(["sale", "sale_today", "vms", "vms_erp", "ajio_tat", "
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense"]);
 
 async function pushDashboard(request, env, key) {
-  const token = env.DASHBOARD_TOKEN || "";
-  if (!token || request.headers.get("Authorization") !== `Bearer ${token}`) return new Response("forbidden", { status: 403 });
+  if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });
   if (!DASH_KEYS.has(key)) return new Response("unknown key", { status: 404 });
   const body = await request.text();
   if (body.length > 1_000_000) return new Response("too large", { status: 413 });
@@ -941,12 +941,11 @@ const MYNTRA_ACCOUNTS = { main: "myntra_session", dbcc: "myntra_session_dbcc", f
 const myntraAccount = (request) => new URL(request.url).searchParams.get("account") || "main";
 
 function authorised(request, env) {
-  const token = env.DASHBOARD_TOKEN || "";
-  return token && request.headers.get("Authorization") === `Bearer ${token}`;
+  return hasBearer(request, env.DASHBOARD_TOKEN);
 }
 
 async function saveMyntraSession(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const account = myntraAccount(request);
   const key = MYNTRA_ACCOUNTS[account];
   if (!key) return new Response("unknown account", { status: 404 });
@@ -971,7 +970,7 @@ async function saveMyntraSession(request, env) {
 }
 
 async function readMyntraSession(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = MYNTRA_ACCOUNTS[myntraAccount(request)];
   if (!key) return new Response("unknown account", { status: 404 });
   const body = await env.DASH.get(key);
@@ -985,7 +984,7 @@ const PORTAL_TOKENS = { slikk: "slikk_token", myntra_ads: "myntra_ads_session" }
 const portalTokenKey = (request) => PORTAL_TOKENS[new URL(request.url).searchParams.get("portal") || ""];
 
 async function savePortalToken(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = portalTokenKey(request);
   if (!key) return new Response("unknown portal", { status: 404 });
   const body = await request.text();
@@ -1001,7 +1000,7 @@ async function savePortalToken(request, env) {
 }
 
 async function readPortalToken(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = portalTokenKey(request);
   if (!key) return new Response("unknown portal", { status: 404 });
   const body = await env.DASH.get(key);
@@ -1038,7 +1037,7 @@ async function phoneAgent(request, env) {
 }
 
 async function phoneApi(request, env, action) {
-  if (!authorised(request, env) && !(["next", "result"].includes(action) && await phoneAgent(request, env))) {
+  if (!await authorised(request, env) && !(["next", "result"].includes(action) && await phoneAgent(request, env))) {
     return new Response("forbidden", { status: 403 });
   }
   const json = (data) => new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });

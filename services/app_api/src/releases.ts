@@ -1,7 +1,7 @@
 import type { Env } from './auth';
 import { attachment } from './disposition';
 import { chargeR2, reserveStorage, RELEASE_LIMITS, ReleaseLimitError } from './release_limits';
-import { clientIp, withinLimit } from '../../../worker/guard.js';
+import { clientIp, hasBearer, withinLimit } from '../../../worker/guard.js';
 
 const files: Record<string, string> = { android: 'ULTRON.apk', windows: 'ULTRON-Windows.zip', macos: 'ULTRON-macOS.zip', linux: 'ULTRON-Linux.tar.gz' };
 const keyPattern = /^releases\/[1-9][0-9]{0,9}\/(android|windows|macos|linux)\/[a-f0-9]{64}\/ULTRON[\w.-]*$/;
@@ -69,7 +69,7 @@ async function releaseRoute(request: Request, env: Env): Promise<Response | null
     if (range) headers.set('Content-Range', `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
     return new Response('body' in object ? object.body as ReadableStream : null, { status: range ? 206 : 200, headers });
   }
-  if (!env.WORKER_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.WORKER_TOKEN) return fail('Forbidden.', 403);
+  if (!await hasBearer(request, env.WORKER_TOKEN)) return fail('Forbidden.', 403);
   if (path === '/api/releases/usage' && request.method === 'GET') {
     const storage = await env.DB.prepare('SELECT COALESCE(SUM(size),0) AS reserved FROM release_upload').first();
     const { results } = await env.DB.prepare('SELECT period,kind,used FROM release_usage ORDER BY period DESC,kind LIMIT 4').all();

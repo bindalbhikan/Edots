@@ -34,7 +34,7 @@
 //      agent.isTap(data) / agent.decide(env, cb, data)
 
 import { makeControl, ControlError, effectiveSchedule } from "./control.js";
-import { clientIp, newToken, sha256Hex, withinLimit } from "./guard.js";
+import { clientIp, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
 
@@ -118,10 +118,7 @@ export function makeAgent({
     ...(markup ? { reply_markup: markup } : {}),
   });
 
-  const authorised = (request, env) => {
-    const t = token(env) || "";
-    return t && request.headers.get("Authorization") === `Bearer ${t}`;
-  };
+  const authorised = (request, env) => hasBearer(request, token(env));
 
   const actions = (env) => {
     const a = actionDefinitions || env.AGENT_ACTIONS;
@@ -166,7 +163,7 @@ export function makeAgent({
     database: (env) => env[db], invalidate: (env) => env[kv].delete("app:workspace"),
     delegate: delegateControl, propose: proposeControl });
   async function controlRoute(request, env) {
-    if (!authorised(request, env)) return bad("forbidden", 403);
+    if (!await authorised(request, env)) return bad("forbidden", 403);
     const input = await jsonBody(request).catch((e) => e);
     if (input instanceof Response) return input;
     if (!["app", "job", "telegram"].includes(input.actor?.source)) return bad("verified identity required", 403);
@@ -192,7 +189,7 @@ export function makeAgent({
   }
 
   async function saveApproval(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     let req;
     try {
       req = JSON.parse(await request.text());
@@ -310,7 +307,7 @@ export function makeAgent({
   // Workers AI on the account's free daily allocation: one chat-completions call (OpenAI shape:
   // messages, tools, tool_calls), only the allowed models.
   async function runAI(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const body = await request.text();
     if (body.length > 1_500_000) return new Response("too large", { status: 413 });
     let req;
@@ -329,8 +326,8 @@ export function makeAgent({
     }
   }
 
-  function listModels(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  async function listModels(request, env) {
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     return Response.json({ object: "list", data: models.map((id) => ({ id, object: "model", owned_by: "workers-ai" })) });
   }
 
@@ -379,7 +376,7 @@ export function makeAgent({
   }
 
   async function memory(request, env, path) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     if (path === "/api/memory") return bad("the memory moved to D1: update ultron", 410);
     try {
       await moveOldMemory(env);
@@ -439,7 +436,7 @@ export function makeAgent({
 
   // The model settings the control panel saved (agent_setting: model, tier, order), for core/llm.settings.
   async function settings(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const { results } = await env[db].prepare(
       "SELECT key,value FROM agent_setting WHERE key IN ('model','tier','order')").all();
     return Response.json(Object.fromEntries(results.map((r) => [r.key, JSON.parse(r.value)])));
@@ -531,7 +528,7 @@ export function makeAgent({
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   async function keys(request, env, path) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     if (path === "/api/keys" && request.method === "GET") {
       if (!env.KEYS_SECRET) return Response.json({ keys: [] });
       const { results } = await env[db].prepare(`SELECT id,provider,iv,ciphertext,resting_until FROM api_key
@@ -562,7 +559,7 @@ export function makeAgent({
   }
 
   async function putModels(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const m = await jsonBody(request, 400_000).catch((e) => e);
     if (m instanceof Response) return m;
     const rows = Object.entries(m).filter(([p, ids]) => /^[a-z]{3,12}$/.test(p) && Array.isArray(ids));
@@ -576,7 +573,7 @@ export function makeAgent({
   // An action the owner asked for that only makes a report (AGENT_ACTIONS auto = true): started at once, inputs
   // limited to its list. Anything else is refused here, whatever the agent says: it goes through an approval.
   async function runNow(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     const action = actions(env)[req.action];
@@ -601,7 +598,7 @@ export function makeAgent({
                      myntra_session_exim: "Myntra EXIM" };
 
   async function workspace(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const cached = await env[kv].get("app:workspace", "json");
     if (cached && Date.now() - cached.at < 120_000) return Response.json(cached);
     const allowed = actions(env);
@@ -669,7 +666,7 @@ export function makeAgent({
 
   // A run asked by an app user with workflows.run (the app API checked it): their tap is the approval.
   async function appRun(request, env) {
-    if (!authorised(request, env)) return bad("forbidden", 403);
+    if (!await authorised(request, env)) return bad("forbidden", 403);
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     if (!req.userId) return bad("verified app identity required", 403);
@@ -680,7 +677,7 @@ export function makeAgent({
 
   // An approval decided in the app (approvals.decide checked by the app API): as a tap on Telegram would.
   async function appDecide(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     if (typeof req.approve !== "boolean" || !/^[a-f0-9-]{6,40}$/.test(String(req.id || ""))) return bad("invalid approval");
@@ -724,7 +721,7 @@ export function makeAgent({
   }
 
   async function appChat(request, env, path) {
-    if (!authorised(request, env)) return bad("forbidden", 403);
+    if (!await authorised(request, env)) return bad("forbidden", 403);
     const database = env[db];
     const now = Date.now();
     if (path.startsWith("/api/app/chat/report/")) {
@@ -807,7 +804,7 @@ export function makeAgent({
   }
 
   async function scheduleForReports(request, env) {
-    if (!authorised(request,env)) return bad("forbidden",403);
+    if (!await authorised(request,env)) return bad("forbidden",403);
     const {results: history} = await env[db].prepare("SELECT id,enabled,cron,created_at,revision FROM agent_schedule_history ORDER BY created_at,revision").all();
     return Response.json({baseline:schedule,history,schedule:await effectiveSchedule(env[db],schedule)});
   }

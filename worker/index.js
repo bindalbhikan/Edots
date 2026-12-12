@@ -5,6 +5,7 @@
 // AGENT_TOKEN; ALLOWED_USER_IDS (optional: only these Telegram users are obeyed). Vars (wrangler.toml): AGENT_REPO, AGENT_ACTIONS. Bindings: AI, AGENT_KV, AGENT_DB (D1, with the
 // migrations of services/app_api applied: wrangler.example.toml).
 import { makeAgent } from "./agent.js";
+import { sameSecret } from "./guard.js";
 
 let agent;
 
@@ -15,7 +16,7 @@ export default {
     const api = agent.route(request, env, path);             // its own methods (GET / PUT memory too)
     if (api) return api;
     if (request.method !== "POST") return new Response("ok");
-    if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
+    if (!await sameSecret(request.headers.get("X-Telegram-Bot-Api-Secret-Token"), env.WEBHOOK_SECRET)) {
       return new Response("forbidden", { status: 403 });
     }
     const update = await request.json().catch(() => null);
