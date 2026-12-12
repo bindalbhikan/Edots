@@ -283,3 +283,14 @@ test('every tap is answered: from a chat that is not allowed, and when its work 
   const failed = await tap('owner-chat', 'st');
   assert.ok(failed.some((s) => /went wrong|did not/i.test(String(s.body.text)) ) || sent.some((s) => s.url.endsWith('/sendMessage') && /went wrong/.test(String(s.body.text))), 'the owner is told the tap failed');
 });
+
+test('a saved login whose body is not a JSON object is refused with 400, not a crash', async () => {
+  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const e = { ALLOWED_CHAT_IDS: 'owner-chat', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_TOKEN: 'test-token', AGENT_DB: db, DASH: kv };
+  const save = (path: string, body: string) => telegramWorker.fetch(new Request('https://worker.test' + path, { method: 'POST',
+    headers: { Authorization: 'Bearer test-token' }, body }), e, { waitUntil: () => {} }) as Promise<Response>;
+  for (const body of ['null', '[]', '"text"', '7']) {
+    assert.equal((await save('/api/myntra-session?account=main', body)).status, 400, body);
+  }
+  assert.equal((await save('/api/myntra-session?account=main', '{"cookies":[{"name":"a","value":"b"}],"source":"bot"}')).status, 200);
+});

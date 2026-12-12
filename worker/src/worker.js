@@ -957,19 +957,28 @@ function authorised(request, env) {
   return hasBearer(request, env.DASHBOARD_TOKEN);
 }
 
-async function saveMyntraSession(request, env) {
-  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
-  const account = myntraAccount(request);
-  const key = MYNTRA_ACCOUNTS[account];
-  if (!key) return new Response("unknown account", { status: 404 });
+// A saved login's body: a JSON object of at most `max` characters, else the Response that refuses it.
+async function loginBody(request, max) {
   const body = await request.text();
-  if (body.length > 100_000) return new Response("too large", { status: 413 });
+  if (body.length > max) return new Response("too large", { status: 413 });
   let data;
   try {
     data = JSON.parse(body);
   } catch {
     return new Response("not JSON", { status: 400 });
   }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return new Response("not a JSON object", { status: 400 });
+  return { body, data };
+}
+
+async function saveMyntraSession(request, env) {
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
+  const account = myntraAccount(request);
+  const key = MYNTRA_ACCOUNTS[account];
+  if (!key) return new Response("unknown account", { status: 404 });
+  const read = await loginBody(request, 100_000);
+  if (read instanceof Response) return read;
+  const { body, data } = read;
   if (!Array.isArray(data.cookies) || !data.cookies.length) return new Response("no cookies", { status: 400 });
   await env.DASH.put(key, body);
   const chat = String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
@@ -1000,15 +1009,10 @@ async function savePortalToken(request, env) {
   if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = portalTokenKey(request);
   if (!key) return new Response("unknown portal", { status: 404 });
-  const body = await request.text();
-  if (body.length > 20_000) return new Response("too large", { status: 413 });
-  try {
-    const data = JSON.parse(body);
-    if (!data.accessToken && !data.cookie) return new Response("no accessToken / cookie", { status: 400 });
-  } catch {
-    return new Response("not JSON", { status: 400 });
-  }
-  await env.DASH.put(key, body);
+  const read = await loginBody(request, 20_000);
+  if (read instanceof Response) return read;
+  if (!read.data.accessToken && !read.data.cookie) return new Response("no accessToken / cookie", { status: 400 });
+  await env.DASH.put(key, read.body);
   return new Response("stored");
 }
 
