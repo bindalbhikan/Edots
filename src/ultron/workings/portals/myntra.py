@@ -306,6 +306,17 @@ def data_through(stamp: datetime | None, today: date | None = None) -> date | No
     return min(stamp.date(), today) - timedelta(days=1)
 
 
+def last_page(rows: list, read: int, total, size: int) -> bool:
+    """Whether a paged list is read to its end: an empty page; every one of `total` rows when the portal names its
+    total; else a short page. A missing total never ends the list early (12 Dec 2026: `totalCount or 0` stopped after
+    page 1, 500 of 1,500 tickets)."""
+    if not rows:
+        return True
+    if total is not None:
+        return read >= int(total)
+    return len(rows) < size
+
+
 def plan(jobs: list[dict], days: list[date]) -> tuple[list[dict], list[dict], list[date]]:
     """Which existing jobs give the wanted days: (completed jobs to download, newest first;
     jobs still running to wait for; days no job covers)."""
@@ -447,7 +458,7 @@ class MyntraPortal:
             got = check_rows(d.get("payments") or [], MyntraPayout, "Myntra payout", key="utrNumber")
             out += got
             page += 1
-            if not got or len(out) >= (d.get("totalElements") or 0) or page >= (d.get("totalPages") or page + 1):
+            if last_page(got, len(out), d.get("totalElements"), size) or page >= (d.get("totalPages") or page + 1):
                 return out
 
     def invoices(self, start: date, end: date, size: int = 100) -> list[dict]:
@@ -464,7 +475,7 @@ class MyntraPortal:
                 "serviceType": [], "invoiceSubType": [], "pageNo": page, "pageSize": size})
             got = check_rows(d.get("results") or [], MyntraInvoice, "Myntra invoice", key="invoiceNumber")
             out += got
-            if not got or len(out) >= int(d.get("totalCount") or 0):
+            if last_page(got, len(out), d.get("totalCount"), size):
                 return out
             page += 1
 
@@ -746,8 +757,7 @@ class MyntraPortal:
             shape = MyntraSpfSjitTicket if model == "SJIT" else MyntraSpfTicket
             rows = check_rows(data.get("data") or [], shape, f"Myntra {model} SPF ticket", key="ticketId")
             out += rows
-            total = (data.get("status") or {}).get("totalCount") or 0
-            if not rows or len(out) >= total:
+            if last_page(rows, len(out), (data.get("status") or {}).get("totalCount"), page_size):
                 return out
             page += 1
 

@@ -19,6 +19,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * **Portal down is not a logout** (11 Dec 2026): HTTP 5xx, the gateway's HTML error page on a 503 / 504, or
   "Internal server error while scheduling report job" (HTTP 200) raise `PortalDown`; a read is asked again after
   20, 60 and 120 s first. Only HTTP 401 / 403, the login page (HTML below 500) or a login message is a logout.
+* **Paged lists** (`last_page`, 12 Dec 2026): SPF tickets, invoices and payment history are read to an empty page,
+  or to the total when the answer names it (`status.totalCount`, `totalCount`, `totalElements`); without it, to a short page.
 * **A write is never sent twice** (12 Dec 2026): a 504 on `createRnrBulkTickets` usually means the job was made. A call
   that changes something (bulk SPF claim, `createFwTicket` dispute, `updateClaim` reply, grouping `bulk-upload/submit`)
   answered by `PortalDown` raises `PortalUnsure` at once (`http.is_safe`); reads sent as POST (`getInvoice`, grouping
