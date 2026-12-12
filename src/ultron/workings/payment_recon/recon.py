@@ -1,0 +1,241 @@
+"""Payment reconciliation: order by order, what each portal should pay for the line's status against what it paid,
+from the business report's own order lines (RAW DATA), so its statuses and payments are the report's.
+
+SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
+  Delivered        the sale less the portal's own fees on that line
+                   (Myntra: final amount less commission, logistics, TCS + TDS; Flipkart: the settlement before any
+                   refund or reverse shipping; AJIO: the invoice value, paid by G4)
+  Customer Return  0 less the portal's own fees on that line (the money paid on the sale is taken back)
+  RTO              the same
+  Cancelled        0: nothing paid, nothing charged
+  In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order
+
+Money is due DUE_DAYS after the order date, counted to the latest payment date in the portal's payment data (not to
+today: payment reports that have not come yet would show every newer line as not paid); newer lines are NOT DUE YET
+and get no payment problem.
+
+PROBLEM per order line (the first that fits):
+  Delivered        Not paid (no payment line), Payment taken back (refund / reverse / credit note), Short paid
+  Return / RTO     Charged more than return fee / RTO fee; Debited, item not received (the item is known not back,
+                   only where a source says so: Myntra's SPF master; no claim paid)
+  Cancelled        Charged on cancelled order
+  In Transit       Not dispatched in NOT_DISPATCHED_DAYS days
+
+A line whose payment is not known is left out and counted in `left_out`, never shown as 0 (AGENTS.md):
+AJIO lines whose payment is the monthly file's or OMSGuru's (no SRM ledger line) and lines of a month the business
+report marks as having no payment report.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, datetime
+
+import polars as pl
+
+from ..core.config import num
+
+TOLERANCE = 1.0                        # rupees: a paisa rounding is no problem
+NOT_DISPATCHED_DAYS = 7
+RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited item not back is a problem
+DUE_DAYS = {"MYNTRA": 30, "FLIPKART": 30, "AJIO": 60}
+NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
+
+DELIVERED, RETURN, RTO, CANCELLED, TRANSIT = "Delivered", "Customer Return", "RTO", "Cancelled", "In Transit"
+TODO = {
+    "Not paid": "Ask portal for payment",
+    "Payment taken back": "Raise payment ticket",
+    "Short paid": "Raise payment ticket",
+    "Charged more than return fee": "Raise payment ticket",
+    "Charged more than RTO fee": "Raise payment ticket",
+    "Debited, item not received": "Raise SPF claim",
+    "Charged on cancelled order": "Raise payment ticket",
+}
+
+SUMMARY_COLS = ["ORDER MONTH", "ORDERS", "DELIVERED", "RETURN + RTO", "CANCELLED", "NOT DISPATCHED", "SHOULD GET",
+                "RECEIVED", "DIFFERENCE", "PROBLEM ORDERS", "NOT DUE YET"]
+
+
+def due_days(portal: str) -> int:
+    return num(f"PAYMENT_DUE_DAYS_{portal}", DUE_DAYS.get(portal, 30))
+
+
+def _col(raw: pl.DataFrame, name: str, dtype=pl.Float64) -> pl.Expr:
+    return (pl.col(name) if name in raw.columns else pl.lit(None)).cast(dtype, strict=False)
+
+
+def _abs0(raw: pl.DataFrame, *names: str) -> pl.Expr:
+    """The fees of a line, sign as the portal writes it or not: the sum of their sizes, 0 when none."""
+    return pl.sum_horizontal(*(_col(raw, n).abs().fill_null(0) for n in names))
+
+
+def _day(raw: pl.DataFrame, name: str) -> pl.Expr:
+    return _col(raw, name, pl.Datetime("us")).dt.date() if name in raw.columns else pl.lit(None, dtype=pl.Date)
+
+
+def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) -> pl.DataFrame:
+    """One row per RAW DATA line in the same columns for every portal:
+    ACCOUNT, ORDER DATE, ORDER MONTH, ORDER ID, SKU, STATUS, QTY, SALE VALUE, SHOULD DELIVERED (what a delivered line
+    should get, null when not known), RETURN FEES, RECEIVED (null: no payment line), TAKEN BACK (refund / reverse /
+    credit note, 0 or minus), EVENT DATE (return / RTO), PAY DATE, NOT DISPATCHED, BACK (item back: True / False / null not known),
+    COVERED (an SPF claim paid it), KNOWN (payment known)."""
+    status = pl.col("FINAL STATUS").cast(pl.Utf8)
+    pstatus = _col(raw, "PAYMENT STATUS", pl.Utf8)
+    known = ~pstatus.is_in(list(NOT_KNOWN)).fill_null(False)
+    common = [
+        _col(raw, "ORDER DATE", pl.Datetime("us")).dt.date().alias("ORDER DATE"),
+        _col(raw, "ORDER MONTH", pl.Datetime("us")).dt.date().alias("ORDER MONTH"),
+        status.alias("STATUS"),
+        _col(raw, "QTY").fill_null(1).alias("QTY"),
+    ]
+    if portal == "MYNTRA":
+        fees = _abs0(raw, "COMMISSION", "FWD LOGISTICS", "TCS + TDS")
+        paid = _col(raw, "FWD SETTLED AMT")
+        back_of = (pl.col("ORDER LINE ID").cast(pl.Utf8).replace_strict(back, default=None, return_dtype=pl.Utf8)
+                   if back is not None else pl.lit(None, dtype=pl.Utf8))
+        nod = _col(raw, "SPF / NOD AMT").fill_null(0)
+        portal_status = _col(raw, "PORTAL ORDER STATUS", pl.Utf8)
+        cols = [
+            _col(raw, "ACCOUNT", pl.Utf8).alias("ACCOUNT"),
+            _col(raw, "STORE ORDER ID", pl.Utf8).alias("ORDER ID"),
+            _col(raw, "SELLER SKU CODE", pl.Utf8).alias("SKU"),
+            _col(raw, "SALE PRICE (FINAL AMOUNT)").alias("SALE VALUE"),
+            pl.when(paid.is_not_null()).then(_col(raw, "SALE PRICE (FINAL AMOUNT)") - fees).alias("SHOULD DELIVERED"),
+            (fees + _abs0(raw, "RETURN LOGISTICS FEE")).alias("RETURN FEES"),
+            _col(raw, "NET SETTLEMENT").alias("RECEIVED"),
+            pl.min_horizontal(_col(raw, "REVERSE SETTLED AMT").fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
+            pl.coalesce(_day(raw, "RETURN CREATED DATE"), _day(raw, "RTO DATE")).alias("EVENT DATE"),
+            pl.max_horizontal(_day(raw, "FWD PAYMENT DATE"), _day(raw, "REVERSE PAYMENT DATE")).alias("PAY DATE"),
+            ((status == TRANSIT) & portal_status.is_in(["Packed", "WP"])).fill_null(False).alias("NOT DISPATCHED"),
+            pl.when(back_of == "Return Received").then(True)
+              .when(back_of.is_in(["", "Payment Received"])).then(False).otherwise(None).alias("BACK"),
+            ((nod > 0) | back_of.is_in(["SPF Paid", "SPF Accepted"])).fill_null(False).alias("COVERED"),
+        ]
+    elif portal == "FLIPKART":
+        received = _col(raw, "NET SETTLEMENT")
+        refund = pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0))
+        reverse = _abs0(raw, "REVERSE SHIPPING FEE")
+        oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
+        cols = [
+            pl.lit(None, dtype=pl.Utf8).alias("ACCOUNT"),
+            _col(raw, "ORDER ID", pl.Utf8).alias("ORDER ID"),
+            _col(raw, "SKU", pl.Utf8).alias("SKU"),
+            _col(raw, "SALE VALUE").alias("SALE VALUE"),
+            # Flipkart's sale amount less its fees: the item's settlement before any money taken back
+            pl.when(received.is_not_null()).then(received - refund + reverse).alias("SHOULD DELIVERED"),
+            _abs0(raw, "MARKETPLACE FEE", "REVERSE SHIPPING FEE", "TCS", "TDS").alias("RETURN FEES"),
+            received.alias("RECEIVED"),
+            refund.alias("TAKEN BACK"),
+            _day(raw, "RETURN DATE").alias("EVENT DATE"),
+            _day(raw, "PAYMENT DATE").alias("PAY DATE"),
+            ((status == TRANSIT) & _col(raw, "DISPATCHED DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
+            pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
+            pl.lit(False).alias("COVERED"),
+        ]
+    elif portal == "AJIO":
+        invoice_paid, credit = _col(raw, "INVOICE PAID"), _col(raw, "CREDIT NOTE DEBIT")
+        oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
+        cols = [
+            pl.lit(None, dtype=pl.Utf8).alias("ACCOUNT"),
+            _col(raw, "CUST ORDER NO", pl.Utf8).alias("ORDER ID"),
+            _col(raw, "SELLER SKU", pl.Utf8).alias("SKU"),
+            _col(raw, "SALE VALUE").alias("SALE VALUE"),
+            _col(raw, "INVOICE VALUE").alias("SHOULD DELIVERED"),
+            pl.lit(0.0).alias("RETURN FEES"),
+            # the SRM ledger itself: G4 received + IC reversed
+            pl.when(invoice_paid.is_not_null() | credit.is_not_null())
+              .then(invoice_paid.fill_null(0) + credit.fill_null(0)).alias("RECEIVED"),
+            pl.min_horizontal(credit.fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
+            _day(raw, "RETURN CREATED DATE").alias("EVENT DATE"),
+            _day(raw, "PAYMENT DATE").alias("PAY DATE"),
+            ((status == TRANSIT) & _col(raw, "SHIPMENT DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
+            pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
+            pl.lit(False).alias("COVERED"),
+        ]
+    else:
+        raise ValueError(f"no payment reconciliation for {portal}")
+    return raw.select(*common, *cols, known.alias("KNOWN"))
+
+
+@dataclass
+class Recon:
+    portal: str
+    lines: pl.DataFrame                 # every known line with SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM
+    left_out: int = 0                   # lines whose payment is not known
+    left_out_months: list = field(default_factory=list)
+
+    @property
+    def problems(self) -> pl.DataFrame:
+        return self.lines.filter(pl.col("PROBLEM").is_not_null())
+
+
+def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None = None) -> Recon:
+    m = money(portal, raw, back)
+    unknown = m.filter(~pl.col("KNOWN"))
+    m = m.filter(pl.col("KNOWN"))
+    paid_to = m["PAY DATE"].max()
+    as_of = min(today, paid_to) if isinstance(paid_to, date) else None      # no payment at all: nothing is due
+    due = (pl.col("ORDER DATE") <= pl.lit(as_of).dt.offset_by(f"-{due_days(portal)}d")) if as_of else pl.lit(False)
+    status, recv = pl.col("STATUS"), pl.col("RECEIVED")
+    ret = status.is_in([RETURN, RTO])
+    should = (pl.when(status == DELIVERED).then(pl.col("SHOULD DELIVERED"))
+                .when(ret).then(-pl.col("RETURN FEES"))
+                .when(status == CANCELLED).then(pl.lit(0.0)))
+    got = recv.fill_null(0)
+    old_event = pl.col("EVENT DATE") <= pl.lit(today).dt.offset_by(f"-{RETURN_BACK_DAYS}d")
+    problem = (
+        pl.when(pl.col("NOT DISPATCHED") & (pl.col("ORDER DATE") <= pl.lit(today).dt.offset_by(f"-{NOT_DISPATCHED_DAYS}d")))
+          .then(pl.lit(f"Not dispatched in {NOT_DISPATCHED_DAYS} days"))
+          .when(~due).then(None)
+          .when((status == DELIVERED) & recv.is_null()).then(pl.lit("Not paid"))
+          .when((status == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)).then(pl.lit("Payment taken back"))
+          .when((status == DELIVERED) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Short paid"))
+          .when((status == RETURN) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than return fee"))
+          .when((status == RTO) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than RTO fee"))
+          .when(ret & (pl.col("TAKEN BACK") < -TOLERANCE) & (pl.col("BACK") == False) & ~pl.col("COVERED")  # noqa: E712
+                & old_event.fill_null(False)).then(pl.lit("Debited, item not received"))
+          .when((status == CANCELLED) & (got < -TOLERANCE)).then(pl.lit("Charged on cancelled order"))
+          .otherwise(None))
+    lines = (m.with_columns(should.alias("SHOULD GET"), due.fill_null(False).alias("DUE"))
+              .with_columns(problem.alias("PROBLEM"))
+              .with_columns((got - pl.col("SHOULD GET")).round(2).alias("DIFFERENCE"),
+                            pl.col("PROBLEM").replace_strict(TODO, default="Dispatch or cancel", return_dtype=pl.Utf8)
+                              .alias("WHAT TO DO"),
+                            (pl.lit(today) - pl.col("ORDER DATE")).dt.total_days().alias("DAYS")))
+    months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
+    return Recon(portal, lines, unknown.height, months)
+
+
+def summary(rec: Recon) -> pl.DataFrame:
+    """One row per order month, then TOTAL: units by status, money of the due lines, problem lines, units not due."""
+    x = rec.lines
+    q = pl.col("QTY")
+    st = pl.col("STATUS")
+    due = pl.col("DUE")
+    known = due & pl.col("SHOULD GET").is_not_null()
+    by = (x.filter(pl.col("ORDER MONTH").is_not_null()).group_by("ORDER MONTH").agg(
+        q.sum().alias("ORDERS"),
+        q.filter(st == DELIVERED).sum().alias("DELIVERED"),
+        q.filter(st.is_in([RETURN, RTO])).sum().alias("RETURN + RTO"),
+        q.filter(st == CANCELLED).sum().alias("CANCELLED"),
+        q.filter(pl.col("NOT DISPATCHED")).sum().alias("NOT DISPATCHED"),
+        pl.col("SHOULD GET").filter(known).sum().round(2).alias("SHOULD GET"),
+        pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2).alias("RECEIVED"),
+        pl.col("DIFFERENCE").filter(known).sum().round(2).alias("DIFFERENCE"),
+        pl.col("PROBLEM").is_not_null().sum().alias("PROBLEM ORDERS"),
+        q.filter(~due).sum().alias("NOT DUE YET"),
+    ).sort("ORDER MONTH"))
+    by = by.with_columns(pl.col("ORDER MONTH").cast(pl.Utf8).alias("ORDER MONTH"))
+    if not by.height:
+        return pl.DataFrame(schema={c: pl.Utf8 if c == "ORDER MONTH" else pl.Float64 for c in SUMMARY_COLS})
+    total = by.select(pl.lit("TOTAL").alias("ORDER MONTH"), *[pl.col(c).sum() for c in SUMMARY_COLS[1:]])
+    return pl.concat([by.select(SUMMARY_COLS), total.select(SUMMARY_COLS)], how="vertical_relaxed")
+
+
+def problem_list(rec: Recon) -> pl.DataFrame:
+    cols = ["ORDER DATE"] + (["ACCOUNT"] if rec.portal == "MYNTRA" else []) + [
+        "ORDER ID", "SKU", "STATUS", "SALE VALUE", "SHOULD GET", "RECEIVED", "DIFFERENCE", "PROBLEM", "WHAT TO DO", "DAYS"]
+    return rec.problems.sort(["ORDER DATE", "ORDER ID"], nulls_last=True).select(cols)
+
+
+def month_text(months) -> str:
+    return ", ".join(f"{m:%b-%y}" for m in months if isinstance(m, (date, datetime)))

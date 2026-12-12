@@ -3,7 +3,8 @@ Flipkart, AJIO), the same layout for each (workbook.py), from every month kept i
 WORK/PORTAL REPORTS (core/portal_reports.py) since --from (default Jan 2025: a portal's months
 start where its reports do), into Drive AGENT WORK/BUSINESS REPORTING as
 "<PORTAL> SALE RETURN ANALYSIS <FIRST MON-YY> TO <LAST MON-YY>.xlsx" (the portal's older one goes to
-the trash). Telegram: one line per portal.
+the trash). With each, its payment reconciliation (workings/payment_recon: AGENT WORK/<PORTAL>/PAYMENT RECON).
+Telegram: one line per portal, and one for its payment reconciliation.
 
 Run after the reports change: the 2nd (order + payment reports), the 10th and the 15th (return
 reports) - the business-report workflow follows those runs - or by hand.
@@ -609,6 +610,7 @@ def run(args) -> int:
                 rep, orders = build_myntra(files, master, missing)
                 done = finish(rep, out_dir, args)
                 lines.append(summary(rep, done))
+                lines.extend(payment_recon(rep, out_dir, args))
                 if missing:
                     lines.append(f"⚠️ Figures low, reports missing: {telegram.esc('; '.join(missing))}")
             else:
@@ -624,6 +626,7 @@ def run(args) -> int:
             files = portal_files(portal, start, last, work)
             rep = build_flipkart(files, master, cats, start) if portal == "FLIPKART" else build_ajio(files, master, cats, start)
             lines.append(summary(rep, finish(rep, out_dir, args, start)))
+            lines.extend(payment_recon(rep, out_dir, args))
         except Exception as exc:  # noqa: BLE001
             log.exception("%s business report failed", portal)
             failed.append(portal)
@@ -635,6 +638,19 @@ def run(args) -> int:
     if failed:
         raise RuntimeError(f"business report failed for {', '.join(failed)}")
     return 0
+
+
+def payment_recon(rep, out_dir: Path, args) -> list[str]:
+    """The portal's payment reconciliation (workings/payment_recon), from the report's own order lines: its Telegram
+    line. Not on a facts-only run; a failure is named and never stops the report."""
+    if getattr(args, "facts_only", False):
+        return []
+    try:
+        from ..payment_recon.report import make
+        return [make(rep, out_dir, args)]
+    except Exception as exc:  # noqa: BLE001
+        log.exception("%s payment reconciliation failed", rep.portal)
+        return [f"❌ <b>{rep.portal}</b> payment recon: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}"]
 
 
 def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:

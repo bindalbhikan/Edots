@@ -1,0 +1,111 @@
+"""The payment reconciliation workbook of one portal, made with its business report (business_report.pipeline.run):
+"<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx" in Drive AGENT WORK/<PORTAL>/PAYMENT RECON (the
+portal's older one goes to the trash). Two sheets, each a heading row and the data under it (owner, 12 Dec 2026: no
+notes or comment rows in a sheet):
+
+  SUMMARY       one row per order month and a TOTAL row (recon.summary)
+  PROBLEM LIST  one row per order line paid short, not paid, charged too much or not dispatched (recon.problem_list)
+
+Rules: recon.py.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import date
+from pathlib import Path
+
+import polars as pl
+
+from ..core import telegram
+from ..core.drive import API, agent_folder, spf_master
+from ..core.xlsx import ACCENT2_HEADER, write_sheets
+from . import recon
+
+log = logging.getLogger("bindal.payment_recon")
+
+FOLDER = "PAYMENT RECON"
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+SPF_MASTER = "MYNTRA SPF MASTER.xlsx"
+
+
+def file_name(rep) -> str:
+    m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
+    return f"{rep.portal} PAYMENT RECON {m0:%b-%y} TO {m1:%b-%y}".upper() + ".xlsx"
+
+
+def write(rec: recon.Recon, path: Path) -> Path:
+    s, p = recon.summary(rec), recon.problem_list(rec)
+    return write_sheets(path, [("SUMMARY", s.columns, s.rows()), ("PROBLEM LIST", p.columns, p.rows())],
+                        header_format=ACCENT2_HEADER, freeze=True, auto_width=True, autofilter=True)
+
+
+def upload(path: Path, portal: str) -> None:
+    folder = agent_folder(portal, FOLDER, create=True)
+    folder.put(path, XLSX)
+    for name, meta in folder.children().items():
+        if name.startswith(f"{portal} PAYMENT RECON") and name != path.name:
+            r = folder.http.patch(f"{API}/{meta['id']}", params={"supportsAllDrives": "true"}, json={"trashed": True}, timeout=60)
+            folder._check(r, f"trash of {name}")
+            log.info("Older %s moved to the trash", name)
+
+
+def line_id(v) -> str:
+    text = str(v).strip() if v is not None else ""
+    return text[:-2] if text.endswith(".0") else text
+
+
+def back_of(path: Path) -> dict[str, str]:
+    """order line id -> the SPF master's FINAL RETURN STATUS (myntra_spf.pipeline.final_status), from every sheet of
+    the master with an order_line_id heading (the account sheets and the in-transit ones)."""
+    from python_calamine import CalamineWorkbook
+
+    from ..myntra_spf.pipeline import final_status
+    out: dict[str, str] = {}
+    wb = CalamineWorkbook.from_path(str(path))
+    for name in wb.sheet_names:
+        rows = iter(wb.get_sheet_by_name(name).to_python(skip_empty_area=False))
+        head: list[str] = []
+        for probe in rows:
+            head = [str(h).strip() if h is not None else "" for h in probe]
+            if "order_line_id" in head:
+                break
+        if "order_line_id" not in head:
+            continue
+        for values in rows:
+            r = dict(zip(head, values))
+            key = line_id(r.get("order_line_id"))
+            if key:
+                out[key] = final_status(r)
+    return out
+
+
+def myntra_back(out_dir: Path) -> dict[str, str] | None:
+    """The Myntra SPF master's return results, None when it cannot be read (then no line is called not received)."""
+    try:
+        path = spf_master(SPF_MASTER).download(out_dir / SPF_MASTER)
+        return back_of(path)
+    except Exception:  # noqa: BLE001 - the recon goes on without it, and says so
+        log.exception("Myntra SPF master not read: no return is called not received")
+        return None
+
+
+def make(rep, out_dir: Path, args, today: date | None = None) -> str:
+    """The portal's payment reconciliation from its business report (rep.raw, after finish()): written, uploaded
+    unless --no-upload; one Telegram line."""
+    today = today or date.today()
+    back = myntra_back(out_dir) if rep.portal == "MYNTRA" else None
+    rec = recon.reconcile(rep.portal, rep.raw, today, back)
+    out = write(rec, out_dir / file_name(rep))
+    if not args.no_upload:
+        upload(out, rep.portal)
+    probs = rec.problems
+    short = float(probs.filter(pl.col("DIFFERENCE") < 0)["DIFFERENCE"].sum() or 0)
+    text = f"💰 <b>{rep.portal}</b> payment recon: {probs.height:,} problem orders"
+    if short:
+        text += f", ₹{-short:,.0f} short"
+    notes = []
+    if rec.left_out:
+        notes.append(f"{rec.left_out:,} lines left out, payment not known ({recon.month_text(rec.left_out_months)})")
+    if rep.portal == "MYNTRA" and back is None:
+        notes.append("SPF master not read: item-not-received check skipped")
+    return text + (f" ⚠️ {telegram.esc('; '.join(notes))}" if notes else "")

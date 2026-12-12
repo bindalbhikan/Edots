@@ -92,7 +92,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | # | Work | Status | Bot / when |
 |---|---|---|---|
 | M1 | MIS for the MD | 🟡 gross figures; net after commission and shipping once the `MIS_RATES` repo variable is set (the owner gives the rates) | `mis` the 2nd, 11 AM |
-| M2 | Payment reconciliation (settlement vs delivered orders) | ❌ Myntra's calls are known (next / outstanding payment, payment history, monthly seller reports: `docs/knowledge/myntra-partner.md`); the AJIO SRM ledger is already read by `ajio-spf`; Flipkart's Settled Transactions / Profit and Loss reports are known (`docs/knowledge/flipkart-seller.md`); the monthly payment reports of all three are now kept in PORTAL REPORTS (`portal-reports`) | |
+| M2 | Payment reconciliation (settlement vs delivered orders) | 🟡 built with the business report (12 Dec 2026, `docs/bots/business-report.md` > Payment reconciliation): per order line what the portal should pay against what it paid, problem list per portal; to be checked on a real run | `business-report` after `portal-reports` |
 | M3 | Return analysis (full month) + SPF month | ✅ | `returns` the 15th |
 | M7 | Flipkart listing file daily (price, settlement, stock) to Drive | ✅ (14 Nov 2026); Flipkart's own .xls needs a capture of its Download click | `flipkart-listing-file` 11 AM daily |
 | M8 | Myntra TP / SP calculator per account, automatic (the owner's PRICING/MYNTRA CAL V2 tool) | ✅ (8 Dec 2026: the owner's V2 code run as is, inputs fetched automatically); FMCC without anchors / TP events until its login may read Recommendations | `myntra-calc` 2 AM daily |
@@ -157,7 +157,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 - Browser: `browser_read` (Patchright, public pages, read-only) is built. Logged-in portal pages are
   not: decide which work needs them first; a tool that clicks or changes something must go through
   `propose_action`.
-- W8 marketplace notices, M2 payment reconciliation, W4 Flipkart pickup times, W6 weekly ads.
+- W8 marketplace notices, M2 payment reconciliation (check the first real run), W4 Flipkart pickup times, W6 weekly ads.
 - Seller-neutral workings (Phase 3 of `docs/SCALING.md`).
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
