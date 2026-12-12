@@ -98,3 +98,44 @@ test('the standalone worker binds the D1 database its approvals use, and says so
   assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 0);
   assert.ok(stored.has('approval:abc123abc123'));
 });
+
+test('an SMS needs the phone token issued at registration, only an approved phone reaches the sheet, and one address is limited', async () => {
+  const e = { ...env(), SMS_WEBAPP_URL: 'https://sheet.example.test/exec', SMS_WEBAPP_KEY: 'sheet-key' };
+  answer = (url) => url.startsWith('https://sheet.example.test') ? new Response('ok') : undefined;
+  const post = (path: string, body: object, headers: Record<string, string> = {}) => agent.route(new Request('https://worker.test' + path,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.7', ...headers }, body: JSON.stringify(body) }), e, path) as Promise<Response>;
+  const phone = '11111111-2222-4333-8444-555555555555';
+  const sms = { phone, name: 'Packing desk', body: 'Your OTP is 1234', from: 'COURIER' };
+  // a random phone id with no token: refused, nothing written, nothing forwarded
+  assert.equal((await post('/api/sms', sms)).status, 401);
+  assert.equal(await db.prepare('SELECT id FROM sms_phone WHERE id=?').bind(phone).first(), null);
+  assert.equal(sent.filter((s) => s.url.startsWith('https://sheet.example.test')).length, 0);
+  // registration issues the token once; the phone waits for an administrator
+  const registered = await post('/api/sms/register', { phone, name: 'Packing desk', version: 'test' });
+  assert.equal(registered.status, 200);
+  const { token, approved } = await registered.json() as { token: string; approved: boolean };
+  assert.ok(token.length >= 40); assert.equal(approved, false);
+  assert.equal((await post('/api/sms/register', { phone, name: 'Someone else' })).status, 409);
+  const row = await db.prepare('SELECT token_hash FROM sms_phone WHERE id=?').bind(phone).first<{ token_hash: string }>();
+  assert.notEqual(row!.token_hash, token);
+  assert.equal((await post('/api/sms', sms, { Authorization: 'Bearer ' + 'x'.repeat(43) })).status, 401);
+  assert.equal((await post('/api/sms', sms, { Authorization: 'Bearer ' + token })).status, 423);
+  assert.equal(sent.filter((s) => s.url.startsWith('https://sheet.example.test')).length, 0);
+  // approved in the control panel: its SMS goes to the sheet
+  await db.prepare('UPDATE sms_phone SET approved=1 WHERE id=?').bind(phone).run();
+  const ok = await post('/api/sms', sms, { Authorization: 'Bearer ' + token });
+  assert.equal(ok.status, 200); assert.equal(await ok.text(), 'ok');
+  assert.equal(sent.filter((s) => s.url.startsWith('https://sheet.example.test')).length, 1);
+  // a phone that already sent SMS before tokens keeps its approval when it first registers
+  const old = '99999999-2222-4333-8444-555555555555';
+  await db.prepare("INSERT INTO sms_phone(id,name,first_seen,last_seen,approved) VALUES(?,'Old phone',1,1,1)").bind(old).run();
+  const again = await post('/api/sms/register', { phone: old, name: 'Old phone' });
+  assert.equal((await again.json() as { approved: boolean }).approved, true);
+  // registrations from one address are limited
+  let refused = 0;
+  for (let i = 0; i < 12; i++) {
+    const id = `aaaaaaaa-2222-4333-8444-${String(i).padStart(12, '0')}`;
+    if ((await post('/api/sms/register', { phone: id, name: 'Spam phone' }, { 'CF-Connecting-IP': '203.0.113.9' })).status === 429) refused++;
+  }
+  assert.ok(refused >= 2, `refused ${refused}`);
+});

@@ -14,6 +14,7 @@ import com.ultron.ultron_app.agent.AgentService
 import com.ultron.ultron_app.sms.SmsImport
 import com.ultron.ultron_app.sms.SmsPrefs
 import com.ultron.ultron_app.sms.SmsService
+import com.ultron.ultron_app.sms.SmsUpload
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -85,6 +86,11 @@ class MainActivity : FlutterActivity() {
                         SmsPrefs.turnOn(this, name, sim, worker)
                         SmsPrefs.addLog(this, "SMS only on: $name, ${sim.ifEmpty { "both SIMs" }}")
                         SmsService.start(this)
+                        // registered at once, so the control panel lists the phone to allow before its first SMS
+                        val app = applicationContext
+                        thread(name = "ultron-sms-register") {
+                            try { SmsUpload.register(app, 8_000, 25_000) } catch (_: java.io.IOException) { /* at the first SMS */ }
+                        }
                         result.success(status())
                     }
                 }

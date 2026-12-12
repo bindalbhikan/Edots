@@ -178,6 +178,13 @@ test('SMS-only phones are listed and an administrator blocks one',async()=>{
   assert.equal((await call(`/api/admin/phones/${id}`,'PATCH',{blocked:true,revision:1},adminToken)).status,200);
   assert.equal((await db.prepare('SELECT blocked FROM sms_phone WHERE id=?').bind(id).first<{blocked:number}>())!.blocked,1);
   assert.equal((await call(`/api/admin/phones/${id}`,'PATCH',{blocked:false,revision:1},adminToken)).status,409);
+  // a newly registered phone waits for approval; allowing it (unblock) approves it
+  const fresh='1c7e3c1a-2f4d-4e5a-9b8c-1d2e3f4a5b6c';
+  await db.prepare("INSERT INTO sms_phone(id,name,first_seen,last_seen,approved) VALUES(?,'New phone',1,3,0)").bind(fresh).run();
+  const waiting=(await (await call('/api/admin/phones','GET',undefined,adminToken)).json() as {phones:{id:string;approved:boolean}[]}).phones;
+  assert.equal(waiting.find((p)=>p.id===fresh)!.approved,false);
+  assert.equal((await call(`/api/admin/phones/${fresh}`,'PATCH',{blocked:false,revision:1},adminToken)).status,200);
+  assert.equal((await db.prepare('SELECT approved,blocked FROM sms_phone WHERE id=?').bind(fresh).first<{approved:number}>())!.approved,1);
   const viewerToken=await signin2('manager','a-long-public-test-pass');
   assert.equal((await call('/api/admin/phones','GET',undefined,viewerToken)).status,200);   // managers have phone.manage
 });

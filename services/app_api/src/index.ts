@@ -140,12 +140,12 @@ async function forgetNote(env: Env, actor: Identity, id: string) {
   return json({ deleted: id });
 }
 
-// The phones in "SMS only" mode (sms_phone, written by the Telegram worker's POST /api/sms): newest first;
-// a blocked phone's SMS are refused by the worker.
+// The phones in "SMS only" mode (sms_phone, written by the Telegram worker's POST /api/sms[/register]): newest
+// first; the SMS of a phone not yet approved or blocked are refused by the worker.
 async function smsPhones(env: Env) {
   const { results } = await env.DB.prepare(`SELECT id,name,first_seen AS firstSeen,last_seen AS lastSeen,sent,
-    blocked,app_version AS appVersion,revision FROM sms_phone ORDER BY last_seen DESC LIMIT 200`).all();
-  return json({ phones: results.map((r) => ({ ...r, blocked: Boolean(r.blocked) })) });
+    blocked,approved,app_version AS appVersion,revision FROM sms_phone ORDER BY last_seen DESC LIMIT 200`).all();
+  return json({ phones: results.map((r) => ({ ...r, blocked: Boolean(r.blocked), approved: Boolean(r.approved) })) });
 }
 async function blockPhone(request: Request, env: Env, actor: Identity, id: string) {
   requirePermission(actor, 'phone.manage');
@@ -153,8 +153,9 @@ async function blockPhone(request: Request, env: Env, actor: Identity, id: strin
   if (typeof input.blocked !== 'boolean') throw new HttpError(400, 'Say whether the phone is blocked.');
   const expected = revision(input.revision);
   const results = await env.DB.batch([
-    env.DB.prepare('UPDATE sms_phone SET blocked=?,revision=revision+1 WHERE id=? AND revision=? RETURNING id')
-      .bind(input.blocked ? 1 : 0, id, expected),
+    // not blocked = allowed: a phone waiting for approval (migration 0013) is approved by the same tap
+    env.DB.prepare(`UPDATE sms_phone SET blocked=?,approved=CASE WHEN ?=0 THEN 1 ELSE approved END,revision=revision+1
+      WHERE id=? AND revision=? RETURNING id`).bind(input.blocked ? 1 : 0, input.blocked ? 1 : 0, id, expected),
     env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) SELECT ?,?,'phone.block',?,? WHERE changes()=1`)
       .bind(crypto.randomUUID(), actor.id, id, JSON.stringify({ blocked: input.blocked })),
   ]);

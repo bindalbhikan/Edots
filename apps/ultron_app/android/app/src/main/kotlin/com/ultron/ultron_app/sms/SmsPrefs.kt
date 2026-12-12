@@ -8,14 +8,16 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * "SMS only" mode settings and its activity log, in one private SharedPreferences file. No account and
- * no secret: the phone sends its random id and the name its person typed; the worker holds the sheet's key.
+ * "SMS only" mode settings and its activity log, in one private SharedPreferences file. No account: the phone
+ * sends its random id, the name its person typed and its own token (given by the worker when the phone first
+ * registers, allowed by an administrator in the control panel); the worker holds the sheet's key.
  */
 object SmsPrefs {
     private const val FILE = "ultron_sms"
     private const val KEY_ON = "on"
     private const val KEY_NAME = "name"
     private const val KEY_ID = "phone_id"
+    private const val KEY_TOKEN = "token"
     private const val KEY_SIM = "sim"
     private const val KEY_WORKER = "worker"
     private const val KEY_SENT = "sent"
@@ -46,6 +48,19 @@ object SmsPrefs {
         val made = UUID.randomUUID().toString()
         sp(context).edit().putString(KEY_ID, made).apply()
         return made
+    }
+
+    /** This phone's token for the worker's POST /api/sms ("" until it registers). */
+    fun token(context: Context) = str(context, KEY_TOKEN)
+
+    fun saveToken(context: Context, token: String) = sp(context).edit().putString(KEY_TOKEN, token).commit()
+
+    /** The worker no longer knows the token (or the id was taken): a new id and no token, so it registers again. */
+    @Synchronized
+    fun forgetRegistration(context: Context, newId: Boolean) {
+        val edit = sp(context).edit().remove(KEY_TOKEN)
+        if (newId) edit.putString(KEY_ID, UUID.randomUUID().toString())
+        edit.commit()
     }
 
     fun turnOn(context: Context, name: String, sim: String, worker: String) {

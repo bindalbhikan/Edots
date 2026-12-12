@@ -174,12 +174,17 @@ How it works on the Android side (`android/app/src/main/kotlin/.../sms`, ported 
   is written to the Activity log.
 * **Internet off**: an SMS waits on the phone until the network is back (also across reboots) and is then
   sent; on any network or server trouble it tries again with growing pauses (up to 5 hours apart) and never gives
-  up. Only the worker's own refusal stops it: 403 (phone blocked) or 400 (bad request). Agent mode keeps checking
+  up. Only the worker's own refusal stops it: 403 (phone blocked) or 400 (bad request); 423 (not allowed yet)
+  waits like a network failure. Agent mode keeps checking
   in while offline (1 to 5 minutes apart), and keeps sending a finished job's answers for up to 6 hours.
 * `SmsImport` sends the inbox of the last 60 days on a tap. The sheet skips SMS it already has.
 * `MainActivity`'s `ultron/sms` channel (`lib/src/data/sms_bridge.dart`) handles status, start, stop,
   permissions, battery, auto-start (the maker's page) and the old SMS.
 
-The phone keeps its random id and the name. It never holds the sheet's link or key: the worker holds them.
+The phone keeps its random id, the name and its own token. It registers with the worker when SMS only is turned
+on (`SmsUpload.register`, worker `POST /api/sms/register`) and sends the token with every SMS; a new phone's SMS
+wait on the phone (the worker answers 423) until an administrator taps **Allow** for it in the control panel. A
+phone whose token the worker no longer knows registers again by itself (12 Dec 2026: before this, any random id
+could post to the sheet). It never holds the sheet's link or key: the worker holds them.
 `--dart-define=ULTRON_WORKER=...` points another seller's build at their own worker. A phone blocked in the
 control panel gets "this phone is blocked" in its activity log.

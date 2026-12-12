@@ -738,18 +738,26 @@ class _ControlScreenState extends ConsumerState<ControlScreen> {
                 Card(
                   child: ListTile(
                     leading: Icon(
-                      ph.blocked
+                      ph.blocked || !ph.approved
                           ? LucideIcons.smartphoneNfc
                           : LucideIcons.smartphone,
                     ),
                     title: Text(ph.name),
                     subtitle: Text(
-                      'Last SMS ${ph.lastSeen.toLocal().toString().substring(0, 16)} · ${ph.sent} sent',
+                      ph.approved
+                          ? 'Last SMS ${ph.lastSeen.toLocal().toString().substring(0, 16)} · ${ph.sent} sent'
+                          : 'Waiting for approval: its SMS are held on the phone',
                     ),
                     trailing: canAccess(ref, 'phone.manage')
                         ? TextButton(
-                            onPressed: () => _block(ph, !ph.blocked),
-                            child: Text(ph.blocked ? 'Unblock' : 'Block'),
+                            onPressed: () => _block(ph, ph.approved && !ph.blocked),
+                            child: Text(
+                              !ph.approved
+                                  ? 'Allow'
+                                  : ph.blocked
+                                  ? 'Unblock'
+                                  : 'Block',
+                            ),
                           )
                         : null,
                   ),

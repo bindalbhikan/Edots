@@ -13,7 +13,8 @@
 //   GET /api/keys       the model API keys added in the app (D1 api_key, AES-GCM with KEYS_SECRET), decrypted
 //                       for the Python agent only; POST /api/keys/report marks one at its limit or refused
 //   PUT /api/models     the models each provider offers, as the agent read them (the app's model picker)
-//   POST /api/sms       one SMS from a phone in the app's "SMS only" mode (no account, no token): the
+//   POST /api/sms/register  a phone in the app's "SMS only" mode (no account) gets its own token, once
+//   POST /api/sms       one SMS from such a phone, with its token (allowed in the control panel): the
 //                       worker records the phone (D1 sms_phone), and passes the SMS to the SMS sheet's
 //                       Apps Script with SMS_WEBAPP_URL / SMS_WEBAPP_KEY (worker secrets), the phone's
 //                       name in the sheet's User column; it answers the script's word (ok / duplicate ...)
@@ -33,6 +34,7 @@
 //      agent.isTap(data) / agent.decide(env, cb, data)
 
 import { makeControl, ControlError, effectiveSchedule, scheduleKey } from "./control.js";
+import { clientIp, newToken, sha256Hex, withinLimit } from "./guard.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
 
@@ -47,6 +49,8 @@ export function makeAgent({
   models = FREE_MODELS,                  // Workers AI models allowed on /api/ai
   approvalHours = 24,
   smsPerHour = 300,                      // SMS one phone may send in an hour ("SMS only" mode)
+  smsPerAddressHour = 1200,              // SMS from one client address in an hour (an office's phones share one)
+  smsRegistrationsPerHour = 10,          // "SMS only" registrations from one client address in an hour
   userAgent = "ultron-worker",
   actionDefinitions = null,
   prepareInputs = async (_env, _workflow, inputs) => inputs,
@@ -415,13 +419,42 @@ export function makeAgent({
     return Response.json(Object.fromEntries(results.map((r) => [r.key, JSON.parse(r.value)])));
   }
 
-  // "SMS only" phones: no account, so the phone never holds the sheet's secret; it sends its random id,
-  // the name its person typed, and the SMS. A blocked phone, a bad id or too many SMS in an hour is refused.
+  // "SMS only" phones: no account. A phone registers once (POST /api/sms/register, its random id and the name its
+  // person typed) and gets its own token, kept here only as a SHA-256; an administrator allows it in the control
+  // panel (app API, phones.block). An SMS carries that token: an unknown token is refused (401), a phone not yet
+  // allowed waits (423, the phone keeps the SMS and tries again), a blocked one is refused (403), and so are too
+  // many SMS in an hour from one phone or one address (429). The phone never holds the sheet's secret.
   const PHONE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const SMS_FIELDS = ["from", "body", "time", "sim", "pdf", "pdftext", "pdferror", "html", "rework"];
+  const phoneName = (m) => String(m.name || "").replace(/\s+/g, " ").trim();
+  async function smsRegister(request, env) {
+    if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+    if (!await withinLimit(env[db], "sms-register:" + clientIp(request), smsRegistrationsPerHour, 3600)) {
+      return new Response("error: too many registrations from this address, try again in an hour", { status: 429 });
+    }
+    const m = await jsonBody(request).catch((e) => e);
+    if (m instanceof Response) return m;
+    const id = String(m.phone || "").toLowerCase(), name = phoneName(m);
+    if (!PHONE_ID.test(id)) return bad("bad phone id");
+    if (name.length < 2 || name.length > 40) return bad("a name of 2 to 40 characters");
+    const token = newToken(), now = Date.now();
+    // a new phone starts waiting for approval; a phone of before the tokens (no token yet) keeps its approval;
+    // a phone that has a token already is never given another one here
+    const row = await env[db].prepare(`INSERT INTO sms_phone(id,name,first_seen,last_seen,app_version,token_hash,approved)
+      VALUES(?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,name=excluded.name,
+      last_seen=excluded.last_seen WHERE sms_phone.token_hash IS NULL RETURNING approved,blocked`)
+      .bind(id, name, now, now, String(m.version || "").slice(0, 20), await sha256Hex(token)).first();
+    if (!row) return bad("this phone is registered already", 409);
+    return Response.json({ token, approved: Boolean(row.approved), blocked: Boolean(row.blocked) });
+  }
   async function sms(request, env) {
     if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
     if (!env.SMS_WEBAPP_URL || !env.SMS_WEBAPP_KEY) return bad("the SMS sheet is not set up on the worker", 503);
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+    if (token.length < 40) return new Response("error: register this phone first", { status: 401 });
+    if (!await withinLimit(env[db], "sms:" + clientIp(request), smsPerAddressHour, 3600)) {
+      return new Response("error: too many SMS from this address this hour", { status: 429 });
+    }
     let m;
     try {
       m = await jsonBody(request, 15_000_000);         // a POD PDF rides along, base64
@@ -429,18 +462,19 @@ export function makeAgent({
       return e instanceof Response ? e : bad("not JSON");
     }
     const id = String(m.phone || "").toLowerCase();
-    const name = String(m.name || "").replace(/\s+/g, " ").trim();
+    const name = phoneName(m);
     if (!PHONE_ID.test(id)) return bad("bad phone id");
     if (name.length < 2 || name.length > 40) return bad("a name of 2 to 40 characters");
     if (typeof m.body !== "string" || m.body.length > 5000) return bad("bad message");
     const now = Date.now(), hour = Math.floor(now / 3_600_000);
-    const row = await env[db].prepare(`INSERT INTO sms_phone(id,name,first_seen,last_seen,hour,hour_count,app_version)
-      VALUES(?,?,?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
-      app_version=COALESCE(NULLIF(excluded.app_version,''),sms_phone.app_version),
-      hour_count=CASE WHEN sms_phone.hour=excluded.hour THEN sms_phone.hour_count+1 ELSE 1 END,
-      hour=excluded.hour RETURNING blocked,hour_count`)
-      .bind(id, name, now, now, hour, String(m.version || "").slice(0, 20)).first();
+    const row = await env[db].prepare(`UPDATE sms_phone SET name=?,last_seen=?,
+      app_version=COALESCE(NULLIF(?,''),app_version),
+      hour_count=CASE WHEN hour=? THEN hour_count+1 ELSE 1 END,hour=?
+      WHERE id=? AND token_hash=? RETURNING blocked,approved,hour_count`)
+      .bind(name, now, String(m.version || "").slice(0, 20), hour, hour, id, await sha256Hex(token)).first();
+    if (!row) return new Response("error: unknown phone or token, register this phone again", { status: 401 });
     if (row.blocked) return new Response("blocked", { status: 403 });
+    if (!row.approved) return new Response("error: waiting for approval in the control panel", { status: 423 });
     if (row.hour_count > smsPerHour) return new Response("error: too many SMS this hour", { status: 429 });
     const form = new URLSearchParams({ key: env.SMS_WEBAPP_KEY, user: name });
     for (const f of SMS_FIELDS) if (m[f] !== undefined && m[f] !== null) form.set(f, String(m[f]));
@@ -763,6 +797,7 @@ export function makeAgent({
     if (path === "/api/memory" || path.startsWith("/api/memory/")) return memory(request, env, path);
     if (path === "/api/settings" && request.method === "GET") return settings(request, env);
     if (path === "/api/sms") return sms(request, env);
+    if (path === "/api/sms/register") return smsRegister(request, env);
     if (path === "/api/run" && request.method === "POST") return runNow(request, env);
     if (path === "/api/app/workspace" && request.method === "GET") return workspace(request, env);
     if (path === "/api/app/run" && request.method === "POST") return appRun(request, env);

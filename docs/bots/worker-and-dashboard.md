@@ -44,9 +44,20 @@ return %. The run strip shows every bot's last run (`run_<key>`, pushed by `core
 * `GET /api/keys`, `POST /api/keys/report`, `PUT /api/models` (`DASHBOARD_TOKEN`): the app's model API keys,
   decrypted (`KEYS_SECRET`) for the Python agent only; a key's limit / refusal reported back; the models each
   provider offers, for the app's model picker (`docs/bots/agent-models.md`).
-* `POST /api/sms` (no token): one SMS from a phone in the Ultron app's "SMS only" mode. The body is JSON:
+* `POST /api/sms/register` (no account): a phone in the Ultron app's "SMS only" mode registers once with its
+  random id and name and gets its own token (only its SHA-256 is kept in D1 `sms_phone`); a new phone waits until
+  an administrator allows it in the control panel (Control > SMS phones > Allow). An id that already has a token
+  is refused (409; the app then makes a new id). At most 10 registrations an hour from one client address.
+* `POST /api/sms` (`Authorization: Bearer <the phone's token>`): one SMS from such a phone. The body is JSON:
   `phone` (the app's random UUID), `name` (2-40 characters, typed once on the phone), `from`, `body`, `time`, `sim`,
-  and the POD fields `pdf`, `pdftext`, `pdferror`, `html`. The worker records the phone in D1 `sms_phone` and refuses
-  a blocked one (403) or more than 300 SMS an hour (429). It then posts the SMS to the SMS sheet's Apps Script
-  (worker secrets `SMS_WEBAPP_URL`, `SMS_WEBAPP_KEY`, the same values as in `.env`) with `user` = the name, and
-  answers the script's own word (`ok`, `duplicate`, `empty`, `error: ...`). The phone never holds the sheet's secret.
+  and the POD fields `pdf`, `pdftext`, `pdferror`, `html`. An unknown token is refused (401: the app registers
+  again), a phone not yet allowed waits (423: the app keeps the SMS and tries again later), a blocked one is refused
+  (403), and so are more than 300 SMS an hour from one phone or 1,200 from one client address (429). The worker
+  then posts the SMS to the SMS sheet's Apps Script (worker secrets `SMS_WEBAPP_URL`, `SMS_WEBAPP_KEY`, the same
+  values as in `.env`) with `user` = the name, and answers the script's own word (`ok`, `duplicate`, `empty`,
+  `error: ...`). The phone never holds the sheet's secret.
+  **After deploying this (12 Dec 2026)**: apply migration `0013_sms_phone_token.sql` first
+  (`npx wrangler d1 migrations apply ultron --remote` in `services/app_api`), then deploy the worker and install
+  the new app build on every SMS-only phone. Phones that sent SMS before keep their approval: each registers by
+  itself at its next SMS. Until a phone has the new build its SMS wait on the phone (the old build retries).
+  A phone set up after this appears in the control panel as waiting: tap **Allow**.
