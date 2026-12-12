@@ -602,6 +602,8 @@ export default {
     if (cb?.message) {
       if (!agent.obeys(env, cb.message.chat.id, cb.from)) {
         console.log(`ignored button ${cb.data} from chat ${cb.message.chat.id} user ${cb.from?.id}`);
+        // answered, so the button stops spinning; nothing else happens
+        ctx.waitUntil(telegram(env, "answerCallbackQuery", { callback_query_id: cb.id, text: "Not allowed here." }).catch(() => {}));
         return new Response("ok");
       }
       ctx.waitUntil(handleTap(env, cb));
@@ -664,7 +666,18 @@ export default {
   },
 };
 
+// A tap whose work fails is answered and told in the chat, never left spinning or failing unseen.
 async function handleTap(env, cb) {
+  try {
+    return await tap(env, cb);
+  } catch (e) {
+    console.log(`tap ${cb.data} failed: ${e.stack || e}`);
+    await telegram(env, "answerCallbackQuery", { callback_query_id: cb.id, text: "Something went wrong" }).catch(() => {});
+    await sendMessage(env, cb.message.chat.id, `❌ <b>Something went wrong</b>\n\n<code>${esc(e.message)}</code>`).catch(() => {});
+  }
+}
+
+async function tap(env, cb) {
   const chatId = cb.message.chat.id;
   const messageId = cb.message.message_id;
   const data = String(cb.data || "");

@@ -261,3 +261,25 @@ test('secrets are compared through one constant-time helper', async () => {
     assert.doesNotMatch(code, /[!=]==\s*[`'"]Bearer|Bearer[^\n]*[`'"]\s*\)?\s*[!=]==|[!=]==\s*env\.\w*(SECRET|TOKEN|KEY|HASH)\b|\b(SECRET|TOKEN|HASH)\s*[!=]==/, f);
   }
 });
+
+test('every tap is answered: from a chat that is not allowed, and when its work fails', async () => {
+  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const e = { WEBHOOK_SECRET: 'hook', ALLOWED_CHAT_IDS: 'owner-chat', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_TOKEN: 'test-token',
+    AGENT_DB: db, DASH: kv, BOT_USERNAME: 'test_bot' };
+  const tap = async (chat: string, data: string) => {
+    sent = [];
+    const waiting: Promise<unknown>[] = [];
+    await telegramWorker.fetch(new Request('https://worker.test/', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' },
+      body: JSON.stringify({ callback_query: { id: 'cb-' + data, data, from: { id: 1 }, message: { message_id: 5, chat: { id: chat }, text: 'menu' } } }) }), e,
+      { waitUntil: (p: Promise<unknown>) => waiting.push(p) });
+    const settled = await Promise.allSettled(waiting);
+    assert.ok(settled.every((s) => s.status === 'fulfilled'), 'no tap is left as an unhandled failure');
+    return sent.filter((s) => s.url.endsWith('/answerCallbackQuery'));
+  };
+  const stranger = await tap('someone-else', 'm:main');
+  assert.equal(stranger.length, 1, 'the button stops spinning in a chat that is not allowed');
+  assert.equal(sent.filter((s) => s.url.endsWith('/editMessageText')).length, 0);
+  answer = (url) => { if (url.includes('api.github.com')) throw new TypeError('network down'); return undefined; };
+  const failed = await tap('owner-chat', 'st');
+  assert.ok(failed.some((s) => /went wrong|did not/i.test(String(s.body.text)) ) || sent.some((s) => s.url.endsWith('/sendMessage') && /went wrong/.test(String(s.body.text))), 'the owner is told the tap failed');
+});
