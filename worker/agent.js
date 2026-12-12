@@ -42,6 +42,8 @@ export function makeAgent({
   repo,                                  // "owner/name" of the seller's bots repo
   token = (env) => env.AGENT_TOKEN,      // bearer token the Python side sends
   allowedChat = (env, chatId) => String(env.ALLOWED_CHAT_IDS || "").split(",").map((s) => s.trim()).includes(String(chatId)),
+  // owner chats get every control; other allowed chats (EXTRA_CHAT_IDS) a reduced set (control.js)
+  ownerChat = (env, chatId) => String(env.ALLOWED_CHAT_IDS || "").split(",").map((s) => s.trim()).includes(String(chatId)),
   kv = "AGENT_KV",                       // KV binding name for pending approvals
   db = "AGENT_DB",                       // D1 binding name for the memory and the settings
   chatWorkflow = "agent-chat.yml",
@@ -120,10 +122,11 @@ export function makeAgent({
     if (!res.ok) throw new ControlError(res.status, out.error || "The account control did not finish.");
     return out;
   }
-  async function proposeControl(env, who, operation, args) {
+  async function proposeControl(env, who, operation, args, { toOwner = false } = {}) {
     const id = crypto.randomUUID().slice(0, 12);
     const context = who.source === "telegram" ? { source: "telegram", chatId: who.chatId } : { source: "app", userId: who.id };
-    const chat = who.chatId || String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
+    // a change from an extra chat is decided in the owner chat, never in the chat that asked
+    const chat = (!toOwner && who.chatId) || String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
     const saved = { action: args.action || operation, inputs: args.inputs || {}, chat, at: Date.now(),
       summary: operation + (args.action ? ": " + args.action : ""), control: { operation, args, actor: context } };
     await env[kv].put("approval:" + id, JSON.stringify(saved), { expirationTtl: approvalHours * 3600 });
@@ -138,7 +141,7 @@ export function makeAgent({
     }
     return { proposed: id, operation, message: "Waiting for approval in Approvals or Telegram. Nothing has run yet." };
   }
-  const control = makeControl({ repo, actions, github, dispatch, allowedChat, schedule,
+  const control = makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat, schedule,
     database: (env) => env[db], invalidate: (env) => env[kv].delete("app:workspace"),
     delegate: delegateControl, propose: proposeControl });
   async function controlRoute(request, env) {
@@ -212,9 +215,11 @@ export function makeAgent({
     const existing = await database.prepare("SELECT payload FROM agent_approval WHERE id=? AND expires>?").bind(id, Date.now()).first();
     const saved = existing ? JSON.parse(existing.payload) : await env[kv].get(key, "json");
     if (!saved || (chat && String(saved.chat) !== String(chat))) return { status: 404, error: "expired or already decided" };
+    let approverActor = null;
     if (approve) {
       try {
-        const who = await control.actor(env, approver || { source: "telegram", chatId: chat || saved.chat });
+        approverActor = await control.actor(env, approver || { source: "telegram", chatId: chat || saved.chat });
+        const who = approverActor;
         const catalog = await control.catalog(env, approver || { source: "telegram", chatId: chat || saved.chat });
         const operation = saved.control?.operation || "workflow.run";
         if (!control.can(who, "approvals.decide") || !catalog.operations[operation]) return {status:403,error:"Your role cannot approve this operation."};
@@ -232,7 +237,7 @@ export function makeAgent({
     if (!claimed) return { status: 409, error: "This approval is processing or already decided. Check the run history before trying again." };
     if (approve && saved.control) {
       try {
-        await control.execute(env, saved.control.actor, saved.control.operation, saved.control.args, { confirmed: true });
+        await control.execute(env, saved.control.actor, saved.control.operation, saved.control.args, { confirmed: true, approver: approverActor });
       } catch (e) {
         await database.prepare("UPDATE agent_approval SET status='uncertain' WHERE id=?").bind(id).run();
         return { status: e.status || 502, error: e.message || "The control did not finish. Check status before retrying." };

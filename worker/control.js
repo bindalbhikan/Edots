@@ -42,13 +42,20 @@ export async function effectiveSchedule(database, schedule) {
   });
 }
 
-export function makeControl({ repo, actions, github, dispatch, allowedChat, database, invalidate, schedule = [], delegate, propose }) {
+// What a Telegram chat in EXTRA_CHAT_IDS (an allowed chat that is not an owner chat) may do itself:
+// start and follow workings and answer its own approvals. Every other change it asks for is
+// proposed to the owner chat; reads of keys, notes, models and phones are refused.
+export const EXTRA_CHAT_PERMISSIONS = ["workflows.read", "workflows.run", "schedule.read", "approvals.read", "approvals.decide"];
+
+export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose }) {
   const fail = (status, message) => { throw new ControlError(status, message); };
   async function actor(env, context) {
     if (context?.source === "system") return { source: "system", id: "scheduler", name: "Scheduler", permissions: ["workflows.run"] };
     if (context?.source === "telegram") {
       if (!allowedChat(env, context.chatId)) fail(403, "This Telegram chat is not allowed.");
-      return { source: "telegram", id: "telegram:" + context.chatId, chatId: String(context.chatId), name: "Telegram owner", permissions: ["*"] };
+      const owner = ownerChat(env, context.chatId);
+      return { source: "telegram", id: "telegram:" + context.chatId, chatId: String(context.chatId),
+        name: owner ? "Telegram owner" : "Telegram chat", permissions: owner ? ["*"] : EXTRA_CHAT_PERMISSIONS, asksOwner: !owner };
     }
     let userId = context?.userId;
     if (context?.source === "job") {
@@ -102,14 +109,20 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, data
     return out;
   }
   async function execute(env, context, operation, args = {}, options = {}) {
-    const who = await actor(env, context);
+    let who = await actor(env, context);
     const definition = CONTROL_OPERATIONS[operation];
-    if (!definition || !can(who, definition.permission)) fail(403, "Your role does not allow this operation.");
+    if (!definition) fail(403, "Your role does not allow this operation.");
+    if (!can(who, definition.permission)) {
+      // a change an extra chat asked for runs only once someone allowed to make it approved it
+      if (who.asksOwner && options.approver && can(options.approver, definition.permission)) who = options.approver;
+      else if (!(who.asksOwner && definition.changes)) fail(403, "Your role does not allow this operation.");
+    }
     const prepared = plan(env, operation, args);
     if (options.preview) return { preview: true, plan: prepared, message: "Preview only. Nothing was started or changed." };
-    if (definition.changes && !options.confirmed && !(operation === "workflow.run" && prepared.auto)) {
+    const toOwner = !can(who, definition.permission);
+    if (definition.changes && (toOwner || !options.confirmed && !(operation === "workflow.run" && prepared.auto))) {
       if (!propose) fail(409, "Confirm this operation before it can run.");
-      return propose(env, who, operation, args);
+      return propose(env, who, operation, args, { toOwner });
     }
     const event = crypto.randomUUID();
     if (definition.changes) await database(env).prepare("INSERT INTO agent_control_event(id,actor,operation,target,status,created_at) VALUES(?,?,?,?,'processing',?)")

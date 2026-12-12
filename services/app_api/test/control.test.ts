@@ -139,3 +139,32 @@ test('daily sale results go into the app history of the requesting user', async 
   assert.equal(row?.answer,'Sale summary');
   assert.equal(row?.status,'completed');
 });
+
+test('an extra Telegram chat runs workings but its control changes wait for the owner chat', async () => {
+  const both = makeAgent({repo:'example/test',allowedChat:(_env:unknown,id:string)=>['owner-chat','extra-chat'].includes(String(id)),
+    schedule:[{id:'extra-test',cmd:'extra',workflow:'report.yml',name:'Extra',cron:'45 4 * * *',ist:'10:15 AM daily'}]}) as any;
+  const ask=(chatId:string,operation:string,args:object={},extra:object={})=>both.route(new Request('https://worker.test/api/control',{
+    method:'POST',headers:{Authorization:'Bearer test-token','Content-Type':'application/json'},
+    body:JSON.stringify({actor:{source:'telegram',chatId},operation,args,...extra})}),env,'/api/control') as Promise<Response>;
+  const catalog=await (await ask('extra-chat','catalog')).json() as any;
+  assert.ok(catalog.operations['workflow.run']);
+  for (const op of ['schedule.set','model.set','keys.remove','phoneAgents.revoke','phones.block']) assert.equal(catalog.operations[op],undefined,op);
+  assert.equal((await ask('extra-chat','model.get')).status,403);
+  // a working still starts at once from the extra chat
+  const before=requests.length;
+  assert.equal((await ask('extra-chat','workflow.run',{action:'report',inputs:{}},{confirmed:true})).status,200);
+  assert.ok(requests.slice(before).some(r=>r.url.endsWith('report.yml/dispatches')));
+  // a schedule change from it, even "confirmed", only asks the owner chat
+  const id=(await (await ask('owner-chat','schedule.list')).json() as any).schedule[0].id;
+  const proposed=await ask('extra-chat','schedule.set',{id,enabled:false,revision:0},{confirmed:true});
+  assert.equal(proposed.status,200);
+  const out=await proposed.json() as any; assert.ok(out.proposed);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM agent_schedule WHERE id=?').bind(id).first<{n:number}>())!.n,0);
+  const prompt=[...requests].reverse().find(r=>r.url.endsWith('/sendMessage'))!;
+  assert.equal(prompt.body.chat_id,'owner-chat');
+  const tap=(chat:string)=>({id:'cb',from:{first_name:'X'},message:{chat:{id:chat},message_id:3,text:'Approve agent control'}});
+  await both.decide(env,tap('extra-chat'),'ap:'+out.proposed);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM agent_schedule WHERE id=?').bind(id).first<{n:number}>())!.n,0);
+  await both.decide(env,tap('owner-chat'),'ap:'+out.proposed);
+  assert.equal((await db.prepare('SELECT enabled FROM agent_schedule WHERE id=?').bind(id).first<{enabled:number}>())!.enabled,0);
+});
