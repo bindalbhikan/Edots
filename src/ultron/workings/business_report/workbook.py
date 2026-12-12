@@ -57,6 +57,7 @@ class Report:
     recv_all: bool = False                    # Net Received = the settlement of every line (a charge on an RTO is money too)
     pay_match: list[tuple[str, float]] = field(default_factory=list)   # PAYMENT: from the bank to the order lines, step by step
     earn_more: dict | None = None             # EARN MORE: order month -> the portal's month figures
+    missing: list[str] = field(default_factory=list)   # reports missing from PORTAL REPORTS, by name (Telegram)
 
 
 def unknown_months(rep: Report, keys) -> set:
@@ -442,19 +443,31 @@ class Writer:
             ws.write(1, j, h, self.hdr)
             ws.set_column(j, j, max(len(h) + 3, 12))
         settled = (self.r.settle, '"<>"', lambda d: present(d[self.r.settle]))
-        first, totals = 2, {}
+        unknown = lambda k, m: m in self.r.unknown.get(k, ())  # noqa: E731
+        first, totals, known_rows = 2, {}, []
         for i, m in enumerate(self.months + ["Total"]):
             r, last = first + i, m == "Total"
             if last:
-                ws.write_string(r, 0, "Total", self.ttxt)
+                ws.write_string(r, 0, self.total_label, self.ttxt)
             else:
                 ws.write_datetime(r, 0, m, self.mon)
             crit = [] if last else [self.crit_month(m)]
+            # not known: the payment (a payment report missing), the net qty / value (returns not known): "-", never 0
+            dash = set() if last else (
+                ({key for _h, key in cols} - {"nq", "nv"} if unknown("recv", m) else set())
+                | ({"nq", "sq", "pq"} if unknown("nq", m) else set()) | ({"nv", "pv"} if unknown("nv", m) else set()))
+            # the Total leaves out the months the workbook's totals leave out (Writer.skip_recv)
+            in_total = not last and m not in self.skip_recv
+            if in_total:
+                known_rows.append(r)
             v, cell = {}, {}
             for j, (_h, key) in enumerate(cols, start=1):
                 cell[key] = self.cell(r, j)
+                if key in dash:
+                    ws.write_string(r, j, "-", self.dash)
+                    continue
                 if last:
-                    fm, v[key] = f"=SUM({self.cell(first, j)}:{self.cell(r - 1, j)})", totals.get(key, 0.0)
+                    fm, v[key] = self.sum_rows(j, known_rows), totals.get(key, 0.0)
                 elif key == "nq":
                     fm, v[key] = self.sumifs("QTY", crit + self.crit_status("Delivered"))
                 elif key == "nv":
@@ -468,13 +481,16 @@ class Writer:
                     fm, v[key] = f"={cell['nv']}-{sfm[1:]}", v["nv"] - sv
                 else:
                     fm, v[key] = self.sumifs(key, crit)
-                if not last:
+                if in_total:
                     totals[key] = totals.get(key, 0.0) + v[key]
                 ws.write_formula(r, j, fm, self.tint if last else self.int, v[key])
             if self.r.value:
                 nk = self.r.settle
-                ws.write_formula(r, len(hs) - 1, f'=IF({cell["nv"]}=0,"-",{cell[nk]}/{cell["nv"]})',
-                                 self.tpct if last else self.pct, v[nk] / v["nv"] if v.get("nv") else "-")
+                if nk in dash or "nv" in dash:
+                    ws.write_string(r, len(hs) - 1, "-", self.dash)
+                else:
+                    ws.write_formula(r, len(hs) - 1, f'=IF({cell["nv"]}=0,"-",{cell[nk]}/{cell["nv"]})',
+                                     self.tpct if last else self.pct, v[nk] / v["nv"] if v.get("nv") else "-")
         pm = self.r.pay_months
         if pm is not None and pm.height:
             names = pm.columns[1:]                                   # the first column is the payment month

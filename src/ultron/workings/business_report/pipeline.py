@@ -167,11 +167,12 @@ def missing_myntra_reports(files: list[dict], last: date) -> list[str]:
     return [name for kind in ("ORDER", "RETURN") for name in gap_names(kind, report_gaps(files, kind, myntra.ACCOUNT_OF.values(), last))]
 
 
-def payment_not_known(files: list[dict], months, last: date, accounts) -> tuple[set, list[str]]:
+def payment_not_known(files: list[dict], months, last: date, accounts, kinds=("PAYMENT",)) -> tuple[set, list[str]]:
     """Order months whose payment is not known because a PAYMENT report is missing (Payment Pending would be a guess):
     an order line is paid in its own month or a later one, so a month is not known when an account with orders that month
     has no payment report at all, or lacks the report of that month or of any month after it up to the last month.
-    (months, the missing reports by name)"""
+    (months, the missing reports by name). kinds: the files that are a month's payment (Flipkart: PAYMENT or MONTHLY)."""
+    files = [dict(f, kind="PAYMENT") if f["kind"] in kinds else f for f in files if f["kind"] != "PAYMENT" or "PAYMENT" in kinds]
     gaps = report_gaps(files, "PAYMENT", accounts, last)
     out = set()
     for m in months:
@@ -180,6 +181,23 @@ def payment_not_known(files: list[dict], months, last: date, accounts) -> tuple[
         if any(a in gaps and (gaps[a] is None or any(mon(g) >= m for g in gaps[a])) for a in with_orders):
             out.add(m)
     return out, gap_names("PAYMENT", gaps)
+
+
+def mark_payment_not_known(unknown: dict, raw: pl.DataFrame, files: list[dict], accounts, last: date, lg: list,
+                           kinds=("PAYMENT",), skip: set = frozenset()) -> tuple[pl.DataFrame, list[str]]:
+    """payment_not_known() of the order months of raw (less `skip`) into unknown["recv"]; their Payment Pending lines
+    become No Payment Report, and the missing reports and months are named in the INPUT LOG. (raw, missing reports)"""
+    months = set(raw["ORDER MONTH"].drop_nulls().to_list()) - set(skip)
+    got, gaps = payment_not_known(files, months, last, accounts, kinds)
+    unknown["recv"] = set(unknown.get("recv", set())) | got
+    for gap in gaps:
+        lg.append(["Report missing", "-", gap, "-", "-", None, None,
+                   "not in PORTAL REPORTS: the payment of the order months up to it is not known"])
+    if got:
+        lg.append(["Not known: Payment", "-", month_names(got), "-", "-", None, None,
+                   "shown as -: a payment report of these months or of a month after them is missing, so a line with no "
+                   "settlement may be paid; PAYMENT STATUS = No Payment Report"])
+    return mark_no_payment(raw, got), gaps
 
 
 def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = ()) -> tuple:
@@ -198,8 +216,10 @@ def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = (
     for gap in missing:
         lg.append(["Report missing", "-", gap, "-", "-", None, None, "not in PORTAL REPORTS: the figures of these months are low"])
     unknown = mark_returns_not_known({}, files, set(raw["ORDER MONTH"].drop_nulls().to_list()), lg)
+    raw, pay_gaps = mark_payment_not_known(unknown, raw, files, myntra.ACCOUNT_OF.values(), raw["ORDER MONTH"].max().date(), lg)
     rep = myntra.report_pl(raw, p, lg)
     rep.unknown = {k: set(rep.unknown.get(k, set())) | v for k, v in unknown.items()} if rep.unknown else unknown
+    rep.missing = [*missing, *pay_gaps]
     return rep, o
 
 
@@ -253,6 +273,20 @@ def mark_returns_not_known(unknown: dict, files: list[dict], months: set, lg: li
 
 def month_names(months) -> str:
     return ", ".join(f"{m:%b-%y}" for m in sorted(months))
+
+
+def month_spans(months) -> str:
+    """Months as runs: "May-25, Jun-25, Oct-25 to Nov-26"."""
+    ms, out, i = sorted(mon(m) for m in months), [], 0
+    while i < len(ms):
+        j = i
+        while j + 1 < len(ms) and ms[j + 1] == add_months(ms[j], 1):
+            j += 1
+        out.append(f"{ms[i]:%b-%y}" if j - i < 2 else f"{ms[i]:%b-%y} to {ms[j]:%b-%y}")
+        if 0 < j - i < 2:
+            out.append(f"{ms[j]:%b-%y}")
+        i = j + 1
+    return ", ".join(out)
 
 
 def no_payment_months(raw: pl.DataFrame, paid: str, below: float = 0.01) -> set:
@@ -470,8 +504,11 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     unknown = {"cq": months - with_orders - with_sales, "rq": set() if lines.height else months - with_orders - with_sales,
                "recv": no_payment_months(raw, "NET SETTLEMENT", 0.10)}     # a few stray settlements are not a month's payment
     mark_returns_not_known(unknown, files, months, lg)
-    partly = no_payment_months(raw, "NET SETTLEMENT", 0.90) - unknown["recv"]
     raw = mark_no_payment(raw, unknown["recv"])
+    # a monthly file is the payment of a month with no Settled Transactions file
+    raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(months, default=mon(first)).date(), lg,
+                                           kinds=("PAYMENT", "MONTHLY"), skip=unknown["recv"])
+    partly = no_payment_months(raw, "NET SETTLEMENT", 0.90) - unknown["recv"]
     if unknown["cq"]:
         lg.append(["Not known: Cancelled", "-", month_names(unknown["cq"]), "-", "-", None, None,
                    "shown as -: no Orders report and no Sales Report for these months"])
@@ -484,7 +521,10 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     if unknown["recv"]:
         lg.append(["Not known: Payment", "-", month_names(unknown["recv"]), "-", "-", None, None, "shown as -: no payment file reaches these orders (a few stray settlements are in RAW DATA and the PAYMENT MATCH only)"])
     if partly:
-        lg.append(["Payment only in part", "-", month_names(partly), "-", "-", None, None, "Net Received is low in these months: the payment files of the months after them are missing (files exist for May-25, Jun-25, Oct-25 on)"])
+        paid_months = sorted({mon(f["month"]) for f in files if f["kind"] in ("PAYMENT", "MONTHLY")})
+        lg.append(["Payment only in part", "-", month_names(partly), "-", "-", None, None,
+                   "Net Received is low in these months: under 90 % of their sold lines have a settlement in the payment files "
+                   f"there are ({month_spans(paid_months) or 'none'})"])
     if lacking.height:
         names = ", ".join(sorted({f"{m:%b-%y}" for m in lacking["ORDER MONTH"].drop_nulls().to_list()}))
         lg.append(["Months left out", "-", names, lacking.height, "Order date", None, None, "no order or sales report for these months yet"])
@@ -503,6 +543,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     rep = flipkart.report(raw, s, lg, bank)
     rep.earn_more = earn
     rep.unknown = unknown
+    rep.missing = pay_gaps
     pm = rep.pay_months
     if pm is not None and "Net Bank Paid" in pm.columns:
         total = lambda c: float(pm.select(pl.col(c).fill_nan(None).sum()).item() or 0.0)  # noqa: E731
@@ -570,16 +611,10 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     no_value = set(seen.filter(~pl.col("v"))["ORDER MONTH"].to_list())
     month_set = lambda df: set(df["ORDER MONTH"].drop_nulls().to_list())  # noqa: E731
     order_months = month_set(raw)
-    no_report, gaps = payment_not_known(files, order_months - before_ledger, max(order_months, default=start).date(), [""])
-    unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": no_report, "gv": no_value, "tv": no_value, "nv": no_value}
+    unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": set(), "gv": no_value, "tv": no_value, "nv": no_value}
     mark_returns_not_known(unknown, files, order_months, lg)
-    raw = mark_no_payment(raw, no_report)
-    for gap in gaps:
-        lg.append(["Report missing", "-", gap, "-", "-", None, None, "not in PORTAL REPORTS: the payment of the order months up to it is not known"])
-    if no_report:
-        lg.append(["Not known: Payment", "-", month_names(no_report), "-", "-", None, None,
-                   "shown as -: a PAYMENT report (the SRM ledger) of these months or of a month after them is missing, so a line "
-                   "with no G4 may be paid; PAYMENT STATUS = No Payment Report"])
+    # the PAYMENT report is the SRM ledger of the month; the months before it are worked out from the monthly files
+    raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(order_months, default=start).date(), lg, skip=before_ledger)
     if from_oms.height:
         lg.append(["Lines from OMSGuru", "-", f"{month_names(month_set(from_oms))}: days with no order report or monthly file", int(from_oms["QTY"].sum()), "-",
                    from_oms["ORDER DATE"].min(), from_oms["ORDER DATE"].max(), "order id, SKU, qty, status; no selling price, so a month with only these shows its values as -"])
@@ -598,6 +633,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     charges = ajio.monthly_expenses([(f["path"], mon(f["month"])) for f in files if f["kind"] == "MONTHLY"])
     rep = ajio.report(raw, p, lg, ajio.file_payment_months(raw, r, before_ledger, charges))
     rep.unknown = unknown
+    rep.missing = pay_gaps
     if rep.pay_months is not None and p.height:
         ledger_months = rep.pay_months.filter(present_expr("Bank Paid (KP)"))
         rep.pay_match = ajio.payment_match(raw, p, ledger_months)
@@ -634,6 +670,13 @@ def summary(rep, out: Path) -> str:
     return text + (f"\n⚠️ {rep.portal} P&amp;L not made: {telegram.esc(err)}" if err else "")
 
 
+def missing_line(rep) -> list[str]:
+    """The Telegram line naming the reports missing from PORTAL REPORTS (their months are low, or - for a payment)."""
+    if not rep.missing:
+        return []
+    return [f"⚠️ Reports missing (their months' figures are low or -): {telegram.esc('; '.join(rep.missing))}"]
+
+
 def myntra_orders_only(files: list[dict]) -> pl.DataFrame:
     """Myntra's order lines only (the category map of the other portals)."""
     frames = [read_any(f["path"]) for f in files if f["kind"] == "ORDER"]
@@ -659,8 +702,7 @@ def run(args) -> int:
                 done = finish(rep, out_dir, args)
                 lines.append(summary(rep, done))
                 lines.extend(payment_recon(rep, out_dir, args))
-                if missing:
-                    lines.append(f"⚠️ Figures low, reports missing: {telegram.esc('; '.join(missing))}")
+                lines += missing_line(rep)
             else:
                 orders = myntra_orders_only(files)
             cats = category_map(orders, master)
@@ -675,6 +717,7 @@ def run(args) -> int:
             rep = build_flipkart(files, master, cats, start) if portal == "FLIPKART" else build_ajio(files, master, cats, start)
             lines.append(summary(rep, finish(rep, out_dir, args, start)))
             lines.extend(payment_recon(rep, out_dir, args))
+            lines += missing_line(rep)
         except Exception as exc:  # noqa: BLE001
             log.exception("%s business report failed", portal)
             failed.append(portal)

@@ -107,6 +107,13 @@
   (for these two portals; Myntra keeps Delivered + Customer Return), so it is by order month and never equals one payment month.
 * **Myntra: a missing order or return report is named** (`missing_myntra_reports`): per account, from its first report of that kind
   to the last month, in the INPUT LOG (Report missing) and on Telegram, because those months' figures are low.
+* **A missing payment report is named, and its months' payment is `-`** (`payment_not_known`, every portal): per account, from
+  its first PAYMENT report to the last month (Flipkart: a PAYMENT or a MONTHLY file; AJIO: the SRM ledger of the month,
+  before-ledger months apart). An order line is paid in its own month or a later one, so an order month is not known when an
+  account with orders that month has no payment report at all, or lacks that month's or a later month's: Net Received `-`,
+  PAYMENT STATUS = No Payment Report, the PAYMENT sheet `-` for Settled / Pending / payment columns / Settlement % and left
+  out of its Total; named in the INPUT LOG (Report missing, Not known: Payment) and on Telegram (Reports missing). Flipkart's
+  "Payment only in part" names the payment files there are, worked out from the files.
 * **A number that is not known shows `-`, never 0, and is named in the INPUT LOG** (`Report.unknown`). Cancelled: AJIO Oct-25 to
   Dec-25 (those sources leave out most lines cancelled before shipping, so Gross is low in those months). Payment: a Flipkart order month with no payment on any sold line, PAYMENT STATUS = No Payment Report.
   Such a month is left out of every Total (its label reads "Total (known months)") and of the brand, category and reason
