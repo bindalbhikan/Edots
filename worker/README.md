@@ -33,7 +33,9 @@ Approve / Reject before it runs anything (`[actions]` in `../agent.toml`, repeat
 Only chats in `ALLOWED_CHAT_IDS` (secret) + `EXTRA_CHAT_IDS` are obeyed; the webhook also checks
 Telegram's secret header. `ALLOWED_CHAT_IDS` are the owner chats. A chat in `EXTRA_CHAT_IDS` runs the
 reports, but a change it asks for in `/control` (schedule, models, keys, phones) waits for Approve in
-the first owner chat.
+the first owner chat. In a group chat every member shares the chat id: set the `ALLOWED_USER_IDS`
+secret (Telegram user ids) to obey only those senders. A command addressed to another bot
+(`/status@another_bot`) is ignored; `BOT_USERNAME` in `wrangler.toml` names this bot.
 
 ## Setup (once)
 

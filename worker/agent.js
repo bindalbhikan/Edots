@@ -91,6 +91,27 @@ export function makeAgent({
     return s.slice(0, end) + "…";
   };
 
+  // Who is obeyed: a chat in the allowlist and, where the ALLOWED_USER_IDS secret lists Telegram user
+  // ids, a sender in it too (in a group every member shares the chat id). Unset: every member, as before.
+  const obeys = (env, chatId, from) => {
+    const users = String(env.ALLOWED_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    return allowedChat(env, chatId) && (!users.length || users.includes(String(from?.id ?? "")));
+  };
+  // "/cmd@name" is for this bot only when name is its username (BOT_USERNAME, else asked of Telegram once)
+  let username;
+  async function addressed(env, text) {
+    const to = /^\/[^\s@]*@(\S+)/.exec(String(text))?.[1];
+    if (!to) return true;
+    if (env.BOT_USERNAME) return to.toLowerCase() === String(env.BOT_USERNAME).replace(/^@/, "").toLowerCase();
+    if (username === undefined) {
+      const res = await telegram(env, "getMe", {});
+      const me = res.ok ? await res.json().catch(() => null) : null;
+      if (!me?.result?.username) return false;       // unknown: a command for another bot is never run
+      username = me.result.username;
+    }
+    return to.toLowerCase() === username.toLowerCase();
+  }
+
   const send = (env, chatId, text, replyTo, markup) => telegram(env, "sendMessage", {
     chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true,
     ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
@@ -811,5 +832,5 @@ export function makeAgent({
     return null;
   }
 
-  return { route, ask, isTap, decide, runAI, saveApproval, memory, settings, control, telegramControl };
+  return { route, ask, isTap, decide, runAI, saveApproval, memory, settings, control, telegramControl, obeys, addressed };
 }

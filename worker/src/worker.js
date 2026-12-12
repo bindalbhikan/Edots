@@ -5,7 +5,8 @@
 //
 // Secrets (wrangler secret put): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN, WEBHOOK_SECRET, ALLOWED_CHAT_IDS
 // ALLOWED_CHAT_IDS + EXTRA_CHAT_IDS (both secrets: the repo is public) are comma-separated chat ids;
-// messages and button taps from any other chat are ignored. Each run's report goes to the chat
+// messages and button taps from any other chat are ignored. ALLOWED_USER_IDS (secret, optional) also limits
+// who is obeyed inside those chats; BOT_USERNAME (var) is this bot, so "/cmd@another_bot" is ignored. Each run's report goes to the chat
 // that asked for it (workflows with a chat_id input).
 //
 // Every reply is written for a phone: a bold heading line, a blank line, short lines below,
@@ -600,7 +601,7 @@ export default {
     // A tap on a button: the menu, or Ultron's Approve / Reject
     const cb = update?.callback_query;
     if (cb?.message) {
-      if (!allowedChat(env, cb.message.chat.id)) {
+      if (!agent.obeys(env, cb.message.chat.id, cb.from)) {
         console.log(`ignored button ${cb.data} from chat ${cb.message.chat.id} user ${cb.from?.id}`);
         return new Response("ok");
       }
@@ -613,13 +614,13 @@ export default {
     if (text === KEYBOARD_MENU) text = "/menu";
     if (text === KEYBOARD_STATUS) text = "/status";
     if (!text) return new Response("ok");
-    if (!allowedChat(env, msg.chat.id)) {
+    if (!agent.obeys(env, msg.chat.id, msg.from)) {
       console.log(`ignored ${text.slice(0, 40)} from chat ${msg.chat.id} (${msg.chat.type} ${msg.chat.title || ""}) user ${msg.from?.id}`);
       return new Response("ok");
     }
     // plain words go to Ultron (ultron.agents.chat); a command runs here.
     // Reply after the 200 so Telegram never retries a slow GitHub call.
-    ctx.waitUntil(text.startsWith("/") ? handle(env, msg.chat.id, msg.message_id, text)
+    ctx.waitUntil(text.startsWith("/") ? agent.addressed(env, text).then((mine) => mine && handle(env, msg.chat.id, msg.message_id, text))
                                        : agent.ask(env, msg.chat.id, msg.message_id, text));
     return new Response("ok");
   },

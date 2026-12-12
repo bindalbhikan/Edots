@@ -139,3 +139,38 @@ test('an SMS needs the phone token issued at registration, only an approved phon
   }
   assert.ok(refused >= 2, `refused ${refused}`);
 });
+
+test('a command is obeyed only from an allowed sender, when senders are listed, and only when it is addressed to this bot', async () => {
+  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const standalone = (await import('../../../worker/index.js' as string)).default;
+  const base = { WEBHOOK_SECRET: 'hook', ALLOWED_CHAT_IDS: 'group-chat', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_TOKEN: 'test-token',
+    AGENT_TOKEN: 'test-token', AGENT_REPO: 'example/test', AGENT_DB: db, DASH: kv, AGENT_KV: kv, BOT_USERNAME: 'test_bot' };
+  const post = async (worker: any, e: object, update: object) => {
+    const waiting: Promise<unknown>[] = [];
+    const res = await worker.fetch(new Request('https://worker.test/', { method: 'POST',
+      headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' }, body: JSON.stringify(update) }), e, { waitUntil: (p: Promise<unknown>) => waiting.push(p) });
+    await Promise.all(waiting);
+    return res as Response;
+  };
+  const message = (from: string, text: string) => ({ message: { message_id: 1, text, chat: { id: 'group-chat', type: 'group' }, from: { id: from } } });
+  const replies = () => sent.filter((s) => s.url.endsWith('/sendMessage')).length;
+  const listed = { ...base, ALLOWED_USER_IDS: 'owner-user' };
+
+  await post(telegramWorker, listed, message('stranger', '/help'));
+  assert.equal(replies(), 0, 'a sender outside ALLOWED_USER_IDS is ignored');
+  await post(telegramWorker, listed, message('owner-user', '/help@other_bot'));
+  assert.equal(replies(), 0, 'a command for another bot is ignored');
+  await post(telegramWorker, listed, message('owner-user', '/help@Test_Bot'));
+  assert.equal(replies(), 1);
+  await post(telegramWorker, base, message('stranger', '/help'));
+  assert.equal(replies(), 2, 'with no ALLOWED_USER_IDS every member of an allowed chat is obeyed, as before');
+  await post(telegramWorker, listed, { callback_query: { id: 'cb', data: 'm:main', from: { id: 'stranger' },
+    message: { message_id: 2, chat: { id: 'group-chat' }, text: 'menu' } } });
+  assert.equal(sent.filter((s) => s.url.endsWith('/editMessageText')).length, 0, 'a tap from a sender outside ALLOWED_USER_IDS changes nothing');
+
+  sent = [];
+  await post(standalone, listed, message('stranger', 'how many orders yesterday?'));
+  assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 0);
+  await post(standalone, listed, message('owner-user', 'how many orders yesterday?'));
+  assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 1);
+});
