@@ -27,7 +27,9 @@ sends the answer or failure to Telegram. The worker rechecks access when the age
   account / brand, any period: "Oct-26", "2026-10-01 to 2026-10-15", "last month") and `business_query` (one read-only
   SQL over the same facts: brand, category, design, top N ...). The facts are the business report's own order lines
   (Drive AGENT WORK/BUSINESS FACTS, refreshed with each report; `run.py business-report --facts-only` rebuilds only them),
-  so the agent's numbers are the report's.
+  so the agent's numbers are the report's. `business_query` and `master_sheet_query` go through `core/sql.py`: one
+  SELECT over their own table only; a table function (`read_csv('<path or URL>')` ...) or any other table is refused
+  before Polars runs, so a query can never read a file or call a URL.
 * A report-only action (`auto = true` in `agent.toml` and the worker's `AGENT_ACTIONS`: sale, VMS, morning, SLA, stock,
   evening, weekly, deadstock, listings, MIS, Myntra / Flipkart TAT, returns, AJIO ads) starts at once with `run_now`
   (worker `POST /api/run`, which refuses any other). Anything that changes something outside is proposed with
