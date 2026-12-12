@@ -150,9 +150,12 @@ def _watch(cmd: list[str], name: str, out: Path, timeout: int) -> tuple[int, str
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                             env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
     tail, total = bytearray(), [0]
+    if proc.stdout is None:  # cannot happen with stdout=PIPE; keeps the type checker honest
+        raise RuntimeError("the sandbox's output pipe did not open")
+    fd = proc.stdout.fileno()
 
     def read() -> None:
-        while chunk := proc.stdout.read1(65536):
+        while chunk := os.read(fd, 65536):
             total[0] += len(chunk)
             tail.extend(chunk)
             del tail[:-KEEP_BYTES]
