@@ -4,7 +4,10 @@
 returns 12 and delivery 84 jobs are the same; since 16 Nov 2026 the 7 AM `--request` run is dropped, by hand only).
 The older order window (31-60 days) and the SJIT returns report (70) windows are asked for by the 9:30 AM run too
 (owner, 9 Dec 2026: the master only reuses them; asking for them itself cost up to 40 minutes of report cooldowns a day).
-On demand: `/myntraspf`.
+On demand: `/myntraspf`. Test run: `--no-upload` (master kept in `output/myntra_spf`) posts **nothing** on the
+portal, whatever the switches say (`pipeline.Posting`, decided once per run, 12 Dec 2026). The live switches
+`MYNTRA_SPF_TICKETS`, `MYNTRA_SPF_SJIT_TICKETS`, `MYNTRA_SPF_DISPUTE`, `MYNTRA_SPF_REPLY` are yes/no flags (`1`,
+`true`, `yes`, `on`).
 
 **Result**: `AGENT WORK/SPF CLAIMS/MYNTRA SPF MASTER.xlsx` (PPMP) and, its own file, `MYNTRA SJIT SPF MASTER.xlsx`
 (SJIT / FBM, below); the PPMP master found by name (`core/drive.py` `spf_master`; owner,

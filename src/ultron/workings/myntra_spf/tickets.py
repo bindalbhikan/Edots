@@ -394,11 +394,12 @@ def write_ticket_file(path: Path, rows: list[dict]) -> None:
 
 
 def portal_tickets(portal, account: str, dest: Path, cached: dict | None = None,
-                   details: dict | None = None, replies: list | None = None) -> set[str]:
+                   details: dict | None = None, replies: list | None = None, reply: bool = False) -> set[str]:
     """Every ticket of the account into dest/<account>/TICKET_FILE; the order lines they cover.
     With `details` (account -> TICKETS rows), the recent / open claims are read in full too
     (ticket_details, reusing `cached` rows of unchanged tickets) and a rejection's reason goes
-    into the ticket file, so the master's REJECTION REASON shows it."""
+    into the ticket file, so the master's REJECTION REASON shows it. replies: the lines about claims waiting on
+    our reply, sent only when `reply` (the run's one decision: MYNTRA_SPF_REPLY, never on a test run)."""
     from .engine import norm
     rows = portal.spf_tickets()
     if details is not None:
@@ -414,8 +415,8 @@ def portal_tickets(portal, account: str, dest: Path, cached: dict | None = None,
         for t in rows:
             t["validationReason"] = reason.get(str(t.get("ticketId")))
     write_ticket_file(dest / account / TICKET_FILE, rows)
-    if replies is not None:     # claims waiting on our reply (MYNTRA_SPF_REPLY=1 sends them)
-        replies += reply_waiting(portal, account, rows, live=num("MYNTRA_SPF_REPLY", 0) == 1)
+    if replies is not None:     # claims waiting on our reply (sent only when `reply`)
+        replies += reply_waiting(portal, account, rows, live=reply)
     log.info("%s: %d SPF tickets on the portal", account, len(rows))
     return {norm(t.get("orderLineId")) for t in rows if t.get("orderLineId")}
 
