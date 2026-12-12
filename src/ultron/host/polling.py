@@ -34,6 +34,8 @@ log = logging.getLogger("ultron")
 
 MAIN_WAIT = 2          # seconds: the main instance takes the bot back at once
 FALLBACK_WAIT = 120    # seconds: a fallback instance checks this often whether the main one stopped
+ERROR_WAIT = 5         # seconds after a failed poll, doubled on each failure in a row up to ERROR_WAIT_MAX
+ERROR_WAIT_MAX = 300
 
 HELP = (f"🤖 <b>{TITLE}</b>\n\nWrite to me in plain words, e.g.\n• how many orders yesterday?\n"
         "• where is order 12345?\n• which orders are due today?\n\nAnything I would run, I ask first.\n"
@@ -101,6 +103,17 @@ def on_tap(cb: dict) -> None:
                   text=f"{telegram.esc(msg.get('text') or '')}\n\n{telegram.esc(result)} ({who})"[:4000])
 
 
+def dispatch(u: dict, owners: set[str], pool: ThreadPoolExecutor) -> None:
+    """Hand one update to its handler, or log it as not the owner's."""
+    msg, cb = u.get("message"), u.get("callback_query")
+    if msg and str(msg["chat"]["id"]) in owners:
+        pool.submit(on_message, msg)
+    elif cb and cb.get("message") and str(cb["message"]["chat"]["id"]) in owners:
+        pool.submit(on_tap, cb)
+    elif msg or cb:
+        log.info("Ignored an update from chat %s (not an owner chat)", ((msg or (cb or {}).get("message") or {}).get("chat") or {}).get("id"))
+
+
 def serve(args) -> int:
     cfg = config.get()
     if not env("TELEGRAM_BOT_TOKEN"):
@@ -117,7 +130,7 @@ def serve(args) -> int:
             signal.signal(sig, lambda *_: stop.set())
         except (ValueError, OSError):      # not every platform has every signal
             pass
-    offset, pool = 0, ThreadPoolExecutor(max_workers=args.workers)
+    offset, pool, failures = 0, ThreadPoolExecutor(max_workers=args.workers), 0
     while not stop.is_set():
         try:
             batch = telegram.updates(offset, timeout=25)
@@ -133,19 +146,20 @@ def serve(args) -> int:
                 log.info("The main instance is answering; standing by %ss", wait)
             stop.wait(wait)
             continue
-        except RuntimeError as exc:
-            log.error("%s", exc)
-            stop.wait(30)
+        except Exception as exc:  # noqa: BLE001 - a bad answer, a proxy page, a network error: never stop the bot
+            failures += 1
+            wait = min(ERROR_WAIT * 2 ** (failures - 1), ERROR_WAIT_MAX)
+            log.error("Telegram poll failed (%s in a row, next try in %ss): %s: %s", failures, wait,
+                      type(exc).__name__, str(exc)[:300])
+            stop.wait(wait)
             continue
+        failures = 0
         for u in batch:
-            offset = u["update_id"] + 1
-            msg, cb = u.get("message"), u.get("callback_query")
-            if msg and str(msg["chat"]["id"]) in owners:
-                pool.submit(on_message, msg)
-            elif cb and cb.get("message") and str(cb["message"]["chat"]["id"]) in owners:
-                pool.submit(on_tap, cb)
-            elif msg or cb:
-                log.info("Ignored an update from chat %s (not an owner chat)", ((msg or (cb or {}).get("message") or {}).get("chat") or {}).get("id"))
+            try:
+                offset = max(offset, int(u["update_id"]) + 1)
+                dispatch(u, owners, pool)
+            except Exception as exc:  # noqa: BLE001 - one malformed update must not drop the rest
+                log.error("Update skipped (%s: %s)", type(exc).__name__, str(exc)[:200])
         if not batch:
             time.sleep(0.2)
     log.info("Stopping: finishing the answers in progress")
