@@ -11,7 +11,8 @@ only when it did not succeed. By hand: run the workflow with a run id. The same 
 * Otherwise the model reads the run with read-only tools (`ultron.tools.runs`): the decrypted
   run.log (grep / tail), the files the run wrote (xlsx: rows, filled columns, counts per month or
   status), earlier runs of the workflow. The bot's own doc in this folder is its background.
-* Answer STATUS: OK = nothing is sent. STATUS: ALERT = a short English Telegram message: what
+* Answer STATUS: OK = nothing is sent, except for a failed run: a failure is always told (a plain alert with its
+  error lines when the model called it fine), so text the model read can never silence one. STATUS: ALERT = a short English Telegram message: what
   happened, the cause, what it affected, the suggested next step, with the run's link.
 * Model unreachable (free allocation used up for the day, model down), or its answer garbled (its own
   tool-call markup such as `<|channel|>` instead of a message, 2 Nov 2026): a plain alert with the

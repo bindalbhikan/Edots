@@ -6,7 +6,9 @@ a run that is plainly fine (succeeded, usual duration, no ERROR in its log) is n
 model at all; a run that is not, but cannot be checked by the model (allocation used up, model
 down), still gets a plain alert with its error lines.
 
-Read-only (ultron.tools.runs and the [watch] tools of agent.toml): it explains and suggests.
+Read-only (ultron.tools.runs and the [watch] tools of agent.toml): it explains and suggests. A failed run is
+always told, even when the model calls it fine: the model reads portal text and notes, which must never silence
+a failure (bug report #24).
 The one thing it does by itself: a failed first attempt of a [watch] retry workflow whose log shows
 a known passing cause ([watch] retry_when: portal timeout, 5xx, connection reset) is run again once
 (failed jobs only); the owner hears it on Telegram, and the second attempt is watched as usual.
@@ -243,6 +245,10 @@ def run(args) -> int:
     except llm.LLMError as exc:
         log.warning("Model not available: %s", exc)
         status, msg = "ALERT", plain_alert(info, why, errors, str(exc))
+    if status != "ALERT" and info["conclusion"] == "failure":
+        # a failed run is always told: the model reads portal text and notes, which must never silence it
+        log.info("The model called the failed run fine: plain alert all the same")
+        status, msg = "ALERT", plain_alert(info, why, errors, "it called the failed run fine, which is never trusted")
     if status == "ALERT":
         note_incident(info, msg)
         text = (f"🤖 <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.md(tidy(msg))}\n\n"

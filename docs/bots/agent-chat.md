@@ -38,6 +38,8 @@ conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the
   `propose_action`: the owner gets Approve / Reject buttons and only an Approve tap starts it, from
   the fixed list in `agent.toml [actions]` (the worker's `AGENT_ACTIONS` must list the same).
 * Memory: notes and earlier incidents from the worker's D1 database (`[memory]` in `agent.toml`).
+  A preference, known_issue or decision note is the owner's own words, copied from the owner's messages in the
+  chat (`tools/memory.py`): text from a log, a portal page or a file can never become one. Facts stay free.
 * Every message gets its own run (no concurrency group: GitHub cancels all but one pending run of a group, which
   dropped messages); the conversation is one D1 row per turn, so runs side by side lose nothing, but a follow-up
   sent before the earlier answer is out does not see it yet. About 15 minutes at most.
