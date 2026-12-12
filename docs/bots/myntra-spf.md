@@ -94,6 +94,9 @@ the old master's sheets are read once (`engine._data_book`).
     500) put on the claims blob store (`file-manager/getUploadToken/spfJob`), then
     `api/spf/createRnrBulkTickets`. The rows show TICKET ID `BOT JOB <job id>` / STATUS
     `RAISED BY BOT` until the real ticket comes in on the next run.
+    A claim upload whose answer is lost (a gateway 504, "timed out": `PortalUnsure`) is never sent again: its order
+    lines are read back from the ticket list like the raised ones, the report names how many have their ticket, and
+    the next run checks the portal before claiming the rest (SJIT: BOT RESULT `DUE, SENT, ANSWER LOST`).
   * Live only with the repo variable `MYNTRA_SPF_TICKETS=1`; otherwise the report only counts
     the claims due. At most `MYNTRA_SPF_TICKET_MAX` (500) per account and category per run.
 * **SJIT / FBM in-transit claims** (owner, 25 Nov 2026; `tickets.py` `raise_sjit_claims`). Myntra's new SJIT SPF

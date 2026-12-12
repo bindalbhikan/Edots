@@ -76,5 +76,6 @@ def test_a_gateway_error_page_is_the_portal_down_not_a_logout(monkeypatch):
 def test_an_internal_server_error_message_is_the_portal_down(monkeypatch):
     err = {"status": {"statusType": "ERROR", "statusMessage": "Internal server error while scheduling report job."}}
     p, seen = _portal([_Answer(200, err), _Answer(200, OK)], monkeypatch)
-    assert p._call("POST", "/report/jobs/schedule") == OK
+    # schedule() asks with safe=True: a second report job changes no seller data
+    assert p._call("POST", "/report/jobs/schedule", safe=True) == OK
     assert len(seen) == 2

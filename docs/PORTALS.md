@@ -17,8 +17,14 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   used twice a day has lasted for days. **Do not log out of the portal** — that ends the bot's
   session too. Logged out = HTTP 401 → Telegram alert.
 * **Portal down is not a logout** (11 Dec 2026): HTTP 5xx, the gateway's HTML error page on a 503 / 504, or
-  "Internal server error while scheduling report job" (HTTP 200) raise `PortalDown`; every call is asked again after
+  "Internal server error while scheduling report job" (HTTP 200) raise `PortalDown`; a read is asked again after
   20, 60 and 120 s first. Only HTTP 401 / 403, the login page (HTML below 500) or a login message is a logout.
+* **A write is never sent twice** (12 Dec 2026): a 504 on `createRnrBulkTickets` usually means the job was made. A call
+  that changes something (bulk SPF claim, `createFwTicket` dispute, `updateClaim` reply, grouping `bulk-upload/submit`)
+  answered by `PortalDown` raises `PortalUnsure` at once (`http.is_safe`); reads sent as POST (`getInvoice`, grouping
+  `find/entries`, `export/report`, report `jobs/schedule`) pass `safe=True` and keep the retries. A lost bulk claim is
+  read back from the ticket list (`resolve_raised`), never posted again; disputes and replies are checked on the claim
+  (`fwTicketId`, last comment) by the next run.
 * **Accounts**: MAIN 19170 (also SJIT), DBCC 32207, FMCC 35426 — separate logins.
 * **Reports** (`storeId 2297`, `partnerType PPMP`, one job ≤ 1 month):
   `Seller_Orders_Report` 4, `Seller_Returns_Report` 12, `Return_Delivery_Report` 84. The SJIT reports are asked
