@@ -62,12 +62,27 @@ export function makeAgent({
                "X-GitHub-Api-Version": "2022-11-28", "User-Agent": userAgent },
   });
 
+  // Telegram's answer; a network failure comes back as a 502 answer, so a caller checks only res.ok
   const telegram = async (env, method, body) => {
-    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    if (!res.ok) console.log(`${method} ${res.status}: ${await res.text()}`);
+    let res;
+    try {
+      res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+    } catch (e) {
+      res = new Response(`Telegram not reached: ${e && e.message || e}`, { status: 502 });
+    }
+    if (!res.ok) console.log(`${method} ${res.status}: ${await res.clone().text()}`);
     return res;
+  };
+  // Plain text cut to at most `max` characters (UTF-16, as Telegram counts them), never inside an emoji;
+  // escaped after cutting, so an entity is never cut either.
+  const clip = (text, max) => {
+    const s = String(text);
+    if (s.length <= max) return s;
+    let end = max - 1;
+    if (/[\uD800-\uDBFF]/.test(s[end - 1])) end -= 1;
+    return s.slice(0, end) + "…";
   };
 
   const send = (env, chatId, text, replyTo, markup) => telegram(env, "sendMessage", {
@@ -109,8 +124,14 @@ export function makeAgent({
       summary: operation + (args.action ? ": " + args.action : ""), control: { operation, args, actor: context } };
     await env[kv].put("approval:" + id, JSON.stringify(saved), { expirationTtl: approvalHours * 3600 });
     await env[kv].delete("app:workspace");
-    if (chat) await send(env, chat, "Approve agent control: <b>" + esc(saved.summary) + "</b>",
-      undefined, { inline_keyboard: [[{ text: "Approve", callback_data: "ap:" + id }, { text: "Reject", callback_data: "rj:" + id }]] });
+    if (chat) {
+      const res = await send(env, chat, "Approve agent control: <b>" + esc(clip(saved.summary, 3000)) + "</b>",
+        undefined, { inline_keyboard: [[{ text: "Approve", callback_data: "ap:" + id }, { text: "Reject", callback_data: "rj:" + id }]] });
+      if (!res.ok) {
+        await env[kv].delete("approval:" + id);
+        throw new ControlError(502, "Telegram did not take the approval message; nothing is waiting.");
+      }
+    }
     return { proposed: id, operation, message: "Waiting for approval in Approvals or Telegram. Nothing has run yet." };
   }
   const control = makeControl({ repo, actions, github, dispatch, allowedChat, schedule,
@@ -160,14 +181,20 @@ export function makeAgent({
     const chat = String(req.chat_id || "");
     if (!allowedChat(env, chat)) return Response.json({ error: "chat not allowed" }, { status: 400 });
     const id = crypto.randomUUID().slice(0, 12);
-    await env[kv].put(`approval:${id}`, JSON.stringify({ action: req.action, inputs, chat,
-                                                          summary: String(req.summary || "").slice(0, 600), at: Date.now() }),
+    const summary = clip(String(req.summary || ""), 600);
+    await env[kv].put(`approval:${id}`, JSON.stringify({ action: req.action, inputs, chat, summary, at: Date.now() }),
                       { expirationTtl: approvalHours * 3600 });
-    const args = Object.entries(inputs).map(([k, v]) => `${k} = ${v}`).join("\n") || "(no inputs)";
-    await send(env, chat,
-      `🙋 <b>Approve this?</b>\n\n${esc(String(req.summary || req.action).slice(0, 600))}\n\n` +
-      `<b>Run:</b> ${esc(action.workflow)}\n<code>${esc(args)}</code>\n\n<i>Expires in ${approvalHours} hours.</i>`,
+    // Telegram takes at most 4,096 characters: the summary (600) and the inputs (2,800) are cut to fit;
+    // the saved approval keeps the inputs whole, so what runs is what the agent asked for
+    const args = clip(Object.entries(inputs).map(([k, v]) => `${k} = ${v}`).join("\n") || "(no inputs)", 2800);
+    const res = await send(env, chat,
+      `🙋 <b>Approve this?</b>\n\n${esc(summary || clip(req.action, 100))}\n\n` +
+      `<b>Run:</b> ${esc(clip(action.workflow, 200))}\n<code>${esc(args)}</code>\n\n<i>Expires in ${approvalHours} hours.</i>`,
       undefined, { inline_keyboard: [[{ text: "✅ Approve", callback_data: `ap:${id}` }, { text: "✖️ Reject", callback_data: `rj:${id}` }]] });
+    if (!res.ok) {           // no buttons reached the owner: the approval is withdrawn, the agent is told
+      await env[kv].delete(`approval:${id}`);
+      return Response.json({ error: `Telegram did not take the approval message (${res.status}); nothing is waiting.` }, { status: 502 });
+    }
     return Response.json({ id });
   }
 

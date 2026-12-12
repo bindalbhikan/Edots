@@ -65,3 +65,20 @@ test('the app workspace is answered even when its KV cache cannot be written', a
   assert.equal(out.github, 'ok');
   assert.deepEqual(out.workflows, []);
 });
+
+test('an approval prompt fits Telegram, and one Telegram refuses is not left waiting', async () => {
+  const approval = (inputs: Record<string, string>) => route('/api/approval', { method: 'POST',
+    body: JSON.stringify({ action: 'report', inputs, summary: 'Ä'.repeat(900), chat_id: 'owner-chat' }) });
+  const ok = await approval({ day: '<'.repeat(1000), note: '😀'.repeat(1000) });
+  assert.equal(ok.status, 200);
+  const message = sent.find((s) => s.url.endsWith('/sendMessage'))!.body;
+  const plain = message.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  assert.ok(plain.length <= 4096, `prompt is ${plain.length} characters`);
+  assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(plain), 'no emoji cut in half');
+  assert.ok(stored.has('approval:' + (await ok.json() as { id: string }).id));
+  stored.clear(); sent = [];
+  answer = (url) => url.endsWith('/sendMessage') ? Response.json({ ok: false, description: 'Bad Request: message is too long' }, { status: 400 }) : undefined;
+  const refused = await approval({ day: '2026-12-01' });
+  assert.equal(refused.status, 502);
+  assert.equal([...stored.keys()].filter((k) => k.startsWith('approval:')).length, 0);
+});
