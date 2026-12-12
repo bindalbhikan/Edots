@@ -431,17 +431,28 @@ def tidy(book: SaleWorkbook) -> None:
 # ------------------------------------------------------------------ telegram
 
 def report_text(book: SaleWorkbook, day: date, notes: list[str]) -> str:
-    ws = dict(book._month_sheets()).get((day.year, day.month))
+    """The month to `day`: each block's sum of its known days; a block with a day not known (its source failed or
+    stopped short: a blank cell) is marked * and the days are named, never counted as 0."""
     lines = [f"{'Channel':<10}{'Gross':>6}{'Ret':>6}{'Cncl':>6}{'Net':>6}"]
-    total = Counter()
+    total, partial = Counter(), {}
     for block in BLOCKS:
-        t = month_totals(book, ws, block)
+        t, missing = {}, set()
+        for metric in METRICS:
+            t[metric], gap = book.month_sum(day, block, metric)
+            missing |= set(gap)
         net = t["GROSS"] - t["RETURN"] - t["CANCEL"]
         total.update({**t, "NET": net})
-        lines.append(f"{block[:10]:<10}{t['GROSS']:>6}{t['RETURN']:>6}{t['CANCEL']:>6}{net:>6}")
-    lines.append(f"{'Total':<10}{total['GROSS']:>6}{total['RETURN']:>6}{total['CANCEL']:>6}{total['NET']:>6}")
+        if missing:
+            partial[block] = sorted(missing)
+        gross = f"{t['GROSS']}{'*' if missing else ''}"
+        lines.append(f"{block[:10]:<10}{gross:>6}{t['RETURN']:>6}{t['CANCEL']:>6}{net:>6}")
+    label = "Total*" if partial else "Total"
+    lines.append(f"{label:<10}{total['GROSS']:>6}{total['RETURN']:>6}{total['CANCEL']:>6}{total['NET']:>6}")
     text = [f"🧾 <b>Real sale · {day:%B %Y}</b>", "<i>this month's orders and their returns + cancels so far (not final)</i>",
             "", "<pre>" + telegram.esc("\n".join(lines)) + "</pre>"]
+    if partial:
+        text.append(telegram.esc("* not known, left out: " + "; ".join(
+            f"{block} {', '.join(f'{d:%d %b}' for d in days)}" for block, days in partial.items())))
     if notes:
         text += ["", "⚠️ <b>Notes</b>", *(f"• {telegram.esc(x)}" for x in notes)]
     return "\n".join(text)

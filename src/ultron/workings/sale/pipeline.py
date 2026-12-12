@@ -214,20 +214,31 @@ def _notes(notes: list[str]) -> list[str]:
     return ["", "⚠️ <b>Notes</b>", *(f"• {telegram.esc(n)}" for n in notes)] if notes else []
 
 
-def _sale_table(rows: list[tuple[str, int, int | None]]) -> str:
-    """Channel | Gross | Cancel, 23 characters wide (fits a phone)."""
+def _sale_table(rows: list[tuple[str, int | None, int | None]], partial: dict[str, list[date]] | None = None) -> str:
+    """Channel | Gross | Cancel, 23 characters wide (fits a phone). None is not known: "-" and out of the Total, named
+    under the table; partial: channel -> the days a month-to-date figure leaves out (marked *, named)."""
+    partial = {k: v for k, v in (partial or {}).items() if v}
+    cell = lambda v: "-" if v is None else str(v)  # noqa: E731 - a known 0 is 0
     lines = [f"{'Channel':<11}{'Gross':>6}{'Cncl':>6}"]
-    lines += [f"{name[:11]:<11}{g:>6}{(c if c else '-'):>6}" for name, g, c in rows]
-    lines.append(f"{'Total':<11}{sum(g for _, g, _ in rows if isinstance(g, int)):>6}")
-    return "<pre>" + telegram.esc("\n".join(lines)) + "</pre>"
+    lines += [f"{name[:11]:<11}{cell(g) + ('*' if name in partial else ''):>6}{cell(c):>6}" for name, g, c in rows]
+    unknown = [name for name, g, _ in rows if g is None]
+    lines.append(f"{'Total*' if unknown or partial else 'Total':<11}{sum(g for _, g, _ in rows if g is not None):>6}")
+    out = "<pre>" + telegram.esc("\n".join(lines)) + "</pre>"
+    if unknown:
+        out += "\n" + telegram.esc(f"* without {', '.join(unknown)} (not known)")
+    if partial:
+        out += "\n" + telegram.esc("* not known, left out: " + "; ".join(
+            f"{name} {', '.join(f'{d:%d %b}' for d in days)}" for name, days in partial.items()))
+    return out
 
 
 def telegram_report(book: SaleWorkbook, day: date, notes: list[str]) -> str:
-    month = book.month_gross(day)
-    order = in_order(b for b in month if b != "SNAPDEAL")
-    rows = [(SHORT.get(b, b.title()), book.read(day, b, "GROSS") if b != "SJIT" or book.known(day, b, "GROSS") else "-",
-             book.read(day, b, "CANCEL")) for b in order]
-    mrows = [(SHORT.get(b, b.title()), month.get(b, 0), None) for b in order]
+    layout = book.layout(book.month_sheet(day.year, day.month))[0]
+    order = [b for b in in_order(b for b in layout if b not in {"TOTAL", "SNAPDEAL"}) if b in layout]   # the sheet's blocks
+    rows = [(SHORT.get(b, b.title()), book.read(day, b, "GROSS"), book.read(day, b, "CANCEL")) for b in order]
+    month = {b: book.month_sum(day, b, "GROSS") for b in order}
+    mrows = [(SHORT.get(b, b.title()), month[b][0], None) for b in order]
+    partial = {SHORT.get(b, b.title()): month[b][1] for b in order}
     return "\n".join([
         f"📈 <b>Daily Sale · {day:%d %b %Y}</b>",
         "",
@@ -235,13 +246,13 @@ def telegram_report(book: SaleWorkbook, day: date, notes: list[str]) -> str:
         _sale_table(rows),
         "",
         f"<b>🗓 {day:%B} 1-{day.day}</b>",
-        _sale_table(mrows),
+        _sale_table(mrows, partial),
         *_notes(notes),
     ])
 
 
-def today_report(counts: dict[str, int], cancels: dict[str, int], notes: list[str]) -> str:
-    rows = [(SHORT.get(b, b.title()), counts.get(b, 0), cancels.get(b)) for b in in_order(counts, TODAY_ORDER)]
+def today_report(counts: dict[str, int | None], cancels: dict[str, int | None], notes: list[str]) -> str:
+    rows = [(SHORT.get(b, b.title()), counts[b], cancels.get(b)) for b in in_order(counts, TODAY_ORDER) if b in counts]
     return "\n".join([
         f"📊 <b>Today's Sale · {datetime.now():%d %b, %I:%M %p}</b>",
         "<i>so far today, by order time</i>",
@@ -252,13 +263,14 @@ def today_report(counts: dict[str, int], cancels: dict[str, int], notes: list[st
 
 
 def dashboard_data(book: SaleWorkbook, day: date, notes: list[str]) -> dict:
-    """Day-wise GROSS / Cancel per channel for the report day's month and the month before."""
+    """Day-wise GROSS / Cancel per channel for the report day's month and the month before; None (null): not known."""
     first = day.replace(day=1)
     prev = (first - timedelta(days=1)).replace(day=1)
     days = []
     sheets = dict(book._month_sheets())
-    orders = {key: in_order(b for b in book.layout(ws)[0] if b not in {"TOTAL", "SNAPDEAL"})
-              for key, ws in sheets.items() if key in {(prev.year, prev.month), (day.year, day.month)}}
+    orders = {key: [b for b in in_order(lay) if b in lay]
+              for key, ws in sheets.items() if key in {(prev.year, prev.month), (day.year, day.month)}
+              for lay in [[b for b in book.layout(ws)[0] if b not in {"TOTAL", "SNAPDEAL"}]]}
     channels = in_order(b for order in orders.values() for b in order)
     for d in (prev + timedelta(days=i) for i in range((day - prev).days + 1)):
         order = orders.get((d.year, d.month))
@@ -333,13 +345,14 @@ def run_today(args) -> int:
     except Exception as exc:
         log.warning("FBF skipped: %s", exc)
         notes.append(f"FBF skipped ({str(exc)[:80]})")
+        counts["FBF"], cancels["FBF"] = None, None          # not known: "-", out of the Total, never 0
     log.info("Today's GROSS: %s", counts)
     text = today_report(counts, cancels, notes)
     print(text) if args.no_telegram else telegram.send(text)
-    order = in_order(counts, TODAY_ORDER)
+    order = [b for b in in_order(counts, TODAY_ORDER) if b in counts]
     dashboard.publish("sale_today", {"at": datetime.now(), "notes": notes,
-                                     "gross": {SHORT.get(b, b.title()): counts.get(b, 0) for b in order},
-                                     "cancel": {SHORT.get(b, b.title()): cancels.get(b, 0) for b in order}})
+                                     "gross": {SHORT.get(b, b.title()): counts.get(b) for b in order},   # None: not known
+                                     "cancel": {SHORT.get(b, b.title()): cancels.get(b) for b in order}})
     return 0
 
 

@@ -44,6 +44,10 @@ the SJIT orders come from the 30-day order report the 9:30 AM `myntra-reports` r
   0, not an empty cell. Left blank (and named in the notes) only where a 0 would be wrong: a block whose source failed
   (FBF, Slikk), an SJIT day no report covers, RETURN when the Daily OTP sheet was not read, and a RETURN row whose
   COUNT is not typed yet; the OMS blocks' Cancel when the ERP could not be read.
+* **A blank cell is not known** (`SaleWorkbook.read` gives None): Telegram's day table, `/sale today` and the dashboard
+  show it as `-` (dashboard: null, shown —), leave it out of the Total (`Total*`, the channels named under the table); a
+  known 0 shows 0. The month-to-date table sums the known days (`month_sum`), marks a channel with a day not known `*` and
+  names those days. A failed FBF on `/sale today` is `-`, not OMSGuru's 0.
 * **Cancel of the OMS blocks from the ERP** (owner, 9 Dec 2026, `sale/erp_cancel.py`): the ERP's GR GRN Report (58),
   rows with Stock Type `Cancel`, pieces per day and block. The day is the date written in **Trans. Remarks**
   (`CANCLE 06-12-2026 NEW BARCODE`), never the Voucher Date (a cancel is booked 0-16 days later). Block from Order

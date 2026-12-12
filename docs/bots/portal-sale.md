@@ -39,4 +39,6 @@ A line of any other status is still sold (Delivered, In Transit, Flipkart's REJE
   in column A (found 2 Nov 2026), so anything reading that sheet by date finds nothing.
 
 **Failures**: all three Myntra accounts or none. A source that fails or stops short (Flipkart's Orders
-report) leaves its cells as they are and is named on Telegram. Never shown as 0.
+report) leaves its cells as they are and is named on Telegram. Never shown as 0: the Telegram month table sums the
+known days of each channel (`SaleWorkbook.month_sum`), marks a channel with a day not known `*` (Total `Total*`) and names
+those days.
