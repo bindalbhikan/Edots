@@ -613,9 +613,13 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
         led = ajio.ledger(p)
         left = {dt: float(led.filter(pl.col("DT") == dt)["amt"].sum()) - float(raw.select(num(pl.col(col)).sum()).item())
                 for dt, col in (("G4", "INVOICE PAID"), ("IC", "CREDIT NOTE DEBIT"))}
-        if any(abs(v) >= 1 for v in left.values()):
-            lg.append(["Ledger not on these orders", "-", f"G4 {left['G4']:,.0f}, IC {left['IC']:,.0f}", led.height, "-", None, None,
-                       "in the ledger, but its order or return line is not in these reports: left out of NET SETTLEMENT"])
+        off = ajio.unmatched_ledger(raw, p)
+        blank = _count(off, pl.col("REFERENCE").is_null() & (pl.col("DT") == "G4"))
+        if any(abs(v) >= 1 for v in left.values()) or off.height:
+            lg.append(["Ledger not on these orders", "-", f"G4 {left['G4']:,.0f}, IC {left['IC']:,.0f}: {off.height:,} lines"
+                       + (f", {blank:,} G4 with no invoice number (REFERENCE)" if blank else ""), off.height, "Ledger date",
+                       off["paid"].min(), off["paid"].max(),
+                       "in the ledger, but its invoice is on no order line in these reports: left out of NET SETTLEMENT"])
     from_file = raw.filter(pl.col("SOURCE") == "Monthly file")
     # before the ledger: an order month that starts before the ledger's first G4 (28 Feb 2026) and has (almost) no line
     # paid in it. A later month with no G4 is not paid yet (Payment Pending), or not known when its PAYMENT report is missing.

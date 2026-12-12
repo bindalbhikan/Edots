@@ -103,7 +103,7 @@ def forward_values(rtv) -> "pl.DataFrame":
 
 
 def _line_key() -> "pl.Expr":
-    """The order line of a RAW DATA row: "CUST ORDER NO|SELLER SKU" (an empty part is the text "nan", as the old code had it)."""
+    """The order line of a RAW DATA row: "CUST ORDER NO|SELLER SKU" (null when either is empty: no line to match)."""
     return _text("CUST ORDER NO") + "|" + _text("SELLER SKU")
 
 
@@ -225,9 +225,11 @@ def _key(order: str, sku: str) -> "pl.Expr":
 
 
 def _text(c: str) -> "pl.Expr":
-    """pandas' astype(str).str.strip(): an empty cell is the text "nan" (as the old code matched it)."""
+    """A matching key: the text without outer spaces; an empty cell stays null, so it matches nothing (a blank invoice
+    number is no invoice: it must not join a blank ledger REFERENCE and share its money)."""
     pl = _pl()
-    return pl.col(c).cast(pl.Utf8).fill_null("nan").str.strip_chars()
+    t = pl.col(c).cast(pl.Utf8).str.strip_chars()
+    return pl.when(t != "").then(t)
 
 
 def windowed_rtv(rtv, month_of_key: "pl.DataFrame") -> "pl.DataFrame":
@@ -400,6 +402,19 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
             "NET SETTLEMENT", "PAYMENT STATUS"]
     d = d.sort(["ORDER DATE", "CUST ORDER NO", "_row"], nulls_last=True).select(cols)
     return d
+
+
+def unmatched_ledger(raw: "pl.DataFrame", ledger_) -> "pl.DataFrame":
+    """The ledger lines (ledger()) on no order line of raw: a G4 whose REFERENCE is blank or no SELLER INVOICE NO here, an
+    IC whose INVOICE REFERENCE NUMBER is no such G4's DOCNO. Their money is left out of NET SETTLEMENT; the INPUT LOG
+    names them."""
+    pl = _pl()
+    lg = ledger(ledger_).with_columns(*[_text(c).alias(c) for c in ("REFERENCE", "DOCNO", "INVOICE REFERENCE NUMBER")])
+    invoices = raw.select(_text("SELLER INVOICE NO").alias("i"))["i"].drop_nulls().unique().implode()
+    g4 = lg.filter(pl.col("DT") == "G4")
+    on_orders = g4.filter(pl.col("REFERENCE").is_in(invoices))["DOCNO"].drop_nulls().unique().implode()
+    return pl.concat([g4.filter(~pl.col("REFERENCE").is_in(invoices).fill_null(False)),
+                      lg.filter((pl.col("DT") == "IC") & ~pl.col("INVOICE REFERENCE NUMBER").is_in(on_orders).fill_null(False))])
 
 
 def returned_units(raw: "pl.DataFrame", rtv) -> "pl.Series":

@@ -100,6 +100,10 @@
   ledger's own row in the cash table; the monthly-file figures fill only the months it does not reach. Against the files'
   own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
   Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
+* **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
+  the G4 of its INVOICE REFERENCE NUMBER. A blank number matches nothing (never a blank on the other side): such ledger lines,
+  and any whose invoice is on no order line here, are left out of NET SETTLEMENT and named in the INPUT LOG ("Ledger not on
+  these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`).
 * **Payment match, Flipkart and AJIO** (PAYMENT sheet, by payment month). Flipkart: Order Settlement, SPF / Ads / Storage, Net Bank Paid
   (Settled Transactions' `Summary of report`, Net Bank Settlement (A); before May-26 the total row of the monthly file), the
   transfers that file lists (rounded by Flipkart) and the difference. AJIO: G4, IC and the other ledger lines give Net Due, KP is the bank
