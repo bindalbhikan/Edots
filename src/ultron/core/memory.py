@@ -54,6 +54,14 @@ SECRET = [
     (re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b"), "an email address"),
     (re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)"), "a phone number"),
 ]
+NOTE_ID = re.compile(r"[a-f0-9]{6,16}")              # as worker/agent.js routes them; secrets.token_hex(3) makes 6
+CHAT_ID = re.compile(r"-?[0-9A-Za-z_:-]{1,64}")      # a Telegram chat id or app:<user id>, as the worker routes them
+
+
+class MemoryDamaged(RuntimeError):
+    """memory.json cannot be read: it is kept (and backed up), never saved over with an empty memory."""
+
+
 # which notes go first when there are too many (worker/agent.js trims D1 in the same order)
 TRIM_ORDER = {"incident": 0, "fact": 1, "decision": 1, "known_issue": 2, "preference": 3}
 
@@ -100,17 +108,40 @@ class FileStore:
     def __init__(self, path: Path):
         self.path, self.lock = path, threading.Lock()
 
-    def _read(self) -> dict:
+    def _read(self, for_write: bool = False) -> dict:
+        """The memory; a damaged file reads as empty, but a write over it raises MemoryDamaged: the file is backed
+        up next to it (memory.json.damaged-<time>) and left in place, so the notes can still be recovered by hand."""
         try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
+            raw = self.path.read_bytes()
         except OSError:
             return empty()
-        except ValueError:
-            log.warning("Memory file %s is damaged; starting a new one", self.path)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("not an object")
+        except ValueError as exc:
+            backup = self._backup(raw)
+            log.error("Memory file %s is damaged (%s); a copy is kept as %s. Nothing is saved over it until it is "
+                      "fixed or removed", self.path, exc, backup.name)
+            if for_write:
+                raise MemoryDamaged(f"memory file {self.path} is damaged (copy: {backup.name}): "
+                                    "fix or remove it, nothing was saved") from exc
             return empty()
         data.setdefault("notes", [])
         data.setdefault("chats", {})
         return data
+
+    def _backup(self, raw: bytes) -> Path:
+        """One copy of the damaged bytes (the same damage is not copied twice)."""
+        for old in self.path.parent.glob(self.path.name + ".damaged-*"):
+            try:
+                if old.read_bytes() == raw:
+                    return old
+            except OSError:
+                continue
+        copy = self.path.with_name(f"{self.path.name}.damaged-{time.strftime('%Y%m%d-%H%M%S')}")
+        copy.write_bytes(raw)
+        return copy
 
     def _write(self, data: dict) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,14 +154,14 @@ class FileStore:
 
     def save_note(self, note: dict, max_notes: int) -> None:
         with self.lock:
-            data = self._read()
+            data = self._read(for_write=True)
             data["notes"] = [n for n in data["notes"] if n["id"] != note["id"]] + [note]
             data["notes"] = trim(sorted(data["notes"], key=lambda n: n.get("created", 0)), max_notes)
             self._write(data)
 
     def drop_note(self, note_id: str) -> bool:
         with self.lock:
-            data = self._read()
+            data = self._read(for_write=True)
             before = len(data["notes"])
             data["notes"] = [n for n in data["notes"] if n["id"] != note_id]
             self._write(data)
@@ -141,7 +172,7 @@ class FileStore:
 
     def add_turn(self, chat: str, turn: dict, keep: int) -> None:
         with self.lock:
-            data = self._read()
+            data = self._read(for_write=True)
             turns = data["chats"].setdefault(chat, [])
             turns.append(turn)
             del turns[: max(0, len(turns) - keep)]
@@ -149,7 +180,7 @@ class FileStore:
 
     def clear_chat(self, chat: str) -> None:
         with self.lock:
-            data = self._read()
+            data = self._read(for_write=True)
             data["chats"].pop(chat, None)
             self._write(data)
 
@@ -169,20 +200,32 @@ class WorkerStore:
     def notes(self) -> list[dict]:
         return self._call("GET", "/notes").get("notes", [])
 
+    @staticmethod
+    def _note(note_id: str) -> str:
+        if not NOTE_ID.fullmatch(note_id):
+            raise ValueError(f"not a note id: {note_id!r}")
+        return f"/notes/{note_id}"
+
+    @staticmethod
+    def _chat(chat: str) -> str:
+        if not CHAT_ID.fullmatch(chat):
+            raise ValueError(f"not a chat id: {chat!r}")
+        return f"/chats/{chat}"
+
     def save_note(self, note: dict, max_notes: int) -> None:
-        self._call("PUT", f"/notes/{note['id']}", json={**note, "max": max_notes})
+        self._call("PUT", self._note(note["id"]), json={**note, "max": max_notes})
 
     def drop_note(self, note_id: str) -> bool:
-        return bool(self._call("DELETE", f"/notes/{note_id}").get("deleted"))
+        return bool(self._call("DELETE", self._note(note_id)).get("deleted"))
 
     def turns(self, chat: str) -> list[dict]:
-        return self._call("GET", f"/chats/{chat}").get("turns", [])
+        return self._call("GET", self._chat(chat)).get("turns", [])
 
     def add_turn(self, chat: str, turn: dict, keep: int) -> None:
-        self._call("POST", f"/chats/{chat}", json={**turn, "keep": keep})
+        self._call("POST", self._chat(chat), json={**turn, "keep": keep})
 
     def clear_chat(self, chat: str) -> None:
-        self._call("DELETE", f"/chats/{chat}")
+        self._call("DELETE", self._chat(chat))
 
 
 class NoStore:
@@ -242,7 +285,9 @@ class Memory:
         return dict(note)
 
     def forget(self, note_id: str) -> bool:
-        return self.store.drop_note(note_id.strip())
+        """Drop one note by its id; anything that is not a note id (a path, a query) drops nothing."""
+        note_id = str(note_id).strip().lower()
+        return bool(NOTE_ID.fullmatch(note_id)) and self.store.drop_note(note_id)
 
     def search(self, query: str, k: int = 0, tags: list[str] | tuple = (), kinds: tuple = (),
                notes: list[dict] | None = None) -> list[dict]:
