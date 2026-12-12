@@ -10,6 +10,9 @@
   follow    reply on / re-open tickets where AJIO answered (followup.py)
   publish   master back to Drive, action list + summary to Telegram
 
+Transit tickets and replies go only on Wednesday and Saturday (India time, AGENTS.md): a full run on any other day
+(/ajiospf, a manual dispatch, the agent's action) is run as --disputes (run_mode).
+
 SPF_DRY_RUN=1 (the default) does everything except posting to AJIO: the planned
 tickets and drafted replies are sent to Telegram for review instead. Only an
 explicit 0 / false / no / off turns posting on.
@@ -26,7 +29,7 @@ import shutil
 import sys
 import time
 import traceback
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from ..core import dashboard, telegram
@@ -35,6 +38,20 @@ from ..core.config import env, flag, num, output_dir, required
 from . import claims, followup, inputs, master_engine
 from .inputs import OMS_COLUMNS, write_xlsx
 from ..core import clients
+
+IST = timezone(timedelta(hours=5, minutes=30))
+FULL_DAYS = (2, 5)          # date.weekday(): Wednesday, Saturday - the only days for transit tickets and replies
+
+
+def run_mode(master_only: bool, disputes: bool, now: datetime | None = None) -> str:
+    """"master" (nothing posted), "disputes" (only the delivery disputes due: AJIO's 7-day TAT cannot wait for the
+    next Wed / Sat) or "full" (every ticket and the replies). A full run is only "full" on a Wednesday or Saturday in
+    India; on any other day it is "disputes", whoever started it."""
+    if master_only:
+        return "master"
+    now = now.astimezone(IST) if now else datetime.now(IST)
+    return "full" if not disputes and now.weekday() in FULL_DAYS else "disputes"
+
 
 OUTPUT = output_dir("ajio_spf")
 WORK = OUTPUT / "work"
@@ -647,12 +664,15 @@ def run(args) -> int:
         # A missing lookup source could make a received parcel look lost, so
         # nothing is posted to AJIO on a run where any source failed.
         act_dry = dry or bool(ctx["errors"])
-        ctx["master_only"] = args.master_only
-        ctx["disputes_only"] = args.disputes and not args.master_only
-        if args.master_only:
+        mode = run_mode(args.master_only, args.disputes)
+        if mode == "disputes" and not args.disputes:
+            log.info("Not a Wednesday or Saturday in India: delivery disputes only, no transit tickets or replies")
+        ctx["master_only"] = mode == "master"
+        ctx["disputes_only"] = mode == "disputes"
+        if mode == "master":
             # the master only; tickets and replies stay on their own days
             raised, replies = [], []
-        elif args.disputes:
+        elif mode == "disputes":
             # the 9 AM run between Wed and Sat: a delivery dispute must reach AJIO within 7 days of
             # the delivery, so the ones due (day 6) are raised every day; no replies, no transit tickets
             due = [c for c in claims.candidates(rows, today, rules) if c.sub_issue == claims.DISPUTE]

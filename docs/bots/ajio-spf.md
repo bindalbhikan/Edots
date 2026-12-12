@@ -1,7 +1,9 @@
 # AJIO SPF — `python run.py ajio-spf`
 
 **When**: 9:00 AM daily. Wed + Sat the full run (tickets + replies); the other days
-`--master-only` (master updated, nothing posted). On demand: `/ajiospf` (live) or `/ajiospf dry`.
+`--disputes` (master + only the delivery disputes due, inside AJIO's 7-day TAT). On demand: `/ajiospf` (live) or
+`/ajiospf dry`. The day is enforced in the code (`pipeline.run_mode`, 12 Dec 2026): a full run started on any other
+day than Wednesday or Saturday in India (Telegram, a manual dispatch, the agent) runs as `--disputes`.
 
 **Result**: `AGENT WORK/SPF CLAIMS/AJIO MASTER.xlsx`, found by name (`core/drive.py` `spf_master`; owner,
 24 Nov 2026: the final master is kept only there, `SPF_MASTER_DRIVE_FILE_ID` is no longer used). The hand inputs
