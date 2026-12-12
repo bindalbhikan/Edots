@@ -271,13 +271,20 @@ def _blank_return(c: str, dtype) -> pl.Expr:
     return pl.lit(None, dtype=dtype)
 
 
-def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[str]) -> tuple[pl.DataFrame, int]:
+RETURNED = ("Customer Return", "RTO", "Return Type Pending")    # the statuses that carry a return's details
+
+
+def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[str], rest: str | None = None) -> tuple[pl.DataFrame, int]:
     """Count by quantity: a line of which only some units were returned or cancelled becomes two rows of the same id, those
-    units with `status` and the rest with the line's own. A rest whose status said returned is Delivered, without the return's
-    details. Money is shared by quantity; the totals of QTY and money stay as they were (raises otherwise). (raw, lines split)
-    part, status: a Series (or a list / one value) per row of raw."""
+    units with `status` and the rest with `rest` (None: the line's own status). A part of a returned line that is not itself
+    a return (the cancelled units, the units kept) has no return details. Money is shared by quantity; the totals of QTY and money stay as
+    they were (raises otherwise). (raw, lines split)
+    part, status: a Series (or a list / one value) per row of raw.
+    The return split passes rest="Delivered" (the units not returned were kept); the cancel split keeps the line's own
+    status on the rest, so a line partly cancelled and partly returned keeps its return for the return split after it."""
     x = raw.with_columns(_part=pl.Series(list(part), dtype=pl.Float64).fill_null(0).fill_nan(0),
-                         _status=pl.Series(list(status) if not isinstance(status, str) else [status] * raw.height, dtype=pl.Utf8))
+                         _status=pl.Series(list(status) if not isinstance(status, str) else [status] * raw.height, dtype=pl.Utf8),
+                         _was=pl.col("FINAL STATUS"))
     hit = (pl.col("_part") > 0) & (pl.col("_part") < pl.col("QTY"))
     n = int(x.select(hit.sum()).item())
     if not n:
@@ -287,12 +294,13 @@ def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[st
     h = x.filter(hit)
     done = h.with_columns(*[(num_or_null(c) * share).alias(c) for c in cols],
                           pl.col("_part").alias("QTY"), pl.col("_status").alias("FINAL STATUS"))
-    rest = h.with_columns(*[(num_or_null(c) * (1 - share)).alias(c) for c in cols], (pl.col("QTY") - pl.col("_part")).alias("QTY"))
-    gone = pl.col("FINAL STATUS").is_in(["Customer Return", "RTO", "Return Type Pending"])
-    rest = rest.with_columns(*[pl.when(gone).then(_blank_return(c, rest.schema[c])).otherwise(pl.col(c)).alias(c)
-                               for c in return_cols if c in rest.columns],
-                             pl.when(gone).then(pl.lit("Delivered")).otherwise(pl.col("FINAL STATUS")).alias("FINAL STATUS"))
-    out = (pl.concat([x.filter(~hit), done, rest], how="vertical_relaxed").drop("_part", "_status")
+    left = h.with_columns(*[(num_or_null(c) * (1 - share)).alias(c) for c in cols], (pl.col("QTY") - pl.col("_part")).alias("QTY"),
+                          *([pl.lit(rest).alias("FINAL STATUS")] if rest is not None else []))
+    # a part of a returned line that is not itself returned (the cancelled units, the units kept) loses the return's details
+    lost = pl.col("_was").is_in(RETURNED).fill_null(False) & ~pl.col("FINAL STATUS").is_in(RETURNED).fill_null(False)
+    done, left = (d.with_columns(*[pl.when(lost).then(_blank_return(c, d.schema[c])).otherwise(pl.col(c)).alias(c)
+                                   for c in return_cols if c in d.columns]) for d in (done, left))
+    out = (pl.concat([x.filter(~hit), done, left], how="vertical_relaxed").drop("_part", "_status", "_was")
              .sort("ORDER DATE", nulls_last=True, maintain_order=True))
     for c in ["QTY", *cols]:
         before, after = raw.select(num(pl.col(c)).sum()).item(), out.select(num(pl.col(c)).sum()).item()
@@ -419,7 +427,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     raw = raw.filter(in_have & late).with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
     part = pl.select(pl.when(is_ret).then(flipkart.returned_units(raw, r)).otherwise(0.0)).to_series()
-    raw, split = split_part(raw, part, raw["FINAL STATUS"], flipkart.MONEY, flipkart.RETURN_COLS)
+    raw, split = split_part(raw, part, raw["FINAL STATUS"], flipkart.MONEY, flipkart.RETURN_COLS, rest="Delivered")
     lg = log_rows(files, by_file(o, r, s, tax, monthly, lines),
                   {"ORDER": ("order_date", flipkart.pdt), "RETURN": ("return_approval_date", flipkart.pdt),
                    "PAYMENT": ("Payment Date", flipkart.pdt), "SALES": ("Order Date", flipkart.pdt),
@@ -527,7 +535,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     raw, cancel_split = split_part(raw, cancel, "Cancelled", money, ajio.RETURN_COLS)
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
     returned = pl.select(pl.when(is_ret).then(ajio.returned_units(raw, r)).otherwise(0.0)).to_series()
-    raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS)
+    raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS, rest="Delivered")
     lg.append(["Counted by quantity", "-", f"{return_split:,} lines returned in part, {cancel_split:,} cancelled in part", return_split + cancel_split, "-", None, None,
                "every count sums QTY; a line of which only some units came back or were cancelled is two rows of the same order line, money shared by quantity"])
     from_oms = raw.filter(pl.col("SOURCE") == "OMSGuru")

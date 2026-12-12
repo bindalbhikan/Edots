@@ -79,6 +79,9 @@
 * **Flipkart and AJIO count by quantity, not by order** (owner's rule, 4 Nov 2026): every count sums QTY. A line of which only some
   units came back or were cancelled is two rows of the same id (`split_part`): those units with their status, the rest as they
   were, money shared by quantity, the totals unchanged. Counted in the INPUT LOG. Myntra's report is one unit per line.
+  AJIO splits the cancelled units first, then the returned ones: the rest of a returned line keeps its return for the second
+  split (QTY 2, 1 cancelled, 1 returned = 1 Cancelled + 1 Customer Return); a cancelled or kept part of a returned line has
+  no return details.
 * **OMSGuru's status** (`business_report/oms.py`, owner's rule, 3 Nov 2026): `<PORTAL> OMSGURU REPORT <MON-YY>.xlsx` in the
   same month folders, from `portal-reports` (kinds `omsguru`): channels Flipkart, Ajio and Ajio Api (Ajio up to Feb-26, Ajio
   Api after). Lines match on order id + FINAL SKU; the workbook shows OMS STATUS. Delivered, Cancelled and Cancelled Before
