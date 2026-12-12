@@ -116,6 +116,12 @@ class Writer:
         self.months = sorted(self.raw["ORDER MONTH"].drop_nulls().unique().to_list())
         self.net = "nv" if rep.value else "nq"
         self.spec = self._spec()
+        # months whose figure of a shown measure is not known ("-"): every total and non-month table leaves them out
+        # (formula and value), so its figures and ratios cover the same months; Net Received also leaves out its own
+        shown = {k for _, _, k in self.spec_month() if k in self.BASE and k != "recv"}
+        self.skip = {m for k in shown for m in rep.unknown.get(k, ()) if m in self.months}
+        self.skip_recv = self.skip | {m for m in rep.unknown.get("recv", ()) if m in self.months and self.r.settle}
+        self.total_label = "Total (known months)" if self.skip_recv else "Total"
         self._last_vals: list[dict] = []
         self._masks: dict = {}
         self._num = {}
@@ -132,6 +138,36 @@ class Writer:
 
     def crit_month(self, m: datetime) -> tuple:
         return ("ORDER MONTH", str((m - EXCEL_DAY0).days), lambda d: d["ORDER MONTH"] == m)
+
+    def left_out(self, key: str) -> set:
+        """The months a total or non-month figure of this measure leaves out."""
+        return self.skip_recv if key == "recv" else self.skip
+
+    def crit_known(self, key: str) -> list:
+        """SUMIFS criteria that leave out the months of left_out(key): ORDER MONTH <> each of them."""
+        return [("ORDER MONTH", f'"<>{(m - EXCEL_DAY0).days}"', lambda d, m=m: d["ORDER MONTH"] != m)
+                for m in sorted(self.left_out(key))]
+
+    def known_text(self) -> str:
+        """The INPUT LOG / title words naming the months the totals leave out."""
+        names = lambda ms: ", ".join(f"{m:%b-%y}" for m in sorted(ms))  # noqa: E731
+        text = names(self.skip) if self.skip else ""
+        extra = self.skip_recv - self.skip
+        if extra:
+            text += ("; " if text else "") + f"Net Received also leaves out {names(extra)}"
+        return text
+
+    def sum_rows(self, col: int, rows: list[int]) -> str:
+        """=SUM of these rows of a column, as few ranges as they make."""
+        parts, i = [], 0
+        while i < len(rows):
+            j = i
+            while j + 1 < len(rows) and rows[j + 1] == rows[j] + 1:
+                j += 1
+            a, b = self.cell(rows[i], col), self.cell(rows[j], col)
+            parts.append(a if i == j else f"{a}:{b}")
+            i = j + 1
+        return f"=SUM({','.join(parts)})" if parts else "=0"
 
     def crit_eq(self, col: str, val) -> tuple:
         return (col, self.lit(val), lambda d: d[col].cast(pl.Utf8).fill_null("nan") == str(val))
@@ -216,7 +252,8 @@ class Writer:
             if isinstance(label, datetime):
                 ws.write_datetime(r, 0, label, self.tmon if last else self.mon)
             else:
-                ws.write_string(r, 0, str(label), self.ttxt if last else self.txt)
+                ws.write_string(r, 0, self.total_label if label == "Total" and how is None else str(label),
+                                self.ttxt if last else self.txt)
             v, c = {}, {k: self.cell(r, i) for k, i in col.items()}
             for key in col:
                 if key not in self.BASE:
@@ -225,17 +262,19 @@ class Writer:
                     ws.write_string(r, col[key], "-", self.dash)      # not known: never a 0
                     v[key] = 0.0
                     continue
-                if how is None:
-                    fm, v[key] = f"=SUM({self.cell(top, col[key])}:{self.cell(r - 1, col[key])})", sum(x[key] for x in vals)
+                month_row = isinstance(label, datetime)
+                if how is None:        # the rows above, less the months left out
+                    keep = [i for i, (lb, _) in enumerate(rows[:n]) if not (isinstance(lb, datetime) and lb in self.left_out(key))]
+                    fm, v[key] = self.sum_rows(col[key], [top + i for i in keep]), sum(vals[i][key] for i in keep)
                 elif isinstance(how, tuple) and how[0] == "rest":
-                    fm0, v0 = self.base_cell(key, how[1])
+                    fm0, v0 = self.base_cell(key, how[1] + ([] if month_row else self.crit_known(key)))
                     fm, v[key] = f"{fm0}-SUM({self.cell(top, col[key])}:{self.cell(r - 1, col[key])})", v0 - sum(x[key] for x in vals)
                 elif isinstance(how, tuple) and how[0] == "minus":
                     fm0, v0 = self.base_cell(key, how[1])
                     fm = fm0 + "".join(f"-{self.cell(o, col[key])}" for o, _ in how[2])
                     v[key] = v0 - sum(ov[key] for _, ov in how[2])
                 else:
-                    fm, v[key] = self.base_cell(key, how)
+                    fm, v[key] = self.base_cell(key, how + ([] if month_row else self.crit_known(key)))
                 ws.write_formula(r, col[key], fm, self.tint if last else self.int, v[key])
             pct, num = (self.tpct, self.tint) if last else (self.pct, self.int)
             if "rp" in col:
@@ -302,7 +341,8 @@ class Writer:
         dl = self.raw.filter(pl.col("FINAL STATUS") == "Delivered").select("ORDER MONTH", v=num(pl.col(measure)))
         by_month = dict(dl.group_by("ORDER MONTH").agg(pl.col("v").sum()).iter_rows())
         out = [(f"'MONTH WISE'!{self.cell(2 + i, col, True, True)}", float(by_month.get(m, 0.0))) for i, m in enumerate(self.months)]
-        out.append((f"'MONTH WISE'!{self.cell(2 + len(self.months), col, True, True)}", float(dl["v"].sum())))
+        known = sum(v for m, v in by_month.items() if m not in self.left_out(self.net))
+        out.append((f"'MONTH WISE'!{self.cell(2 + len(self.months), col, True, True)}", float(known)))
         return out
 
     # ---------------------------------------------------------------- sheets
@@ -334,11 +374,14 @@ class Writer:
         spec_month = self.spec + share + self._pay()
         label = " - ".join(c.title() for c in cols)
         total_row = 3 + len(named) + int(others)
-        total_net = float(raw.filter(pl.col("FINAL STATUS") == "Delivered").select(num(pl.col(self.r.value or "QTY")).sum()).item())
+        total_net = float(raw.filter((pl.col("FINAL STATUS") == "Delivered") & ~pl.col("ORDER MONTH").is_in(list(self.left_out(self.net))))
+                             .select(num(pl.col(self.r.value or "QTY")).sum()).item())
         share_all = (self.cell(total_row, 1 + [k for _, _, k in spec_all].index(self.net), True, True), total_net)
         rows = [(g, crit_of(g)) for g in named] + ([("Others", ("rest", []))] if others else []) + [("Total", None)]
         word = {"BRAND": "BRANDS", "CATEGORY": "CATEGORIES"}
         title = f"ALL {' - '.join(word.get(c, c) for c in cols)} - {self.months[0]:%b-%y} TO {self.months[-1]:%b-%y}".upper()
+        if self.skip_recv:
+            title += f" - KNOWN MONTHS ONLY (LEFT OUT: {self.known_text().upper()})"
         r, _ = self.block(ws, 0, label, title, rows, spec_all, share=share_all)
         r += 2
         month_net, tops = self.month_net(), []
@@ -358,7 +401,8 @@ class Writer:
         c0 = 0
         for label, status in self.r.reasons:
             reason = pl.when(pl.col("REASON").is_null() | (pl.col("REASON") == "")).then(pl.lit("Not Given")).otherwise(pl.col("REASON"))
-            t = (self.raw.filter(pl.col("FINAL STATUS") == status).group_by(R=reason).agg(q=num(pl.col("QTY")).sum())
+            known = ~pl.col("ORDER MONTH").is_in(list(self.skip))
+            t = (self.raw.filter((pl.col("FINAL STATUS") == status) & known).group_by(R=reason).agg(q=num(pl.col("QTY")).sum())
                      .sort("R").sort("q", descending=True, maintain_order=True))      # by qty, equal qty A to Z
             for j, h in enumerate([label, "Qty", "%"]):
                 ws.write(0, c0 + j, h, self.hdr)
@@ -367,11 +411,11 @@ class Writer:
             for i, rs in enumerate(t["R"].to_list(), start=1):
                 crit = [("REASON", '"="', lambda d: d["REASON"].is_null() | (d["REASON"] == ""))] if rs == "Not Given" \
                     else [self.crit_eq("REASON", rs)]
-                fm, val = self.sumifs("QTY", crit + self.crit_status(status))
+                fm, val = self.sumifs("QTY", crit + self.crit_status(status) + self.crit_known("tq"))
                 ws.write_string(i, c0, str(rs), self.txt)
                 ws.write_formula(i, c0 + 1, fm, self.int, val)
                 ws.write_formula(i, c0 + 2, f'=IF({tot}=0,"-",{self.cell(i, c0 + 1)}/{tot})', self.pct, val / total if total else "-")
-            ws.write_string(end, c0, "Total", self.ttxt)
+            ws.write_string(end, c0, self.total_label if self.skip else "Total", self.ttxt)
             ws.write_formula(end, c0 + 1, f"=SUM({self.cell(1, c0 + 1)}:{self.cell(end - 1, c0 + 1)})", self.tint, total)
             ws.write_formula(end, c0 + 2, f"=SUM({self.cell(1, c0 + 2)}:{self.cell(end - 1, c0 + 2)})", self.tpct, 1.0 if total else 0)
             ws.set_column(c0, c0, 40)
@@ -466,6 +510,10 @@ class Writer:
         day = self.f(num_format="dd-mmm-yy", border=1, border_color="#BFBFBF")
         for j, h in enumerate(heads):
             ws.write(0, j, h, self.hdr)
+        if self.skip_recv and self.r.input_log is not None:
+            rows = rows + [["Totals: known months only", "-", self.known_text(), "-", "-", None, None,
+                            "a month with a figure not known (-) is left out of every Total and of the brand, category and reason "
+                            "tables, so their figures and percentages cover the same months"]]
         for i, row in enumerate(rows, start=1):
             for j, v in enumerate(row):
                 if isinstance(v, datetime):

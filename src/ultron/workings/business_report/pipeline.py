@@ -247,7 +247,7 @@ def mark_returns_not_known(unknown: dict, files: list[dict], months: set, lg: li
     if gap:
         lg.append(["Not known: Returns", "-", month_names(gap), "-", "-", None, None,
                    "shown as -: the return report of these months or of the month after them is not in PORTAL REPORTS, and "
-                   "returns / RTO come from the return sheet only; the brand / category tables still hold these months' lines"])
+                   "returns / RTO come from the return sheet only; every Total and the brand / category / reason tables leave these months out"])
     return unknown
 
 

@@ -109,6 +109,10 @@
   to the last month, in the INPUT LOG (Report missing) and on Telegram, because those months' figures are low.
 * **A number that is not known shows `-`, never 0, and is named in the INPUT LOG** (`Report.unknown`). Cancelled: AJIO Oct-25 to
   Dec-25 (those sources leave out most lines cancelled before shipping, so Gross is low in those months). Payment: a Flipkart order month with no payment on any sold line, PAYMENT STATUS = No Payment Report.
+  Such a month is left out of every Total (its label reads "Total (known months)") and of the brand, category and reason
+  tables, formula (SUM of the known rows; SUMIFS with ORDER MONTH <> the month) and value alike, so their figures and
+  percentages cover the same months; Net Received also leaves out its own unknown months. The INPUT LOG names them
+  (Totals: known months only).
 * AJIO: a status is as old as its file, so a line Shipped over 60 days ago with no return since counts as Delivered (named
   in the INPUT LOG).
 * The same layout for every portal (`business_report/workbook.py`): RAW DATA, MONTH WISE (SALE,
