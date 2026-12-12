@@ -33,7 +33,7 @@
 //      agent.route(request, env, path) -> Response | null;  agent.ask(env, chatId, messageId, text);
 //      agent.isTap(data) / agent.decide(env, cb, data)
 
-import { makeControl, ControlError, effectiveSchedule, scheduleKey } from "./control.js";
+import { makeControl, ControlError, effectiveSchedule } from "./control.js";
 import { clientIp, newToken, sha256Hex, withinLimit } from "./guard.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
@@ -809,7 +809,7 @@ export function makeAgent({
   async function scheduleForReports(request, env) {
     if (!authorised(request,env)) return bad("forbidden",403);
     const {results: history} = await env[db].prepare("SELECT id,enabled,cron,created_at,revision FROM agent_schedule_history ORDER BY created_at,revision").all();
-    return Response.json({baseline:schedule.map(s => ({...s,id:scheduleKey(s)})),history,schedule:await effectiveSchedule(env[db],schedule)});
+    return Response.json({baseline:schedule,history,schedule:await effectiveSchedule(env[db],schedule)});
   }
   function route(request, env, path) {
     if (path === "/api/control/schedule" && request.method === "GET") return scheduleForReports(request,env);

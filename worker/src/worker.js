@@ -239,97 +239,99 @@ function monthArg(args) {
 // times the [triggers] in wrangler.toml fire at. One trigger lists many hours (the free plan allows
 // 5): ":30" past the hours, ":00" past the hours, 4:45 UTC (Monday) and 6:10 UTC.
 const INV_PUSH_HOURS = [0, 3, 6, 9, 12, 15, 18, 21];   // UTC: 6 AM, 9 AM ... 3 AM IST
+// Each run's id is the key of its saved state in D1 (paused, moved to another trigger time: control.js
+// schedule.set): keep an id when the run's time or inputs change here, and never reuse an old one.
 const SCHEDULE = [
   // 9:30 AM is the one time of day the bots ask Myntra for their daily reports (owner, 16 Nov 2026):
   // the Myntra daily reports run asks for orders (30 days), returns and return deliveries (the SPF
   // master's 30 days), listings and inventory; the SPF master, morning, sale, portal sale, courier
   // scorecard and grouping use those jobs and do not ask for the same report again.
   // return analysis: the 10th, then a second try on the 15th with fresh reports
-  { ist: "7:00 AM on the 10th", cron: "30 1 * * *", day: 10, cmd: "returns", label: "Return analysis report request",
+  { id: "returns-request-10", ist: "7:00 AM on the 10th", cron: "30 1 * * *", day: 10, cmd: "returns", label: "Return analysis report request",
     inputs: { request: "1" } },
-  { ist: "7:00 AM on the 15th", cron: "30 1 * * *", day: 15, cmd: "returns", label: "Return analysis fresh report request",
+  { id: "returns-request-15", ist: "7:00 AM on the 15th", cron: "30 1 * * *", day: 15, cmd: "returns", label: "Return analysis fresh report request",
     inputs: { request: "1", fresh: "1" } },
   // 9 AM: the AJIO SPF master. AJIO tickets and replies on Wed + Sat; the other days the master and the
   // delivery disputes due (day 6: AJIO takes a dispute only within 7 days of the delivery).
   // 10 AM: the Myntra SPF master, on the reports the 9:30 AM run asked for
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntraspf" },
+  { id: "myntraspf", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntraspf" },
   // the real sale report: reuses the Myntra order job the 9:30 AM run asked for
-  { ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "portalsale" },
-  { ist: "9:00 AM Wed, Sat", cron: "30 3 * * *", weekdays: [3, 6], cmd: "ajiospf" },
-  { ist: "9:00 AM other days", cron: "30 3 * * *", weekdays: [0, 1, 2, 4, 5], cmd: "ajiospf",
+  { id: "portalsale", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "portalsale" },
+  { id: "ajiospf-wed-sat", ist: "9:00 AM Wed, Sat", cron: "30 3 * * *", weekdays: [3, 6], cmd: "ajiospf" },
+  { id: "ajiospf-disputes", ist: "9:00 AM other days", cron: "30 3 * * *", weekdays: [0, 1, 2, 4, 5], cmd: "ajiospf",
     label: "AJIO SPF master + disputes due", inputs: { disputes: "1" } },
   // AJIO ads / TOT gap: the 3rd, and the 5th only if the 3rd did not save the report
-  { ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "ajioads" },
-  { ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "myntrapay" },
+  { id: "ajioads-3", ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "ajioads" },
+  { id: "myntrapay-3", ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "myntrapay" },
   // Myntra expense: last month's invoices merged to PDF + the year's workbook (owner, 11 Dec 2026)
-  { ist: "9:00 AM on the 7th", cron: "30 3 * * *", day: 7, cmd: "myntraexp" },
-  { ist: "9:00 AM on the 5th", cron: "30 3 * * *", day: 5, cmd: "ajioads", label: "AJIO Ads / TOT gap (if missed)",
+  { id: "myntraexp-7", ist: "9:00 AM on the 7th", cron: "30 3 * * *", day: 7, cmd: "myntraexp" },
+  { id: "ajioads-5-if-missing", ist: "9:00 AM on the 5th", cron: "30 3 * * *", day: 5, cmd: "ajioads", label: "AJIO Ads / TOT gap (if missed)",
     inputs: { if_missing: "1" } },
   // 11 AM: Myntra courier OTPs; 11:40 AM: the OTPs again for
   // couriers that had no trip yet at 11 (sent only when a new code came)
-  { ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraotp" },
+  { id: "myntraotp", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraotp" },
   // Myntra Ads: spend / revenue / ROI per account, campaign and style (owner, 9 Dec 2026); Myntra's ad revenue
   // for the day before is updated by early morning
-  { ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraads" },
-  { ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "myntrareports" },
+  { id: "myntraads", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraads" },
+  { id: "myntrareports", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "myntrareports" },
   // 12:30 PM: once more only when today's run did not succeed (owner, 23 Nov 2026: Myntra's FMCC data was a day
   // late and its report server refused): the reports already made are reused, only the missing ones are asked for
-  { ist: "12:30 PM daily, if the 9:30 AM run failed", cron: "0 7 * * *", cmd: "myntrareports",
+  { id: "myntrareports-retry", ist: "12:30 PM daily, if the 9:30 AM run failed", cron: "0 7 * * *", cmd: "myntrareports",
     label: "Myntra daily reports (second try)", ifFailedToday: true },
-  { ist: "11:40 AM daily", cron: "10 6 * * *", cmd: "myntraotp", label: "Myntra OTP retry", inputs: { retry: "1" } },
+  { id: "myntraotp-retry", ist: "11:40 AM daily", cron: "10 6 * * *", cmd: "myntraotp", label: "Myntra OTP retry", inputs: { retry: "1" } },
   // Myntra zero TD: styles live at MRP on www.myntra.com, every 2 hours 7 AM - 7 PM, Monday to Saturday
   ...[["7:00 AM", 1], ["9:00 AM", 3], ["11:00 AM", 5], ["1:00 PM", 7], ["3:00 PM", 9], ["5:00 PM", 11],
       ["7:00 PM", 13]].map(([ist, h]) => (
-    { ist: `${ist} Mon-Sat`, cron: `30 ${h} * * *`, weekdays: [1, 2, 3, 4, 5, 6], cmd: "myntrazerotd" })),
+    { id: `myntrazerotd-${h}`, ist: `${ist} Mon-Sat`, cron: `30 ${h} * * *`, weekdays: [1, 2, 3, 4, 5, 6], cmd: "myntrazerotd" })),
   // and one fixed run every day (Sunday too) at 10 AM
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntrazerotd", label: "Myntra zero TD 10 AM" },
-  { ist: "2:00 PM on the 10th", cron: "30 8 * * *", day: 10, cmd: "returns" },
-  { ist: "2:00 PM on the 15th", cron: "30 8 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
-  { ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "sale" },
-  { ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
-  { ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
+  { id: "myntrazerotd-daily", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntrazerotd", label: "Myntra zero TD 10 AM" },
+  { id: "returns-10", ist: "2:00 PM on the 10th", cron: "30 8 * * *", day: 10, cmd: "returns" },
+  { id: "returns-15", ist: "2:00 PM on the 15th", cron: "30 8 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
+  { id: "sale", ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "sale" },
+  { id: "vms", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
+  { id: "ajiotat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
   // the reports that used GitHub's schedule until 25 Oct 2026
-  { ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "morning" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stock" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stockupdate" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
-  { ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
-  { ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
-  { ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
+  { id: "morning", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "morning" },
+  { id: "stock", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stock" },
+  { id: "stockupdate", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stockupdate" },
+  { id: "readystock", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
+  { id: "weekly", ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
+  { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
+  { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
   // (return reports: the return analysis on the 10th / 15th)
-  { ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "portalreports" },
+  { id: "portalreports-2", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "portalreports" },
   // last month's reports again, asked for fresh (not the 2nd's jobs); business reporting follows
-  { ist: "11:00 AM on the 15th", cron: "30 5 * * *", day: 15, cmd: "portalreports", label: "Portal reports fresh",
+  { id: "portalreports-15-fresh", ist: "11:00 AM on the 15th", cron: "30 5 * * *", day: 15, cmd: "portalreports", label: "Portal reports fresh",
     inputs: { fresh: "1" } },
-  { ist: "7:00 AM Monday", cron: "30 1 * * *", weekdays: [1], cmd: "fkcalc" },
+  { id: "fkcalc", ist: "7:00 AM Monday", cron: "30 1 * * *", weekdays: [1], cmd: "fkcalc" },
   // Flipkart Final TP updates are manual on request.
   // { ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "fkprice" },
-  { ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
-  { ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
-  { ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
+  { id: "fklisting", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
+  { id: "listings", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
+  { id: "sla-noon", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
   // Myntra colour grouping, every 3 days (office PC: myntra.com refuses GitHub's runners)
   ...[1, 4, 7, 10, 13, 16, 19, 22, 25, 28].map((day) => (
-    { ist: `12:00 PM on the ${day}`, cron: "30 6 * * *", day, cmd: "grouping", label: "Myntra colour grouping" })),
+    { id: `grouping-${day}`, ist: `12:00 PM on the ${day}`, cron: "30 6 * * *", day, cmd: "grouping", label: "Myntra colour grouping" })),
   // the upload jobs read again (Myntra approves during the day); says something only when a job changed
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "grouping", label: "Myntra grouping status", inputs: { status_only: "changes", runner: "cloud" } },
-  { ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "sla" },
-  { ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "labels" },
-  { ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "fktat" },
+  { id: "grouping-status", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "grouping", label: "Myntra grouping status", inputs: { status_only: "changes", runner: "cloud" } },
+  { id: "sla-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "sla" },
+  { id: "labels", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "labels" },
+  { id: "fktat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "fktat" },
   // returns SMS the phone's sheet script missed: worked again every 3 hours, 9 AM to 9 PM
   ...[["9:00 AM", 3], ["12:00 PM", 6], ["3:00 PM", 9], ["6:00 PM", 12], ["9:00 PM", 15]].map(([ist, h]) => (
-    { ist: `${ist} daily`, cron: `30 ${h} * * *`, cmd: "smscatchup" })),
-  { ist: "6:30 PM daily", cron: "0 13 * * *", cmd: "myntratat" },
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "invretry" },
-  { ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
-  ...INV_PUSH_HOURS.map((h) => ({ ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
+    { id: `smscatchup-${h}`, ist: `${ist} daily`, cron: `30 ${h} * * *`, cmd: "smscatchup" })),
+  { id: "myntratat", ist: "6:30 PM daily", cron: "0 13 * * *", cmd: "myntratat" },
+  { id: "evening", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
+  { id: "ticketfollowup", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
+  { id: "erpomsreturn", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
+  { id: "invretry-10am", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "invretry" },
+  { id: "invretry-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
+  ...INV_PUSH_HOURS.map((h) => ({ id: `invpush-${h}`, ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
   // the one SKU master every working and the agent read (AGENT WORK/MASTER SHEET/MasterSheet.xlsx), rebuilt from
   // OMSGuru's channel listings before the day's first report (19:30 UTC = 1:00 AM IST the next day)
-  { ist: "1:00 AM daily", cron: "30 19 * * *", cmd: "mastersheet" },
-  { ist: "2:00 AM daily", cron: "30 20 * * *", cmd: "mycalc" },
+  { id: "mastersheet", ist: "1:00 AM daily", cron: "30 19 * * *", cmd: "mastersheet" },
+  { id: "mycalc", ist: "2:00 AM daily", cron: "30 20 * * *", cmd: "mycalc" },
 ];
 
 // The button menu. Every screen edits the same message. Button data (64 bytes at most):

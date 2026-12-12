@@ -39,7 +39,7 @@ All decisions share the same D1 atomic claim, so app/Telegram clicks cannot disp
 
 ## Schedule history
 
-Default times/day filters remain in worker SCHEDULE. Runtime overrides live in agent_schedule; changes and revisions are recorded atomically in agent_schedule_history.
+Default times/day filters remain in worker SCHEDULE. Runtime overrides live in agent_schedule; changes and revisions are recorded atomically in agent_schedule_history. Both are keyed by each run's fixed `id` in SCHEDULE (keep it when the run's time or inputs change; never reuse one), so a pause survives an edit of the run in the code; migration 0015 moved the states saved under the older field-hash keys.
 Only existing trigger times are offered; day/weekday rules remain intact and no cron triggers are added.
 The app, Telegram and scheduler read the effective state. Pausing stops future automatic starts, not existing jobs.
 Work-schedule reporting reads the same baseline and history via the authenticated schedule endpoint.

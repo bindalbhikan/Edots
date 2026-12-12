@@ -9,8 +9,8 @@ const stored = new Map<string,string>();
 const kv = {get:async(k:string,type?:string)=>{const v=stored.get(k);return v ? type==='json'?JSON.parse(v):v : null;},
   put:async(k:string,v:string)=>{stored.set(k,v);},delete:async(k:string)=>{stored.delete(k);}};
 const agent = makeAgent({repo:'example/test',allowedChat:(_env:unknown,id:string)=>id==='owner-chat',
-  schedule:[{cmd:'report',workflow:'report.yml',name:'Report',cron:'30 3 * * *',ist:'9:00 AM daily'},
-            {cmd:'stock',workflow:'stock.yml',name:'Stock',cron:'0 4 * * *',ist:'9:30 AM daily'}]});
+  schedule:[{id:'report',cmd:'report',workflow:'report.yml',name:'Report',cron:'30 3 * * *',ist:'9:00 AM daily'},
+            {id:'stock',cmd:'stock',workflow:'stock.yml',name:'Stock',cron:'0 4 * * *',ist:'9:30 AM daily'}]});
 let env:Record<string,unknown>;
 let requests:{url:string;body:any}[]=[];
 let runStatus='in_progress', runFile='report.yml';
@@ -167,4 +167,33 @@ test('an extra Telegram chat runs workings but its control changes wait for the 
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM agent_schedule WHERE id=?').bind(id).first<{n:number}>())!.n,0);
   await both.decide(env,tap('owner-chat'),'ap:'+out.proposed);
   assert.equal((await db.prepare('SELECT enabled FROM agent_schedule WHERE id=?').bind(id).first<{enabled:number}>())!.enabled,0);
+});
+
+test('a paused run stays paused when its time is changed in the code, and the old saved keys are carried over', async () => {
+  const at = (cron:string) => makeAgent({repo:'example/test',allowedChat:(_env:unknown,id:string)=>id==='owner-chat',
+    schedule:[{id:'moving-run',cmd:'report',workflow:'report.yml',name:'Moving',cron,ist:'x'}]}) as any;
+  const list = async (a:any) => (await (await a.route(new Request('https://worker.test/api/control',{method:'POST',
+    headers:{Authorization:'Bearer test-token'},body:JSON.stringify({actor:app(),operation:'schedule.list',args:{}})}),env,'/api/control')).json()).schedule;
+  const before = await list(at('30 5 * * *'));
+  assert.equal(before[0].id,'moving-run');
+  const set = await at('30 5 * * *').route(new Request('https://worker.test/api/control',{method:'POST',headers:{Authorization:'Bearer test-token'},
+    body:JSON.stringify({actor:app(),operation:'schedule.set',args:{id:'moving-run',enabled:false,revision:0},confirmed:true})}),env,'/api/control');
+  assert.equal(set.status,200);
+  const after = await list(at('0 6 * * *'));       // a developer moved the run in SCHEDULE
+  assert.equal(after[0].enabled,false);
+  assert.throws(() => makeAgent({repo:'example/test',schedule:[{cmd:'report',cron:'30 5 * * *'}]}), /id/);
+  assert.throws(() => makeAgent({repo:'example/test',schedule:[{id:'a',cmd:'x',cron:'1 1 * * *'},{id:'a',cmd:'y',cron:'1 1 * * *'}]}), /id/);
+
+  // saved states and history kept under the old keys (a hash of the run's fields) move to the ids
+  const { SCHEDULE } = await import('../../../worker/src/worker.js' as string) as { SCHEDULE: any[] };
+  const legacy = (s:any) => encodeURIComponent(JSON.stringify([s.cmd || s.name, s.cron, s.day || 0, s.weekdays || [], s.inputs || {}]));
+  const sale = SCHEDULE.find((s) => s.id === 'sale')!;
+  await db.prepare("INSERT INTO agent_schedule(id,enabled,cron,revision,updated_at,updated_by,change_id) VALUES(?,0,NULL,1,1,'t','legacy-1')").bind(legacy(sale)).run();
+  await db.prepare("INSERT INTO agent_schedule_history(change_id,id,enabled,cron,created_at,revision) VALUES('legacy-1',?,0,NULL,1,1)").bind(legacy(sale)).run();
+  const migration = readdirSync('migrations').find((f) => f.endsWith('_schedule_ids.sql'))!;
+  await db.batch(unstable_splitSqlQuery(readFileSync('migrations/' + migration, 'utf8')).map((sql) => db.prepare(sql)));
+  assert.equal((await db.prepare("SELECT enabled FROM agent_schedule WHERE id='sale'").first<{enabled:number}>())?.enabled, 0);
+  assert.equal((await db.prepare("SELECT id FROM agent_schedule_history WHERE change_id='legacy-1'").first<{id:string}>())?.id, 'sale');
+  const sql = readFileSync('migrations/' + migration, 'utf8');
+  for (const s of SCHEDULE) assert.ok(sql.includes(`'${legacy(s).replace(/'/g, "''")}'`), s.id);
 });

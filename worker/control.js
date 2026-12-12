@@ -23,14 +23,13 @@ export const CONTROL_OPERATIONS = {
   "phoneAgents.revoke": { permission: "phone.manage", changes: true, about: "Revoke an Agent mode phone", fields: ["id"] },
 };
 
-export function scheduleKey(s) {
-  return encodeURIComponent(JSON.stringify([s.cmd || s.name, s.cron, s.day || 0, s.weekdays || [], s.inputs || {}]));
-}
 export async function effectiveSchedule(database, schedule) {
   const { results } = await database.prepare("SELECT id,enabled,cron,revision FROM agent_schedule").all();
   const changes = new Map(results.map((r) => [r.id, r]));
   return schedule.map((s) => {
-    const id = scheduleKey(s), saved = changes.get(id);
+    // saved under the run's own fixed id: editing its time or inputs in the code keeps a pause
+    // (migration 0015 moved the states saved under the older keys made from those fields)
+    const id = s.id, saved = changes.get(id);
     const cron = saved?.cron || s.cron;
     const [minute, hour] = String(cron || "").split(/\s+/).map(Number);
     const time = Number.isFinite(minute + hour) ? (hour * 60 + minute + 330) % 1440 : null;
@@ -49,6 +48,10 @@ export const EXTRA_CHAT_PERMISSIONS = ["workflows.read", "workflows.run", "sched
 
 export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose }) {
   const fail = (status, message) => { throw new ControlError(status, message); };
+  const ids = schedule.map((s) => s.id);
+  if (ids.some((id) => typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) || new Set(ids).size !== ids.length) {
+    throw new Error("Every scheduled run needs its own fixed id (lower-case letters, digits and -).");
+  }
   async function actor(env, context) {
     if (context?.source === "system") return { source: "system", id: "scheduler", name: "Scheduler", permissions: ["workflows.run"] };
     if (context?.source === "telegram") {
@@ -102,7 +105,7 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     }
     if (["workflow.cancel", "workflow.rerun"].includes(operation) && !/^[1-9][0-9]{0,19}$/.test(String(args.runId || ""))) fail(400, "Choose a valid run.");
     if (operation === "schedule.set") {
-      if (!schedule.some((s) => scheduleKey(s) === args.id)) fail(400, "Unknown scheduled task.");
+      if (!schedule.some((s) => s.id === args.id)) fail(400, "Unknown scheduled task.");
       if (typeof args.enabled !== "boolean" || !Number.isSafeInteger(args.revision) || args.revision < 0) fail(400, "Choose enabled state and current revision.");
       if (args.cron !== undefined && !schedule.some((s) => s.cron === args.cron)) fail(400, "Choose a time from the existing cron triggers.");
     }
