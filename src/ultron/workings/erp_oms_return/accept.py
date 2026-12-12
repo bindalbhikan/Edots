@@ -16,7 +16,11 @@ from ultron.portals.omsguru import BASE_URL, OmsGuruClient
 
 log = logging.getLogger("bindal.erp_oms_return")
 
-ACCEPTED = {"Return Received", "Partial Return Received", "Cancelled Return Received", "Partial Cancelled Return Received"}
+# every unit of the item back
+RECEIVED = {"Return Received", "Cancelled Return Received"}
+# only some units back: the rest is still open, so the order is not "already accepted" (12 Dec 2026)
+PARTIAL = {"Partial Return Received", "Partial Cancelled Return Received"}
+ACCEPTED = RECEIVED | PARTIAL               # a status a posted form moves an item to
 CANCELLED = {"Cancelled", "Cancelled Before Shipping"}
 STATUS = re.compile(r'class="label label-\w+ status">\s*([^<]+?)\s*</span>')
 SKU_ROW = re.compile(r"data\[SkuQty\]\[(\d+)\]\[sku_code\]")
@@ -27,7 +31,8 @@ RETURN_TRACKER = re.compile(r"<dt>Return Tracking Id</dt>\s*<dd>\s*([^&<\s]*)")
 @dataclass
 class Result:
     awb: str
-    outcome: str                    # Accepted, Already accepted, OMS shows cancelled, Not found in OMS, SKU not on the form, Qty above sent, Failed
+    outcome: str                    # Accepted, Already accepted, Partly received in OMS, OMS shows cancelled, Not found in OMS,
+                                    # SKU not on the form, Qty above sent, Failed
     order: str = ""
     status: str = ""
     return_awb: str = ""
@@ -50,6 +55,23 @@ def read_order(client: OmsGuruClient, order_id: str) -> tuple[str, list[str], st
     html = client.get(f"{BASE_URL}/orders/view/{order_id}").text
     tracker = RETURN_TRACKER.search(html)
     return html, [s.strip() for s in STATUS.findall(html)], (tracker.group(1) if tracker else "")
+
+
+def partly_received(pages) -> set[str] | None:
+    """The SKUs (capitals) of the items only partly received on these order pages; None when such an item's SKU cannot be
+    read from its page."""
+    from ..portals.omsguru_returns import parse_order_page
+    out = set()
+    for html in pages:
+        items, _ = parse_order_page(html)
+        for it in items:
+            if it["status"] in PARTIAL:
+                if not it["sku"]:
+                    return None
+                out.add(it["sku"].upper())
+    if not out:
+        return None
+    return out
 
 
 def details(res: Result, html: str) -> None:
@@ -171,7 +193,9 @@ def accept(client: OmsGuruClient, awb: str, wanted: dict[str, int], note: str, w
     """Accept one AWB's SKUs as Good. wanted: {SKU in capitals: qty}
 
     Accepted means OMSGuru refused no form and, read back from the order page, an item's status moved to a received one. An AWB can
-    belong to several orders: all of them are read, and each one that moved gets the note."""
+    belong to several orders: all of them are read, and each one that moved gets the note. Already accepted only when every item
+    is fully received; an item only partly received (Partial ... Return Received) is not accepted again on a guess: how many of
+    its units are back is not on the order page, so the AWB is left for a check by hand (Partly received in OMS)."""
     res = Result(awb=awb, outcome="Failed", skus=wanted)
     ids = client.search(awb, "AWB")
     if not ids:
@@ -183,7 +207,7 @@ def accept(client: OmsGuruClient, awb: str, wanted: dict[str, int], note: str, w
     details(res, html)
     res.status = first[0] if first else ""
     statuses = [s for i in ids for s in before[i][1]]
-    if statuses and all(s in ACCEPTED for s in statuses):
+    if statuses and all(s in RECEIVED for s in statuses):
         if not dry_run:
             res.note = all([add_note(client, i, before[i][0], note) for i in ids])
         res.outcome = "Already accepted"
@@ -191,6 +215,11 @@ def accept(client: OmsGuruClient, awb: str, wanted: dict[str, int], note: str, w
     if statuses and all(s in CANCELLED for s in statuses):
         res.outcome = "OMS shows cancelled"
         return res
+    if any(s in PARTIAL for s in statuses):
+        part = partly_received(before[i][0] for i in ids)
+        if part is None or part & set(wanted):      # a SKU of this AWB is the partly received item (or cannot be told)
+            res.outcome, res.detail = "Partly received in OMS", ", ".join(sorted(part or {"item not read"}))[:80]
+            return res
     forms = open_form(client, awb)
     if not forms:
         res.detail = "no return form"
