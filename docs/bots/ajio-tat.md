@@ -69,4 +69,6 @@
   pickup deadline: Bindal Exports Limited, POB 348890 (last six digits), contact (repo variable
   `AJIO_FORM_CONTACT`), "Pick-up not done", the courier, the date of its oldest such deadline.
   Sent only with `AJIO_PICKUP_FORM=1`, else listed on Telegram as "would send". The couriers sent
-  each day are kept in `AJIO_PICKUP_FORMS.json` next to the master (no second form that day).
+  each day are kept in `AJIO_PICKUP_FORMS.json` next to the master (no second form that day); a
+  courier goes into that log on Drive before its form is sent and comes off again if the form fails, so
+  when the log cannot be read or saved (or `TAT_DRIVE_FOLDER_ID` is not set) no form goes that run.

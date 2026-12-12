@@ -81,15 +81,24 @@ def submit(courier: str, since) -> None:
     log.info("Pickup form sent: %s since %s", courier, f"{since:%d %b}")
 
 
-def send_forms(done: list[dict], now, already: set[str]) -> tuple[list[str], set[str]]:
+def send_forms(done: list[dict], now, already: set[str], claim=None) -> tuple[list[str], set[str]]:
     """Send today's forms (a courier once a day: `already` = couriers sent today, from the log).
-    Telegram lines, and the couriers sent now."""
+    claim(couriers): writes them into the day's log before any form goes; when it fails nothing is sent
+    (a form sent but not logged would go again on the next run). Telegram lines, and the couriers sent now."""
     want = [r for r in responses(done, now) if r["courier"] not in already]
     if not want:
         return [], set()
     live = env("AJIO_PICKUP_FORM", "").lower() in ("1", "true", "yes")
     if live and not env("AJIO_FORM_CONTACT"):
         return ["⚠️ AJIO pickup form not sent: AJIO_FORM_CONTACT (contact number) is not set"], set()
+    if live:
+        try:
+            if claim is None:
+                raise RuntimeError("no log of the forms sent today")
+            claim({r["courier"] for r in want})
+        except Exception as exc:  # noqa: BLE001 - no log, no form: a second run would send it again
+            log.exception("Pickup forms not logged")
+            return [f"⚠️ AJIO pickup form not sent: the day's log was not saved ({str(exc)[:120]})"], set()
     lines, sent = [], set()
     for r in want:
         what = f"{r['courier']} ({r['orders']} orders, not picked up since {r['since']:%d %b})"

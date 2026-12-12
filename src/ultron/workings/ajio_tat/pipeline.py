@@ -673,23 +673,46 @@ FORM_LOG = "AJIO_PICKUP_FORMS.json"   # {"2026-10-29": ["Bluedart", ...]}: a cou
 def pickup_forms(done: list[dict], dry: bool) -> list[str]:
     """The AJIO "Seller Pickup Issue" form, once a day per courier with parcels not picked up past
     their deadline (pickup_form.py); the couriers sent each day are kept in FORM_LOG next to the
-    master, so a second run that day does not send them again."""
+    master, so a second run that day does not send them again. A courier goes into the log on Drive
+    before its form is sent (taken out again when the form fails): no log read or saved, no form."""
     from .pickup_form import send_forms
     if dry:
         return []
     try:
+        if not env("TAT_DRIVE_FOLDER_ID"):    # listed only ("would send"): a live form needs the day's log
+
+            def nowhere(couriers: set[str]) -> None:
+                raise RuntimeError("TAT_DRIVE_FOLDER_ID (where the day's log is kept) is not set")
+            return send_forms(done, datetime.now(), set(), claim=nowhere)[0]
         from ..core.drive import DriveFolder
-        folder = DriveFolder(env("TAT_DRIVE_FOLDER_ID")) if env("TAT_DRIVE_FOLDER_ID") else None
+        folder = DriveFolder(env("TAT_DRIVE_FOLDER_ID"))
         work = Path(tempfile.mkdtemp(prefix="ajio_form_"))
-        log_path = folder.download(FORM_LOG, work / FORM_LOG) if folder else None
+        log_path = folder.download(FORM_LOG, work / FORM_LOG)
         sent_log = json.loads(log_path.read_text(encoding="utf-8")) if log_path else {}
-        today = f"{date.today()}"
-        lines, sent = send_forms(done, datetime.now(), set(sent_log.get(today, [])))
-        if sent and folder:
-            sent_log[today] = sorted(set(sent_log.get(today, [])) | sent)
+        now = datetime.now()
+        today = f"{now:%Y-%m-%d}"
+        before = set(sent_log.get(today, []))
+
+        def save(couriers: set[str]) -> None:
+            sent_log[today] = sorted(couriers)
             keep = sorted(sent_log)[-60:]
             (work / FORM_LOG).write_text(json.dumps({k: sent_log[k] for k in keep}, indent=1), encoding="utf-8")
             folder.put(work / FORM_LOG, "application/json")
+
+        claimed: set[str] = set()
+
+        def claim(couriers: set[str]) -> None:
+            save(before | couriers)
+            claimed.update(couriers)
+
+        lines, sent = send_forms(done, now, before, claim=claim)
+        if claimed - sent:     # failed forms off the log, so the next run tries them again
+            try:
+                save(before | sent)
+            except Exception as exc:  # noqa: BLE001 - they go tomorrow, never twice
+                log.warning("Failed pickup forms left on the log: %s", exc)
+                lines.append(f"⚠️ AJIO pickup form for {', '.join(sorted(claimed - sent))} not sent and kept "
+                             "off until tomorrow (the day's log was not saved)")
         return lines
     except Exception as exc:  # noqa: BLE001 - the TAT report still goes out
         log.exception("Pickup forms not sent")
