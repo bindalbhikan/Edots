@@ -1,7 +1,9 @@
 import { createAuth, type Env } from './auth';
 import { releases } from './releases';
+import { attachment } from './disposition';
+import { clientIp, hasBearer, sameSecret, withinLimit } from '../../../worker/guard.js';
 import { openKey, sealKey } from './keys';
-import { HttpError, identity, PERMISSIONS, requirePermission, rolePermissions, type Identity, type Permission } from './access';
+import { HttpError, identity, PERMISSIONS, requireGrant, requireNotSelf, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
 const json = (value: unknown, status = 200) => Response.json(value, { status });
 const publicAuthPaths = new Set(['/sign-up/email', '/sign-in/email', '/sign-in/username', '/sign-out', '/get-session',
@@ -54,6 +56,11 @@ function cleanUsername(value: unknown) {
 
 // An administrator creates an account: the user signs in with the password given here (and should
 // change it); the account starts active with the chosen role. Public sign-up still starts pending.
+async function roleOf(env: Env, id: unknown) {
+  const row = typeof id === 'string'
+    ? await env.DB.prepare('SELECT id,permissions FROM app_role WHERE id=?').bind(id).first<{ id: string; permissions: string }>() : null;
+  return row ? { id: row.id, permissions: JSON.parse(row.permissions) as string[] } : null;
+}
 async function createUser(request: Request, env: Env, actor: Identity) {
   requirePermission(actor, 'users.manage');
   const input = await body(request);
@@ -65,9 +72,9 @@ async function createUser(request: Request, env: Env, actor: Identity) {
   if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) {
     throw new HttpError(400, 'Use a password of 8 to 128 characters.');
   }
-  const role = typeof input.roleId === 'string'
-    ? await env.DB.prepare("SELECT id FROM app_role WHERE id=? AND id!='pending'").bind(input.roleId).first() : null;
-  if (!role) throw new HttpError(400, 'Choose an approved role.');
+  const role = await roleOf(env, input.roleId);
+  if (!role || role.id === 'pending') throw new HttpError(400, 'Choose an approved role.');
+  requireGrant(actor, role);
   if (await env.DB.prepare('SELECT id FROM user WHERE email=? OR username=?').bind(email, user.toLowerCase()).first()) {
     throw new HttpError(409, 'An account with this username or email already exists.');
   }
@@ -139,12 +146,12 @@ async function forgetNote(env: Env, actor: Identity, id: string) {
   return json({ deleted: id });
 }
 
-// The phones in "SMS only" mode (sms_phone, written by the Telegram worker's POST /api/sms): newest first;
-// a blocked phone's SMS are refused by the worker.
+// The phones in "SMS only" mode (sms_phone, written by the Telegram worker's POST /api/sms[/register]): newest
+// first; the SMS of a phone not yet approved or blocked are refused by the worker.
 async function smsPhones(env: Env) {
   const { results } = await env.DB.prepare(`SELECT id,name,first_seen AS firstSeen,last_seen AS lastSeen,sent,
-    blocked,app_version AS appVersion,revision FROM sms_phone ORDER BY last_seen DESC LIMIT 200`).all();
-  return json({ phones: results.map((r) => ({ ...r, blocked: Boolean(r.blocked) })) });
+    blocked,approved,app_version AS appVersion,revision FROM sms_phone ORDER BY last_seen DESC LIMIT 200`).all();
+  return json({ phones: results.map((r) => ({ ...r, blocked: Boolean(r.blocked), approved: Boolean(r.approved) })) });
 }
 async function blockPhone(request: Request, env: Env, actor: Identity, id: string) {
   requirePermission(actor, 'phone.manage');
@@ -152,8 +159,9 @@ async function blockPhone(request: Request, env: Env, actor: Identity, id: strin
   if (typeof input.blocked !== 'boolean') throw new HttpError(400, 'Say whether the phone is blocked.');
   const expected = revision(input.revision);
   const results = await env.DB.batch([
-    env.DB.prepare('UPDATE sms_phone SET blocked=?,revision=revision+1 WHERE id=? AND revision=? RETURNING id')
-      .bind(input.blocked ? 1 : 0, id, expected),
+    // not blocked = allowed: a phone waiting for approval (migration 0013) is approved by the same tap
+    env.DB.prepare(`UPDATE sms_phone SET blocked=?,approved=CASE WHEN ?=0 THEN 1 ELSE approved END,revision=revision+1
+      WHERE id=? AND revision=? RETURNING id`).bind(input.blocked ? 1 : 0, input.blocked ? 1 : 0, id, expected),
     env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) SELECT ?,?,'phone.block',?,? WHERE changes()=1`)
       .bind(crypto.randomUUID(), actor.id, id, JSON.stringify({ blocked: input.blocked })),
   ]);
@@ -203,11 +211,13 @@ async function adminExists(env: Env) {
   return Boolean(await env.DB.prepare("SELECT 1 FROM app_access WHERE status='active' AND role_id='admin' LIMIT 1").first());
 }
 async function firstAdmin(request: Request, env: Env) {
+  // the setup code is guessed at most 10 times an hour from one address
+  if (!await withinLimit(env.DB, 'setup:' + clientIp(request), 10, 3600)) throw new HttpError(429, 'Too many tries. Wait an hour.');
   if (await adminExists(env)) throw new HttpError(409, 'ULTRON is already set up. Sign in instead.');
   const input = await body(request);
   const code = typeof input.code === 'string' ? input.code.trim() : '';
   const hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
-  if (!env.SETUP_CODE_HASH || !code || hash !== env.SETUP_CODE_HASH) throw new HttpError(403, 'The setup code is not right.');
+  if (!code || !await sameSecret(hash, env.SETUP_CODE_HASH)) throw new HttpError(403, 'The setup code is not right.');
   const name = cleanName(input.name);
   const user = cleanUsername(input.username);
   if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) {
@@ -217,12 +227,18 @@ async function firstAdmin(request: Request, env: Env) {
     throw new HttpError(409, 'This username is taken.');
   }
   const created = await createAuth(env).api.signUpEmail({ body: { name, email: internalEmail(user), password: input.password, username: user } });
-  await env.DB.batch([
-    env.DB.prepare(`UPDATE app_access SET status='active',role_id='admin',revision=revision+1,updated_at=? WHERE user_id=?`)
+  // made administrator only if still no one is: two setups at once cannot both pass the check above
+  const [promoted] = await env.DB.batch([
+    env.DB.prepare(`UPDATE app_access SET status='active',role_id='admin',revision=revision+1,updated_at=? WHERE user_id=?
+      AND NOT EXISTS(SELECT 1 FROM app_access WHERE status='active' AND role_id='admin') RETURNING user_id`)
       .bind(Date.now(), created.user.id),
-    env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) VALUES(?,?,'setup.first_admin',?,?)`)
+    env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) SELECT ?,?,'setup.first_admin',?,? WHERE changes()=1`)
       .bind(crypto.randomUUID(), created.user.id, created.user.id, JSON.stringify({ username: user })),
   ]);
+  if (!promoted.results.length) {
+    await env.DB.prepare('DELETE FROM user WHERE id=?').bind(created.user.id).run();   // its access row, sessions go too
+    throw new HttpError(409, 'ULTRON is already set up. Sign in instead.');
+  }
   return json({ ok: true, username: user }, 201);
 }
 
@@ -247,7 +263,7 @@ async function addApiKey(request: Request, env: Env, actor: Identity) {
     throw new HttpError(409, 'This key looks added already.');
   }
   const { iv, ciphertext } = await sealKey(env.KEYS_SECRET, key);
-  const models = await readModels(provider, key);   // the provider's models, read with the new key at once
+  const models = await readModels(env, provider, key);   // the provider's models, read with the new key at once
   if (models && models.length) await saveModels(env, provider, models);
   const next = await env.DB.prepare('SELECT COALESCE(MAX(position),-1)+1 AS p FROM api_key WHERE provider=?').bind(provider).first<{ p: number }>();
   const id = crypto.randomUUID();
@@ -302,11 +318,14 @@ const MODEL_LIST: Record<string, string> = {
   groq: 'https://api.groq.com/openai/v1/models',
 };
 const NOT_CHAT = /embed|tts|whisper|audio|image|dall-e|moderation|realtime|transcribe|search|rerank|guard/i;
-async function readModels(provider: string, key: string): Promise<string[] | null> {
+// MODEL_LIST_ORIGIN (optional var) reads every list from <origin>/<provider> instead: the tests point it
+// at an address that answers nothing, so they never reach a provider.
+async function readModels(env: Env, provider: string, key: string): Promise<string[] | null> {
   const headers: Record<string, string> = provider === 'anthropic'
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : { Authorization: `Bearer ${key}` };
+  const url = env.MODEL_LIST_ORIGIN ? env.MODEL_LIST_ORIGIN.replace(/\/$/, '') + '/' + provider : MODEL_LIST[provider];
   try {
-    const r = await fetch(MODEL_LIST[provider], { headers, signal: AbortSignal.timeout(10000) });
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
     if (!r.ok) return null;
     const data = await r.json() as { data?: { id?: string }[] };
     const ids = (data.data || []).map((m) => String(m.id || '').replace(/^models\//, '')).filter((id) => id && !NOT_CHAT.test(id));
@@ -336,7 +355,7 @@ async function refreshModels(env: Env, onlyStale: boolean) {
   const age = Object.fromEntries(results.map((r) => [r.provider, r.updated_at]));
   await Promise.all(Object.entries(keys).map(async ([provider, key]) => {
     if (onlyStale && Date.now() - (age[provider] || 0) < 24 * 3600 * 1000) return;
-    const ids = await readModels(provider, key);
+    const ids = await readModels(env, provider, key);
     if (ids && ids.length) await saveModels(env, provider, ids);
   }));
 }
@@ -390,7 +409,7 @@ type ChatFile = { id: string; name: string; mime: string; data: string };
 function fileResponse(file: ChatFile) {
   const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
   return new Response(bytes, { headers: { 'Content-Type': file.mime, 'Content-Length': String(bytes.length),
-    'Content-Disposition': `attachment; filename="${file.name.replace(/["\\]/g, '_')}"`,
+    'Content-Disposition': attachment(file.name),
     'Content-Security-Policy': "sandbox; default-src 'none'" } });
 }
 async function ownFile(env: Env, actor: Identity, id: string) {
@@ -442,8 +461,13 @@ async function updateUser(request: Request, env: Env, actor: Identity, id: strin
     throw new HttpError(400, 'Select a valid status and role.');
   }
   const expected = revision(input.revision);
-  const role = await env.DB.prepare('SELECT id FROM app_role WHERE id=?').bind(input.roleId).first();
+  const role = await roleOf(env, input.roleId);
   if (!role || (input.status === 'active' && input.roleId === 'pending')) throw new HttpError(400, 'Choose an approved role.');
+  requireNotSelf(actor, { user: id });
+  requireGrant(actor, role);
+  const current = await env.DB.prepare('SELECT role_id FROM app_access WHERE user_id=?').bind(id).first<{ role_id: string }>();
+  const held = current && await roleOf(env, current.role_id);
+  if (held) requireGrant(actor, held);           // nor take them away from someone who has them
   const detail = JSON.stringify({ status: input.status, roleId: input.roleId });
   try {
     const result = await env.DB.batch([
@@ -467,9 +491,13 @@ async function saveRole(request: Request, env: Env, actor: Identity, id: string)
   if (!/^[a-z][a-z0-9-]{1,39}$/.test(id) || ['admin', 'pending'].includes(id)) {
     throw new HttpError(400, 'This role cannot be changed.');
   }
+  requireNotSelf(actor, { role: id });
   const input = await body(request);
   const name = cleanName(input.name);
   const permissions = rolePermissions(input.permissions);
+  requireGrant(actor, { id, permissions });
+  const before = await roleOf(env, id);
+  if (before) requireGrant(actor, before);
   const expected = input.revision === null ? null : revision(input.revision);
   const detail = JSON.stringify({ name, permissions });
   const sql = expected === null
@@ -486,7 +514,7 @@ async function saveRole(request: Request, env: Env, actor: Identity, id: string)
 
 
 async function internalControl(request: Request, env: Env) {
-  if (!env.WORKER_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.WORKER_TOKEN) throw new HttpError(403, 'Forbidden.');
+  if (!await hasBearer(request, env.WORKER_TOKEN)) throw new HttpError(403, 'Forbidden.');
   const input = await body(request);
   const who = input.actor as {source?: string; id?: string};
   let userId = who?.source === 'app' ? who.id : undefined;

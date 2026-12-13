@@ -13,7 +13,8 @@
 //   GET /api/keys       the model API keys added in the app (D1 api_key, AES-GCM with KEYS_SECRET), decrypted
 //                       for the Python agent only; POST /api/keys/report marks one at its limit or refused
 //   PUT /api/models     the models each provider offers, as the agent read them (the app's model picker)
-//   POST /api/sms       one SMS from a phone in the app's "SMS only" mode (no account, no token): the
+//   POST /api/sms/register  a phone in the app's "SMS only" mode (no account) gets its own token, once
+//   POST /api/sms       one SMS from such a phone, with its token (allowed in the control panel): the
 //                       worker records the phone (D1 sms_phone), and passes the SMS to the SMS sheet's
 //                       Apps Script with SMS_WEBAPP_URL / SMS_WEBAPP_KEY (worker secrets), the phone's
 //                       name in the sheet's User column; it answers the script's word (ok / duplicate ...)
@@ -32,7 +33,8 @@
 //      agent.route(request, env, path) -> Response | null;  agent.ask(env, chatId, messageId, text);
 //      agent.isTap(data) / agent.decide(env, cb, data)
 
-import { makeControl, ControlError, effectiveSchedule, scheduleKey } from "./control.js";
+import { makeControl, ControlError, effectiveSchedule } from "./control.js";
+import { clientIp, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
 
@@ -40,6 +42,8 @@ export function makeAgent({
   repo,                                  // "owner/name" of the seller's bots repo
   token = (env) => env.AGENT_TOKEN,      // bearer token the Python side sends
   allowedChat = (env, chatId) => String(env.ALLOWED_CHAT_IDS || "").split(",").map((s) => s.trim()).includes(String(chatId)),
+  // owner chats get every control; other allowed chats (EXTRA_CHAT_IDS) a reduced set (control.js)
+  ownerChat = (env, chatId) => String(env.ALLOWED_CHAT_IDS || "").split(",").map((s) => s.trim()).includes(String(chatId)),
   kv = "AGENT_KV",                       // KV binding name for pending approvals
   db = "AGENT_DB",                       // D1 binding name for the memory and the settings
   chatWorkflow = "agent-chat.yml",
@@ -47,6 +51,8 @@ export function makeAgent({
   models = FREE_MODELS,                  // Workers AI models allowed on /api/ai
   approvalHours = 24,
   smsPerHour = 300,                      // SMS one phone may send in an hour ("SMS only" mode)
+  smsPerAddressHour = 1200,              // SMS from one client address in an hour (an office's phones share one)
+  smsRegistrationsPerHour = 10,          // "SMS only" registrations from one client address in an hour
   userAgent = "ultron-worker",
   actionDefinitions = null,
   prepareInputs = async (_env, _workflow, inputs) => inputs,
@@ -62,13 +68,49 @@ export function makeAgent({
                "X-GitHub-Api-Version": "2022-11-28", "User-Agent": userAgent },
   });
 
+  // Telegram's answer; a network failure comes back as a 502 answer, so a caller checks only res.ok
   const telegram = async (env, method, body) => {
-    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    if (!res.ok) console.log(`${method} ${res.status}: ${await res.text()}`);
+    let res;
+    try {
+      res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+    } catch (e) {
+      res = new Response(`Telegram not reached: ${e && e.message || e}`, { status: 502 });
+    }
+    if (!res.ok) console.log(`${method} ${res.status}: ${await res.clone().text()}`);
     return res;
   };
+  // Plain text cut to at most `max` characters (UTF-16, as Telegram counts them), never inside an emoji;
+  // escaped after cutting, so an entity is never cut either.
+  const clip = (text, max) => {
+    const s = String(text);
+    if (s.length <= max) return s;
+    let end = max - 1;
+    if (/[\uD800-\uDBFF]/.test(s[end - 1])) end -= 1;
+    return s.slice(0, end) + "…";
+  };
+
+  // Who is obeyed: a chat in the allowlist and, where the ALLOWED_USER_IDS secret lists Telegram user
+  // ids, a sender in it too (in a group every member shares the chat id). Unset: every member, as before.
+  const obeys = (env, chatId, from) => {
+    const users = String(env.ALLOWED_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    return allowedChat(env, chatId) && (!users.length || users.includes(String(from?.id ?? "")));
+  };
+  // "/cmd@name" is for this bot only when name is its username (BOT_USERNAME, else asked of Telegram once)
+  let username;
+  async function addressed(env, text) {
+    const to = /^\/[^\s@]*@(\S+)/.exec(String(text))?.[1];
+    if (!to) return true;
+    if (env.BOT_USERNAME) return to.toLowerCase() === String(env.BOT_USERNAME).replace(/^@/, "").toLowerCase();
+    if (username === undefined) {
+      const res = await telegram(env, "getMe", {});
+      const me = res.ok ? await res.json().catch(() => null) : null;
+      if (!me?.result?.username) return false;       // unknown: a command for another bot is never run
+      username = me.result.username;
+    }
+    return to.toLowerCase() === username.toLowerCase();
+  }
 
   const send = (env, chatId, text, replyTo, markup) => telegram(env, "sendMessage", {
     chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true,
@@ -76,10 +118,7 @@ export function makeAgent({
     ...(markup ? { reply_markup: markup } : {}),
   });
 
-  const authorised = (request, env) => {
-    const t = token(env) || "";
-    return t && request.headers.get("Authorization") === `Bearer ${t}`;
-  };
+  const authorised = (request, env) => hasBearer(request, token(env));
 
   const actions = (env) => {
     const a = actionDefinitions || env.AGENT_ACTIONS;
@@ -101,23 +140,30 @@ export function makeAgent({
     if (!res.ok) throw new ControlError(res.status, out.error || "The account control did not finish.");
     return out;
   }
-  async function proposeControl(env, who, operation, args) {
+  async function proposeControl(env, who, operation, args, { toOwner = false } = {}) {
     const id = crypto.randomUUID().slice(0, 12);
     const context = who.source === "telegram" ? { source: "telegram", chatId: who.chatId } : { source: "app", userId: who.id };
-    const chat = who.chatId || String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
+    // a change from an extra chat is decided in the owner chat, never in the chat that asked
+    const chat = (!toOwner && who.chatId) || String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
     const saved = { action: args.action || operation, inputs: args.inputs || {}, chat, at: Date.now(),
       summary: operation + (args.action ? ": " + args.action : ""), control: { operation, args, actor: context } };
     await env[kv].put("approval:" + id, JSON.stringify(saved), { expirationTtl: approvalHours * 3600 });
     await env[kv].delete("app:workspace");
-    if (chat) await send(env, chat, "Approve agent control: <b>" + esc(saved.summary) + "</b>",
-      undefined, { inline_keyboard: [[{ text: "Approve", callback_data: "ap:" + id }, { text: "Reject", callback_data: "rj:" + id }]] });
+    if (chat) {
+      const res = await send(env, chat, "Approve agent control: <b>" + esc(clip(saved.summary, 3000)) + "</b>",
+        undefined, { inline_keyboard: [[{ text: "Approve", callback_data: "ap:" + id }, { text: "Reject", callback_data: "rj:" + id }]] });
+      if (!res.ok) {
+        await env[kv].delete("approval:" + id);
+        throw new ControlError(502, "Telegram did not take the approval message; nothing is waiting.");
+      }
+    }
     return { proposed: id, operation, message: "Waiting for approval in Approvals or Telegram. Nothing has run yet." };
   }
-  const control = makeControl({ repo, actions, github, dispatch, allowedChat, schedule,
+  const control = makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat, schedule,
     database: (env) => env[db], invalidate: (env) => env[kv].delete("app:workspace"),
     delegate: delegateControl, propose: proposeControl });
   async function controlRoute(request, env) {
-    if (!authorised(request, env)) return bad("forbidden", 403);
+    if (!await authorised(request, env)) return bad("forbidden", 403);
     const input = await jsonBody(request).catch((e) => e);
     if (input instanceof Response) return input;
     if (!["app", "job", "telegram"].includes(input.actor?.source)) return bad("verified identity required", 403);
@@ -143,7 +189,7 @@ export function makeAgent({
   }
 
   async function saveApproval(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     let req;
     try {
       req = JSON.parse(await request.text());
@@ -160,14 +206,20 @@ export function makeAgent({
     const chat = String(req.chat_id || "");
     if (!allowedChat(env, chat)) return Response.json({ error: "chat not allowed" }, { status: 400 });
     const id = crypto.randomUUID().slice(0, 12);
-    await env[kv].put(`approval:${id}`, JSON.stringify({ action: req.action, inputs, chat,
-                                                          summary: String(req.summary || "").slice(0, 600), at: Date.now() }),
+    const summary = clip(String(req.summary || ""), 600);
+    await env[kv].put(`approval:${id}`, JSON.stringify({ action: req.action, inputs, chat, summary, at: Date.now() }),
                       { expirationTtl: approvalHours * 3600 });
-    const args = Object.entries(inputs).map(([k, v]) => `${k} = ${v}`).join("\n") || "(no inputs)";
-    await send(env, chat,
-      `🙋 <b>Approve this?</b>\n\n${esc(String(req.summary || req.action).slice(0, 600))}\n\n` +
-      `<b>Run:</b> ${esc(action.workflow)}\n<code>${esc(args)}</code>\n\n<i>Expires in ${approvalHours} hours.</i>`,
+    // Telegram takes at most 4,096 characters: the summary (600) and the inputs (2,800) are cut to fit;
+    // the saved approval keeps the inputs whole, so what runs is what the agent asked for
+    const args = clip(Object.entries(inputs).map(([k, v]) => `${k} = ${v}`).join("\n") || "(no inputs)", 2800);
+    const res = await send(env, chat,
+      `🙋 <b>Approve this?</b>\n\n${esc(summary || clip(req.action, 100))}\n\n` +
+      `<b>Run:</b> ${esc(clip(action.workflow, 200))}\n<code>${esc(args)}</code>\n\n<i>Expires in ${approvalHours} hours.</i>`,
       undefined, { inline_keyboard: [[{ text: "✅ Approve", callback_data: `ap:${id}` }, { text: "✖️ Reject", callback_data: `rj:${id}` }]] });
+    if (!res.ok) {           // no buttons reached the owner: the approval is withdrawn, the agent is told
+      await env[kv].delete(`approval:${id}`);
+      return Response.json({ error: `Telegram did not take the approval message (${res.status}); nothing is waiting.` }, { status: 502 });
+    }
     return Response.json({ id });
   }
 
@@ -176,12 +228,16 @@ export function makeAgent({
   async function resolveApproval(env, id, approve, chat = "", approver = null) {
     const key = `approval:${id}`;
     const database = env[db];
+    // approvals are claimed in D1 so one is never started twice (wrangler.example.toml binds it)
+    if (!database) return { status: 503, error: `No D1 database is bound as ${db}: bind it and apply the migrations (worker/README.md).` };
     const existing = await database.prepare("SELECT payload FROM agent_approval WHERE id=? AND expires>?").bind(id, Date.now()).first();
     const saved = existing ? JSON.parse(existing.payload) : await env[kv].get(key, "json");
     if (!saved || (chat && String(saved.chat) !== String(chat))) return { status: 404, error: "expired or already decided" };
+    let approverActor = null;
     if (approve) {
       try {
-        const who = await control.actor(env, approver || { source: "telegram", chatId: chat || saved.chat });
+        approverActor = await control.actor(env, approver || { source: "telegram", chatId: chat || saved.chat });
+        const who = approverActor;
         const catalog = await control.catalog(env, approver || { source: "telegram", chatId: chat || saved.chat });
         const operation = saved.control?.operation || "workflow.run";
         if (!control.can(who, "approvals.decide") || !catalog.operations[operation]) return {status:403,error:"Your role cannot approve this operation."};
@@ -199,7 +255,7 @@ export function makeAgent({
     if (!claimed) return { status: 409, error: "This approval is processing or already decided. Check the run history before trying again." };
     if (approve && saved.control) {
       try {
-        await control.execute(env, saved.control.actor, saved.control.operation, saved.control.args, { confirmed: true });
+        await control.execute(env, saved.control.actor, saved.control.operation, saved.control.args, { confirmed: true, approver: approverActor });
       } catch (e) {
         await database.prepare("UPDATE agent_approval SET status='uncertain' WHERE id=?").bind(id).run();
         return { status: e.status || 502, error: e.message || "The control did not finish. Check status before retrying." };
@@ -251,7 +307,7 @@ export function makeAgent({
   // Workers AI on the account's free daily allocation: one chat-completions call (OpenAI shape:
   // messages, tools, tool_calls), only the allowed models.
   async function runAI(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const body = await request.text();
     if (body.length > 1_500_000) return new Response("too large", { status: 413 });
     let req;
@@ -270,8 +326,8 @@ export function makeAgent({
     }
   }
 
-  function listModels(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  async function listModels(request, env) {
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     return Response.json({ object: "list", data: models.map((id) => ({ id, object: "model", owned_by: "workers-ai" })) });
   }
 
@@ -320,7 +376,7 @@ export function makeAgent({
   }
 
   async function memory(request, env, path) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     if (path === "/api/memory") return bad("the memory moved to D1: update ultron", 410);
     try {
       await moveOldMemory(env);
@@ -380,19 +436,48 @@ export function makeAgent({
 
   // The model settings the control panel saved (agent_setting: model, tier, order), for core/llm.settings.
   async function settings(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const { results } = await env[db].prepare(
       "SELECT key,value FROM agent_setting WHERE key IN ('model','tier','order')").all();
     return Response.json(Object.fromEntries(results.map((r) => [r.key, JSON.parse(r.value)])));
   }
 
-  // "SMS only" phones: no account, so the phone never holds the sheet's secret; it sends its random id,
-  // the name its person typed, and the SMS. A blocked phone, a bad id or too many SMS in an hour is refused.
+  // "SMS only" phones: no account. A phone registers once (POST /api/sms/register, its random id and the name its
+  // person typed) and gets its own token, kept here only as a SHA-256; an administrator allows it in the control
+  // panel (app API, phones.block). An SMS carries that token: an unknown token is refused (401), a phone not yet
+  // allowed waits (423, the phone keeps the SMS and tries again), a blocked one is refused (403), and so are too
+  // many SMS in an hour from one phone or one address (429). The phone never holds the sheet's secret.
   const PHONE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const SMS_FIELDS = ["from", "body", "time", "sim", "pdf", "pdftext", "pdferror", "html", "rework"];
+  const phoneName = (m) => String(m.name || "").replace(/\s+/g, " ").trim();
+  async function smsRegister(request, env) {
+    if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+    if (!await withinLimit(env[db], "sms-register:" + clientIp(request), smsRegistrationsPerHour, 3600)) {
+      return new Response("error: too many registrations from this address, try again in an hour", { status: 429 });
+    }
+    const m = await jsonBody(request).catch((e) => e);
+    if (m instanceof Response) return m;
+    const id = String(m.phone || "").toLowerCase(), name = phoneName(m);
+    if (!PHONE_ID.test(id)) return bad("bad phone id");
+    if (name.length < 2 || name.length > 40) return bad("a name of 2 to 40 characters");
+    const token = newToken(), now = Date.now();
+    // a new phone starts waiting for approval; a phone of before the tokens (no token yet) keeps its approval;
+    // a phone that has a token already is never given another one here
+    const row = await env[db].prepare(`INSERT INTO sms_phone(id,name,first_seen,last_seen,app_version,token_hash,approved)
+      VALUES(?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,name=excluded.name,
+      last_seen=excluded.last_seen WHERE sms_phone.token_hash IS NULL RETURNING approved,blocked`)
+      .bind(id, name, now, now, String(m.version || "").slice(0, 20), await sha256Hex(token)).first();
+    if (!row) return bad("this phone is registered already", 409);
+    return Response.json({ token, approved: Boolean(row.approved), blocked: Boolean(row.blocked) });
+  }
   async function sms(request, env) {
     if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
     if (!env.SMS_WEBAPP_URL || !env.SMS_WEBAPP_KEY) return bad("the SMS sheet is not set up on the worker", 503);
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+    if (token.length < 40) return new Response("error: register this phone first", { status: 401 });
+    if (!await withinLimit(env[db], "sms:" + clientIp(request), smsPerAddressHour, 3600)) {
+      return new Response("error: too many SMS from this address this hour", { status: 429 });
+    }
     let m;
     try {
       m = await jsonBody(request, 15_000_000);         // a POD PDF rides along, base64
@@ -400,18 +485,19 @@ export function makeAgent({
       return e instanceof Response ? e : bad("not JSON");
     }
     const id = String(m.phone || "").toLowerCase();
-    const name = String(m.name || "").replace(/\s+/g, " ").trim();
+    const name = phoneName(m);
     if (!PHONE_ID.test(id)) return bad("bad phone id");
     if (name.length < 2 || name.length > 40) return bad("a name of 2 to 40 characters");
     if (typeof m.body !== "string" || m.body.length > 5000) return bad("bad message");
     const now = Date.now(), hour = Math.floor(now / 3_600_000);
-    const row = await env[db].prepare(`INSERT INTO sms_phone(id,name,first_seen,last_seen,hour,hour_count,app_version)
-      VALUES(?,?,?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
-      app_version=COALESCE(NULLIF(excluded.app_version,''),sms_phone.app_version),
-      hour_count=CASE WHEN sms_phone.hour=excluded.hour THEN sms_phone.hour_count+1 ELSE 1 END,
-      hour=excluded.hour RETURNING blocked,hour_count`)
-      .bind(id, name, now, now, hour, String(m.version || "").slice(0, 20)).first();
+    const row = await env[db].prepare(`UPDATE sms_phone SET name=?,last_seen=?,
+      app_version=COALESCE(NULLIF(?,''),app_version),
+      hour_count=CASE WHEN hour=? THEN hour_count+1 ELSE 1 END,hour=?
+      WHERE id=? AND token_hash=? RETURNING blocked,approved,hour_count`)
+      .bind(name, now, String(m.version || "").slice(0, 20), hour, hour, id, await sha256Hex(token)).first();
+    if (!row) return new Response("error: unknown phone or token, register this phone again", { status: 401 });
     if (row.blocked) return new Response("blocked", { status: 403 });
+    if (!row.approved) return new Response("error: waiting for approval in the control panel", { status: 423 });
     if (row.hour_count > smsPerHour) return new Response("error: too many SMS this hour", { status: 429 });
     const form = new URLSearchParams({ key: env.SMS_WEBAPP_KEY, user: name });
     for (const f of SMS_FIELDS) if (m[f] !== undefined && m[f] !== null) form.set(f, String(m[f]));
@@ -442,7 +528,7 @@ export function makeAgent({
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
   async function keys(request, env, path) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     if (path === "/api/keys" && request.method === "GET") {
       if (!env.KEYS_SECRET) return Response.json({ keys: [] });
       const { results } = await env[db].prepare(`SELECT id,provider,iv,ciphertext,resting_until FROM api_key
@@ -473,7 +559,7 @@ export function makeAgent({
   }
 
   async function putModels(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const m = await jsonBody(request, 400_000).catch((e) => e);
     if (m instanceof Response) return m;
     const rows = Object.entries(m).filter(([p, ids]) => /^[a-z]{3,12}$/.test(p) && Array.isArray(ids));
@@ -487,7 +573,7 @@ export function makeAgent({
   // An action the owner asked for that only makes a report (AGENT_ACTIONS auto = true): started at once, inputs
   // limited to its list. Anything else is refused here, whatever the agent says: it goes through an approval.
   async function runNow(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     const action = actions(env)[req.action];
@@ -512,7 +598,7 @@ export function makeAgent({
                      myntra_session_exim: "Myntra EXIM" };
 
   async function workspace(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const cached = await env[kv].get("app:workspace", "json");
     if (cached && Date.now() - cached.at < 120_000) return Response.json(cached);
     const allowed = actions(env);
@@ -572,13 +658,15 @@ export function makeAgent({
                        detail: phone ? `${phone.device || "phone"} · last seen ${new Date(phone.at).toISOString()}` : "never seen" });
     const out = { at: Date.now(), workflows, runs: recent, approvals, reports, connections, schedule: activeSchedule,
                   github: wfRes.ok && runRes.ok ? "ok" : `GitHub said ${wfRes.status}/${runRes.status}` };
-    await env[kv].put("app:workspace", JSON.stringify(out), { expirationTtl: 600 });
+    // the cache only saves GitHub calls: a failed write (KV's daily write limit) never fails the answer
+    try { await env[kv].put("app:workspace", JSON.stringify(out), { expirationTtl: 600 }); }
+    catch (e) { console.log(`workspace cache not saved: ${e && e.message || e}`); }
     return Response.json(out);
   }
 
   // A run asked by an app user with workflows.run (the app API checked it): their tap is the approval.
   async function appRun(request, env) {
-    if (!authorised(request, env)) return bad("forbidden", 403);
+    if (!await authorised(request, env)) return bad("forbidden", 403);
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     if (!req.userId) return bad("verified app identity required", 403);
@@ -589,7 +677,7 @@ export function makeAgent({
 
   // An approval decided in the app (approvals.decide checked by the app API): as a tap on Telegram would.
   async function appDecide(request, env) {
-    if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+    if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     if (typeof req.approve !== "boolean" || !/^[a-f0-9-]{6,40}$/.test(String(req.id || ""))) return bad("invalid approval");
@@ -633,7 +721,7 @@ export function makeAgent({
   }
 
   async function appChat(request, env, path) {
-    if (!authorised(request, env)) return bad("forbidden", 403);
+    if (!await authorised(request, env)) return bad("forbidden", 403);
     const database = env[db];
     const now = Date.now();
     if (path.startsWith("/api/app/chat/report/")) {
@@ -716,9 +804,9 @@ export function makeAgent({
   }
 
   async function scheduleForReports(request, env) {
-    if (!authorised(request,env)) return bad("forbidden",403);
+    if (!await authorised(request,env)) return bad("forbidden",403);
     const {results: history} = await env[db].prepare("SELECT id,enabled,cron,created_at,revision FROM agent_schedule_history ORDER BY created_at,revision").all();
-    return Response.json({baseline:schedule.map(s => ({...s,id:scheduleKey(s)})),history,schedule:await effectiveSchedule(env[db],schedule)});
+    return Response.json({baseline:schedule,history,schedule:await effectiveSchedule(env[db],schedule)});
   }
   function route(request, env, path) {
     if (path === "/api/control/schedule" && request.method === "GET") return scheduleForReports(request,env);
@@ -726,19 +814,20 @@ export function makeAgent({
     if ((path === "/api/app/chat" || path === "/api/app/chat/history") && request.method === "POST"
         || path.startsWith("/api/app/chat/job/") || path.startsWith("/api/app/chat/report/")) return appChat(request, env, path);
     if (path === "/api/ai" || path === "/api/chat/completions") return runAI(request, env);
-    if (path === "/api/models") return listModels(request, env);
+    if (path === "/api/models" && request.method === "GET") return listModels(request, env);
+    if (path === "/api/models" && request.method === "PUT") return putModels(request, env);
     if (path === "/api/approval") return saveApproval(request, env);
     if (path === "/api/memory" || path.startsWith("/api/memory/")) return memory(request, env, path);
     if (path === "/api/settings" && request.method === "GET") return settings(request, env);
     if (path === "/api/sms") return sms(request, env);
+    if (path === "/api/sms/register") return smsRegister(request, env);
     if (path === "/api/run" && request.method === "POST") return runNow(request, env);
     if (path === "/api/app/workspace" && request.method === "GET") return workspace(request, env);
     if (path === "/api/app/run" && request.method === "POST") return appRun(request, env);
     if (path === "/api/app/decide" && request.method === "POST") return appDecide(request, env);
     if (path === "/api/keys" || path === "/api/keys/report") return keys(request, env, path);
-    if (path === "/api/models" && request.method === "PUT") return putModels(request, env);
     return null;
   }
 
-  return { route, ask, isTap, decide, runAI, saveApproval, memory, settings, control, telegramControl };
+  return { route, ask, isTap, decide, runAI, saveApproval, memory, settings, control, telegramControl, obeys, addressed };
 }

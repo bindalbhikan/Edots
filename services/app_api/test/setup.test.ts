@@ -30,6 +30,30 @@ before(async () => {
 });
 after(async () => { await server?.close(); });
 
+test('two setup requests at the same moment make one administrator, and one address cannot keep guessing the code', async () => {
+  const both = await Promise.all(['racerone', 'racertwo'].map((username) =>
+    call('/api/setup', 'POST', { code: CODE, name: 'Racer', username, password: 'Eight@8c' })));
+  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+  const admins = await db.prepare("SELECT COUNT(*) AS n FROM app_access WHERE status='active' AND role_id='admin'").first<{ n: number }>();
+  assert.equal(admins!.n, 1);
+  const stray = await db.prepare("SELECT COUNT(*) AS n FROM user WHERE username IN ('racerone','racertwo')").first<{ n: number }>();
+  assert.equal(stray!.n, 1, 'the account of the request that lost is not left behind');
+  // the rest of this file starts from an empty database again
+  await db.prepare("DELETE FROM app_audit").run();
+  await db.prepare("DELETE FROM session").run();
+  await db.prepare("DELETE FROM account").run();
+  await db.prepare("DROP TRIGGER retain_last_admin_on_delete").run();
+  await db.prepare("DELETE FROM user").run();
+  await db.batch(unstable_splitSqlQuery(readFileSync('migrations/0001_identity.sql', 'utf8'))
+    .filter((q) => q.includes('TRIGGER retain_last_admin_on_delete')).map((q) => db.prepare(q)));
+  const guesses = [];
+  for (let i = 0; i < 12; i++) guesses.push((await server.fetch('https://api.example.test/api/setup', { method: 'POST',
+    headers: { Origin: 'https://app.example.test', 'CF-Connecting-IP': '198.51.100.250', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: 'guess-' + i, name: 'X', username: 'guesser', password: 'Eight@8c' }) })).status);
+  assert.equal(guesses[0], 403);
+  assert.equal(guesses[guesses.length - 1], 429);
+});
+
 test('the code makes the first administrator, who signs in by username; then setup is closed', async () => {
   assert.deepEqual(await (await call('/api/setup')).json(), { needed: true });
   assert.equal((await call('/api/setup', 'POST', { code: 'nope', name: 'Owner', username: 'Bhikan', password: 'Eight@8c' })).status, 403);

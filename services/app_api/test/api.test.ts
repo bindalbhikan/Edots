@@ -33,7 +33,8 @@ async function signin2(username: string, pass: string) {
 }
 before(async () => {
   server=createTestHarness({workers:[{configPath:'wrangler.jsonc',
-    vars:{AUTH_BASE_URL:'https://api.example.test',APP_ORIGIN:'https://app.example.test'},
+    // MODEL_LIST_ORIGIN: an address that answers nothing, so adding a key never reaches the provider
+    vars:{AUTH_BASE_URL:'https://api.example.test',APP_ORIGIN:'https://app.example.test',MODEL_LIST_ORIGIN:'http://127.0.0.1:9'},
     secrets:{AUTH_SECRET:'integration-tests-only-secret-32-characters-minimum',
       KEYS_SECRET:'integration-tests-only-keys-secret-32-chars-min',
       SETUP_CODE_HASH:'5b02d4eb46b7e8525e3b26acb6b37563dcffc9981c86f352c70c2d4347fb5591',
@@ -178,6 +179,13 @@ test('SMS-only phones are listed and an administrator blocks one',async()=>{
   assert.equal((await call(`/api/admin/phones/${id}`,'PATCH',{blocked:true,revision:1},adminToken)).status,200);
   assert.equal((await db.prepare('SELECT blocked FROM sms_phone WHERE id=?').bind(id).first<{blocked:number}>())!.blocked,1);
   assert.equal((await call(`/api/admin/phones/${id}`,'PATCH',{blocked:false,revision:1},adminToken)).status,409);
+  // a newly registered phone waits for approval; allowing it (unblock) approves it
+  const fresh='1c7e3c1a-2f4d-4e5a-9b8c-1d2e3f4a5b6c';
+  await db.prepare("INSERT INTO sms_phone(id,name,first_seen,last_seen,approved) VALUES(?,'New phone',1,3,0)").bind(fresh).run();
+  const waiting=(await (await call('/api/admin/phones','GET',undefined,adminToken)).json() as {phones:{id:string;approved:boolean}[]}).phones;
+  assert.equal(waiting.find((p)=>p.id===fresh)!.approved,false);
+  assert.equal((await call(`/api/admin/phones/${fresh}`,'PATCH',{blocked:false,revision:1},adminToken)).status,200);
+  assert.equal((await db.prepare('SELECT approved,blocked FROM sms_phone WHERE id=?').bind(fresh).first<{approved:number}>())!.approved,1);
   const viewerToken=await signin2('manager','a-long-public-test-pass');
   assert.equal((await call('/api/admin/phones','GET',undefined,viewerToken)).status,200);   // managers have phone.manage
 });
@@ -332,4 +340,51 @@ test('real chat routes isolate users, serialize requests and persist answers exa
     const expiredHistory=await (await request('/api/app/chat/history','POST',{userId:two.id})).json() as {messages:{status:string}[]};
     assert.equal(expiredHistory.messages[0].status,'failed');
   } finally {globalThis.fetch=original;}
+});
+
+test('a file with a non-Latin name downloads, named with an ASCII fallback and its UTF-8 name',async()=>{
+  await db.prepare("INSERT INTO user(id,name,email,created_at,updated_at) VALUES('file-owner','File owner','file.owner@example.test',1,1)").run();
+  const job='20000000-0000-4000-8000-000000000002';
+  await db.prepare("INSERT INTO app_chat_job(id,user_id,question,status,created_at,updated_at) VALUES(?,'file-owner','q','completed',1,1)").bind(job).run();
+  await db.prepare("INSERT INTO app_chat_file(id,job_id,name,mime,size,data,created_at) VALUES('f-1',?,?,'text/csv',2,?,1)")
+    .bind(job,'रिपोर्ट "नवंबर" 1.csv',btoa('ok')).run();
+  const token='ab'.repeat(32);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].map((b)=>b.toString(16).padStart(2,'0')).join('');
+  await db.prepare('INSERT INTO app_chat_file_ticket(token_hash,file_id,expires_at) VALUES(?,?,?)').bind(hash,'f-1',Date.now()+60000).run();
+  const response=await call(`/api/agent/chat/download/${token}`);
+  assert.equal(response.status,200);
+  assert.equal(await response.text(),'ok');
+  const disposition=response.headers.get('Content-Disposition')!;
+  assert.match(disposition,/^attachment; filename="[\x20\x21\x23-\x5b\x5d-\x7e]+"; filename\*=UTF-8''[A-Za-z0-9%._~!$&+^`|-]+$/);
+  const encoded=disposition.split("filename*=UTF-8''")[1];
+  assert.equal(decodeURIComponent(encoded),'रिपोर्ट "नवंबर" 1.csv');
+});
+
+test('only an administrator hands out or edits the rights that manage accounts, and no one widens their own role',async()=>{
+  const adminToken=await signin('admin@example.test');
+  const managing=['app.access','users.manage','roles.manage'];
+  assert.equal((await call('/api/admin/roles/people','PUT',{name:'People',permissions:managing,revision:null},adminToken)).status,200);
+  assert.equal((await call('/api/admin/roles/helper','PUT',{name:'Helper',permissions:['app.access','reports.read'],revision:null},adminToken)).status,200);
+  const created=await call('/api/admin/users','POST',{name:'People Lead',username:'peoplelead',password:'a-long-public-test-pass',roleId:'people'},adminToken);
+  assert.equal(created.status,201);
+  const lead=await signin2('peoplelead','a-long-public-test-pass');
+  const leadId=(await db.prepare("SELECT id FROM user WHERE username='peoplelead'").first<{id:string}>())!.id;
+  const target=await call('/api/admin/users','POST',{name:'Target',username:'targetuser',password:'a-long-public-test-pass',roleId:'helper'},adminToken);
+  const targetId=((await target.json()) as {user:{id:string}}).user.id;
+  const rev=async(id:string)=>(await db.prepare('SELECT revision FROM app_access WHERE user_id=?').bind(id).first<{revision:number}>())!.revision;
+  // escalation attempts by a user who may manage accounts and roles, but is not an administrator
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'admin',revision:await rev(targetId)},lead)).status,403);
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'people',revision:await rev(targetId)},lead)).status,403);
+  assert.equal((await call('/api/admin/users','POST',{name:'Twin',username:'twinlead',password:'a-long-public-test-pass',roleId:'people'},lead)).status,403);
+  assert.equal((await call(`/api/admin/users/${leadId}`,'PATCH',{status:'active',roleId:'helper',revision:await rev(leadId)},lead)).status,403);
+  const adminId=(await db.prepare("SELECT id FROM user WHERE email='admin@example.test'").first<{id:string}>())!.id;
+  assert.equal((await call(`/api/admin/users/${adminId}`,'PATCH',{status:'disabled',roleId:'admin',revision:await rev(adminId)},lead)).status,403);
+  const roleRev=async(id:string)=>(await db.prepare('SELECT revision FROM app_role WHERE id=?').bind(id).first<{revision:number}>())!.revision;
+  assert.equal((await call('/api/admin/roles/people','PUT',{name:'People',permissions:[...managing,'agent.manage'],revision:await roleRev('people')},lead)).status,403);
+  assert.equal((await call('/api/admin/roles/helper','PUT',{name:'Helper',permissions:['app.access','users.manage'],revision:await roleRev('helper')},lead)).status,403);
+  // what such a user may still do: ordinary roles and accounts
+  assert.equal((await call('/api/admin/roles/helper','PUT',{name:'Helper',permissions:['app.access','reports.read','agent.chat'],revision:await roleRev('helper')},lead)).status,200);
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'disabled',roleId:'helper',revision:await rev(targetId)},lead)).status,200);
+  // an administrator may do all of it
+  assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'people',revision:await rev(targetId)},adminToken)).status,200);
 });

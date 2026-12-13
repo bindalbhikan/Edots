@@ -23,14 +23,13 @@ export const CONTROL_OPERATIONS = {
   "phoneAgents.revoke": { permission: "phone.manage", changes: true, about: "Revoke an Agent mode phone", fields: ["id"] },
 };
 
-export function scheduleKey(s) {
-  return encodeURIComponent(JSON.stringify([s.cmd || s.name, s.cron, s.day || 0, s.weekdays || [], s.inputs || {}]));
-}
 export async function effectiveSchedule(database, schedule) {
   const { results } = await database.prepare("SELECT id,enabled,cron,revision FROM agent_schedule").all();
   const changes = new Map(results.map((r) => [r.id, r]));
   return schedule.map((s) => {
-    const id = scheduleKey(s), saved = changes.get(id);
+    // saved under the run's own fixed id: editing its time or inputs in the code keeps a pause
+    // (migration 0015 moved the states saved under the older keys made from those fields)
+    const id = s.id, saved = changes.get(id);
     const cron = saved?.cron || s.cron;
     const [minute, hour] = String(cron || "").split(/\s+/).map(Number);
     const time = Number.isFinite(minute + hour) ? (hour * 60 + minute + 330) % 1440 : null;
@@ -42,13 +41,24 @@ export async function effectiveSchedule(database, schedule) {
   });
 }
 
-export function makeControl({ repo, actions, github, dispatch, allowedChat, database, invalidate, schedule = [], delegate, propose }) {
+// What a Telegram chat in EXTRA_CHAT_IDS (an allowed chat that is not an owner chat) may do itself:
+// start and follow workings and answer its own approvals. Every other change it asks for is
+// proposed to the owner chat; reads of keys, notes, models and phones are refused.
+export const EXTRA_CHAT_PERMISSIONS = ["workflows.read", "workflows.run", "schedule.read", "approvals.read", "approvals.decide"];
+
+export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose }) {
   const fail = (status, message) => { throw new ControlError(status, message); };
+  const ids = schedule.map((s) => s.id);
+  if (ids.some((id) => typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) || new Set(ids).size !== ids.length) {
+    throw new Error("Every scheduled run needs its own fixed id (lower-case letters, digits and -).");
+  }
   async function actor(env, context) {
     if (context?.source === "system") return { source: "system", id: "scheduler", name: "Scheduler", permissions: ["workflows.run"] };
     if (context?.source === "telegram") {
       if (!allowedChat(env, context.chatId)) fail(403, "This Telegram chat is not allowed.");
-      return { source: "telegram", id: "telegram:" + context.chatId, chatId: String(context.chatId), name: "Telegram owner", permissions: ["*"] };
+      const owner = ownerChat(env, context.chatId);
+      return { source: "telegram", id: "telegram:" + context.chatId, chatId: String(context.chatId),
+        name: owner ? "Telegram owner" : "Telegram chat", permissions: owner ? ["*"] : EXTRA_CHAT_PERMISSIONS, asksOwner: !owner };
     }
     let userId = context?.userId;
     if (context?.source === "job") {
@@ -95,21 +105,27 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, data
     }
     if (["workflow.cancel", "workflow.rerun"].includes(operation) && !/^[1-9][0-9]{0,19}$/.test(String(args.runId || ""))) fail(400, "Choose a valid run.");
     if (operation === "schedule.set") {
-      if (!schedule.some((s) => scheduleKey(s) === args.id)) fail(400, "Unknown scheduled task.");
+      if (!schedule.some((s) => s.id === args.id)) fail(400, "Unknown scheduled task.");
       if (typeof args.enabled !== "boolean" || !Number.isSafeInteger(args.revision) || args.revision < 0) fail(400, "Choose enabled state and current revision.");
       if (args.cron !== undefined && !schedule.some((s) => s.cron === args.cron)) fail(400, "Choose a time from the existing cron triggers.");
     }
     return out;
   }
   async function execute(env, context, operation, args = {}, options = {}) {
-    const who = await actor(env, context);
+    let who = await actor(env, context);
     const definition = CONTROL_OPERATIONS[operation];
-    if (!definition || !can(who, definition.permission)) fail(403, "Your role does not allow this operation.");
+    if (!definition) fail(403, "Your role does not allow this operation.");
+    if (!can(who, definition.permission)) {
+      // a change an extra chat asked for runs only once someone allowed to make it approved it
+      if (who.asksOwner && options.approver && can(options.approver, definition.permission)) who = options.approver;
+      else if (!(who.asksOwner && definition.changes)) fail(403, "Your role does not allow this operation.");
+    }
     const prepared = plan(env, operation, args);
     if (options.preview) return { preview: true, plan: prepared, message: "Preview only. Nothing was started or changed." };
-    if (definition.changes && !options.confirmed && !(operation === "workflow.run" && prepared.auto)) {
+    const toOwner = !can(who, definition.permission);
+    if (definition.changes && (toOwner || !options.confirmed && !(operation === "workflow.run" && prepared.auto))) {
       if (!propose) fail(409, "Confirm this operation before it can run.");
-      return propose(env, who, operation, args);
+      return propose(env, who, operation, args, { toOwner });
     }
     const event = crypto.randomUUID();
     if (definition.changes) await database(env).prepare("INSERT INTO agent_control_event(id,actor,operation,target,status,created_at) VALUES(?,?,?,?,'processing',?)")

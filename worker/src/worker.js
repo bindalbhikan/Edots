@@ -5,7 +5,8 @@
 //
 // Secrets (wrangler secret put): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN, WEBHOOK_SECRET, ALLOWED_CHAT_IDS
 // ALLOWED_CHAT_IDS + EXTRA_CHAT_IDS (both secrets: the repo is public) are comma-separated chat ids;
-// messages and button taps from any other chat are ignored. Each run's report goes to the chat
+// messages and button taps from any other chat are ignored. ALLOWED_USER_IDS (secret, optional) also limits
+// who is obeyed inside those chats; BOT_USERNAME (var) is this bot, so "/cmd@another_bot" is ignored. Each run's report goes to the chat
 // that asked for it (workflows with a chat_id input).
 //
 // Every reply is written for a phone: a bold heading line, a blank line, short lines below,
@@ -15,36 +16,45 @@ import ACTIONS from "../actions.json" with { type: "json" };
 import { effectiveSchedule } from "../control.js";
 import { phoneJobs } from "../phone.js";
 import { makeAgent } from "../agent.js";   // Ultron's worker routes (the same for every seller)
+import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
 const REPO = "Ultron";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A day or a month that exists (the shape alone took 2026-13-45); every command's date arguments use these.
+const isDate = (s) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+const isMonth = (s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 
 const none = (usage) => (args) => (args.length === 0 ? {} : `Use ${usage}`);
 // a month, a range of months or a list: 2026-11 | 2026-04:2026-11 | 2026-09,2026-11
-const MONTHS = /^\d{4}-\d{2}(:\d{4}-\d{2})?(,\d{4}-\d{2}(:\d{4}-\d{2})?)*$/;
+const monthList = (s) => s.split(",").every((part) => {
+  const [from, to = from, ...rest] = part.split(":");
+  return !rest.length && isMonth(from) && isMonth(to) && from <= to;
+});
 const months = (usage) => (args) => {
   if (args.length === 0) return {};
-  if (args.length === 1 && MONTHS.test(args[0])) return { months: args[0] };
+  if (args.length === 1 && monthList(args[0])) return { months: args[0] };
   return `Use ${usage}`;
 };
 const oneDate = (key, usage) => (args) => {
   if (args.length === 0) return {};
-  if (args.length === 1 && DATE.test(args[0])) return { [key]: args[0] };
+  if (args.length === 1 && isDate(args[0])) return { [key]: args[0] };
   return `Use ${usage}`;
 };
 
 // Each command maps to one workflow. `inputs` turns the command's arguments into workflow_dispatch
-// inputs, or returns a string error to show. `chat` = the workflow takes a chat_id (its report comes
-// back to the chat that asked). `minutes` is the usual run time until the workflow has runs to measure.
+// inputs, or returns a string error to show (whether the report comes back to the chat that asked is the
+// action's own `chat` flag in actions.json). `minutes` is the usual run time until the workflow has runs to measure.
 // `portal` groups it in /status and /help.
 const COMMANDS = {
   mastersheet: { workflow: "master-sheet.yml", name: "MasterSheet", icon: "📋", portal: "all", minutes: 5, examples: ["/mastersheet"], inputs: none("/mastersheet") },
   // Myntra
-  vms: { workflow: "vms.yml", icon: "📹", name: "Myntra VMS", portal: "myntra", chat: true, minutes: 2,
+  vms: { workflow: "vms.yml", icon: "📹", name: "Myntra VMS", portal: "myntra", minutes: 2,
          examples: ["/vms", "/vms 2026-10-01 2026-10-07", "/vms erp"],
          inputs: (args) => (args.length === 1 && args[0].toLowerCase() === "erp" ? { erp_only: "1" } : dateRange(args)) },
-  vmspic: { workflow: "vms.yml", icon: "🖼", name: "VMS sheet photo", portal: "myntra", chat: true, picture: true, minutes: 4,
+  vmspic: { workflow: "vms.yml", icon: "🖼", name: "VMS sheet photo", portal: "myntra", picture: true, minutes: 4,
             examples: ["/vmspic", "/vmspic last", "/vmspic 2026-09", "/vmspic erp", "/vmspic erp last"],
             inputs: (args) => {
               // "erp": the ERP VS VMS sheet of that month instead of the VMS month sheet
@@ -52,7 +62,7 @@ const COMMANDS = {
               const r = monthArg(erp ? args.slice(1) : args);
               return typeof r === "string" || !erp ? r : { ...r, erp_only: "1" };
             } },
-  myntraspf: { workflow: "myntra-spf.yml", icon: "🧾", name: "Myntra SPF", portal: "myntra", chat: true, minutes: 30,
+  myntraspf: { workflow: "myntra-spf.yml", icon: "🧾", name: "Myntra SPF", portal: "myntra", minutes: 30,
                examples: ["/myntraspf"], inputs: none("/myntraspf") },
   myntraotp: { workflow: "myntra-otp.yml", icon: "🔐", name: "Myntra courier OTP", portal: "myntra", minutes: 1,
                examples: ["/myntraotp"], inputs: none("/myntraotp") },
@@ -61,7 +71,7 @@ const COMMANDS = {
                    inputs: oneDate("date", "/myntrareports or /myntrareports YYYY-MM-DD") },
   myntrazerotd: { workflow: "myntra-zero-td.yml", icon: "🏷", name: "Myntra zero TD", portal: "myntra", minutes: 3, office: true,
                   examples: ["/myntrazerotd"], inputs: none("/myntrazerotd") },
-  myntraads: { workflow: "myntra-ads.yml", icon: "📣", name: "Myntra Ads report", portal: "myntra", chat: true, minutes: 3,
+  myntraads: { workflow: "myntra-ads.yml", icon: "📣", name: "Myntra Ads report", portal: "myntra", minutes: 3,
                 examples: ["/myntraads"], inputs: none("/myntraads") },
   myntrapay: { workflow: "myntra-payment.yml", icon: "💰", name: "Myntra monthly payment", portal: "myntra", minutes: 2,
                examples: ["/myntrapay"], inputs: none("/myntrapay") },
@@ -85,20 +95,20 @@ const COMMANDS = {
               ? { accounts: args[0].toUpperCase() } : "Use /mycalc or /mycalc MAIN,DBCC" },
   fkcalc: { workflow: "flipkart-calc.yml", icon: "🧮", name: "Flipkart calculator", portal: "flipkart", minutes: 8,
             examples: ["/fkcalc"], inputs: none("/fkcalc") },
-  fktat: { workflow: "flipkart-tat.yml", icon: "📦", name: "Flipkart TAT", portal: "flipkart", chat: true, minutes: 6,
+  fktat: { workflow: "flipkart-tat.yml", icon: "📦", name: "Flipkart TAT", portal: "flipkart", minutes: 6,
            examples: ["/fktat"], inputs: none("/fktat") },
   // the ULTRON app's Agent mode: courier SMS the SMS sheet's script did not file (returns OTP / POD), worked again
   smscatchup: { workflow: "sms-catchup.yml", icon: "📨", name: "Returns SMS catch-up", portal: "all", minutes: 2,
                 examples: ["/smscatchup"], inputs: none("/smscatchup") },
   // AJIO
-  ajiotat: { workflow: "ajio-tat.yml", icon: "📦", name: "AJIO TAT", portal: "ajio", chat: true, minutes: 2,
+  ajiotat: { workflow: "ajio-tat.yml", icon: "📦", name: "AJIO TAT", portal: "ajio", minutes: 2,
              examples: ["/ajiotat", "/ajiotat 3"],
              inputs: (args) => {
                if (args.length === 0) return {};
                if (args.length === 1 && /^\d{1,2}$/.test(args[0])) return { days: args[0] };
                return "Days must be a number, e.g. /ajiotat 3";
              } },
-  ajiospf: { workflow: "ajio-spf.yml", icon: "🧾", name: "AJIO SPF", portal: "ajio", chat: true, minutes: 13,
+  ajiospf: { workflow: "ajio-spf.yml", icon: "🧾", name: "AJIO SPF", portal: "ajio", minutes: 13,
              examples: ["/ajiospf dry", "/ajiospf master", "/ajiospf"],
              inputs: (args) => {
                if (args.length === 0) return {};
@@ -107,15 +117,15 @@ const COMMANDS = {
                if (a === "master") return { master_only: "1" };
                return "Use /ajiospf, /ajiospf dry or /ajiospf master";
              } },
-  ajioads: { workflow: "ajio-ads.yml", icon: "📣", name: "AJIO Ads / TOT gap", portal: "ajio", chat: true, minutes: 3,
+  ajioads: { workflow: "ajio-ads.yml", icon: "📣", name: "AJIO Ads / TOT gap", portal: "ajio", minutes: 3,
              examples: ["/ajioads"], inputs: none("/ajioads") },
   // All channels (OMSGuru)
-  sale: { workflow: "sale.yml", icon: "📈", name: "Daily Sale", portal: "all", chat: true, minutes: 1,
+  sale: { workflow: "sale.yml", icon: "📈", name: "Daily Sale", portal: "all", minutes: 1,
           examples: ["/sale", "/sale today", "/sale 2026-10-01 2026-10-07"],
           inputs: (args) => (args.length === 1 && args[0].toLowerCase() === "today" ? { today: "1" } : dateRange(args)) },
-  salepic: { workflow: "sale.yml", icon: "🖼", name: "Sale sheet photo", portal: "all", chat: true, picture: true, minutes: 4,
+  salepic: { workflow: "sale.yml", icon: "🖼", name: "Sale sheet photo", portal: "all", picture: true, minutes: 4,
              examples: ["/salepic", "/salepic last", "/salepic 2026-09"], inputs: monthArg },
-  morning: { workflow: "morning.yml", icon: "🌅", name: "Morning report", portal: "all", chat: true, minutes: 2,
+  morning: { workflow: "morning.yml", icon: "🌅", name: "Morning report", portal: "all", minutes: 2,
              examples: ["/morning", "/morning 2026-10-23"], inputs: oneDate("day", "/morning or /morning YYYY-MM-DD") },
   sla: { workflow: "sla.yml", icon: "⏰", name: "SLA warning", portal: "all", minutes: 2,
          examples: ["/sla"], inputs: none("/sla") },
@@ -143,11 +153,11 @@ const COMMANDS = {
   evening: { workflow: "evening.yml", icon: "🌙", name: "Evening summary", portal: "all", minutes: 3,
              examples: ["/evening"], inputs: none("/evening") },
   // Reports & MIS
-  returns: { workflow: "returns.yml", icon: "↩️", name: "Return Analysis", portal: "reports", chat: true, minutes: 25,
+  returns: { workflow: "returns.yml", icon: "↩️", name: "Return Analysis", portal: "reports", minutes: 25,
              examples: ["/returns", "/returns 2026-09"],
              inputs: (args) => {
                if (args.length === 0) return {};
-               if (args.length === 1 && /^\d{4}-\d{2}$/.test(args[0])) return { month: args[0] };
+               if (args.length === 1 && isMonth(args[0])) return { month: args[0] };
                return "Month must be YYYY-MM, e.g. /returns 2026-09";
              } },
   weekly: { workflow: "weekly.yml", icon: "📅", name: "Weekly review", portal: "reports", minutes: 5,
@@ -163,7 +173,7 @@ const COMMANDS = {
                 examples: ["/readystock", "/readystock 2026-12-01"],
                 inputs: (args) => {
                   if (args.length === 0) return {};
-                  if (args.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(args[0])) return { since: args[0] };
+                  if (args.length === 1 && isDate(args[0])) return { since: args[0] };
                   return "Use /readystock or /readystock YYYY-MM-DD";
                 } },
   erpomsreturn: { workflow: "erp-oms-return.yml", icon: "↩️", name: "ERP to OMSGuru returns", portal: "reports", minutes: 30,
@@ -186,31 +196,26 @@ const COMMANDS = {
   myntrahistory: { workflow: "myntra-history.yml", icon: "🗄", name: "Myntra order + return history", portal: "myntra", minutes: 60,
                    examples: ["/myntrahistory", "/myntrahistory 2025-04 2026-09"], inputs: (args) => {
                      if (args.length === 0) return {};
-                     return args.length === 2 && args.every((a) => /^\d{4}-\d{2}$/.test(a)) ? { from: args[0], to: args[1] }
+                     return args.length === 2 && args.every(isMonth) && args[0] <= args[1] ? { from: args[0], to: args[1] }
                        : "Use /myntrahistory or /myntrahistory YYYY-MM YYYY-MM";
                    } },
   businessreport: { workflow: "business-report.yml", icon: "📑", name: "Business reporting", portal: "reports", minutes: 17,
                     examples: ["/businessreport", "/businessreport AJIO", "/businessreport AJIO,MYNTRA 2026-01 2026-10"], inputs: (args) => {
                       const usage = "Use /businessreport [MYNTRA,FLIPKART,AJIO] [YYYY-MM [YYYY-MM]]";
-                      const months = args.filter((a) => /^\d{4}-\d{2}$/.test(a));
+                      const months = args.filter(isMonth);
                       const portals = args.filter((a) => /^(MYNTRA|FLIPKART|AJIO)(,(MYNTRA|FLIPKART|AJIO))*$/i.test(a));
                       if (months.length > 2 || portals.length > 1 || months.length + portals.length !== args.length) return usage;
+                      if (months.length === 2 && months[0] > months[1]) return usage;
                       return { ...(portals[0] && { portals: portals[0].toUpperCase() }),
                                ...(months[0] && { from: months[0] }), ...(months[1] && { to: months[1] }) };
                     } },
   portalreports: { workflow: "portal-reports.yml", icon: "🗂", name: "Portal reports", portal: "reports", minutes: 30,
                  examples: ["/portalreports", "/portalreports 2026-10"], inputs: (args) => {
                    if (args.length === 0) return {};
-                   return /^\d{4}-\d{2}$/.test(args[0]) ? { month: args[0] } : "Use /portalreports or /portalreports YYYY-MM";
+                   return args.length === 1 && isMonth(args[0]) ? { month: args[0] } : "Use /portalreports or /portalreports YYYY-MM";
                  } },
   portalsale: { workflow: "portal-sale.yml", icon: "🧾", name: "Portal sale", portal: "reports", minutes: 30,
-                examples: ["/portalsale", "/portalsale 2026-10-01 2026-10-31"], inputs: (args) => {
-                  if (args.length === 0) return {};
-                  if (args.every((a) => /^\d{4}-\d{2}-\d{2}$/.test(a)) && args.length <= 2) {
-                    return args.length === 2 ? { from: args[0], to: args[1] } : { from: args[0] };
-                  }
-                  return "Use /portalsale or /portalsale YYYY-MM-DD YYYY-MM-DD";
-                } },
+                examples: ["/portalsale", "/portalsale 2026-10-01 2026-10-31"], inputs: dateRange },
   mis: { workflow: "mis.yml", icon: "📆", name: "Monthly MIS", portal: "reports", minutes: 6,
          examples: ["/mis", "/mis 2026-10-02"], inputs: oneDate("day", "/mis or /mis YYYY-MM-DD") },
   deadstock: { workflow: "deadstock.yml", icon: "🪦", name: "Dead stock", portal: "reports", minutes: 6,
@@ -228,7 +233,7 @@ function monthArg(args) {
     const prev = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1));
     return { snapshot: prev.toISOString().slice(0, 7) };
   }
-  if (args.length === 1 && /^\d{4}-\d{2}$/.test(args[0])) return { snapshot: args[0] };
+  if (args.length === 1 && isMonth(args[0])) return { snapshot: args[0] };
   return "Month must be YYYY-MM (e.g. 2026-09) or last";
 }
 
@@ -238,97 +243,99 @@ function monthArg(args) {
 // times the [triggers] in wrangler.toml fire at. One trigger lists many hours (the free plan allows
 // 5): ":30" past the hours, ":00" past the hours, 4:45 UTC (Monday) and 6:10 UTC.
 const INV_PUSH_HOURS = [0, 3, 6, 9, 12, 15, 18, 21];   // UTC: 6 AM, 9 AM ... 3 AM IST
+// Each run's id is the key of its saved state in D1 (paused, moved to another trigger time: control.js
+// schedule.set): keep an id when the run's time or inputs change here, and never reuse an old one.
 const SCHEDULE = [
   // 9:30 AM is the one time of day the bots ask Myntra for their daily reports (owner, 16 Nov 2026):
   // the Myntra daily reports run asks for orders (30 days), returns and return deliveries (the SPF
   // master's 30 days), listings and inventory; the SPF master, morning, sale, portal sale, courier
   // scorecard and grouping use those jobs and do not ask for the same report again.
   // return analysis: the 10th, then a second try on the 15th with fresh reports
-  { ist: "7:00 AM on the 10th", cron: "30 1 * * *", day: 10, cmd: "returns", label: "Return analysis report request",
+  { id: "returns-request-10", ist: "7:00 AM on the 10th", cron: "30 1 * * *", day: 10, cmd: "returns", label: "Return analysis report request",
     inputs: { request: "1" } },
-  { ist: "7:00 AM on the 15th", cron: "30 1 * * *", day: 15, cmd: "returns", label: "Return analysis fresh report request",
+  { id: "returns-request-15", ist: "7:00 AM on the 15th", cron: "30 1 * * *", day: 15, cmd: "returns", label: "Return analysis fresh report request",
     inputs: { request: "1", fresh: "1" } },
   // 9 AM: the AJIO SPF master. AJIO tickets and replies on Wed + Sat; the other days the master and the
   // delivery disputes due (day 6: AJIO takes a dispute only within 7 days of the delivery).
   // 10 AM: the Myntra SPF master, on the reports the 9:30 AM run asked for
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntraspf" },
+  { id: "myntraspf", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntraspf" },
   // the real sale report: reuses the Myntra order job the 9:30 AM run asked for
-  { ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "portalsale" },
-  { ist: "9:00 AM Wed, Sat", cron: "30 3 * * *", weekdays: [3, 6], cmd: "ajiospf" },
-  { ist: "9:00 AM other days", cron: "30 3 * * *", weekdays: [0, 1, 2, 4, 5], cmd: "ajiospf",
+  { id: "portalsale", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "portalsale" },
+  { id: "ajiospf-wed-sat", ist: "9:00 AM Wed, Sat", cron: "30 3 * * *", weekdays: [3, 6], cmd: "ajiospf" },
+  { id: "ajiospf-disputes", ist: "9:00 AM other days", cron: "30 3 * * *", weekdays: [0, 1, 2, 4, 5], cmd: "ajiospf",
     label: "AJIO SPF master + disputes due", inputs: { disputes: "1" } },
   // AJIO ads / TOT gap: the 3rd, and the 5th only if the 3rd did not save the report
-  { ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "ajioads" },
-  { ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "myntrapay" },
+  { id: "ajioads-3", ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "ajioads" },
+  { id: "myntrapay-3", ist: "9:00 AM on the 3rd", cron: "30 3 * * *", day: 3, cmd: "myntrapay" },
   // Myntra expense: last month's invoices merged to PDF + the year's workbook (owner, 11 Dec 2026)
-  { ist: "9:00 AM on the 7th", cron: "30 3 * * *", day: 7, cmd: "myntraexp" },
-  { ist: "9:00 AM on the 5th", cron: "30 3 * * *", day: 5, cmd: "ajioads", label: "AJIO Ads / TOT gap (if missed)",
+  { id: "myntraexp-7", ist: "9:00 AM on the 7th", cron: "30 3 * * *", day: 7, cmd: "myntraexp" },
+  { id: "ajioads-5-if-missing", ist: "9:00 AM on the 5th", cron: "30 3 * * *", day: 5, cmd: "ajioads", label: "AJIO Ads / TOT gap (if missed)",
     inputs: { if_missing: "1" } },
   // 11 AM: Myntra courier OTPs; 11:40 AM: the OTPs again for
   // couriers that had no trip yet at 11 (sent only when a new code came)
-  { ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraotp" },
+  { id: "myntraotp", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraotp" },
   // Myntra Ads: spend / revenue / ROI per account, campaign and style (owner, 9 Dec 2026); Myntra's ad revenue
   // for the day before is updated by early morning
-  { ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraads" },
-  { ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "myntrareports" },
+  { id: "myntraads", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraads" },
+  { id: "myntrareports", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "myntrareports" },
   // 12:30 PM: once more only when today's run did not succeed (owner, 23 Nov 2026: Myntra's FMCC data was a day
   // late and its report server refused): the reports already made are reused, only the missing ones are asked for
-  { ist: "12:30 PM daily, if the 9:30 AM run failed", cron: "0 7 * * *", cmd: "myntrareports",
+  { id: "myntrareports-retry", ist: "12:30 PM daily, if the 9:30 AM run failed", cron: "0 7 * * *", cmd: "myntrareports",
     label: "Myntra daily reports (second try)", ifFailedToday: true },
-  { ist: "11:40 AM daily", cron: "10 6 * * *", cmd: "myntraotp", label: "Myntra OTP retry", inputs: { retry: "1" } },
+  { id: "myntraotp-retry", ist: "11:40 AM daily", cron: "10 6 * * *", cmd: "myntraotp", label: "Myntra OTP retry", inputs: { retry: "1" } },
   // Myntra zero TD: styles live at MRP on www.myntra.com, every 2 hours 7 AM - 7 PM, Monday to Saturday
   ...[["7:00 AM", 1], ["9:00 AM", 3], ["11:00 AM", 5], ["1:00 PM", 7], ["3:00 PM", 9], ["5:00 PM", 11],
       ["7:00 PM", 13]].map(([ist, h]) => (
-    { ist: `${ist} Mon-Sat`, cron: `30 ${h} * * *`, weekdays: [1, 2, 3, 4, 5, 6], cmd: "myntrazerotd" })),
+    { id: `myntrazerotd-${h}`, ist: `${ist} Mon-Sat`, cron: `30 ${h} * * *`, weekdays: [1, 2, 3, 4, 5, 6], cmd: "myntrazerotd" })),
   // and one fixed run every day (Sunday too) at 10 AM
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntrazerotd", label: "Myntra zero TD 10 AM" },
-  { ist: "2:00 PM on the 10th", cron: "30 8 * * *", day: 10, cmd: "returns" },
-  { ist: "2:00 PM on the 15th", cron: "30 8 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
-  { ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "sale" },
-  { ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
-  { ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
+  { id: "myntrazerotd-daily", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntrazerotd", label: "Myntra zero TD 10 AM" },
+  { id: "returns-10", ist: "2:00 PM on the 10th", cron: "30 8 * * *", day: 10, cmd: "returns" },
+  { id: "returns-15", ist: "2:00 PM on the 15th", cron: "30 8 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
+  { id: "sale", ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "sale" },
+  { id: "vms", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
+  { id: "ajiotat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
   // the reports that used GitHub's schedule until 25 Oct 2026
-  { ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "morning" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stock" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stockupdate" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
-  { ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
-  { ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
-  { ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
+  { id: "morning", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "morning" },
+  { id: "stock", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stock" },
+  { id: "stockupdate", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stockupdate" },
+  { id: "readystock", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
+  { id: "weekly", ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
+  { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
+  { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
   // (return reports: the return analysis on the 10th / 15th)
-  { ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "portalreports" },
+  { id: "portalreports-2", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "portalreports" },
   // last month's reports again, asked for fresh (not the 2nd's jobs); business reporting follows
-  { ist: "11:00 AM on the 15th", cron: "30 5 * * *", day: 15, cmd: "portalreports", label: "Portal reports fresh",
+  { id: "portalreports-15-fresh", ist: "11:00 AM on the 15th", cron: "30 5 * * *", day: 15, cmd: "portalreports", label: "Portal reports fresh",
     inputs: { fresh: "1" } },
-  { ist: "7:00 AM Monday", cron: "30 1 * * *", weekdays: [1], cmd: "fkcalc" },
+  { id: "fkcalc", ist: "7:00 AM Monday", cron: "30 1 * * *", weekdays: [1], cmd: "fkcalc" },
   // Flipkart Final TP updates are manual on request.
   // { ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "fkprice" },
-  { ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
-  { ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
-  { ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
+  { id: "fklisting", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
+  { id: "listings", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
+  { id: "sla-noon", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
   // Myntra colour grouping, every 3 days (office PC: myntra.com refuses GitHub's runners)
   ...[1, 4, 7, 10, 13, 16, 19, 22, 25, 28].map((day) => (
-    { ist: `12:00 PM on the ${day}`, cron: "30 6 * * *", day, cmd: "grouping", label: "Myntra colour grouping" })),
+    { id: `grouping-${day}`, ist: `12:00 PM on the ${day}`, cron: "30 6 * * *", day, cmd: "grouping", label: "Myntra colour grouping" })),
   // the upload jobs read again (Myntra approves during the day); says something only when a job changed
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "grouping", label: "Myntra grouping status", inputs: { status_only: "changes", runner: "cloud" } },
-  { ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "sla" },
-  { ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "labels" },
-  { ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "fktat" },
+  { id: "grouping-status", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "grouping", label: "Myntra grouping status", inputs: { status_only: "changes", runner: "cloud" } },
+  { id: "sla-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "sla" },
+  { id: "labels", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "labels" },
+  { id: "fktat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "fktat" },
   // returns SMS the phone's sheet script missed: worked again every 3 hours, 9 AM to 9 PM
   ...[["9:00 AM", 3], ["12:00 PM", 6], ["3:00 PM", 9], ["6:00 PM", 12], ["9:00 PM", 15]].map(([ist, h]) => (
-    { ist: `${ist} daily`, cron: `30 ${h} * * *`, cmd: "smscatchup" })),
-  { ist: "6:30 PM daily", cron: "0 13 * * *", cmd: "myntratat" },
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
-  { ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
-  { ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "invretry" },
-  { ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
-  ...INV_PUSH_HOURS.map((h) => ({ ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
+    { id: `smscatchup-${h}`, ist: `${ist} daily`, cron: `30 ${h} * * *`, cmd: "smscatchup" })),
+  { id: "myntratat", ist: "6:30 PM daily", cron: "0 13 * * *", cmd: "myntratat" },
+  { id: "evening", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
+  { id: "ticketfollowup", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
+  { id: "erpomsreturn", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
+  { id: "invretry-10am", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "invretry" },
+  { id: "invretry-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
+  ...INV_PUSH_HOURS.map((h) => ({ id: `invpush-${h}`, ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
   // the one SKU master every working and the agent read (AGENT WORK/MASTER SHEET/MasterSheet.xlsx), rebuilt from
   // OMSGuru's channel listings before the day's first report (19:30 UTC = 1:00 AM IST the next day)
-  { ist: "1:00 AM daily", cron: "30 19 * * *", cmd: "mastersheet" },
-  { ist: "2:00 AM daily", cron: "30 20 * * *", cmd: "mycalc" },
+  { id: "mastersheet", ist: "1:00 AM daily", cron: "30 19 * * *", cmd: "mastersheet" },
+  { id: "mycalc", ist: "2:00 AM daily", cron: "30 20 * * *", cmd: "mycalc" },
 ];
 
 // The button menu. Every screen edits the same message. Button data (64 bytes at most):
@@ -538,7 +545,8 @@ const BOT_COMMANDS = [
 
 function dateRange(args) {
   if (args.length === 0) return {};
-  if (args.length > 2 || !args.every((a) => DATE.test(a))) return "Dates must be YYYY-MM-DD";
+  if (args.length > 2 || !args.every(isDate)) return "Dates must be real days, YYYY-MM-DD (at most two)";
+  if (args.length === 2 && args[0] > args[1]) return "The first date must not be after the second";
   return args.length === 2 ? { from: args[0], to: args[1] } : { from: args[0] };
 }
 
@@ -551,10 +559,6 @@ function expandPeriod(name, args) {
   const end = name === "sale" ? new Date(today.getTime() - 86400000) : today;
   const from = args[0] === "@week" ? ist(new Date(end.getTime() - 6 * 86400000)) : `${ist(end).slice(0, 8)}01`;
   return [from, ist(end)];
-}
-
-function scheduleOf(key) {
-  return [...new Set(SCHEDULE.filter((s) => s.cmd === key && !s.inputs).map((s) => s.ist))];
 }
 
 function helpText() {
@@ -592,7 +596,7 @@ export default {
     if (path === "/api/portal-token") return savePortalToken(request, env);
     if (path === "/api/portal-token/read") return readPortalToken(request, env);
     if (path.startsWith("/api/phone/")) return phoneApi(request, env, path.slice("/api/phone/".length));
-    if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
+    if (!await sameSecret(request.headers.get("X-Telegram-Bot-Api-Secret-Token"), env.WEBHOOK_SECRET)) {
       return new Response("forbidden", { status: 403 });
     }
     const update = await request.json().catch(() => null);
@@ -600,8 +604,10 @@ export default {
     // A tap on a button: the menu, or Ultron's Approve / Reject
     const cb = update?.callback_query;
     if (cb?.message) {
-      if (!allowedChat(env, cb.message.chat.id)) {
+      if (!agent.obeys(env, cb.message.chat.id, cb.from)) {
         console.log(`ignored button ${cb.data} from chat ${cb.message.chat.id} user ${cb.from?.id}`);
+        // answered, so the button stops spinning; nothing else happens
+        ctx.waitUntil(telegram(env, "answerCallbackQuery", { callback_query_id: cb.id, text: "Not allowed here." }).catch(() => {}));
         return new Response("ok");
       }
       ctx.waitUntil(handleTap(env, cb));
@@ -613,13 +619,13 @@ export default {
     if (text === KEYBOARD_MENU) text = "/menu";
     if (text === KEYBOARD_STATUS) text = "/status";
     if (!text) return new Response("ok");
-    if (!allowedChat(env, msg.chat.id)) {
+    if (!agent.obeys(env, msg.chat.id, msg.from)) {
       console.log(`ignored ${text.slice(0, 40)} from chat ${msg.chat.id} (${msg.chat.type} ${msg.chat.title || ""}) user ${msg.from?.id}`);
       return new Response("ok");
     }
     // plain words go to Ultron (ultron.agents.chat); a command runs here.
     // Reply after the 200 so Telegram never retries a slow GitHub call.
-    ctx.waitUntil(text.startsWith("/") ? handle(env, msg.chat.id, msg.message_id, text)
+    ctx.waitUntil(text.startsWith("/") ? agent.addressed(env, text).then((mine) => mine && handle(env, msg.chat.id, msg.message_id, text))
                                        : agent.ask(env, msg.chat.id, msg.message_id, text));
     return new Response("ok");
   },
@@ -648,10 +654,9 @@ export default {
               return;
             }
             const action = Object.entries(ACTIONS).find(([, a]) => a.workflow === cmd.workflow)?.[0];
-            const result = await agent.control.execute(env, { source: "system" }, "workflow.run", { action, inputs: s.inputs || {} }, { confirmed: true });
-            const res = { status: result.started ? 204 : 502 };
-            console.log(`cron ${event.cron} -> ${cmd.workflow} ${res.status}`);
-            if (res.status !== 204) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+            // a start GitHub did not confirm throws (control.js) and is reported below
+            await agent.control.execute(env, { source: "system" }, "workflow.run", { action, inputs: s.inputs || {} }, { confirmed: true });
+            console.log(`cron ${event.cron} -> ${cmd.workflow} started`);
           } catch (e) {
             console.log(`cron ${s.cmd} failed: ${e.stack || e}`);
             const chat = String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
@@ -665,7 +670,18 @@ export default {
   },
 };
 
+// A tap whose work fails is answered and told in the chat, never left spinning or failing unseen.
 async function handleTap(env, cb) {
+  try {
+    return await tap(env, cb);
+  } catch (e) {
+    console.log(`tap ${cb.data} failed: ${e.stack || e}`);
+    await telegram(env, "answerCallbackQuery", { callback_query_id: cb.id, text: "Something went wrong" }).catch(() => {});
+    await sendMessage(env, cb.message.chat.id, `❌ <b>Something went wrong</b>\n\n<code>${esc(e.message)}</code>`).catch(() => {});
+  }
+}
+
+async function tap(env, cb) {
   const chatId = cb.message.chat.id;
   const messageId = cb.message.message_id;
   const data = String(cb.data || "");
@@ -682,7 +698,7 @@ async function handleTap(env, cb) {
   }
   if (data === "st") {
     await answer("Checking…");
-    return show(await statusText(env), [[["🔄 Refresh", "st"], ["🏠 Menu", "m:main"]]]);
+    return sendStatus(env, chatId, undefined, messageId);
   }
   if (data === "db") {
     await answer();
@@ -741,7 +757,7 @@ async function handle(env, chatId, replyTo, text) {
     if (name === "help") return await reply(helpText());
     if (name === "dashboard") return await sendDashboardLink(env, chatId, replyTo);
     if (name === "menu") return await reply(SCREENS.main.title, keyboard(SCREENS.main.rows));
-    if (name === "status") return await reply(await statusText(env), keyboard([[["🔄 Refresh", "st"], ["🏠 Menu", "m:main"]]]));
+    if (name === "status") return await sendStatus(env, chatId, replyTo);
 
     const cmd = COMMANDS[name];
     // not a command: Ultron reads it like any message ("/sales yesterday", "/where is FN123")
@@ -757,12 +773,13 @@ async function handle(env, chatId, replyTo, text) {
     const eta = await estimate(env, cmd, inputs);
     // The run's report goes back to the chat that asked for it, when the workflow can.
     const action = Object.entries(ACTIONS).find(([, a]) => a.workflow === cmd.workflow)?.[0];
-    const result = await agent.telegramControl(env, chatId, "workflow.run", { action, inputs }, { confirmed: true });
-    const res = { status: result.started ? 204 : 502 };
-    console.log(`dispatch ${cmd.workflow} -> ${res.status}`);
-    if (res.status !== 204) {
-      return await reply(`❌ <b>${cmd.name} did not start</b>\n\nGitHub said ${res.status}\n<code>${esc((await res.text()).slice(0, 200))}</code>`);
+    try {
+      await agent.telegramControl(env, chatId, "workflow.run", { action, inputs }, { confirmed: true });
+    } catch (e) {          // control.js throws when GitHub did not confirm the start
+      console.log(`dispatch ${cmd.workflow} failed: ${e.message}`);
+      return await reply(`❌ <b>${cmd.name} did not start</b>\n\n<code>${esc(e.message)}</code>`);
     }
+    console.log(`dispatch ${cmd.workflow} started`);
     const what = describe(name, inputs);
     await reply([
       `⏳ <b>${cmd.name} started</b>`,
@@ -770,7 +787,8 @@ async function handle(env, chatId, replyTo, text) {
       ...(what ? [`📅 ${esc(what)}`] : []),
       eta,
       "",
-      `<i>${cmd.chat ? "Report will come here." : "Report will come to the main chat."}</i>`,
+      // where the report goes is the action's own chat flag (actions.json, from agent.toml)
+      `<i>${ACTIONS[action]?.chat ? "Report will come here." : "Report will come to the main chat."}</i>`,
     ].join("\n"));
   } catch (e) {
     console.log(`handle /${name} failed: ${e.stack || e}`);
@@ -836,30 +854,80 @@ function fmt(minutes) {
   return minutes < 1.5 ? "1 min" : `${Math.round(minutes)} min`;
 }
 
-// The last run of every report, portal by portal (one GitHub call per workflow).
+// The last run of every report, portal by portal, as Telegram messages of at most STATUS_PART characters.
+// The runs come from one list of the repo's latest runs (a few pages at most), grouped by workflow: a
+// call per workflow would pass the 50 subrequests a free worker may make. The times shown are the live
+// schedule (paused runs left out). A run GitHub did not answer for is named, never shown as "no runs".
+const STATUS_PART = 4000;       // Telegram's limit is 4,096; the HTML tags make the shown text shorter
+const RUN_PAGES = 3;
 async function statusText(env) {
-  const line = async ([key, c]) => {
+  const wanted = new Set(Object.values(COMMANDS).filter((c) => !c.picture).map((c) => c.workflow));
+  const last = new Map();
+  let failed = null, complete = false;
+  for (let page = 1; page <= RUN_PAGES && !complete; page++) {
+    const res = await github(env, `/repos/${OWNER}/${REPO}/actions/runs?per_page=100&page=${page}`);
+    if (!res.ok) { failed = `⚠️ GitHub ${res.status}`; break; }
+    const runs = (await res.json()).workflow_runs || [];
+    for (const run of runs) {
+      const file = String(run.path || "").split("/").pop().split("@")[0];
+      if (!last.has(file)) last.set(file, run);           // newest first
+    }
+    complete = runs.length < 100 || [...wanted].every((w) => last.has(w));
+  }
+  let times = new Map(), timesFailed = false;
+  try {
+    for (const s of await effectiveSchedule(env.AGENT_DB, SCHEDULE)) {
+      if (!s.enabled || s.inputs) continue;
+      times.set(s.cmd, [...new Set([...(times.get(s.cmd) || []), s.ist])]);
+    }
+  } catch (e) {
+    console.log(`status: schedule not read: ${e.stack || e}`);
+    timesFailed = true;
+  }
+  const row = ([key, c]) => {
     const head = `${c.icon} <b>${c.name}</b>`;
-    const auto = scheduleOf(key).map((t) => `⏰ ${t}`);
-    const res = await github(env, `/repos/${OWNER}/${REPO}/actions/workflows/${c.workflow}/runs?per_page=1`);
-    if (!res.ok) return [head, `⚠️ GitHub ${res.status}`].join("\n");
-    const run = (await res.json()).workflow_runs?.[0];
-    if (!run) return [head, "No runs yet", ...auto].join("\n");
+    const auto = timesFailed ? ["⚠️ schedule not read"] : (times.get(key) || []).map((t) => `⏰ ${t}`);
+    const run = last.get(c.workflow);
+    if (!run) return [head, failed || (complete ? "No runs yet" : `No run in the latest ${RUN_PAGES * 100}`), ...auto].join("\n");
     const when = new Date(run.created_at).toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
     });
     const took = ((run.status === "completed" ? Date.parse(run.updated_at) : Date.now()) - Date.parse(run.created_at)) / 60000;
     const state = run.status !== "completed"
       ? `⏳ Running · ${fmt(took)}`
-      : run.conclusion === "success" ? `✅ Done · ${fmt(took)}` : `❌ ${run.conclusion}`;
+      : run.conclusion === "success" ? `✅ Done · ${fmt(took)}` : `❌ ${esc(run.conclusion)}`;
     return [head, `${state} · 🕒 ${when}`, ...auto].join("\n");
   };
-  const sections = await Promise.all(PORTALS.map(async ([key, title]) => {
-    const rows = await Promise.all(Object.entries(COMMANDS).filter(([, c]) => c.portal === key && !c.picture).map(line));
-    return [`<b>${title}</b>`, "", rows.join("\n\n")].join("\n");
-  }));
   const now = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
-  return [`📋 <b>Status</b> · ${now}`, "", sections.join("\n\n")].join("\n");
+  // blocks never split: a portal title, then its rows; a part ends before the block that would not fit
+  const blocks = [`📋 <b>Status</b> · ${now}`];
+  for (const [key, title] of PORTALS) {
+    const rows = Object.entries(COMMANDS).filter(([, c]) => c.portal === key && !c.picture).map(row);
+    rows.forEach((r, i) => blocks.push(i ? r : `<b>${title}</b>\n\n${r}`));
+  }
+  const parts = [];
+  for (const block of blocks) {
+    const tail = parts.length ? parts[parts.length - 1] : null;
+    if (tail !== null && tail.length + 2 + block.length <= STATUS_PART) parts[parts.length - 1] = tail + "\n\n" + block;
+    else parts.push(block);
+  }
+  return parts;
+}
+
+// /status and its Refresh tap: the first part in place of the old message (a tap) or as a reply,
+// the rest as new messages; the buttons go under the last part.
+async function sendStatus(env, chatId, replyTo, editMessageId) {
+  const parts = await statusText(env);
+  const buttons = keyboard([[["🔄 Refresh", "st"], ["🏠 Menu", "m:main"]]]);
+  for (const [i, text] of parts.entries()) {
+    const markup = i === parts.length - 1 ? buttons : undefined;
+    if (i === 0 && editMessageId) {
+      await telegram(env, "editMessageText", { chat_id: chatId, message_id: editMessageId, text, parse_mode: "HTML",
+                                               disable_web_page_preview: true, ...(markup ? { reply_markup: markup } : {}) });
+    } else {
+      await sendMessage(env, chatId, text, i === 0 ? replyTo : undefined, markup);
+    }
+  }
 }
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
@@ -867,8 +935,7 @@ const DASH_KEYS = new Set(["sale", "sale_today", "vms", "vms_erp", "ajio_tat", "
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense"]);
 
 async function pushDashboard(request, env, key) {
-  const token = env.DASHBOARD_TOKEN || "";
-  if (!token || request.headers.get("Authorization") !== `Bearer ${token}`) return new Response("forbidden", { status: 403 });
+  if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });
   if (!DASH_KEYS.has(key)) return new Response("unknown key", { status: 404 });
   const body = await request.text();
   if (body.length > 1_000_000) return new Response("too large", { status: 413 });
@@ -891,23 +958,31 @@ const MYNTRA_ACCOUNTS = { main: "myntra_session", dbcc: "myntra_session_dbcc", f
 const myntraAccount = (request) => new URL(request.url).searchParams.get("account") || "main";
 
 function authorised(request, env) {
-  const token = env.DASHBOARD_TOKEN || "";
-  return token && request.headers.get("Authorization") === `Bearer ${token}`;
+  return hasBearer(request, env.DASHBOARD_TOKEN);
 }
 
-async function saveMyntraSession(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
-  const account = myntraAccount(request);
-  const key = MYNTRA_ACCOUNTS[account];
-  if (!key) return new Response("unknown account", { status: 404 });
+// A saved login's body: a JSON object of at most `max` characters, else the Response that refuses it.
+async function loginBody(request, max) {
   const body = await request.text();
-  if (body.length > 100_000) return new Response("too large", { status: 413 });
+  if (body.length > max) return new Response("too large", { status: 413 });
   let data;
   try {
     data = JSON.parse(body);
   } catch {
     return new Response("not JSON", { status: 400 });
   }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return new Response("not a JSON object", { status: 400 });
+  return { body, data };
+}
+
+async function saveMyntraSession(request, env) {
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
+  const account = myntraAccount(request);
+  const key = MYNTRA_ACCOUNTS[account];
+  if (!key) return new Response("unknown account", { status: 404 });
+  const read = await loginBody(request, 100_000);
+  if (read instanceof Response) return read;
+  const { body, data } = read;
   if (!Array.isArray(data.cookies) || !data.cookies.length) return new Response("no cookies", { status: 400 });
   await env.DASH.put(key, body);
   const chat = String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
@@ -921,7 +996,7 @@ async function saveMyntraSession(request, env) {
 }
 
 async function readMyntraSession(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = MYNTRA_ACCOUNTS[myntraAccount(request)];
   if (!key) return new Response("unknown account", { status: 404 });
   const body = await env.DASH.get(key);
@@ -935,23 +1010,18 @@ const PORTAL_TOKENS = { slikk: "slikk_token", myntra_ads: "myntra_ads_session" }
 const portalTokenKey = (request) => PORTAL_TOKENS[new URL(request.url).searchParams.get("portal") || ""];
 
 async function savePortalToken(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = portalTokenKey(request);
   if (!key) return new Response("unknown portal", { status: 404 });
-  const body = await request.text();
-  if (body.length > 20_000) return new Response("too large", { status: 413 });
-  try {
-    const data = JSON.parse(body);
-    if (!data.accessToken && !data.cookie) return new Response("no accessToken / cookie", { status: 400 });
-  } catch {
-    return new Response("not JSON", { status: 400 });
-  }
-  await env.DASH.put(key, body);
+  const read = await loginBody(request, 20_000);
+  if (read instanceof Response) return read;
+  if (!read.data.accessToken && !read.data.cookie) return new Response("no accessToken / cookie", { status: 400 });
+  await env.DASH.put(key, read.body);
   return new Response("stored");
 }
 
 async function readPortalToken(request, env) {
-  if (!authorised(request, env)) return new Response("forbidden", { status: 403 });
+  if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const key = portalTokenKey(request);
   if (!key) return new Response("unknown portal", { status: 404 });
   const body = await env.DASH.get(key);
@@ -988,7 +1058,7 @@ async function phoneAgent(request, env) {
 }
 
 async function phoneApi(request, env, action) {
-  if (!authorised(request, env) && !(["next", "result"].includes(action) && await phoneAgent(request, env))) {
+  if (!await authorised(request, env) && !(["next", "result"].includes(action) && await phoneAgent(request, env))) {
     return new Response("forbidden", { status: 403 });
   }
   const json = (data) => new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });

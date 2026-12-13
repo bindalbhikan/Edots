@@ -7,7 +7,7 @@ The app and Telegram use one action registry and one permission-checked executio
 - worker/control.js validates actions, parameters, run state, permissions and schedule revisions. Both interfaces, chat tools and approvals call it.
 - worker/agent.js owns dispatch, atomic approval claims and account-service delegation through the APP binding.
 - The app API supplies its session's user id; a chat tool supplies a claimed D1 job id. The service reads current access from D1. Caller/model permission lists are ignored.
-- Telegram chats must pass the existing allowlist. The scheduler has an internal workflow-only identity which the HTTP API refuses.
+- Telegram chats must pass the existing allowlist. Owner chats (`ALLOWED_CHAT_IDS`) get every control. A chat in `EXTRA_CHAT_IDS` may start and follow workings and answer its own approvals; any other change it asks for, even with `/control execute`, waits for Approve in the first owner chat, and it cannot read keys, notes, models or phones. The scheduler has an internal workflow-only identity which the HTTP API refuses.
 
 ## Available controls
 
@@ -39,7 +39,7 @@ All decisions share the same D1 atomic claim, so app/Telegram clicks cannot disp
 
 ## Schedule history
 
-Default times/day filters remain in worker SCHEDULE. Runtime overrides live in agent_schedule; changes and revisions are recorded atomically in agent_schedule_history.
+Default times/day filters remain in worker SCHEDULE. Runtime overrides live in agent_schedule; changes and revisions are recorded atomically in agent_schedule_history. Both are keyed by each run's fixed `id` in SCHEDULE (keep it when the run's time or inputs change; never reuse one), so a pause survives an edit of the run in the code; migration 0015 moved the states saved under the older field-hash keys.
 Only existing trigger times are offered; day/weekday rules remain intact and no cron triggers are added.
 The app, Telegram and scheduler read the effective state. Pausing stops future automatic starts, not existing jobs.
 Work-schedule reporting reads the same baseline and history via the authenticated schedule endpoint.

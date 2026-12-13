@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -32,6 +33,8 @@ import java.util.concurrent.TimeUnit
  * constraint), survives reboots, and on any network or server trouble tries again with growing pauses
  * (WorkManager caps them at 5 hours) - never giving up, so no SMS is lost to a long outage. It stops only on
  * the worker's own refusal: 403 (this phone is blocked) or 400 (a bad request). ok / duplicate / empty are done.
+ * The phone registers once (POST /api/sms/register) and sends its token with every SMS; until an administrator
+ * allows the phone in the control panel the worker answers 423 and the SMS waits here, tried again later.
  *
  * Expedited (25 Nov 2026): an OTP is sent the moment it arrives, also while the phone sleeps (Doze), instead of
  * waiting for Android's next window for background work (minutes to hours: the OTP had expired by then). It costs
@@ -105,6 +108,13 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
         fun send(ctx: Context, from: String, body: String, timestamp: Long, sim: String, pod: Pod.Result?,
                  attempt: String, connectMs: Int, readMs: Int, rework: Boolean = false): Outcome {
             val worker = SmsPrefs.worker(ctx)
+            val token = try {
+                register(ctx, connectMs, readMs)
+            } catch (e: IOException) {
+                SmsPrefs.addLog(ctx, "Retry $from ($attempt): phone not registered yet (${e.javaClass.simpleName})")
+                return Outcome.AGAIN
+            }
+            if (token.isEmpty()) return Outcome.AGAIN
             val json = JSONObject()
                 .put("phone", SmsPrefs.phoneId(ctx))
                 .put("name", SmsPrefs.name(ctx))
@@ -119,13 +129,22 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
                 .put("html", pod?.htmlBase64 ?: "")
                 .put("rework", if (rework) "1" else "")    // the same SMS again, now with its POD
             return try {
-                val (code, answer) = post("$worker/api/sms", json.toString(), connectMs, readMs)
+                val (code, answer) = post("$worker/api/sms", json.toString(), connectMs, readMs, token)
                 val word = answer.trim().substringBefore(' ').trimEnd(':')
                 when {
                     code == 200 && word in listOf("ok", "duplicate", "empty") -> {
                         if (word == "ok") SmsPrefs.countSent(ctx)
                         SmsPrefs.addLog(ctx, "${if (word == "ok") "Sent" else word.replaceFirstChar { it.uppercase() }} $from ($attempt)")
                         Outcome.DONE
+                    }
+                    code == 401 -> {      // the worker does not know this token: register again next try
+                        SmsPrefs.forgetRegistration(ctx, newId = false)
+                        SmsPrefs.addLog(ctx, "Retry $from ($attempt): this phone is registered again")
+                        Outcome.AGAIN
+                    }
+                    code == 423 -> {
+                        SmsPrefs.addLog(ctx, "Waiting $from ($attempt): allow this phone in the control panel")
+                        Outcome.AGAIN
                     }
                     code == 403 -> {
                         SmsPrefs.addLog(ctx, "Not sent $from: this phone is blocked in the control panel")
@@ -146,13 +165,48 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
             }
         }
 
-        private fun post(endpoint: String, body: String, connectMs: Int, readMs: Int): Pair<Int, String> {
+        /**
+         * This phone's token, registering it with the worker first if it has none (POST /api/sms/register: its id
+         * and name; the worker answers the token once). An id the worker already knows with another token (this
+         * phone lost its token) gets a new id, so it registers again as a new phone to be allowed.
+         * "" = not registered now (the log says why); an IOException = no internet or worker.
+         */
+        @Synchronized
+        fun register(ctx: Context, connectMs: Int, readMs: Int): String {
+            SmsPrefs.token(ctx).let { if (it.isNotEmpty()) return it }
+            repeat(2) {
+                val json = JSONObject().put("phone", SmsPrefs.phoneId(ctx)).put("name", SmsPrefs.name(ctx)).put("version", VERSION)
+                val (code, answer) = post("${SmsPrefs.worker(ctx)}/api/sms/register", json.toString(), connectMs, readMs)
+                when (code) {
+                    200 -> {
+                        val reply = try { JSONObject(answer) } catch (_: JSONException) { JSONObject() }
+                        if (reply.optString("token").length < 40) {
+                            SmsPrefs.addLog(ctx, "Phone not registered: the worker's answer had no token")
+                            return ""
+                        }
+                        SmsPrefs.saveToken(ctx, reply.getString("token"))
+                        SmsPrefs.addLog(ctx, if (reply.optBoolean("approved")) "Phone registered"
+                            else "Phone registered: an administrator must allow it in the control panel")
+                        return SmsPrefs.token(ctx)
+                    }
+                    409 -> SmsPrefs.forgetRegistration(ctx, newId = true)
+                    else -> {
+                        SmsPrefs.addLog(ctx, "Phone not registered: HTTP $code ${answer.take(60)}")
+                        return ""
+                    }
+                }
+            }
+            return ""
+        }
+
+        private fun post(endpoint: String, body: String, connectMs: Int, readMs: Int, token: String = ""): Pair<Int, String> {
             val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = connectMs
                 readTimeout = readMs            // the sheet also files the OTP (and saves a courier SMS's POD)
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                if (token.isNotEmpty()) setRequestProperty("Authorization", "Bearer $token")
             }
             try {
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }

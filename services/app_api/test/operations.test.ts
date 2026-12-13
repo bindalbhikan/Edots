@@ -101,6 +101,7 @@ test('completed multipart releases advance monotonically and serve their verifie
       return obj ? {...obj,body:new Response(obj.payload).body} : null;
     },
     head: async (key:string) => objects.get(key) ?? null,
+    delete: async (key:string) => { objects.delete(key); },
   };
   const env={DB:db,RELEASES:bucket,WORKER_TOKEN:'private-test-token'} as unknown as Parameters<typeof releases>[1];
   const call=async(path:string,method='GET',body?:any)=>releases(new Request('https://api.test'+path,{
@@ -196,4 +197,92 @@ test('release endpoints fail closed without storage and publishing requires the 
   assert.equal((await releases(new Request('https://api.test/api/releases/latest?platform=android'),{...env,RELEASES:undefined}))!.status,503);
   assert.equal((await releases(new Request('https://api.test/api/releases/upload',{method:'POST'}),env))!.status,403);
   assert.equal((await releases(new Request('https://api.test/api/releases/files/../../private'),env)),null);
+});
+
+test('an older build is reported as skipped and freed, a newer one frees the build it replaces, and ranges are exact', async () => {
+  const objects = new Map<string, Uint8Array>();
+  const pending = new Map<string, {key:string;meta:Record<string,string>;parts:Uint8Array[]}>();
+  const aborted:string[] = [];
+  let sequence = 0;
+  const rangeOf = (header:string|null) => {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(header || '');
+    if (!m) return undefined;
+    if (!m[1]) return {suffix:Number(m[2])};
+    return m[2] ? {offset:Number(m[1]),length:Number(m[2])-Number(m[1])+1} : {offset:Number(m[1])};
+  };
+  const bucket = {
+    createMultipartUpload: async (key:string, options:any) => { const uploadId = 'r-'+(++sequence); pending.set(uploadId,{key,meta:options.customMetadata,parts:[]}); return {uploadId}; },
+    resumeMultipartUpload: (key:string, id:string) => ({
+      uploadPart: async (n:number, body:ArrayBuffer) => { pending.get(id)!.parts[n-1] = new Uint8Array(body); return {partNumber:n,etag:'e'+n}; },
+      complete: async () => { objects.set(key, new Uint8Array(Buffer.concat(pending.get(id)!.parts))); return {}; },
+      abort: async () => { aborted.push(key); pending.delete(id); },
+    }),
+    head: async (key:string) => objects.has(key) ? {size:objects.get(key)!.length,httpEtag:'"x"',
+      customMetadata:[...pending.values()].find(p=>p.key===key)?.meta} : null,
+    get: async (key:string, options:{range:Headers}) => {
+      const data = objects.get(key);
+      if (!data) return null;
+      const range = rangeOf(options.range.get('Range'));
+      let slice = data;
+      if (range && 'suffix' in range) slice = data.slice(data.length - range.suffix!);
+      else if (range) slice = data.slice(range.offset, range.length === undefined ? undefined : range.offset + range.length);
+      return {size:data.length,httpEtag:'"x"',range,body:new Response(slice).body};
+    },
+    delete: async (key:string) => { objects.delete(key); },
+  };
+  const env = {DB:db,RELEASES:bucket,WORKER_TOKEN:'private-test-token'} as unknown as Parameters<typeof releases>[1];
+  const call = (path:string, method='GET', body?:any) => releases(new Request('https://api.test'+path,{
+    method, headers:{Authorization:'Bearer private-test-token',...(body instanceof Uint8Array?{'Content-Length':String(body.length)}:{})},
+    ...(body!==undefined?{body:body instanceof Uint8Array?body:JSON.stringify(body)}:{})}), env);
+  const start = async (build:number) => {
+    const r = await call('/api/releases/upload','POST',{platform:'linux',version:'0.2.0',build,size:4,sha256:String(build%10).repeat(64)});
+    assert.equal(r!.status,200);
+    return new URLSearchParams(await r!.json() as Record<string,string>).toString();
+  };
+  const publish = async (build:number, query?:string) => {
+    query ??= await start(build);
+    const part = await call('/api/releases/upload?'+query+'&part=1','PUT',new Uint8Array([1,2,3,4]));
+    const r = await call('/api/releases/complete?'+query,'POST',{parts:[await part!.json()]});
+    assert.equal(r!.status,200);
+    return r!.json() as Promise<Record<string,unknown>>;
+  };
+  const reserved = async () => (await db.prepare("SELECT object_key AS k FROM release_upload WHERE object_key LIKE 'releases/%/linux/%' ORDER BY k").all<{k:string}>()).results.map(r=>r.k);
+  assert.equal((await publish(501)).published,'linux');
+  const abandoned = await start(500);                     // an older CI run that never finished
+  const older = await publish(499);
+  assert.equal(older.published,undefined);
+  assert.equal(older.skipped,'linux');
+  assert.deepEqual([...objects.keys()].map(k=>k.split('/')[1]),['501'],'the skipped build is deleted from R2');
+  assert.deepEqual((await reserved()).map(k=>k.split('/')[1]),['500','501'],'and its reservation is freed');
+  assert.equal((await publish(502)).published,'linux');
+  assert.deepEqual([...objects.keys()].map(k=>k.split('/')[1]),['502'],'the replaced build is deleted from R2');
+  assert.deepEqual((await reserved()).map(k=>k.split('/')[1]),['502'],'its reservation and the abandoned upload are freed');
+  assert.ok(aborted.some(k=>k.includes('/500/')));
+  assert.ok(abandoned);
+
+  const url = (await (await call('/api/releases/latest?platform=linux'))!.json() as {url:string}).url;
+  for (const [range, contentRange, length] of [['bytes=1-','bytes 1-3/4','3'],['bytes=-2','bytes 2-3/4','2'],['bytes=0-1','bytes 0-1/4','2']]) {
+    const r = await releases(new Request(url,{headers:{Range:range}}),env);
+    assert.equal(r!.status,206);
+    assert.equal(r!.headers.get('Content-Range'),contentRange,range);
+    assert.equal(r!.headers.get('Content-Length'),length,range);
+    assert.equal((await r!.arrayBuffer()).byteLength,Number(length));
+  }
+  await db.prepare("DELETE FROM app_release WHERE platform='linux'").run();
+  await db.prepare("DELETE FROM release_upload WHERE object_key LIKE 'releases/%/linux/%'").run();
+});
+
+test('one address cannot spend the update download budget', async () => {
+  let reads = 0;
+  const env = {DB:db,RELEASES:{head:async()=>{reads++;return {size:3,httpEtag:'"x"'};}} as unknown as R2Bucket} as Parameters<typeof releases>[1];
+  const url = 'https://api.test/api/releases/files/releases/200/android/'+'a'.repeat(64)+'/ULTRON.apk';
+  const from = (ip:string) => releases(new Request(url,{method:'HEAD',headers:{'CF-Connecting-IP':ip}}),env);
+  for (let i = 0; i < RELEASE_LIMITS.downloadsPerAddressHour; i++) assert.equal((await from('192.0.2.7'))!.status,200);
+  const period = new Date().toISOString().slice(0,7);
+  const before = await db.prepare("SELECT used FROM release_usage WHERE period=? AND kind='B'").bind(period).first<{used:number}>();
+  assert.equal((await from('192.0.2.7'))!.status,429);
+  const after = await db.prepare("SELECT used FROM release_usage WHERE period=? AND kind='B'").bind(period).first<{used:number}>();
+  assert.equal(after!.used,before!.used,'a refused download does not count against the R2 budget');
+  assert.equal(reads,RELEASE_LIMITS.downloadsPerAddressHour);
+  assert.equal((await from('192.0.2.8'))!.status,200);
 });

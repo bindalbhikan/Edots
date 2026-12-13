@@ -8,7 +8,7 @@ matter). Passwords are 8 to 128 characters. An account made without an email get
 `<username>@users.ultron.invalid`. A public registration starts **pending** until an administrator approves it.
 **First-time setup** (no terminal): while no active administrator exists, the app's sign-in screen offers
 "First-time setup"; the setup code (its SHA-256 is the worker secret `SETUP_CODE_HASH`; the code itself was given to the
-owner once) plus a name, username and password the owner types make the first administrator (`GET/POST /api/setup`).
+owner once) plus a name, username and password the owner types make the first administrator (`GET/POST /api/setup`). One address may try the code 10 times an hour, and the account is made administrator in one conditional update, so two setups at once leave one administrator (the other account is removed, 409).
 Once an administrator exists the route answers 409 for good. Or, from the owner's own terminal: `.venv\Scripts\python scriptspp\create_admin.py`.
 It asks for the name, username and password (hidden), registers through the API, then promotes the account with
 wrangler. The password never reaches a file or a log.
@@ -23,6 +23,9 @@ The database is called `ultron`. Its tables come from `services/app_api/migratio
 
 | Migration | Tables | Used by |
 |---|---|---|
+| `0013_sms_phone_token.sql` | `sms_phone.token_hash` (SHA-256 of each SMS-only phone's own token) and `approved` (the phones of before stay approved); `request_limit`, requests per client address and window (`worker/guard.js`) | the Telegram worker registers phones and counts; the app API approves |
+| `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the dashboard worker |
+| `0015_schedule_ids.sql` | moves `agent_schedule` / `agent_schedule_history` rows from the old keys (a hash of a run's fields) to each run's fixed `id` in `worker/src/worker.js` SCHEDULE | the Telegram worker |
 | `0011_agent_controls.sql` | Shared schedule state/history and control audit events | operations worker; reporting reads its authenticated endpoint |
 | `0010_release_limits.sql` | Durable R2 operation counters and storage reservations; reject before exceeding app cutoffs | app API |
 | `0009_app_release.sql` | Current completed R2 package per platform | app API; see app-updates.md |
@@ -48,6 +51,10 @@ through this API, with a signed-in user's session and permissions.
 | `GET /api/admin/users`, `PATCH /api/admin/users/<id>` | `users.manage` | list (50 a page, search), approve / disable / change role (revision checked) |
 | `POST /api/admin/users` | `users.manage` | an administrator creates an account: name, username, optional email, password (8-128), an approved role. It starts **active**. The password is never audited. |
 | `GET /api/admin/roles`, `PUT /api/admin/roles/<id>` | `roles.manage` | roles and their permissions (admin / pending cannot change) |
+
+Only an administrator gives the admin role or a role with `users.manage` / `roles.manage`, takes it away
+from someone, or edits a role that has (or would get) those rights; only an administrator changes their
+own access or role (`requireGrant`, `requireNotSelf` in `src/access.ts`; 403 otherwise).
 | `GET /api/admin/audit` | `users.manage` | the last 100 changes |
 | `GET /api/agent/settings` | `agent.tools.read` | model (`auto` or `provider:model`), tier (`smart` / `fast`), provider order, revision |
 | `PUT /api/agent/settings` | `agent.manage` | save them; a stale revision is refused (409) |
@@ -60,9 +67,9 @@ through this API, with a signed-in user's session and permissions.
 | `GET/POST /api/agent/chat` (text) | `agent.chat` | last 30 private questions / queue a question of 1-2000 characters; identity comes from the session, never the body; the existing Python agent answers asynchronously |
 | `GET /api/agent/memory?kind=&search=` | `agent.tools.read` | the agent's notes, newest first (200), and the count of each kind |
 | `DELETE /api/agent/memory/<id>` | `memory.manage` | drop one note (audited) |
-| `GET /api/admin/phones` | `phone.manage` | the SMS-only phones, newest first: name, first / last seen, SMS sent, app version, blocked |
+| `GET /api/admin/phones` | `phone.manage` | the SMS-only phones, newest first: name, first / last seen, SMS sent, app version, blocked, approved (false: registered, waiting to be allowed) |
 | `GET` / `POST /api/admin/phone-agents`, `DELETE /api/admin/phone-agents/<id>` | `phone.manage` | Agent mode phones: list; make a token for this phone (shown once, only its SHA-256 kept); revoke one. The worker's `/api/phone/next` and `/result` accept it until revoked |
-| `PATCH /api/admin/phones/<id>` | `phone.manage` | block or unblock one (revision checked, audited); the worker then refuses its SMS (403) |
+| `PATCH /api/admin/phones/<id>` | `phone.manage` | block or unblock one (revision checked, audited); the worker then refuses its SMS (403). Unblocking a phone waiting for approval allows it (the app's **Allow**) |
 
 The app API reaches the worker through the `OPS` service binding (in `wrangler.jsonc`) with the secret
 `WORKER_TOKEN` (the worker's `DASHBOARD_TOKEN`); the app never holds that token. Not through `WORKER_URL`:

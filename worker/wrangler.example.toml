@@ -3,7 +3,9 @@
 #
 # Secrets (npx wrangler secret put <NAME>): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN (fine-grained, Actions:
 # write on the bots repo), WEBHOOK_SECRET, ALLOWED_CHAT_IDS (comma-separated), AGENT_TOKEN (any long
-# random string; the same value goes in the repo's AGENT_WORKER_TOKEN secret).
+# random string; the same value goes in the repo's AGENT_WORKER_TOKEN secret). Optional:
+# ALLOWED_USER_IDS (comma-separated Telegram user ids; when set, only these senders are obeyed, also
+# inside an allowed group chat).
 name = "example-ultron"
 main = "index.js"
 compatibility_date = "2025-09-01"
@@ -25,3 +27,12 @@ binding = "AI"
 [[kv_namespaces]]
 binding = "AGENT_KV"
 id = "<kv namespace id>"
+
+# approvals (claimed here, so one tap never starts a run twice), the agent's memory, settings and the control
+# panel: npx wrangler d1 create ultron, paste its id, then from this folder
+# npx wrangler d1 migrations apply ultron --remote   (the tables: ../services/app_api/migrations)
+[[d1_databases]]
+binding = "AGENT_DB"
+database_name = "ultron"
+database_id = "<d1 database id>"
+migrations_dir = "../services/app_api/migrations"

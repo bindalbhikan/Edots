@@ -31,6 +31,23 @@ export function requirePermission(user: Identity, permission: Permission) {
     throw new HttpError(403, 'Your administrator has not granted this access.');
   }
 }
+// The rights that manage accounts and roles. Only an administrator hands them out, takes them away or edits
+// a role that has them, and only an administrator changes their own access or role: otherwise anyone
+// allowed to manage accounts or roles could make themselves (or a friend) an administrator.
+export const MANAGING: readonly Permission[] = ['users.manage', 'roles.manage'];
+export const isAdmin = (user: Identity) => user.status === 'active' && user.roleId === 'admin';
+export function requireGrant(actor: Identity, role: { id: string; permissions: string[] }) {
+  if (isAdmin(actor)) return;
+  if (role.id === 'admin' || role.permissions.some((p) => MANAGING.includes(p as Permission))) {
+    throw new HttpError(403, 'Only an administrator can give, take away or change the rights that manage accounts.');
+  }
+}
+export function requireNotSelf(actor: Identity, changed: { user?: string; role?: string }) {
+  if (!isAdmin(actor) && (changed.user === actor.id || changed.role === actor.roleId)) {
+    throw new HttpError(403, 'Ask an administrator to change your own access.');
+  }
+}
+
 export function rolePermissions(input: unknown): string[] {
   if (!Array.isArray(input) || !input.every((p) => typeof p === 'string' && PERMISSIONS.includes(p as Permission))) {
     throw new HttpError(400, 'Select valid permissions.');

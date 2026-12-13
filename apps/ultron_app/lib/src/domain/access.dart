@@ -186,11 +186,15 @@ class SmsPhone {
     required this.blocked,
     required this.revision,
     this.appVersion = '',
+    this.approved = true,
   });
   final String id, name, appVersion;
   final DateTime lastSeen;
   final int sent, revision;
   final bool blocked;
+
+  /// False for a newly registered phone: its SMS wait until an administrator allows it (unblock).
+  final bool approved;
   factory SmsPhone.fromJson(Map<String, dynamic> json) => SmsPhone(
     id: json['id'] as String,
     name: json['name'] as String,
@@ -201,6 +205,7 @@ class SmsPhone {
     blocked: json['blocked'] == true,
     revision: (json['revision'] as num? ?? 1).toInt(),
     appVersion: json['appVersion'] as String? ?? '',
+    approved: json['approved'] != false,
   );
 }
 

@@ -9,11 +9,19 @@ type = "Text"
 globs = ["**/*.html"]
 fallthrough = true
 
-# Same namespace the Telegram worker writes the bots' numbers into (also remembers used
-# sign-in links for an hour).
+# Same namespace the Telegram worker writes the bots' numbers into.
 [[kv_namespaces]]
 binding = "DASH"
 id = "67db94fc82af438496705a09419c2ac3"
 
-# Secret (wrangler secret put / bulk): SESSION_KEY - the same value as in the Telegram worker,
-# which signs the sign-in links. Without it the dashboard serves nothing.
+# The shared D1 database: one-time sign-in links are claimed in its dashboard_login table
+# (migration 0014 of services/app_api/migrations).
+[[d1_databases]]
+binding = "AGENT_DB"
+database_name = "ultron"
+database_id = "8b95a6a1-f6ac-45ed-adcd-a545914c03b2"
+migrations_dir = "../services/app_api/migrations"
+
+# Secrets (wrangler secret put / bulk), the same values as in the Telegram worker: SESSION_KEY (signs
+# the sign-in links), ALLOWED_CHAT_IDS and EXTRA_CHAT_IDS (a session works only while its chat is in
+# them). Without SESSION_KEY or the chat ids the dashboard serves nothing.

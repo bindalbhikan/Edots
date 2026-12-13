@@ -5,6 +5,9 @@ export const RELEASE_LIMITS = Object.freeze({
   partBytes: 10_000_000,
   classA: 10_000,
   classB: 100_000,
+  // Downloads are public (the Android updater and the desktop browser send no account), so one address
+  // gets this many an hour; the Class B budget above stays for everyone else. One update is one download.
+  downloadsPerAddressHour: 30,
 });
 
 export class ReleaseLimitError extends Error {}

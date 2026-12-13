@@ -31,7 +31,11 @@ Approve / Reject before it runs anything (`[actions]` in `../agent.toml`, repeat
 `[vars.AGENT_ACTIONS]` of `wrangler.toml`).
 
 Only chats in `ALLOWED_CHAT_IDS` (secret) + `EXTRA_CHAT_IDS` are obeyed; the webhook also checks
-Telegram's secret header.
+Telegram's secret header. `ALLOWED_CHAT_IDS` are the owner chats. A chat in `EXTRA_CHAT_IDS` runs the
+reports, but a change it asks for in `/control` (schedule, models, keys, phones) waits for Approve in
+the first owner chat. In a group chat every member shares the chat id: set the `ALLOWED_USER_IDS`
+secret (Telegram user ids) to obey only those senders. A command addressed to another bot
+(`/status@another_bot`) is ignored; `BOT_USERNAME` in `wrangler.toml` names this bot.
 
 ## Setup (once)
 
@@ -42,3 +46,12 @@ Telegram's secret header.
 
 After a code change: `npx wrangler deploy` from this folder. While the webhook is set,
 `getUpdates` does not work for this bot (Telegram allows one or the other).
+
+## A seller's own worker (`index.js`)
+
+`index.js` + `agent.js` make a worker for a seller without this bot: plain messages go to the agent, its
+approvals come back as buttons. Copy `wrangler.example.toml` to `wrangler.toml` next to them and fill in the
+KV namespace and the D1 database: approvals are claimed in D1 (`AGENT_DB`), so one tap never starts a run
+twice. Make the database with `npx wrangler d1 create ultron`, then apply the tables once (and after every
+update) with `npx wrangler d1 migrations apply ultron --remote` from this folder; the migrations are
+`../services/app_api/migrations`. Without the D1 binding an Approve tap answers that the database is missing.

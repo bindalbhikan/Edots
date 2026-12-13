@@ -1,9 +1,36 @@
 import type { Env } from './auth';
+import { attachment } from './disposition';
 import { chargeR2, reserveStorage, RELEASE_LIMITS, ReleaseLimitError } from './release_limits';
+import { clientIp, hasBearer, withinLimit } from '../../../worker/guard.js';
 
 const files: Record<string, string> = { android: 'ULTRON.apk', windows: 'ULTRON-Windows.zip', macos: 'ULTRON-macOS.zip', linux: 'ULTRON-Linux.tar.gz' };
 const keyPattern = /^releases\/[1-9][0-9]{0,9}\/(android|windows|macos|linux)\/[a-f0-9]{64}\/ULTRON[\w.-]*$/;
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
+
+// The bytes R2 answered for a Range request: "bytes=5-" is {offset} to the end, "bytes=-5" is {suffix}.
+export function servedRange(range: R2Range, size: number): { offset: number; length: number } {
+  if ('suffix' in range) {
+    const length = Math.min(range.suffix, size);
+    return { offset: size - length, length };
+  }
+  const offset = range.offset ?? 0;
+  return { offset, length: Math.min(range.length ?? size - offset, size - offset) };
+}
+
+// Frees what a platform no longer serves: completed builds other than `current` and unfinished uploads of
+// older builds. Each R2 object is deleted (or its upload aborted; both free operations) before its
+// storage reservation is released, so a reservation is never dropped while its bytes may remain.
+async function freeReplaced(env: Env, bucket: R2Bucket, platform: string, current: string, build: number) {
+  const { results } = await env.DB.prepare(`SELECT id,object_key AS key,upload_id AS uploadId,status FROM release_upload
+    WHERE object_key LIKE ? AND object_key<>?`).bind(`releases/%/${platform}/%`, current).all<{ id: string; key: string; uploadId: string | null; status: string }>();
+  for (const row of results) {
+    if (!keyPattern.test(row.key) || row.key.split('/')[2] !== platform) continue;
+    if (row.status === 'completed') await bucket.delete(row.key);
+    else if (Number(row.key.split('/')[1]) < build && row.uploadId) await bucket.resumeMultipartUpload(row.key, row.uploadId).abort();
+    else continue;                 // a newer build still uploading keeps its reservation
+    await env.DB.prepare('DELETE FROM release_upload WHERE id=?').bind(row.id).run();
+  }
+}
 
 export async function releases(request: Request, env: Env): Promise<Response | null> {
   try { return await releaseRoute(request, env); }
@@ -30,19 +57,19 @@ async function releaseRoute(request: Request, env: Env): Promise<Response | null
   if (path.startsWith('/api/releases/files/') && ['GET', 'HEAD'].includes(request.method)) {
     const key = path.slice('/api/releases/files/'.length);
     if (!keyPattern.test(key)) return fail('Unknown release.', 404);
+    if (!await withinLimit(env.DB, 'release:' + clientIp(request), RELEASE_LIMITS.downloadsPerAddressHour, 3600))
+      return fail('Too many update downloads from this address. Try again in an hour.', 429);
     await chargeR2(env.DB, 'B');
     const object = request.method === 'HEAD' ? await bucket.head(key) : await bucket.get(key, { range: request.headers });
     if (!object) return fail('Release file is unavailable.', 404);
     const headers = new Headers({ 'Content-Type': 'application/octet-stream', 'Accept-Ranges': 'bytes',
-      'Content-Disposition': 'attachment; filename="' + key.split('/').pop() + '"', ETag: object.httpEtag });
-    const range = request.method === 'GET' && request.headers.has('Range') && 'range' in object ? object.range : undefined;
-    const offset = range && 'offset' in range ? range.offset ?? 0 : 0;
-    const length = range && 'length' in range ? range.length ?? object.size : object.size;
-    headers.set('Content-Length', String(length));
-    if (range) headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${object.size}`);
+      'Content-Disposition': attachment(key.split('/').pop()!), ETag: object.httpEtag });
+    const range = request.method === 'GET' && request.headers.has('Range') && 'range' in object && object.range ? servedRange(object.range, object.size) : undefined;
+    headers.set('Content-Length', String(range ? range.length : object.size));
+    if (range) headers.set('Content-Range', `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
     return new Response('body' in object ? object.body as ReadableStream : null, { status: range ? 206 : 200, headers });
   }
-  if (!env.WORKER_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.WORKER_TOKEN) return fail('Forbidden.', 403);
+  if (!await hasBearer(request, env.WORKER_TOKEN)) return fail('Forbidden.', 403);
   if (path === '/api/releases/usage' && request.method === 'GET') {
     const storage = await env.DB.prepare('SELECT COALESCE(SUM(size),0) AS reserved FROM release_upload').first();
     const { results } = await env.DB.prepare('SELECT period,kind,used FROM release_usage ORDER BY period DESC,kind LIMIT 4').all();
@@ -92,13 +119,21 @@ async function releaseRoute(request: Request, env: Env): Promise<Response | null
     if (!object) return fail('Completed upload is not available; not published.');
     const meta = object.customMetadata || {};
     if (object.size !== reserved.size || meta.reservation !== reserved.id) return fail('Release does not match its reservation; not published.');
-    await env.DB.batch([
+    const [saved] = await env.DB.batch([
       env.DB.prepare(`INSERT INTO app_release(platform,version,build,sha256,size,object_key,published) VALUES(?,?,?,?,?,?,?)
         ON CONFLICT(platform) DO UPDATE SET version=excluded.version,build=excluded.build,sha256=excluded.sha256,
-        size=excluded.size,object_key=excluded.object_key,published=excluded.published WHERE excluded.build>app_release.build`)
+        size=excluded.size,object_key=excluded.object_key,published=excluded.published WHERE excluded.build>app_release.build
+        RETURNING build`)
         .bind(meta.platform, meta.version, Number(meta.build), meta.sha256, object.size, key, Date.now()),
       env.DB.prepare("UPDATE release_upload SET status='completed' WHERE id=?").bind(reserved.id),
     ]);
+    if (!saved.results.length) {
+      // a newer build is already published: this one is never served, so its object and space are freed
+      await bucket.delete(key);
+      await env.DB.prepare('DELETE FROM release_upload WHERE id=?').bind(reserved.id).run();
+      return Response.json({ skipped: meta.platform, build: Number(meta.build), reason: 'A newer build is already published.' });
+    }
+    await freeReplaced(env, bucket, meta.platform, key, Number(meta.build));
     return Response.json({ published: meta.platform, build: Number(meta.build) });
   }
   return fail('Unknown release route.', 404);
