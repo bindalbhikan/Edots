@@ -11,11 +11,22 @@ A return the courier never picked up (or whose pickup was cancelled / failed)
 gets no SPF ticket and no follow-up: there is nothing AJIO owes for it.
 Couriers keep only recent history (Delhivery answers "very old package"), so
 where the courier has nothing, AJIO's own 3PL Delivery Status decides.
+
+Speed (13 Dec 2026: this check took 57 of the run's 74 minutes, growing every day): an AWB whose answer cannot
+change any more is not tracked again, and its master cells stay as they are (`plan`):
+  - a return AWB the courier settled (`settled`: cancelled, or picked up and delivered / RTO),
+  - a forward AWB the courier marked delivered, returned to origin or cancelled (`fwd_final`),
+  - a forward AWB the courier did not know, and a return AWB of a return older than NOT_FOUND_AFTER_DAYS (60) it
+    did not know: tried again once a week (each AWB on its own weekday, `weekly`), not every day. A skipped
+    return AWB still gets its COURIER PICKUP refreshed from AJIO's 3PL Delivery Status, as the courier's
+    "not found" would give it.
 """
 from __future__ import annotations
 
 import logging
 import re
+import time
+import zlib
 from copy import copy
 from datetime import date, datetime
 from pathlib import Path
@@ -60,6 +71,11 @@ AJIO_RULES = (
 PRE_PICKUP = re.compile(r"out ?(for|to) ?p|pick ?up (attempt|fail|sched|cancel|reschedul)|"
                         r"data received|manifest|soft ?data|booked|not picked|cancel", re.I)
 CONFIG = ROOT / "tracking_config.json"
+# Forward leg over for good: the courier never changes these.
+FWD_DONE = {m.DELIVERED, m.CANCELLED}
+FWD_DONE_TEXT = re.compile(r"^returned\b|back to origin|rto ?deliver", re.I)
+NOT_FOUND_TEXT = m.NOT_FOUND
+NOT_FOUND_AFTER_DAYS = 60
 
 
 def _by_text(rules, *texts) -> str:
@@ -107,21 +123,73 @@ def settled(row: dict) -> bool:
             or (claims.txt(row.get("COURIER PICKUP")) == PICKED and bool(FINAL.search(claims.txt(row.get("COURIER STATUS"))))))
 
 
-def check(path: Path, workers: int = 8) -> dict:
-    """Track the return and forward AWBs of every return not received and write
-    the courier columns into Sheet1. Returns counts."""
-    rows = claims.read_sheet(path)
-    jobs, seen = [], set()
-    for r in rows:
-        if claims.is_received(r):
+def fwd_final(row: dict) -> bool:
+    """The forward AWB's last courier status is one it never moves on from (delivered, returned, cancelled)."""
+    text = claims.txt(row.get("FWD COURIER STATUS"))
+    return bool(text) and (m.classify(text) in FWD_DONE or bool(FWD_DONE_TEXT.search(text)))
+
+
+def weekly(awb: str, today: date) -> bool:
+    """True on the one weekday this AWB is tried again (spread evenly, so no day carries them all)."""
+    return zlib.crc32(awb.encode()) % 7 == today.weekday()
+
+
+def old_not_found(row: dict, today: date) -> bool:
+    """A return the courier did not know, created more than NOT_FOUND_AFTER_DAYS ago: its pickup was long
+    due, so a daily "not found" again tells nothing new."""
+    created = claims.as_date(row.get("Return Created Date"))
+    return (claims.txt(row.get("COURIER STATUS")) == NOT_FOUND_TEXT and created is not None
+            and (today - created).days > NOT_FOUND_AFTER_DAYS)
+
+
+def plan(rows: list[dict], today: date) -> tuple[list[Job], set[str], dict[str, int]]:
+    """The AWBs to track this run; the return AWBs left out as old "not found" (their COURIER PICKUP is
+    refreshed from AJIO's status); and how many were left out, by reason."""
+    jobs, seen, stale = [], set(), set()
+    skipped = {"return settled": 0, "return not found (weekly)": 0, "forward final": 0, "forward not found (weekly)": 0}
+    open_rows = [r for r in rows if not claims.is_received(r)]
+    # return AWBs first: an AWB that is one row's return and another row's forward is tracked when either needs it
+    for r in open_rows:
+        awb = claims.txt(r.get("Return AWB No"))
+        if not awb or awb in seen:
             continue
-        for awb_col, carrier_col, done in (("Return AWB No", "Return Carrier Name", settled(r)),
-                                           ("FWD AWB", "FWD Carrier Name", False)):
-            awb = claims.txt(r.get(awb_col))
-            if awb and awb not in seen and not done:
-                seen.add(awb)
-                jobs.append(Job(awb, claims.txt(r.get(carrier_col))))
-    results = {r.awb: r for r in track_all(jobs, project_registry(), workers=workers, progress=False)}
+        if settled(r):
+            skipped["return settled"] += 1
+        elif old_not_found(r, today) and not weekly(awb, today):
+            skipped["return not found (weekly)"] += 1
+            stale.add(awb)
+        else:
+            seen.add(awb)
+            jobs.append(Job(awb, claims.txt(r.get("Return Carrier Name"))))
+    for r in open_rows:
+        fwd = claims.txt(r.get("FWD AWB"))
+        if not fwd or fwd in seen:
+            continue
+        seen.add(fwd)
+        if fwd_final(r):
+            skipped["forward final"] += 1
+        elif claims.txt(r.get("FWD COURIER STATUS")) == NOT_FOUND_TEXT and not weekly(fwd, today):
+            skipped["forward not found (weekly)"] += 1
+        else:
+            jobs.append(Job(fwd, claims.txt(r.get("FWD Carrier Name"))))
+    stale -= {j.awb for j in jobs}                    # tracked all the same (another row needs it): its answer counts
+    return jobs, stale, skipped
+
+
+def check(path: Path, workers: int = 8, today: date | None = None) -> dict:
+    """Track the return and forward AWBs of every return not received (less those `plan` leaves out) and
+    write the courier columns into Sheet1. Returns counts."""
+    today = today or date.today()
+    rows = claims.read_sheet(path)
+    jobs, stale, skipped = plan(rows, today)
+    log.info("Courier pickup: tracking %d AWBs; left out %s", len(jobs), skipped)
+    timings: dict[str, dict[str, float]] = {}
+    started = time.monotonic()
+    results = {r.awb: r for r in track_all(jobs, project_registry(), workers=workers, progress=False,
+                                           timings=timings)}
+    log.info("Courier pickup: tracked in %.0fs; by courier %s", time.monotonic() - started,
+             {k: {"awbs": int(v["awbs"]), "failed": int(v["failed"]), "seconds": round(v["seconds"])}
+              for k, v in sorted(timings.items())})
 
     wb = load_workbook(path)
     counts = {"tracked": len(results), PICKED: 0, NOT_PICKED: 0, CANCELLED: 0, FAILED: 0, NO_TRACKING: 0}
@@ -145,7 +213,11 @@ def check(path: Path, workers: int = 8) -> dict:
             awb = claims.txt(row[head["Return AWB No"] - 1].value)
             ajio = claims.txt(row[head["3PL Delivery Status"] - 1].value) if "3PL Delivery Status" in head else ""
             res = results.get(awb)
-            if awb and (res is not None or not claims.txt(row[head["COURIER PICKUP"] - 1].value)):
+            if awb in stale:
+                # not tracked today (old "not found"): what a "not found" again would write, AJIO's status decides
+                put(row, "COURIER PICKUP", verdict(None, ajio))
+                put(row, "PICKUP DATE", None)
+            elif awb and (res is not None or not claims.txt(row[head["COURIER PICKUP"] - 1].value)):
                 v = verdict(res, ajio)
                 put(row, "COURIER PICKUP", v)
                 put(row, "PICKUP DATE", pickup_date(res) if v == PICKED else None)

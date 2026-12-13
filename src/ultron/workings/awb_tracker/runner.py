@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Callable, Iterable, Sequence
 
@@ -50,8 +51,22 @@ def track_all(
     workers: int = 8,
     progress: bool = True,
     on_result: Callable[[TrackResult], None] | None = None,
+    timings: dict[str, dict[str, float]] | None = None,
 ) -> list[TrackResult]:
-    """Track every job, preserving input order in the returned list."""
+    """Track every job, preserving input order in the returned list.
+
+    ``timings``, when given, is filled per courier with the AWBs tracked, how many failed and the seconds its
+    calls took (summed over the worker threads), so a slow run can name the courier behind it."""
+    timing_lock = threading.Lock()
+
+    def timed(courier_name: str, started: float, fetched: Sequence[TrackResult]) -> None:
+        if timings is None:
+            return
+        with timing_lock:
+            slot = timings.setdefault(courier_name, {"awbs": 0, "failed": 0, "seconds": 0.0})
+            slot["awbs"] += len(fetched)
+            slot["failed"] += sum(1 for r in fetched if not r.ok)
+            slot["seconds"] += time.monotonic() - started
     results: list[TrackResult | None] = [None] * len(jobs)
     reporter = ProgressPrinter(len(jobs), progress)
 
@@ -74,6 +89,7 @@ def track_all(
     def run_unit(courier_name: str, indexes: list[int]) -> list[tuple[int, TrackResult]]:
         courier = registry.get(courier_name)
         awbs = [jobs[i].awb for i in indexes]
+        started = time.monotonic()
         try:
             if len(awbs) > 1 and courier.batch_size > 1:
                 fetched = courier.fetch_many(awbs)
@@ -85,6 +101,7 @@ def track_all(
                 res = TrackResult(awb=awb, partner=courier_name, status=UNKNOWN)
                 res.error = f"{type(exc).__name__}: {str(exc)[:120]}"
                 fetched.append(res.finalize())
+        timed(courier_name, started, fetched)
         return list(zip(indexes, fetched))
 
     # Build work units: batchable couriers get chunks, others get one AWB each.
@@ -117,7 +134,10 @@ def track_all(
     if retry:
         def second(item):
             i, name = item
-            return i, registry.get(name).fetch(jobs[i].awb)
+            started = time.monotonic()
+            alt = registry.get(name).fetch(jobs[i].awb)
+            timed(f"{name} (second try)", started, [alt])
+            return i, alt
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             for i, alt in pool.map(second, retry):
                 if alt.ok:

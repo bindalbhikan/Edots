@@ -1,6 +1,10 @@
 # Project context
 
-Updated: 12 Dec 2026.
+Updated: 13 Dec 2026.
+
+- AJIO SPF speed (13 Dec): the daily run grew 51 -> 74 min (limit 90), the courier pickup check being 57 min of it.
+  `ajio_spf/pickup.plan` no longer tracks settled / delivered AWBs and tries "not found" ones weekly (1,210 -> ~560
+  AWBs); same COURIER PICKUP on the 13 Dec master. Verify the next 9 AM run's time and its per-courier timing log line.
 
 - P&L per portal (12 Dec): `business_report/pnl.py`, made with every business report (owner approved the simple
   layout: month rows + FY totals, SKU WISE, NOTES). Draft PR; not yet checked on live data (cost coverage, the 90 %

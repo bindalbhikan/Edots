@@ -48,4 +48,13 @@ code or seller SKU on the ticket; a ticket that names no item covers the whole r
 never stops the others; every ticket made is recorded and written on its own item's master row, so the next run
 claims only the items still without one (result `created n, failed m: ...`).
 
+**Courier pickup check speed** (13 Dec 2026: the check took 57 of the run's 74 minutes, 36 of 51 on 1 Dec, and grew
+with every open return; `pickup.plan`): an AWB whose courier answer cannot change any more is not tracked again and its
+master cells stay as they are. Left out: a return AWB the courier settled (cancelled, or picked up and delivered / RTO);
+a forward AWB marked delivered, returned to origin or cancelled; a forward AWB the courier did not know, and the return
+AWB of a return older than 60 days it did not know, are tried again once a week (each AWB on its own weekday). Such a
+return still gets COURIER PICKUP from AJIO's 3PL Delivery Status, as a fresh "not found" would. On the 13 Dec master
+this tracks about 560 AWBs a day instead of 1,210, with the same COURIER PICKUP on every row. The log names the AWBs
+left out by reason and the seconds each courier took (`track_all(timings=)`).
+
 **No ticket on a guess**: nothing is posted to AJIO on a run where a source failed, and that includes the courier pickup check and an SPF ticket whose details could not be read (its return would look ticket-free; named on Telegram). A few failed OMSGuru lookups do not stop the run: those return orders get no ticket that run (result `skipped (OMSGuru lookup failed)` in the actions file).
