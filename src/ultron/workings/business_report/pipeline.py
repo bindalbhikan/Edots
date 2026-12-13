@@ -42,8 +42,14 @@ NAME = re.compile(r"^(?P<portal>[A-Z]+) (?:(?P<acc>MAIN|DBCC|FMCC) )?(?P<kind>OR
 
 
 def month_of(text: str) -> date:
-    y, m = text.split("-")
-    return date(int(y), int(m), 1)
+    """The 1st of a month given as YYYY-MM, or the month of a full YYYY-MM-DD date (--from / --to take either)."""
+    parts = text.strip().split("-")
+    if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
+        raise ValueError(f"not a month (YYYY-MM) or a date (YYYY-MM-DD): {text!r}")
+    y, m = int(parts[0]), int(parts[1])
+    if len(parts) == 3:
+        date(y, m, int(parts[2]))       # a full date must be a real day
+    return date(y, m, 1)
 
 
 def mon(d) -> datetime:
@@ -839,8 +845,8 @@ def make_pnl(rep, out_dir: Path, args, m0, m1) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="run.py business-report", description=__doc__.splitlines()[0])
     p.add_argument("--portals", default="", help="MYNTRA,FLIPKART,AJIO (default: all)")
-    p.add_argument("--from", dest="from_month", default="2025-01", metavar="YYYY-MM", help="first order month (default 2025-01)")
-    p.add_argument("--to", dest="to_month", default="", metavar="YYYY-MM", help="last order month (default: last month)")
+    p.add_argument("--from", dest="from_month", default="2025-01", metavar="YYYY-MM", help="first order month, YYYY-MM or a date in it (default 2025-01)")
+    p.add_argument("--to", dest="to_month", default="", metavar="YYYY-MM", help="last order month, YYYY-MM or a date in it (default: last month)")
     p.add_argument("--no-upload", action="store_true", help="build only, Drive not changed (test run)")
     p.add_argument("--facts-only", action="store_true",
                    help="only the agent's business facts (Drive AGENT WORK/BUSINESS FACTS); no workbook built or uploaded")

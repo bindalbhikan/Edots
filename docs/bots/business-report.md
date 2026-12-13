@@ -46,7 +46,7 @@
   year total with any `-` month. Ads are not in it (no ads report gives the spend by order month). A failed P&L is
   named in Telegram; the analysis still goes out.
 * Inputs: every month of Drive `AGENT WORK/PORTAL REPORTS` from `--from` (default 2025-01; a portal
-  starts where its reports do) to last month, and the SKU master `AGENT WORK/MASTER SHEET/MasterSheet.xlsx` (MasterData + REMOVED LISTINGS, since 24 Nov 2026;
+  starts where its reports do) to last month (`--from` / `--to` take YYYY-MM or a full YYYY-MM-DD date, read as its month), and the SKU master `AGENT WORK/MASTER SHEET/MasterSheet.xlsx` (MasterData + REMOVED LISTINGS, since 24 Nov 2026;
   `core/master_sheet.py`, rebuilt by `master-sheet` at 1 AM). Read from the shared
   local cache `<output folder>/cache/portal_reports/` (22 Nov 2026): a file is downloaded again only when its Drive copy
   changed (its MD5 against Drive's md5Checksum, `DriveFolder.cached`), so the return analysis and a rebuild read the very same files
