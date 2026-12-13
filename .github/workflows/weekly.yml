@@ -34,6 +34,11 @@ jobs:
       ERP_USERNAME: ${{ secrets.ERP_USERNAME }}
       ERP_PASSWORD: ${{ secrets.ERP_PASSWORD }}
       ERP_USER_TOKEN: ${{ secrets.ERP_USER_TOKEN }}
+      # the ERP's address and company ids (never in the repo)
+      ERP_API_URL: ${{ secrets.ERP_API_URL }}
+      ERP_COMPANY_ID: ${{ secrets.ERP_COMPANY_ID }}
+      ERP_COMPANY_YEAR_ID: ${{ secrets.ERP_COMPANY_YEAR_ID }}
+      ERP_BRANCH_ID: ${{ secrets.ERP_BRANCH_ID }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       # the agent's free model (/api/ai) is reached through the worker

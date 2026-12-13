@@ -113,3 +113,36 @@ def test_every_rack_row_is_read_or_nothing():
 
 def test_the_last_stock_is_the_newest_day_before_today():
     assert P.day_names(TODAY) == ("2026", "DECEMBER", "04-12-2026")
+    days = [(date(2026, 12, 3), _Day({})), (date(2026, 12, 2), _Day({P.ADDED: "x"})), (date(2026, 12, 1), _Day({P.ADDED: "y"}))]
+    assert P.last_added(days)[0] == date(2026, 12, 2)
+
+
+class _Day:
+    """A day folder on Drive with its files (name -> path)."""
+    def __init__(self, files):
+        self.files = files
+
+    def children(self):
+        return dict.fromkeys(self.files, {})
+
+    def download(self, name, dest):
+        return self.files.get(name)
+
+
+def test_a_stock_taken_out_by_a_later_day_is_not_taken_out_again(tmp_path):
+    """12 Dec 2026: day 2 took day 1's stock out, then its ADD failed (no STOCK ADD.xlsx); day 3 took day 1's stock
+    out again, which removed returns and hand putaways from the rack."""
+    added = {"A": 100}
+    add1 = write_sheets(tmp_path / "add1.xlsx", [("STOCK ADD", ["SKU", "QTY"], [["A", 100]])])
+    done2 = P.write_removed(tmp_path / "r2.xlsx", added, {"A": 100}, {"A": 100}, "01-12-2026", P.DONE)
+    days = [(date(2026, 12, 2), _Day({P.REMOVED: done2})), (date(2026, 12, 1), _Day({P.ADDED: add1}))]
+    last = P.last_added(days)
+    assert last[0] == date(2026, 12, 1)
+    day, path = P.removed_since(days, last[0], tmp_path)
+    assert day == date(2026, 12, 2) and P.read_removed(path)[3] is True
+    # a removal of an older stock (another day) does not count
+    other = P.write_removed(tmp_path / "r0.xlsx", added, {"A": 100}, {"A": 100}, "30-11-2026", P.DONE)
+    assert P.removed_since([(date(2026, 12, 2), _Day({P.REMOVED: other})), *days[1:]], last[0], tmp_path) is None
+    # a record that cannot be read stops the run
+    with pytest.raises(RuntimeError, match="not read"):
+        P.removed_since([(date(2026, 12, 2), _Day({P.REMOVED: None})), *days[1:]], last[0], tmp_path)

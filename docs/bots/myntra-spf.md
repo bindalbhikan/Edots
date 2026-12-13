@@ -4,7 +4,10 @@
 returns 12 and delivery 84 jobs are the same; since 16 Nov 2026 the 7 AM `--request` run is dropped, by hand only).
 The older order window (31-60 days) and the SJIT returns report (70) windows are asked for by the 9:30 AM run too
 (owner, 9 Dec 2026: the master only reuses them; asking for them itself cost up to 40 minutes of report cooldowns a day).
-On demand: `/myntraspf`.
+On demand: `/myntraspf`. Test run: `--no-upload` (master kept in `output/myntra_spf`) posts **nothing** on the
+portal, whatever the switches say (`pipeline.Posting`, decided once per run, 12 Dec 2026). The live switches
+`MYNTRA_SPF_TICKETS`, `MYNTRA_SPF_SJIT_TICKETS`, `MYNTRA_SPF_DISPUTE`, `MYNTRA_SPF_REPLY` are yes/no flags (`1`,
+`true`, `yes`, `on`).
 
 **Result**: `AGENT WORK/SPF CLAIMS/MYNTRA SPF MASTER.xlsx` (PPMP) and, its own file, `MYNTRA SJIT SPF MASTER.xlsx`
 (SJIT / FBM, below); the PPMP master found by name (`core/drive.py` `spf_master`; owner,
@@ -94,6 +97,9 @@ the old master's sheets are read once (`engine._data_book`).
     500) put on the claims blob store (`file-manager/getUploadToken/spfJob`), then
     `api/spf/createRnrBulkTickets`. The rows show TICKET ID `BOT JOB <job id>` / STATUS
     `RAISED BY BOT` until the real ticket comes in on the next run.
+    A claim upload whose answer is lost (a gateway 504, "timed out": `PortalUnsure`) is never sent again: its order
+    lines are read back from the ticket list like the raised ones, the report names how many have their ticket, and
+    the next run checks the portal before claiming the rest (SJIT: BOT RESULT `DUE, SENT, ANSWER LOST`).
   * Live only with the repo variable `MYNTRA_SPF_TICKETS=1`; otherwise the report only counts
     the claims due. At most `MYNTRA_SPF_TICKET_MAX` (500) per account and category per run.
 * **SJIT / FBM in-transit claims** (owner, 25 Nov 2026; `tickets.py` `raise_sjit_claims`). Myntra's new SJIT SPF

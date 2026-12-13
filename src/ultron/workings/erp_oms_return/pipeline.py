@@ -211,6 +211,8 @@ def action_of(res) -> str:
         return "ERP qty above sent: check"
     if res.outcome == "OMS shows cancelled":
         return "OMS shows cancelled: check"
+    if res.outcome == "Partly received in OMS":
+        return "OMS shows part received: check"
     if res.outcome == "Not found in OMS":
         return res.outcome
     if res.outcome == "Would accept":

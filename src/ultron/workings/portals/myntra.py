@@ -80,6 +80,12 @@ class PortalDown(RuntimeError):
     2026: a 503 / 504 page was read as "logged out" and MAIN / DBCC / FMCC reports and payments were left out."""
 
 
+class PortalUnsure(PortalDown):
+    """A call that changes something (a claim, a dispute, a reply, a grouping upload) was answered by PortalDown: a
+    gateway 504 or "timed out" often comes after the portal did it. It is not sent again; the caller reads the
+    portal instead (12 Dec 2026: a 504 on createRnrBulkTickets sent the bulk claim twice)."""
+
+
 from ..core.shapes import PortalChanged  # noqa: E402,F401 - raised by checked_jobs, caught by callers
 
 
@@ -300,6 +306,17 @@ def data_through(stamp: datetime | None, today: date | None = None) -> date | No
     return min(stamp.date(), today) - timedelta(days=1)
 
 
+def last_page(rows: list, read: int, total, size: int) -> bool:
+    """Whether a paged list is read to its end: an empty page; every one of `total` rows when the portal names its
+    total; else a short page. A missing total never ends the list early (12 Dec 2026: `totalCount or 0` stopped after
+    page 1, 500 of 1,500 tickets)."""
+    if not rows:
+        return True
+    if total is not None:
+        return read >= int(total)
+    return len(rows) < size
+
+
 def plan(jobs: list[dict], days: list[date]) -> tuple[list[dict], list[dict], list[date]]:
     """Which existing jobs give the wanted days: (completed jobs to download, newest first;
     jobs still running to wait for; days no job covers)."""
@@ -334,13 +351,21 @@ class MyntraPortal:
     AUTH_RETRY_PAUSES = (10, 30, 60)
     DOWN_RETRY_PAUSES = (20, 60, 120)   # PortalDown: asked again after these pauses before the call fails
 
-    def _call(self, method: str, path: str, **kw) -> dict:
+    def _call(self, method: str, path: str, *, safe: bool | None = None, **kw) -> dict:
+        """One portal call. PortalDown is asked again after DOWN_RETRY_PAUSES only for a safe call (a GET, or a read
+        sent as a POST: safe=True; http.is_safe); a call that changes something raises PortalUnsure instead, since
+        the portal may have done it. A passing "Authorization could not be completed" (a refusal: nothing done) is
+        asked again after AUTH_RETRY_PAUSES."""
         import time
+
+        from ultron.core.http import is_safe
         auth, down = list(self.AUTH_RETRY_PAUSES), list(self.DOWN_RETRY_PAUSES)
         while True:
             try:
                 return self._call_once(method, path, **kw)
             except PortalDown as exc:
+                if not is_safe(method, safe):
+                    raise PortalUnsure(f"{exc}; the portal may have done it, not sent again") from exc
                 if not down:
                     raise
                 pause, why = down.pop(0), exc
@@ -433,7 +458,7 @@ class MyntraPortal:
             got = check_rows(d.get("payments") or [], MyntraPayout, "Myntra payout", key="utrNumber")
             out += got
             page += 1
-            if not got or len(out) >= (d.get("totalElements") or 0) or page >= (d.get("totalPages") or page + 1):
+            if last_page(got, len(out), d.get("totalElements"), size) or page >= (d.get("totalPages") or page + 1):
                 return out
 
     def invoices(self, start: date, end: date, size: int = 100) -> list[dict]:
@@ -445,12 +470,12 @@ class MyntraPortal:
         out: list[dict] = []
         page = 1
         while True:
-            d = self._call("POST", "/report/invoicing/getInvoice/", json={
+            d = self._call("POST", "/report/invoicing/getInvoice/", safe=True, json={
                 "invoiceNumber": [], "invoiceFromDate": f"{start}", "invoiceToDate": f"{end}", "documentType": [],
                 "serviceType": [], "invoiceSubType": [], "pageNo": page, "pageSize": size})
             got = check_rows(d.get("results") or [], MyntraInvoice, "Myntra invoice", key="invoiceNumber")
             out += got
-            if not got or len(out) >= int(d.get("totalCount") or 0):
+            if last_page(got, len(out), d.get("totalCount"), size):
                 return out
             page += 1
 
@@ -515,7 +540,8 @@ class MyntraPortal:
             cooldown = cooldown_wait and not isinstance(exc, SessionExpired) and COOLDOWN.search(str(exc))
             return 2 if cooldown else 1
 
-        data = retry_call(lambda: self._call("POST", "/report/jobs/schedule", json=body).get("data") or [],
+        # safe: a second report job changes no seller data (at worst the portal's cooldown refuses it)
+        data = retry_call(lambda: self._call("POST", "/report/jobs/schedule", safe=True, json=body).get("data") or [],
                           tries=tries, wait=lambda n: cooldown_wait * 60, on=(RuntimeError,), log=log,
                           what=(f"Report {report_id} request (a cooldown refusal waits {int(cooldown_wait)} min)"
                                 if cooldown_wait else f"Report {report_id} request (no cooldown wait)"),
@@ -731,8 +757,7 @@ class MyntraPortal:
             shape = MyntraSpfSjitTicket if model == "SJIT" else MyntraSpfTicket
             rows = check_rows(data.get("data") or [], shape, f"Myntra {model} SPF ticket", key="ticketId")
             out += rows
-            total = (data.get("status") or {}).get("totalCount") or 0
-            if not rows or len(out) >= total:
+            if last_page(rows, len(out), (data.get("status") or {}).get("totalCount"), page_size):
                 return out
             page += 1
 
@@ -873,14 +898,14 @@ class MyntraPortal:
         """The style-grouping upload jobs, newest first: id, status (WAITING / COMPLETED /
         PARTIAL_COMPLETE / FAILED), totalRecords, processedRecords, erredRecords, createdAt."""
         base = API.rsplit("/", 1)[0]
-        data = self._call("POST", f"{base}/diy-cataloguing/style-grouping/find/entries",
+        data = self._call("POST", f"{base}/diy-cataloguing/style-grouping/find/entries", safe=True,
                           json={"pageNo": page, "pageSize": size, "sortOrder": "desc", "sortBy": "id"})
         return data.get("data") or []
 
     def style_grouping_report(self, job_id: int) -> str:
         """Download link of a job's result report (a zip: every row, done or why not)."""
         base = API.rsplit("/", 1)[0]
-        return self._call("POST", f"{base}/diy-cataloguing/style-grouping/export/report",
+        return self._call("POST", f"{base}/diy-cataloguing/style-grouping/export/report", safe=True,
                           json={"id": [int(job_id)]}).get("fileDownloadPath") or ""
 
 

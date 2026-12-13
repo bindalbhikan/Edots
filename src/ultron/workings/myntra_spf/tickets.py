@@ -225,6 +225,7 @@ SJIT_DUE = "DUE (claims off)"
 SJIT_FAILED = "NOT CHECKED (lookup failed)"
 SJIT_CAPPED = "NOT CHECKED (next run)"
 SJIT_NOT_RAISED = "DUE, RAISE FAILED"
+SJIT_UNSURE = "DUE, SENT, ANSWER LOST (checked next run)"
 SJIT_NO_GRN = "NO GRN DATE"
 SJIT_GRN_YOUNG = "GRN UNDER 182 DAYS"
 SJIT_GRN_OLD = "GRN OVER 238 DAYS"
@@ -307,7 +308,7 @@ def raise_sjit_claims(portal, account: str, rows: list[dict], live: bool,
     SHIPPED (out of Myntra's warehouse: the return never came back) with no claim on it. Raised live in bulk
     jobs of SPF_BULK_MAX (model SJIT, FactCoreId file), or only counted. Lines for the report; results (when
     given): core id -> {result, stock (itemStatus), checked, job} for the SJIT master."""
-    from ..portals.myntra import SPF_BULK_MAX
+    from ..portals.myntra import SPF_BULK_MAX, PortalUnsure
     cap = num("MYNTRA_SPF_SJIT_CHECK_MAX", 1000)
     todo, rest = rows[:cap], max(0, len(rows) - cap)
     failed: list[str] = []
@@ -357,6 +358,11 @@ def raise_sjit_claims(portal, account: str, rows: list[dict], live: bool,
             raised += len(part)
             for core in part:
                 res[core].update(result=SJIT_RAISED, job=jobs[-1], category=cat)
+        except PortalUnsure as exc:  # the portal may have made them: never sent again, the next run's item check reads it
+            log.warning("%s SJIT claim answer lost: %s", account, exc)
+            lines.append(f"{name}: {len(part)} sent but the portal's answer was lost (not sent again; checked next run)")
+            for core in part:
+                res[core]["result"] = SJIT_UNSURE
         except Exception as exc:  # noqa: BLE001 - the next part / account still goes
             log.exception("%s SJIT claim failed", account)
             lines.append(f"{name}: {len(part)} NOT raised: {str(exc)[:80]}")
@@ -388,11 +394,12 @@ def write_ticket_file(path: Path, rows: list[dict]) -> None:
 
 
 def portal_tickets(portal, account: str, dest: Path, cached: dict | None = None,
-                   details: dict | None = None, replies: list | None = None) -> set[str]:
+                   details: dict | None = None, replies: list | None = None, reply: bool = False) -> set[str]:
     """Every ticket of the account into dest/<account>/TICKET_FILE; the order lines they cover.
     With `details` (account -> TICKETS rows), the recent / open claims are read in full too
     (ticket_details, reusing `cached` rows of unchanged tickets) and a rejection's reason goes
-    into the ticket file, so the master's REJECTION REASON shows it."""
+    into the ticket file, so the master's REJECTION REASON shows it. replies: the lines about claims waiting on
+    our reply, sent only when `reply` (the run's one decision: MYNTRA_SPF_REPLY, never on a test run)."""
     from .engine import norm
     rows = portal.spf_tickets()
     if details is not None:
@@ -408,8 +415,8 @@ def portal_tickets(portal, account: str, dest: Path, cached: dict | None = None,
         for t in rows:
             t["validationReason"] = reason.get(str(t.get("ticketId")))
     write_ticket_file(dest / account / TICKET_FILE, rows)
-    if replies is not None:     # claims waiting on our reply (MYNTRA_SPF_REPLY=1 sends them)
-        replies += reply_waiting(portal, account, rows, live=num("MYNTRA_SPF_REPLY", 0) == 1)
+    if replies is not None:     # claims waiting on our reply (sent only when `reply`)
+        replies += reply_waiting(portal, account, rows, live=reply)
     log.info("%s: %d SPF tickets on the portal", account, len(rows))
     return {norm(t.get("orderLineId")) for t in rows if t.get("orderLineId")}
 
@@ -855,7 +862,8 @@ def raise_claims(portal, account: str, wanted: dict[str, list[str]], dest: Path,
     the next run. Their TICKETS rows go into `details`. One line per category for the report."""
     from ..portals.myntra import SPF_BULK_MAX
     cap = num("MYNTRA_SPF_TICKET_MAX", SPF_BULK_MAX)
-    lines, raised = [], []
+    from ..portals.myntra import PortalUnsure
+    lines, raised, unsure = [], [], []
     started = datetime.now()
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for cat in (RNR, TRANSIT, DELAYED):
@@ -872,6 +880,10 @@ def raise_claims(portal, account: str, wanted: dict[str, list[str]], dest: Path,
             part = todo[i:i + SPF_BULK_MAX]
             try:
                 job = portal.spf_bulk_claim(part, ISSUE.get(cat, cat), DESCRIPTION[cat], seller=seller)
+            except PortalUnsure as exc:  # the portal may have made the claims: read, never sent again
+                log.warning("%s %s claim answer lost: %s", account, cat, exc)
+                unsure += [{"orderLineId": o, "issueCategory": ISSUE.get(cat, cat), "_ours": cat} for o in part]
+                continue
             except Exception as exc:  # noqa: BLE001 - the other category / account still go
                 log.exception("%s %s claim failed", account, cat)
                 lines.append(f"{account} {CATEGORY_NAME[cat]}: {len(part)} NOT raised: {str(exc)[:80]}")
@@ -882,15 +894,21 @@ def raise_claims(portal, account: str, wanted: dict[str, list[str]], dest: Path,
         if jobs:
             n = sum(1 for t in raised if t["_ours"] == cat)
             lines.append(f"{account} {CATEGORY_NAME[cat]}: {n} raised (job {', '.join(map(str, jobs))}){more}")
-    if raised:
-        real = resolve_raised(portal, account, [t["orderLineId"] for t in raised], started,
-                              {t["orderLineId"]: t["issueCategory"] for t in raised})
+    if raised or unsure:
+        both = raised + unsure
+        real = resolve_raised(portal, account, [t["orderLineId"] for t in both], started,
+                              {t["orderLineId"]: t["issueCategory"] for t in both})
         from .engine import norm
         got = {norm(t.get("orderLineId")) for t in real}
         write_ticket_file(dest / account / NEW_FILE, real)
         write_ticket_file(dest / account / BOT_FILE, [t for t in raised if t["orderLineId"] not in got])
         if details is not None:
             details += [detail_row(account, t, {}, []) for t in real]
-        if len(got) < len(raised):
-            lines.append(f"{account}: {len(raised) - len(got)} claims raised but no ticket id yet (BOT JOB, next run)")
+        missing = sum(1 for t in raised if norm(t["orderLineId"]) not in got)
+        if missing:
+            lines.append(f"{account}: {missing} claims raised but no ticket id yet (BOT JOB, next run)")
+        if unsure:
+            seen = sum(1 for t in unsure if norm(t["orderLineId"]) in got)
+            lines.append(f"{account}: {len(unsure)} claims sent but the portal's answer was lost: {seen} have their "
+                         f"ticket, {len(unsure) - seen} not seen yet (not sent again; the next run checks the portal)")
     return lines

@@ -31,6 +31,11 @@ jobs:
       AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
       AJIO_USERNAME: ${{ secrets.AJIO_USERNAME }}
       AJIO_PASSWORD: ${{ secrets.AJIO_PASSWORD }}
+      # the seller's AJIO ids (never in the repo)
+      AJIO_POB_IDS: ${{ secrets.AJIO_POB_IDS }}
+      AJIO_STORE_NAMES: ${{ secrets.AJIO_STORE_NAMES }}
+      AJIO_SAP_ID: ${{ secrets.AJIO_SAP_ID }}
+      AJIO_CONTACT_NO: ${{ secrets.AJIO_CONTACT_NO }}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}

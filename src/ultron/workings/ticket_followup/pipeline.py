@@ -85,7 +85,7 @@ def ajio_rows(client, today: date) -> list[dict]:
     from ..portals.ajio import PICKUP_NOT_DONE
     out = []
     for t in client.ticket_list(today - timedelta(days=365 * AJIO_YEARS_BACK), today):
-        kind, sub = str(t.get("ticketType") or ""), str(t.get("subCategory") or "")
+        kind, sub = str(t.get("ticketType") or "").strip().upper(), str(t.get("subCategory") or "")   # the portal's case varies
         status, raised = str(t.get("status") or ""), _day(t.get("createdDate"))
         by = BY_SPF if kind == "SPF" else BY_PICKUP if sub.upper() == PICKUP_NOT_DONE else BY_THIS
         out.append({"PORTAL": "AJIO", "ACCOUNT": "", "TYPE": kind, "TICKET ID": str(t.get("ticketId")),

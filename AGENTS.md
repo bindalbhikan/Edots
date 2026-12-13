@@ -62,7 +62,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
   `worker/src/worker.js` must use a time the triggers fire at.
 - Flipkart calculator pricing uses the selected fulfilment profile’s national settlement. Mixed-listing settlement is a separate reference.
 - Flipkart Final TP (bank settlement) updates run on request. Keep `fkprice` available in Telegram and outside the automatic schedule.
-- Myntra: never bypass reCAPTCHA, never log out of the portal. AJIO SPF tickets / replies only Wed + Sat.
+- Myntra: never bypass reCAPTCHA, never log out of the portal. AJIO SPF tickets / replies only Wed + Sat (India time, enforced in `ajio_spf/pipeline.run_mode`; the delivery disputes due go every day).
 - **Browser**: Patchright only, opened through `ultron.core.browser`; add no other browser or
   fallback. Use it only where no API gives the data. A CAPTCHA or bot check is reported, never solved.
 - **Myntra buyer site (`www.myntra.com`)**: bots read it with Scrapy spiders only (`myntra_zero_td/spider.py`,

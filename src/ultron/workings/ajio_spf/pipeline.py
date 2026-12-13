@@ -10,6 +10,9 @@
   follow    reply on / re-open tickets where AJIO answered (followup.py)
   publish   master back to Drive, action list + summary to Telegram
 
+Transit tickets and replies go only on Wednesday and Saturday (India time, AGENTS.md): a full run on any other day
+(/ajiospf, a manual dispatch, the agent's action) is run as --disputes (run_mode).
+
 SPF_DRY_RUN=1 (the default) does everything except posting to AJIO: the planned
 tickets and drafted replies are sent to Telegram for review instead. Only an
 explicit 0 / false / no / off turns posting on.
@@ -26,7 +29,7 @@ import shutil
 import sys
 import time
 import traceback
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from ..core import dashboard, telegram
@@ -35,6 +38,20 @@ from ..core.config import env, flag, num, output_dir, required
 from . import claims, followup, inputs, master_engine
 from .inputs import OMS_COLUMNS, write_xlsx
 from ..core import clients
+
+IST = timezone(timedelta(hours=5, minutes=30))
+FULL_DAYS = (2, 5)          # date.weekday(): Wednesday, Saturday - the only days for transit tickets and replies
+
+
+def run_mode(master_only: bool, disputes: bool, now: datetime | None = None) -> str:
+    """"master" (nothing posted), "disputes" (only the delivery disputes due: AJIO's 7-day TAT cannot wait for the
+    next Wed / Sat) or "full" (every ticket and the replies). A full run is only "full" on a Wednesday or Saturday in
+    India; on any other day it is "disputes", whoever started it."""
+    if master_only:
+        return "master"
+    now = now.astimezone(IST) if now else datetime.now(IST)
+    return "full" if not disputes and now.weekday() in FULL_DAYS else "disputes"
+
 
 OUTPUT = output_dir("ajio_spf")
 WORK = OUTPUT / "work"
@@ -106,6 +123,19 @@ def oldest_open() -> date | None:
     return min(days) if days else None
 
 
+def spf_ticket_details(client, listed: list[dict]) -> tuple[list[dict], str | None]:
+    """The details of the SPF tickets listed, and the source error naming those not read (None when all were):
+    a ticket left out would make its return look ticket-free, so the run names it and posts nothing."""
+    ids = [str(t["ticketId"]) for t in listed if str(t.get("ticketType") or "").strip().upper() == "SPF"]
+    details = client.ticket_details(ids)
+    read = {str(d.get("ticketId")) for d in details}
+    missing = [i for i in ids if i not in read]
+    if not missing:
+        return details, None
+    return details, (f"AJIO tickets: {len(missing)} of {len(ids)} SPF tickets' details not read "
+                     f"({', '.join(missing[:10])}{' ...' if len(missing) > 10 else ''})")
+
+
 def fetch_all(today: date, ctx: dict) -> None:
     """Fill WORK/input with fresh exports. Any failure is recorded in ctx['errors']."""
     from ..portals.erp import Erp
@@ -140,8 +170,9 @@ def fetch_all(today: date, ctx: dict) -> None:
             (inp / f"CreditNoteReports {a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx").write_bytes(blob)
         log.info("AJIO: credit note report from %s", cn_from)
         listed = client.ticket_list(today - timedelta(days=num("TICKET_DAYS", 240)), today)
-        spf_ids = [str(t["ticketId"]) for t in listed if str(t.get("ticketType") or "").upper() == "SPF"]
-        details = client.ticket_details(spf_ids)
+        details, unread = spf_ticket_details(client, listed)
+        if unread:
+            ctx["errors"].append(unread)
         ctx["tickets"] = details
         write_xlsx(inp / "Tickets.xlsx", inputs.ticket_sheets(details, client.seller_id))
         log.info("AJIO: %d tickets listed, %d SPF tickets read", len(listed), len(details))
@@ -324,8 +355,17 @@ def describe(cand: claims.Candidate) -> str:
             f"refund the invoice amount under SPF.")
 
 
+def posted(rec: dict) -> bool:
+    """A raise record whose tickets (all, or some of its items') were made on AJIO this run."""
+    return str(rec.get("result") or "").startswith("created")
+
+
 def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[dict]:
-    from ..portals.ajio import spf_payload
+    """One SPF ticket per item of each candidate return. Each item is checked and raised on its own: an item a ticket
+    already claims (ajio.claims_item) is left, one item's failure never stops or hides the others, and every ticket
+    made is recorded (rec["ticket"], and per seller SKU in rec["by_sku"] for the master), so the next run claims only
+    the items still without one."""
+    from ..portals.ajio import AjioUnsure, claims_item, spf_payload
     client = ctx.get("ajio")
     done, cap = [], num("MAX_RAISE_PER_RUN", 40)
     for cand in cands:
@@ -338,7 +378,7 @@ def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[d
             rec["result"] = "skipped (OMSGuru lookup failed)"
             done.append(rec)
             continue
-        if len([d for d in done if d["result"] in ("created", "dry-run")]) >= cap:
+        if len([d for d in done if posted(d) or d["result"] == "dry-run"]) >= cap:
             rec["result"] = "over daily cap"
             done.append(rec)
             continue
@@ -347,8 +387,8 @@ def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[d
             done.append(rec)
             continue
         try:
-            existing = client.tickets_for_return(cand.return_order)
-            if existing:
+            existing = client.return_tickets(cand.return_order)
+            if any(claims_item([t], {}) for t in existing):        # a ticket naming no item: it may cover them all
                 rec.update(result="already has ticket", ticket=", ".join(str(t.get("ticketId")) for t in existing))
                 done.append(rec)
                 continue
@@ -358,12 +398,31 @@ def raise_tickets(cands: list[claims.Candidate], ctx: dict, dry: bool) -> list[d
                 done.append(rec)
                 continue
             sub = claims.DISPUTE if str(ro.get("returnStatus")).upper() == "RETURN_DELIVERED" else cand.sub_issue
-            ids = []
+            made, have, failed, by_sku = [], [], [], {}
             for item in ro["returnOrderItems"]:
-                payload = spf_payload(ro, item, sub, describe(cand), cand.pob_id, env("AJIO_USERNAME"))
-                ids.append(client.create_spf(payload))
-                time.sleep(1.2)
-            rec.update(result="created", ticket=", ".join(ids), type=sub)
+                on = claims_item(existing, item)
+                if on:
+                    have += on
+                    continue
+                what = (item.get("product") or {}).get("sellerSkuId") or item.get("returnItemId")
+                try:
+                    tid = client.create_spf(spf_payload(ro, item, sub, describe(cand), cand.pob_id, env("AJIO_USERNAME")))
+                    made.append(tid)
+                    by_sku[claims.txt((item.get("product") or {}).get("sellerSkuId"))] = tid
+                    time.sleep(1.2)
+                except AjioUnsure as exc:   # AJIO may have made it: not sent again, the next run checks the item
+                    failed.append(f"{what}: unsure ({exc})")
+                except Exception as exc:  # noqa: BLE001 - the next item still goes
+                    failed.append(f"{what}: {exc}")
+            rec.update(ticket=", ".join(dict.fromkeys(made + have)), type=sub, by_sku=by_sku)
+            if made and not failed:
+                rec["result"] = "created"
+            elif made:
+                rec["result"] = f"created {len(made)}, failed {len(failed)}: {'; '.join(failed)}"[:300]
+            elif failed:
+                rec["result"] = f"error: {'; '.join(failed)}"[:300]
+            else:
+                rec["result"] = "already has ticket"
         except Exception as exc:  # noqa: BLE001
             rec["result"] = f"error: {exc}"[:300]
         done.append(rec)
@@ -473,18 +532,30 @@ def write_bot_log(path: Path, previous: list[list], raised: list[dict], replies:
     wb = load_workbook(path)
     if LOG_SHEET in wb.sheetnames:          # the master's old copy, from before 9 Dec 2026
         del wb[LOG_SHEET]
-    created = {r["return_order"]: r["ticket"] for r in raised if r["result"] == "created"}
+    created = {r["return_order"]: r for r in raised if posted(r)}
     for sheet in (master_engine.master_sheets(wb) if created else []):   # Sheet1 and RETURN IN TRANSIT
         head = {str(c.value).strip(): c.column for c in sheet[1] if c.value}
         rt, tid, st = head.get("RETURN ORDER NUMBER"), head.get("TICKET ID"), head.get("STATUS")
+        sku = head.get("SELLER SKU")
         if rt and tid:
             for row in sheet.iter_rows(min_row=2):
-                ticket = created.get(claims.txt(row[rt - 1].value))
+                rec = created.get(claims.txt(row[rt - 1].value))
+                ticket = rec and ticket_of_row(rec, claims.txt(row[sku - 1].value) if sku else "")
                 if ticket:
                     row[tid - 1].value = ticket
                     if st:
                         row[st - 1].value = "CREATED (bot)"
     master_engine.resave(wb, path)      # keeps the formulas' saved values
+
+
+def ticket_of_row(rec: dict, sku: str) -> str:
+    """The ticket id(s) a master row of a return raised this run gets: its own item's ticket; every id of the return
+    when all its items were raised (a row whose SKU the portal names differently); none for a row whose item failed,
+    so the next run claims it."""
+    by_sku = rec.get("by_sku") or {}
+    if sku in by_sku:
+        return by_sku[sku]
+    return rec["ticket"] if rec.get("result") == "created" else ""
 
 
 # ------------------------------------------------------------------ report
@@ -510,7 +581,7 @@ def summary(rows, raised, replies, soon, ctx, dry, today) -> str:
     """Short lines for a phone screen."""
     esc = telegram.esc
     pending = sum(1 for r in rows if not claims.is_received(r))
-    ok_raise = [r for r in raised if r["result"] in ("created", "dry-run")]
+    ok_raise = [r for r in raised if posted(r) or r["result"] == "dry-run"]
     by_type = {}
     for r in ok_raise:
         by_type[r["type"]] = by_type.get(r["type"], 0) + 1
@@ -556,7 +627,7 @@ def summary(rows, raised, replies, soon, ctx, dry, today) -> str:
         lines += [f"• {esc(c.return_order)} <i>{esc(c.reason)}</i>" for c in manual[:10]]
         if len(manual) > 10:
             lines.append(f"… +{len(manual) - 10} more (CLAIM STATUS = MANUAL CLAIM on the master)")
-    other = [r for r in raised if r["result"] not in ("created", "dry-run")]
+    other = [r for r in raised if not (posted(r) and r["result"] == "created") and r["result"] != "dry-run"]
     if other:
         lines.append(f"↪️ Skipped / failed: {len(other)}")
     if ok_raise:
@@ -647,12 +718,15 @@ def run(args) -> int:
         # A missing lookup source could make a received parcel look lost, so
         # nothing is posted to AJIO on a run where any source failed.
         act_dry = dry or bool(ctx["errors"])
-        ctx["master_only"] = args.master_only
-        ctx["disputes_only"] = args.disputes and not args.master_only
-        if args.master_only:
+        mode = run_mode(args.master_only, args.disputes)
+        if mode == "disputes" and not args.disputes:
+            log.info("Not a Wednesday or Saturday in India: delivery disputes only, no transit tickets or replies")
+        ctx["master_only"] = mode == "master"
+        ctx["disputes_only"] = mode == "disputes"
+        if mode == "master":
             # the master only; tickets and replies stay on their own days
             raised, replies = [], []
-        elif args.disputes:
+        elif mode == "disputes":
             # the 9 AM run between Wed and Sat: a delivery dispute must reach AJIO within 7 days of
             # the delivery, so the ones due (day 6) are raised every day; no replies, no transit tickets
             due = [c for c in claims.candidates(rows, today, rules) if c.sub_issue == claims.DISPUTE]
@@ -690,7 +764,7 @@ def run(args) -> int:
         return 1 if upload_failed else 0
     except Exception as exc:
         # Tickets / replies already posted are never lost: their list still goes out.
-        if any(r.get("result") in ("created", "sent") for r in raised + replies):
+        if any(posted(r) or r.get("result") == "sent" for r in raised + replies):
             try:
                 path = actions_file(raised, replies, today)
                 if not args.no_telegram:

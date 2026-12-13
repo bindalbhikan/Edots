@@ -45,11 +45,21 @@ jobs:
       SPF_DRY_RUN: ${{ inputs.dry_run || vars.SPF_DRY_RUN || '1' }}
       AJIO_USERNAME: ${{ secrets.AJIO_USERNAME }}
       AJIO_PASSWORD: ${{ secrets.AJIO_PASSWORD }}
+      # the seller's AJIO ids (never in the repo)
+      AJIO_POB_IDS: ${{ secrets.AJIO_POB_IDS }}
+      AJIO_STORE_NAMES: ${{ secrets.AJIO_STORE_NAMES }}
+      AJIO_SAP_ID: ${{ secrets.AJIO_SAP_ID }}
+      AJIO_CONTACT_NO: ${{ secrets.AJIO_CONTACT_NO }}
       SRM_USERNAME: ${{ secrets.SRM_USERNAME }}
       SRM_PASSWORD: ${{ secrets.SRM_PASSWORD }}
       ERP_USERNAME: ${{ secrets.ERP_USERNAME }}
       ERP_PASSWORD: ${{ secrets.ERP_PASSWORD }}
       ERP_USER_TOKEN: ${{ secrets.ERP_USER_TOKEN }}
+      # the ERP's address and company ids (never in the repo)
+      ERP_API_URL: ${{ secrets.ERP_API_URL }}
+      ERP_COMPANY_ID: ${{ secrets.ERP_COMPANY_ID }}
+      ERP_COMPANY_YEAR_ID: ${{ secrets.ERP_COMPANY_YEAR_ID }}
+      ERP_BRANCH_ID: ${{ secrets.ERP_BRANCH_ID }}
       OMSGURU_EMAIL: ${{ secrets.OMSGURU_EMAIL }}
       OMSGURU_PASSWORD: ${{ secrets.OMSGURU_PASSWORD }}
       OMSGURU_OTP: ${{ secrets.OMSGURU_OTP }}

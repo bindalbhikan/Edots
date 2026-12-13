@@ -66,7 +66,11 @@
   from all pickup tickets of the last 30 days on every run.
 * **Pickup form** (after the tickets, `pickup_form.py`): AJIO's Microsoft Form "Seller Pickup Issue",
   one response a day per courier whose parcels the courier's site shows not picked up past their
-  pickup deadline: Bindal Exports Limited, POB 348890 (last six digits), contact (repo variable
-  `AJIO_FORM_CONTACT`), "Pick-up not done", the courier, the date of its oldest such deadline.
+  pickup deadline: the seller's name (`AJIO_FORM_SELLER`), the main POB's last six digits (`AJIO_POB_IDS`),
+  contact (repo variable `AJIO_FORM_CONTACT`), "Pick-up not done", the courier, the date of its oldest such deadline.
+  The form's submit address and question ids are the secrets `AJIO_PICKUP_FORM_URL` and
+  `AJIO_PICKUP_FORM_QUESTIONS` (`seller=..,pob=..,contact=..,issue=..,courier=..,since=..`); missing, no form goes (named).
   Sent only with `AJIO_PICKUP_FORM=1`, else listed on Telegram as "would send". The couriers sent
-  each day are kept in `AJIO_PICKUP_FORMS.json` next to the master (no second form that day).
+  each day are kept in `AJIO_PICKUP_FORMS.json` next to the master (no second form that day); a
+  courier goes into that log on Drive before its form is sent and comes off again if the form fails, so
+  when the log cannot be read or saved (or `TAT_DRIVE_FOLDER_ID` is not set) no form goes that run.

@@ -33,13 +33,14 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
 
 from ..core import dashboard, telegram
 from ..core.app import run_bot
-from ..core.config import env, num, output_dir
+from ..core.config import env, flag, num, output_dir
 from ..core.drive import DriveFile, DriveFolder
 from . import payments, tickets
 
@@ -50,6 +51,23 @@ DATA_NAME = "MYNTRA SPF BOT DATA.xlsx"        # the bot's TICKETS + INPUT LOG, n
 ACCOUNTS = list(MYNTRA_ACCOUNTS)
 DELIVERY_REPORT_ID = 84            # Return_Delivery_Report
 COOLDOWN_SECONDS = 15 * 60 + 45
+
+
+@dataclass(frozen=True)
+class Posting:
+    """What this run may post on the Myntra portal, decided once in run() and passed down: the repo switches, and
+    nothing at all on a test run (--no-upload: its master with any new ticket id is never uploaded)."""
+    claims: bool = False        # MYNTRA_SPF_TICKETS: PPMP bulk claims
+    sjit: bool = False          # MYNTRA_SPF_SJIT_TICKETS: SJIT / FBM bulk claims
+    disputes: bool = False      # MYNTRA_SPF_DISPUTE: disputes on rejected claims (PPMP and SJIT)
+    replies: bool = False       # MYNTRA_SPF_REPLY: replies to claims waiting on us
+
+    @classmethod
+    def decide(cls, test_run: bool) -> "Posting":
+        if test_run:
+            return cls()
+        return cls(flag("MYNTRA_SPF_TICKETS"), flag("MYNTRA_SPF_SJIT_TICKETS"), flag("MYNTRA_SPF_DISPUTE"),
+                   flag("MYNTRA_SPF_REPLY"))
 
 
 # ------------------------------------------------------------------ Myntra portal
@@ -80,7 +98,7 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
                   old_orders: list[tuple[date, date]] | None = None,
                   ticketed: dict[str, set[str]] | None = None, cached: dict | None = None,
                   details: dict | None = None, pay_from: date | None = None,
-                  sjit: dict[str, list[dict]] | None = None) -> None:
+                  sjit: dict[str, list[dict]] | None = None, post: Posting = Posting()) -> None:
     """The account's returns, delivery and order reports into dest. The 9:30 AM reports run asks for
     every daily window (myntra_reports.ask_spf_windows), so they are only reused here; a window not on
     the portal is asked for, different reports together, the same report again only after the cooldown,
@@ -93,7 +111,8 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
     ticketed: filled with the order lines that have an SPF ticket on the portal (the tickets are
     also written into dest as a ticket report). Left out when they could not be read, so no
     claim is raised for the account. sjit: the same for the SJIT claims (the account's SJIT tickets);
-    the SJIT returns report goes to <work>/sjit/<account>, not into the engine's input."""
+    the SJIT returns report goes to <work>/sjit/<account>, not into the engine's input. post: what may be posted
+    (the replies to claims waiting on us)."""
     from ..return_analysis.sources import myntra_portal
     from ..portals import myntra as mp
     portal = myntra_portal(account)
@@ -177,7 +196,8 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
         notes.append(f"{account}: older order reports still to fetch (next runs): {', '.join(left)}")
     if ticketed is not None:
         try:
-            ticketed[account] = tickets.portal_tickets(portal, account, dest.parent, cached, details, notes)
+            ticketed[account] = tickets.portal_tickets(portal, account, dest.parent, cached, details, notes,
+                                                       reply=post.replies)
         except Exception as exc:  # noqa: BLE001 - no claims for this account then
             log.exception("%s SPF tickets not read", account)
             notes.append(f"{account} SPF tickets not read, no claims raised: {str(exc)[:80]}")
@@ -499,12 +519,12 @@ def oms_statuses(wanted: dict[tuple, dict], notes: list[str], unread: set[tuple]
 def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms: dict,
                      notes: list[str], details: dict | None = None, paused: list[str] | None = None,
                      unread: set[tuple] = frozenset(), sjit: dict[str, list[dict]] | None = None,
-                     sjit_out: dict[str, dict] | None = None) -> list[str]:
-    """SPF claims due today per account (tickets.candidates), raised when MYNTRA_SPF_TICKETS=1,
+                     sjit_out: dict[str, dict] | None = None, post: Posting = Posting()) -> list[str]:
+    """SPF claims due today per account (tickets.candidates), raised when post.claims (MYNTRA_SPF_TICKETS),
     else only counted. Accounts whose portal reports or tickets could not be read are skipped. paused:
     sources not read, so a received return could look lost: no claim at all, as in AJIO SPF. unread:
     returns whose OMSGuru lookup failed, not claimed. sjit: account -> its SJIT tickets (accounts whose SJIT
-    claims were read): their SJIT / FBM in-transit claims, raised when MYNTRA_SPF_SJIT_TICKETS=1; sjit_out
+    claims were read): their SJIT / FBM in-transit claims, raised when post.sjit; sjit_out
     (when given): account -> {reasons: core id -> why not a candidate, results: raise_sjit_claims' results},
     for the SJIT master. The lines for the report; they also go to notes."""
     if paused:
@@ -523,7 +543,7 @@ def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms
         log.exception("SPF claims not worked out")
         notes.append(f"SPF claims not worked out: {str(exc)[:100]}")
         return []
-    live = env("MYNTRA_SPF_TICKETS") == "1"
+    live = post.claims
     lines: list[str] = []
     for account in ACCOUNTS:
         if account not in ticketed:
@@ -541,7 +561,7 @@ def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms
         except Exception as exc:  # noqa: BLE001 - the other accounts still go
             log.exception("%s SPF claims failed", account)
             lines.append(f"{account} SPF claims failed: {str(exc)[:80]}")
-    sjit_live = env("MYNTRA_SPF_SJIT_TICKETS") == "1"
+    sjit_live = post.sjit
     from . import sjit_master
     try:
         seen = sjit_master.previous_items(work)
@@ -559,7 +579,7 @@ def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms
             moving = transit.get(account, set())
             try:
                 lines += tickets.sjit_tat_disputes(myntra_portal(account), account, sjit_tickets,
-                                                   env("MYNTRA_SPF_DISPUTE") == "1", today)
+                                                   post.disputes, today)
             except Exception as exc:  # noqa: BLE001 - the new claims still go
                 log.exception("%s SJIT disputes failed", account)
                 lines.append(f"{account} SJIT disputes failed: {str(exc)[:80]}")
@@ -586,9 +606,10 @@ def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms
 
 
 def dispute_rejected(work: Path, today: date, oms: dict, notes: list[str], details: dict,
-                     paused: list[str] | None = None, unread: set[tuple] = frozenset()) -> bool:
+                     paused: list[str] | None = None, unread: set[tuple] = frozenset(),
+                     post: Posting = Posting()) -> bool:
     """Disputes on rejected claims of returns still not received (tickets.disputes), opened when
-    MYNTRA_SPF_DISPUTE=1, else counted; "not picked by Myntra" rejections by the courier's tracking
+    post.disputes (MYNTRA_SPF_DISPUTE), else counted; "not picked by Myntra" rejections by the courier's tracking
     (tickets.check_pickups). Never when a source was not read: a received return could look lost.
     True when a TICKETS row got a PICKUP CHECK (the master is then built again)."""
     if paused:
@@ -597,7 +618,7 @@ def dispute_rejected(work: Path, today: date, oms: dict, notes: list[str], detai
     from ..portals import myntra as mp
     from .tickets import PICKUP_CHECK
     received = {k for k, v in oms.items() if "RECEIVED" in str(v).upper()}
-    live = env("MYNTRA_SPF_DISPUTE") == "1"
+    live = post.disputes
     try:
         due, pick = tickets.disputes(work / MASTER_NAME, today, details, received | set(unread))
     except Exception as exc:  # noqa: BLE001 - the master still goes out
@@ -696,6 +717,8 @@ def run(args) -> int:
     from ..core.drive import SPF_CLAIMS, agent_folder, spf_master
     folder = DriveFolder(env("MYNTRA_SPF_FOLDER_ID"))      # the hand inputs (input/)
     master = spf_master(MASTER_NAME)                         # AGENT WORK/SPF CLAIMS
+    post = Posting.decide(test_run=args.no_upload)           # the one decision of what may be posted
+    log.info("Posting on the portal: %s", post)
     work = Path(tempfile.mkdtemp(prefix="myntra_spf_"))
     inp = work / "input"
     master.download(work / MASTER_NAME, need_edit=not args.no_upload)
@@ -736,7 +759,7 @@ def run(args) -> int:
         log.exception("Oldest open return not worked out")
         pay_from = {}
     tasks = {a: (fetch_account, (a, today, inp / a, notes, old_orders.get(a), ticketed, cached, details,
-                                 pay_from.get(a), sjit))
+                                 pay_from.get(a), sjit, post))
              for a in ACCOUNTS}
     with ThreadPoolExecutor(max_workers=len(tasks) + 1) as pool:
         futures = {name: pool.submit(fn, *a) for name, (fn, a) in tasks.items()}
@@ -780,8 +803,8 @@ def run(args) -> int:
         paused.append("OMSGuru")
     # 3) SPF claims due today (policy timelines), raised on the portal; shown in the master at once
     sjit_out: dict[str, dict] = {}
-    claims = raise_due_claims(work, today, ticketed, oms, notes, details, paused, unread, sjit, sjit_out)
-    marked = dispute_rejected(work, today, oms, notes, details, paused, unread)
+    claims = raise_due_claims(work, today, ticketed, oms, notes, details, paused, unread, sjit, sjit_out, post)
+    marked = dispute_rejected(work, today, oms, notes, details, paused, unread, post)
     for p in _files(inp) - after_engine:          # ticket files of these claims, for a rebuild
         (work / "claim_files" / p).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(inp / p, work / "claim_files" / p)
@@ -801,7 +824,7 @@ def run(args) -> int:
     if (work / DATA_NAME).exists():
         shutil.copy2(work / DATA_NAME, out / DATA_NAME)
     if args.no_upload:
-        notes.append("not uploaded to Drive (test run): output/myntra_spf")
+        notes.append("not uploaded to Drive (test run): output/myntra_spf; nothing posted on the portal")
     else:
         upload_master(master, work, oms, details, notes)
         upload_data(data_folder, work, notes)

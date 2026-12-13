@@ -1,7 +1,9 @@
 # AJIO SPF — `python run.py ajio-spf`
 
 **When**: 9:00 AM daily. Wed + Sat the full run (tickets + replies); the other days
-`--master-only` (master updated, nothing posted). On demand: `/ajiospf` (live) or `/ajiospf dry`.
+`--disputes` (master + only the delivery disputes due, inside AJIO's 7-day TAT). On demand: `/ajiospf` (live) or
+`/ajiospf dry`. The day is enforced in the code (`pipeline.run_mode`, 12 Dec 2026): a full run started on any other
+day than Wednesday or Saturday in India (Telegram, a manual dispatch, the agent) runs as `--disputes`.
 
 **Result**: `AGENT WORK/SPF CLAIMS/AJIO MASTER.xlsx`, found by name (`core/drive.py` `spf_master`; owner,
 24 Nov 2026: the final master is kept only there, `SPF_MASTER_DRIVE_FILE_ID` is no longer used). The hand inputs
@@ -41,4 +43,9 @@ row is cleared. So FINAL RETURN STATUS "Payment Done" (G4 paid, no IC) means AJI
 the run into a dry run; per-run caps (`MAX_RAISE_PER_RUN`, `MAX_REPLIES_PER_RUN`); a failed "ticket
 already exists?" check skips that ticket.
 
-**No ticket on a guess**: nothing is posted to AJIO on a run where a source failed, and that includes the courier pickup check. A few failed OMSGuru lookups do not stop the run: those return orders get no ticket that run (result `skipped (OMSGuru lookup failed)` in the actions file).
+**One ticket per return item, each on its own** (12 Dec 2026): an item a ticket already claims (its return item id, JIO
+code or seller SKU on the ticket; a ticket that names no item covers the whole return) is left; one item's failure
+never stops the others; every ticket made is recorded and written on its own item's master row, so the next run
+claims only the items still without one (result `created n, failed m: ...`).
+
+**No ticket on a guess**: nothing is posted to AJIO on a run where a source failed, and that includes the courier pickup check and an SPF ticket whose details could not be read (its return would look ticket-free; named on Telegram). A few failed OMSGuru lookups do not stop the run: those return orders get no ticket that run (result `skipped (OMSGuru lookup failed)` in the actions file).
