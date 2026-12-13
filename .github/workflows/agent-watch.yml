@@ -8,6 +8,7 @@ on:
   #   schedule  ticks the run's box in Drive AGENT WORK/AGENT REPORT WORK SCHEDULE REPORT.xlsx (rebuilt
   #             from the GitHub run history each time, so a missed update is caught by the next one).
   #             Not after the inventory push (8 runs a day): its runs are counted by the next update.
+  # A run of a pull request or of another repository's code (a fork) is never looked at (bug report #26).
   workflow_run:
     workflows: ["AJIO ads TOT gap", "AJIO SPF run", "AJIO TAT daily update", "OMSGuru inventory push", "OMSGuru failed listing retry",
                 "Flipkart TAT daily update",
@@ -47,6 +48,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.run_id != '' ||
       github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Flipkart TAT daily update' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
       (github.event.workflow_run.name != 'OMSGuru inventory push' || github.event.workflow_run.conclusion != 'success')
     concurrency:
       group: agent-watch-${{ github.event.workflow_run.id || inputs.run_id }}
@@ -77,6 +80,8 @@ jobs:
       WATCH_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Check the run
         run: bash scripts/github/ci_run.sh agent-watch --run-id "$WATCH_RUN_ID"
@@ -93,7 +98,9 @@ jobs:
     if: >-
       github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch' && inputs.run_id == '' ||
-      github.event_name == 'workflow_run' && github.event.workflow_run.name != 'OMSGuru inventory push'
+      github.event_name == 'workflow_run' && github.event.workflow_run.name != 'OMSGuru inventory push' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # one at a time: the workbook is downloaded, rebuilt and uploaded (a queued run replaces an older queued one)
@@ -119,6 +126,8 @@ jobs:
       IN_MONTH: ${{ inputs.month }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Update the work schedule
         run: |

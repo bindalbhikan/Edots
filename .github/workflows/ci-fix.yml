@@ -12,7 +12,15 @@ name: AI fix on failure
 #   Neither works: no PR, Telegram gets the failure and the log's last error lines are not sent.
 # The repository is public: the log stays on the runner, and the PR carries code and one line only.
 # Only these workflows trigger it (they start by workflow_dispatch / the Telegram worker, never by a
-# pull request from outside), and the workflow runs from main.
+# pull request from outside), and the workflow runs from main. A run of a pull request or of another repository's
+# code (a fork) is never looked at (bug report #26).
+#
+# Two jobs, so model-written code never runs where a write token is (bug report #8):
+#   fix      read-only token, no persisted credentials: the agent reads the log and edits; the change leaves the
+#            job only as a patch artifact (git apply later refuses paths under .git/ and through symlinks).
+#   propose  a fresh checkout that runs no repository code: applies the patch, pushes only its own ai-fix/... branch
+#            and opens the PR; the write token is only in that one step's env. Telegram hears either way.
+# Every git command after the agent ran ignores the checkout's fsmonitor and hooks (-c core.fsmonitor= ...).
 on:
   workflow_run:
     workflows: ["AJIO SPF run", "Myntra SPF master", "Business reporting"]
@@ -23,29 +31,43 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: read
+  contents: read
 
 jobs:
   fix:
-    if: github.event.workflow_run.conclusion == 'failure'
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      waiting: ${{ steps.open.outputs.waiting }}
+      slug: ${{ steps.open.outputs.slug }}
+      who: ${{ steps.who.outputs.name }}
+      result: ${{ steps.patch.outputs.result }}
+      changed: ${{ steps.patch.outputs.changed }}
     env:
       TZ: Asia/Kolkata
       RUN_ID: ${{ github.event.workflow_run.id }}
       RUN_NAME: ${{ github.event.workflow_run.name }}
-      RUN_URL: ${{ github.event.workflow_run.html_url }}
-      GH_TOKEN: ${{ github.token }}
       HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && '1' || '' }}
       HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' && '1' || '' }}
+      GIT_SAFE: -c core.fsmonitor= -c core.hooksPath=/dev/null
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
 
       - name: Fix already waiting?
         id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           slug=$(echo "$RUN_NAME" | tr 'A-Z ' 'a-z-')
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
@@ -72,6 +94,8 @@ jobs:
           ( cd "$RUNNER_TEMP/failed"
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ARTIFACT_KEY -in output.tar.gz.enc | tar -xzf -
             tail -n 400 output/run.log > "$GITHUB_WORKSPACE/.ci-failure/run.log" )
+          # only the log's tail reaches the agent: the rest of the run's output (reports, customer data) is removed
+          rm -rf "$RUNNER_TEMP/failed"
           {
             echo 'prompt<<PROMPT_END'
             sed "s/{WORKFLOW}/$RUN_NAME/" .github/ci-fix/prompt.md
@@ -85,6 +109,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # read-only in this job: the log is portal text, so nothing the agent does here can write to the repo
           github_token: ${{ github.token }}
           claude_args: >-
             --max-turns 40
@@ -93,7 +118,7 @@ jobs:
 
       - name: Claude gave no result - undo its half-done edits
         if: steps.open.outputs.waiting != '1' && hashFiles('.ci-failure/result.md') == ''
-        run: git checkout -- . && git clean -fdq -e .ci-failure
+        run: git $GIT_SAFE checkout -- . && git $GIT_SAFE clean -fdq -e .ci-failure
 
       - name: Gemini looks for the cause (fallback)
         if: steps.open.outputs.waiting != '1' && env.HAS_GEMINI == '1' && hashFiles('.ci-failure/result.md') == ''
@@ -118,7 +143,7 @@ jobs:
         id: who
         run: |
           if [ ! -f .ci-failure/result.md ]; then
-            git checkout -- . && git clean -fdq -e .ci-failure
+            git $GIT_SAFE checkout -- . && git $GIT_SAFE clean -fdq -e .ci-failure
             echo "name=" >> "$GITHUB_OUTPUT"
           elif [ "${{ steps.gemini.outcome }}" = "success" ]; then
             echo "name=Gemini" >> "$GITHUB_OUTPUT"
@@ -126,16 +151,75 @@ jobs:
             echo "name=Claude" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Pull request
+      - name: The change as a patch
         if: steps.open.outputs.waiting != '1'
+        id: patch
+        run: |
+          mkdir -p "$RUNNER_TEMP/change"
+          # the result travels base64 on one line: the agent wrote it, so it can never end a heredoc of GITHUB_OUTPUT
+          echo "result=$(head -c 1500 .ci-failure/result.md 2>/dev/null | base64 -w0)" >> "$GITHUB_OUTPUT"
+          git $GIT_SAFE add -A -- . ':!.ci-failure'
+          git $GIT_SAFE diff --cached --binary --no-ext-diff --no-textconv > "$RUNNER_TEMP/change/change.patch"
+          if [ -s "$RUNNER_TEMP/change/change.patch" ]; then echo "changed=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Keep the patch for the propose job
+        if: steps.patch.outputs.changed == '1' && steps.who.outputs.name != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-fix-patch
+          path: ${{ runner.temp }}/change/change.patch
+          retention-days: 1
+
+  propose:
+    needs: fix
+    if: >-
+      always() &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      TZ: Asia/Kolkata
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_NAME: ${{ github.event.workflow_run.name }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      GIT_SAFE: -c core.fsmonitor= -c core.hooksPath=/dev/null
+    steps:
+      # no repository code runs in this job: only git, gh and curl
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The fix job's patch
+        if: needs.fix.outputs.waiting != '1' && needs.fix.outputs.changed == '1' && needs.fix.outputs.who != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-fix-patch
+          path: ${{ runner.temp }}/change
+
+      - name: Pull request
+        if: needs.fix.outputs.waiting != '1'
         id: pr
         env:
-          WHO: ${{ steps.who.outputs.name }}
+          WHO: ${{ needs.fix.outputs.who }}
+          SLUG: ${{ needs.fix.outputs.slug }}
+          RESULT_B64: ${{ needs.fix.outputs.result }}
+          # the write token only here, never in the job env and never in .git/config
+          GH_TOKEN: ${{ github.token }}
         run: |
-          first=$(head -n 1 .ci-failure/result.md 2>/dev/null || echo "NO FIX: no AI agent could look at it (Claude and Gemini both unavailable)")
-          echo "first=$first" >> "$GITHUB_OUTPUT"
-          if [ -z "$WHO" ] || [ -z "$(git status --porcelain -- . ':!.ci-failure')" ]; then exit 0; fi
-          branch="ai-fix/${{ steps.open.outputs.slug }}-$RUN_ID"
+          printf '%s' "$RESULT_B64" | base64 -d > "$RUNNER_TEMP/result.md" 2>/dev/null || true
+          first=$(head -n 1 "$RUNNER_TEMP/result.md")
+          first=${first:-NO FIX: no AI agent could look at it (Claude and Gemini both unavailable)}
+          patch="$RUNNER_TEMP/change/change.patch"
+          if [ -z "$WHO" ] || [ -z "$SLUG" ] || [ ! -s "$patch" ]; then exit 0; fi
+          if ! git $GIT_SAFE apply --index --whitespace=nowarn "$patch"; then
+            echo "note=The proposed change could not be applied: no PR, see the run." >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          branch="ai-fix/$SLUG-$RUN_ID"
           if [ "$WHO" = "Claude" ]; then
             trailer="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
             footer='🤖 Generated with [Claude Code](https://claude.com/claude-code)'
@@ -143,12 +227,13 @@ jobs:
             trailer="Proposed by Gemini CLI (fallback)"
             footer='Proposed by Gemini CLI (fallback: Claude Code was not available).'
           fi
-          git config user.name "ai-fix[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add -A -- . ':!.ci-failure'
-          git commit -q -m "$RUN_NAME: ${first#FIX: }" -m "Failed run: $RUN_URL" -m "$trailer"
-          git push -q origin "$branch"
+          git $GIT_SAFE -c user.name="ai-fix[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "$RUN_NAME: ${first#FIX: }" -m "Failed run: $RUN_URL" -m "$trailer"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          # only this run's own branch: an explicit refspec, never main
+          git $GIT_SAFE -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push -q origin "HEAD:refs/heads/$branch"
           url=$(gh pr create --head "$branch" --title "$RUN_NAME: ${first#FIX: }" \
                 --body "$(printf 'Proposed by %s after a failed run: %s\n\n%s\n\nCheck the change before merging.\n\n%s' "$WHO" "$RUN_URL" "$first" "$footer")" \
                 || echo "https://github.com/$GITHUB_REPOSITORY/compare/$branch")
@@ -157,17 +242,20 @@ jobs:
       - name: Telegram
         if: always()
         env:
-          WAITING: ${{ steps.open.outputs.waiting }}
+          WAITING: ${{ needs.fix.outputs.waiting }}
           PR_URL: ${{ steps.pr.outputs.url }}
-          WHO: ${{ steps.who.outputs.name }}
+          NOTE: ${{ steps.pr.outputs.note }}
+          WHO: ${{ needs.fix.outputs.who }}
+          RESULT_B64: ${{ needs.fix.outputs.result }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ "$WAITING" = "1" ]; then
             text="🛠️ $RUN_NAME failed again - the earlier fix PR is still open, merge or close it first. $RUN_URL"
           else
-            detail=$(head -c 1500 .ci-failure/result.md 2>/dev/null || echo "No AI agent could look at it (Claude and Gemini both unavailable) - see the run.")
-            text=$(printf '🛠️ %s failed%s\n\n%s\n\n%s\nRun: %s' "$RUN_NAME" "${WHO:+ (checked by $WHO)}" "$detail" "${PR_URL:+PR: $PR_URL}" "$RUN_URL")
+            detail=$(printf '%s' "$RESULT_B64" | base64 -d 2>/dev/null | head -c 1500)
+            detail=${detail:-No AI agent could look at it (Claude and Gemini both unavailable) - see the run.}
+            text=$(printf '🛠️ %s failed%s\n\n%s\n\n%s%s\nRun: %s' "$RUN_NAME" "${WHO:+ (checked by $WHO)}" "$detail" "${NOTE:+$NOTE }" "${PR_URL:+PR: $PR_URL}" "$RUN_URL")
           fi
           IFS=',' read -ra chats <<< "$TELEGRAM_CHAT_ID"
           for chat in "${chats[@]}"; do

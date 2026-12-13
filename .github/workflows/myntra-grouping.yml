@@ -22,6 +22,10 @@ concurrency:
   group: myntra-grouping
   cancel-in-progress: false
 
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+
 jobs:
   run:
     # The office PC (self-hosted runner, label bindal-office): www.myntra.com refuses GitHub's runners

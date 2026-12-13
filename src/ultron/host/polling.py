@@ -4,7 +4,9 @@ phone in Termux), with no GitHub Actions or Cloudflare worker in between.
 It asks Telegram for new messages (long polling: nothing to open on the machine, it works behind
 a home router), answers the owner's plain messages with agents/chat.py, and keeps the Approve /
 Reject buttons itself (core/approvals.py, local backend). Only the owner's chats are answered:
-ALLOWED_CHAT_IDS, else TELEGRAM_CHAT_ID.
+ALLOWED_CHAT_IDS, else TELEGRAM_CHAT_ID; and in a group chat only the owner's own messages and taps, by
+sender: ALLOWED_USER_IDS, plus the private chat ids above (a private chat's id is its user's id). A command
+addressed to another bot (/help@other_bot) is ignored.
 
 A Telegram bot is either polled or has a webhook, not both: give ultron serve its own bot, or
 remove the webhook of a bot a worker used to answer.
@@ -34,6 +36,8 @@ log = logging.getLogger("ultron")
 
 MAIN_WAIT = 2          # seconds: the main instance takes the bot back at once
 FALLBACK_WAIT = 120    # seconds: a fallback instance checks this often whether the main one stopped
+ERROR_WAIT = 5         # seconds after a failed poll, doubled on each failure in a row up to ERROR_WAIT_MAX
+ERROR_WAIT_MAX = 300
 
 HELP = (f"🤖 <b>{TITLE}</b>\n\nWrite to me in plain words, e.g.\n• how many orders yesterday?\n"
         "• where is order 12345?\n• which orders are due today?\n\nAnything I would run, I ask first.\n"
@@ -41,9 +45,26 @@ HELP = (f"🤖 <b>{TITLE}</b>\n\nWrite to me in plain words, e.g.\n• how many 
         "/new starts a fresh conversation.")
 
 
+BOT_NAME = ""          # this bot's username (getMe), so a /command@other_bot is not taken as ours
+
+
 def allowed() -> set[str]:
     ids = env("ALLOWED_CHAT_IDS") or env("TELEGRAM_CHAT_ID")
     return {c.strip() for c in ids.split(",") if c.strip()}
+
+
+def allowed_users() -> set[str]:
+    """The owner's Telegram user ids: ALLOWED_USER_IDS, plus every private chat in allowed() (its id is the user's)."""
+    ids = {c.strip() for c in env("ALLOWED_USER_IDS").split(",") if c.strip()}
+    return ids | {c for c in allowed() if not c.startswith("-")}
+
+
+def admitted(msg: dict, owners: set[str], users: set[str], sender: dict | None = None) -> bool:
+    """An owner's chat and, by sender, the owner: in a group every member writes in the same chat, so its id alone
+    would let any of them run live jobs or approve one. `sender`: a tap's own `from` (the message's is the bot)."""
+    chat = str((msg.get("chat") or {}).get("id", ""))
+    who = str(((sender if sender is not None else msg.get("from")) or {}).get("id", ""))
+    return chat in owners and bool(who) and (who == chat or who in users)
 
 
 def on_message(msg: dict) -> None:
@@ -51,7 +72,10 @@ def on_message(msg: dict) -> None:
     if not text:
         return
     cmd, _, rest = text.partition(" ")
-    cmd = cmd.split("@")[0].lower()
+    cmd, _, to = cmd.partition("@")
+    if to and to.lower() != BOT_NAME.lower():
+        return                                # a command for another bot in the same group
+    cmd = cmd.lower()
     if cmd in ("/start", "/help"):
         telegram.send(HELP, chat_id)
         return
@@ -101,6 +125,19 @@ def on_tap(cb: dict) -> None:
                   text=f"{telegram.esc(msg.get('text') or '')}\n\n{telegram.esc(result)} ({who})"[:4000])
 
 
+def dispatch(u: dict, owners: set[str], pool: ThreadPoolExecutor) -> None:
+    """Hand one update to its handler, or log it as not the owner's (chat and sender, admitted())."""
+    msg, cb, users = u.get("message"), u.get("callback_query"), allowed_users()
+    if msg and admitted(msg, owners, users):
+        pool.submit(on_message, msg)
+    elif cb and cb.get("message") and admitted(cb["message"], owners, users, sender=cb.get("from") or {}):
+        pool.submit(on_tap, cb)
+    elif msg or cb:
+        log.info("Ignored an update from chat %s, user %s (not the owner: ALLOWED_CHAT_IDS / ALLOWED_USER_IDS)",
+                 ((msg or (cb or {}).get("message") or {}).get("chat") or {}).get("id"),
+                 ((msg or cb or {}).get("from") or {}).get("id"))
+
+
 def serve(args) -> int:
     cfg = config.get()
     if not env("TELEGRAM_BOT_TOKEN"):
@@ -110,6 +147,8 @@ def serve(args) -> int:
         raise RuntimeError("no owner chat: set ALLOWED_CHAT_IDS or TELEGRAM_CHAT_ID")
     approvals.use_local()
     me = telegram.call("getMe") or {}
+    global BOT_NAME
+    BOT_NAME = str(me.get("username") or "")
     log.info("Ultron for %s on @%s: answering %d chat(s); Ctrl+C to stop", cfg.company, me.get("username"), len(owners))
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -117,7 +156,7 @@ def serve(args) -> int:
             signal.signal(sig, lambda *_: stop.set())
         except (ValueError, OSError):      # not every platform has every signal
             pass
-    offset, pool = 0, ThreadPoolExecutor(max_workers=args.workers)
+    offset, pool, failures = 0, ThreadPoolExecutor(max_workers=args.workers), 0
     while not stop.is_set():
         try:
             batch = telegram.updates(offset, timeout=25)
@@ -133,19 +172,20 @@ def serve(args) -> int:
                 log.info("The main instance is answering; standing by %ss", wait)
             stop.wait(wait)
             continue
-        except RuntimeError as exc:
-            log.error("%s", exc)
-            stop.wait(30)
+        except Exception as exc:  # noqa: BLE001 - a bad answer, a proxy page, a network error: never stop the bot
+            failures += 1
+            wait = min(ERROR_WAIT * 2 ** (failures - 1), ERROR_WAIT_MAX)
+            log.error("Telegram poll failed (%s in a row, next try in %ss): %s: %s", failures, wait,
+                      type(exc).__name__, str(exc)[:300])
+            stop.wait(wait)
             continue
+        failures = 0
         for u in batch:
-            offset = u["update_id"] + 1
-            msg, cb = u.get("message"), u.get("callback_query")
-            if msg and str(msg["chat"]["id"]) in owners:
-                pool.submit(on_message, msg)
-            elif cb and cb.get("message") and str(cb["message"]["chat"]["id"]) in owners:
-                pool.submit(on_tap, cb)
-            elif msg or cb:
-                log.info("Ignored an update from chat %s (not an owner chat)", ((msg or (cb or {}).get("message") or {}).get("chat") or {}).get("id"))
+            try:
+                offset = max(offset, int(u["update_id"]) + 1)
+                dispatch(u, owners, pool)
+            except Exception as exc:  # noqa: BLE001 - one malformed update must not drop the rest
+                log.error("Update skipped (%s: %s)", type(exc).__name__, str(exc)[:200])
         if not batch:
             time.sleep(0.2)
     log.info("Stopping: finishing the answers in progress")

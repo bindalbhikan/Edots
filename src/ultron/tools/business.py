@@ -179,14 +179,19 @@ def business_query(sql: str) -> str:
         sql: e.g. SELECT BRAND, SUM(QTY) AS qty FROM facts WHERE "FINAL STATUS"='Delivered' AND "ORDER MONTH"='2026-10-01' GROUP BY BRAND ORDER BY qty DESC LIMIT 10
     """
     import polars as pl
-    if not re.match(r"^\s*(select|with)\b", sql, re.I) or ";" in sql.strip().rstrip(";"):
-        return "Error: one SELECT query only."
+
+    from ultron.core import sql as safe_sql
+    try:
+        safe_sql.check(sql, {"facts"})
+    except safe_sql.QueryRefused as exc:
+        return f"Error: {exc}"
     frames, missing = _facts()
     if not frames:
         return "No business facts yet (they come with the next business report run)."
-    ctx = pl.SQLContext(facts=pl.concat(list(frames.values()), how="diagonal_relaxed"), eager=True)
     try:
-        out = ctx.execute(sql.strip().rstrip(";")).head(50)
+        out = safe_sql.select(sql, facts=pl.concat(list(frames.values()), how="diagonal_relaxed")).head(50)
+    except safe_sql.QueryRefused as exc:
+        return f"Error: {exc}"
     except Exception as exc:  # noqa: BLE001 - the model reads the error and fixes its query
         return f"Error: {type(exc).__name__}: {str(exc)[:300]}"
     with pl.Config(tbl_rows=50, tbl_cols=20, fmt_str_lengths=40, tbl_width_chars=200):

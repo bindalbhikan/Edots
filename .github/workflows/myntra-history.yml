@@ -37,6 +37,10 @@ env:
   IN_FROM: ${{ inputs.from }}
   IN_TO: ${{ inputs.to }}
 
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+
 jobs:
   prepare:
     runs-on: ubuntu-latest

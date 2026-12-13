@@ -6,6 +6,13 @@ name: Code change
 #   1. Claude Code on the owner's subscription (CLAUDE_CODE_OAUTH_TOKEN), when the secret is set.
 #   2. Fallback: Gemini CLI on the free Gemini API key (GEMINI_API_KEY), model CI_FIX_GEMINI_MODEL.
 # The repository is public: the request stays on the runner and in the PR only as the agent's own summary line.
+#
+# Two jobs, so model-written code never runs where a write token is (bug report #8):
+#   build    read-only token, no persisted credentials: the agent edits and tests; the change leaves the job only as
+#            a patch artifact (git apply later refuses paths under .git/ and through symlinks).
+#   propose  a fresh checkout that runs no repository code: applies the patch, pushes only its own ai-change/<run id>
+#            branch and opens the PR; the write token is only in that one step's env. Telegram hears either way.
+# Every git command after the agent ran ignores the checkout's fsmonitor and hooks (-c core.fsmonitor= ...).
 on:
   workflow_dispatch:
     inputs:
@@ -16,27 +23,32 @@ on:
         description: "Telegram chat to tell (empty or an app chat = the owner's chat)"
         default: ""
 
-concurrency:
-  group: code-change
-  cancel-in-progress: false
-
+# No concurrency group: GitHub keeps only one pending run per group and cancels the others, which dropped an approved
+# change (bug report #19). Each run works on a branch of its own (ai-change/<run id>).
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  change:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      who: ${{ steps.who.outputs.name }}
+      result: ${{ steps.patch.outputs.result }}
+      changed: ${{ steps.patch.outputs.changed }}
     env:
       TZ: Asia/Kolkata
-      GH_TOKEN: ${{ github.token }}
       HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && '1' || '' }}
       HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' && '1' || '' }}
       # the request reaches the shell only as a variable, never pasted into the script
       IN_REQUEST: ${{ inputs.request }}
+      GIT_SAFE: -c core.fsmonitor= -c core.hooksPath=/dev/null
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
 
       - name: Write the task
@@ -57,6 +69,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # read-only in this job: the agent's tests may run any code, so nothing here can write to the repo
           github_token: ${{ github.token }}
           claude_args: >-
             --max-turns 80
@@ -65,7 +78,7 @@ jobs:
 
       - name: Claude gave no result - undo its half-done edits
         if: hashFiles('.code-change/result.md') == ''
-        run: git checkout -- . && git clean -fdq -e .code-change
+        run: git $GIT_SAFE checkout -- . && git $GIT_SAFE clean -fdq -e .code-change
 
       - name: Gemini builds it (fallback)
         if: env.HAS_GEMINI == '1' && hashFiles('.code-change/result.md') == ''
@@ -92,7 +105,7 @@ jobs:
         id: who
         run: |
           if [ ! -f .code-change/result.md ]; then
-            git checkout -- . && git clean -fdq -e .code-change
+            git $GIT_SAFE checkout -- . && git $GIT_SAFE clean -fdq -e .code-change
             echo "name=" >> "$GITHUB_OUTPUT"
           elif [ "${{ steps.gemini.outcome }}" = "success" ]; then
             echo "name=Gemini" >> "$GITHUB_OUTPUT"
@@ -100,15 +113,66 @@ jobs:
             echo "name=Claude" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: The change as a patch
+        id: patch
+        run: |
+          mkdir -p "$RUNNER_TEMP/change"
+          # the result travels base64 on one line: the agent wrote it, so it can never end a heredoc of GITHUB_OUTPUT
+          echo "result=$(head -c 3000 .code-change/result.md 2>/dev/null | base64 -w0)" >> "$GITHUB_OUTPUT"
+          git $GIT_SAFE add -A -- . ':!.code-change'
+          git $GIT_SAFE diff --cached --binary --no-ext-diff --no-textconv > "$RUNNER_TEMP/change/change.patch"
+          if [ -s "$RUNNER_TEMP/change/change.patch" ]; then echo "changed=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Keep the patch for the propose job
+        if: steps.patch.outputs.changed == '1' && steps.who.outputs.name != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-change-patch
+          path: ${{ runner.temp }}/change/change.patch
+          retention-days: 1
+
+  propose:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      TZ: Asia/Kolkata
+      GIT_SAFE: -c core.fsmonitor= -c core.hooksPath=/dev/null
+    steps:
+      # no repository code runs in this job: only git, gh and curl
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The build job's patch
+        if: needs.build.outputs.changed == '1' && needs.build.outputs.who != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: code-change-patch
+          path: ${{ runner.temp }}/change
+
       - name: Pull request
         id: pr
         env:
-          WHO: ${{ steps.who.outputs.name }}
+          WHO: ${{ needs.build.outputs.who }}
+          RESULT_B64: ${{ needs.build.outputs.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # the write token only here, never in the job env and never in .git/config
+          GH_TOKEN: ${{ github.token }}
         run: |
-          first=$(head -n 1 .code-change/result.md 2>/dev/null || echo "NOT DONE: no AI agent could build it (Claude and Gemini both unavailable)")
+          printf '%s' "$RESULT_B64" | base64 -d > "$RUNNER_TEMP/result.md" 2>/dev/null || true
+          first=$(head -n 1 "$RUNNER_TEMP/result.md")
+          first=${first:-NOT DONE: no AI agent could build it (Claude and Gemini both unavailable)}
+          patch="$RUNNER_TEMP/change/change.patch"
+          if [ -z "$WHO" ] || [ ! -s "$patch" ]; then echo "first=$first" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! git $GIT_SAFE apply --index --whitespace=nowarn "$patch"; then
+            echo "first=$first (the change could not be applied: no PR, see the run)" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
           echo "first=$first" >> "$GITHUB_OUTPUT"
-          if [ -z "$WHO" ] || [ -z "$(git status --porcelain -- . ':!.code-change')" ]; then exit 0; fi
           branch="ai-change/${{ github.run_id }}"
           if [ "$WHO" = "Claude" ]; then
             trailer="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -117,13 +181,14 @@ jobs:
             trailer="Proposed by Gemini CLI (fallback)"
             footer='Proposed by Gemini CLI (fallback: Claude Code was not available).'
           fi
-          git config user.name "ai-change[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add -A -- . ':!.code-change'
-          git commit -q -m "${first#DONE: }" -m "Requested through the agent: $RUN_URL" -m "$trailer"
-          git push -q origin "$branch"
-          detail=$(tail -n +2 .code-change/result.md | head -c 2500)
+          git $GIT_SAFE -c user.name="ai-change[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "${first#DONE: }" -m "Requested through the agent: $RUN_URL" -m "$trailer"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          # only this run's own branch: an explicit refspec, never main
+          git $GIT_SAFE -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push -q origin "HEAD:refs/heads/$branch"
+          detail=$(tail -n +2 "$RUNNER_TEMP/result.md" | head -c 2500)
           url=$(gh pr create --head "$branch" --title "${first#DONE: }" \
                 --body "$(printf 'Built by %s on the agent'"'"'s codechange request: %s\n\n%s\n\nCheck the change before merging.\n\n%s' "$WHO" "$RUN_URL" "$detail" "$footer")" \
                 || echo "https://github.com/$GITHUB_REPOSITORY/compare/$branch")
@@ -133,7 +198,7 @@ jobs:
         if: always()
         env:
           PR_URL: ${{ steps.pr.outputs.url }}
-          WHO: ${{ steps.who.outputs.name }}
+          WHO: ${{ needs.build.outputs.who }}
           FIRST: ${{ steps.pr.outputs.first }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           # an app conversation is private: the owner's chat hears that a PR is waiting, without the conversation

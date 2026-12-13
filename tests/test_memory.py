@@ -82,3 +82,36 @@ def test_worker_store_routes(monkeypatch):
     assert [c[:2] for c in calls] == [("GET", "/notes"), ("PUT", f"/notes/{note['id']}"), ("POST", "/chats/-100"),
                                       ("DELETE", f"/notes/{note['id']}")]
     assert calls[1][2]["max"] == 7 and calls[2][2]["keep"] == 10
+
+
+def test_a_damaged_memory_file_is_kept_never_overwritten(tmp_path):
+    m = _mem(tmp_path)
+    m.remember("Ajio pays on Wednesdays", "fact")
+    path = tmp_path / "m.json"
+    damaged = path.read_text()[:-20]                 # cut short: a crash mid-write on another tool, a bad sync
+    path.write_text(damaged)
+    assert m.notes() == []                           # the agent still answers, without its notes
+    with pytest.raises(memory.MemoryDamaged):
+        m.remember("Owner wants the report at 9", "fact")
+    with pytest.raises(memory.MemoryDamaged):
+        m.add_turn("42", "q", "a")
+    assert path.read_text() == damaged               # never replaced by an empty memory
+    backups = list(tmp_path.glob("m.json.damaged-*"))
+    assert len(backups) == 1 and backups[0].read_text() == damaged
+
+
+def test_forget_takes_only_a_note_id(monkeypatch):
+    calls = []
+
+    def request(method, url, headers=None, timeout=None, **kw):
+        calls.append((method, url))
+        return FakeResponse({"deleted": True})
+    monkeypatch.setattr(memory.http, "request", request)
+    monkeypatch.setattr(memory.http, "json_of", lambda r: r.body)
+    m = memory.Memory(memory.WorkerStore("https://w", "t"), config.MemorySettings())
+    for bad in ("../chats/-100", "a1b2c3/../../chats/1", "a1b2c3?x=1", "", "zzzzzz"):
+        assert m.forget(bad) is False
+    assert calls == []
+    assert m.forget(" A1B2C3 ") and calls == [("DELETE", "https://w/api/memory/notes/a1b2c3")]
+    with pytest.raises(ValueError):
+        m.store.turns("../notes")
