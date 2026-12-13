@@ -91,6 +91,35 @@ jobs:
         working-directory: apps/ultron_app
     steps:
       - uses: actions/checkout@v4
+      # flutter-action unpacks the Flutter SDK zip with `unzip` in Git Bash, which the windows-2025-vs2026
+      # image no longer has (Dec 2026). When it is missing, put an `unzip` on the PATH that hands the
+      # archive to Windows' own tar (bsdtar, which reads zip). It takes only flutter-action's call:
+      # unzip -q -o <archive> -d <folder>.
+      - name: unzip for flutter-action
+        shell: bash
+        working-directory: .
+        run: |
+          if command -v unzip >/dev/null 2>&1; then exit 0; fi
+          bin="$RUNNER_TEMP/unzip-bin"
+          mkdir -p "$bin"
+          cat > "$bin/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          archive="" dest="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -q|-o) shift ;;
+              -d) dest="$2"; shift 2 ;;
+              -*) echo "unzip shim: option $1 is not supported" >&2; exit 2 ;;
+              *) archive="$1"; shift ;;
+            esac
+          done
+          [ -n "$archive" ] || { echo "unzip shim: no archive given" >&2; exit 2; }
+          mkdir -p "$dest"
+          "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$archive")" -C "$(cygpath -w "$dest")"
+          EOF
+          chmod +x "$bin/unzip"
+          cygpath -w "$bin" >> "$GITHUB_PATH"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

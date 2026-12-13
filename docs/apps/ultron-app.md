@@ -124,6 +124,10 @@ The app is called **ULTRON** everywhere a person sees it: the Android launcher, 
    | `macos` | macOS | `ULTRON-macOS.zip` (`ULTRON.app`, unsigned: right-click, Open the first time) |
    | `linux` | Ubuntu, GTK 3 | `ULTRON-Linux.tar.gz` (run `bundle/ULTRON`) |
 
+   The `windows` job first puts an `unzip` on the PATH when the runner has none (the windows-2025-vs2026
+   image dropped it in Dec 2026): flutter-action unpacks the Flutter SDK zip with `unzip`, and the stand-in passes
+   the archive to Windows' own `tar`.
+
    The APK is signed with the fixed key of Ultron Phone, kept in Drive AGENT WORK/ULTRON PHONE
    (`scripts/github/android_app.py keystore`). So every new APK installs over the one on the phone.
 3. `publish` (main only): `scripts/github/flutter_app.py publish` puts the files in Drive **AGENT WORK/ULTRON APP**,
