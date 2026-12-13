@@ -26,6 +26,8 @@ log = logging.getLogger("bindal.payment_recon")
 FOLDER = "PAYMENT RECON"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SPF_MASTER = "MYNTRA SPF MASTER.xlsx"
+AJIO_MASTER = "AJIO MASTER.xlsx"
+AJIO_SHEETS = ("RETURN DELIVERED", "Sheet1", "RETURN IN TRANSIT")   # ajio_spf.claims.read_sheet: Sheet1 before 31 Oct 2026
 
 
 def file_name(rep) -> str:
@@ -89,11 +91,46 @@ def myntra_back(out_dir: Path) -> dict[str, str] | None:
         return None
 
 
+def ajio_back_of(path: Path) -> dict[str, str]:
+    """"Cust Order No|Seller SKU" -> the AJIO SPF master's return result of the line, by the SPF bot's own rules
+    (ajio_spf.claims): "Return Received" (is_received), "Not Picked Up" (the courier never picked it up from the
+    customer, or the pickup was cancelled: nothing for AJIO to pay) or "" (on its way or lost: not back)."""
+    from python_calamine import CalamineWorkbook
+
+    from ..ajio_spf.claims import is_cancelled, is_received, not_picked, txt
+    out: dict[str, str] = {}
+    wb = CalamineWorkbook.from_path(str(path))
+    for name in AJIO_SHEETS:
+        if name not in wb.sheet_names:
+            continue
+        rows = iter(wb.get_sheet_by_name(name).to_python(skip_empty_area=False))
+        head = [str(h).strip() if h is not None else "" for h in next(rows, ())]
+        if "Cust Order No" not in head or "SELLER SKU" not in head:
+            continue
+        for values in rows:
+            r = dict(zip(head, values))
+            order, sku = txt(r.get("Cust Order No")), txt(r.get("SELLER SKU"))
+            if order and sku:
+                out[f"{order}|{sku}"] = ("Return Received" if is_received(r)
+                                         else "Not Picked Up" if not_picked(r) or is_cancelled(r) else "")
+    return out
+
+
+def ajio_back(out_dir: Path) -> dict[str, str] | None:
+    """The AJIO SPF master's return results, None when it cannot be read (then no line is called not received)."""
+    try:
+        path = spf_master(AJIO_MASTER).download(out_dir / AJIO_MASTER)
+        return ajio_back_of(path)
+    except Exception:  # noqa: BLE001 - the recon goes on without it, and says so
+        log.exception("AJIO SPF master not read: no return is called not received")
+        return None
+
+
 def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     """The portal's payment reconciliation from its business report (rep.raw, after finish()): written, uploaded
     unless --no-upload; one Telegram line."""
     today = today or date.today()
-    back = myntra_back(out_dir) if rep.portal == "MYNTRA" else None
+    back = {"MYNTRA": myntra_back, "AJIO": ajio_back}.get(rep.portal, lambda _: None)(out_dir)
     rec = recon.reconcile(rep.portal, rep.raw, today, back)
     out = write(rec, out_dir / file_name(rep))
     if not args.no_upload:
@@ -106,6 +143,6 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     notes = []
     if rec.left_out:
         notes.append(f"{rec.left_out:,} lines left out, payment not known ({recon.month_text(rec.left_out_months)})")
-    if rep.portal == "MYNTRA" and back is None:
+    if rep.portal in ("MYNTRA", "AJIO") and back is None:
         notes.append("SPF master not read: item-not-received check skipped")
     return text + (f" ⚠️ {telegram.esc('; '.join(notes))}" if notes else "")

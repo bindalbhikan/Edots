@@ -17,7 +17,8 @@ and get no payment problem.
 PROBLEM per order line (the first that fits):
   Delivered        Not paid (no payment line), Payment taken back (refund / reverse / credit note), Short paid
   Return / RTO     Charged more than return fee / RTO fee; Debited, item not received (the item is known not back,
-                   only where a source says so: Myntra's SPF master; no claim paid)
+                   only where a source says so: the Myntra / AJIO SPF master; no claim paid.
+                   Flipkart has no such source yet, so it never gets this problem)
   Cancelled        Charged on cancelled order
   In Transit       Not dispatched in NOT_DISPATCHED_DAYS days
 
@@ -134,6 +135,11 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
     elif portal == "AJIO":
         invoice_paid, credit = _col(raw, "INVOICE PAID"), _col(raw, "CREDIT NOTE DEBIT")
         oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
+        # the AJIO SPF master's return result of the line (key "Cust Order No|Seller SKU", as ajio.py joins returns)
+        key = (_col(raw, "CUST ORDER NO", pl.Utf8).str.strip_chars() + "|"
+               + _col(raw, "SELLER SKU", pl.Utf8).str.strip_chars())
+        back_of = (key.replace_strict(back, default=None, return_dtype=pl.Utf8) if back is not None
+                   else pl.lit(None, dtype=pl.Utf8))
         cols = [
             pl.lit(None, dtype=pl.Utf8).alias("ACCOUNT"),
             _col(raw, "CUST ORDER NO", pl.Utf8).alias("ORDER ID"),
@@ -148,7 +154,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _day(raw, "RETURN CREATED DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "SHIPMENT DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
-            pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
+            pl.when(oms.str.contains("RECEIVED") | (back_of == "Return Received")).then(True)
+              .when(back_of == "").then(False).otherwise(None).alias("BACK"),
             pl.lit(False).alias("COVERED"),
         ]
     else:

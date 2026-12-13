@@ -133,3 +133,34 @@ def test_spf_master_return_results(tmp_path):
     path = write_sheets(tmp_path / "m.xlsx", {"MAIN": (["order_line_id", "OMSGURU STATUS", "SPF PAID"],
                                                        [[101.0, "RETURN RECEIVED", None], [102, "", 500]])})
     assert report.back_of(path) == {"101": "Return Received", "102": "SPF Paid"}
+
+
+def test_ajio_debited_return_not_back_by_the_spf_master():
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 700.0,
+            "INVOICE VALUE": 700.0, "OMS STATUS": "", "FINAL STATUS": "Customer Return", "SHIPMENT DATE": "2026-09-06",
+            "RETURN CREATED DATE": datetime(2026, 9, 20), "INVOICE PAID": 700.0, "CREDIT NOTE DEBIT": -700.0,
+            "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**base, "CUST ORDER NO": o} for o in ("lost", "back", "omsback", "nopick", "unknown")],
+                       infer_schema_length=None)
+    raw = raw.with_columns(pl.when(pl.col("CUST ORDER NO") == "omsback").then(pl.lit("Return Received ERP"))
+                             .otherwise(pl.col("OMS STATUS")).alias("OMS STATUS"))
+    back = {"lost|S": "", "back|S": "Return Received", "omsback|S": "", "nopick|S": "Not Picked Up"}
+    rec = recon.reconcile("AJIO", raw, TODAY, back)
+    assert problems(rec) == {"lost": "Debited, item not received"}
+    assert rec.problems["WHAT TO DO"].to_list() == ["Raise SPF claim"]
+    # without the SPF master no line is called not received
+    assert problems(recon.reconcile("AJIO", raw, TODAY)) == {}
+
+
+def test_ajio_spf_master_return_results(tmp_path):
+    from ultron.workings.core.xlsx import write_sheets
+    head = ["Cust Order No", "SELLER SKU", "OMSGURU STATUS", "MANUAL RETURN STATUS", "COURIER PICKUP", "3PL Delivery Status"]
+    path = write_sheets(tmp_path / "a.xlsx", {
+        "RETURN DELIVERED": (head, [["A1", "S1", "Return Received POD", None, None, "RETURN DELIVERED"],
+                                    ["A2", "S2", "", "", None, "RETURN DELIVERED"]]),
+        "RETURN IN TRANSIT": (head, [["A3", "S3", "", "", "NOT PICKED UP", ""],
+                                     ["A4", "S4", "", "", None, "PICKUP CANCELLED"],
+                                     ["A5", "S5", "", "Return Received", None, ""]]),
+        "SUMMARY": (["ACCOUNT"], [["X"]])})
+    assert report.ajio_back_of(path) == {"A1|S1": "Return Received", "A2|S2": "", "A3|S3": "Not Picked Up",
+                                         "A4|S4": "Not Picked Up", "A5|S5": "Return Received"}

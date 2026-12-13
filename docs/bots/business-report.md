@@ -178,7 +178,10 @@ never stops the report.
   In Transit = nothing due.
 * **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
   Debited, item not received (money taken back, the item known not back, no SPF claim paid, return over 45 days old: Myntra
-  only, from the SPF master's FINAL RETURN STATUS; without the master the check is skipped and named). Cancelled: Charged on
+  from the MYNTRA SPF MASTER's FINAL RETURN STATUS; AJIO from AJIO MASTER (SPF CLAIMS) by the AJIO SPF bot's own rules,
+  matched on Cust Order No + Seller SKU: received in OMS Guru / ERP / POD / by hand = back, never picked up or pickup
+  cancelled = not counted, else not back; Flipkart has no such source yet, so never; without a master the check is
+  skipped and named). Cancelled: Charged on
   cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP, Flipkart and AJIO no dispatch / shipment
   date). ₹1 tolerance.
 * **Due**: a line is due `PAYMENT_DUE_DAYS_<PORTAL>` days after its order date (default Myntra 30, Flipkart 30, AJIO 60),
