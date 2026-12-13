@@ -1,4 +1,4 @@
-name: Dead stock report
+name: Reports - Dead stock
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's

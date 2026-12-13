@@ -1,4 +1,4 @@
-name: Flipkart TAT daily update
+name: Flipkart - TAT daily update
 
 on:
   # The daily run (6 PM IST) is started by the Telegram bot's Cloudflare cron (worker/src/worker.js):

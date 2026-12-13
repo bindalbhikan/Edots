@@ -1,4 +1,4 @@
-name: Docs sync
+name: Dev - Docs sync
 
 # After every push to main: rewrite the generated blocks of docs/CONTEXT.md and AGENTS.md from the
 # code (scripts/docs/sync_docs.py) and commit them when they changed, so the docs never fall behind

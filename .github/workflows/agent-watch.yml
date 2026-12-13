@@ -1,4 +1,4 @@
-name: Agent watch
+name: Agent - Watch runs + work schedule
 
 on:
   # After every bot run, one run with two jobs (one workflow, so a bot run starts one run, not two):
@@ -10,15 +10,15 @@ on:
   #             Not after the inventory push (8 runs a day): its runs are counted by the next update.
   # A run of a pull request or of another repository's code (a fork) is never looked at (bug report #26).
   workflow_run:
-    workflows: ["AJIO ads TOT gap", "AJIO SPF run", "AJIO TAT daily update", "OMSGuru inventory push", "OMSGuru failed listing retry",
-                "Flipkart TAT daily update",
-                "Myntra SPF master", "Myntra Ads report", "Myntra monthly payment", "Myntra monthly expense", "Return analysis", "Daily sale report", "Myntra VMS report",
-                "Morning report", "SLA warning", "Label check", "Stock-out alert",
-                "Evening summary", "Weekly review", "Dead stock report", "Listing health", "MasterSheet from OMSGuru",
-                "Myntra courier scorecard", "Monthly MIS", "Myntra courier OTP", "Myntra daily reports",
-                "Myntra zero TD", "Portal reports", "Portal sale report", "ERP to OMSGuru returns", "Stock update", "Business reporting", "Myntra colour grouping", "Ticket follow-up",
-                "Flipkart Final TP update", "Flipkart calculator", "Myntra calculator",
-                "Flipkart listing file", "Ready stock orders"]
+    workflows: ["AJIO - Ads TOT gap", "AJIO - SPF run", "AJIO - TAT daily update", "OMSGuru - Inventory push", "OMSGuru - Failed listing retry",
+                "Flipkart - TAT daily update",
+                "Myntra - SPF master", "Myntra - Ads report", "Myntra - Monthly payment", "Myntra - Monthly expense", "Reports - Return analysis", "Reports - Daily sale", "Myntra - VMS report",
+                "Reports - Morning", "Ops - SLA warning", "Ops - Label check", "Ops - Stock-out alert",
+                "Reports - Evening summary", "Reports - Weekly review", "Reports - Dead stock", "Ops - Listing health", "OMSGuru - MasterSheet rebuild",
+                "Myntra - Courier scorecard", "Reports - Monthly MIS", "Myntra - Courier OTP", "Myntra - Daily reports",
+                "Myntra - Zero TD", "Reports - Portal reports (monthly)", "Reports - Portal sale", "OMSGuru - Returns from ERP", "Ops - Stock update", "Reports - Business reporting", "Myntra - Colour grouping", "Ops - Ticket follow-up",
+                "Flipkart - Final TP update", "Flipkart - Calculator", "Myntra - Calculator",
+                "Flipkart - Listing file", "Ops - Ready stock orders"]
     types: [completed]
   # A new task, a changed run time or a new working: the sheet is rebuilt as soon as it reaches main
   # (TASKS / WORK in the work schedule, the worker's SCHEDULE, run.py, a workflow).
@@ -47,10 +47,10 @@ jobs:
   run:
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.run_id != '' ||
-      github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Flipkart TAT daily update' &&
+      github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Flipkart - TAT daily update' &&
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.name != 'OMSGuru inventory push' || github.event.workflow_run.conclusion != 'success')
+      (github.event.workflow_run.name != 'OMSGuru - Inventory push' || github.event.workflow_run.conclusion != 'success')
     concurrency:
       group: agent-watch-${{ github.event.workflow_run.id || inputs.run_id }}
       cancel-in-progress: false
@@ -98,7 +98,7 @@ jobs:
     if: >-
       github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch' && inputs.run_id == '' ||
-      github.event_name == 'workflow_run' && github.event.workflow_run.name != 'OMSGuru inventory push' &&
+      github.event_name == 'workflow_run' && github.event.workflow_run.name != 'OMSGuru - Inventory push' &&
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest

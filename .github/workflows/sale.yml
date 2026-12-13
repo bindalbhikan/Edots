@@ -1,4 +1,4 @@
-name: Daily sale report
+name: Reports - Daily sale
 
 on:
   # The daily run (3:30 PM IST) is started by the Telegram bot's Cloudflare cron

@@ -1,4 +1,4 @@
-name: Myntra daily reports
+name: Myntra - Daily reports
 
 on:
   # 9:30 AM IST (the one daily Myntra report time), started by the Telegram bot's Cloudflare cron (worker/src/worker.js): a report asked

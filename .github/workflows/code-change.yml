@@ -1,4 +1,4 @@
-name: Code change
+name: Agent - Code change (opens a PR)
 
 # The agent's codechange action (agent.toml [actions]): after the owner approves it on Telegram or in the app, an
 # AI coding agent builds the requested change (usually a dynamic working made permanent) and proposes it as a pull

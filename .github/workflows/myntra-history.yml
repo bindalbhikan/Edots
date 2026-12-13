@@ -1,4 +1,4 @@
-name: Myntra order + return history
+name: Myntra - Order + return history
 
 on:
   # By hand: Myntra Seller_Orders_Report + Seller_Returns_Report, one per month and account, into

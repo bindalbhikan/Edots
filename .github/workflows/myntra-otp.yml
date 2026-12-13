@@ -1,4 +1,4 @@
-name: Myntra courier OTP
+name: Myntra - Courier OTP
 
 on:
   # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js): 10 AM IST, and 11 AM IST with

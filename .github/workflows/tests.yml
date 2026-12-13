@@ -1,4 +1,4 @@
-name: Tests
+name: Dev - Tests
 
 # The test suite on the bots' own setup (.github/actions/setup: uv.lock versions) on every push, any branch,
 # and pull request: a change to the setup or a library is tried here before the bots run on it.

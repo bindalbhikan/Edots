@@ -1,4 +1,4 @@
-name: AJIO TAT daily update
+name: AJIO - TAT daily update
 
 on:
   # The daily run (5:30 PM IST) is started by the Telegram bot's Cloudflare cron (worker/src/worker.js).

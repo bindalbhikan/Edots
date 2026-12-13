@@ -1,4 +1,4 @@
-name: Stock update
+name: Ops - Stock update
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) at 10 AM IST daily, or by hand / /stockupdate.

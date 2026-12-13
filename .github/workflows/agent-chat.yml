@@ -1,4 +1,4 @@
-name: Agent chat
+name: Agent - Chat
 
 on:
   # Started by the Telegram worker for a plain-text message in an allowed chat (worker askAgent).

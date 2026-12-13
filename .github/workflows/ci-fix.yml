@@ -1,4 +1,4 @@
-name: AI fix on failure
+name: Agent - AI fix on failure (opens a PR)
 
 # When AJIO SPF, Myntra SPF or Business reporting fails, an AI coding agent reads the failed run's log (decrypted from
 # its artifact with ARTIFACT_KEY) and, when the cause is in the code, proposes a fix as a pull
@@ -23,7 +23,7 @@ name: AI fix on failure
 # Every git command after the agent ran ignores the checkout's fsmonitor and hooks (-c core.fsmonitor= ...).
 on:
   workflow_run:
-    workflows: ["AJIO SPF run", "Myntra SPF master", "Business reporting"]
+    workflows: ["AJIO - SPF run", "Myntra - SPF master", "Reports - Business reporting"]
     types: [completed]
 
 concurrency:
@@ -69,7 +69,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          slug=$(echo "$RUN_NAME" | tr 'A-Z ' 'a-z-')
+          # "AJIO - SPF run" -> ajio-spf-run (letters and digits only, one dash between words)
+          slug=$(echo "$RUN_NAME" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
           if gh pr list --state open --json headRefName -q '.[].headRefName' | grep -qE "^(claude|ai)-fix/$slug-"; then
             echo "waiting=1" >> "$GITHUB_OUTPUT"

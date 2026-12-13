@@ -1,6 +1,6 @@
 # Project context — BINDAL EXPORTS report bots
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-11.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-13.<!-- /AUTO:synced -->
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
@@ -18,54 +18,54 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 <!-- AUTO:workings -->
 | Bot | Run | What it does | Workflow | When (IST) | Page |
 |---|---|---|---|---|---|
-| agent-chat | `python run.py agent-chat` | Agent chat | `agent-chat.yml` Agent chat | on a plain-text Telegram message from an allowed chat | `docs/bots/agent-chat.md` |
-| agent-watch | `python run.py agent-watch` | Agent watch | `agent-watch.yml` Agent watch | as every bot workflow finishes | `docs/bots/agent-watch.md` |
-| ajio-ads | `python run.py ajio-ads` | AJIO ads / TOT gap | `ajio-ads.yml` AJIO ads TOT gap | 9:00 AM monthly (3rd); 9:00 AM monthly (5th) | `docs/bots/ajio-ads.md` |
-| ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO SPF run | 9:00 AM weekly (wed, sat); 9:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
-| ajio-tat | `python run.py ajio-tat` | AJIO dispatch TAT | `ajio-tat.yml` AJIO TAT daily update | 6:00 PM daily | `docs/bots/ajio-tat.md` |
-| business-report | `python run.py business-report` | Business reporting | `business-report.yml` Business reporting | after every `portal-reports` run | `docs/bots/business-report.md` |
-| deadstock | `python run.py deadstock` | Dead stock report | `deadstock.yml` Dead stock report | 11:00 AM monthly (1st) | `docs/bots/deadstock.md` |
-| erp-oms-return | `python run.py erp-oms-return` | ERP to OMSGuru returns | `erp-oms-return.yml` ERP to OMSGuru returns | 8:00 PM daily | `docs/bots/erp-oms-return.md` |
-| evening | `python run.py evening` | Evening summary | `evening.yml` Evening summary | 8:00 PM daily | `docs/bots/evening.md` |
-| flipkart-calc | `python run.py flipkart-calc` | Flipkart calculator | `flipkart-calc.yml` Flipkart calculator | 7:00 AM weekly (mon) | `docs/bots/flipkart-calc.md` |
-| flipkart-listing-file | `python run.py flipkart-listing-file` | Flipkart listing file | `flipkart-listing-file.yml` Flipkart listing file | 11:00 AM daily | `docs/bots/flipkart-listing-file.md` |
-| flipkart-price | `python run.py flipkart-price` | Flipkart Final TP update | `flipkart-price.yml` Flipkart Final TP update | On request | `docs/bots/flipkart-price.md` |
-| flipkart-tat | `python run.py flipkart-tat` | Flipkart TAT | `flipkart-tat.yml` Flipkart TAT daily update | 6:00 PM daily | `docs/bots/flipkart-tat.md` |
-| inv-push | `python run.py inv-push` | OMSGuru inventory push | `inv-push.yml` OMSGuru inventory push | every 3 hours, 6 AM - 3 AM daily (8 times) | `docs/bots/inv-push.md` |
-| labels | `python run.py labels` | Label check | `labels.yml` Label check | 6:00 PM daily | `docs/bots/labels.md` |
-| listings | `python run.py listings` | Listing health | `listings.yml` Listing health | 11:30 AM daily | `docs/bots/listings.md` |
-| master-sheet | `python run.py master-sheet` | MasterSheet | `master-sheet.yml` MasterSheet from OMSGuru | 1:00 AM daily | `docs/bots/master-sheet.md` |
-| mis | `python run.py mis` | Monthly MIS | `mis.yml` Monthly MIS | 11:00 AM monthly (2nd) | `docs/bots/mis.md` |
-| morning | `python run.py morning` | Morning report | `morning.yml` Morning report | 9:30 AM daily | `docs/bots/morning.md` |
-| myntra-ads | `python run.py myntra-ads` | Myntra Ads report | `myntra-ads.yml` Myntra Ads report | 11:00 AM daily | `docs/bots/myntra-ads.md` |
-| myntra-calc | `python run.py myntra-calc` | Myntra calculator | `myntra-calc.yml` Myntra calculator | 2:00 AM daily | `docs/bots/myntra-calc.md` |
-| myntra-expense | `python run.py myntra-expense` | Myntra monthly expense (`myntra-expense`) | `myntra-expense.yml` Myntra monthly expense | 9:00 AM monthly (7th) | `docs/bots/myntra-expense.md` |
-| myntra-grouping | `python run.py myntra-grouping` | Myntra colour grouping | `myntra-grouping.yml` Myntra colour grouping | 12:00 PM every 3 days; 8:00 PM daily | `docs/bots/myntra-grouping.md` |
-| myntra-history | `python run.py myntra-history` | Myntra order + return history | `myntra-history.yml` Myntra order + return history | by hand only: Menu > Myntra > Order + return history | `docs/bots/myntra-history.md` |
-| myntra-otp | `python run.py myntra-otp` | Myntra courier OTP | `myntra-otp.yml` Myntra courier OTP | 11:00 AM daily; 11:40 AM daily | `docs/bots/myntra-otp.md` |
-| myntra-payment | `python run.py myntra-payment` | Myntra monthly payment (`myntra-payment`) | `myntra-payment.yml` Myntra monthly payment | 9:00 AM monthly (3rd) | `docs/bots/myntra-payment.md` |
-| myntra-reports | `python run.py myntra-reports` | Myntra daily reports | `myntra-reports.yml` Myntra daily reports | 9:30 AM daily | `docs/bots/myntra-reports.md` |
-| myntra-spf | `python run.py myntra-spf` | Myntra SPF master | `myntra-spf.yml` Myntra SPF master | 10:00 AM daily | `docs/bots/myntra-spf.md` |
-| myntra-tat | `python run.py myntra-tat` | Myntra courier scorecard | `myntra-tat.yml` Myntra courier scorecard | 6:30 PM daily | `docs/bots/myntra-tat.md` |
-| myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
-| portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Portal reports | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
-| portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Portal sale report | 5:30 PM daily | `docs/bots/portal-sale.md` |
-| ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ready stock orders | 10:00 AM daily | `docs/bots/ready-stock-orders.md` |
-| returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 2:00 PM monthly (10th); 2:00 PM monthly (15th) | `docs/bots/returns.md` |
-| sale | `python run.py sale` | Daily sale | `sale.yml` Daily sale report | 3:30 PM daily | `docs/bots/sale.md` |
-| sla | `python run.py sla` | SLA warning | `sla.yml` SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |
-| stock | `python run.py stock` | Stock-out alert | `stock.yml` Stock-out alert | 10:00 AM daily | `docs/bots/stock.md` |
-| stock-update | `python run.py stock-update` | Stock update | `stock-update.yml` Stock update | 10:00 AM daily | `docs/bots/stock-update.md` |
-| ticket-followup | `python run.py ticket-followup` | Ticket follow-up | `ticket-followup.yml` Ticket follow-up | 8:00 PM daily | `docs/bots/ticket-followup.md` |
-| vms | `python run.py vms` | Myntra VMS | `vms.yml` Myntra VMS report | 5:30 PM daily | `docs/bots/vms.md` |
-| weekly | `python run.py weekly` | Weekly review | `weekly.yml` Weekly review | 10:15 AM weekly (mon) | `docs/bots/weekly.md` |
-| work-schedule | `python run.py work-schedule` | Agent work schedule | `agent-watch.yml` Agent watch | after every bot run | `docs/bots/work-schedule.md` |
+| agent-chat | `python run.py agent-chat` | Agent chat | `agent-chat.yml` Agent - Chat | on a plain-text Telegram message from an allowed chat | `docs/bots/agent-chat.md` |
+| agent-watch | `python run.py agent-watch` | Agent watch | `agent-watch.yml` Agent - Watch runs + work schedule | as every bot workflow finishes | `docs/bots/agent-watch.md` |
+| ajio-ads | `python run.py ajio-ads` | AJIO ads / TOT gap | `ajio-ads.yml` AJIO - Ads TOT gap | 9:00 AM monthly (3rd); 9:00 AM monthly (5th) | `docs/bots/ajio-ads.md` |
+| ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO - SPF run | 9:00 AM weekly (wed, sat); 9:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
+| ajio-tat | `python run.py ajio-tat` | AJIO dispatch TAT | `ajio-tat.yml` AJIO - TAT daily update | 6:00 PM daily | `docs/bots/ajio-tat.md` |
+| business-report | `python run.py business-report` | Business reporting | `business-report.yml` Reports - Business reporting | after every `portal-reports` run | `docs/bots/business-report.md` |
+| deadstock | `python run.py deadstock` | Dead stock report | `deadstock.yml` Reports - Dead stock | 11:00 AM monthly (1st) | `docs/bots/deadstock.md` |
+| erp-oms-return | `python run.py erp-oms-return` | ERP to OMSGuru returns | `erp-oms-return.yml` OMSGuru - Returns from ERP | 8:00 PM daily | `docs/bots/erp-oms-return.md` |
+| evening | `python run.py evening` | Evening summary | `evening.yml` Reports - Evening summary | 8:00 PM daily | `docs/bots/evening.md` |
+| flipkart-calc | `python run.py flipkart-calc` | Flipkart calculator | `flipkart-calc.yml` Flipkart - Calculator | 7:00 AM weekly (mon) | `docs/bots/flipkart-calc.md` |
+| flipkart-listing-file | `python run.py flipkart-listing-file` | Flipkart listing file | `flipkart-listing-file.yml` Flipkart - Listing file | 11:00 AM daily | `docs/bots/flipkart-listing-file.md` |
+| flipkart-price | `python run.py flipkart-price` | Flipkart Final TP update | `flipkart-price.yml` Flipkart - Final TP update | On request | `docs/bots/flipkart-price.md` |
+| flipkart-tat | `python run.py flipkart-tat` | Flipkart TAT | `flipkart-tat.yml` Flipkart - TAT daily update | 6:00 PM daily | `docs/bots/flipkart-tat.md` |
+| inv-push | `python run.py inv-push` | OMSGuru inventory push | `inv-push.yml` OMSGuru - Inventory push | every 3 hours, 6 AM - 3 AM daily (8 times) | `docs/bots/inv-push.md` |
+| labels | `python run.py labels` | Label check | `labels.yml` Ops - Label check | 6:00 PM daily | `docs/bots/labels.md` |
+| listings | `python run.py listings` | Listing health | `listings.yml` Ops - Listing health | 11:30 AM daily | `docs/bots/listings.md` |
+| master-sheet | `python run.py master-sheet` | MasterSheet | `master-sheet.yml` OMSGuru - MasterSheet rebuild | 1:00 AM daily | `docs/bots/master-sheet.md` |
+| mis | `python run.py mis` | Monthly MIS | `mis.yml` Reports - Monthly MIS | 11:00 AM monthly (2nd) | `docs/bots/mis.md` |
+| morning | `python run.py morning` | Morning report | `morning.yml` Reports - Morning | 9:30 AM daily | `docs/bots/morning.md` |
+| myntra-ads | `python run.py myntra-ads` | Myntra Ads report | `myntra-ads.yml` Myntra - Ads report | 11:00 AM daily | `docs/bots/myntra-ads.md` |
+| myntra-calc | `python run.py myntra-calc` | Myntra calculator | `myntra-calc.yml` Myntra - Calculator | 2:00 AM daily | `docs/bots/myntra-calc.md` |
+| myntra-expense | `python run.py myntra-expense` | Myntra monthly expense (`myntra-expense`) | `myntra-expense.yml` Myntra - Monthly expense | 9:00 AM monthly (7th) | `docs/bots/myntra-expense.md` |
+| myntra-grouping | `python run.py myntra-grouping` | Myntra colour grouping | `myntra-grouping.yml` Myntra - Colour grouping | 12:00 PM every 3 days; 8:00 PM daily | `docs/bots/myntra-grouping.md` |
+| myntra-history | `python run.py myntra-history` | Myntra order + return history | `myntra-history.yml` Myntra - Order + return history | by hand only: Menu > Myntra > Order + return history | `docs/bots/myntra-history.md` |
+| myntra-otp | `python run.py myntra-otp` | Myntra courier OTP | `myntra-otp.yml` Myntra - Courier OTP | 11:00 AM daily; 11:40 AM daily | `docs/bots/myntra-otp.md` |
+| myntra-payment | `python run.py myntra-payment` | Myntra monthly payment (`myntra-payment`) | `myntra-payment.yml` Myntra - Monthly payment | 9:00 AM monthly (3rd) | `docs/bots/myntra-payment.md` |
+| myntra-reports | `python run.py myntra-reports` | Myntra daily reports | `myntra-reports.yml` Myntra - Daily reports | 9:30 AM daily | `docs/bots/myntra-reports.md` |
+| myntra-spf | `python run.py myntra-spf` | Myntra SPF master | `myntra-spf.yml` Myntra - SPF master | 10:00 AM daily | `docs/bots/myntra-spf.md` |
+| myntra-tat | `python run.py myntra-tat` | Myntra courier scorecard | `myntra-tat.yml` Myntra - Courier scorecard | 6:30 PM daily | `docs/bots/myntra-tat.md` |
+| myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra - Zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
+| portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Reports - Portal reports (monthly) | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
+| portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
+| ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ops - Ready stock orders | 10:00 AM daily | `docs/bots/ready-stock-orders.md` |
+| returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 2:00 PM monthly (10th); 2:00 PM monthly (15th) | `docs/bots/returns.md` |
+| sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |
+| sla | `python run.py sla` | SLA warning | `sla.yml` Ops - SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |
+| stock | `python run.py stock` | Stock-out alert | `stock.yml` Ops - Stock-out alert | 10:00 AM daily | `docs/bots/stock.md` |
+| stock-update | `python run.py stock-update` | Stock update | `stock-update.yml` Ops - Stock update | 10:00 AM daily | `docs/bots/stock-update.md` |
+| ticket-followup | `python run.py ticket-followup` | Ticket follow-up | `ticket-followup.yml` Ops - Ticket follow-up | 8:00 PM daily | `docs/bots/ticket-followup.md` |
+| vms | `python run.py vms` | Myntra VMS | `vms.yml` Myntra - VMS report | 5:30 PM daily | `docs/bots/vms.md` |
+| weekly | `python run.py weekly` | Weekly review | `weekly.yml` Reports - Weekly review | 10:15 AM weekly (mon) | `docs/bots/weekly.md` |
+| work-schedule | `python run.py work-schedule` | Agent work schedule | `agent-watch.yml` Agent - Watch runs + work schedule | after every bot run | `docs/bots/work-schedule.md` |
 <!-- /AUTO:workings -->
 
 Gaps the sync found:
 
 <!-- AUTO:gaps -->
-- `inv-retry.yml` (OMSGuru failed listing retry) belongs to no bot of `run.py`
+- `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
 <!-- /AUTO:gaps -->
 
 ## The agent's folder: Drive `BINDAL EXPORTS/AGENT WORK`

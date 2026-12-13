@@ -1,4 +1,4 @@
-name: Flutter frontend
+name: Dev - App build (Flutter)
 
 # The Ultron app (apps/ultron_app): checked on every change, then built for Android (APK), Windows,
 # macOS and Linux on GitHub's runners; on main the builds go to Drive AGENT WORK/ULTRON APP (each file

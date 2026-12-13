@@ -1,4 +1,4 @@
-name: Label check
+name: Ops - Label check
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's

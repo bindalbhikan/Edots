@@ -1,4 +1,4 @@
-name: Returns SMS catch-up
+name: Ops - Returns SMS catch-up
 
 on:
   # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js, /smscatchup): the courier SMS of

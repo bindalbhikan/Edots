@@ -1,4 +1,4 @@
-name: Morning report
+name: Reports - Morning
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's

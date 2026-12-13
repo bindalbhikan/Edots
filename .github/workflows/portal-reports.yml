@@ -1,4 +1,4 @@
-name: Portal reports
+name: Reports - Portal reports (monthly)
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) at 11 AM IST on the 2nd

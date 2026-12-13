@@ -1,4 +1,4 @@
-name: Myntra colour grouping
+name: Myntra - Colour grouping
 
 on:
   # Every 3 days (the 1st, 4th, ... 28th) at 12 PM IST, started by the Telegram worker's cron (SCHEDULE

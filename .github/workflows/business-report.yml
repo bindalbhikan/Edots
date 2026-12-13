@@ -1,12 +1,12 @@
-name: Business reporting
+name: Reports - Business reporting
 
 on:
   # After the reports it reads have changed: every Portal reports run (the 2nd's order + payment
   # reports, back-fills) and every Return analysis run (the 10th / 15th's return reports). Or by hand.
   # Each portal's workbook (Myntra, Flipkart, AJIO) goes to Drive AGENT WORK/BUSINESS REPORTING.
-  # A failed run is looked at by "AI fix on failure" (ci-fix.yml).
+  # A failed run is looked at by "Agent - AI fix on failure (opens a PR)" (ci-fix.yml).
   workflow_run:
-    workflows: ["Portal reports", "Return analysis"]
+    workflows: ["Reports - Portal reports (monthly)", "Reports - Return analysis"]
     types: [completed]
   workflow_dispatch:
     inputs:

@@ -1,4 +1,4 @@
-name: Cloudflare deploy
+name: Dev - Cloudflare deploy
 
 # Applies the D1 migrations and deploys the Cloudflare parts from main, so no PC is needed (owner, 25 Nov 2026):
 # the app API (services/app_api), the Telegram worker (worker/) and the dashboard (dashboard/). Started by hand

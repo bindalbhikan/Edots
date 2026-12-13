@@ -1,4 +1,4 @@
-name: Ticket follow-up
+name: Ops - Ticket follow-up
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) at 8 PM IST daily, or by hand / /ticketfollowup.

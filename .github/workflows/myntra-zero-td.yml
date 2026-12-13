@@ -1,4 +1,4 @@
-name: Myntra zero TD
+name: Myntra - Zero TD
 
 on:
   # Started by the Telegram bot's Cloudflare cron; its times are in SCHEDULE of worker/src/worker.js

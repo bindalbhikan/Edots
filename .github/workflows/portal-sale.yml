@@ -1,4 +1,4 @@
-name: Portal sale report
+name: Reports - Portal sale
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) at 5:30 PM IST: the real

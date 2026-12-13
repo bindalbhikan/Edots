@@ -1,0 +1,59 @@
+name: Dev - Delete AI branches
+
+# The owner keeps one branch, main (13 Dec 2026). The coding agents still propose their changes on a branch
+# of their own (ai-change/... from "Agent - Code change", ai-fix/... from "Agent - AI fix on failure"), because
+# model-written code must never be pushed to main with a write token (bug report #8). This workflow removes
+# such a branch as soon as its pull request is merged or closed, so only main is left.
+#   pull_request_target  runs this file as it is on main, never the pull request's copy, and checks out no code:
+#                        the only thing it does is delete the closed pull request's own branch.
+#   workflow_dispatch    sweep: deletes every ai-fix/, ai-change/ and claude/ branch that has no open pull request.
+on:
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository && (
+        startsWith(github.event.pull_request.head.ref, 'ai-fix/') ||
+        startsWith(github.event.pull_request.head.ref, 'ai-change/') ||
+        startsWith(github.event.pull_request.head.ref, 'claude/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      # no checkout: no repository code runs here, only gh
+      - name: Delete the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # the branch name reaches the shell only as a variable, never pasted into the script
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          ok='^(ai-fix|ai-change|claude)/[A-Za-z0-9._/-]+$'
+          if [ "$GITHUB_EVENT_NAME" = "pull_request_target" ]; then
+            branches="$HEAD_REF"
+          else
+            branches=$(for p in ai-fix/ ai-change/ claude/; do
+                         gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$p" -q '.[].ref | sub("^refs/heads/"; "")'
+                       done)
+          fi
+          deleted=0
+          for b in $branches; do
+            [[ "$b" =~ $ok ]] || { echo "skipped $b (not an agent branch)"; continue; }
+            open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:$b" -q 'length')
+            if [ "$open" != "0" ]; then echo "kept $b (its pull request is still open)"; continue; fi
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$b" --silent; then
+              echo "deleted $b"; deleted=$((deleted + 1))
+            else
+              echo "could not delete $b (already gone?)"
+            fi
+          done
+          echo "### $deleted agent branch(es) deleted" >> "$GITHUB_STEP_SUMMARY"

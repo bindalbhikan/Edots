@@ -1,4 +1,4 @@
-name: Lint
+name: Dev - Lint
 
 # docs/libraries/01-ruff.md: ruff's bug rules (F, E9, B) on every push and pull request. Not a bot run.
 on:

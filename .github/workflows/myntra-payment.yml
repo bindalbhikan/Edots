@@ -1,4 +1,4 @@
-name: Myntra monthly payment
+name: Myntra - Monthly payment
 
 on:
   # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js) at 9 AM IST on the 3rd, or /myntrapay.

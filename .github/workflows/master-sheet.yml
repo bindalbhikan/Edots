@@ -1,4 +1,4 @@
-name: MasterSheet from OMSGuru
+name: OMSGuru - MasterSheet rebuild
 
 on:
   # 1:00 AM IST daily, started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js), or by hand / /mastersheet.

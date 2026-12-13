@@ -1,4 +1,4 @@
-name: OMSGuru failed listing retry
+name: OMSGuru - Failed listing retry
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's
