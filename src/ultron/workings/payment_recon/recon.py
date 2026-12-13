@@ -4,8 +4,9 @@ from the business report's own order lines (RAW DATA), so its statuses and payme
 SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
   Delivered        the sale less the portal's own fees on that line
                    (Myntra: final amount less commission, logistics, TCS + TDS; Flipkart: the settlement before any
-                   refund or reverse shipping; AJIO: the invoice value, paid by G4)
-  Customer Return  0 less the portal's own fees on that line (the money paid on the sale is taken back)
+                   refund or reverse shipping; AJIO: the invoice value less 0.1 % TDS, paid by G4)
+  Customer Return  0 less the portal's own fees on that line (the money paid on the sale is taken back; AJIO: the 0.1 %
+                   TDS kept on the G4, as the IC takes back the full invoice value)
   RTO              the same
   Cancelled        0: nothing paid, nothing charged
   In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order
@@ -21,6 +22,11 @@ PROBLEM per order line (the first that fits):
                    Flipkart has no such source yet, so it never gets this problem)
   Cancelled        Charged on cancelled order
   In Transit       Not dispatched in NOT_DISPATCHED_DAYS days
+
+AJIO: a line Delivered by the RTV report whose money AJIO took back by credit note while OMSGuru or the return report
+shows a return (OMS status with RETURN, or a return created date) is taken as a return here (RTO when OMSGuru says
+cancelled): the money back is right, no payment ticket. A delivered line with no invoice value (0 in the order report)
+has no SHOULD GET: not known, counted in `no_value`, never "should get 0".
 
 A line whose payment is not known is left out and counted in `left_out`, never shown as 0 (AGENTS.md):
 AJIO lines whose payment is the monthly file's or OMSGuru's (no SRM ledger line) and lines of a month the business
@@ -39,6 +45,7 @@ TOLERANCE = 1.0                        # rupees: a paisa rounding is no problem
 NOT_DISPATCHED_DAYS = 7
 RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited item not back is a problem
 DUE_DAYS = {"MYNTRA": 30, "FLIPKART": 30, "AJIO": 60}
+AJIO_TDS = 0.001                       # AJIO's G4 pays the invoice less 0.1 % TDS (194-O); an IC takes back the full value
 NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
 
 DELIVERED, RETURN, RTO, CANCELLED, TRANSIT = "Delivered", "Customer Return", "RTO", "Cancelled", "In Transit"
@@ -134,7 +141,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         ]
     elif portal == "AJIO":
         invoice_paid, credit = _col(raw, "INVOICE PAID"), _col(raw, "CREDIT NOTE DEBIT")
-        oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
+        value = pl.when(_col(raw, "INVOICE VALUE") > 0).then(_col(raw, "INVOICE VALUE"))
+        oms = oms_of(raw)
         # the AJIO SPF master's return result of the line (key "Cust Order No|Seller SKU", as ajio.py joins returns)
         key = (_col(raw, "CUST ORDER NO", pl.Utf8).str.strip_chars() + "|"
                + _col(raw, "SELLER SKU", pl.Utf8).str.strip_chars())
@@ -145,8 +153,9 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _col(raw, "CUST ORDER NO", pl.Utf8).alias("ORDER ID"),
             _col(raw, "SELLER SKU", pl.Utf8).alias("SKU"),
             _col(raw, "SALE VALUE").alias("SALE VALUE"),
-            _col(raw, "INVOICE VALUE").alias("SHOULD DELIVERED"),
-            pl.lit(0.0).alias("RETURN FEES"),
+            # an invoice value of 0 is a line the order report gave no value: not known, never "should get 0"
+            (value * (1 - AJIO_TDS)).alias("SHOULD DELIVERED"),
+            (value * AJIO_TDS).fill_null(0).alias("RETURN FEES"),   # the TDS kept on the G4 is not given back
             # the SRM ledger itself: G4 received + IC reversed
             pl.when(invoice_paid.is_not_null() | credit.is_not_null())
               .then(invoice_paid.fill_null(0) + credit.fill_null(0)).alias("RECEIVED"),
@@ -160,7 +169,20 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         ]
     else:
         raise ValueError(f"no payment reconciliation for {portal}")
-    return raw.select(*common, *cols, known.alias("KNOWN"))
+    if portal != "AJIO":
+        return raw.select(*common, *cols, known.alias("KNOWN"))
+    # Delivered by the RTV report, yet AJIO took the money back by credit note and OMSGuru / the return report show
+    # the item came back or a return was raised: a return the RTV report missed, not a payment to chase
+    sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()).fill_null(False)
+    out = raw.select(*common, *cols, known.alias("KNOWN"), sign.alias("_SIGN"),
+                     oms_of(raw).str.contains("CANCEL").alias("_CANCEL"))
+    came_back = (pl.col("STATUS") == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE) & pl.col("_SIGN")
+    return out.with_columns(pl.when(came_back).then(pl.when(pl.col("_CANCEL")).then(pl.lit(RTO)).otherwise(pl.lit(RETURN)))
+                              .otherwise(pl.col("STATUS")).alias("STATUS")).drop("_SIGN", "_CANCEL")
+
+
+def oms_of(raw: pl.DataFrame) -> pl.Expr:
+    return _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
 
 
 @dataclass
@@ -169,6 +191,7 @@ class Recon:
     lines: pl.DataFrame                 # every known line with SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM
     left_out: int = 0                   # lines whose payment is not known
     left_out_months: list = field(default_factory=list)
+    no_value: int = 0                   # due delivered lines with payment known but no value to check it against
 
     @property
     def problems(self) -> pl.DataFrame:
@@ -209,7 +232,9 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
                               .alias("WHAT TO DO"),
                             (pl.lit(today) - pl.col("ORDER DATE")).dt.total_days().alias("DAYS")))
     months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
-    return Recon(portal, lines, unknown.height, months)
+    no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null()
+                            & pl.col("SHOULD GET").is_null()).height
+    return Recon(portal, lines, unknown.height, months, no_value)
 
 
 def summary(rec: Recon) -> pl.DataFrame:

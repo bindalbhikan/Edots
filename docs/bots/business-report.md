@@ -101,7 +101,9 @@
   own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
   Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
 * **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
-  the G4 of its INVOICE REFERENCE NUMBER. A blank number matches nothing (never a blank on the other side): such ledger lines,
+  the G4 of its INVOICE REFERENCE NUMBER. A G4 is shared among its invoice's lines by invoice value, or by sale value when
+  a line of the invoice has no invoice value (0 in the order report), so that line still gets its part and the others do
+  not get it twice. A blank number matches nothing (never a blank on the other side): such ledger lines,
   and any whose invoice is on no order line here, are left out of NET SETTLEMENT and named in the INPUT LOG ("Ledger not on
   these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`).
 * **Payment match, Flipkart and AJIO** (PAYMENT sheet, by payment month). Flipkart: Order Settlement, SPF / Ads / Storage, Net Bank Paid
@@ -128,8 +130,9 @@
   (Totals: known months only).
 * An order line whose order date is blank or not read is in no month: it is left out of the report and the agent's facts
   and named in the INPUT LOG ("Order date not read", lines and units; `workbook.drop_undated`), never dropped silently.
-* AJIO: a status is as old as its file, so a line Shipped over 60 days before the latest day the order and return reports
-  reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
+* AJIO: a status is as old as its file, so a line Shipped (or left at PO created / Ready to ship though it has a shipment
+  date: the order report does not always move a multi-item order's rows on) over 60 days before the latest day the order
+  and return reports reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
   same files give the same report on any day (`ajio.reports_reach`).
 * The same layout for every portal (`business_report/workbook.py`): RAW DATA, MONTH WISE (SALE,
   CANCELLED, RTO, CUSTOMER RETURN, NET SALE with value, ASP, MoM; LAST YEAR once 13 months are in;
@@ -173,9 +176,13 @@ never stops the report.
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
 * **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it
   (Myntra: final amount less commission, forward logistics, TCS + TDS; Flipkart: the item's settlement before any refund or
-  reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value, paid by G4). Customer Return /
-  RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee; AJIO charges none). Cancelled = 0.
-  In Transit = nothing due.
+  reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS its G4
+  keeps). Customer Return / RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee; AJIO: the
+  0.1 % TDS, as its IC takes back the full invoice value). Cancelled = 0. In Transit = nothing due.
+* **AJIO, checked on the real Apr-25 to Nov-26 report (13 Dec 2026)**: a line Delivered by the RTV report whose money AJIO
+  took back by credit note while OMSGuru shows a return (OMS status with RETURN) or a return was created is taken as a
+  Customer Return (RTO when OMSGuru says cancelled): the money back is right, no payment ticket. A delivered line with no
+  invoice value has no SHOULD GET (not known, never "should get 0"); their count is on the Telegram line.
 * **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
   Debited, item not received (money taken back, the item known not back, no SPF claim paid, return over 45 days old: Myntra
   from the MYNTRA SPF MASTER's FINAL RETURN STATUS; AJIO from AJIO MASTER (SPF CLAIMS) by the AJIO SPF bot's own rules,

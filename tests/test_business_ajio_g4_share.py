@@ -1,0 +1,36 @@
+"""AJIO business report: a line of an invoice with no invoice value (0 in the order report) still gets its part of the G4,
+and a line left at PO created / Ready to ship with a shipment date counts as shipped once its file is old."""
+import polars as pl
+
+from ultron.workings.business_report import ajio
+
+MASTER = pl.DataFrame(schema={c: pl.Utf8 for c in (
+    "Channel Name", "Channel Listing SKU Code", "MY SKU", "FINAL SKU", "FINAL MY SKU", "DESIGN-NO", "Brand")})
+LEDGER_COLS = ["DT", "REFERENCE", "DOCNO", "AMOUNT", "DOCDATE", "CLEARINGDOCUMENTDATE", "INVOICE REFERENCE NUMBER"]
+
+
+def _order(sku: str, status: str, value: str, price: str, day: str = "Sat Aug 01 10:00:00 IST 2026",
+           shipped: str | None = "Sun Aug 02 10:00:00 IST 2026") -> dict:
+    return {"Cust Order No": "O1", "Seller SKU": sku, "Cust Order Date": day, "Status": status, "Order Qty": "1",
+            "Selling Price": price, "Invoice Value": value, "Seller Invoice No": "INV1", "FWD Shipment Date": shipped}
+
+
+def test_g4_is_shared_by_sale_value_when_a_line_has_no_invoice_value():
+    orders = pl.DataFrame([_order("A", "Delivered", "400", "500"), _order("B", "PO created", "0", "500")])
+    ledger = pl.DataFrame([{"DT": "G4", "REFERENCE": "INV1", "DOCNO": "D1", "AMOUNT": "-799.2", "DOCDATE": "15.09.2026",
+                            "CLEARINGDOCUMENTDATE": "20.09.2026", "INVOICE REFERENCE NUMBER": None}],
+                          schema={c: pl.Utf8 for c in LEDGER_COLS})
+    raw = ajio.raw_data(orders, None, ledger, MASTER)
+    paid = dict(zip(raw["SELLER SKU"], raw["INVOICE PAID"]))
+    assert paid == {"A": 399.6, "B": 399.6}                  # not A 799.2 and B 0
+    assert sum(paid.values()) == 799.2                         # no rupee counted twice
+
+
+def test_po_created_with_a_shipment_date_is_shipped_once_the_file_is_old():
+    orders = pl.DataFrame([
+        _order("A", "PO created", "400", "500"),                                 # went out on 2 Aug
+        _order("B", "PO created", "400", "500", shipped=None),                   # never went out
+        _order("C", "Delivered", "400", "500", day="Sun Nov 15 10:00:00 IST 2026", shipped="Mon Nov 16 10:00:00 IST 2026"),
+    ])
+    raw = ajio.raw_data(orders, None, None, MASTER)
+    assert dict(zip(raw["SELLER SKU"], raw["FINAL STATUS"])) == {"A": "Delivered", "B": "In Transit", "C": "Delivered"}

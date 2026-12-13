@@ -164,3 +164,42 @@ def test_ajio_spf_master_return_results(tmp_path):
         "SUMMARY": (["ACCOUNT"], [["X"]])})
     assert report.ajio_back_of(path) == {"A1|S1": "Return Received", "A2|S2": "", "A3|S3": "Not Picked Up",
                                          "A4|S4": "Not Picked Up", "A5|S5": "Return Received"}
+
+
+def _ajio(rows):
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 2000.0,
+            "INVOICE VALUE": 1500.0, "OMS STATUS": "", "FINAL STATUS": "Delivered", "SHIPMENT DATE": "2026-09-06",
+            "RETURN CREATED DATE": None, "INVOICE PAID": 1498.5, "CREDIT NOTE DEBIT": None, "PAYMENT DATE": PAID,
+            "PAYMENT STATUS": "Settled"}
+    return pl.DataFrame([{**base, **r} for r in rows], infer_schema_length=None)
+
+
+def test_ajio_tds_kept_on_the_g4_is_no_problem():
+    # AJIO's G4 pays the invoice less 0.1 % TDS and its IC takes back the full value: neither is short paid
+    raw = _ajio([{"CUST ORDER NO": "sold"},
+                 {"CUST ORDER NO": "returned", "FINAL STATUS": "Customer Return", "CREDIT NOTE DEBIT": -1500.0,
+                  "RETURN CREATED DATE": datetime(2026, 9, 20)},
+                 {"CUST ORDER NO": "twice", "FINAL STATUS": "Customer Return", "CREDIT NOTE DEBIT": -3000.0,
+                  "RETURN CREATED DATE": datetime(2026, 9, 20)},
+                 {"CUST ORDER NO": "short", "INVOICE PAID": 1400.0}])
+    rec = recon.reconcile("AJIO", raw, TODAY)
+    assert problems(rec) == {"twice": "Charged more than return fee", "short": "Short paid"}
+    should = dict(zip(rec.lines["ORDER ID"], rec.lines["SHOULD GET"]))
+    assert should["sold"] == 1498.5 and should["returned"] == -1.5
+
+
+def test_ajio_no_invoice_value_is_not_known_never_should_get_0():
+    rec = recon.reconcile("AJIO", _ajio([{"CUST ORDER NO": "novalue", "INVOICE VALUE": 0.0, "INVOICE PAID": 400.0}]), TODAY)
+    assert rec.lines["SHOULD GET"].to_list() == [None] and not rec.problems.height and rec.no_value == 1
+    assert recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")["SHOULD GET"].item() == 0
+
+
+def test_ajio_delivered_line_with_its_money_taken_back_for_a_return_is_a_return():
+    # the RTV report has no return, yet AJIO's credit note took the money back and OMSGuru shows the item came back
+    raw = _ajio([{"CUST ORDER NO": "back", "OMS STATUS": "Return Received", "CREDIT NOTE DEBIT": -1500.0},
+                 {"CUST ORDER NO": "rto", "OMS STATUS": "Cancelled Return Received", "CREDIT NOTE DEBIT": -1500.0},
+                 {"CUST ORDER NO": "kept", "OMS STATUS": "Delivered", "CREDIT NOTE DEBIT": -1500.0}])
+    rec = recon.reconcile("AJIO", raw, TODAY)
+    assert dict(zip(rec.lines["ORDER ID"], rec.lines["STATUS"])) == {"back": "Customer Return", "rto": "RTO",
+                                                                      "kept": "Delivered"}
+    assert problems(rec) == {"kept": "Payment taken back"}

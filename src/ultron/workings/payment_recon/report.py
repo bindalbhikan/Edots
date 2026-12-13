@@ -143,6 +143,8 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     notes = []
     if rec.left_out:
         notes.append(f"{rec.left_out:,} lines left out, payment not known ({recon.month_text(rec.left_out_months)})")
+    if rec.no_value:
+        notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value)")
     if rep.portal in ("MYNTRA", "AJIO") and back is None:
         notes.append("SPF master not read: item-not-received check skipped")
     return text + (f" ⚠️ {telegram.esc('; '.join(notes))}" if notes else "")

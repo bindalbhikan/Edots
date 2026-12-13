@@ -19,12 +19,13 @@ reports kept in PORTAL REPORTS.
                   (SOURCE = OMSGuru: order id, SKU, qty, status, its value as INVOICE VALUE, no selling price)
 
 FINAL STATUS: Customer Return / RTO from the RTV line (return qty > 0), Cancelled (status Cancelled),
-Delivered (status Delivered, no return; or Shipped over SHIPPED_DAYS before the latest day the order and return
-reports reach, with no return: a report's status is as old as its file; not the run date, so the same files give the
-same report), In Transit (Shipped lately and the rest).
+Delivered (status Delivered, no return; or Shipped, or PO created / Ready to ship with a shipment date, over
+SHIPPED_DAYS before the latest day the order and return reports reach, with no return: a report's status is as old as
+its file; not the run date, so the same files give the same report), In Transit (Shipped lately and the rest).
 SALE VALUE = Selling Price x qty; NET SETTLEMENT = G4 received less IC reversed (sign turned so money
 to us is positive), both matched by invoice number. An invoice can hold several order lines: G4 is shared
-by invoice value, IC by the credit note value of the invoice's returned lines, so no rupee counts twice.
+by invoice value (by sale value when a line of the invoice has no invoice value), IC by the credit note value of the
+invoice's returned lines, so no rupee counts twice.
 BRAND from the order report; CATEGORY = the article type Myntra lists the same design under (MasterSheet
 channel AJIO for the design), else the order's Description.
 """
@@ -46,6 +47,7 @@ log = logging.getLogger("bindal.business_report")
 AJIO_FMT = "%a %b %d %H:%M:%S %Y"
 CUSTOMER = {"RVP", "REPL", "SELF_SHIP", "SELF_SHIP_WITHOUT_SHIPPING_CHARGE"}
 SHIPPED_DAYS = 60
+NOT_MOVED = {"po created", "ready to ship"}     # order report statuses before Shipped
 
 
 from ..core.tables import pnum  # noqa: E402 - one number reader (docs/CENTRALISE.md)
@@ -329,8 +331,11 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     # a status is as old as its file (the order report of a month is saved once): Shipped long before the day the order and
     # return reports reach, with no RTV line since, was delivered. Dated by the reports, not the run date: the same files
     # give the same statuses whenever the report is built.
+    # The same holds for a line the order report left at PO created / Ready to ship though AJIO's shipment date shows it went
+    # out (the order report row of a multi-item order is not always moved on): shipped, then delivered.
+    went = (st0 == "shipped") | (st0.is_in(sorted(NOT_MOVED)) & padate(pl.col("FWD Shipment Date")).is_not_null())
     stale = (((pl.lit(as_of) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) if as_of is not None
-             else pl.lit(False)) & (st0 == "shipped").fill_null(False)
+             else pl.lit(False)) & went.fill_null(False)
     st = pl.when(stale).then(pl.lit("delivered")).otherwise(st0)
     rtype, rqty = pl.col("r.Return Type"), pl.col("r.qty").fill_null(0)
     final = (pl.when(rtype == "RTO").then(pl.lit("RTO"))
@@ -375,13 +380,19 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
                        .group_by("_inv").agg(rev=pl.col("amt").sum()))
         notes = credit_notes(r_all)
         d = (d.with_columns(_inv=_text("SELLER INVOICE NO"),
-                            _val=pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0))
+                            _val=pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0),
+                            _sale=pl.col("SALE VALUE").fill_null(0).clip(lower_bound=0))
               .join(g4, on="_inv", how="left", maintain_order="left")
               .join(reversed_, on="_inv", how="left", maintain_order="left")
               .join(notes, on="key", how="left", maintain_order="left")
               .with_columns(_total=pl.col("_val").sum().over("_inv"), _n=pl.len().over("_inv"),
                             _note=pl.col("note").fill_null(0)))
-        share = pl.when(pl.col("_total") > 0).then(pl.col("_val") / pl.col("_total")).otherwise(1 / pl.col("_n"))
+        # by invoice value; when a line of the invoice has none (0 in the order report), by sale value, so a line with no
+        # invoice value still gets its part of the G4 and the other lines do not get it twice
+        whole = (pl.col("_val") > 0).all().over("_inv")
+        base = pl.when(whole).then(pl.col("_val")).otherwise(pl.col("_sale"))
+        d = d.with_columns(_base=base).with_columns(_total=pl.col("_base").sum().over("_inv"))
+        share = pl.when(pl.col("_total") > 0).then(pl.col("_base") / pl.col("_total")).otherwise(1 / pl.col("_n"))
         d = d.with_columns(_share=share, _noted=pl.col("_note").sum().over("_inv"))
         debit = pl.col("rev") * pl.when(pl.col("_noted") > 0).then(pl.col("_note") / pl.col("_noted")).otherwise(pl.col("_share"))
         d = d.with_columns(**{"INVOICE PAID": pl.col("g_amt") * pl.col("_share"), "PAYMENT DATE": pl.col("g_paid"),
