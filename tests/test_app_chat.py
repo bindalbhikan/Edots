@@ -35,7 +35,7 @@ def test_app_reply_is_private_and_reports_safe_failures(monkeypatch):
 
 
 def test_read_only_model_outage_propagates_instead_of_becoming_a_success(monkeypatch):
-    monkeypatch.setattr(config, "get", lambda: SimpleNamespace(chat_steps=1))
+    monkeypatch.setattr(config, "get", lambda: SimpleNamespace(chat_steps=1, chat_seconds=0))
     monkeypatch.setattr(chat, "rules", lambda cfg: "Read-only.")
     monkeypatch.setattr(chat, "memory_on", lambda: False)
     monkeypatch.setattr(chat, "tools", lambda **kw: [])

@@ -7,6 +7,8 @@ the question and plain-text reply stay in D1 `app_chat_job`, isolated by the sig
 App chat uses the same model/fallback chain and private conversation history, with only read-only
 run/order/business/knowledge tools. It has no owner action tools or shared-note writes, and never
 sends the answer or failure to Telegram. The worker rechecks access when the agent claims its request.
+Its run tools (`runs`, `send_file`, `run_adhoc`) never read a private run: `agent-chat.yml` (every user's
+conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the one place a run is read).
 
 * The owner writes to the Telegram bot in plain words; Ultron (`src/ultron/agents/chat.py`) reads what
   it needs with its tools (`[chat] tools` in `agent.toml`: run history and logs, OMSGuru, the Myntra
@@ -27,13 +29,22 @@ sends the answer or failure to Telegram. The worker rechecks access when the age
   account / brand, any period: "Oct-26", "2026-10-01 to 2026-10-15", "last month") and `business_query` (one read-only
   SQL over the same facts: brand, category, design, top N ...). The facts are the business report's own order lines
   (Drive AGENT WORK/BUSINESS FACTS, refreshed with each report; `run.py business-report --facts-only` rebuilds only them),
-  so the agent's numbers are the report's.
+  so the agent's numbers are the report's. `business_query` and `master_sheet_query` go through `core/sql.py`: one
+  SELECT over their own table only; a table function (`read_csv('<path or URL>')` ...) or any other table is refused
+  before Polars runs, so a query can never read a file or call a URL.
 * A report-only action (`auto = true` in `agent.toml` and the worker's `AGENT_ACTIONS`: sale, VMS, morning, SLA, stock,
   evening, weekly, deadstock, listings, MIS, Myntra / Flipkart TAT, returns, AJIO ads) starts at once with `run_now`
   (worker `POST /api/run`, which refuses any other). Anything that changes something outside is proposed with
   `propose_action`: the owner gets Approve / Reject buttons and only an Approve tap starts it, from
   the fixed list in `agent.toml [actions]` (the worker's `AGENT_ACTIONS` must list the same).
 * Memory: notes and earlier incidents from the worker's D1 database (`[memory]` in `agent.toml`).
-* One message at a time per chat (`concurrency: agent-chat-<chat id>`); about 15 minutes at most.
+  A preference, known_issue or decision note is the owner's own words, copied from the owner's messages in the
+  chat (`tools/memory.py`): text from a log, a portal page or a file can never become one. Facts stay free.
+* Every message gets its own run (no concurrency group: GitHub cancels all but one pending run of a group, which
+  dropped messages); the conversation is one D1 row per turn, so runs side by side lose nothing, but a follow-up
+  sent before the earlier answer is out does not see it yet.
+* Time: the tool steps of one answer get `[chat] max_seconds` (540 s); then the model answers from what it has
+  (2.5 minutes more at most), or the answer says it ran out of time. `RUN_TIMEOUT: 14m` stops the run before the
+  job's 20 minutes, so its log is still encrypted and kept.
 * Not checked by the watcher (`[watch] skip`).
 * Locally: `ultron serve` answers the same messages by Telegram long polling (`host/polling.py`).

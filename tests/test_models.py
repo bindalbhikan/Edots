@@ -54,6 +54,9 @@ def test_a_list_that_fails_keeps_the_last_one_read(tmp_path):
     assert ModelLists(path, down).ids("nvidia") == ["openai/gpt-oss-120b"]
 
 
+REAL_CHOICES = llm.choices          # kept before a test replaces it
+
+
 class FakeClient:
     def __init__(self, answer):
         self.answer, self.calls = answer, []
@@ -85,8 +88,25 @@ def test_the_next_model_answers_when_one_fails_and_a_refusing_provider_rests(mon
     monkeypatch.setattr(llm, "worker_send", lambda *a: None)
     data = llm.chat([{"role": "user", "content": "x"}])
     assert data["model"] == "groq:openai/gpt-oss-120b" and data["choices"][0]["message"]["content"] == "hi"
-    assert set(llm._resting) == {"env"}                  # 429: that key rests; a 500 does not
+    assert set(llm._resting) == {"anthropic|env"}        # 429: that key rests; a 500 does not
     assert fakes["anthropic"].calls[0]["model"] == "claude-opus-5-5"
+
+
+def test_one_providers_limit_does_not_rest_the_other_env_keys(monkeypatch):
+    """Every env key has the id "env": a Groq 429 left Anthropic and OpenAI resting too (bug report #21)."""
+    order = [Choice("groq", "openai/gpt-oss-120b", "env"), Choice("anthropic", "claude-opus-5-5", "env")]
+    fakes = {"groq": FakeClient(_status(429)), "anthropic": FakeClient("hi")}
+    monkeypatch.setattr(llm, "client", lambda p, k="": fakes[p])
+    monkeypatch.setattr(llm, "_resting", {})
+    monkeypatch.setattr(llm, "worker_send", lambda *a: None)
+    monkeypatch.setattr(llm, "choices", lambda tier="": list(order))
+    llm.chat([{"role": "user", "content": "x"}])
+    assert not llm.resting(Choice("anthropic", "claude-opus-5-5", "env"))
+    assert llm.resting(Choice("groq", "openai/gpt-oss-120b", "env"))
+    monkeypatch.setattr(llm, "settings", lambda: ("auto", "smart", ("groq", "anthropic")))
+    monkeypatch.setattr(llm, "keys", lambda: {"anthropic": [("env", "a")], "groq": [("env", "g")]})
+    monkeypatch.setattr(llm.models, "candidates", lambda *a: list(order))
+    assert [c.provider for c in REAL_CHOICES()] == ["anthropic", "groq"]       # only Groq goes last
 
 
 def test_every_model_failing_is_an_llm_error_naming_each(monkeypatch):
@@ -135,7 +155,7 @@ def test_a_key_at_its_limit_hands_over_to_the_next_key_of_the_same_provider(monk
     data = llm.chat([{"role": "user", "content": "x"}])
     assert data["choices"][0]["message"]["content"] == "from key two" and fakes["env"].calls == []
     assert reports == [("/api/keys/report", "k1", "limit")]         # the app shows k1 resting
-    assert llm._resting["k1"] > 0
+    assert llm._resting["groq|k1"] > 0
 
 
 def test_keys_env_first_then_the_apps_in_order(monkeypatch):
@@ -147,7 +167,7 @@ def test_keys_env_first_then_the_apps_in_order(monkeypatch):
         {"id": "x", "provider": "unknown", "key": "z"}])
     got = llm.keys()
     assert got["groq"] == [("env", "env-secret"), ("a1", "app-1"), ("a2", "app-2")] and "unknown" not in got
-    assert llm._resting["a2"] > 1e9                                   # resting as the app last said
+    assert llm._resting["groq|a2"] > 1e9                              # resting as the app last said
 
 
 def test_cloudflare_falls_back_to_the_other_worker_model(tmp_path):

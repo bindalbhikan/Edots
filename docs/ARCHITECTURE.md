@@ -105,7 +105,9 @@ Telegram and the app (25 Nov 2026):
 2. **Write and run a script**: `run_adhoc` (`src/ultron/tools/adhoc.py`) copies the named files into `/data` and
    runs the model's Polars script in the sandbox (`src/ultron/core/sandbox.py`): Docker with no network, an empty
    environment (no secrets), user `nobody`, every capability dropped, a read-only root, `/data` read-only, `/out`
-   the only writable folder, 240 s, 3 GB, 256 processes. The host's own Python is mounted read-only, so the script
+   the only writable folder, 240 s, 3 GB, 256 processes; while it runs only the end of its output is kept, each
+   file is capped at 60 MB and `/out` is measured every half second (over 60 MB or 500 files: stopped, nothing
+   kept). The host's own Python is mounted read-only, so the script
    has exactly uv.lock's libraries (Polars, calamine, xlsxwriter, Pillow); the host's `LD_LIBRARY_PATH` goes in
    only for folders inside that mounted Python (setup-python's shared libpython), nothing else of the host's
    environment. A failed script shows its error; the agent fixes it and runs it again. GitHub's ubuntu runner
@@ -119,6 +121,11 @@ Telegram and the app (25 Nov 2026):
    (`run:<run id>/<path>`): never a GitHub artifact link, those are encrypted.
 4. **Make it permanent**: the `codechange` action (`code-change.yml`, approval first) has Claude Code (fallback
    Gemini CLI) build it as a real working with its page, tests and docs, and open a PR the owner merges.
+   The agent works in a job with a read-only token and no stored credentials; its change leaves that job only
+   as a patch, and a second job that runs no repository code applies it, pushes only its own `ai-change/<run id>`
+   branch and opens the PR (`ci-fix.yml` the same, with `ai-fix/...`). Git there ignores the checkout's
+   fsmonitor and hooks. `ci-fix.yml` and `agent-watch.yml` act only on this repository's own runs, never a pull
+   request's or a fork's.
 
 An ad-hoc result is labelled "Ad-hoc result, not a checked report": it never goes into the reports, the
 dashboard or Drive, so the rule that connected numbers agree is untouched.

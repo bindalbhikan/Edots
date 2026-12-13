@@ -12,6 +12,10 @@ concurrency:
   group: erp-oms-return
   cancel-in-progress: false
 
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+
 jobs:
   run:
     runs-on: ubuntu-latest

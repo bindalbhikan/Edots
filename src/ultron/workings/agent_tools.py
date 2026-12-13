@@ -119,8 +119,12 @@ def master_sheet_query(sql: str) -> str:
         sql: e.g. SELECT Brand, COUNT(DISTINCT "MASTER STYLE CODE") AS styles FROM master WHERE "REMOVED ON" IS NULL GROUP BY Brand
     """
     import polars as pl
-    if not re.match(r"^\s*(select|with)\b", sql, re.I) or ";" in sql.strip().rstrip(";"):
-        return "Error: one SELECT query only."
+
+    from ultron.core import sql as safe_sql
+    try:
+        safe_sql.check(sql, {"master"})
+    except safe_sql.QueryRefused as exc:
+        return f"Error: {exc}"
     try:
         df = _master_frame()
     except Exception as exc:  # noqa: BLE001 - the model reads it
@@ -128,7 +132,9 @@ def master_sheet_query(sql: str) -> str:
     if "REMOVED ON" not in df.columns:
         df = df.with_columns(pl.lit(None, dtype=pl.Utf8).alias("REMOVED ON"))
     try:
-        out = pl.SQLContext(master=df, eager=True).execute(sql.strip().rstrip(";")).head(50)
+        out = safe_sql.select(sql, master=df).head(50)
+    except safe_sql.QueryRefused as exc:
+        return f"Error: {exc}"
     except Exception as exc:  # noqa: BLE001 - the model reads the error and fixes its query
         return f"Error: {type(exc).__name__}: {str(exc)[:300]}"
     return _table(out)

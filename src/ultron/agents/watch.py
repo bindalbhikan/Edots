@@ -6,7 +6,9 @@ a run that is plainly fine (succeeded, usual duration, no ERROR in its log) is n
 model at all; a run that is not, but cannot be checked by the model (allocation used up, model
 down), still gets a plain alert with its error lines.
 
-Read-only (ultron.tools.runs and the [watch] tools of agent.toml): it explains and suggests.
+Read-only (ultron.tools.runs and the [watch] tools of agent.toml): it explains and suggests. A failed run is
+always told, even when the model calls it fine: the model reads portal text and notes, which must never silence
+a failure (bug report #24).
 The one thing it does by itself: a failed first attempt of a [watch] retry workflow whose log shows
 a known passing cause ([watch] retry_when: portal timeout, 5xx, connection reset) is run again once
 (failed jobs only); the owner hears it on Telegram, and the second attempt is watched as usual.
@@ -24,7 +26,7 @@ from ..core.style import tidy
 from ..integrations import github, telegram, whatsapp
 from ..tools import memory as memory_tools
 from ..tools import runs
-from ..tools.runs import run_log
+from ..tools.runs import log_text
 
 log = logging.getLogger("ultron")
 
@@ -103,7 +105,8 @@ def check(info: dict, earlier: list[dict], why: list[str], errors: str, tail: st
     cfg = config.get()
     task = "\n\n".join([
         f"Run {info['id']} of workflow {info['workflow']} ({info['workflow_file']}): conclusion "
-        f"{info['conclusion']}, started {info['started']}, {info['minutes']} minutes, started by "
+        f"{info['conclusion']}, started {info.get('started_local') or info['started']} (the owner's local time), "
+        f"{info['minutes']} minutes, started by "
         f"{info['event']}, commit {info['commit']}. Looks unusual because: {'; '.join(why)}.",
         "Earlier runs (newest first): " + "; ".join(
             f"{r['id']} {r['conclusion']} {r['minutes']}min {r['event']}" for r in earlier[:8]),
@@ -219,8 +222,8 @@ def run(args) -> int:
     earlier = github.runs(info["workflow_file"], 12)
     try:
         pattern = r"\bERROR\b|Traceback|CRITICAL|failed:" if info["conclusion"] == "failure" else ERROR_LINES
-        errors = run_log(run_id=args.run_id, grep=pattern)
-        tail = run_log(run_id=args.run_id, tail=40)
+        errors = log_text(args.run_id, re.compile(pattern, re.I))
+        tail = log_text(args.run_id, tail=40)
     except Exception as exc:  # noqa: BLE001 - no encrypted output (cancelled before upload)
         errors, tail = f"(log not readable: {exc})", ""
     why = unusual(info, earlier, errors)
@@ -243,6 +246,10 @@ def run(args) -> int:
     except llm.LLMError as exc:
         log.warning("Model not available: %s", exc)
         status, msg = "ALERT", plain_alert(info, why, errors, str(exc))
+    if status != "ALERT" and info["conclusion"] == "failure":
+        # a failed run is always told: the model reads portal text and notes, which must never silence it
+        log.info("The model called the failed run fine: plain alert all the same")
+        status, msg = "ALERT", plain_alert(info, why, errors, "it called the failed run fine, which is never trusted")
     if status == "ALERT":
         note_incident(info, msg)
         text = (f"🤖 <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.md(tidy(msg))}\n\n"

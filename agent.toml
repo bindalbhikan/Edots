@@ -79,6 +79,9 @@ paths = ["docs/knowledge", "docs/PORTALS.md"]
 [chat]
 # 12: a dynamic working takes a few steps (find the data, run the script, fix it, send the file)
 max_steps = 12
+# wall clock for the tool steps of one answer; then the model answers from what it has (2.5 minutes more at most),
+# so an answer is always sent before agent-chat.yml's RUN_TIMEOUT (14 minutes)
+max_seconds = 540
 tools = ["runs", "omsguru", "business", "memory", "knowledge", "browser", "files", "adhoc",
          "ultron.workings.agent_tools", "ultron.workings.agent_data"]
 # the private app chat: read tools, files and dynamic workings, no owner action or memory tools

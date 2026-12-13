@@ -142,6 +142,10 @@ class OtherInstance(RuntimeError):
     """Another poller took the bot (Telegram allows one at a time)."""
 
 
+class BadAnswer(RuntimeError):
+    """Telegram (or a proxy in front of it) answered with something that is not a Bot API answer."""
+
+
 def chats() -> list[str]:
     """The owner's chats: TELEGRAM_CHAT_ID, comma-separated."""
     return [c.strip() for c in env("TELEGRAM_CHAT_ID").split(",") if c.strip()]
@@ -182,7 +186,13 @@ def updates(offset: int, timeout: int = 50) -> list[dict]:
         raise OtherInstance("another ultron serve is polling this bot")
     if not http.ok(r):
         raise RuntimeError(f"Telegram getUpdates: {r.status_code} {r.text[:200]}")
-    return http.json_of(r).get("result", [])
+    try:
+        data = http.json_of(r)
+    except ValueError as exc:      # an HTML error page from a proxy or Telegram's edge, with status 200
+        raise BadAnswer(f"Telegram getUpdates answered with something that is not JSON: {r.text[:200]!r}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("result", []), list):
+        raise BadAnswer(f"Telegram getUpdates answered with no update list: {str(data)[:200]}")
+    return data.get("result", [])
 
 
 PHOTO = {".png", ".jpg", ".jpeg", ".webp"}

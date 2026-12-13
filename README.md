@@ -123,7 +123,8 @@ machine, or starts its GitHub workflow (`GH_TOKEN` with Actions: write).
 | Any, with Docker | `<Ultron>/deploy/docker/Dockerfile` | container |
 
 Each restarts the agent when it stops and starts it with the machine. `.env` holds
-`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (the owner's chats; or `ALLOWED_CHAT_IDS`), the model
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (the owner's chats; or `ALLOWED_CHAT_IDS`; in a group chat only the
+owner's own messages and taps count: `ALLOWED_USER_IDS`, plus the private chat ids above), the model
 (`AGENT_LLM_URL` + `AGENT_LLM_KEY` for any OpenAI-compatible endpoint, or the worker's URL and
 token), and the portal logins of the tools that are on.
 
