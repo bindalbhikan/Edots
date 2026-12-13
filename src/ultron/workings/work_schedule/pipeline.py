@@ -107,9 +107,9 @@ TASKS = [
     Task("Myntra zero TD 10 AM", "myntra-zero-td.yml", _at(10), "DAILY"),
     Task("Myntra courier OTP", "myntra-otp.yml", _at(11), "DAILY"),
     Task("Myntra Ads report", "myntra-ads.yml", _at(11), "DAILY"),
-    Task("Stock-out alert", "stock.yml", _at(10), "DAILY"),
+    Task("Stock-out alert", "stock.yml", _at(10, 30), "DAILY"),
     Task("Stock update", "stock-update.yml", _at(10), "DAILY"),
-    Task("Ready stock orders", "ready-stock-orders.yml", _at(10), "DAILY"),
+    Task("Ready stock orders", "ready-stock-orders.yml", _at(10, 1), "DAILY"),
     Task("Weekly review", "weekly.yml", _at(10, 15), "WEEKLY (MON)", weekdays=(0,)),
     Task("Myntra courier OTP retry", "myntra-otp.yml", _at(11, 40), "DAILY"),
     Task("Dead stock report", "deadstock.yml", _at(11), "MONTHLY (1st)", day=1),
@@ -142,7 +142,7 @@ TASKS = [
     Task("Myntra grouping status", "myntra-grouping.yml", _at(20), "DAILY"),
     Task("Evening summary", "evening.yml", _at(20), "DAILY"),
     Task("Returns SMS catch-up", "sms-catchup.yml", tuple(h * 60 for h in (9, 12, 15, 18, 21)), "DAILY (5 times)", when="every 3 hours, 9 AM - 9 PM"),
-    Task("OMSGuru failed listing retry", "inv-retry.yml", _at(10) + _at(15), "DAILY"),
+    Task("OMSGuru failed listing retry", "inv-retry.yml", _at(10, 15) + _at(15), "DAILY"),
     Task("OMSGuru inventory push", "inv-push.yml", tuple(h * 60 for h in range(6, 28, 3)), "DAILY (8 times)"),
 ]
 # the PORTAL column: the portal a task works on (by its workflow; a task of another portal than its

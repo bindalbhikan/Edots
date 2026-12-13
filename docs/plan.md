@@ -62,7 +62,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | D3 | SLA warning: orders due today not yet RTS | ✅ | `sla` 12 PM, 3 PM |
 | D4 | ERP label print vs OMSGuru RTS, per packer | ✅ | `labels` 6 PM |
 | D5 | Inventory push + alert when it fails | ✅ | `inv-push` every 3 h |
-| D6 | Stock-out alert | ✅ | `stock` 10 AM |
+| D6 | Stock-out alert | ✅ | `stock` 10:30 AM |
 | D7 | Myntra VMS | ✅ | `vms` 5:30 PM |
 | D8 | Bot watch + auto-retry | ✅ | `agent-watch` after every run |
 | D9 | Evening summary | ✅ | `evening` 8 PM |
@@ -110,7 +110,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | E3 | Add orders to a master (`--orders`) | ✅ with approval |
 | E4 | Inventory push now | ✅ `/invpush` |
 | E4b | Daily ready stock in OMSGuru (yesterday's out, today's in) | ✅ `stock-update`, 10 AM |
-| E4c | Ready stock order tracking (orders of the ready stock styles, status kept up to date) | ✅ `ready-stock-orders`, 10 AM |
+| E4c | Ready stock order tracking (orders of the ready stock styles, status kept up to date) | ✅ `ready-stock-orders`, 10:01 AM |
 | E5 | Sudden drop alert (sale down > 40 %, cancels / returns up) | ✅ inside `morning` |
 | E6 | Myntra Seller Support ticket for any issue from a Telegram / app message (owner, 12 Dec 2026), one per account asked, with approval | ❌ not built: the helpdesk form and its SSO sign-in are known (`docs/knowledge/myntra-partner.md`, Seller Support tickets) |
 
@@ -167,4 +167,4 @@ instruction. Instructions come only from the owner's Telegram chat.
 - **Centralise** (owner, 16 Nov 2026): what every working repeats, moved to one place step by step, `docs/CENTRALISE.md`
   — 1 portal logins (`workings/core/clients.py`) ✅, 2 retries ✅ (`core/retry.py`), 3 one Telegram module ✅, 5 table helpers 🔧 (`workings/core/tables.py`), 6 xlsx writer 🔧 (`workings/core/xlsx.py`), 7 Drive paths ✅ (`agent_folder`); next run summary, Myntra ReportJobs, settings.
 
-OMSGuru failed inventory retry runs daily at 10 AM and 3 PM IST via inv-retry.
+OMSGuru failed inventory retry runs daily at 10:15 AM and 3 PM IST via inv-retry.

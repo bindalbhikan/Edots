@@ -1,4 +1,4 @@
-"""Stock-out alert (10 AM): SKUs that sell and are out of stock or about to be, from OMSGuru.
+"""Stock-out alert (10:30 AM): SKUs that sell and are out of stock or about to be, from OMSGuru.
 
 Sold = units on order lines of the last STOCK_SALE_DAYS (14) order days, every channel, cancelled
 lines left out. Stock = the OMSGuru inventory export of every warehouse (Qty, blocked not in it).

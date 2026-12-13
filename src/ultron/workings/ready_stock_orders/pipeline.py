@@ -1,4 +1,4 @@
-"""Ready stock order tracking (10 AM daily; owner, 8 Dec 2026): every OMSGuru order of a ready stock SKU, with its status.
+"""Ready stock order tracking (10:01 AM daily; owner, 8 Dec 2026): every OMSGuru order of a ready stock SKU, with its status.
 
   Drive AGENT WORK/READY STOCK ORDER TRACKING/READY STOCK MASTER SHEET.xlsx   SKU, PARTY NAME: the ready stock SKUs
   Drive AGENT WORK/READY STOCK ORDER TRACKING/ORDER SHEET.xlsx                one sheet per order month (DEC-26):

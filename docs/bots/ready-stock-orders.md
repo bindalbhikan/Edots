@@ -1,6 +1,6 @@
 # Ready stock orders - `python run.py ready-stock-orders`
 
-**When**: 10 AM daily (`ready-stock-orders.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). By hand: Menu > Inventory push > Ready stock orders, `/readystock` (`/readystock 2026-12-01` reads from that day), or the workflow (input `since`).
+**When**: 10:01 AM daily (`ready-stock-orders.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). By hand: Menu > Inventory push > Ready stock orders, `/readystock` (`/readystock 2026-12-01` reads from that day), or the workflow (input `since`).
 
 **What it does** (owner, 8 Dec 2026): every OMSGuru order of a ready stock style goes into the team's order sheet once, and its status is kept up to date.
 

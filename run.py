@@ -9,13 +9,13 @@
   returns    monthly return analysis      python run.py returns --help
   myntra-spf 10 AM Myntra SPF master     python run.py myntra-spf --help
   ajio-ads   AJIO ads / TOT gap, monthly  python run.py ajio-ads --help
-  inv-push   OMSGuru inventory push, 3-hourly (failed retries at 10 AM and 3 PM IST with --retry-failed)  python run.py inv-push --help
+  inv-push   OMSGuru inventory push, 3-hourly (failed retries at 10:15 AM and 3 PM IST with --retry-failed)  python run.py inv-push --help
   agent-watch  the agent checks a finished run  python run.py agent-watch --help
   agent-chat   answer a Telegram message      python run.py agent-chat --help
   morning    9:30 AM sale vs last week     python run.py morning --help
   sla        12 / 3 PM orders due, not RTS   python run.py sla --help
   labels     6 PM ERP labels vs OMSGuru      python run.py labels --help
-  stock      10 AM SKUs selling, running out python run.py stock --help
+  stock      10:30 AM SKUs selling, running out python run.py stock --help
   evening    8 PM summary of the day        python run.py evening --help
   weekly     Monday business review         python run.py weekly --help
   deadstock  monthly dead / slow stock      python run.py deadstock --help
@@ -36,7 +36,7 @@
   myntra-zero-td every 2 h 7 AM-7 PM + 10 AM daily, styles live at MRP  python run.py myntra-zero-td --help
   stock-update 10 AM: the last run's ready stock out of OMSGuru, today's in  python run.py stock-update --help
   master-sheet 1 AM daily, MasterData of the SKU master from OMSGuru  python run.py master-sheet --help
-  ready-stock-orders 10 AM: OMSGuru orders of the ready stock SKUs, with status  python run.py ready-stock-orders --help
+  ready-stock-orders 10:01 AM: OMSGuru orders of the ready stock SKUs, with status  python run.py ready-stock-orders --help
   myntra-calc 2 AM daily, Myntra TP / SP calculator per account  python run.py myntra-calc --help
   myntra-ads 11 AM daily, Myntra Ads spend / revenue / ROI per style  python run.py myntra-ads --help
   myntra-payment 9 AM on the 3rd, last month's Myntra payment per account  python run.py myntra-payment --help

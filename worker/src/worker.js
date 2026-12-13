@@ -241,7 +241,7 @@ function monthArg(args) {
 // runs late or not at all (25 Oct 2026: morning, stock-out and listings never ran from it).
 // Cloudflare cron is UTC (IST = UTC + 5:30); each `cron` below ("minute hour") must be one of the
 // times the [triggers] in wrangler.toml fire at. One trigger lists many hours (the free plan allows
-// 5): ":30" past the hours, ":00" past the hours, 4:45 UTC (Monday) and 6:10 UTC.
+// 5): ":30" past the hours, ":00" past the hours, 4:31 and 4:45 UTC, and 6:10 UTC.
 const INV_PUSH_HOURS = [0, 3, 6, 9, 12, 15, 18, 21];   // UTC: 6 AM, 9 AM ... 3 AM IST
 // Each run's id is the key of its saved state in D1 (paused, moved to another trigger time: control.js
 // schedule.set): keep an id when the run's time or inputs change here, and never reuse an old one.
@@ -296,9 +296,12 @@ const SCHEDULE = [
   { id: "ajiotat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
   // the reports that used GitHub's schedule until 25 Oct 2026
   { id: "morning", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "morning" },
-  { id: "stock", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stock" },
+  // the OMSGuru morning runs one after another, not all at 10 AM (owner, 13 Dec 2026): the stock update first,
+  // ready stock orders a minute later (10:01, owner, 13 Dec 2026), then the failed listings retry (10:15, below) on the
+  // new stock and the stock-out alert on it
   { id: "stockupdate", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "stockupdate" },
-  { id: "readystock", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
+  { id: "stock", ist: "10:30 AM daily", cron: "0 5 * * *", cmd: "stock" },
+  { id: "readystock", ist: "10:01 AM daily", cron: "31 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
   { id: "weekly", ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
@@ -329,7 +332,7 @@ const SCHEDULE = [
   { id: "evening", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
   { id: "ticketfollowup", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
   { id: "erpomsreturn", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
-  { id: "invretry-10am", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "invretry" },
+  { id: "invretry-10am", ist: "10:15 AM daily", cron: "45 4 * * *", cmd: "invretry" },   // id kept: saved state
   { id: "invretry-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
   ...INV_PUSH_HOURS.map((h) => ({ id: `invpush-${h}`, ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
   // the one SKU master every working and the agent read (AGENT WORK/MASTER SHEET/MasterSheet.xlsx), rebuilt from
