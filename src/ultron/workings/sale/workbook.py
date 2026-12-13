@@ -302,29 +302,32 @@ class SaleWorkbook:
             ws.cell(3, ins + k).value = metric
         self.repair_formulas(ws)
 
-    def read(self, day: date, block: str, metric: str) -> int:
+    def read(self, day: date, block: str, metric: str) -> int | None:
+        """The number in a day's cell; None when it holds none: a blank cell means its source failed or did not cover
+        that day (zero_fill writes 0 for a day with no data), so it is not known, never 0."""
         ws = self.month_sheet(day.year, day.month)
         layout, rows, _ = self.layout(ws)
-        v = ws.cell(rows[day], layout[block][metric]).value if day in rows and block in layout else None
-        return int(v) if isinstance(v, (int, float)) else 0
+        v = ws.cell(rows[day], layout[block][metric]).value if day in rows and metric in layout.get(block, {}) else None
+        return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
-    def known(self, day: date, block: str, metric: str) -> bool:
-        """The cell holds a number: blank means no report covered that day."""
+    def month_sum(self, day: date, block: str, metric: str) -> tuple[int, list[date]]:
+        """A block's metric from the month's 1st to `day`: (the sum of the known days, the days not known). A block the
+        sheet has no column for gives (0, [])."""
         ws = self.month_sheet(day.year, day.month)
         layout, rows, _ = self.layout(ws)
-        return day in rows and block in layout and isinstance(ws.cell(rows[day], layout[block][metric]).value, (int, float))
-
-    def month_gross(self, day: date) -> dict[str, int]:
-        """Month-to-date GROSS per block from the values in the sheet."""
-        ws = self.month_sheet(day.year, day.month)
-        layout, rows, _ = self.layout(ws)
-        out = {}
-        for block, m in layout.items():
-            if block == "TOTAL" or "GROSS" not in m:
+        col = layout.get(block, {}).get(metric)
+        if not col:
+            return 0, []
+        total, missing = 0, []
+        for d, r in sorted(rows.items()):
+            if d > day:
                 continue
-            out[block] = sum(int(ws.cell(r, m["GROSS"]).value or 0) for d, r in rows.items()
-                             if d <= day and isinstance(ws.cell(r, m["GROSS"]).value, (int, float)))
-        return out
+            v = ws.cell(r, col).value
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                total += int(v)
+            else:
+                missing.append(d)
+        return total, missing
 
     def save(self, path=None) -> None:
         try:

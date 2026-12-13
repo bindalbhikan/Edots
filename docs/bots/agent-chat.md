@@ -32,6 +32,10 @@ conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the
   so the agent's numbers are the report's. `business_query` and `master_sheet_query` go through `core/sql.py`: one
   SELECT over their own table only; a table function (`read_csv('<path or URL>')` ...) or any other table is refused
   before Polars runs, so a query can never read a file or call a URL.
+  A measure the report shows as `-` for an order month (facts column NOT KNOWN)
+  is `-` in the answer and its months are named; a requested portal with no facts, or facts that do not reach the whole
+  period, is named. Facts that could not be uploaded are named on the business report's Telegram message (a
+  `--facts-only` run fails), so stale facts are never served without a word.
 * A report-only action (`auto = true` in `agent.toml` and the worker's `AGENT_ACTIONS`: sale, VMS, morning, SLA, stock,
   evening, weekly, deadstock, listings, MIS, Myntra / Flipkart TAT, returns, AJIO ads) starts at once with `run_now`
   (worker `POST /api/run`, which refuses any other). Anything that changes something outside is proposed with

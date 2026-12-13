@@ -328,7 +328,8 @@ function wireCopy(id, getText) {
 }
 
 // ------------------------------------------------------------------ data helpers
-const SALE_TOTAL = (d) => Object.values(d.gross || {}).reduce((a, v) => a + v, 0);
+const SALE_TOTAL = (d) => Object.values(d.gross || {}).reduce((a, v) => a + (v ?? 0), 0);   // null: not known, left out
+const nk = (v) => (v == null ? "—" : n(v));          // a sale cell: null is not known (its source failed), never 0
 function monthOf(s) { return s.slice(0, 7); }
 function vmsTotals(day) { let o = 0, v = 0; for (const [a, b] of Object.values(day.codes)) { o += a; v += b; } return [o, v]; }
 
@@ -405,10 +406,12 @@ function renderSale() {
   const maxCh = Math.max(1, ...sale.channels.map((ch) => sum(cur, ch)));
   const mName = dt(sale.day).toLocaleDateString("en-IN", { month: "long" });
   const today = DATA.sale_today;
+  const part = (ch) => cur.some((d) => d.gross[ch] === null);     // a day not known: the sum of the known days, marked *
+  const anyPart = sale.channels.some(part);
   const rows = sale.channels.map((ch) => {
     const v = sum(cur, ch), p = sum(prevSame, ch), c = p ? pct(v - p, p) : null;
     return `<tr><td>${esc(ch)}</td><td class="barcell"><div class="bar" style="width:${(v / maxCh) * 100}%"></div></td>
-      <td class="num">${n(v)}</td><td class="num ${c == null ? "" : c >= 0 ? "up" : "down"}">${c == null ? "—" : (c >= 0 ? "+" : "") + Math.round(c) + "%"}</td></tr>`;
+      <td class="num">${n(v)}${part(ch) ? "*" : ""}</td><td class="num ${c == null ? "" : c >= 0 ? "up" : "down"}">${c == null ? "—" : (c >= 0 ? "+" : "") + Math.round(c) + "%"}</td></tr>`;
   }).join("");
   const tc = prevTotal ? pct(total - prevTotal, prevTotal) : null;
   el.className = "grid two";
@@ -416,11 +419,12 @@ function renderSale() {
     card(`Daily gross · ${mName}`, "Units by order date, all channels", `<div class="chart" id="c-sale"></div>`) +
     card(`Channels · ${mName} 1–${upto}`, "vs the same days last month",
       `<div class="scroll"><table><thead><tr><th>Channel</th><th></th><th class="num">Gross</th><th class="num">vs last</th></tr></thead>
-       <tbody>${rows}<tr class="total"><td>Total</td><td></td><td class="num">${n(total)}</td>
+       <tbody>${rows}<tr class="total"><td>Total${anyPart ? "* (days not known left out)" : ""}</td><td></td><td class="num">${n(total)}</td>
        <td class="num ${tc == null ? "" : tc >= 0 ? "up" : "down"}">${tc == null ? "—" : (tc >= 0 ? "+" : "") + Math.round(tc) + "%"}</td></tr></tbody></table></div>`) +
     (today ? card(`Today so far · ${when(today.at)}`, "From the last “Sale today” run",
-      `<table><tbody>${Object.entries(today.gross).map(([c, v]) => `<tr><td>${esc(c)}</td><td class="num">${n(v)}</td></tr>`).join("")}
-       <tr class="total"><td>Total</td><td class="num">${n(Object.values(today.gross).reduce((a, b) => a + b, 0))}</td></tr></tbody></table>`) : "") +
+      `<table><tbody>${Object.entries(today.gross).map(([c, v]) => `<tr><td>${esc(c)}</td><td class="num">${nk(v)}</td></tr>`).join("")}
+       <tr class="total"><td>Total${Object.values(today.gross).some((v) => v == null) ? "* (without the channels not known)" : ""}</td>
+       <td class="num">${n(Object.values(today.gross).reduce((a, b) => a + (b ?? 0), 0))}</td></tr></tbody></table>`) : "") +
     (sale.notes?.length ? card("Notes", "", `<ul class="notes">${sale.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`) : "");
   barChart($("#c-sale"), cur.map((d) => ({ x: d.date.slice(8).replace(/^0/, ""), date: d.date, total: SALE_TOTAL(d) })),
     [{ key: "total", name: "Gross", color: css("--s1") }],

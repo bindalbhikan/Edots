@@ -1,8 +1,9 @@
 """GROSS, RETURN and CANCEL units per ORDER date and report block: the sale of a day against what later
 happened to those same orders. Every function gives {metric: Counter[(order day, block)]}.
 
-  Myntra    Seller_Orders_Report by created on, a line = 1 unit. CANCEL = status F; RETURN = an RTO (status
-            RTO or an RTO date) or a return creation date. po_type FBM / SJIT = block SJIT, else MYNTRA
+  Myntra    Seller_Orders_Report by created on, a line = 1 unit. RETURN = an RTO (status RTO or an RTO date, also
+            with status F: Myntra marks a returned RTO cancelled) or a return creation date; CANCEL = status F, no RTO.
+            po_type FBM / SJIT = block SJIT, else MYNTRA
   Flipkart  Orders by order_date. RETURN = RETURNED, RETURN_REQUESTED; CANCEL = CANCELLED.
             fulfilment type FBF = block FBF, else FLIPKART
   AJIO      Dropship order report by Cust Order Date: Order Qty, Cancelled Qty. RETURN = the RTV lines of those
@@ -98,8 +99,10 @@ def myntra_orders(df) -> dict[str, Counter]:
     d = df.with_columns(_iso("created on").alias("_day"))
     block = pl.when(_text("po_type").is_in(sorted(SJIT_MODELS))).then(pl.lit("SJIT")).otherwise(pl.lit("MYNTRA"))
     status = _text("order status")
-    cancel = status == "F"
-    rto = ~cancel & (pl.col("rto creation date").is_not_null() | (status == "RTO"))
+    # an RTO is an RTO even with status F: Myntra marks an RTO order cancelled once it comes back (the business
+    # report's rule, owner 17 Nov 2026); F with no RTO is a cancellation
+    rto = pl.col("rto creation date").is_not_null() | (status == "RTO")
+    cancel = (status == "F") & ~rto
     returned = ~cancel & (rto | pl.col("return creation date").is_not_null())
     one = pl.lit(1)
     return {"GROSS": _count(d, one, block), "RETURN": _count(d, pl.when(returned).then(1).otherwise(0), block),

@@ -19,8 +19,9 @@ reports kept in PORTAL REPORTS.
                   (SOURCE = OMSGuru: order id, SKU, qty, status, its value as INVOICE VALUE, no selling price)
 
 FINAL STATUS: Customer Return / RTO from the RTV line (return qty > 0), Cancelled (status Cancelled),
-Delivered (status Delivered, no return; or Shipped over SHIPPED_DAYS ago with no return: a report's status is as
-old as its file), In Transit (Shipped lately and the rest).
+Delivered (status Delivered, no return; or Shipped over SHIPPED_DAYS before the latest day the order and return
+reports reach, with no return: a report's status is as old as its file; not the run date, so the same files give the
+same report), In Transit (Shipped lately and the rest).
 SALE VALUE = Selling Price x qty; NET SETTLEMENT = G4 received less IC reversed (sign turned so money
 to us is positive), both matched by invoice number. An invoice can hold several order lines: G4 is shared
 by invoice value, IC by the credit note value of the invoice's returned lines, so no rupee counts twice.
@@ -102,8 +103,21 @@ def forward_values(rtv) -> "pl.DataFrame":
 
 
 def _line_key() -> "pl.Expr":
-    """The order line of a RAW DATA row: "CUST ORDER NO|SELLER SKU" (an empty part is the text "nan", as the old code had it)."""
+    """The order line of a RAW DATA row: "CUST ORDER NO|SELLER SKU" (null when either is empty: no line to match)."""
     return _text("CUST ORDER NO") + "|" + _text("SELLER SKU")
+
+
+def ledger_start(ledger_) -> "datetime | None":
+    """The date of the SRM ledger's first G4 (DOCDATE, else its clearing date): AJIO's payments of order lines are in the
+    ledger from that day on (28 Feb 2026). None when there is no ledger."""
+    import polars as pl
+    lg = _frame(ledger_)
+    if not lg.height or "DT" not in lg.columns:
+        return None
+    day = lambda c: (pl.col(c).cast(pl.Utf8).str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us")  # noqa: E731
+                     if c in lg.columns else pl.lit(None, dtype=pl.Datetime("us")))
+    got = lg.filter(pl.col("DT").cast(pl.Utf8).str.strip_chars() == "G4").select(pl.coalesce(day("DOCDATE"), day("CLEARINGDOCUMENTDATE")).min()).item()
+    return got
 
 
 def file_payment(raw: "pl.DataFrame", rtv, months: set) -> "pl.DataFrame":
@@ -211,9 +225,11 @@ def _key(order: str, sku: str) -> "pl.Expr":
 
 
 def _text(c: str) -> "pl.Expr":
-    """pandas' astype(str).str.strip(): an empty cell is the text "nan" (as the old code matched it)."""
+    """A matching key: the text without outer spaces; an empty cell stays null, so it matches nothing (a blank invoice
+    number is no invoice: it must not join a blank ledger REFERENCE and share its money)."""
     pl = _pl()
-    return pl.col(c).cast(pl.Utf8).fill_null("nan").str.strip_chars()
+    t = pl.col(c).cast(pl.Utf8).str.strip_chars()
+    return pl.when(t != "").then(t)
 
 
 def windowed_rtv(rtv, month_of_key: "pl.DataFrame") -> "pl.DataFrame":
@@ -249,6 +265,17 @@ def ledger(ledger_) -> "pl.DataFrame":
     return (lg.with_columns(amt=-pnum(pl.col("AMOUNT")).fill_null(0),
                             paid=pl.col("CLEARINGDOCUMENTDATE").str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us"))
               .unique(["DT", "REFERENCE", "DOCNO", "AMOUNT"], keep="first", maintain_order=True))
+
+
+def reports_reach(orders, rtv) -> "datetime | None":
+    """The latest day the order and return (RTV) reports reach (Cust Order Date / Return Created Date): the date of the
+    newest of these files, so "no return line since" is known up to it. None when no date is readable."""
+    pl = _pl()
+    got = [df.select(padate(pl.col(c)).dt.truncate("1d").max()).item()
+           for df, c in ((orders, "Cust Order Date"), (rtv, "Return Created Date"))
+           if df is not None and len(df) and c in df.columns]
+    got = [d for d in got if d is not None]
+    return max(got) if got else None
 
 
 def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | None = None, monthly=None) -> "pl.DataFrame":
@@ -297,10 +324,13 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     titles = {d: d.title() for d in x["Description"].drop_nulls().unique().to_list()}   # pandas' str.title exactly
     cats = category_of_design or {}
     day = padate(pl.col("Cust Order Date")).dt.truncate("1d")
-    today = datetime.combine(datetime.today().date(), datetime.min.time())
+    as_of = reports_reach(o, rtv)
     st0 = pl.col("Status").str.strip_chars().str.to_lowercase()
-    # a status is as old as its file (the order report of a month is saved once): Shipped long ago with no RTV line since was delivered
-    stale = ((pl.lit(today) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) & (st0 == "shipped").fill_null(False)
+    # a status is as old as its file (the order report of a month is saved once): Shipped long before the day the order and
+    # return reports reach, with no RTV line since, was delivered. Dated by the reports, not the run date: the same files
+    # give the same statuses whenever the report is built.
+    stale = (((pl.lit(as_of) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) if as_of is not None
+             else pl.lit(False)) & (st0 == "shipped").fill_null(False)
     st = pl.when(stale).then(pl.lit("delivered")).otherwise(st0)
     rtype, rqty = pl.col("r.Return Type"), pl.col("r.qty").fill_null(0)
     final = (pl.when(rtype == "RTO").then(pl.lit("RTO"))
@@ -374,6 +404,19 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     return d
 
 
+def unmatched_ledger(raw: "pl.DataFrame", ledger_) -> "pl.DataFrame":
+    """The ledger lines (ledger()) on no order line of raw: a G4 whose REFERENCE is blank or no SELLER INVOICE NO here, an
+    IC whose INVOICE REFERENCE NUMBER is no such G4's DOCNO. Their money is left out of NET SETTLEMENT; the INPUT LOG
+    names them."""
+    pl = _pl()
+    lg = ledger(ledger_).with_columns(*[_text(c).alias(c) for c in ("REFERENCE", "DOCNO", "INVOICE REFERENCE NUMBER")])
+    invoices = raw.select(_text("SELLER INVOICE NO").alias("i"))["i"].drop_nulls().unique().implode()
+    g4 = lg.filter(pl.col("DT") == "G4")
+    on_orders = g4.filter(pl.col("REFERENCE").is_in(invoices))["DOCNO"].drop_nulls().unique().implode()
+    return pl.concat([g4.filter(~pl.col("REFERENCE").is_in(invoices).fill_null(False)),
+                      lg.filter((pl.col("DT") == "IC") & ~pl.col("INVOICE REFERENCE NUMBER").is_in(on_orders).fill_null(False))])
+
+
 def returned_units(raw: "pl.DataFrame", rtv) -> "pl.Series":
     """Units returned per row of raw: the Return QTY of the line's return orders, each once; no more than the row holds
     (a replacement can come back again)."""
@@ -435,9 +478,16 @@ def report(raw: "pl.DataFrame", ledger_, input_log: list, file_months: "pl.DataF
                 else t.select("m", pl.lit(0.0).alias("Bank Paid (KP)")))
         t = t.drop("Other (KP)", strict=False)
         if file_months is not None and file_months.height:        # before the ledger: as the owner's monthly files
-            later = t.filter(~pl.col("m").is_in(file_months["m"].to_list()))
-            names = list(file_months.columns) + [c for c in t.columns if c not in file_months.columns]
-            t = (pl.concat([file_months.with_columns(pl.col("m").cast(pl.Datetime("us"))), later], how="diagonal_relaxed")
+            # a month the ledger has keeps the ledger's own row (cash by payment date); the monthly-file figures fill
+            # only the months the ledger does not reach
+            fm = file_months.with_columns(pl.col("m").cast(pl.Datetime("us")))
+            shadowed = fm.filter(pl.col("m").is_in(t["m"].to_list()))
+            if shadowed.height:
+                input_log.append(["Cash table: ledger month kept", "-", ", ".join(f"{m:%b-%y}" for m in shadowed["m"].to_list()), "-", "-",
+                                  None, None, "the ledger has payments in these months, so the cash table shows them; the monthly-file "
+                                  "figures of these order months are in MONTH WISE and RAW DATA only"])
+            names = list(fm.columns) + [c for c in t.columns if c not in fm.columns]
+            t = (pl.concat([fm.filter(~pl.col("m").is_in(t["m"].to_list())), t], how="diagonal_relaxed")
                    .select(names).fill_null(0).sort("m", maintain_order=True))
         money = [c for c in t.columns if c != "m"]
         t = (t.with_columns(pl.sum_horizontal(money).alias("Net Due"))

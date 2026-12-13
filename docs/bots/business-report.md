@@ -6,7 +6,9 @@
 
 * **Windows** (owner, 16 Nov 2026): sale = each month 1st to 30th / 31st; returns = that + the next month's 1st to
   14th: for the last month the next month's PARTIAL return report (kept by the 15th's return analysis) is read
-  too (`portal_files`); for older months the next month's whole return report holds them.
+  too (`portal_files`); for older months the next month's whole return report holds them. A PARTIAL report Drive
+  saved before that month's 15th (the 10th's return analysis: exports to the 9th) does not reach the 14th, so the
+  month's returns, RTO and net are "-" until the 15th's run (`tail_open`, named in the INPUT LOG).
 * **Return and RTO from the return sheet only** (owner, 16 Nov 2026: the order report's return / RTO status is not
   kept up to date): an order line is Customer Return / RTO only by a return sheet line dated from its order month's
   1st to the next month's 14th (Myntra `raw_data_pl`, Flipkart `windowed_returns`, AJIO `windowed_rtv`; the units
@@ -79,6 +81,9 @@
 * **Flipkart and AJIO count by quantity, not by order** (owner's rule, 4 Nov 2026): every count sums QTY. A line of which only some
   units came back or were cancelled is two rows of the same id (`split_part`): those units with their status, the rest as they
   were, money shared by quantity, the totals unchanged. Counted in the INPUT LOG. Myntra's report is one unit per line.
+  AJIO splits the cancelled units first, then the returned ones: the rest of a returned line keeps its return for the second
+  split (QTY 2, 1 cancelled, 1 returned = 1 Cancelled + 1 Customer Return); a cancelled or kept part of a returned line has
+  no return details.
 * **OMSGuru's status** (`business_report/oms.py`, owner's rule, 3 Nov 2026): `<PORTAL> OMSGURU REPORT <MON-YY>.xlsx` in the
   same month folders, from `portal-reports` (kinds `omsguru`): channels Flipkart, Ajio and Ajio Api (Ajio up to Feb-26, Ajio
   Api after). Lines match on order id + FINAL SKU; the workbook shows OMS STATUS. Delivered, Cancelled and Cancelled Before
@@ -88,9 +93,17 @@
   FBF, most orders cancelled before shipping are missing), so it adds lines only to Flipkart months with no Orders
   report (Oct-25 to Jan-26, SOURCE = OMSGuru: mostly RTO).
 * **AJIO payment before the ledger** (Oct-25 to Feb-26, the SRM ledger starts on 28 Feb 2026): as the owner's monthly files
-  work it out, Invoice Value less FWD B2B Invoice Amt of returns, PAYMENT STATUS = As per monthly file. Against the files'
+  work it out, Invoice Value less FWD B2B Invoice Amt of returns, PAYMENT STATUS = As per monthly file. Before the ledger means
+  an order month that starts before the ledger's first G4 (`ajio.ledger_start`, its DOCDATE) and has almost no line paid; a
+  later month with no G4 is Payment Pending (AJIO has not paid it yet), or `-` (No Payment Report, named in the INPUT LOG)
+  when a PAYMENT report of that month or a later one is missing (`payment_not_known`). A month the ledger has keeps the
+  ledger's own row in the cash table; the monthly-file figures fill only the months it does not reach. Against the files'
   own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
   Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
+* **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
+  the G4 of its INVOICE REFERENCE NUMBER. A blank number matches nothing (never a blank on the other side): such ledger lines,
+  and any whose invoice is on no order line here, are left out of NET SETTLEMENT and named in the INPUT LOG ("Ledger not on
+  these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`).
 * **Payment match, Flipkart and AJIO** (PAYMENT sheet, by payment month). Flipkart: Order Settlement, SPF / Ads / Storage, Net Bank Paid
   (Settled Transactions' `Summary of report`, Net Bank Settlement (A); before May-26 the total row of the monthly file), the
   transfers that file lists (rounded by Flipkart) and the difference. AJIO: G4, IC and the other ledger lines give Net Due, KP is the bank
@@ -100,10 +113,24 @@
   (for these two portals; Myntra keeps Delivered + Customer Return), so it is by order month and never equals one payment month.
 * **Myntra: a missing order or return report is named** (`missing_myntra_reports`): per account, from its first report of that kind
   to the last month, in the INPUT LOG (Report missing) and on Telegram, because those months' figures are low.
+* **A missing payment report is named, and its months' payment is `-`** (`payment_not_known`, every portal): per account, from
+  its first PAYMENT report to the last month (Flipkart: a PAYMENT or a MONTHLY file; AJIO: the SRM ledger of the month,
+  before-ledger months apart). An order line is paid in its own month or a later one, so an order month is not known when an
+  account with orders that month has no payment report at all, or lacks that month's or a later month's: Net Received `-`,
+  PAYMENT STATUS = No Payment Report, the PAYMENT sheet `-` for Settled / Pending / payment columns / Settlement % and left
+  out of its Total; named in the INPUT LOG (Report missing, Not known: Payment) and on Telegram (Reports missing). Flipkart's
+  "Payment only in part" names the payment files there are, worked out from the files.
 * **A number that is not known shows `-`, never 0, and is named in the INPUT LOG** (`Report.unknown`). Cancelled: AJIO Oct-25 to
   Dec-25 (those sources leave out most lines cancelled before shipping, so Gross is low in those months). Payment: a Flipkart order month with no payment on any sold line, PAYMENT STATUS = No Payment Report.
-* AJIO: a status is as old as its file, so a line Shipped over 60 days ago with no return since counts as Delivered (named
-  in the INPUT LOG).
+  Such a month is left out of every Total (its label reads "Total (known months)") and of the brand, category and reason
+  tables, formula (SUM of the known rows; SUMIFS with ORDER MONTH <> the month) and value alike, so their figures and
+  percentages cover the same months; Net Received also leaves out its own unknown months. The INPUT LOG names them
+  (Totals: known months only).
+* An order line whose order date is blank or not read is in no month: it is left out of the report and the agent's facts
+  and named in the INPUT LOG ("Order date not read", lines and units; `workbook.drop_undated`), never dropped silently.
+* AJIO: a status is as old as its file, so a line Shipped over 60 days before the latest day the order and return reports
+  reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
+  same files give the same report on any day (`ajio.reports_reach`).
 * The same layout for every portal (`business_report/workbook.py`): RAW DATA, MONTH WISE (SALE,
   CANCELLED, RTO, CUSTOMER RETURN, NET SALE with value, ASP, MoM; LAST YEAR once 13 months are in;
   PAYMENT), BRAND WISE, CATEGORY WISE, BRAND CATEGORY WISE (all together, then one block per group,
@@ -116,8 +143,10 @@
   over the invoice's lines by invoice value; IC = reversed, by INVOICE REFERENCE NUMBER = the DOCNO of
   that invoice's G4, shared by the credit note value of its returned lines; Net Payout = G4 + IC, other
   ledger types shown apart; money not reaching an order line is named in the INPUT LOG). Category of Flipkart and AJIO = the article
-  type Myntra lists the same design under.
-* Telegram: one line per portal (months, qty, net %, return %, RTO %).
+  type Myntra lists the same design under; when Myntra's order reports cannot be read, the portal's own product
+  description, named in their INPUT LOG ("Category") and on Telegram (`no_category_map`).
+* Telegram: one line per portal (months, qty, net %, return %, RTO %), over the months whose figures are all known (the
+  same months the workbook's Totals keep); a month left out is named ("Nov-26 left out: not known yet").
 
 **Reconciliation with Return Analysis** (19 Nov 2026): the Return Analysis bot now uses these same
 builders on the same archived source reports (`return_analysis/reconciled.py`), including the partial

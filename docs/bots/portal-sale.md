@@ -16,7 +16,7 @@ row), `SOURCES`, `PAPER CHECK` (month totals beside SALE REPORT's).
 
 | Channel | GROSS | RETURN | CANCEL |
 |---|---|---|---|
-| MYNTRA (PPMP, MAIN + DBCC + FMCC), SJIT (FBM / SJIT lines) | `Seller_Orders_Report` by created on | an RTO or a return creation date | status F |
+| MYNTRA (PPMP, MAIN + DBCC + FMCC), SJIT (FBM / SJIT lines) | `Seller_Orders_Report` by created on | an RTO (also with status F: Myntra marks a returned RTO cancelled, as in the business report) or a return creation date | status F with no RTO |
 | AJIO B2C | Dropship order report by order date | RTV lines of those customer orders, without cancelled pickups | Cancelled Qty |
 | FLIPKART, FBF | Flipkart Orders by order date | RETURNED, RETURN_REQUESTED | CANCELLED |
 | AZ/FX/FBA, COCOBLU, MEESHO, NYKAA | OMSGuru order list by order date | Return Init, Return Received, Partial Return Received | Cancelled, Cancelled Before Shipping, Cancel Init, Cancelled Return Received, Partial Cancelled Return Received |
@@ -39,4 +39,6 @@ A line of any other status is still sold (Delivered, In Transit, Flipkart's REJE
   in column A (found 2 Nov 2026), so anything reading that sheet by date finds nothing.
 
 **Failures**: all three Myntra accounts or none. A source that fails or stops short (Flipkart's Orders
-report) leaves its cells as they are and is named on Telegram. Never shown as 0.
+report) leaves its cells as they are and is named on Telegram. Never shown as 0: the Telegram month table sums the
+known days of each channel (`SaleWorkbook.month_sum`), marks a channel with a day not known `*` (Total `Total*`) and names
+those days.

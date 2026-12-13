@@ -27,10 +27,14 @@ def template_source(rep):
     return rep.raw.select([c for c in rep.raw.columns if c in needed])
 
 
-def template_rows(rep, month: date, account: str = "", cost_map=None, *, source=None):
-    """The same known customer-return lines and units, in the existing analysis layout."""
+def template_rows(rep, month: date, account: str = "", cost_map=None, *, source=None, not_final: bool = False):
+    """The same known customer-return lines and units, in the existing analysis layout. not_final: a month whose returns
+    are unknown only because the window's tail (to the next month's 14th) is not over is built too (the 10th's run,
+    named as not final); any other unknown month raises."""
     first = datetime(month.year, month.month, 1)
-    if first in rep.unknown.get("tq", set()):
+    if first in rep.unknown.get("tq", set()) and not (not_final and first in rep.returns_waiting):
+        if first in rep.returns_waiting:
+            raise ValueError("the returns window to the next month's 14th is not over")
         raise ValueError("the order month's or next month's return report is missing")
     raw = source if source is not None else template_source(rep)
     raw = raw.filter((pl.col("ORDER MONTH") == first) & pl.col("FINAL STATUS").is_in(["Delivered", "Customer Return"]))
@@ -144,7 +148,8 @@ def build_month(month: date, supporting: Path, out: Path, work: Path, *, files_b
             if allowed is not None and name not in allowed:
                 continue
             try:
-                frame = template_rows(rep, month, name.split()[-1] if portal == "MYNTRA" else "", cost_map, source=source)
+                frame = template_rows(rep, month, name.split()[-1] if portal == "MYNTRA" else "", cost_map, source=source,
+                                      not_final=True)
             except ValueError as exc:
                 skipped.append((name, str(exc)))
                 continue
@@ -156,6 +161,9 @@ def build_month(month: date, supporting: Path, out: Path, work: Path, *, files_b
                 skipped.append((name, str(exc)))
                 continue
             stats = {"source": "Business Reporting order lines"}
+            if datetime(month.year, month.month, 1) in rep.returns_waiting:
+                stats["not_final"] = (f"{name}: not final, the returns window to the next month's 14th is not over "
+                                      "(the business report shows these returns as - until then)")
             built.append((name, frame, stats))
             final = engine.write_template(frame, name, tag, str(out))
             report = engine.write_report(frame, name, tag, str(out), design_map, engine.launch_dates(launch, name))

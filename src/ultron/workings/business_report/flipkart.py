@@ -133,8 +133,9 @@ def _rupees(text) -> float:
 
 
 def _float(v) -> float:
+    """A cell as a number ("1,23,456.50" and "₹" read too); anything else NaN."""
     try:
-        return float(v) if v is not None else float("nan")
+        return float(re.sub(r"[₹,\s]", "", str(v))) if v is not None else float("nan")
     except ValueError:
         return float("nan")
 
@@ -150,7 +151,10 @@ def bank_paid(settled_files: list[tuple[Path, datetime]], monthly_files: list[tu
         grid = [r for r in grid if any(v is not None for v in r)]                       # empty rows and columns out
         keep = [j for j in range(len(grid[0]) if grid else 0) if any(r[j] is not None for r in grid)]
         grid = [[r[j] for j in keep] for r in grid]
-        head = next(i for i, r in enumerate(grid) if str(r[0]).strip() == "Line Item")
+        head = next((i for i, r in enumerate(grid) if str(r[0]).strip() == "Line Item"), None)
+        if head is None or "Amount Settled (Rs.)" not in grid[head]:
+            raise ValueError(f"{Path(f).name}: its 'Summary of report' sheet has no 'Line Item' row with an "
+                             "'Amount Settled (Rs.)' column (Flipkart changed the layout?)")
         amount = grid[head].index("Amount Settled (Rs.)")
         net = [r for r in grid[head + 1:] if str(r[0]).startswith("Net Bank Settlement")]
         if net:

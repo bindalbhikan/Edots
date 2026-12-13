@@ -301,6 +301,7 @@ def run(args) -> int:
     results, skipped = build_month(month, work / "Supporting", work / "out", work / "canonical",
                                    allowed=allowed, context=context, reports_by_portal=reports)
     skipped = report_skipped + skipped
+    notes += [r["stats"]["not_final"] for r in results if r.get("stats", {}).get("not_final")]
     for portal, reason in skipped:
         if not any(n.startswith(portal) for n in notes):
             notes.append(f"{portal} left out: {reason}")

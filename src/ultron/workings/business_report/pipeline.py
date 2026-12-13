@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import logging
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import polars as pl
@@ -27,7 +27,7 @@ from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
 from . import ajio, flipkart, myntra, oms, facts, pnl
-from .workbook import LOG_COLS, add_months, build, num, present  # noqa: F401 - LOG_COLS: the INPUT LOG columns
+from .workbook import LOG_COLS, add_months, build, drop_undated, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
 
 log = logging.getLogger("bindal.business_report")
 
@@ -87,9 +87,17 @@ def portal_files(portal: str, first: date, last: date, dest: Path | None = None,
                     continue
                 path = folder.cached(name, cache, meta)    # downloaded only when the file changed on Drive
                 out.append({"path": path, "month": month, "kind": m["kind"], "account": m["acc"] or "",
-                            "partial": bool(m["partial"]), "name": name})
+                            "partial": bool(m["partial"]), "name": name, "saved": saved_day(meta)})
     log.info("PORTAL REPORTS/%s: %d files %s..%s", portal, len(out), first, last)
     return sorted(out, key=lambda x: (x["month"], x["kind"], x["account"]))
+
+
+def saved_day(meta: dict | None) -> date | None:
+    """The day (IST) Drive last saved the file (its modifiedTime), None when not given."""
+    stamp = (meta or {}).get("modifiedTime")
+    if not stamp:
+        return None
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=5, minutes=30))).date()
 
 
 def master_sheet(dest: Path | None = None) -> pl.DataFrame:
@@ -141,21 +149,63 @@ def months_between(first: date, last: date) -> list[date]:
 
 
 # ------------------------------------------------------------------ portals
+def report_gaps(files: list[dict], kind: str, accounts, last: date) -> dict[str, list[date] | None]:
+    """account -> the months from its first report of `kind` to the last month that have no such report (None: the account
+    has none of that kind). Accounts with no gap are left out."""
+    out = {}
+    for account in accounts:
+        have = {f["month"] for f in files if f["kind"] == kind and f["account"] == account}
+        if not have:
+            out[account] = None
+            continue
+        gaps = [m for m in months_between(min(have), last) if m not in have]
+        if gaps:
+            out[account] = gaps
+    return out
+
+
+def gap_names(kind: str, gaps: dict) -> list[str]:
+    """ "MAIN ORDER: Sep-26" / "PAYMENT: none" for the INPUT LOG and Telegram."""
+    return [f"{a + ' ' if a else ''}{kind}: {'none' if g is None else month_names(g)}" for a, g in gaps.items()]
+
+
 def missing_myntra_reports(files: list[dict], last: date) -> list[str]:
     """Order and return reports an account lacks: from its first report of that kind to the last
     month, or the whole kind when the account has none. Those months' figures are low."""
-    out = []
-    for kind in ("ORDER", "RETURN"):
-        mine = [f for f in files if f["kind"] == kind]
-        for account in myntra.ACCOUNT_OF.values():
-            have = {f["month"] for f in mine if f["account"] == account}
-            if not have:
-                out.append(f"{account} {kind}: none")
-                continue
-            months = [m for m in months_between(min(have), last) if m not in have]
-            if months:
-                out.append(f"{account} {kind}: {month_names(months)}")
-    return out
+    return [name for kind in ("ORDER", "RETURN") for name in gap_names(kind, report_gaps(files, kind, myntra.ACCOUNT_OF.values(), last))]
+
+
+def payment_not_known(files: list[dict], months, last: date, accounts, kinds=("PAYMENT",)) -> tuple[set, list[str]]:
+    """Order months whose payment is not known because a PAYMENT report is missing (Payment Pending would be a guess):
+    an order line is paid in its own month or a later one, so a month is not known when an account with orders that month
+    has no payment report at all, or lacks the report of that month or of any month after it up to the last month.
+    (months, the missing reports by name). kinds: the files that are a month's payment (Flipkart: PAYMENT or MONTHLY)."""
+    files = [dict(f, kind="PAYMENT") if f["kind"] in kinds else f for f in files if f["kind"] != "PAYMENT" or "PAYMENT" in kinds]
+    gaps = report_gaps(files, "PAYMENT", accounts, last)
+    out = set()
+    for m in months:
+        m = mon(m)
+        with_orders = {f["account"] for f in files if f["kind"] == "ORDER" and mon(f["month"]) == m} or set(accounts)
+        if any(a in gaps and (gaps[a] is None or any(mon(g) >= m for g in gaps[a])) for a in with_orders):
+            out.add(m)
+    return out, gap_names("PAYMENT", gaps)
+
+
+def mark_payment_not_known(unknown: dict, raw: pl.DataFrame, files: list[dict], accounts, last: date, lg: list,
+                           kinds=("PAYMENT",), skip: set = frozenset()) -> tuple[pl.DataFrame, list[str]]:
+    """payment_not_known() of the order months of raw (less `skip`) into unknown["recv"]; their Payment Pending lines
+    become No Payment Report, and the missing reports and months are named in the INPUT LOG. (raw, missing reports)"""
+    months = set(raw["ORDER MONTH"].drop_nulls().to_list()) - set(skip)
+    got, gaps = payment_not_known(files, months, last, accounts, kinds)
+    unknown["recv"] = set(unknown.get("recv", set())) | got
+    for gap in gaps:
+        lg.append(["Report missing", "-", gap, "-", "-", None, None,
+                   "not in PORTAL REPORTS: the payment of the order months up to it is not known"])
+    if got:
+        lg.append(["Not known: Payment", "-", month_names(got), "-", "-", None, None,
+                   "shown as -: a payment report of these months or of a month after them is missing, so a line with no "
+                   "settlement may be paid; PAYMENT STATUS = No Payment Report"])
+    return mark_no_payment(raw, got), gaps
 
 
 def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = ()) -> tuple:
@@ -173,9 +223,13 @@ def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = (
     lg.append(["SKU master", "ALL", "MASTER SHEET/MasterSheet.xlsx (MasterData + REMOVED LISTINGS)", master.height, "-", None, None, ""])
     for gap in missing:
         lg.append(["Report missing", "-", gap, "-", "-", None, None, "not in PORTAL REPORTS: the figures of these months are low"])
-    unknown = mark_returns_not_known({}, files, set(raw["ORDER MONTH"].drop_nulls().to_list()), lg)
+    unknown: dict = {}
+    waiting = mark_returns_not_known(unknown, files, set(raw["ORDER MONTH"].drop_nulls().to_list()), lg)
+    raw, pay_gaps = mark_payment_not_known(unknown, raw, files, myntra.ACCOUNT_OF.values(), raw["ORDER MONTH"].max().date(), lg)
     rep = myntra.report_pl(raw, p, lg)
     rep.unknown = {k: set(rep.unknown.get(k, set())) | v for k, v in unknown.items()} if rep.unknown else unknown
+    rep.missing = [*missing, *pay_gaps]
+    rep.returns_waiting = waiting
     return rep, o
 
 
@@ -198,14 +252,34 @@ def category_map(myntra_orders, master: pl.DataFrame) -> dict[str, str]:
     return dict(zip(best["d"].to_list(), best["a"].to_list()))
 
 
+NO_CATEGORY_MAP = "Myntra's article types not available (its order reports could not be read)"
+
+
+def no_category_map(cats: dict, lg: list) -> None:
+    """Flipkart's and AJIO's CATEGORY is the article type Myntra lists the same design under; without Myntra's map it is
+    the portal's own product description: named in the INPUT LOG, never a silent change of categories."""
+    if not cats:
+        lg.append(["Category", "-", NO_CATEGORY_MAP, "-", "-", None, None,
+                   "CATEGORY is the portal's own product description (else Not Mapped), so CATEGORY WISE does not match Myntra's"])
+
+
 RETURN_KEYS = ("rq", "tq", "tv", "nq", "nv")     # RTO, customer return, and the net (delivered) that rests on them
 
 
-def returns_not_known(files: list[dict], months: set) -> set:
+def tail_open(f: dict) -> bool:
+    """A month's PARTIAL return report saved before that month's 15th: the return analysis saves the window's tail with
+    exports to the day before its run (return_analysis/sources.windows), so one saved on the 10th reaches the 9th, not
+    the 14th the window needs. Saved date unknown: not over."""
+    saved = f.get("saved")
+    return bool(f.get("partial")) and (saved is None or saved < date(f["month"].year, f["month"].month, 15))
+
+
+def returns_not_known(files: list[dict], months: set, open_tail: bool = False) -> set:
     """Order months whose returns are not all in PORTAL REPORTS (owner, 17 Nov 2026: returns / RTO only from the return
     sheet): a month's orders come back in its own and the next month's return report (to the 14th), for every account
-    with orders that month. Their RTO, returns and net are "-", never 0 (Flipkart keeps returns about 4 months)."""
-    have = {(f["account"], mon(f["month"])) for f in files if f["kind"] == "RETURN"}
+    with orders that month. Their RTO, returns and net are "-", never 0 (Flipkart keeps returns about 4 months).
+    A next month's report that does not reach its 14th yet (tail_open) does not count, unless open_tail."""
+    have = {(f["account"], mon(f["month"])) for f in files if f["kind"] == "RETURN" and (open_tail or not tail_open(f))}
     every = {a for a, _ in have} or {""}
     out = set()
     for m in months:
@@ -216,19 +290,40 @@ def returns_not_known(files: list[dict], months: set) -> set:
     return out
 
 
-def mark_returns_not_known(unknown: dict, files: list[dict], months: set, lg: list) -> dict:
+def mark_returns_not_known(unknown: dict, files: list[dict], months: set, lg: list) -> set:
+    """Marks the months whose returns are not known (RETURN_KEYS); the months of them only waiting for the window's tail
+    (the next month's 14th not reached yet), which the return analysis may still show as not final."""
     gap = returns_not_known(files, months)
+    waiting = gap - returns_not_known(files, months, open_tail=True)
     for k in RETURN_KEYS:
         unknown[k] = set(unknown.get(k, set())) | gap
-    if gap:
-        lg.append(["Not known: Returns", "-", month_names(gap), "-", "-", None, None,
+    if gap - waiting:
+        lg.append(["Not known: Returns", "-", month_names(gap - waiting), "-", "-", None, None,
                    "shown as -: the return report of these months or of the month after them is not in PORTAL REPORTS, and "
-                   "returns / RTO come from the return sheet only; the brand / category tables still hold these months' lines"])
-    return unknown
+                   "returns / RTO come from the return sheet only; every Total and the brand / category / reason tables leave these months out"])
+    if waiting:
+        lg.append(["Not known: Returns", "-", month_names(waiting), "-", "-", None, None,
+                   "shown as -: the window to the next month's 14th is not over (its return report was saved before the 15th, "
+                   "so it reaches only the day before); every Total and the brand / category / reason tables leave these months out"])
+    return waiting
 
 
 def month_names(months) -> str:
     return ", ".join(f"{m:%b-%y}" for m in sorted(months))
+
+
+def month_spans(months) -> str:
+    """Months as runs: "May-25, Jun-25, Oct-25 to Nov-26"."""
+    ms, out, i = sorted(mon(m) for m in months), [], 0
+    while i < len(ms):
+        j = i
+        while j + 1 < len(ms) and ms[j + 1] == add_months(ms[j], 1):
+            j += 1
+        out.append(f"{ms[i]:%b-%y}" if j - i < 2 else f"{ms[i]:%b-%y} to {ms[j]:%b-%y}")
+        if 0 < j - i < 2:
+            out.append(f"{ms[j]:%b-%y}")
+        i = j + 1
+    return ", ".join(out)
 
 
 def no_payment_months(raw: pl.DataFrame, paid: str, below: float = 0.01) -> set:
@@ -271,13 +366,20 @@ def _blank_return(c: str, dtype) -> pl.Expr:
     return pl.lit(None, dtype=dtype)
 
 
-def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[str]) -> tuple[pl.DataFrame, int]:
+RETURNED = ("Customer Return", "RTO", "Return Type Pending")    # the statuses that carry a return's details
+
+
+def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[str], rest: str | None = None) -> tuple[pl.DataFrame, int]:
     """Count by quantity: a line of which only some units were returned or cancelled becomes two rows of the same id, those
-    units with `status` and the rest with the line's own. A rest whose status said returned is Delivered, without the return's
-    details. Money is shared by quantity; the totals of QTY and money stay as they were (raises otherwise). (raw, lines split)
-    part, status: a Series (or a list / one value) per row of raw."""
+    units with `status` and the rest with `rest` (None: the line's own status). A part of a returned line that is not itself
+    a return (the cancelled units, the units kept) has no return details. Money is shared by quantity; the totals of QTY and money stay as
+    they were (raises otherwise). (raw, lines split)
+    part, status: a Series (or a list / one value) per row of raw.
+    The return split passes rest="Delivered" (the units not returned were kept); the cancel split keeps the line's own
+    status on the rest, so a line partly cancelled and partly returned keeps its return for the return split after it."""
     x = raw.with_columns(_part=pl.Series(list(part), dtype=pl.Float64).fill_null(0).fill_nan(0),
-                         _status=pl.Series(list(status) if not isinstance(status, str) else [status] * raw.height, dtype=pl.Utf8))
+                         _status=pl.Series(list(status) if not isinstance(status, str) else [status] * raw.height, dtype=pl.Utf8),
+                         _was=pl.col("FINAL STATUS"))
     hit = (pl.col("_part") > 0) & (pl.col("_part") < pl.col("QTY"))
     n = int(x.select(hit.sum()).item())
     if not n:
@@ -287,12 +389,13 @@ def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[st
     h = x.filter(hit)
     done = h.with_columns(*[(num_or_null(c) * share).alias(c) for c in cols],
                           pl.col("_part").alias("QTY"), pl.col("_status").alias("FINAL STATUS"))
-    rest = h.with_columns(*[(num_or_null(c) * (1 - share)).alias(c) for c in cols], (pl.col("QTY") - pl.col("_part")).alias("QTY"))
-    gone = pl.col("FINAL STATUS").is_in(["Customer Return", "RTO", "Return Type Pending"])
-    rest = rest.with_columns(*[pl.when(gone).then(_blank_return(c, rest.schema[c])).otherwise(pl.col(c)).alias(c)
-                               for c in return_cols if c in rest.columns],
-                             pl.when(gone).then(pl.lit("Delivered")).otherwise(pl.col("FINAL STATUS")).alias("FINAL STATUS"))
-    out = (pl.concat([x.filter(~hit), done, rest], how="vertical_relaxed").drop("_part", "_status")
+    left = h.with_columns(*[(num_or_null(c) * (1 - share)).alias(c) for c in cols], (pl.col("QTY") - pl.col("_part")).alias("QTY"),
+                          *([pl.lit(rest).alias("FINAL STATUS")] if rest is not None else []))
+    # a part of a returned line that is not itself returned (the cancelled units, the units kept) loses the return's details
+    lost = pl.col("_was").is_in(RETURNED).fill_null(False) & ~pl.col("FINAL STATUS").is_in(RETURNED).fill_null(False)
+    done, left = (d.with_columns(*[pl.when(lost).then(_blank_return(c, d.schema[c])).otherwise(pl.col(c)).alias(c)
+                                   for c in return_cols if c in d.columns]) for d in (done, left))
+    out = (pl.concat([x.filter(~hit), done, left], how="vertical_relaxed").drop("_part", "_status", "_was")
              .sort("ORDER DATE", nulls_last=True, maintain_order=True))
     for c in ["QTY", *cols]:
         before, after = raw.select(num(pl.col(c)).sum()).item(), out.select(num(pl.col(c)).sum()).item()
@@ -389,6 +492,12 @@ def ajio_with_oms(raw: pl.DataFrame, lines: pl.DataFrame, master: pl.DataFrame |
     return raw, changed
 
 
+def from_month(start) -> pl.Expr:
+    """Lines of order months from start on, and the lines with no readable order date: those are not dropped here but
+    named and left out once, by workbook.drop_undated (INPUT LOG "Order date not read")."""
+    return ((pl.col("ORDER MONTH") >= start) | pl.col("ORDER MONTH").is_null()).fill_null(True)
+
+
 def _count(raw: pl.DataFrame, expr: pl.Expr) -> int:
     return int(raw.select(expr.fill_null(False).sum()).item())
 
@@ -413,13 +522,13 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     # a month with no order, sales or monthly report is left out and named: stray items of it in other
     # months' files (a return or settlement event) are not that month's sale
     have, start = list(months_of("ORDER", "SALES", "MONTHLY")), mon(first)
-    in_have = pl.col("ORDER MONTH").is_in(have).fill_null(False)
-    late = (pl.col("ORDER MONTH") >= start).fill_null(False)
+    in_have = pl.col("ORDER MONTH").is_in(have).fill_null(False) | pl.col("ORDER MONTH").is_null()
+    late = from_month(start)
     lacking = raw.filter(~in_have & late)
     raw = raw.filter(in_have & late).with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
     part = pl.select(pl.when(is_ret).then(flipkart.returned_units(raw, r)).otherwise(0.0)).to_series()
-    raw, split = split_part(raw, part, raw["FINAL STATUS"], flipkart.MONEY, flipkart.RETURN_COLS)
+    raw, split = split_part(raw, part, raw["FINAL STATUS"], flipkart.MONEY, flipkart.RETURN_COLS, rest="Delivered")
     lg = log_rows(files, by_file(o, r, s, tax, monthly, lines),
                   {"ORDER": ("order_date", flipkart.pdt), "RETURN": ("return_approval_date", flipkart.pdt),
                    "PAYMENT": ("Payment Date", flipkart.pdt), "SALES": ("Order Date", flipkart.pdt),
@@ -437,9 +546,12 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     with_orders, with_sales = months_of("ORDER"), months_of("SALES")
     unknown = {"cq": months - with_orders - with_sales, "rq": set() if lines.height else months - with_orders - with_sales,
                "recv": no_payment_months(raw, "NET SETTLEMENT", 0.10)}     # a few stray settlements are not a month's payment
-    mark_returns_not_known(unknown, files, months, lg)
-    partly = no_payment_months(raw, "NET SETTLEMENT", 0.90) - unknown["recv"]
+    waiting = mark_returns_not_known(unknown, files, months, lg)
     raw = mark_no_payment(raw, unknown["recv"])
+    # a monthly file is the payment of a month with no Settled Transactions file
+    raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(months, default=mon(first)).date(), lg,
+                                           kinds=("PAYMENT", "MONTHLY"), skip=unknown["recv"])
+    partly = no_payment_months(raw, "NET SETTLEMENT", 0.90) - unknown["recv"]
     if unknown["cq"]:
         lg.append(["Not known: Cancelled", "-", month_names(unknown["cq"]), "-", "-", None, None,
                    "shown as -: no Orders report and no Sales Report for these months"])
@@ -452,7 +564,10 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     if unknown["recv"]:
         lg.append(["Not known: Payment", "-", month_names(unknown["recv"]), "-", "-", None, None, "shown as -: no payment file reaches these orders (a few stray settlements are in RAW DATA and the PAYMENT MATCH only)"])
     if partly:
-        lg.append(["Payment only in part", "-", month_names(partly), "-", "-", None, None, "Net Received is low in these months: the payment files of the months after them are missing (files exist for May-25, Jun-25, Oct-25 on)"])
+        paid_months = sorted({mon(f["month"]) for f in files if f["kind"] in ("PAYMENT", "MONTHLY")})
+        lg.append(["Payment only in part", "-", month_names(partly), "-", "-", None, None,
+                   "Net Received is low in these months: under 90 % of their sold lines have a settlement in the payment files "
+                   f"there are ({month_spans(paid_months) or 'none'})"])
     if lacking.height:
         names = ", ".join(sorted({f"{m:%b-%y}" for m in lacking["ORDER MONTH"].drop_nulls().to_list()}))
         lg.append(["Months left out", "-", names, lacking.height, "Order date", None, None, "no order or sales report for these months yet"])
@@ -468,9 +583,12 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
         lg.append(["Earn More", "-", f"{len(earn)} months from Seller Hub", len(earn), "Order date", None, None,
                    "its Gross counts items never invoiced and its rupees run above the Sales Report's prices, so it is above RAW DATA; "
                    "its Cancellations hold RTO" + (f"; shown as -: {month_names(empty)} (the portal has no data)" if empty else "")])
+    no_category_map(cats, lg)
     rep = flipkart.report(raw, s, lg, bank)
     rep.earn_more = earn
     rep.unknown = unknown
+    rep.missing = pay_gaps
+    rep.returns_waiting = waiting
     pm = rep.pay_months
     if pm is not None and "Net Bank Paid" in pm.columns:
         total = lambda c: float(pm.select(pl.col(c).fill_nan(None).sum()).item() or 0.0)  # noqa: E731
@@ -496,10 +614,10 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     start = mon(first)
     monthly = ajio.read_monthly(paths("MONTHLY"))
     raw = ajio.raw_data(o, r, p, master, cats, monthly)
-    raw = raw.filter((pl.col("ORDER MONTH") >= start).fill_null(False))
+    raw = raw.filter(from_month(start))
     lines = oms.read(paths("OMSGURU"))
     raw, changed = ajio_with_oms(raw, lines, master, cats)
-    raw = raw.filter((pl.col("ORDER MONTH") >= start).fill_null(False))
+    raw = raw.filter(from_month(start))
     ledger_date = lambda e: e.cast(pl.Utf8).str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us")  # noqa: E731
     lg = log_rows(files, by_file(o, r, p, monthly, lines),
                   {"ORDER": ("Cust Order Date", ajio.padate), "RETURN": ("Return Created Date", ajio.padate),
@@ -513,11 +631,18 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
         led = ajio.ledger(p)
         left = {dt: float(led.filter(pl.col("DT") == dt)["amt"].sum()) - float(raw.select(num(pl.col(col)).sum()).item())
                 for dt, col in (("G4", "INVOICE PAID"), ("IC", "CREDIT NOTE DEBIT"))}
-        if any(abs(v) >= 1 for v in left.values()):
-            lg.append(["Ledger not on these orders", "-", f"G4 {left['G4']:,.0f}, IC {left['IC']:,.0f}", led.height, "-", None, None,
-                       "in the ledger, but its order or return line is not in these reports: left out of NET SETTLEMENT"])
+        off = ajio.unmatched_ledger(raw, p)
+        blank = _count(off, pl.col("REFERENCE").is_null() & (pl.col("DT") == "G4"))
+        if any(abs(v) >= 1 for v in left.values()) or off.height:
+            lg.append(["Ledger not on these orders", "-", f"G4 {left['G4']:,.0f}, IC {left['IC']:,.0f}: {off.height:,} lines"
+                       + (f", {blank:,} G4 with no invoice number (REFERENCE)" if blank else ""), off.height, "Ledger date",
+                       off["paid"].min(), off["paid"].max(),
+                       "in the ledger, but its invoice is on no order line in these reports: left out of NET SETTLEMENT"])
     from_file = raw.filter(pl.col("SOURCE") == "Monthly file")
-    before_ledger = no_payment_months(raw, "INVOICE PAID")
+    # before the ledger: an order month that starts before the ledger's first G4 (28 Feb 2026) and has (almost) no line
+    # paid in it. A later month with no G4 is not paid yet (Payment Pending), or not known when its PAYMENT report is missing.
+    start_of_ledger = ajio.ledger_start(p)
+    before_ledger = {m for m in no_payment_months(raw, "INVOICE PAID") if start_of_ledger is not None and m < start_of_ledger}
     raw = ajio.file_payment(raw, r, before_ledger)
     # by quantity, after the payment (it maps a line's money by its key): cancelled units first, then returned ones
     raw = raw.with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
@@ -527,15 +652,18 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     raw, cancel_split = split_part(raw, cancel, "Cancelled", money, ajio.RETURN_COLS)
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
     returned = pl.select(pl.when(is_ret).then(ajio.returned_units(raw, r)).otherwise(0.0)).to_series()
-    raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS)
+    raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS, rest="Delivered")
     lg.append(["Counted by quantity", "-", f"{return_split:,} lines returned in part, {cancel_split:,} cancelled in part", return_split + cancel_split, "-", None, None,
                "every count sums QTY; a line of which only some units came back or were cancelled is two rows of the same order line, money shared by quantity"])
     from_oms = raw.filter(pl.col("SOURCE") == "OMSGuru")
     seen = raw.filter(pl.col("ORDER MONTH").is_not_null()).group_by("ORDER MONTH").agg(v=present_expr("SALE VALUE").any())
     no_value = set(seen.filter(~pl.col("v"))["ORDER MONTH"].to_list())
     month_set = lambda df: set(df["ORDER MONTH"].drop_nulls().to_list())  # noqa: E731
+    order_months = month_set(raw)
     unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": set(), "gv": no_value, "tv": no_value, "nv": no_value}
-    mark_returns_not_known(unknown, files, month_set(raw), lg)
+    waiting = mark_returns_not_known(unknown, files, order_months, lg)
+    # the PAYMENT report is the SRM ledger of the month; the months before it are worked out from the monthly files
+    raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(order_months, default=start).date(), lg, skip=before_ledger)
     if from_oms.height:
         lg.append(["Lines from OMSGuru", "-", f"{month_names(month_set(from_oms))}: days with no order report or monthly file", int(from_oms["QTY"].sum()), "-",
                    from_oms["ORDER DATE"].min(), from_oms["ORDER DATE"].max(), "order id, SKU, qty, status; no selling price, so a month with only these shows its values as -"])
@@ -544,16 +672,20 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     stale = _count(raw, pl.col("STALE SHIPPED") & (pl.col("FINAL STATUS") == "Delivered"))
     if stale:
         lg.append(["Shipped, counted Delivered", "-", f"{stale:,} order lines", stale, "-", None, None,
-                   f"Shipped in their report, over {ajio.SHIPPED_DAYS} days old, no return line since: a report's status is as old as its file"])
+                   f"Shipped in their report, over {ajio.SHIPPED_DAYS} days before {ajio.reports_reach(o, r):%d %b %Y} (the latest day the order and return reports reach), "
+                   "no return line since: a report's status is as old as its file"])
     if unknown["cq"]:
         lg.append(["Not known: Cancelled", "-", month_names(unknown["cq"]), "-", "-", None, None,
                    "shown as -: the monthly files and OMSGuru leave out most lines cancelled before shipping, so Gross Qty and Gross Value are low in these months"])
     if before_ledger:
         lg.append(["Payment as per monthly files", "-", month_names(before_ledger), "-", "-", None, None,
-                   "the SRM ledger has no line before 28 Feb 2026: Invoice Value less FWD B2B Invoice Amt of returns, as the owner's monthly files work it out (their EXP sheets not taken off); what is due, not the bank"])
+                   f"the SRM ledger's first G4 is on {start_of_ledger:%d %b %Y}: Invoice Value less FWD B2B Invoice Amt of returns, as the owner's monthly files work it out (their EXP sheets not taken off); what is due, not the bank"])
     charges = ajio.monthly_expenses([(f["path"], mon(f["month"])) for f in files if f["kind"] == "MONTHLY"])
+    no_category_map(cats, lg)
     rep = ajio.report(raw, p, lg, ajio.file_payment_months(raw, r, before_ledger, charges))
     rep.unknown = unknown
+    rep.missing = pay_gaps
+    rep.returns_waiting = waiting
     if rep.pay_months is not None and p.height:
         ledger_months = rep.pay_months.filter(present_expr("Bank Paid (KP)"))
         rep.pay_match = ajio.payment_match(raw, p, ledger_months)
@@ -573,17 +705,32 @@ def upload(path: Path, portal: str, kind: str = "SALE RETURN ANALYSIS") -> None:
 
 
 def summary(rep, out: Path) -> str:
-    raw = rep.raw
+    """One Telegram line: qty and the net / return / RTO shares over the months whose figures are all known; the months
+    left out are named (the workbook's Totals leave out the same months)."""
+    m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
+    skip = unknown_months(rep, ("gq", "cq", "rq", "tq", "nq")) & set(rep.raw["ORDER MONTH"].drop_nulls().to_list())
+    raw = rep.raw.filter(~pl.col("ORDER MONTH").is_in(list(skip)))
     q = lambda s: float(raw.filter(pl.col("FINAL STATUS") == s).select(num(pl.col("QTY")).sum()).item())  # noqa: E731
     gross = float(raw.select(num(pl.col("QTY")).sum()).item())
     net, ret, rto, canc = q("Delivered"), q("Customer Return"), q("RTO"), q("Cancelled")
-    m0, m1 = raw["ORDER MONTH"].min(), raw["ORDER MONTH"].max()
     disp = gross - canc
+    left = f" ({month_names(skip)} left out: not known yet)" if skip else ""
     text = (f"✅ <b>{rep.portal}</b> {m0:%b-%y} to {m1:%b-%y}: {int(gross):,} qty, net {net / gross:.1%}, "
-            f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + ("" if rep.settle else ", no payments yet")
-            if gross and disp and (net + ret) else f"✅ <b>{rep.portal}</b>: {out.name}")
+            f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + ("" if rep.settle else ", no payments yet") + left
+            if gross and disp and (net + ret) else f"✅ <b>{rep.portal}</b>: {out.name}" + left)
     err = getattr(rep, "pnl_error", None)
     return text + (f"\n⚠️ {rep.portal} P&amp;L not made: {telegram.esc(err)}" if err else "")
+
+
+def missing_line(rep) -> list[str]:
+    """The Telegram lines naming the reports missing from PORTAL REPORTS (their months are low, or - for a payment) and
+    agent facts that could not be updated."""
+    out = []
+    if rep.missing:
+        out.append(f"⚠️ Reports missing (their months' figures are low or -): {telegram.esc('; '.join(rep.missing))}")
+    if rep.facts_error:
+        out.append(f"⚠️ Agent facts not updated (the agent answers from the older ones): {telegram.esc(rep.facts_error)}")
+    return out
 
 
 def myntra_orders_only(files: list[dict]) -> pl.DataFrame:
@@ -608,18 +755,19 @@ def run(args) -> int:
             if "MYNTRA" in portals:
                 missing = missing_myntra_reports(files, last)
                 rep, orders = build_myntra(files, master, missing)
+                cats = category_map(orders, master)     # before finish: a failed upload keeps the others' categories
                 done = finish(rep, out_dir, args)
                 lines.append(summary(rep, done))
                 lines.extend(payment_recon(rep, out_dir, args))
-                if missing:
-                    lines.append(f"⚠️ Figures low, reports missing: {telegram.esc('; '.join(missing))}")
+                lines += missing_line(rep)
             else:
-                orders = myntra_orders_only(files)
-            cats = category_map(orders, master)
+                cats = category_map(myntra_orders_only(files), master)
         except Exception as exc:  # noqa: BLE001 - one portal never stops the others
             log.exception("MYNTRA business report failed")
             failed.append("MYNTRA")
             lines.append(f"❌ <b>MYNTRA</b>: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}")
+    if others and not cats:
+        lines.append(f"⚠️ Categories of {', '.join(others)}: {NO_CATEGORY_MAP}; their own product descriptions used")
     for portal in others:
         try:
             start = max(first, START.get(portal, first))
@@ -627,6 +775,7 @@ def run(args) -> int:
             rep = build_flipkart(files, master, cats, start) if portal == "FLIPKART" else build_ajio(files, master, cats, start)
             lines.append(summary(rep, finish(rep, out_dir, args, start)))
             lines.extend(payment_recon(rep, out_dir, args))
+            lines += missing_line(rep)
         except Exception as exc:  # noqa: BLE001
             log.exception("%s business report failed", portal)
             failed.append(portal)
@@ -655,17 +804,22 @@ def payment_recon(rep, out_dir: Path, args) -> list[str]:
 
 def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:
     # a report of the first month also carries a few older orders (their events fell in it): not a month of the report
-    rep.raw = rep.raw.filter((pl.col("ORDER MONTH") >= mon(first or month_of(args.from_month))).fill_null(False))
+    rep.raw = rep.raw.filter(from_month(mon(first or month_of(args.from_month))))
+    drop_undated(rep)
     m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
     out = out_dir / f"{rep.portal} SALE RETURN ANALYSIS {m0:%b-%y} TO {m1:%b-%y}".upper()
     out = out.with_name(out.name + ".xlsx")
-    if getattr(args, "facts_only", False):    # only the agent's facts: the workbook on Drive is left as it is
+    if getattr(args, "facts_only", False):    # only the agent's facts: the workbook on Drive is left as it is; a failure fails
         facts.upload(rep, out_dir)
         return out
     build(rep, out)
     if not args.no_upload:
         upload(out, rep.portal)
-        facts.upload(rep, out_dir)            # the agent's facts (tools/business.py), the report's own numbers
+        try:                                  # the agent's facts (tools/business.py), the report's own numbers
+            facts.upload(rep, out_dir)
+        except Exception as exc:  # noqa: BLE001 - the workbook stands; the stale facts are named on Telegram
+            log.exception("Business facts of %s not uploaded", rep.portal)
+            rep.facts_error = (str(exc).splitlines() or [type(exc).__name__])[0][:160]
     make_pnl(rep, out_dir, args, m0, m1)
     return out
 

@@ -148,9 +148,10 @@ def unread_dates(df: "pl.DataFrame", text: str, parsed: str, what: str, log=None
 
 
 def pnum(expr: "pl.Expr") -> "pl.Expr":
-    """Polars: a number from text (outer spaces out); anything else -> null (pandas' to_numeric(errors="coerce"))."""
+    """Polars: a number from text as the portals write it: outer spaces, a rupee sign and thousands separators out
+    ("₹ 1,23,456.50" -> 123456.5); anything else -> null."""
     import polars as pl
-    return expr.cast(pl.Utf8).str.strip_chars().cast(pl.Float64, strict=False)
+    return (expr.cast(pl.Utf8).str.replace_all(r"[₹,\s]", "").cast(pl.Float64, strict=False))
 
 
 def pclean_id(expr: "pl.Expr") -> "pl.Expr":

@@ -50,6 +50,12 @@ def _day(e: pl.Expr) -> pl.Expr:
                        s.str.to_date("%Y-%m-%d", strict=False).cast(pl.Datetime("us"))).dt.truncate("1d")
 
 
+def _id(e: pl.Expr) -> pl.Expr:
+    """An order id to match on, without outer spaces; a blank one stays null, so it matches nothing."""
+    t = e.cast(pl.Utf8).str.strip_chars()
+    return pl.when(t != "").then(t)
+
+
 def read(files: list[Path]) -> pl.DataFrame:
     from ..core.tables import pnum, read_excel_text
     frames = [read_excel_text(f, 0).with_columns(_file=pl.lit(f.name)) for f in files]
@@ -62,7 +68,7 @@ def read(files: list[Path]) -> pl.DataFrame:
             df = df.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     return df.select(
         _day(pl.col("DAY")).alias("DAY"), "CHANNEL",
-        pl.col("ORDER").fill_null("nan").str.strip_chars().alias("ORDER"),
+        _id(pl.col("ORDER")).alias("ORDER"),
         pl.col("SKU").fill_null("").str.strip_chars().str.to_uppercase().alias("SKU"),
         pnum(pl.col("QTY")).fill_null(1).alias("QTY"), "STATUS", pnum(pl.col("VALUE")).alias("VALUE"), "_file",
         pl.col("STATUS").str.strip_chars().str.to_lowercase().replace_strict(FINAL, default="In Transit").alias("FINAL"),
@@ -72,7 +78,7 @@ def read(files: list[Path]) -> pl.DataFrame:
 def match(raw: pl.DataFrame, id_col: str, oms: pl.DataFrame) -> tuple[pl.Series, set]:
     """For every raw line its OMSGuru row (`_i`, -1 = none), and the rows used. By order id + FINAL SKU, the nth line with
     the nth; then a line left over with the only row left of its order (a SKU spelled otherwise in the master)."""
-    a = raw.select(i=pl.col(id_col).cast(pl.Utf8).fill_null("nan").str.strip_chars(),
+    a = raw.select(i=_id(pl.col(id_col)),
                    s=pl.col("FINAL SKU").cast(pl.Utf8).fill_null("").str.strip_chars().str.to_uppercase()) \
            .with_row_index("_r").with_columns(n=pl.int_range(pl.len()).over(["i", "s"]))
     b = oms.select("_i", i="ORDER", s="SKU").with_columns(n=pl.int_range(pl.len()).over(["i", "s"]))

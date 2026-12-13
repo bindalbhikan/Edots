@@ -42,6 +42,23 @@ def test_missing_return_source_does_not_become_zero_returns():
         template_rows(rep, month)
 
 
+def test_returns_window_not_over_is_built_only_as_not_final():
+    """The 10th's run: the window's tail (to the next month's 14th) is not over. The yearly build leaves the month out;
+    the monthly run builds it and names it as not final, the business report shows "-"."""
+    month = datetime(2026, 11, 1)
+    raw = pl.DataFrame({"ORDER MONTH": [month], "FINAL STATUS": ["Customer Return"], "QTY": [1], "ACCOUNT": [""],
+                        "SKU": ["S"], "ORDER ITEM ID": ["1"], "FINAL SKU": ["F"], "MY SKU": ["M"], "BRAND": ["B"],
+                        "CATEGORY": ["C"], "REASON": ["R"], "SALE VALUE": [100]})
+    rep = Report(portal="FLIPKART", raw=raw, raw_cols=raw.columns, value="SALE VALUE",
+                 unknown={"tq": {month}}, returns_waiting={month})
+    with pytest.raises(ValueError, match="window to the next month's 14th is not over"):
+        template_rows(rep, month.date())
+    assert template_rows(rep, month.date(), not_final=True)["QTY"].sum() == 1
+    rep.returns_waiting = set()                          # a missing report is never built
+    with pytest.raises(ValueError, match="return report is missing"):
+        template_rows(rep, month.date(), not_final=True)
+
+
 def test_saved_reports_include_the_next_months_whole_return_sheet(monkeypatch, tmp_path):
     from ultron.workings.business_report import pipeline as business
 
