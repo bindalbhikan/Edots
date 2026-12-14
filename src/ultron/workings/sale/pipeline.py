@@ -28,14 +28,14 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from ..core import dashboard, telegram
+from ..core import dashboard, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import ROOT, csv_list, env, num, output_dir
 from ..core.drive import DriveFile
 from ..core.files import replace_atomically
-from .oms_sales import OMS_BLOCKS, block_for, blocks_of, gross_by_day, report_blocks
-from .erp_cancel import NOT_ERP, fill_cancels
-from .returns import fill_returns
+from .oms_sales import OMS_BLOCKS, block_for, blocks_of, report_blocks, units_by_channel
+from .erp_cancel import FROM as ERP_FROM, NOT_ERP, erp_rows, fill_cancels
+from .returns import fill_returns, otp_rows
 from .workbook import SaleWorkbook
 from ..core import clients
 
@@ -70,8 +70,17 @@ def report_days(args) -> list[date]:
 # ------------------------------------------------------------------ sources
 
 def oms_source(days):
+    """(gross units per (day, block), unmapped channel units, every configured report block) from OMSGuru."""
     client = clients.omsguru()
-    return gross_by_day(client, days)
+    units, _, names = units_by_channel(client, days)
+    gross, unmapped = blocks_of(units, names)
+    blocks = report_blocks(names)
+    shadow = rust_shadow.rec()
+    if shadow.on and shadow.bot == "sale":           # the Rust shadow (rust/docs/shadows.md)
+        shadow.put("oms", {"days": days, "units": [[d, c, q] for (d, c), q in units.items()],
+                           "names": rust_shadow.pairs(names), "gross": sorted([d, b, q] for (d, b), q in gross.items()),
+                           "unmapped": rust_shadow.pairs(unmapped), "blocks": blocks})
+    return gross, unmapped, blocks
 
 
 def fbf_source(days):
@@ -129,6 +138,7 @@ def sjit_source(days: list[date], notes: list[str], alerts: list[str], ask: bool
     if not files:
         raise RuntimeError("no SJIT report file found")
     gross, cancel, covered = sjit.parse(files)
+    record_sjit(rust_shadow.rec(), files, (gross, cancel, covered))
     return gross, cancel, covered | fetched
 
 
@@ -430,6 +440,70 @@ def run_snapshot(args) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ Rust shadow (rust/docs/shadows.md)
+
+def cancel_row(r: dict) -> dict:
+    """An ERP row as fill_cancels reads it."""
+    voucher = r.get("Voucher Date")
+    return {"stock": str(r.get("Stock Type") or ""), "remarks": str(r.get("Trans. Remarks") or ""),
+            "remarks_shown": f"{r.get('Trans. Remarks')}", "voucher_no": f"{r.get('Voucher No.')}",
+            "voucher_day": voucher.date() if hasattr(voucher, "date") else None,
+            "portal": str(r.get("Order Portal Name") or ""), "firm": str(r.get("Order Firm Name") or ""),
+            "qty": r.get("Qty (Pcs.)")}
+
+
+def record_report(shadow, book: SaleWorkbook, day: date, notes: list[str], text: str) -> None:
+    """The report month's GROSS / CANCEL cells as saved, the sheet's blocks, the notes and the Telegram text."""
+    if not shadow.on:
+        return
+    try:
+        ws = book.month_sheet(day.year, day.month)
+        layout, rows, _ = book.layout(ws)
+        shadow.put("report", {"day": day, "blocks": list(layout), "notes": notes, "text": text,
+                              "cells": [[b, {m: [[d, ws.cell(r, ms[m]).value] for d, r in sorted(rows.items())]
+                                             for m in ("GROSS", "CANCEL") if m in ms}] for b, ms in layout.items()]})
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Sale shadow: report not recorded: %s", exc)
+    shadow.save()
+
+
+def snap(book: SaleWorkbook, days) -> list:
+    """The GROSS / RETURN / CANCEL cells of the days as they are now, block by block in sheet order; [day, None] for a
+    day its sheet has no row (or no sheet) for."""
+    sheets = dict(book._month_sheets())
+    out = []
+    for d in days:
+        ws = sheets.get((d.year, d.month))
+        layout, rows, _ = book.layout(ws) if ws is not None else ({}, {}, None)
+        if d not in rows:
+            out.append([d, None])
+            continue
+        out.append([d, [[b, {m: ws.cell(rows[d], c).value for m, c in ms.items() if m in ("GROSS", "RETURN", "CANCEL")}]
+                        for b, ms in layout.items()]])
+    return out
+
+
+def record_sjit(shadow, files: list[tuple[str, bytes]], result) -> None:
+    """The SJIT report lines (only the columns sjit.parse and data_stamp read) and what parse made of them."""
+    if not (shadow.on and shadow.bot == "sale"):
+        return
+    import csv
+    import io
+    from ..portals.myntra import STAMP_COLUMNS
+    from .sjit import _csv_texts
+    cols = sorted({*STAMP_COLUMNS, "po_type", "order line id", "order status"})
+    try:
+        texts = [[{c: row.get(c) for c in cols}
+                  for raw in csv.DictReader(io.StringIO(t))
+                  for row in [{(k or "").strip().casefold(): v for k, v in raw.items()}]]
+                 for name, data in files for t in _csv_texts(name, data)]
+        gross, cancel, covered = result
+        shadow.put("sjit", {"today": date.today(), "texts": texts, "gross": sorted([d, n] for d, n in gross.items()),
+                            "cancel": sorted([d, n] for d, n in cancel.items()), "covered": sorted(covered)})
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Sale shadow: SJIT not recorded: %s", exc)
+
+
 # ------------------------------------------------------------------ main
 
 def run(args) -> int:
@@ -439,6 +513,7 @@ def run(args) -> int:
         return run_today(args)
     if args.sjit_request:
         return run_sjit_request(args)
+    shadow = rust_shadow.start("sale")            # Rust shadow of the rules (rust/docs/shadows.md)
     days = report_days(args)
     log.info("Report days: %s", ", ".join(f"{d}" for d in days))
     drive, path = open_book(args)
@@ -459,12 +534,15 @@ def run(args) -> int:
         raise RuntimeError(f"OMSGuru returned no orders for {days[0]} - {days[-1]}; workbook left unchanged")
     for year, month in sorted({(d.year, d.month) for d in days}):
         book.ensure_blocks(book.month_sheet(year, month), [b for b in blocks if b not in OMS_BLOCKS])
+    written = []
     for d in days:
         values = {block: gross[(d, block)] for block in blocks}
         if not book.has_block(d, "COCOBLU"):        # sheets from before Oct 2026: Cocoblu sat inside Amazon
             values["AZ/FX/FBA"] += values.pop("COCOBLU", 0)
         for block, value in values.items():
             book.write(d, block, "GROSS", value)
+        written.append([d, rust_shadow.pairs(values)])
+    shadow.put("oms_written", {"cocoblu": [d for d in days if book.has_block(d, "COCOBLU")], "written": written})
     log.info("OMS GROSS written: %s", {f"{d}": {b: gross[(d, b)] for b in blocks} for d in days})
     if unmapped:
         notes.append("unmapped OMS channels: " + ", ".join(f"{k} {v}" for k, v in unmapped.items()))
@@ -505,6 +583,7 @@ def run(args) -> int:
         log.warning("SJIT report not available: %s", exc)
     keep_other_accounts_alive(alerts)
     missing = [d for d in days if d not in covered]
+    shadow.put("sjit_run", {"covered": sorted(covered), "missing": missing})
     for d in days:
         if d in covered:
             book.write(d, "SJIT", "GROSS", sg[d])
@@ -518,7 +597,13 @@ def run(args) -> int:
     # RETURN: optional, from the team's Daily OTP sheet into blank RETURN cells only
     returns_read, pending = True, set()
     try:
-        notes += fill_returns(book, days, pending=pending)
+        rows = otp_rows()
+        before = snap(book, days) if shadow.on else None
+        got = fill_returns(book, days, rows=rows, pending=pending)
+        notes += got
+        shadow.put("returns", {"days": days, "rows": [[str(v) for v in r[:5]] for r in rows], "before": before,
+                               "after": snap(book, days) if shadow.on else None, "notes": got,
+                               "pending": sorted([d, b] for d, b in pending)})
     except Exception as exc:
         returns_read = False
         log.warning("RETURN not filled: %s", exc)
@@ -532,7 +617,13 @@ def run(args) -> int:
     cancel_days = sorted(set(days) | ({prev + timedelta(days=i) for i in range((first - prev).days)}
                                       if book.has_month(prev.year, prev.month) else set()))
     try:
-        notes += fill_cancels(book, cancel_days)
+        rows = erp_rows() if any(d >= ERP_FROM for d in cancel_days) else []
+        before = snap(book, cancel_days) if shadow.on else None
+        got = fill_cancels(book, cancel_days, rows)
+        notes += got
+        if shadow.on:
+            shadow.put("cancels", {"days": cancel_days, "before": before, "after": snap(book, cancel_days), "notes": got,
+                                   "rows": [cancel_row(r) for r in rows if str(r.get("Stock Type") or "").strip()]})
     except Exception as exc:
         cancels_read = False
         log.warning("CANCEL not filled from the ERP: %s", exc)
@@ -545,8 +636,12 @@ def run(args) -> int:
         if metric == "CANCEL" and block not in NOT_ERP:
             return not cancels_read
         return block in failed or (block == "SJIT" and d not in covered)
+    before = snap(book, days) if shadow.on else None
     zeros = book.zero_fill(days, keep_blank)
     log.info("Blank cells of the report days filled with 0: %d", zeros)
+    shadow.put("zero", {"days": days, "before": before, "after": snap(book, days) if shadow.on else None, "zeros": zeros,
+                        "failed": sorted(failed), "covered": sorted(covered), "returns_read": returns_read,
+                        "pending": sorted([d, b] for d, b in pending), "cancels_read": cancels_read})
 
     for ws in {book.month_sheet(d.year, d.month) for d in days}:
         book.repair_formulas(ws)
@@ -558,6 +653,7 @@ def run(args) -> int:
 
     saved = SaleWorkbook(path)
     text = telegram_report(saved, days[-1], notes)
+    record_report(shadow, saved, days[-1], notes, text)
     print(text) if args.no_telegram else telegram.send(text)
     dashboard.publish("sale", dashboard_data(saved, days[-1], notes))
     for n in notes:

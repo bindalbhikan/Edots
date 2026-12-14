@@ -180,3 +180,31 @@ fn portal_sale_change_shows_as_a_difference() {
     let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
     assert_eq!(bad, ["report counts"]);
 }
+
+#[test]
+fn sale_matches_python() {
+    let b = bundle(&fixture("sale.json"));
+    let r = ultron_sales::shadow("sale", &b).expect("a shadow").expect("compare");
+    let bad = differing(&r);
+    assert!(bad.is_empty(), "{}", bad.join("\n\n"));
+    assert_eq!(r.checks.len(), 12);
+}
+
+#[test]
+fn sale_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("sale.json"));
+    // a Flipkart return of 6 Dec logged with 5 pieces, not 2, after Python read the Daily OTP sheet
+    if let Some(Value::Array(rows)) = b.raw.get_mut("returns").and_then(|e| e.get_mut("rows")) {
+        for row in rows.iter_mut() {
+            if let Value::Array(cells) = row
+                && cells.first().and_then(Value::as_str) == Some("06-12-2026")
+                && cells.get(2).and_then(Value::as_str) == Some("2")
+            {
+                cells[2] = Value::from("5");
+            }
+        }
+    }
+    let r = ultron_sales::shadow("sale", &b).expect("a shadow").expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert_eq!(bad, ["RETURN cells"]);
+}

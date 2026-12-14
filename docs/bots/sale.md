@@ -76,3 +76,8 @@ keeps the file as it saved it in `BACKUP/SALE REPORT (last bot save).xlsx` and, 
 GROSS / RETURN / CANCEL cells that are blank but held a number in that copy (named in the Telegram
 notes). Close the workbook in Excel before the 3:30 PM run, or save only a freshly opened copy.
 
+**Rust shadow** (14 Dec 2026, `rust/docs/shadows.md`): the daily run (not `--today`, `--snapshot` or
+`--sjit-request`) records OMSGuru's units and channel names, the SJIT report lines it read, the Daily OTP and ERP rows, the
+report days' cells before and after RETURN, CANCEL and the zero fill, and the saved month's cells with the Telegram text, in
+`output/shadow/sale/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `ultron shadow sale` reruns those rules and
+compares (12 checks). It sends nothing, writes no workbook and never fails the run; the public log shows counts only.
