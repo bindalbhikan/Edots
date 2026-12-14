@@ -10,8 +10,8 @@ workers_dev = true
 #   :30 past  0  3  6  9 12 15 18 21  -> inventory push every 3 hours (6 AM, 9 AM ... IST)
 #            1 -> 7:00 AM   return analysis requests (10th, 15th), Flipkart calculator (Mon)
 #            2 -> 8:00 AM   login check (every portal login); Flipkart Final TP is manual
-#            3 -> 9:00 AM   AJIO SPF master (AJIO tickets / replies Wed + Sat)
-#            4 -> 10:00 AM  stock update, Myntra zero TD (daily)
+#            3 -> 9:00 AM   morning reports batch (every report the workings read: Myntra jobs, Flipkart Orders, AJIO files)
+#            4 -> 10:00 AM  morning report, Myntra SPF + AJIO SPF masters (they read the 9 AM batch), stock update, Myntra zero TD
 #            5 -> 11:00 AM  Myntra courier OTP; dead stock (1st), monthly MIS + portal reports (2nd), portal reports fresh (15th)
 #            6 -> 12:00 PM  SLA warning;   9 -> 3:00 PM SLA
 #            1 3 5 7 9 11 13 -> 7 AM - 7 PM every 2 hours  Myntra zero TD (Mon-Sat)
@@ -20,17 +20,14 @@ workers_dev = true
 #           20 -> 2:00 AM   Myntra calculator, every account
 #   :00 past  4 -> retained for saved schedule overrides (9:30 AM until 14 Dec 2026);  5 -> 10:30 AM stock-out alert;
 #             6 -> 11:30 AM listings;
-#             7 -> 12:30 PM morning reports batch again, only if the 9:40 AM run failed;  10 -> 3:30 PM sale;
+#             7 -> 12:30 PM morning reports batch again, only if the 9 AM run failed;  10 -> 3:30 PM sale;
 #            12 -> 5:30 PM VMS;  13 -> 6:30 PM Myntra courier scorecard
-#   4:10      -> 9:40 AM  morning reports batch (every report a portal takes minutes to make: Myntra jobs, Flipkart Orders)
 #   4:20      -> 9:50 AM  return analysis (10th, 15th; owner, 14 Dec 2026; was 2:00 PM)
 #   4:31      -> 10:01 AM ready stock orders
 #   4:45      -> 10:15 AM failed listings retry + weekly review (Mondays only, by SCHEDULE)
-#   5:15      -> 10:45 AM morning report, Myntra SPF master (they read what the 9:40 AM batch made)
-#   (that trigger also fires at 5:10, 5:20, 5:31 and 5:45 and at 4:15 UTC; nothing is scheduled there, so those fires do nothing)
 #   6:10      -> 11:40 AM Myntra courier OTP retry
 [triggers]
-crons = ["30 0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,18,19,20,21 * * *", "0 4,5,6,7,10,12,13 * * *", "10,15,20,31,45 4,5 * * *", "10 6 * * *"]
+crons = ["30 0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,18,19,20,21 * * *", "0 4,5,6,7,10,12,13 * * *", "20,31,45 4 * * *", "10 6 * * *"]
 
 [vars]
 # Extra Telegram users allowed to send commands: the EXTRA_CHAT_IDS secret (comma-separated chat ids,

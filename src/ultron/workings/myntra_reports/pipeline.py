@@ -1,4 +1,4 @@
-"""Myntra daily reports (inside the 9:40 AM reports batch, `run.py reports`, the one time of day the bots ask Myntra for their daily reports):
+"""Myntra daily reports (inside the 9 AM reports batch, `run.py reports`, the one time of day the bots ask Myntra for their daily reports):
 of each account (MAIN / DBCC / FMCC) Seller_Orders_Report, Seller_Returns_Report and
 Return_Delivery_Report for the 30 days up to yesterday (the very jobs the SPF master reads at 10 AM),
 and Seller_Listings_Report and Seller_Inventory_Report, snapshots of today.
@@ -147,7 +147,49 @@ def ask_spf_windows(portal, account: str, day: date, first: bool) -> list[str]:
     return left
 
 
-def make_account(account: str, day: date, wait_minutes: int) -> tuple[dict[str, str], list[str], dict[str, dict]]:
+def old_order_months(day: date) -> dict[str, list[tuple[date, date]]]:
+    """Account -> the older order-report months the Myntra SPF master still needs (returns with no ORDER AMOUNT;
+    myntra_spf.missing_order_months), read from the master on Drive (only read). {} when it cannot be read: the
+    SPF run names the months it still lacks."""
+    import tempfile
+    from ..core.drive import spf_master
+    from ..myntra_spf.pipeline import MASTER_NAME, missing_order_months
+    try:
+        path = Path(tempfile.mkdtemp(prefix="myntra_spf_master_")) / MASTER_NAME
+        spf_master(MASTER_NAME).download(path)
+        return missing_order_months(path, day + timedelta(days=1))
+    except Exception as exc:  # noqa: BLE001 - the daily reports still go out
+        log.warning("Myntra SPF master not read, no older order month asked for: %s", exc)
+        return {}
+
+
+def ask_old_months(portal, account: str, months: list[tuple[date, date]]) -> list[str]:
+    """Ask for at most MYNTRA_SPF_OLD_ORDERS_NEW (1) older order month not on the portal yet (done, running or
+    asked before), the cooldown of the orders report waited out; never waited for: the SPF run downloads it once
+    done. Notes for a month not asked for."""
+    from ..portals import myntra as mp
+    listed = portal.jobs(100)
+    ask = []
+    for a, b in months:
+        job = mp.exact_job(listed, mp.REPORT_ID, a, b)
+        status = str((job or {}).get("status") or "").upper()
+        if job and not any(f in status for f in mp.FAILED):
+            continue                     # done or still running
+        ask.append((a, b))
+    left = []
+    for a, b in ask[:int(num("MYNTRA_SPF_OLD_ORDERS_NEW", 1))]:
+        try:
+            portal.schedule(a, b, mp.REPORT_ID, cooldown_wait=mp.COOLDOWN_MINUTES)
+        except Exception as exc:  # noqa: BLE001 - asked again by the next batch
+            if isinstance(exc, mp.SessionExpired):
+                raise
+            log.warning("%s old order report %s..%s not asked for: %s", account, a, b, exc)
+            left.append(f"{account} older order report {a:%b %Y}: {str(exc)[:80]}")
+    return left
+
+
+def make_account(account: str, day: date, wait_minutes: int,
+                 old_months: list[tuple[date, date]] | None = None) -> tuple[dict[str, str], list[str], dict[str, dict]]:
     """The account's five reports made on the portal and waited for (nothing saved): ({label: what was
     made}, notes for reports not made, {label: its done job})."""
     import time
@@ -201,6 +243,8 @@ def make_account(account: str, day: date, wait_minutes: int) -> tuple[dict[str, 
                 log.warning("%s %s not made: %s", account, label, exc)
                 errors[label] = str(exc)
     spf_left = ask_spf_windows(portal, account, day, first=False)
+    if old_months:
+        spf_left += ask_old_months(portal, account, old_months)
     mp.save_to_worker(env, portal.cookies(), account)
     return made, [f"{account} {label}: {e[:100]}" for label, e in errors.items()] + spf_left, done
 
@@ -316,7 +360,7 @@ def update_workbook(root, rows: list[tuple[date, str, dict]], work: Path,
 
 def backfill(args) -> int:
     """The workbook's rows for --backfill-from .. --backfill-to (default the day before yesterday), from report jobs already on
-    the portal (the 9:40 AM reports batch keeps a 30-day Return_Delivery_Report and 60 days of orders):
+    the portal (the 9 AM reports batch keeps a 30-day Return_Delivery_Report and 60 days of orders):
     each delivery counted on its deliver_to_seller_date. A missing range is asked for (one job per
     report, waited for)."""
     import tempfile
@@ -375,8 +419,9 @@ def run(args) -> int:
     results: dict[str, dict] = {}
     jobs: dict[str, dict] = {}
     notes: list[str] = []
+    old = old_order_months(day) if not args.date else {}     # the SPF master's older order months (today's run)
     with ThreadPoolExecutor(len(accounts)) as pool:
-        futures = {a: pool.submit(make_account, a, day, wait) for a in accounts}
+        futures = {a: pool.submit(make_account, a, day, wait, old.get(a)) for a in accounts}
         for a, f in futures.items():
             try:
                 results[a], more, jobs[a] = f.result()

@@ -43,7 +43,7 @@
         "type": "string"
       },
       "sjit_request": {
-        "description": "1 = only ask the Myntra portal for the SJIT report (by hand; the 9:40 AM reports batch asks for it)",
+        "description": "1 = only ask the Myntra portal for the SJIT report (by hand; the 9 AM reports batch asks for it)",
         "default": "",
         "type": "string"
       },
@@ -130,7 +130,7 @@
         "type": "string"
       },
       "disputes": {
-        "description": "1 = the master + only the delivery-dispute tickets due, no replies (the 9 AM run between Wed and Sat)",
+        "description": "1 = the master + only the delivery-dispute tickets due, no replies (the 10 AM run between Wed and Sat)",
         "default": "",
         "type": "string"
       }
@@ -418,7 +418,7 @@
       "date",
       "only"
     ],
-    "about": "Morning reports batch now (daily at 9:40 AM): Myntra daily report jobs and Flipkart's Orders report saved for the portal sale. inputs: date (YYYY-MM-DD; default yesterday), only (myntra or flipkart)",
+    "about": "Morning reports batch now (daily at 9 AM): every report the workings read (Myntra daily report jobs, Flipkart's Orders report, AJIO's returns, credit note and order reports saved on Drive). inputs: date (YYYY-MM-DD; default yesterday), only (myntra, flipkart or ajio)",
     "chat": false,
     "fields": {
       "date": {
@@ -427,7 +427,7 @@
         "type": "string"
       },
       "only": {
-        "description": "one part only: myntra or flipkart (empty = both)",
+        "description": "one part only: myntra, flipkart or ajio (empty = all)",
         "default": "",
         "type": "string"
       }
@@ -438,7 +438,7 @@
     "inputs": [
       "date"
     ],
-    "about": "Myntra daily reports made on the portal (by hand; daily inside the 9:40 AM reports batch) (orders, returns, return delivery, listings, inventory; not saved to Drive). inputs: date (YYYY-MM-DD; default yesterday)",
+    "about": "Myntra daily reports made on the portal (by hand; daily inside the 9 AM reports batch) (orders, returns, return delivery, listings, inventory; not saved to Drive). inputs: date (YYYY-MM-DD; default yesterday)",
     "chat": false,
     "fields": {
       "date": {

@@ -1,5 +1,6 @@
 """An account's Seller_Listings_Report from the Myntra partner portal, for every working that needs it (colour
-grouping, MasterSheet). The 9:40 AM reports batch makes it there; nobody else asks for it unless none is there."""
+grouping, MasterSheet). The 9 AM reports batch makes it there; the workings only read it, none asks for it (owner,
+14 Dec 2026). A run by hand may ask (ask=True)."""
 from __future__ import annotations
 
 import logging
@@ -21,7 +22,7 @@ def newest_listings_job(jobs: list[dict], since: date) -> dict | None:
     return max(done, key=lambda j: j.get("createdOn") or 0, default=None)
 
 
-def listings_report(account: str, since: date, ask: bool = True) -> tuple[date, bytes]:
+def listings_report(account: str, since: date, ask: bool = False) -> tuple[date, bytes]:
     """(day it was made, CSV bytes) of the account's newest listings report made since that day. None there, or one
     without rows (wrong data; owner, 16 Nov 2026): a new one is asked for and waited for; ask=False raises instead."""
     from ..portals import myntra as mp

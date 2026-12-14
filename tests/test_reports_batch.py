@@ -1,9 +1,12 @@
-"""The morning reports batch (9:40 AM): Flipkart's Orders report is asked for once and saved; the portal sale only
-reads the saved file and names a missing or old one; the work schedule keeps the old times on the days before."""
+"""The morning reports batch (9 AM): every report the workings read is asked for once and saved (Flipkart's Orders,
+AJIO's returns / credit notes / orders); the workings only read what it saved and name what is missing, never ask
+again; the work schedule keeps the old times on the days before."""
 import argparse
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
+
+import polars as pl
 
 from ultron.workings.core import daily_reports as dr
 from ultron.workings.portal_sale import pipeline as ps
@@ -80,9 +83,10 @@ def test_the_second_try_does_not_ask_flipkart_again(monkeypatch):
 def test_a_failed_part_is_named_and_the_other_is_still_done(monkeypatch, capsys):
     done = []
     monkeypatch.setattr(batch, "myntra_reports", lambda args: done.append("myntra") or 0)
+    monkeypatch.setattr(batch, "ajio_reports", lambda today: done.append("ajio") or "saved")
     monkeypatch.setattr(batch, "flipkart_orders", lambda today: (_ for _ in ()).throw(RuntimeError("quota used up")))
     code = batch.run(argparse.Namespace(date=None, only=None, no_telegram=True))
-    assert code == 1 and done == ["myntra"]
+    assert code == 1 and sorted(done) == ["ajio", "myntra"]
     assert "Flipkart: quota used up" in capsys.readouterr().out
 
 
@@ -112,23 +116,26 @@ def test_portal_sale_names_a_missing_or_old_batch_file(monkeypatch, tmp_path):
     chunks = [(D(2026, 11, 15), D(2026, 12, 14))]
     portal_sale_with(monkeypatch, None, D(2026, 12, 14))
     out = ps.flipkart_source(chunks, tmp_path, live=True)
-    assert out.covered == {} and "no report from the 9:40 AM reports batch" in out.notes[0]
+    assert out.covered == {} and "no report from the 9 AM reports batch" in out.notes[0]
     portal_sale_with(monkeypatch, dr.Saved(tmp_path / "f.xlsx", D(2026, 10, 15), D(2026, 12, 13)), D(2026, 12, 13))
     out = ps.flipkart_source(chunks, tmp_path, live=True)
     assert max(out.covered["FLIPKART"]) == D(2026, 12, 13)          # the 14th is not shown as 0
-    assert any("today's 9:40 AM report is missing" in note for note in out.notes)
+    assert any("today's 9 AM report is missing" in note for note in out.notes)
 
 
 def test_the_moved_morning_runs_keep_their_old_time_before_15_dec():
     by_name = {t.name: t for t in schedule.TASKS}
     assert by_name["Morning report"].slots_on(D(2026, 12, 14)) == (9 * 60 + 30,)
-    assert by_name["Morning report"].slots_on(D(2026, 12, 15)) == (10 * 60 + 45,)
+    assert by_name["Morning report"].slots_on(D(2026, 12, 15)) == (10 * 60,)
     assert by_name["Myntra SPF master"].slots_on(D(2026, 12, 14)) == (10 * 60,)
-    assert by_name["Myntra SPF master"].slots_on(D(2026, 12, 15)) == (10 * 60 + 45,)
+    assert by_name["Myntra SPF master"].slots_on(D(2026, 12, 15)) == (10 * 60,)
+    disputes = by_name["AJIO SPF master + disputes due"]
+    assert disputes.slots_on(D(2026, 12, 14)) == (9 * 60,) and disputes.slots_on(D(2026, 12, 15)) == (10 * 60,)
     old = by_name["Myntra daily reports"]
     assert old.slots_on(D(2026, 12, 14)) == (9 * 60 + 30,) and old.slots_on(D(2026, 12, 15)) == ()
     assert old.retired_by(D(2026, 12, 15)) and not old.retired_by(D(2026, 12, 1))
-    assert by_name["Morning reports batch"].slots_on(D(2026, 12, 15)) == (9 * 60 + 40,)
+    assert by_name["Morning reports batch"].slots_on(D(2026, 12, 15)) == (9 * 60,)
+    assert by_name["Morning reports batch"].slots_on(D(2026, 12, 14)) == ()      # not there before
 
 
 def test_the_retired_run_counts_as_done_on_its_last_days():
@@ -142,4 +149,113 @@ def test_the_batch_is_registered_everywhere():
     root = Path(__file__).resolve().parents[1]
     assert (root / ".github/workflows/reports.yml").exists()
     assert "Reports - Morning reports batch" in (root / ".github/workflows/agent-watch.yml").read_text(encoding="utf-8")
-    assert '"10,15,20,31,45 4,5 * * *"' in (root / "worker/wrangler.toml").read_text(encoding="utf-8")
+    assert '"20,31,45 4 * * *"' in (root / "worker/wrangler.toml").read_text(encoding="utf-8")
+    worker = (root / "worker/src/worker.js").read_text(encoding="utf-8")
+    for line in ('{ id: "reports", ist: "9:00 AM daily", cron: "30 3 * * *"',
+                 '{ id: "morning", ist: "10:00 AM daily", cron: "30 4 * * *"',
+                 '{ id: "myntraspf", ist: "10:00 AM daily", cron: "30 4 * * *"',
+                 '{ id: "ajiospf-wed-sat", ist: "10:00 AM Wed, Sat", cron: "30 4 * * *"'):
+        assert line in worker
+
+
+def test_a_set_replaces_the_older_set_and_is_read_back_whole(monkeypatch, tmp_path):
+    old = [dr.file_name("AJIO", "returns", D(2026, 9, 15), D(2026, 10, 14)),
+           dr.file_name("AJIO", "returns", D(2026, 10, 15), D(2026, 11, 13))]
+    folder = Folder(old)
+    use(monkeypatch, folder)
+    parts = []
+    for i, (a, b) in enumerate([(D(2026, 10, 16), D(2026, 11, 14)), (D(2026, 11, 15), D(2026, 12, 14))]):
+        f = tmp_path / f"p{i}.xlsx"
+        f.write_bytes(b"x")
+        parts.append((a, b, f))
+    names = dr.save_set("AJIO", "returns", parts)
+    assert sorted(folder.trashed) == sorted(old) and set(folder.files) == set(names)
+    assert dr.covers("AJIO", "returns", D(2026, 10, 20), D(2026, 12, 14))
+    assert not dr.covers("AJIO", "returns", D(2026, 10, 1), D(2026, 12, 14))
+    got = dr.read("AJIO", "returns", D(2026, 11, 1), D(2026, 12, 15), tmp_path / "read")
+    assert len(got.files) == 2 and got.missing == [D(2026, 12, 15)] and got.through == D(2026, 12, 14)
+    assert dr.missing_text([D(2026, 12, 1), D(2026, 12, 2), D(2026, 12, 3), D(2026, 12, 5)]) == "01 Dec to 03 Dec, 05 Dec"
+
+
+def test_the_ajio_part_saves_each_kind_once_and_not_on_the_second_try(monkeypatch, tmp_path):
+    import ultron.workings.ajio_spf.pipeline as spf
+    import ultron.workings.core.clients as clients
+    folder = Folder()
+    use(monkeypatch, folder)
+    today = D(2026, 12, 15)
+    monkeypatch.setattr(spf, "report_windows", lambda day, work: (D(2026, 9, 1), D(2026, 8, 1)))
+
+    class Ajio:
+        asked = []
+
+        def rtv_reports(self, a, b):
+            self.asked.append(("rtv", a, b))
+            return [(a, D(2026, 9, 30), b"r"), (D(2026, 10, 1), b, b"r")]
+
+        def credit_note_reports(self, a, b):
+            self.asked.append(("cn", a, b))
+            return [(a, b, b"c")]
+
+        def order_report_or_empty(self, a, b):
+            self.asked.append(("orders", a, b))
+            return b""
+    client = Ajio()
+    monkeypatch.setattr(clients, "ajio", lambda: client)
+    batch.ajio_reports(today)
+    kinds = [k for k, *_ in client.asked]
+    assert kinds.count("rtv") == 1 and kinds.count("cn") == 1 and kinds.count("orders") == len(ps.live_chunks(today))
+    assert client.asked[0] == ("rtv", D(2026, 9, 1), today)
+    assert dr.covers("AJIO", "orders", *ps.live_days(today))
+    client.asked.clear()
+    assert "already saved" in batch.ajio_reports(today) and client.asked == []
+
+
+def test_ajio_spf_reads_the_batch_files_and_names_missing_days(monkeypatch, tmp_path):
+    import pytest
+
+    import ultron.workings.ajio_spf.pipeline as spf
+    folder = Folder([dr.file_name("AJIO", "returns", D(2026, 9, 1), D(2026, 9, 30)),
+                     dr.file_name("AJIO", "returns", D(2026, 10, 1), D(2026, 12, 14))])
+    use(monkeypatch, folder)
+    spf.saved_reports("returns", D(2026, 9, 10), D(2026, 12, 14), tmp_path, lambda a, b: f"{a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx")
+    assert sorted(p.name for p in tmp_path.glob("*.xlsx")) == ["2026-09-10 to 2026-09-30.xlsx", "2026-10-01 to 2026-12-14.xlsx"]
+    monkeypatch.setenv("REPORTS_WAIT_MINUTES", "0")
+    with pytest.raises(RuntimeError, match="no AJIO returns report for 15 Dec"):
+        spf.saved_reports("returns", D(2026, 9, 10), D(2026, 12, 15), tmp_path, lambda a, b: f"{a}.xlsx")
+
+
+class Portal:
+    """A Myntra portal whose jobs cover nothing: asking would call schedule."""
+    def jobs(self, n=100):
+        return []
+
+    def schedule(self, *a, **k):
+        raise AssertionError("must not ask Myntra")
+
+
+def test_no_myntra_working_asks_for_a_report(monkeypatch):
+    import pytest
+
+    from ultron.workings.core import myntra_listings
+    from ultron.workings.portals import myntra as mp
+    import ultron.workings.core.clients as clients
+    portal = Portal()
+    files, covered = mp.MyntraPortal.reports(portal, [D(2026, 12, 13), D(2026, 12, 14)], wait_minutes=0, ask=False)
+    assert files == [] and covered == set()
+    monkeypatch.setattr(clients, "myntra", lambda account: portal)
+    with pytest.raises(RuntimeError, match="no MAIN listings report"):
+        myntra_listings.listings_report("MAIN", D(2026, 12, 14))
+
+
+def test_portal_sale_leaves_ajio_out_when_the_batch_saved_no_orders(monkeypatch, tmp_path):
+    import pytest
+    today = D(2026, 12, 15)
+    chunks = ps.live_chunks(today)
+    folder = Folder([dr.file_name("AJIO", "returns", chunks[0][0] - timedelta(days=30), today)])
+    use(monkeypatch, folder)
+    monkeypatch.setattr(ps, "month_file", lambda *a, **k: None)
+    monkeypatch.setattr(ps.n, "read_report", lambda path, column: pl.DataFrame({"x": [1]}))
+    import ultron.workings.core.clients as clients
+    monkeypatch.setattr(clients, "ajio", lambda: (_ for _ in ()).throw(AssertionError("must not ask AJIO")))
+    with pytest.raises(RuntimeError, match="no AJIO orders report from the 9 AM reports batch"):
+        ps.ajio_source(chunks, today - timedelta(days=1), tmp_path, live=True)

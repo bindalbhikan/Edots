@@ -5,8 +5,8 @@
 **Result**: one Telegram message, nothing written.
 
 * Pickup: the partner portal's Seller_Orders_Report of MAIN, DBCC and FMCC (`MYNTRA_TAT_ACCOUNTS`),
-  column "fmpu date" (first-mile pickup); reports already on the portal are reused (the Myntra SPF
-  run asks for 60 days every morning), a missing day gets a new one (waited for 15 minutes).
+  column "fmpu date" (first-mile pickup): the 30-day orders job of the 9 AM `reports` batch, only read (since
+  15 Dec 2026 nothing is asked of Myntra; a day it does not hold is named, waited for up to 15 minutes).
 * Deadline: Myntra's own pack-by time from the **Myntra Seller API** (owner, 23 Nov 2026: the API is the main
   source, OMSGuru the backup), read by seller order id for every PPMP order of the window (the order detail reads
   delivered and RTO orders too; `myntra_sla`, `portals/myntra_api.py`, token read live from OMSGuru). Else

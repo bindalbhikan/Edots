@@ -3,7 +3,7 @@ row is an ORDER date: that day's orders, and how many of those same orders were 
 whenever that happened. NET is what really stayed sold. The paper register plays no part.
 
 It only reads what is already fetched: the PORTAL REPORTS month files, the Myntra order jobs and the Flipkart
-Orders report the 9:40 AM reports batch (`run.py reports`) asks for every morning; nothing here waits for a portal
+Orders report the 9 AM reports batch (`run.py reports`) asks for every morning; nothing here waits for a portal
 to make a report. AJIO downloads and the OMSGuru order list answer at once. Flipkart's report runs about two days
 behind, so its newest days come from OMSGuru (FLIPKART) and Seller Hub metrics (FBF) until it reaches them.
 
@@ -115,9 +115,11 @@ def month_file(portal: str, kind: str, first: date, last: date, dest: Path, acco
 
 # ------------------------------------------------------------------ sources
 
-def myntra_source(chunks, work: Path) -> Numbers:
-    """All three accounts or nothing: one missing account would show MYNTRA too low. A job already on
-    the portal for the same dates is only downloaded (the SPF working asks for the daily ones)."""
+def myntra_source(chunks, work: Path, live: bool = True) -> Numbers:
+    """All three accounts or nothing: one missing account would show MYNTRA too low. Daily (live): the 9 AM
+    reports batch's 30-day orders job is read, cut to the days; nothing is asked of Myntra (owner, 14 Dec 2026),
+    so no job, or one short of the last day, leaves Myntra out and names it. A back-fill by hand asks for what
+    no job holds."""
     from ..portals import myntra as mp
     from ..return_analysis.sources import myntra_portal
     wait = int(num("RETURNS_WAIT_MINUTES", 45))
@@ -130,19 +132,25 @@ def myntra_source(chunks, work: Path) -> Numbers:
             path = month_file("MYNTRA", "sale", first, last, dest, account)
             if path is None:
                 portal = portal or myntra_portal(account)
-                # the 9:40 AM reports batch's 30-day job holds these days: used, cut to them
+                # the 9 AM reports batch's 30-day job holds these days: used, cut to them
                 job = mp.covering_job(portal.jobs(100), mp.REPORT_ID, first, last)
                 name = data = None
                 if job:
                     log.info("Myntra %s %s..%s from job %s %s..%s", account, first, last, job.get("id"), *mp.job_range(job))
-                    name, data = portal.collect_or_regenerate(job, wait)
+                    name, data = portal.collect(job, wait) if live else portal.collect_or_regenerate(job, wait)
                     through = mp.data_through(mp.data_stamp(data.decode("utf-8-sig", "replace")))
                     if not through or through < last:
+                        if live:
+                            raise RuntimeError(f"{account}: the 9 AM reports batch's orders report holds data only up "
+                                               f"to {through or 'nothing'}, not {last:%d %b}")
                         # wrong or short data (owner, 16 Nov 2026): a new report of these days
                         log.warning("Myntra %s job %s holds data only up to %s: asking for a new report", account, job.get("id"), through)
                         name = data = None
                     elif mp.job_range(job) != (first, last):
                         data = mp.cut_orders(data, first, last)
+                elif live:
+                    raise RuntimeError(f"{account}: no orders report from the 9 AM reports batch holds "
+                                       f"{first:%d %b} to {last:%d %b}")
                 if data is None:
                     name, data = portal.collect_or_regenerate(portal.ensure(mp.REPORT_ID, first, last, fresh=bool(job)), wait)
                 path = dest / f"{first}_{Path(name).name}"
@@ -162,30 +170,41 @@ def myntra_source(chunks, work: Path) -> Numbers:
     return out
 
 
-def ajio_source(chunks, returns_to: date, work: Path) -> Numbers:
-    """The RTV files run on to the latest day: the returns of an order come after it."""
+def ajio_source(chunks, returns_to: date, work: Path, live: bool = False) -> Numbers:
+    """The RTV files run on to the latest day: the returns of an order come after it. Daily (live): the return
+    and order reports the 9 AM reports batch saved in AGENT WORK/AJIO/DAILY REPORTS; nothing is asked of AJIO
+    (owner, 14 Dec 2026), days the batch did not save leave AJIO out and are named. A back-fill by hand
+    downloads them."""
     out = Numbers()
     dest = work / "ajio"
     dest.mkdir(parents=True, exist_ok=True)
     client = None
+    kinds = {"return": "returns", "sale": "orders"}
 
-    def report(kind: str, fetch: str, first: date, last: date) -> Path:
+    def report(kind: str, fetch: str, first: date, last: date) -> list[Path]:
         nonlocal client
         have = month_file("AJIO", kind, first, last, dest)
         if have:
-            return have
+            return [have]
+        if live:
+            got = daily_reports.read("AJIO", kinds[kind], first, last, dest / kind)
+            if got.missing:
+                raise RuntimeError(f"no AJIO {kinds[kind]} report from the 9 AM reports batch for "
+                                   f"{daily_reports.missing_text(got.missing)}")
+            return [f.path for f in got.files]
         if client is None:
             client = clients.ajio()
         path = dest / f"{kind}_{first}.xlsx"
         path.write_bytes(getattr(client, fetch)(first, last))
-        return path
+        return [path]
 
     start = min(first for first, _ in chunks)
-    whole = month_chunks(start, returns_to) if start.day == 1 else pieces(start, returns_to)
+    whole = ([(start, returns_to)] if live else month_chunks(start, returns_to) if start.day == 1
+             else pieces(start, returns_to))
     def read(kind, fetch, a, b, column):
         """The report as a table; None for a window with nothing in it (an empty file is no failure)."""
-        path = report(kind, fetch, a, b)
-        return n.read_report(path, column) if path.stat().st_size else None
+        tables = [n.read_report(p, column) for p in report(kind, fetch, a, b) if p.stat().st_size]
+        return pl.concat(tables, how="diagonal_relaxed") if tables else None
 
     parts = [x for x in (read("return", "rtv_report", a, b, "return created date") for a, b in whole) if x is not None]
     if not parts:
@@ -202,7 +221,7 @@ def ajio_source(chunks, returns_to: date, work: Path) -> Numbers:
 
 
 def flipkart_source(chunks, work: Path, live: bool) -> Numbers:
-    """Back-fill: only saved files, PARTIAL up to its last day. Daily (live): the Orders report the 9:40 AM
+    """Back-fill: only saved files, PARTIAL up to its last day. Daily (live): the Orders report the 9 AM
     reports batch asked for and saved (AGENT WORK/FLIPKART/DAILY REPORTS); nothing is asked of Flipkart here. When
     that file is missing or older than today's (the batch failed), the newest saved one is read for the days it
     holds and the rest is named, never 0."""
@@ -211,13 +230,13 @@ def flipkart_source(chunks, work: Path, live: bool) -> Numbers:
     dest.mkdir(parents=True, exist_ok=True)
     saved = daily_reports.latest("FLIPKART", "orders", dest) if live else None
     if live and saved is None:
-        out.notes.append("Flipkart Orders: no report from the 9:40 AM reports batch, left out")
+        out.notes.append("Flipkart Orders: no report from the 9 AM reports batch, left out")
     for first, last in chunks:
         path, hold = month_file("FLIPKART", "sale", first, last, dest, partial_ok=not live), (first, last)
         if path is None and saved is not None:
             path, hold = saved.path, (max(first, saved.first), min(last, saved.last))
             if saved.last < last:
-                out.notes.append(f"Flipkart Orders: today's 9:40 AM report is missing; the one of "
+                out.notes.append(f"Flipkart Orders: today's 9 AM report is missing; the one of "
                                  f"{saved.last + timedelta(days=1):%d %b} is read (up to {saved.last:%d %b})")
         if path is None:
             if not live:
@@ -522,7 +541,7 @@ def live_chunks(today: date) -> list[tuple[date, date]]:
 
 
 def live_days(today: date) -> tuple[date, date]:
-    """The first and last day the daily run writes: the days of the Flipkart Orders report the 9:40 AM reports
+    """The first and last day the daily run writes: the days of the Flipkart Orders report the 9 AM reports
     batch saves for it (`run.py reports`)."""
     chunks = live_chunks(today)
     return chunks[0][0], chunks[-1][1]
@@ -537,7 +556,7 @@ def run(args) -> int:
         end = datetime.strptime(args.to_date, "%Y-%m-%d").date() if args.to_date else yesterday
         write_days, chunks, live = span(start, end), month_chunks(start, end), False
     else:
-        chunks = live_chunks(today)          # the jobs the 9:40 AM reports batch asked for this morning
+        chunks = live_chunks(today)          # the jobs the 9 AM reports batch asked for this morning
         write_days, live = span(chunks[0][0], chunks[-1][1]), True
     log.info("Writing %s..%s", write_days[0], write_days[-1])
 
@@ -556,7 +575,7 @@ def run(args) -> int:
 
     notes: list[str] = []
     flipkart_chunks = chunks if not live else [(write_days[0], write_days[-1])]
-    tasks = {"Myntra": (myntra_source, (chunks, work)), "AJIO": (ajio_source, (chunks, yesterday, work)),
+    tasks = {"Myntra": (myntra_source, (chunks, work, live)), "AJIO": (ajio_source, (chunks, yesterday, work, live)),
              "Flipkart": (flipkart_source, (flipkart_chunks, work, live)), "OMSGuru": (oms_source, (write_days,))}
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
         running = {name: pool.submit(fn, *a) for name, (fn, a) in tasks.items()}

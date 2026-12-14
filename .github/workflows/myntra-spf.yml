@@ -2,7 +2,7 @@ name: Myntra - SPF master
 
 on:
   # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js) at 10 AM IST for the master, on
-  # the report jobs the 9:40 AM reports batch asks for.
+  # the report jobs the 9 AM reports batch asks for.
   workflow_dispatch:
     inputs:
       request:

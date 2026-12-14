@@ -1,6 +1,7 @@
 # AJIO SPF — `python run.py ajio-spf`
 
-**When**: 9:00 AM daily. Wed + Sat the full run (tickets + replies); the other days
+**When**: 10 AM daily (9 AM until 14 Dec 2026), after the 9 AM `reports` batch saved its returns and credit note
+reports. Wed + Sat the full run (tickets + replies); the other days
 `--disputes` (master + only the delivery disputes due, inside AJIO's 7-day TAT). On demand: `/ajiospf` (live) or
 `/ajiospf dry`. The day is enforced in the code (`pipeline.run_mode`, 12 Dec 2026): a full run started on any other
 day than Wednesday or Saturday in India (Telegram, a manual dispatch, the agent) runs as `--disputes`.
@@ -9,8 +10,10 @@ day than Wednesday or Saturday in India (Telegram, a manual dispatch, the agent)
 24 Nov 2026: the final master is kept only there, `SPF_MASTER_DRIVE_FILE_ID` is no longer used). The hand inputs
 stay in Drive `SPF/AJIO` (`SPF_MANUAL_DRIVE_FILE_ID`, `SPF_OMS_DRIVE_FILE_ID`).
 
-1. **Fetch**: AJIO RTV report + SPF tickets, ERP GRN and dispatch, SRM ledger, the manual register
-   (Drive).
+1. **Fetch**: the AJIO RTV and credit note reports the 9 AM `reports` batch saved in Drive `AGENT WORK/AJIO/DAILY
+   REPORTS` (same windows: `rtv_start`, `cn_start`; nothing asked of AJIO here since 15 Dec 2026, owner; waited for up
+   to `REPORTS_WAIT_MINUTES`, 30; days the batch did not save make the run post nothing and are named), the SPF
+   tickets, ERP GRN and dispatch, SRM ledger, the manual register (Drive).
 2. **Build**: the hand-run master script (`master_engine.py`, unchanged). Return received:
    **ERP GRN first** ("Return Received ERP"), **then OMSGuru** for the returns still open (live
    order lookups give a return sheet the script reads), **then the manual register**.

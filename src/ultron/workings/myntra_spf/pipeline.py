@@ -1,4 +1,4 @@
-"""Myntra SPF master, every day at 10:45 AM (on the report jobs the 9:40 AM reports batch asks for): returns of Myntra MAIN / DBCC / FMCC with claim aging, tickets,
+"""Myntra SPF master, every day at 10 AM (on the report jobs the 9 AM reports batch asks for): returns of Myntra MAIN / DBCC / FMCC with claim aging, tickets,
 payouts and ERP receipts, in Drive AGENT WORK/SPF CLAIMS/MYNTRA SPF MASTER.xlsx (the hand inputs
 in SPF/MYNTRA/input).
 
@@ -31,7 +31,6 @@ import os
 import shutil
 import sys
 import tempfile
-import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -50,7 +49,6 @@ MASTER_NAME = "MYNTRA SPF MASTER.xlsx"
 DATA_NAME = "MYNTRA SPF BOT DATA.xlsx"        # the bot's TICKETS + INPUT LOG, next to the master (9 Dec 2026)
 ACCOUNTS = list(MYNTRA_ACCOUNTS)
 DELIVERY_REPORT_ID = 84            # Return_Delivery_Report
-COOLDOWN_SECONDS = 15 * 60 + 45
 
 
 @dataclass(frozen=True)
@@ -99,14 +97,12 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
                   ticketed: dict[str, set[str]] | None = None, cached: dict | None = None,
                   details: dict | None = None, pay_from: date | None = None,
                   sjit: dict[str, list[dict]] | None = None, post: Posting = Posting()) -> None:
-    """The account's returns, delivery and order reports into dest. The 9:40 AM reports batch asks for
-    every daily window (myntra_reports.ask_spf_windows), so they are only reused here; a window not on
-    the portal is asked for, different reports together, the same report again only after the cooldown,
-    a refused one up to 3 times.
+    """The account's returns, delivery and order reports into dest. The 9 AM reports batch asks for every
+    window (myntra_reports.ask_spf_windows) and every older order month; nothing is asked of Myntra here
+    (owner, 14 Dec 2026). A window the batch did not ask for is named and left out.
 
-    old_orders: older order-report months for returns that still have no ORDER AMOUNT. They never
-    hold up the run: a finished job on the portal is downloaded; at most MYNTRA_SPF_OLD_ORDERS_NEW (1)
-    new one is asked for, without a cooldown wait, and never waited for: the next run downloads it.
+    old_orders: older order-report months for returns that still have no ORDER AMOUNT. A finished job
+    on the portal is downloaded; the others are named (the batch asks for them, a later run reads them).
 
     ticketed: filled with the order lines that have an SPF ticket on the portal (the tickets are
     also written into dest as a ticket report). Left out when they could not be read, so no
@@ -124,8 +120,7 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
         folder.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(data)
     left: list[str] = []
-    ask_old = []
-    listed = portal.jobs(100) if old_orders else []
+    listed = portal.jobs(100)
     for a, b in old_orders or []:
         job = mp.exact_job(listed, mp.REPORT_ID, a, b)
         status = str((job or {}).get("status") or "").upper()
@@ -134,66 +129,32 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
                 name, data = portal.download(job)
                 (dest / name).write_bytes(data)
                 continue
-            except Exception as exc:  # noqa: BLE001 - expired link: asked for again
+            except Exception as exc:  # noqa: BLE001 - the 9 AM batch asks for it again
                 log.warning("%s old order report %s..%s not downloaded: %s", account, a, b, exc)
-        elif job and not any(f in status for f in mp.FAILED):
-            left.append(f"{a:%b %Y}")        # still running: downloaded by the next run, never waited for
-            continue
-        ask_old.append((a, b))
-    cap = num("MYNTRA_SPF_OLD_ORDERS_NEW", 1)
-    left += [f"{a:%b %Y}" for a, _ in ask_old[cap:]]
-    # the daily windows were asked for by the 9:40 AM reports batch (myntra_reports.ask_spf_windows): reused here
-    queues = [[(rid, a, b) for a, b in ranges] for rid, ranges in _windows(today).items()]
-    tries: dict[tuple, int] = {}
+        left.append(f"{a:%b %Y}")        # asked for by the 9 AM reports batch; downloaded by a later run
+    # every window was asked for by the 9 AM reports batch (myntra_reports.ask_spf_windows): only read here,
+    # nothing is asked of Myntra (owner, 14 Dec 2026); a window the batch did not ask for is named and left out
     jobs = []
-    while any(queues):
-        asked = False
-        for q in queues:
-            if not q:
-                continue
-            rid, a, b = q[0]
-            job = mp.exact_job(portal.jobs(100), rid, a, b)
-            if not job:
-                asked = True                     # a refusal too: the next one of this report waits
-                try:
-                    job = portal.schedule(a, b, rid, cooldown_wait=0)
-                except Exception as exc:  # noqa: BLE001 - that report only
-                    key = (rid, a, b)
-                    tries[key] = tries.get(key, 0) + 1
-                    log.warning("%s report %s %s..%s refused (try %d): %s", account, rid, a, b, tries[key], exc)
-                    if rid == mp.SJIT_RETURNS_REPORT_ID:     # SJIT claims only: never holds up the run
-                        notes.append(f"{account} SJIT returns report {a}..{b} not given ({str(exc)[:60]}), "
-                                     "no SJIT claim from it today")
-                        q.pop(0)
-                        continue
-                    if tries[key] < 3:
-                        continue                 # stays first: asked again after the cooldown
-                    notes.append(f"{account} report {rid} {a}..{b}: {str(exc)[:80]}")
-                    q.pop(0)
-                    continue
-            jobs.append(job)
-            q.pop(0)
-        if asked and any(queues):
-            log.info("%s: waiting for the report cooldown", account)
-            time.sleep(COOLDOWN_SECONDS)
+    for rid, ranges in _windows(today).items():
+        for a, b in ranges:
+            job = mp.exact_job(listed, rid, a, b)
+            if job:
+                jobs.append(job)
+            elif rid == mp.SJIT_RETURNS_REPORT_ID:     # SJIT claims only: never holds up the run
+                notes.append(f"{account} SJIT returns report {a}..{b}: not made by the 9 AM reports batch, "
+                             "no SJIT claim from it today")
+            else:
+                notes.append(f"{account} report {rid} {a:%d %b}..{b:%d %b}: not made by the 9 AM reports batch, "
+                             "left out")
     for job in jobs:
         try:
-            name, data = portal.collect_or_regenerate(job, wait_minutes=num("MYNTRA_SPF_WAIT_MINUTES", 45))
+            name, data = portal.collect(job, wait_minutes=num("MYNTRA_SPF_WAIT_MINUTES", 45))
             save(job, name, data)
         except Exception as exc:  # noqa: BLE001
             notes.append(f"{account} report job {job.get('id')}: {str(exc)[:80]}")
-    # an older order month: asked for once, never waited for (no cooldown wait, no polling); the next run
-    # downloads the finished job (owner, 9 Dec 2026: these waits held MAIN's run up to 26 minutes a day)
-    for a, b in ask_old[:cap]:
-        try:
-            portal.schedule(a, b, mp.REPORT_ID, cooldown_wait=0)
-        except Exception as exc:  # noqa: BLE001 - asked again by the next run
-            if isinstance(exc, mp.SessionExpired):
-                raise
-            log.warning("%s old order report %s..%s not asked for: %s", account, a, b, exc)
-        left.append(f"{a:%b %Y}")
     if left:
-        notes.append(f"{account}: older order reports still to fetch (next runs): {', '.join(left)}")
+        notes.append(f"{account}: older order reports still to fetch (the 9 AM reports batch asks for them): "
+                     f"{', '.join(left)}")
     if ticketed is not None:
         try:
             ticketed[account] = tickets.portal_tickets(portal, account, dest.parent, cached, details, notes,
@@ -225,7 +186,7 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
 
 
 def request_reports(today: date) -> list[str]:
-    """By hand only (--request; the 7 AM run was dropped on 16 Nov 2026, the 9:40 AM reports batch
+    """By hand only (--request; the 7 AM run was dropped on 16 Nov 2026, the 9 AM reports batch
     asks for these jobs): ask every account for its returns and delivery reports. The order reports are left to the 9 AM run: at 7 AM the SJIT request asks MAIN
     for an order report, and the same report twice within 15 minutes is refused."""
     from ..return_analysis.sources import myntra_portal

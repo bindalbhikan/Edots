@@ -72,7 +72,7 @@ def dry_run(cli_value: str | None) -> bool:
 
 # ------------------------------------------------------------------ fetch
 
-def rtv_start(today: date) -> date:
+def rtv_start(today: date, work: Path | None = None) -> date:
     """First day the returns report is downloaded from.
 
     New data starts where the master's INPUT LOG coverage ends, or at its first
@@ -83,8 +83,9 @@ def rtv_start(today: date) -> date:
     refresh = today - timedelta(days=num("RTV_REFRESH_DAYS", 90))
     try:
         from openpyxl import load_workbook
-        wb = load_workbook(master_engine.data_book(master_engine.INPUT_LOG_SHEET, WORK / DATA_NAME,
-                                                   WORK / MASTER_NAME), read_only=True)
+        work = work or WORK
+        wb = load_workbook(master_engine.data_book(master_engine.INPUT_LOG_SHEET, work / DATA_NAME,
+                                                   work / MASTER_NAME), read_only=True)
         spans = sorted((claims.as_date(r[4]), claims.as_date(r[5]))
                        for r in list(wb["INPUT LOG"].iter_rows(values_only=True))[1:]
                        if r and claims.as_date(r[4]) and claims.as_date(r[5]))
@@ -104,11 +105,11 @@ def rtv_start(today: date) -> date:
     return min(first_missing, refresh)
 
 
-def oldest_open() -> date | None:
+def oldest_open(work: Path | None = None) -> date | None:
     """Created day of the master's oldest return still open (FINAL RETURN STATUS blank on Sheet1)."""
     from openpyxl import load_workbook
     try:
-        wb = load_workbook(WORK / MASTER_NAME, read_only=True, data_only=True)
+        wb = load_workbook((work or WORK) / MASTER_NAME, read_only=True, data_only=True)
         days = []
         for sheet in master_engine.master_sheets(wb):        # Sheet1 and RETURN IN TRANSIT
             rows = sheet.iter_rows(values_only=True)
@@ -121,6 +122,41 @@ def oldest_open() -> date | None:
         return None
     days = [d for d in days if d]
     return min(days) if days else None
+
+
+def cn_start(today: date, oldest: date | None) -> date:
+    """First day of the Credit Note Report (by forward invoice date): from a month before the oldest open return, at
+    least CN_DAYS (120), at most CN_MAX_DAYS (400) - fills a blank credit note status."""
+    return max(min(today - timedelta(days=num("CN_DAYS", 120)), (oldest or today) - timedelta(days=30)),
+               today - timedelta(days=num("CN_MAX_DAYS", 400)))
+
+
+def report_windows(today: date, work: Path) -> tuple[date, date]:
+    """(returns report from, credit note report from) as this run works them out from the master: for the 9 AM
+    reports batch, which downloads them for this run (`run.py reports`). The master is only read."""
+    from ..core.drive import SPF_CLAIMS, agent_folder, spf_master
+    work.mkdir(parents=True, exist_ok=True)
+    local = env("SPF_MASTER_XLSX_PATH")
+    if local:
+        shutil.copy2(local, work / MASTER_NAME)
+    else:
+        spf_master(MASTER_NAME).download(work / MASTER_NAME)
+        folder = agent_folder(SPF_CLAIMS)
+        if folder:
+            folder.download(DATA_NAME, work / DATA_NAME)
+    return rtv_start(today, work), cn_start(today, oldest_open(work))
+
+
+def saved_reports(kind: str, first: date, last: date, dest: Path, name) -> None:
+    """The 9 AM reports batch's AJIO <kind> files for first..last into dest (named name(a, b)); days it does not
+    hold raise (the run names them and posts nothing): nothing is asked of AJIO here (owner, 14 Dec 2026)."""
+    from ..core import daily_reports
+    got = daily_reports.read("AJIO", kind, first, last, dest / ".batch", wait_minutes=num("REPORTS_WAIT_MINUTES", 30))
+    for f in got.files:
+        shutil.copy2(f.path, dest / name(max(f.first, first), f.last))
+    shutil.rmtree(dest / ".batch", ignore_errors=True)
+    if got.missing:
+        raise RuntimeError(f"the 9 AM reports batch has no AJIO {kind} report for {daily_reports.missing_text(got.missing)}")
 
 
 def spf_ticket_details(client, listed: list[dict]) -> tuple[list[dict], str | None]:
@@ -158,17 +194,12 @@ def fetch_all(today: date, ctx: dict) -> None:
     def ajio():
         client = clients.ajio()
         ctx["ajio"] = client
+        # the returns and credit note reports: downloaded by the 9 AM reports batch, only read here
         start = rtv_start(today)
-        for a, b, blob in client.rtv_reports(start, today):
-            (inp / f"{a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx").write_bytes(blob)
-        # Credit Note Report (by forward invoice date): from a month before the oldest open
-        # return, at least CN_DAYS (120), at most CN_MAX_DAYS (400) - fills a blank credit note status
-        cn_from = max(min(today - timedelta(days=num("CN_DAYS", 120)),
-                          (oldest_open() or today) - timedelta(days=30)),
-                      today - timedelta(days=num("CN_MAX_DAYS", 400)))
-        for a, b, blob in client.credit_note_reports(cn_from, today):
-            (inp / f"CreditNoteReports {a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx").write_bytes(blob)
-        log.info("AJIO: credit note report from %s", cn_from)
+        saved_reports("returns", start, today, inp, lambda a, b: f"{a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx")
+        cn_from = cn_start(today, oldest_open())
+        saved_reports("credit notes", cn_from, today, inp, lambda a, b: f"CreditNoteReports {a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx")
+        log.info("AJIO: returns report from %s, credit note report from %s (9 AM reports batch)", start, cn_from)
         listed = client.ticket_list(today - timedelta(days=num("TICKET_DAYS", 240)), today)
         details, unread = spf_ticket_details(client, listed)
         if unread:

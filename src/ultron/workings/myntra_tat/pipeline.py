@@ -147,7 +147,8 @@ def run(args) -> int:
                 log.warning("Myntra %s portal check failed (%s): trying again", account, exc)
                 time.sleep(20)
                 portal = myntra_portal(account)
-            files, covered = portal.reports(days, wait_minutes=num("MYNTRA_TAT_WAIT_MINUTES", 15))
+            # the 9 AM reports batch's 30-day orders report: nothing is asked of Myntra here (owner, 14 Dec 2026)
+            files, covered = portal.reports(days, wait_minutes=num("MYNTRA_TAT_WAIT_MINUTES", 15), ask=False)
             mp.save_to_worker(env, portal.cookies(), account)
             reps.append(report_frame(files, account))
             if set(days) - covered:

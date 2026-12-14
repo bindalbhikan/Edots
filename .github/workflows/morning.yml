@@ -23,7 +23,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 85   # the 9:40 AM batch's order report waited for; a new one asked when it is short
+    timeout-minutes: 85   # the 9 AM batch's order report waited for (nothing is asked of Myntra)
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
@@ -43,7 +43,7 @@ jobs:
       SJIT_DRIVE_FOLDER_ID: ${{ secrets.SJIT_DRIVE_FOLDER_ID }}
       MYNTRA_SESSION_JSON: ${{ secrets.MYNTRA_SESSION_JSON }}
       # the SJIT report asked for at 7 AM: waited for 5 minutes at most, the report goes out anyway
-      SJIT_WAIT_MINUTES: "35"   # waits for the order report the 9:40 AM reports batch asks for
+      SJIT_WAIT_MINUTES: "35"   # waits for the order report the 9 AM reports batch asks for
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}

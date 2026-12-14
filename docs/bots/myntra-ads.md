@@ -12,7 +12,7 @@ and the dashboard's Ads tab (`myntra_ads`). Read only: nothing is changed on Myn
   days or fewer), the best / worst placement (30 days, 500+ spent), ads live on styles with **no stock**, then the
   no-sale / low-ROI / high-ROI styles. The workbook opens on **ACTION**: only the styles to act on (PAUSE: no stock,
   PAUSE: no sale, CHECK: low ROI, BOOST: high ROI), most spend first.
-* **STOCK** per style: today's Seller_Inventory_Report of every Myntra account (made by the 9:40 AM `reports` batch;
+* **STOCK** per style: today's Seller_Inventory_Report of every Myntra account (made by the 9 AM `reports` batch;
   never asked for here), `inventory count` per SKU (the highest any warehouse lists) summed over the sizes. Its
   `sellable inventory count` is not used: it is 0 for styles in stock on www.myntra.com (11 Dec 2026). A style in no
   report, or an account without today's report (named in CHECKS), has no STOCK: never taken as 0. `PAUSE: no stock`

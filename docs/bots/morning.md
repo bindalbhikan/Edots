@@ -1,6 +1,6 @@
 # Morning report — `python run.py morning`
 
-**When**: 10:45 AM IST daily (since 15 Dec 2026; 9:30 AM before: it now starts after the 9:40 AM `reports` batch has made the Myntra order report) (`morning.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). By hand: run the workflow, optionally with a `day`.
+**When**: 10 AM IST daily (since 15 Dec 2026; 9:30 AM before: it now starts after the 9 AM `reports` batch has made the Myntra order report) (`morning.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). By hand: run the workflow, optionally with a `day`.
 
 **Result**: one Telegram message, nothing written anywhere: yesterday's sale in units per channel
 against the same weekday a week before, with the change in % (a rise of 100% or more as a multiple, `4.2x`, so the 28-wide phone table keeps its
@@ -13,8 +13,8 @@ columns), the total and yesterday's cancels.
   Before Shipping.
 * Flipkart FBF from Seller Hub and Myntra SJIT from the partner portal, as in the sale report; the
   morning never asks Myntra itself: it waits up to 35 minutes (`SJIT_WAIT_MINUTES`) for the 30-day order
-  report the 9:40 AM `reports` batch asks for (`ask=False`, since 16 Nov 2026); when none comes or it
-  holds yesterday only in part, a new one is asked for and waited for (the workflow has 85 minutes).
+  report the 9 AM `reports` batch asks for (`ask=False`, since 16 Nov 2026); since 15 Dec 2026 (owner) nothing is
+  asked for even when none comes or it holds yesterday only in part: SJIT's missing day is named, never 0.
 * 2-3 lines on the numbers in English from the agent's free model (Workers AI, `ultron.core.llm`);
   left out when the model is not available.
 * **Sudden drops** (plan E5): a channel that sold `DROP_MIN_UNITS` (20)+ units on last week's

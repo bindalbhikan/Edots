@@ -54,7 +54,7 @@ class Task:
     # change keep the time the task really had (13 Dec 2026: moving stock-out to 10:30 marked Dec 1-13 not done)
     before: tuple[tuple[date, tuple[int, ...]], ...] = ()
     # a task taken out of the schedule: due only on the days before this one (15 Dec 2026: the 9:30 AM
-    # Myntra daily reports run became part of the 9:40 AM reports batch); None = still scheduled
+    # Myntra daily reports run became part of the 9 AM reports batch); None = still scheduled
     until: date | None = None
 
     def due(self, d: date) -> bool:
@@ -107,27 +107,30 @@ def _at(h: int, m: int = 0) -> tuple[int, ...]:
 
 MON_SAT = (0, 1, 2, 3, 4, 5)
 MOVED_14_DEC = date(2026, 12, 14)   # the 10 AM OMSGuru runs spaced out and the return analysis moved (13-14 Dec 2026)
-# the 9:40 AM reports batch: it asks the portals for the reports, the workings reading them start at 10:45 AM
+# the 9 AM reports batch: it asks the portals for every report, the workings reading them start at 10 AM
 MOVED_15_DEC = date(2026, 12, 15)
 # SCHEDULE in worker/src/worker.js, by time of day (worker weekdays 0 = Sunday -> here 6)
 TASKS = [
     Task("Return analysis report request", "returns.yml", _at(7), "MONTHLY (10th)", day=10),
     Task("Return analysis fresh report request", "returns.yml", _at(7), "MONTHLY (15th)", day=15),
-    Task("AJIO SPF (tickets + replies)", "ajio-spf.yml", _at(9), "WEEKLY (WED, SAT)", weekdays=(2, 5)),
-    Task("AJIO SPF master + disputes due", "ajio-spf.yml", _at(9), "DAILY (not WED, SAT)", weekdays=(0, 1, 3, 4, 6)),
+    Task("AJIO SPF (tickets + replies)", "ajio-spf.yml", _at(10), "WEEKLY (WED, SAT)", weekdays=(2, 5),
+         before=((MOVED_15_DEC, _at(9)),)),
+    Task("AJIO SPF master + disputes due", "ajio-spf.yml", _at(10), "DAILY (not WED, SAT)", weekdays=(0, 1, 3, 4, 6),
+         before=((MOVED_15_DEC, _at(9)),)),
+    # since 15 Dec 2026 (owner, 14 Dec 2026): every report the workings read
+    Task("Morning reports batch", "reports.yml", _at(9), "DAILY", before=((MOVED_15_DEC, ()),)),
     Task("AJIO Ads / TOT gap", "ajio-ads.yml", _at(9), "MONTHLY (3rd)", day=3),
     Task("Myntra monthly payment", "myntra-payment.yml", _at(9), "MONTHLY (3rd)", day=3),
     Task("AJIO Ads / TOT gap (if missed)", "ajio-ads.yml", _at(9), "MONTHLY (5th)", day=5),
     Task("Myntra monthly expense", "myntra-expense.yml", _at(9), "MONTHLY (7th)", day=7),
     # 9:30 AM until 14 Dec 2026; since 15 Dec part of the morning reports batch (by hand only on its own)
     Task("Myntra daily reports", "myntra-reports.yml", _at(9, 30), "DAILY (until 14 Dec 2026)", until=MOVED_15_DEC),
-    Task("Morning reports batch", "reports.yml", _at(9, 40), "DAILY"),
-    Task("Morning report", "morning.yml", _at(10, 45), "DAILY", before=((MOVED_15_DEC, _at(9, 30)),)),
+    Task("Morning report", "morning.yml", _at(10), "DAILY", before=((MOVED_15_DEC, _at(9, 30)),)),
     # owner, 14 Dec 2026; was 2:00 PM
     Task("Return analysis", "returns.yml", _at(9, 50), "MONTHLY (10th)", day=10, before=((MOVED_14_DEC, _at(14)),)),
     Task("Return analysis second try", "returns.yml", _at(9, 50), "MONTHLY (15th)", day=15,
          before=((MOVED_14_DEC, _at(14)),)),
-    Task("Myntra SPF master", "myntra-spf.yml", _at(10, 45), "DAILY", before=((MOVED_15_DEC, _at(10)),)),
+    Task("Myntra SPF master", "myntra-spf.yml", _at(10), "DAILY"),
     # Myntra zero TD every 2 hours, 7 AM - 7 PM, Monday to Saturday
     *(Task("Myntra zero TD", "myntra-zero-td.yml", _at(h), "MON-SAT", weekdays=MON_SAT) for h in range(7, 20, 2)),
     # and one fixed run every day (Sunday too) at 10 AM
@@ -212,7 +215,7 @@ WORK = {
     "Portal sale report": "Real sale per order date (each day's orders with their own returns and cancels) in the SALE REPORT layout, with a monthly summary, into PORTAL SALE REPORT.xlsx, Telegram table",
     "Monthly MIS": "Last month vs the month before per channel: order value, units, cancel % (Telegram)",
     "Morning report": "Yesterday's sale in units per channel vs the same day last week, cancels (Telegram)",
-    "Myntra SPF master": "Myntra SPF master (MAIN / DBCC / FMCC returns, claims) updated from the portal reports the 9:40 AM reports batch asked for",
+    "Myntra SPF master": "Myntra SPF master (MAIN / DBCC / FMCC returns, claims) updated from the portal reports the 9 AM reports batch asked for",
     "Myntra VMS report": "Myntra orders vs VMS packing scans per SLA date, ERP vs VMS sheets in the VMS workbook",
     "Myntra colour grouping": "Colour groups of the GROUPING SHEET checked on myntra.com in every account; MYNTRA GROUPING MASTER.xlsx and the pending groups' upload files in AGENT WORK/MYNTRA/LISTING GROUPING",
     "Myntra grouping status": "Status of the grouping jobs uploaded by hand, on the sheets of the MYNTRA GROUPING MASTER",
@@ -221,7 +224,7 @@ WORK = {
     "Myntra courier OTP retry": "OTPs again for couriers that had no trip at 11 AM (sent only when a new code came)",
     "Myntra courier scorecard": "Myntra pickups on time per account and courier, last 7 days (Telegram)",
     "Myntra daily reports": "The day's Myntra reports made on the portal (orders, returns, return delivery, listings, inventory), used by the other workings, no file saved; the 30 days of MYNTRA DAILY RETURN DELIVERY REPORT.xlsx written again (blank where Myntra has no data yet)",
-    "Morning reports batch": "Every report a portal takes minutes to make, asked for once at 9:40 AM: Myntra's daily report jobs (orders, returns, return delivery, listings, inventory) and Flipkart's Orders report, saved in AGENT WORK/FLIPKART/DAILY REPORTS; the 10:45 AM workings and the portal sale report read them",
+    "Morning reports batch": "Every report the workings read, asked for once at 9 AM (owner, 14 Dec 2026): Myntra's daily report jobs (orders, returns, return delivery, listings, inventory, the SPF windows and older order months), Flipkart's Orders report and AJIO's returns, credit note and order reports, saved in AGENT WORK/<PORTAL>/DAILY REPORTS; no working asks a portal again",
     "Myntra zero TD 10 AM": "The fixed daily (Sunday too) Myntra zero TD run: styles of the ZERO TD sheet live on myntra.com at MRP",
     "Myntra zero TD": "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS",
     "OMSGuru failed listing retry": "Retry failed inventory listings in each warehouse",

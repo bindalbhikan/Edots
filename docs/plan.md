@@ -56,7 +56,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 
 | # | Work | Status | Bot / when (IST) |
 |---|---|---|---|
-| D1 | Morning sale report (channel-wise, Myntra accounts apart, vs same day last week) | ✅ | `morning` 10:45 AM |
+| D1 | Morning sale report (channel-wise, Myntra accounts apart, vs same day last week) | ✅ | `morning` 10 AM |
 | D1a | Real sale per order date (each day's orders with their own returns + cancels, monthly summary), next to the paper-based report | ✅ | `portal-sale` 5:30 PM |
 | D2 | Dispatch TAT + courier scorecard | ✅ AJIO, Myntra, Flipkart (sheet) | `ajio-tat` 5:30 PM, `myntra-tat` 6:30 PM, `flipkart-tat` 6 PM |
 | D3 | SLA warning: orders due today not yet RTS | ✅ | `sla` 12 PM, 3 PM |
@@ -67,9 +67,9 @@ instruction. Instructions come only from the owner's Telegram chat.
 | D8 | Bot watch + auto-retry | ✅ | `agent-watch` after every run |
 | D9 | Evening summary | ✅ | `evening` 8 PM |
 | D10 | Myntra courier OTPs | ✅ | `myntra-otp` 11 AM, 11:40 AM |
-| D11 | Myntra daily reports (orders / returns / return delivery / listings / inventory, only made on the portal, no file saved; return delivery workbook rewritten for 30 days; the one daily Myntra report time) | ✅ | inside `reports` 9:40 AM (the morning reports batch, with Flipkart's Orders report saved on Drive) |
+| D11 | Myntra daily reports (orders / returns / return delivery / listings / inventory, only made on the portal, no file saved; return delivery workbook rewritten for 30 days; the one daily Myntra report time) | ✅ | inside `reports` 9 AM (the morning reports batch, with Flipkart's Orders report saved on Drive) |
 | D12 | Myntra zero TD (styles live at MRP) | ✅ | `myntra-zero-td` every 2 h 7 AM–7 PM Mon–Sat + 10 AM daily |
-| D13 | SPF masters (AJIO, Myntra) | ✅ | `ajio-spf` 9 AM, `myntra-spf` 10:45 AM |
+| D13 | SPF masters (AJIO, Myntra) | ✅ | `ajio-spf` 10 AM, `myntra-spf` 10 AM (after the 9 AM `reports` batch) |
 
 ### Weekly
 

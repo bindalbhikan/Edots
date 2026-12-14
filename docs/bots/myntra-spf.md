@@ -1,8 +1,9 @@
 # Myntra SPF master — `python run.py myntra-spf`
 
-**When**: 10:45 AM the master (since 15 Dec 2026; 10:00 AM before), on the report jobs the 9:40 AM `reports` batch asks for (the 30-day orders,
+**When**: 10 AM the master, on the report jobs the 9 AM `reports` batch asks for; nothing is asked of Myntra here
+(owner, 14 Dec 2026: a window the batch did not make is named and left out) (the 30-day orders,
 returns 12 and delivery 84 jobs are the same; since 16 Nov 2026 the 7 AM `--request` run is dropped, by hand only).
-The older order window (31-60 days) and the SJIT returns report (70) windows are asked for by the 9:40 AM reports batch too
+The older order window (31-60 days) and the SJIT returns report (70) windows are asked for by the 9 AM reports batch too
 (owner, 9 Dec 2026: the master only reuses them; asking for them itself cost up to 40 minutes of report cooldowns a day).
 On demand: `/myntraspf`. Test run: `--no-upload` (master kept in `output/myntra_spf`) posts **nothing** on the
 portal, whatever the switches say (`pipeline.Posting`, decided once per run, 12 Dec 2026). The live switches
@@ -108,7 +109,7 @@ the old master's sheets are read once (`engine._data_book`).
   `SJIT_Customer_Returns_Report` (70, `partnerType SJIT`). That report holds the SJIT lines that the Seller Returns
   Report calls `FBM` (MAIN, 1-23 Nov 2026: 429 of them, matched on order line; its PPMP lines carry no core id).
   * Report 70 covers returns / RTOs created `MYNTRA_SPF_SJIT_AFTER_DAYS` 63 to `MYNTRA_SPF_SJIT_REPORT_MAX_DAYS` 120
-    days ago (asked for by the 9:40 AM reports batch). An item seen there once stays on the SJIT master and is a candidate again
+    days ago (asked for by the 9 AM reports batch). An item seen there once stays on the SJIT master and is a candidate again
     every run (`sjit_master.previous_items`) up to `MYNTRA_SPF_SJIT_MAX_DAYS` (238) days after its return, so an item
     whose GRN window opens after the report's 120 days is still claimed; an RTO's day is `order_rto_date`, its `return_created_date` is
     1970-01-01). The file goes to `<work>/sjit/<account>`, never into the engine's input. A refused request is
@@ -176,8 +177,8 @@ the old master's sheets are read once (`engine._data_book`).
   value (18 Oct: MAIN 4,306, DBCC 1,544, FMCC 177). Each run works out, from the master, the
   calendar months of order reports those returns need (45 days before each return up to it,
   `MYNTRA_SPF_ORDER_LOOKBACK`) and fetches them: a report already on the portal is only
-  downloaded; at most `MYNTRA_SPF_OLD_ORDERS_NEW` (1) new one per account per run is asked for, with
-  no cooldown wait, and never waited for (9 Dec 2026): the next run downloads the finished job. The rest,
+  downloaded; since 15 Dec 2026 the 9 AM `reports` batch asks for at most `MYNTRA_SPF_OLD_ORDERS_NEW` (1) new one per
+  account a day (the orders cooldown waited out there), and a later run downloads the finished job. The rest,
   refusals and jobs still running are left to the next runs (named in the notes), so they never
   hold up the run (19 Oct: 3 per run with retries and 45-minute waits ran past the 150-minute
   job limit). A value once filled stays in the master.

@@ -21,7 +21,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | agent-chat | `python run.py agent-chat` | Agent chat | `agent-chat.yml` Agent - Chat | on a plain-text Telegram message from an allowed chat | `docs/bots/agent-chat.md` |
 | agent-watch | `python run.py agent-watch` | Agent watch | `agent-watch.yml` Agent - Watch runs + work schedule | as every bot workflow finishes | `docs/bots/agent-watch.md` |
 | ajio-ads | `python run.py ajio-ads` | AJIO ads / TOT gap | `ajio-ads.yml` AJIO - Ads TOT gap | 9:00 AM monthly (3rd); 9:00 AM monthly (5th) | `docs/bots/ajio-ads.md` |
-| ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO - SPF run | 9:00 AM weekly (wed, sat); 9:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
+| ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO - SPF run | 10:00 AM weekly (wed, sat); 10:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
 | ajio-tat | `python run.py ajio-tat` | AJIO dispatch TAT | `ajio-tat.yml` AJIO - TAT daily update | 6:00 PM daily | `docs/bots/ajio-tat.md` |
 | business-report | `python run.py business-report` | Business reporting | `business-report.yml` Reports - Business reporting | after every `portal-reports` run | `docs/bots/business-report.md` |
 | deadstock | `python run.py deadstock` | Dead stock report | `deadstock.yml` Reports - Dead stock | 11:00 AM monthly (1st) | `docs/bots/deadstock.md` |
@@ -37,7 +37,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | login-check | `python run.py login-check` | Login check | `login-check.yml` Ops - Login check | 8:00 AM daily | `docs/bots/login-check.md` |
 | master-sheet | `python run.py master-sheet` | MasterSheet | `master-sheet.yml` OMSGuru - MasterSheet rebuild | 1:00 AM daily | `docs/bots/master-sheet.md` |
 | mis | `python run.py mis` | Monthly MIS | `mis.yml` Reports - Monthly MIS | 11:00 AM monthly (2nd) | `docs/bots/mis.md` |
-| morning | `python run.py morning` | Morning report | `morning.yml` Reports - Morning | 10:45 AM daily | `docs/bots/morning.md` |
+| morning | `python run.py morning` | Morning report | `morning.yml` Reports - Morning | 10:00 AM daily | `docs/bots/morning.md` |
 | myntra-ads | `python run.py myntra-ads` | Myntra Ads report | `myntra-ads.yml` Myntra - Ads report | 11:00 AM daily | `docs/bots/myntra-ads.md` |
 | myntra-calc | `python run.py myntra-calc` | Myntra calculator | `myntra-calc.yml` Myntra - Calculator | 2:00 AM daily | `docs/bots/myntra-calc.md` |
 | myntra-expense | `python run.py myntra-expense` | Myntra monthly expense (`myntra-expense`) | `myntra-expense.yml` Myntra - Monthly expense | 9:00 AM monthly (7th) | `docs/bots/myntra-expense.md` |
@@ -46,13 +46,13 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | myntra-otp | `python run.py myntra-otp` | Myntra courier OTP | `myntra-otp.yml` Myntra - Courier OTP | 11:00 AM daily; 11:40 AM daily | `docs/bots/myntra-otp.md` |
 | myntra-payment | `python run.py myntra-payment` | Myntra monthly payment (`myntra-payment`) | `myntra-payment.yml` Myntra - Monthly payment | 9:00 AM monthly (3rd) | `docs/bots/myntra-payment.md` |
 | myntra-reports | `python run.py myntra-reports` | Myntra daily reports | `myntra-reports.yml` Myntra - Daily reports | 9:30 AM daily (until 14 dec 2026) | `docs/bots/myntra-reports.md` |
-| myntra-spf | `python run.py myntra-spf` | Myntra SPF master | `myntra-spf.yml` Myntra - SPF master | 10:45 AM daily | `docs/bots/myntra-spf.md` |
+| myntra-spf | `python run.py myntra-spf` | Myntra SPF master | `myntra-spf.yml` Myntra - SPF master | 10:00 AM daily | `docs/bots/myntra-spf.md` |
 | myntra-tat | `python run.py myntra-tat` | Myntra courier scorecard | `myntra-tat.yml` Myntra - Courier scorecard | 6:30 PM daily | `docs/bots/myntra-tat.md` |
 | myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra - Zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
 | portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Reports - Portal reports (monthly) | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
 | portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
 | ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ops - Ready stock orders | 10:01 AM daily | `docs/bots/ready-stock-orders.md` |
-| reports | `python run.py reports` | Morning reports batch | `reports.yml` Reports - Morning reports batch | 9:40 AM daily | `docs/bots/reports.md` |
+| reports | `python run.py reports` | Morning reports batch | `reports.yml` Reports - Morning reports batch | 9:00 AM daily | `docs/bots/reports.md` |
 | returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 9:50 AM monthly (10th); 9:50 AM monthly (15th) | `docs/bots/returns.md` |
 | sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |
 | sla | `python run.py sla` | SLA warning | `sla.yml` Ops - SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |

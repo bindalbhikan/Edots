@@ -234,7 +234,7 @@ def exact_job(jobs: list[dict], report_id: int, start: date, end: date) -> dict 
 
 def covering_job(jobs: list[dict], report_id: int, start: date, end: date) -> dict | None:
     """Newest usable job of that report whose dates hold all of start..end (done or still running):
-    a longer job (the 9:40 AM reports batch's 30 days) serves a shorter range, cut to it."""
+    a longer job (the 9 AM reports batch's 30 days) serves a shorter range, cut to it."""
     fit = [j for j in jobs if (r := job_range(j, report_id)) and r[0] <= start and r[1] >= end]
     return max(fit, key=lambda j: j.get("createdOn") or 0) if fit else None
 
@@ -665,10 +665,10 @@ class MyntraPortal:
         portal are used first; a report that cannot be downloaded, or days no report covers,
         get a new report, which is waited for. Completed reports from extra_from on are read
         too (cancellations of older orders), but never requested for.
-        ask=False: days no report covers first wait (within wait_minutes) for the job another run
-        asks for (the 9:40 AM reports batch) instead of asking at once. A new report is asked for
-        all the same when none came, or when the one used holds the days only in part (owner, 16 Nov
-        2026: wrong or short data gets a new report)."""
+        ask=False: nothing is ever asked for (owner, 14 Dec 2026: the 9 AM reports batch asks for every
+        report, the workings only read them). Days no report covers first wait (within wait_minutes) for
+        the job the batch asked for; days still not covered, or held only in part by the report used,
+        are left out of the days returned, for the caller to name."""
         deadline = time.time() + wait_minutes * 60
         jobs = self.jobs()
         done, running, missing = plan(jobs, days)
@@ -700,10 +700,11 @@ class MyntraPortal:
                 log.warning("Existing SJIT report not usable: %s", exc)
         waiting = set().union(*(_days(*job_range(j)) for j in running)) if running else set()
         missing = sorted(set(days) - covered - waiting)
-        asked = bool(missing)
+        asked = bool(missing) and ask
+        if missing and not ask:
+            log.warning("No report from the 9 AM reports batch covers %s..%s: left out (nothing is asked for)",
+                        missing[0], missing[-1])
         if asked:
-            if not ask:
-                log.warning("No report from the daily reports run covers %s..%s: asking for a new one", missing[0], missing[-1])
             running.append(self.schedule(missing[0], missing[-1]))
         deadline = max(deadline, time.time() + 60) if not ask and not asked else time.time() + wait_minutes * 60
         for job in running:
@@ -711,7 +712,7 @@ class MyntraPortal:
             got.append((job, self.download(job)))
             covered |= full_days(*got[-1])
         missing = sorted(set(days) - covered)
-        if missing and not asked:
+        if missing and not asked and ask:
             # a report reused turned out to hold old or short data: one new request
             job = self._wait(self.schedule(missing[0], missing[-1]), time.time() + wait_minutes * 60, poll_seconds)
             got.append((job, self.download(job)))

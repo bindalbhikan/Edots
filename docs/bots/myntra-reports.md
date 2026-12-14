@@ -1,6 +1,6 @@
 # Myntra daily reports — `python run.py myntra-reports`
 
-**When**: 9:40 AM IST daily, as the Myntra part of the morning reports batch (`run.py reports`, `reports.yml`,
+**When**: 9 AM IST daily, as the Myntra part of the morning reports batch (`run.py reports`, `reports.yml`,
 `docs/bots/reports.md`; 9:30 AM by itself in `myntra-reports.yml` until 14 Dec 2026). `myntra-reports.yml` stays for runs by hand.
 A second try at 12:30 PM, only when no run of the day succeeded (`ifFailedToday`; owner, 23 Nov 2026, after
 Myntra's FMCC orders data was a day late and its report server refused jobs): the jobs already made are reused,

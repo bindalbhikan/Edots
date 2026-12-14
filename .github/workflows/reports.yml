@@ -1,9 +1,9 @@
 name: Reports - Morning reports batch
 
 on:
-  # 9:40 AM IST, started by the Telegram bot's Cloudflare cron (SCHEDULE in worker/src/worker.js): the one time of
-  # day the bots ask the portals for the reports a portal takes minutes to make (Myntra's daily report jobs, Flipkart's
-  # Orders report), so the workings later in the day only read them (docs/bots/reports.md). Not GitHub's own
+  # 9 AM IST, started by the Telegram bot's Cloudflare cron (SCHEDULE in worker/src/worker.js): the one time of
+  # day the bots ask the portals for reports (Myntra's daily report jobs, Flipkart's Orders report, AJIO's returns,
+  # credit note and order reports), so the workings later in the day only read them (docs/bots/reports.md). Not GitHub's own
   # schedule: it ran hours late or not at all.
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
         description: "report day YYYY-MM-DD (empty = yesterday)"
         default: ""
       only:
-        description: "one part only: myntra or flipkart (empty = both)"
+        description: "one part only: myntra, flipkart or ajio (empty = all)"
         default: ""
 
 concurrency:
@@ -26,7 +26,8 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 110   # Myntra: a report not got is asked for again in a second round; Flipkart up to 45 min
+    timeout-minutes: 110   # Myntra: a report not got is asked for again in a second round (+ an older order month's
+                           # cooldown); Flipkart up to 45 min
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
@@ -40,6 +41,13 @@ jobs:
       MYNTRA_REPORT_ACCOUNTS: ${{ vars.MYNTRA_REPORT_ACCOUNTS }}
       FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
       FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
+      AJIO_USERNAME: ${{ secrets.AJIO_USERNAME }}
+      AJIO_PASSWORD: ${{ secrets.AJIO_PASSWORD }}
+      # the seller's AJIO ids (never in the repo)
+      AJIO_POB_IDS: ${{ secrets.AJIO_POB_IDS }}
+      AJIO_STORE_NAMES: ${{ secrets.AJIO_STORE_NAMES }}
+      AJIO_SAP_ID: ${{ secrets.AJIO_SAP_ID }}
+      AJIO_CONTACT_NO: ${{ secrets.AJIO_CONTACT_NO }}
       # Drive AGENT WORK folder; new files through the owner's OAuth token
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}

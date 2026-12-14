@@ -5,7 +5,7 @@ Inputs:
         category, column A = MY SKUs, a blank row between groups) - kept by the owner
   .../LISTING GROUPING/portal template.xlsx                     Myntra's grouping upload template
   Myntra partner portal Seller_Listings_Report of every account: the newest of today / yesterday (the
-        9:40 AM reports batch makes it there), else one asked for
+        9 AM reports batch makes it there), else one asked for
   AGENT WORK/MASTER SHEET/MasterSheet.xlsx                     the SKU master (core/master_sheet.py)
   AGENT WORK/PORTAL REPORTS/MYNTRA (ORDER REPORTs)              sales: the last SALE_MONTHS (3) months'
         order lines delivered (C) or on the way (SH), per account and style
@@ -74,8 +74,9 @@ def subfolder(root: DriveFolder, names, create: bool = False) -> DriveFolder | N
 
 def latest_listings(dest: Path) -> dict[str, Path]:
     """Each account's newest Seller_Listings_Report from the partner portal (since 16 Nov 2026 the
-    9:40 AM reports batch makes it there and no longer saves it to Drive): one of the last
-    MYNTRA_GROUPING_LISTINGS_DAYS (1 = today or yesterday) is reused, else one is asked for and waited for."""
+    9 AM reports batch makes it there and no longer saves it to Drive): one of the last
+    MYNTRA_GROUPING_LISTINGS_DAYS (1 = today or yesterday) is read; none there: that account is named, nothing is
+    asked for (owner, 14 Dec 2026)."""
     from ..portals import myntra as mp
     since = date.today() - timedelta(days=int(num("MYNTRA_GROUPING_LISTINGS_DAYS", 1)))
     found: dict[str, Path] = {}

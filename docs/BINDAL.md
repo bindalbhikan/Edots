@@ -8,7 +8,7 @@ Every bot sends its report to Telegram **@bindal_exports_bot**.
 | Sale | `python run.py sale` | Fills `SALE REPORT.xlsx` (OMSGuru + Flipkart FBF + Myntra SJIT), Telegram summary | 3:30 PM (7:00 AM: SJIT report request) |
 | VMS | `python run.py vms` | Checks every Myntra order has a VMS packing video, fills `MYNTRA ORDER ID WISE VMS.xlsx`; also ERP vs VMS (parcels packed in the ERP yesterday and today) | 5:30 PM |
 | AJIO TAT | `python run.py ajio-tat` | AJIO dispatch TAT (the 10:10 rule), fills `AJIO_TAT_MASTER` | 5:30 PM |
-| AJIO SPF | `python run.py ajio-spf` | AJIO SPF claims: raise tickets + Gemini-drafted follow-ups, rebuilds `AJIO MASTER.xlsx` | master 9:00 AM daily; tickets + replies only Wed + Sat |
+| AJIO SPF | `python run.py ajio-spf` | AJIO SPF claims: raise tickets + Gemini-drafted follow-ups, rebuilds `AJIO MASTER.xlsx` | master 10 AM daily (9 AM until 14 Dec 2026); tickets + replies only Wed + Sat |
 | Returns | `python run.py returns` | Monthly sale vs return analysis (Myntra MAIN / DBCC / FMCC, Ajio, Flipkart) into `RETURN ANALYSIS/Output/<MON-YY>` on Drive and updates the yearly report `Output/<YYYY>`, Telegram summary | 9:50 AM on the 10th and 15th (7:00 AM: report request) |
 | Myntra SPF | `python run.py myntra-spf` | Myntra MAIN / DBCC / FMCC returns with claim aging, tickets, payouts; return received checked in the ERP, then OMSGuru, then the manual sheet; `AGENT WORK/SPF CLAIMS/MYNTRA SPF MASTER.xlsx` | 9:00 AM (7:00 AM: report request) |
 | AJIO Ads gap | `python run.py ajio-ads` | Monthly G4 vs TOT marketing charge from the SRM statement, `AGENT WORK/AJIO/Ajio Ads Gap Working/output/AJIO_Simple_Monthly_G4_Charges.xlsx` | 9:00 AM on the 3rd (again on the 5th if missed) |
