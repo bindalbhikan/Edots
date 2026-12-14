@@ -112,6 +112,8 @@ code checks, docs, the app build, Cloudflare deploy and branch cleanup (not bots
 | Docs sync | `docs-sync.yml` |
 | App build (Flutter) | `flutter-app.yml` |
 | Lint | `lint.yml` |
+| Rust checks | `rust.yml` |
+| Rust release | `rust-release.yml` |
 | Tests | `tests.yml` |
 
 Started by another workflow:
@@ -119,3 +121,4 @@ Started by another workflow:
 - `business-report.yml` after `portal-reports.yml` and `returns.yml`.
 - `ci-fix.yml` after a failed AJIO SPF, Myntra SPF or business report run.
 - `docs-sync.yml`, `tests.yml`, `lint.yml`, `flutter-app.yml` on a push.
+- `rust.yml` on a push or PR that changes `rust/`; `rust-release.yml` on a push to main that changes `rust/` (or by hand).

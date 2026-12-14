@@ -1,0 +1,25 @@
+[package]
+name = "ultron-cli"
+description = "The `ultron` command: the same bot names as run.py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ultron"
+path = "src/main.rs"
+
+[dependencies]
+ultron-core.workspace = true
+ultron-portals.workspace = true
+ultron-workings.workspace = true
+ultron-agent.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

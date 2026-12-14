@@ -1,0 +1,148 @@
+{
+ "tables": [
+  "orders",
+  "returns"
+ ],
+ "queries": [
+  [
+   "SELECT * FROM orders",
+   "SELECT * FROM orders"
+  ],
+  [
+   "select a, b from orders o join returns r on o.id = r.id where a > 1;",
+   "select a, b from orders o join returns r on o.id = r.id where a > 1"
+  ],
+  [
+   "WITH x AS (SELECT * FROM orders) SELECT * FROM x, returns",
+   "WITH x AS (SELECT * FROM orders) SELECT * FROM x, returns"
+  ],
+  [
+   "WITH x (a, b) AS (SELECT 1, 2) SELECT * FROM x",
+   "WITH x (a, b) AS (SELECT 1, 2) SELECT * FROM x"
+  ],
+  [
+   "SELECT EXTRACT(YEAR FROM d) FROM orders",
+   "SELECT EXTRACT(YEAR FROM d) FROM orders"
+  ],
+  [
+   "SELECT * FROM (SELECT * FROM orders) t",
+   "SELECT * FROM (SELECT * FROM orders) t"
+  ],
+  [
+   "SELECT * FROM orders WHERE note = 'it''s'",
+   "SELECT * FROM orders WHERE note = 'it''s'"
+  ],
+  [
+   "SELECT \"a\"\"b\" FROM `orders`",
+   "SELECT \"a\"\"b\" FROM `orders`"
+  ],
+  [
+   "SELECT 1.5e3, .5 FROM orders",
+   "SELECT 1.5e3, .5 FROM orders"
+  ],
+  [
+   "SELECT * FROM orders -- comment\n",
+   "SELECT * FROM orders -- comment"
+  ],
+  [
+   "SELECT /* c */ * FROM orders",
+   "SELECT /* c */ * FROM orders"
+  ],
+  [
+   "SELECT * FROM orders UNION SELECT * FROM returns",
+   "SELECT * FROM orders UNION SELECT * FROM returns"
+  ],
+  [
+   "SELECT * FROM read_csv('.env')",
+   null
+  ],
+  [
+   "SELECT * FROM '.env'",
+   null
+  ],
+  [
+   "SELECT * FROM secrets",
+   null
+  ],
+  [
+   "SELECT * FROM main.orders",
+   null
+  ],
+  [
+   "SELECT 1; SELECT * FROM orders",
+   null
+  ],
+  [
+   "DELETE FROM orders",
+   null
+  ],
+  [
+   "SELECT * FROM orders WHERE x = 'a\\'b'",
+   null
+  ],
+  [
+   "SELECT scan_parquet('x')",
+   null
+  ],
+  [
+   "SELECT * FROM",
+   null
+  ],
+  [
+   "SELECT * FROM orders o, \"read_csv\"('x')",
+   null
+  ],
+  [
+   "SELECT $1 FROM orders",
+   null
+  ],
+  [
+   "SELECT * FROM orders /* open",
+   null
+  ],
+  [
+   "SELECT 'open FROM orders",
+   null
+  ],
+  [
+   "SELECT (1 FROM orders",
+   null
+  ],
+  [
+   "SELECT * FROM orders)",
+   null
+  ],
+  [
+   "select * from ORDERS",
+   "select * from ORDERS"
+  ],
+  [
+   "SELECT SUBSTRING(s FROM 1 FOR 2) FROM orders",
+   "SELECT SUBSTRING(s FROM 1 FOR 2) FROM orders"
+  ],
+  [
+   "SELECT * FROM (orders JOIN returns ON 1=1)",
+   "SELECT * FROM (orders JOIN returns ON 1=1)"
+  ],
+  [
+   "SELECT * FROM orders, (VALUES (1)) v",
+   "SELECT * FROM orders, (VALUES (1)) v"
+  ],
+  [
+   "SELECT * FROM orders # x",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   ";",
+   null
+  ],
+  [
+   "WITH",
+   "WITH"
+  ]
+ ]
+}

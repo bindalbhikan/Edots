@@ -1,0 +1,68 @@
+# Ultron in Rust
+
+The start of Ultron's move from Python to Rust (owner, 14 Dec 2026). **Python stays production**: every
+scheduled bot still runs `python run.py <bot>`. Nothing here is wired to a schedule. A bot moves only when its
+Rust port gives the same answers as the Python one on saved pages and on a live dry run.
+
+Why Rust: the owner's rewrite tech decision of 12 Dec 2026 (Rust over Go, one workspace, Polars). What the bots spend their time on
+today: [docs/phase-0.md](docs/phase-0.md).
+
+## Layout
+
+One Cargo workspace (`rust/Cargo.toml`), Rust 1.97.0 pinned in `rust-toolchain.toml`.
+
+| Crate | What is in it | Status |
+|---|---|---|
+| `ultron-core` | `config` (agent.toml / `.env`, same keys as Python), `paths`, `retry`, `http` (safe-retry rule), `gauth` + `drive` (Drive files and folders, md5 check before every upload try), `telegram` (HTML send with plain fallback, `split_html`, files), `xlsx` (rust_xlsxwriter write, calamine read, Polars frame) | ✅ ported, tested |
+| `ultron-portals` | `omsguru`: login, order list (7-day pieces, 2,500 cap), order pages, search, warehouses, channels, failed / unmanaged listings, inventory push and exports | ✅ ported, matches Python on the saved pages |
+| `ultron-agent` | `sql`: the agent's SQL guard (one SELECT / WITH, named tables only) | ✅ ported, matches Python on 35 queries |
+| `ultron-workings` | the workings, one by one | ⏳ none yet |
+| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; a bot not ported yet exits 2 and says to use Python | 🔧 tools only (`check-sql`, `omsguru-page`, `read-xlsx`) |
+
+## Rules carried over (bug report 12 Dec 2026)
+
+- **Only a safe request is retried after a timeout.** GET / HEAD / OPTIONS (or a call the code marks safe,
+  like a token refresh) are retried on timeouts, dropped connections, 5xx and 429. A request that changes
+  something (an inventory push, a Telegram send) is sent again only when it never reached the server
+  (`ultron_core::http`). Python resends a Telegram message after a timeout; Rust does not, on purpose.
+- **The agent's SQL tool reads only named tables** (`ultron_agent::sql`).
+- No login, cookie, token, customer data or Drive / chat id in this folder: fixtures are made-up pages.
+
+## Build and test
+
+```
+cd rust
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --release --bin ultron     # target/release/ultron
+```
+
+## Same answers as Python
+
+`rust/fixtures/omsguru/` holds made-up OMSGuru pages. `rust/tools/golden.py` runs the **real Python code** on
+them (and on the Telegram / sheet-name / SQL cases) and writes `rust/fixtures/golden/*.json`; the Rust tests
+read those files and must give the same answer. The OMSGuru client test serves the pages from a local server,
+so login, paging and retries are checked end to end.
+
+After a change to the Python side, regenerate and commit the goldens from the repo root:
+
+```
+python rust/tools/golden.py
+```
+
+CI (`Dev - Rust checks`, `.github/workflows/rust.yml`) runs fmt, clippy and the tests, and regenerates the
+goldens from Python and fails if they changed without a commit.
+
+## Release build
+
+`Dev - Rust release` (`.github/workflows/rust-release.yml`) runs only when something under `rust/` changes on
+main (or by hand): it tests, builds `ultron` for Linux and Windows and puts both zips on a GitHub pre-release
+`rust-<commit>`. Bot runs never compile Rust; when a bot moves, its workflow downloads that prebuilt binary.
+
+## Next
+
+1. First working in Rust, side by side with Python: AJIO TAT (its OMSGuru searches run one after another today,
+   336 searches ≈ 82 s; Rust can run them in parallel).
+2. Portal clients one at a time (AJIO seller, Flipkart, Myntra), each checked on saved pages first.
+3. A bot moves to Rust only after its dry runs match Python; its workflow then downloads the release binary.

@@ -1,0 +1,16 @@
+[package]
+name = "ultron-workings"
+description = "The seller's workings (reports), ported one at a time in phase 3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ultron-core.workspace = true
+ultron-portals.workspace = true
+anyhow.workspace = true
+
+[lints]
+workspace = true

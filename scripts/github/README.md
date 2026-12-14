@@ -28,3 +28,10 @@ holds customer data: delete it when done.
 Used by every `.github/workflows/*.yml` as `bash scripts/github/ci_run.sh <bot> [options]` (same
 options as `python run.py <bot>`). Nothing to run by hand. A new workflow must use it too
 (see `docs/ARCHITECTURE.md`, "Adding a new working").
+
+## measure_run.py, run_measures.py
+
+`ci_run.sh` runs the bot under `measure_run.py`, which adds one line to the public log: wall time, CPU,
+time spent waiting and peak memory (no data, only numbers). `run_measures.py --since YYYY-MM-DD [--logs]`
+turns those lines and GitHub's step times into a table per bot (`rust/docs/phase-0.md`).
+

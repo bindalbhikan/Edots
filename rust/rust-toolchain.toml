@@ -1,0 +1,5 @@
+# The Rust version every build uses (CI, release, the owner's PC): moved up on purpose, like Polars.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

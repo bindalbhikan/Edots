@@ -2,6 +2,10 @@
 
 Updated: 14 Dec 2026.
 
+- Rust (14 Dec): `rust/` workspace started (README there); no bot runs it, Python stays production. Phase 0 numbers in
+  `rust/docs/phase-0.md`; every run's public log now ends with a `measure:` line (CPU, waiting, peak memory).
+  Check the first `Dev - Rust release` run and the 15 Dec runs' measure lines.
+
 - Morning reports batch (14 Dec, from 15 Dec; tech decision 12 Dec, Phase 1; widened by the owner 14 Dec):
   `reports` at 9 AM asks the portals for every report any working reads: Myntra's daily report jobs (+ the SPF
   windows and one older order month a day), Flipkart's Orders report and AJIO's returns / credit note / order

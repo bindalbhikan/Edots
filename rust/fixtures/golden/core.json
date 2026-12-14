@@ -1,0 +1,136 @@
+{
+ "split_html": [
+  [
+   "<pre>aaaa\nbbbb\ncccc</pre>",
+   16,
+   [
+    "<pre>aaaa\n</pre>",
+    "<pre>bbbb\n</pre>",
+    "<pre>cccc</pre>",
+    "<pre></pre>"
+   ]
+  ],
+  [
+   "short",
+   4000,
+   [
+    "short"
+   ]
+  ],
+  [
+   "<b>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nline two</b>\nthree",
+   30,
+   [
+    "<b>xxxxxxxxxxxx</b>",
+    "<b>xxxxxxxxxxxxxxx</b>",
+    "<b>xxxxxxxxxxxxxxx</b>",
+    "<b>xxxxxxxx\nline two</b>\nthree"
+   ]
+  ],
+  [
+   "word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> ",
+   100,
+   [
+    "word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word ",
+    "&amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> word &amp; <b>bold</b> "
+   ]
+  ],
+  [
+   "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n",
+   120,
+   [
+    "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n",
+    "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n",
+    "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n",
+    "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n",
+    "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n",
+    "<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n<a href='u'>link</a>\n"
+   ]
+  ],
+  [
+   "é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 ",
+   64,
+   [
+    "é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é",
+    " ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ",
+    "ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü",
+    " 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü ",
+    "漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢",
+    "字 é ü 漢字 é ü 漢字 é ü 漢字 é ü 漢字 "
+   ]
+  ],
+  [
+   "<i>open\nyyyyyyyyyyyyyyyyyyyy\n</i>end",
+   24,
+   [
+    "<i>open\nyyyyyyyyyyyy</i>",
+    "<i>yyyyyyyy\n</i>end"
+   ]
+  ],
+  [
+   "a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c ",
+   50,
+   [
+    "a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a&lt;b&gt;c a",
+    "&lt;b&gt;c a&lt;b&gt;c "
+   ]
+  ]
+ ],
+ "sheet_names": [
+  [
+   "Orders",
+   "Orders"
+  ],
+  [
+   "orders",
+   "orders 2"
+  ],
+  [
+   "ORDERS",
+   "ORDERS 3"
+  ],
+  [
+   "a/b*c?d:e[f]g\\h",
+   "a-b-c-d-e-f-g-h"
+  ],
+  [
+   "",
+   "Sheet"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxx 2"
+  ],
+  [
+   "Sheet",
+   "Sheet 2"
+  ]
+ ],
+ "plain": {
+  "<b>a &amp; b</b>": "a & b",
+  "&#39;q&#x27; &lt;t&gt;": "'q' <t>",
+  "no tags": "no tags"
+ },
+ "esc": {
+  "a<b>&'\"": "a&lt;b&gt;&amp;&#x27;&quot;",
+  "plain": "plain"
+ }
+}

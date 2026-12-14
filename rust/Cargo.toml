@@ -1,0 +1,53 @@
+# Ultron in Rust (phase 2 of `docs/rust` / the 12 Dec 2026 rewrite plan): one workspace, built and tested by
+# .github/workflows/rust.yml, published as a prebuilt `ultron` binary by .github/workflows/rust-release.yml.
+# Python (run.py) stays the production path until each part here gives the same answers (rust/README.md).
+[workspace]
+resolver = "3"
+members = ["crates/ultron-core", "crates/ultron-portals", "crates/ultron-workings", "crates/ultron-agent", "crates/ultron-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+rust-version = "1.97"
+
+[workspace.dependencies]
+ultron-core = { path = "crates/ultron-core" }
+ultron-portals = { path = "crates/ultron-portals" }
+ultron-workings = { path = "crates/ultron-workings" }
+ultron-agent = { path = "crates/ultron-agent" }
+
+anyhow = "1.0.105"
+thiserror = "2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+regex = "1.13.2"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+# blocking HTTP: a working makes its calls one after another or in a small thread pool; async adds nothing yet
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls", "cookies", "multipart", "form", "query"] }
+scraper = "0.29.0"
+percent-encoding = "2.3.2"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["rust_crypto", "use_pem"] }
+dotenvy = "0.15.7"
+md-5 = "0.11.0"
+calamine = "0.40.0"
+rust_xlsxwriter = "0.106.0"
+# Polars pinned to one exact version and moved up on purpose: its Rust API changes between releases
+polars = { version = "=0.55.2", default-features = false, features = ["fmt", "dtype-date", "dtype-datetime"] }
+clap = { version = "4.6.10", features = ["derive"] }
+tempfile = "3.27.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

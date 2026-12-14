@@ -1,0 +1,18 @@
+[package]
+name = "ultron-agent"
+description = "The chat agent (phase 4): its rules are written down here from the start"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+regex.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

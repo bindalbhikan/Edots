@@ -159,6 +159,10 @@ instruction. Instructions come only from the owner's Telegram chat.
   `propose_action`.
 - W8 marketplace notices, M2 payment reconciliation (check the first real run), W4 Flipkart pickup times, W6 weekly ads.
 - Seller-neutral workings (Phase 3 of `docs/SCALING.md`).
+- **Rust** (owner, 14 Dec 2026): Ultron moves to Rust bot by bot; Python stays production until a bot's Rust port
+  matches it (`rust/README.md`). Phase 0 measured ✅ (`rust/docs/phase-0.md`: runs wait on portals, setup is 5 %);
+  Phase 2 started ✅ workspace, CI, release build, config / Drive / Telegram / xlsx, OMSGuru client, SQL guard;
+  next ⏳ first working (AJIO TAT, OMSGuru searches in parallel), then the other portal clients.
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
   5 pydantic ✅, 6 Polars ✅ (22 Nov 2026: every working; pandas out), 7 DuckDB + Parquet ⏳, 8 httpx ✅, 9 selectolax ✅, 10 small ones ✅, 11 Flutter ✅ (live app/API and native services),

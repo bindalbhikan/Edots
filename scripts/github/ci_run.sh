@@ -11,12 +11,17 @@
 set -u
 mkdir -p output secure
 export ULTRON_OUTPUT="$PWD/output"     # the bots write here; it is packed and encrypted below (ultron/core/paths.py)
+# phase 0 of the Rust plan (rust/docs/phase-0.md): wall time, CPU time and peak memory of the run, numbers only,
+# printed in the public log by scripts/github/measure_run.py
+MEASURE="${RUNNER_TEMP:-/tmp}/ultron-measure.txt"
+rm -f "$MEASURE"
 if [ -n "${RUN_TIMEOUT:-}" ]; then
-  timeout -k 60 "$RUN_TIMEOUT" python run.py "$@" > output/run.log 2>&1
+  python scripts/github/measure_run.py "$MEASURE" timeout -k 60 "$RUN_TIMEOUT" python run.py "$@" > output/run.log 2>&1
 else
-  python run.py "$@" > output/run.log 2>&1
+  python scripts/github/measure_run.py "$MEASURE" python run.py "$@" > output/run.log 2>&1
 fi
 status=$?
+[ -s "$MEASURE" ] && cat "$MEASURE"
 [ "$status" = 124 ] && echo "run.py $1 stopped after RUN_TIMEOUT=$RUN_TIMEOUT" | tee -a output/run.log
 echo "run.py $1 finished with exit code $status (log and output: encrypted artifact)"
 if [ -n "${ARTIFACT_KEY:-}" ]; then

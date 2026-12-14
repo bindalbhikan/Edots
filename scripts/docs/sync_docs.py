@@ -30,9 +30,9 @@ IST = timezone(timedelta(hours=5, minutes=30))
 # bots whose workflow is not <bot>.yml, or that run on an event rather than a schedule
 WORKFLOW = {"work-schedule": "agent-watch.yml"}
 # plumbing, not a working: no Telegram command needed
-NO_COMMAND = {"agent-chat.yml", "branch-cleanup.yml", "agent-watch.yml", "ci-fix.yml", "code-change.yml", "cloudflare-deploy.yml", "docs-sync.yml", "lint.yml", "tests.yml", "flutter-app.yml"}
+NO_COMMAND = {"agent-chat.yml", "branch-cleanup.yml", "agent-watch.yml", "ci-fix.yml", "code-change.yml", "cloudflare-deploy.yml", "docs-sync.yml", "lint.yml", "tests.yml", "flutter-app.yml", "rust.yml", "rust-release.yml"}
 NOT_WATCHED = {"agent-watch.yml", "branch-cleanup.yml", "agent-chat.yml", "ci-fix.yml", "code-change.yml", "cloudflare-deploy.yml", "docs-sync.yml",
-               "tests.yml", "lint.yml", "flutter-app.yml", "myntra-history.yml", "sms-catchup.yml"}
+               "tests.yml", "lint.yml", "flutter-app.yml", "myntra-history.yml", "sms-catchup.yml", "rust.yml", "rust-release.yml"}
 
 
 def bots() -> tuple[dict[str, str], dict[str, str]]:
