@@ -51,3 +51,17 @@ production code of each bot with every outside service stubbed and the clock fix
   bundle records them sorted by workflow so the golden file stays the same.
 - Flipkart price: `gap_tries` gives no tries on a middle step up (its lowest try is the TP itself, which is above the
   step's limit), so a middle step up that lands in a fee-slab gap relies on the forward search alone. Rust keeps it.
+
+## Stock, ERP, AJIO and batch workings (`crates/ultron-workings`)
+
+Same recorder, same `ultron shadow <bot> --dir` command: a bot that `ultron-sales` does not know goes to
+`ultron_workings::shadow_kit` (bundle reader, value / text / set compares, Python number formats). Workings that write
+to OMSGuru or the ERP only compute and compare here: the shadow never imports, completes a putaway or files a return.
+
+| Bot | What the Rust shadow reruns | Tested against |
+|---|---|---|
+| `stock` (stock-out alert) | units sold (cancelled left out), SKUs at risk, the report blocks, the Telegram text | 2 made-up runs: cancelled lines, unknown and negative stock, sizes in order; 420 SKUs that do not fit a message |
+| `stock-update` (ready stock into OMSGuru) | the list checks (MASTER-SKU and the last STOCK ADD), the dry-run plan, what to remove, the rack readings after a removal, what to add, "already done today", the Telegram text, SKUs left at 0. Computes only: never imports | 4 whole Python runs with OMSGuru, Drive and Telegram faked: a normal day (a SKU sold mid-run, one the import refuses), the first day, a dry run, a list the run refuses |
+
+The golden runs are `rust/tools/golden_shadow.py` (called by `rust/tools/golden.py`), the bundles
+`rust/fixtures/golden/shadow/`, the tests `crates/ultron-workings/tests/shadow_parity.rs`.

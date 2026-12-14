@@ -191,9 +191,15 @@ fn bot_shadow(bot: &str, dir: &std::path::Path) -> Result<ExitCode> {
     use ultron_workings::ajio_tat::bundle::Bundle;
     let b = Bundle::read(&dir.join("bundle.json"))?;
     let Some(report) = ultron_sales::shadow(bot, &b) else {
+        // the stock, ERP, AJIO and batch workings (crates/ultron-workings, shadow_kit)
+        if ultron_workings::shadow_kit::BOTS.contains(&bot) {
+            let same = ultron_workings::shadow_kit::run(bot, dir)?;
+            return Ok(if same { ExitCode::SUCCESS } else { ExitCode::from(1) });
+        }
         println!(
-            "shadow {bot}: no Rust shadow in this build (shadows: {})",
-            ultron_sales::BOTS.join(", ")
+            "shadow {bot}: no Rust shadow in this build (shadows: {}, {})",
+            ultron_sales::BOTS.join(", "),
+            ultron_workings::shadow_kit::BOTS.join(", ")
         );
         return Ok(ExitCode::from(2));
     };

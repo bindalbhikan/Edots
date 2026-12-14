@@ -1,0 +1,45 @@
+{
+ "bot": "stock-update",
+ "error": "MASTER-SKU.xlsx: QTY not a whole number: DRESS-A-S = 2.5, TOP-B-L = 'x', (no SKU) = 3.0, TOP-B-L = -1.0, IT'S = 'nan'",
+ "lists": [
+  {
+   "error": "MASTER-SKU.xlsx: QTY not a whole number: DRESS-A-S = 2.5, TOP-B-L = 'x', (no SKU) = 3.0, TOP-B-L = -1.0, IT'S = 'nan'",
+   "name": "MASTER-SKU.xlsx",
+   "rows": [
+    [
+     "SKU",
+     "QTY"
+    ],
+    [
+     "DRESS-A-S",
+     2.5
+    ],
+    [
+     "DRESS-A-S",
+     1.0
+    ],
+    [
+     "TOP-B-L",
+     "x"
+    ],
+    [
+     "",
+     3.0
+    ],
+    [
+     "TOP-B-L",
+     -1.0
+    ],
+    [
+     "it's",
+     "nan"
+    ],
+    [
+     "TOP-B-L",
+     2.0
+    ]
+   ]
+  }
+ ],
+ "version": 1
+}

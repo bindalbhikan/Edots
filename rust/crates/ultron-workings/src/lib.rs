@@ -2,3 +2,6 @@
 //! <bot>`) stays the production path; a port runs in shadow next to it until its answers match.
 
 pub mod ajio_tat;
+pub mod shadow_kit;
+pub mod stock_out;
+pub mod stock_update;

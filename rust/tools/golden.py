@@ -226,6 +226,10 @@ def main() -> int:
         text = json.dumps(make(), ensure_ascii=False, indent=1, default=str) + "\n"
         (OUT / f"{name}.json").write_text(text, encoding="utf-8")
         print(f"wrote {OUT / name}.json")
+    # the other workings' shadow bundles (rust/tools/golden_shadow.py -> fixtures/golden/shadow/)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_shadow import main as shadow_goldens
+    shadow_goldens([])
     return 0
 
 

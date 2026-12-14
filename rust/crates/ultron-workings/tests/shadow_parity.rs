@@ -1,0 +1,40 @@
+//! The Rust shadow ports on the golden bundles of rust/tools/golden_shadow.py (the production Python rules on made-up
+//! inputs): every check must match.
+
+use std::path::PathBuf;
+
+use ultron_workings::shadow_kit::{Bundle, compare};
+
+fn golden(name: &str) -> Bundle {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../fixtures/golden/shadow/{name}.json"));
+    Bundle::read(&path).unwrap_or_else(|e| panic!("{name}: {e:#}"))
+}
+
+fn all_same(bot: &str, name: &str) {
+    let report = compare(bot, &golden(name)).unwrap_or_else(|e| panic!("{name}: {e:#}"));
+    let diffs: Vec<_> = report.checks.iter().filter(|c| !c.same).collect();
+    assert!(
+        diffs.is_empty(),
+        "{name}: {}",
+        serde_json::to_string_pretty(&diffs).unwrap_or_default()
+    );
+    assert!(!report.checks.is_empty(), "{name}: no checks");
+}
+
+#[test]
+fn stock_out() {
+    all_same("stock", "stock");
+    all_same("stock", "stock_big");
+}
+
+#[test]
+fn stock_update() {
+    for name in [
+        "stock_update",
+        "stock_update_first",
+        "stock_update_dry",
+        "stock_update_bad_list",
+    ] {
+        all_same("stock-update", name);
+    }
+}
