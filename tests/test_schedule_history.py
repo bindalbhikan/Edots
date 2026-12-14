@@ -44,3 +44,27 @@ def test_one_monthly_entry_does_not_change_another_day():
     assert task.slots_on(date(2026, 12, 1)) == (600,)
     assert task.slots_on(date(2026, 12, 4)) == (540,)
     assert task.slots_on(date(2026, 12, 2)) == ()
+
+
+def test_a_time_moved_in_the_code_keeps_the_old_time_on_earlier_days():
+    task = schedule.Task("Stock-out", "stock.yml", (630,), "DAILY", before=((date(2026, 12, 14), (600,)),))
+    assert task.slots_on(date(2026, 12, 13)) == (600,)
+    assert task.slots_on(date(2026, 12, 14)) == (630,)
+
+
+def test_the_moved_10_am_runs_count_on_the_days_before_and_after_the_move():
+    """13 Dec 2026: stock-out, ready stock and the failed listing retry moved off 10:00; the days they ran
+    at 10:00 must stay done, not turn into missed boxes."""
+    names = ("Stock-out alert", "Ready stock orders", "OMSGuru failed listing retry")
+    tasks = {t.name: i for i, t in enumerate(schedule.TASKS) if t.name in names}
+    runs = {
+        "stock.yml": [datetime(2026, 12, 13, 10, 0, 20), datetime(2026, 12, 14, 10, 30, 15)],
+        "ready-stock-orders.yml": [datetime(2026, 12, 13, 10, 0, 20), datetime(2026, 12, 14, 10, 1, 10)],
+        "inv-retry.yml": [datetime(2026, 12, 13, 10, 0, 20), datetime(2026, 12, 13, 15, 0, 20),
+                          datetime(2026, 12, 14, 10, 15, 30), datetime(2026, 12, 14, 15, 0, 25)],
+    }
+    done = schedule.done_slots(date(2026, 12, 13), date(2026, 12, 14), runs)
+    for name, i in tasks.items():
+        for day in (date(2026, 12, 13), date(2026, 12, 14)):
+            slots = schedule.TASKS[i].slots_on(day)
+            assert slots and all((i, day, k) in done for k in range(len(slots))), (name, day)

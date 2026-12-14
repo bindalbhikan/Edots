@@ -50,3 +50,12 @@ with `HYPERLOG_UPLOAD=1`) it goes to Drive `AGENT WORK/AGENT LOGS/<OCT-26>/<29-1
 Drive secrets for it). `HYPERLOG=0` turns it off. The logs are only on Drive, not in the
 reporting sheet (a LOGS tab there was removed on request, 29 Oct 2026). An upload problem never fails the run.
 
+
+## Times moved in the code (14 Dec 2026)
+
+When a task's time is changed in `TASKS` (and the worker's `SCHEDULE`), its entry gets
+`before=((first day of the new time, old slots),)`, so the days before the change are still checked against the
+time the task really ran at. Without it the month sheet re-checked every earlier day against the new time and
+marked runs that happened as not done (the 13 Dec move of stock-out to 10:30, ready stock to 10:01 and the
+failed listing retry to 10:15 turned Dec 1-13 red for those rows; the return analysis moved from 2 PM to
+9:50 AM the same way). Add a `before` entry with every code time change.

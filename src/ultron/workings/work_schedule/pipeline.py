@@ -50,17 +50,27 @@ class Task:
     days: tuple[int, ...] = ()        # days of the month (every few days)
     when: str = ""                    # the TIME column of a task with several slots
     changes: tuple[dict, ...] = ()    # shared schedule history, never applied retroactively
+    # a time changed in the code: (first day of `slots`, the slots before that day), so the days before the
+    # change keep the time the task really had (13 Dec 2026: moving stock-out to 10:30 marked Dec 1-13 not done)
+    before: tuple[tuple[date, tuple[int, ...]], ...] = ()
 
     def due(self, d: date) -> bool:
         return ((not self.weekdays or d.weekday() in self.weekdays) and (not self.day or d.day == self.day)
                 and (not self.days or d.day in self.days))
+
+    def slots_of_day(self, d: date) -> tuple[int, ...]:
+        """The task's slots in the code on day d: an older time before a code change took effect."""
+        for since, old in sorted(self.before):
+            if d < since:
+                return old
+        return self.slots
 
     def slots_on(self, d: date) -> tuple[int, ...]:
         """The starts actually due while each schedule revision was active."""
         if not self.due(d):
             return ()
         slots = set()
-        for original in self.slots:
+        for original in self.slots_of_day(d):
             events = sorted((c for c in self.changes if c["origin"] == original
                              and (not c["day"] or c["day"] == d.day)), key=lambda c: (c["at"], c.get("revision", 0)))
             start, minute, enabled = datetime.min, original, True
@@ -88,6 +98,7 @@ def _at(h: int, m: int = 0) -> tuple[int, ...]:
 
 
 MON_SAT = (0, 1, 2, 3, 4, 5)
+MOVED_14_DEC = date(2026, 12, 14)   # the 10 AM OMSGuru runs spaced out and the return analysis moved (13-14 Dec 2026)
 # SCHEDULE in worker/src/worker.js, by time of day (worker weekdays 0 = Sunday -> here 6)
 TASKS = [
     Task("Return analysis report request", "returns.yml", _at(7), "MONTHLY (10th)", day=10),
@@ -101,8 +112,9 @@ TASKS = [
     Task("Myntra daily reports", "myntra-reports.yml", _at(9, 30), "DAILY"),
     Task("Morning report", "morning.yml", _at(9, 30), "DAILY"),
     # owner, 14 Dec 2026; was 2:00 PM
-    Task("Return analysis", "returns.yml", _at(9, 50), "MONTHLY (10th)", day=10),
-    Task("Return analysis second try", "returns.yml", _at(9, 50), "MONTHLY (15th)", day=15),
+    Task("Return analysis", "returns.yml", _at(9, 50), "MONTHLY (10th)", day=10, before=((MOVED_14_DEC, _at(14)),)),
+    Task("Return analysis second try", "returns.yml", _at(9, 50), "MONTHLY (15th)", day=15,
+         before=((MOVED_14_DEC, _at(14)),)),
     Task("Myntra SPF master", "myntra-spf.yml", _at(10), "DAILY"),
     # Myntra zero TD every 2 hours, 7 AM - 7 PM, Monday to Saturday
     *(Task("Myntra zero TD", "myntra-zero-td.yml", _at(h), "MON-SAT", weekdays=MON_SAT) for h in range(7, 20, 2)),
@@ -110,9 +122,9 @@ TASKS = [
     Task("Myntra zero TD 10 AM", "myntra-zero-td.yml", _at(10), "DAILY"),
     Task("Myntra courier OTP", "myntra-otp.yml", _at(11), "DAILY"),
     Task("Myntra Ads report", "myntra-ads.yml", _at(11), "DAILY"),
-    Task("Stock-out alert", "stock.yml", _at(10, 30), "DAILY"),
+    Task("Stock-out alert", "stock.yml", _at(10, 30), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
     Task("Stock update", "stock-update.yml", _at(10), "DAILY"),
-    Task("Ready stock orders", "ready-stock-orders.yml", _at(10, 1), "DAILY"),
+    Task("Ready stock orders", "ready-stock-orders.yml", _at(10, 1), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
     Task("Weekly review", "weekly.yml", _at(10, 15), "WEEKLY (MON)", weekdays=(0,)),
     Task("Myntra courier OTP retry", "myntra-otp.yml", _at(11, 40), "DAILY"),
     Task("Dead stock report", "deadstock.yml", _at(11), "MONTHLY (1st)", day=1),
@@ -143,7 +155,8 @@ TASKS = [
     Task("Myntra grouping status", "myntra-grouping.yml", _at(20), "DAILY"),
     Task("Evening summary", "evening.yml", _at(20), "DAILY"),
     Task("Returns SMS catch-up", "sms-catchup.yml", tuple(h * 60 for h in (9, 12, 15, 18, 21)), "DAILY (5 times)", when="every 3 hours, 9 AM - 9 PM"),
-    Task("OMSGuru failed listing retry", "inv-retry.yml", _at(10, 15) + _at(15), "DAILY"),
+    Task("OMSGuru failed listing retry", "inv-retry.yml", _at(10, 15) + _at(15), "DAILY (2 times)", when="10:15 AM and 3:00 PM",
+         before=((MOVED_14_DEC, _at(10) + _at(15)),)),
     Task("OMSGuru inventory push", "inv-push.yml", tuple(h * 60 for h in range(6, 28, 3)), "DAILY (8 times)"),
 ]
 # the PORTAL column: the portal a task works on (by its workflow; a task of another portal than its
