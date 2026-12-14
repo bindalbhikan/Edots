@@ -146,7 +146,7 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
              " | ".join([*keys, "Gross qty", "GMV", "Cancelled", "RTO", "RTO %", "Cust. return", "Return %",
                          "Return value", "In transit", "Net qty", "Net sale value"])]
     for r in agg.iter_rows(named=True):
-        nk = set(r["nk"] or ())
+        nk: set[str] = set(r["nk"] or ())
         if nk & {"cq", "rq", "tq", "pq", "nq"}:      # in transit is what is left: open while any part is not known
             nk.add("iq")
         disp, deliv = r["gq"] - r["cq"], r["nq"] + r["xq"]
