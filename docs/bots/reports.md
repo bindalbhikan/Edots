@@ -34,3 +34,6 @@ A new set of a kind moves the older files of that kind to the Drive trash (`dail
   days named); the portal sale reads the newest Flipkart file for the days it holds and leaves AJIO or Myntra out
   when their reports are missing; the Myntra workings wait for the batch's job and name the days it does not hold.
 * `--only myntra|flipkart|ajio`: one part; `--date YYYY-MM-DD`: another report day (yesterday by default).
+* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Myntra part records its inputs and answers like the
+  `myntra-reports` workflow does (`MYNTRA_SHADOW`), and the prebuilt Rust `ultron` compares them after the run. It
+  sends nothing and never fails the batch.

@@ -541,8 +541,139 @@ def ads() -> list[dict]:
                 cases.append(capture(m.BOT, lambda: m.run(Namespace(no_upload=True, no_telegram=False))))
     return cases
 
+# ---------------------------------------------------------------------------------------------------- myntra-reports
 
-CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads}
+def reports() -> list[dict]:
+    from datetime import date, datetime, timedelta
+
+    import openpyxl
+
+    from ultron.workings.core import drive, telegram
+    from ultron.workings.myntra_reports import pipeline as m
+    from ultron.workings.myntra_reports import workbook as wbk
+    from ultron.workings.portals import myntra as mp
+    from ultron.workings.return_analysis import sources
+
+    day = date(2026, 12, 13)
+    first = day - timedelta(days=29)
+    head = "Warehouse_ID,type,order_id,deliver_to_seller_date,gatepass_lastmodified,style_id"
+
+    def main_csv():
+        lines = []
+        for i in range(30):
+            d = first + timedelta(days=i)
+            if i >= 28 or i in (10, 11, 20):   # data up to 11 Dec; 23-24 Nov a gap; 3 Dec a lone 0
+                continue
+            for j in range(16 + i % 5):
+                wh = ["46148", "24504.0", "28", " 46148 "][j % 4]
+                kind = ["Return", "RTO_or_Cancel", "Return", "RTO_or_Cancel", "Other"][j % 5]
+                stamp = f"{d:%Y-%m-%d} 1{j % 10}:00:00" if j % 6 else ""
+                gate = f"{d:%Y-%m-%d}T09:00:00" if not stamp else "2026-01-01"
+                lines.append(f"{wh},{kind},{100 * i + j}.0,{stamp},{gate},S{j}")
+        lines.append("46148,Return,9,,,S9")   # no day at all
+        return lines
+
+    def dbcc_csv():
+        return [f"50829,{'RTO_or_Cancel' if i % 2 else 'Return'},D{i},{first + timedelta(days=i * 3):%Y-%m-%d} 10:00:00,,X"
+                for i in range(10)] + ["50829.0,Return,D99,2026-12-13 09:00:00,,X"]
+
+    orders_head = "Order Release ID,Order Status,seller sku"
+    orders = [f"{100 * i + j},{'F' if (i + j) % 3 == 0 else 'C'},K" for i in range(30) for j in range(1, 16, 2)]
+    orders += ["101,C,K", ",F,K"]   # a second line of 101 (first one counts) and a line without an id
+
+    def csv(header, rows):
+        return (header + "\n" + "\n".join(rows) + "\n").encode()
+
+    files = {
+        ("MAIN", "Return Delivery"): csv(head, main_csv()), ("MAIN", "Orders"): csv(orders_head, orders),
+        ("DBCC", "Return Delivery"): csv(head, dbcc_csv()), ("DBCC", "Orders"): csv(orders_head, []),
+        ("EXIM", "Return Delivery"): csv(head, ["28,Return,E1,2026-12-01 10:00:00,,Y"]),
+        ("EXIM", "Orders"): csv(orders_head, ["E1,F,K"]),
+    }
+
+    class Portal:
+        def __init__(self, account):
+            self.account = account
+
+        def download(self, job):
+            return "x.csv", files[(self.account, job["label"])]
+
+    def job(account, label):
+        return {"label": label, "account": account, "id": f"{account}-{label}"}
+
+    def make_account(account, _day, _wait, _old=None, *, labels, broken):
+        if account in broken:
+            raise ConnectionError(f"{account} portal 502")
+        if account == "MAIN" and "Listings" not in labels:
+            labels = [lab for lab in labels if lab != "Orders"]
+        made = {lab: f"job {account}-{lab} ({first:%d %b} to {day:%d %b})" for lab in labels}
+        return made, [f"{account} Listings: not ready"] if account == "DBCC" else [], {
+            lab: job(account, lab) for lab in labels}
+
+    tmp = Path(tempfile.mkdtemp(prefix="golden_reports_"))
+
+    def book_file():
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "DATA"
+        ws.append(wbk.HEAD)
+        ws.append([datetime(2026, 11, 10), "MYNTRA MAIN", 1, 2, 3, 6])
+        ws.append([date(2026, 11, 20), "MYNTRA DBCC ", 0, 0, 0, 0])
+        ws.append([date(2026, 12, 12), "MYNTRA MAIN", 9, 9, 9, 27])
+        ws.append([date(2026, 10, 1), "MYNTRA EXIM", 4, 0, 0, 4])
+        ws.append([None, None, None, None, None, None])
+        ws.append(["TOTAL", None, 5, 5, 5, 15])
+        path = tmp / "book.xlsx"
+        wb.save(path)
+        return path
+
+    class Root:
+        http = None
+
+        def children(self):
+            return {m.WORKBOOK: {"id": "book"}}
+
+    class DriveFile:
+        def __init__(self, *_a):
+            self.url = "https://drive.example/book"
+
+        def download(self, path, need_edit=False):
+            path.write_bytes(book_file().read_bytes())
+            return path
+
+        def upload(self, _path):
+            return None
+
+    def agent_folder(_area, create=False, fail=False):
+        if fail:
+            raise PermissionError("drive quota")
+        return Root()
+
+    cases = []
+    for accounts, labels, broken, book_fails in [
+        ("MAIN,DBCC,FMCC,EXIM", list(m.REPORTS), {"FMCC"}, False),
+        ("MAIN,DBCC", ["Return Delivery", "Returns", "Orders"], set(), True),
+    ]:
+        def portal_range(j, _rid):
+            return (first, day) if j else None
+
+        with Patch() as p:
+            p(m, "make_account", lambda a, d, w, o=None, la=labels, b=broken: make_account(a, d, w, o, labels=la, broken=b))
+            p(sources, "myntra_portal", Portal)
+            p(mp, "job_range", portal_range)
+            p(drive, "agent_folder", lambda area, create=False, f=book_fails: agent_folder(area, create, f))
+            p(drive, "DriveFile", DriveFile)
+            p(telegram, "send", quiet)
+            os.environ["MYNTRA_REPORT_ACCOUNTS"] = accounts
+            try:
+                args = Namespace(date=day.isoformat(), backfill_from=None, backfill_to=None, no_telegram=False)
+                cases.append(capture(m.BOT, lambda a=args: m.run(a)))
+            finally:
+                os.environ.pop("MYNTRA_REPORT_ACCOUNTS", None)
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports}
 
 
 def main() -> int:

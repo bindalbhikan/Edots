@@ -1,0 +1,786 @@
+{
+ "version": 1,
+ "bot": "myntra-reports",
+ "day": "2026-12-13",
+ "accounts": [
+  "MAIN",
+  "DBCC"
+ ],
+ "results": [
+  [
+   "MAIN",
+   [
+    [
+     "Return Delivery",
+     "job MAIN-Return Delivery (14 Nov to 13 Dec)"
+    ],
+    [
+     "Returns",
+     "job MAIN-Returns (14 Nov to 13 Dec)"
+    ]
+   ]
+  ],
+  [
+   "DBCC",
+   [
+    [
+     "Return Delivery",
+     "job DBCC-Return Delivery (14 Nov to 13 Dec)"
+    ],
+    [
+     "Returns",
+     "job DBCC-Returns (14 Nov to 13 Dec)"
+    ],
+    [
+     "Orders",
+     "job DBCC-Orders (14 Nov to 13 Dec)"
+    ]
+   ]
+  ]
+ ],
+ "jobs": [
+  [
+   "MAIN",
+   [
+    "Return Delivery",
+    "Returns"
+   ]
+  ],
+  [
+   "DBCC",
+   [
+    "Orders",
+    "Return Delivery",
+    "Returns"
+   ]
+  ]
+ ],
+ "notes_made": [
+  "DBCC Listings: not ready"
+ ],
+ "ppmp": [
+  "24504",
+  "46148",
+  "50829",
+  "56765"
+ ],
+ "closed": [
+  "2026-11-08",
+  "2026-11-09",
+  "2026-11-10"
+ ],
+ "portals": [
+  [
+   "MAIN",
+   "MYNTRA MAIN"
+  ],
+  [
+   "DBCC",
+   "MYNTRA DBCC"
+  ]
+ ],
+ "unread": [
+  [
+   "MAIN",
+   "MAIN return delivery not read: no validated orders report; return delivery rows left unchanged"
+  ]
+ ],
+ "reports": [
+  {
+   "account": "DBCC",
+   "first": "2026-11-14",
+   "last": "2026-12-13",
+   "delivery": {
+    "columns": [
+     "warehouse_id",
+     "type",
+     "order_id",
+     "deliver_to_seller_date",
+     "gatepass_lastmodified"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "String",
+     "String",
+     "String"
+    ],
+    "rows": [
+     [
+      "50829",
+      "Return",
+      "D0",
+      "2026-11-14 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "RTO_or_Cancel",
+      "D1",
+      "2026-11-17 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "Return",
+      "D2",
+      "2026-11-20 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "RTO_or_Cancel",
+      "D3",
+      "2026-11-23 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "Return",
+      "D4",
+      "2026-11-26 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "RTO_or_Cancel",
+      "D5",
+      "2026-11-29 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "Return",
+      "D6",
+      "2026-12-02 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "RTO_or_Cancel",
+      "D7",
+      "2026-12-05 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "Return",
+      "D8",
+      "2026-12-08 10:00:00",
+      null
+     ],
+     [
+      "50829",
+      "RTO_or_Cancel",
+      "D9",
+      "2026-12-11 10:00:00",
+      null
+     ],
+     [
+      "50829.0",
+      "Return",
+      "D99",
+      "2026-12-13 09:00:00",
+      null
+     ]
+    ]
+   },
+   "orders": {
+    "columns": [
+     "order release id",
+     "order status"
+    ],
+    "dtypes": [
+     "String",
+     "String"
+    ],
+    "rows": [
+     [
+      null,
+      null
+     ]
+    ]
+   },
+   "rows": [
+    [
+     "2026-11-14",
+     {
+      "CUSTOMER RETURN": 1,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-11-15",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-16",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-17",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 1,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-11-18",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-19",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-20",
+     {
+      "CUSTOMER RETURN": 1,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-11-21",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-22",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-23",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 1,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-11-24",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-25",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-26",
+     {
+      "CUSTOMER RETURN": 1,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-11-27",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-28",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-11-29",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 1,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-11-30",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-01",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-02",
+     {
+      "CUSTOMER RETURN": 1,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-12-03",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-04",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-05",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 1,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-12-06",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-07",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-08",
+     {
+      "CUSTOMER RETURN": 1,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-12-09",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-10",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-11",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 1,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ],
+    [
+     "2026-12-12",
+     {
+      "CUSTOMER RETURN": 0,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 0
+     }
+    ],
+    [
+     "2026-12-13",
+     {
+      "CUSTOMER RETURN": 1,
+      "RTO": 0,
+      "CANCELLED": 0,
+      "TOTAL": 1
+     }
+    ]
+   ],
+   "blank": [],
+   "through": "2026-12-13"
+  }
+ ],
+ "book_note": "MYNTRA DAILY RETURN DELIVERY REPORT.xlsx not updated: drive quota",
+ "book": "",
+ "rows": [
+  [
+   "2026-11-14",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 1,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-11-15",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-16",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-17",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 1,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-11-18",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-19",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-20",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 1,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-11-21",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-22",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-23",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 1,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-11-24",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-25",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-26",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 1,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-11-27",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-28",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-11-29",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 1,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-11-30",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-01",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-02",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 1,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-12-03",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-04",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-05",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 1,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-12-06",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-07",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-08",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 1,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-12-09",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-10",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-11",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 1,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ],
+  [
+   "2026-12-12",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 0,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 0
+   }
+  ],
+  [
+   "2026-12-13",
+   "DBCC",
+   {
+    "CUSTOMER RETURN": 1,
+    "RTO": 0,
+    "CANCELLED": 0,
+    "TOTAL": 1
+   }
+  ]
+ ],
+ "drop": [],
+ "text": "📊 <b>Myntra daily reports · 13 Dec 2026</b>\n<i>made on the partner portal; no report file saved</i>\n\n📦 <b>Return delivery 13 Dec: 1</b> (1 of 2 accounts)\nCustomer return 1 · RTO 0 · Cancelled 0\n\n<b>MAIN</b>\n✅ Return Delivery: job MAIN-Return Delivery (14 Nov to 13 Dec)\n✅ Returns: job MAIN-Returns (14 Nov to 13 Dec)\n\n<b>DBCC</b>\n✅ Return Delivery: job DBCC-Return Delivery (14 Nov to 13 Dec)\n✅ Returns: job DBCC-Returns (14 Nov to 13 Dec)\n✅ Orders: job DBCC-Orders (14 Nov to 13 Dec)\n\n⚠️ DBCC Listings: not ready\n⚠️ MAIN return delivery not read: no validated orders report; return delivery rows left unchanged\n⚠️ MYNTRA DAILY RETURN DELIVERY REPORT.xlsx not updated: drive quota"
+}
