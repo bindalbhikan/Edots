@@ -195,6 +195,11 @@ test('a paused run stays paused when its time is changed in the code, and the ol
   assert.equal((await db.prepare("SELECT enabled FROM agent_schedule WHERE id='sale'").first<{enabled:number}>())?.enabled, 0);
   assert.equal((await db.prepare("SELECT id FROM agent_schedule_history WHERE change_id='legacy-1'").first<{id:string}>())?.id, 'sale');
   const sql = readFileSync('migrations/' + migration, 'utf8');
-  // every run moves to its id; checked by id, since a run's time may change after the migration (its id stays)
-  for (const s of SCHEDULE) assert.ok(sql.includes(`UPDATE agent_schedule SET id='${s.id}' WHERE`), s.id);
+  // every run moves to its id; checked by id, since a run's time may change after the migration (its id stays).
+  // A run added after the migration never had an old key: it is listed here, and only it may be missing.
+  const addedAfter = new Set(['logins', 'reports', 'reports-retry']);   // 14 Dec 2026
+  for (const s of SCHEDULE) {
+    const moved = sql.includes(`UPDATE agent_schedule SET id='${s.id}' WHERE`);
+    assert.ok(moved !== addedAfter.has(s.id), `${s.id}: ${moved ? 'in the migration and listed as added after it' : 'not in the migration'}`);
+  }
 });
