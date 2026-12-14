@@ -65,3 +65,5 @@ button on the Myntra menu, or run the workflow. About 1 minute for ~3,500 styles
   wait beyond the workflow's 45-minute limit. Exhausted retries preserve any answers already received.
 * Fails (Telegram alert) when myntra.com answered no style at all (blocked, site down); exit 1
   when more than 5% had no answer (the message and sheet still go out).
+* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Rust port (`crates/ultron-myntra/src/zero_td.rs`) rebuilds the merged styles, every style check, the ASP table, the workbook tabs and both Telegram texts from the same sheets and buyer-side answers (cut down to the fields the check reads), compared cell by cell. Only on GitHub runner runs (runner=cloud) for now. It sends nothing and never fails the run; the
+  public log shows counts only, the differences are in the encrypted output.

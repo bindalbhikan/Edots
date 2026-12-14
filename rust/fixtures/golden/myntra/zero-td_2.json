@@ -1,0 +1,1101 @@
+{
+ "version": 1,
+ "bot": "myntra-zero-td",
+ "accounts": [
+  "MAIN",
+  "DBCC",
+  "FMCC",
+  "EXIM"
+ ],
+ "sheets": [
+  [
+   "MAIN",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "Null",
+     "String",
+     "String",
+     "Float64",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "BINDAL",
+      1001,
+      null,
+      "K-1",
+      null,
+      310.5,
+      "YES"
+     ],
+     [
+      "Kurta",
+      "BINDAL",
+      1002,
+      null,
+      "K-2",
+      "FK-2",
+      280.0,
+      null
+     ],
+     [
+      "Dress",
+      null,
+      1003,
+      null,
+      "D-3",
+      null,
+      400.0,
+      null
+     ],
+     [
+      "Dress",
+      "BINDAL",
+      1004,
+      null,
+      "D-4",
+      null,
+      420.0,
+      null
+     ],
+     [
+      "Top",
+      "BINDAL",
+      1005,
+      null,
+      "T-5",
+      null,
+      150.0,
+      null
+     ],
+     [
+      "Top",
+      "BINDAL",
+      1006,
+      null,
+      "T-6",
+      null,
+      150.0,
+      null
+     ],
+     [
+      "Top",
+      "BINDAL",
+      1007,
+      null,
+      "T-7",
+      null,
+      150.0,
+      null
+     ],
+     [
+      "Top",
+      "BINDAL",
+      1008,
+      null,
+      "T-8",
+      null,
+      150.0,
+      null
+     ]
+    ]
+   }
+  ],
+  [
+   "DBCC",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "Null",
+     "String",
+     "String",
+     "Float64",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "DB",
+      2001,
+      null,
+      "551",
+      null,
+      200.0,
+      null
+     ],
+     [
+      "Dress",
+      "DB",
+      1003,
+      null,
+      "D-3",
+      null,
+      400.0,
+      null
+     ],
+     [
+      "Top",
+      "DB",
+      2002,
+      null,
+      "T-22",
+      null,
+      120.25,
+      null
+     ]
+    ]
+   }
+  ]
+ ],
+ "master": null,
+ "limit": 3,
+ "merged": [
+  [
+   "MAIN",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "BINDAL",
+      1001,
+      "MAIN",
+      "K-1",
+      null,
+      310.5,
+      "YES"
+     ],
+     [
+      "Kurta",
+      "BINDAL",
+      1002,
+      "MAIN",
+      "K-2",
+      "FK-2",
+      280.0,
+      null
+     ],
+     [
+      "Dress",
+      null,
+      1003,
+      "MAIN, DBCC",
+      "D-3",
+      null,
+      400.0,
+      null
+     ]
+    ]
+   }
+  ],
+  [
+   "DBCC",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "DB",
+      2001,
+      "DBCC",
+      "551",
+      null,
+      200.0,
+      null
+     ],
+     [
+      "Top",
+      "DB",
+      2002,
+      "DBCC",
+      "T-22",
+      null,
+      120.25,
+      null
+     ]
+    ]
+   }
+  ]
+ ],
+ "price": null,
+ "answers": [
+  [
+   1001,
+   {
+    "id": 1001,
+    "mrp": 1999,
+    "sellers": [
+     {
+      "displayName": "Bindal Exports",
+      "sellerName": null
+     },
+     {
+      "displayName": null,
+      "sellerName": " Other "
+     }
+    ],
+    "sizes": [
+     {
+      "label": "S",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 3,
+        "mrp": 1999,
+        "discountedPrice": 1999
+       }
+      ]
+     },
+     {
+      "label": "M",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 2,
+        "mrp": 1999,
+        "discountedPrice": null
+       }
+      ]
+     },
+     {
+      "label": "L",
+      "available": false,
+      "sizeSellerData": [
+       {
+        "availableCount": 5,
+        "mrp": 1999,
+        "discountedPrice": 999
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  [
+   1002,
+   {
+    "id": 1002,
+    "mrp": 1999,
+    "sellers": [
+     {
+      "displayName": "Bindal Exports",
+      "sellerName": null
+     },
+     {
+      "displayName": null,
+      "sellerName": " Other "
+     }
+    ],
+    "sizes": [
+     {
+      "label": "S",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 4,
+        "mrp": 1999,
+        "discountedPrice": 1999
+       }
+      ]
+     },
+     {
+      "label": "M",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 1,
+        "mrp": 1999,
+        "discountedPrice": 1199
+       },
+       {
+        "availableCount": 2,
+        "mrp": 2099,
+        "discountedPrice": 1099
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  [
+   1003,
+   {
+    "id": 1003,
+    "mrp": 1999,
+    "sellers": [
+     {
+      "displayName": "Bindal Exports",
+      "sellerName": null
+     },
+     {
+      "displayName": null,
+      "sellerName": " Other "
+     }
+    ],
+    "sizes": [
+     {
+      "label": "S",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 1,
+        "mrp": 1299,
+        "discountedPrice": 1049
+       }
+      ]
+     },
+     {
+      "label": "M",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 1,
+        "mrp": 1299,
+        "discountedPrice": 1050
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  [
+   2001,
+   {
+    "id": 2001,
+    "mrp": 1999,
+    "sellers": [
+     {
+      "displayName": "Bindal Exports",
+      "sellerName": null
+     },
+     {
+      "displayName": null,
+      "sellerName": " Other "
+     }
+    ],
+    "sizes": [
+     {
+      "label": "S",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 2,
+        "mrp": 1099,
+        "discountedPrice": 1000
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  [
+   2002,
+   {
+    "id": 2002,
+    "mrp": 1999,
+    "sellers": [
+     {
+      "displayName": "Bindal Exports",
+      "sellerName": null
+     },
+     {
+      "displayName": null,
+      "sellerName": " Other "
+     }
+    ],
+    "sizes": [
+     {
+      "label": "S",
+      "available": true,
+      "sizeSellerData": [
+       {
+        "availableCount": 1,
+        "mrp": 999,
+        "discountedPrice": 999
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ ],
+ "book": [
+  [
+   "SUMMARY",
+   {
+    "columns": [
+     "ACCOUNT",
+     "STYLES",
+     "ZERO TD",
+     "PART ZERO TD",
+     "STOCK AT MRP",
+     "DISCOUNTED",
+     "OUT OF STOCK",
+     "NOT FOUND",
+     "NOT CHECKED"
+    ],
+    "dtypes": [
+     "String",
+     "Int64",
+     "Int64",
+     "Int64",
+     "Int64",
+     "Int64",
+     "Int64",
+     "Int64",
+     "Int64"
+    ],
+    "rows": [
+     [
+      "MAIN",
+      3,
+      1,
+      1,
+      9,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      "DBCC",
+      2,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  ],
+  [
+   "ALL ACCOUNTS",
+   {
+    "columns": [
+     "STYLE ID",
+     "SKU",
+     "SELLING PRICE"
+    ],
+    "dtypes": [
+     "Int64",
+     "String",
+     "Float64"
+    ],
+    "rows": [
+     [
+      1001,
+      "K-1",
+      1999.0
+     ],
+     [
+      1002,
+      "FK-2",
+      1099.0
+     ],
+     [
+      2002,
+      "T-22",
+      999.0
+     ]
+    ]
+   }
+  ],
+  [
+   "MAIN",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES",
+     "STATUS",
+     "MRP",
+     "SELLING PRICE",
+     "ASP",
+     "SIZES AT MRP",
+     "STOCK AT MRP",
+     "TOTAL STOCK",
+     "SELLER",
+     "LINK"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "String",
+     "String",
+     "Float64",
+     "Float64",
+     "Float64",
+     "String",
+     "Int64",
+     "Int64",
+     "String",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "BINDAL",
+      1001,
+      "MAIN",
+      "K-1",
+      null,
+      310.5,
+      "YES",
+      "ZERO TD",
+      1999.0,
+      1999.0,
+      1999.0,
+      "S, M",
+      5,
+      5,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/1001"
+     ],
+     [
+      "Kurta",
+      "BINDAL",
+      1002,
+      "MAIN",
+      "K-2",
+      "FK-2",
+      280.0,
+      null,
+      "PART ZERO TD",
+      2099.0,
+      1099.0,
+      1549.0,
+      "S",
+      4,
+      7,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/1002"
+     ]
+    ]
+   }
+  ],
+  [
+   "DBCC",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES",
+     "STATUS",
+     "MRP",
+     "SELLING PRICE",
+     "ASP",
+     "SIZES AT MRP",
+     "STOCK AT MRP",
+     "TOTAL STOCK",
+     "SELLER",
+     "LINK"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "String",
+     "String",
+     "Float64",
+     "Float64",
+     "Float64",
+     "String",
+     "Int64",
+     "Int64",
+     "String",
+     "String"
+    ],
+    "rows": [
+     [
+      "Top",
+      "DB",
+      2002,
+      "DBCC",
+      "T-22",
+      null,
+      120.25,
+      null,
+      "ZERO TD",
+      999.0,
+      999.0,
+      999.0,
+      "S",
+      1,
+      1,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/2002"
+     ]
+    ]
+   }
+  ],
+  [
+   "ASP 999-1100",
+   {
+    "columns": [
+     "STYLE ID",
+     "IN",
+     "ACCOUNTS",
+     "BRAND",
+     "SKU",
+     "STATUS",
+     "MRP",
+     "ASP",
+     "SELLING PRICE",
+     "TP WITH GST",
+     "TOTAL STOCK",
+     "LINK"
+    ],
+    "dtypes": [
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "Float64",
+     "Float64",
+     "Float64",
+     "Int64",
+     "String"
+    ],
+    "rows": [
+     [
+      1003,
+      "ZERO TD SHEET",
+      "MAIN, DBCC",
+      null,
+      "D-3",
+      "DISCOUNTED",
+      1299.0,
+      1049.5,
+      1049.0,
+      null,
+      2,
+      "https://www.myntra.com/1003"
+     ],
+     [
+      2001,
+      "ZERO TD SHEET",
+      "DBCC",
+      "DB",
+      "551",
+      "DISCOUNTED",
+      1099.0,
+      1000.0,
+      1000.0,
+      null,
+      2,
+      "https://www.myntra.com/2001"
+     ],
+     [
+      2002,
+      "ZERO TD SHEET",
+      "DBCC",
+      "DB",
+      "T-22",
+      "ZERO TD",
+      999.0,
+      999.0,
+      999.0,
+      null,
+      1,
+      "https://www.myntra.com/2002"
+     ]
+    ]
+   }
+  ]
+ ],
+ "when": "2026-12-14 15:00:00.000000",
+ "checked": [
+  [
+   "MAIN",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES",
+     "STATUS",
+     "MRP",
+     "SELLING PRICE",
+     "ASP",
+     "SIZES AT MRP",
+     "STOCK AT MRP",
+     "TOTAL STOCK",
+     "SELLER",
+     "LINK",
+     "ERROR"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "String",
+     "String",
+     "Float64",
+     "Float64",
+     "Float64",
+     "String",
+     "Int64",
+     "Int64",
+     "String",
+     "String",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "BINDAL",
+      1001,
+      "MAIN",
+      "K-1",
+      null,
+      310.5,
+      "YES",
+      "ZERO TD",
+      1999.0,
+      1999.0,
+      1999.0,
+      "S, M",
+      5,
+      5,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/1001",
+      null
+     ],
+     [
+      "Kurta",
+      "BINDAL",
+      1002,
+      "MAIN",
+      "K-2",
+      "FK-2",
+      280.0,
+      null,
+      "PART ZERO TD",
+      2099.0,
+      1099.0,
+      1549.0,
+      "S",
+      4,
+      7,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/1002",
+      null
+     ],
+     [
+      "Dress",
+      null,
+      1003,
+      "MAIN, DBCC",
+      "D-3",
+      null,
+      400.0,
+      null,
+      "DISCOUNTED",
+      1299.0,
+      1049.0,
+      1049.5,
+      "",
+      0,
+      2,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/1003",
+      null
+     ]
+    ]
+   }
+  ],
+  [
+   "DBCC",
+   {
+    "columns": [
+     "ARTICLE TYPE",
+     "BRAND",
+     "STYLE ID",
+     "ACCOUNTS",
+     "MY SKU",
+     "FINAL SKU",
+     "COST",
+     "LIQ STYLES",
+     "STATUS",
+     "MRP",
+     "SELLING PRICE",
+     "ASP",
+     "SIZES AT MRP",
+     "STOCK AT MRP",
+     "TOTAL STOCK",
+     "SELLER",
+     "LINK",
+     "ERROR"
+    ],
+    "dtypes": [
+     "String",
+     "String",
+     "Int64",
+     "String",
+     "String",
+     "String",
+     "Float64",
+     "String",
+     "String",
+     "Float64",
+     "Float64",
+     "Float64",
+     "String",
+     "Int64",
+     "Int64",
+     "String",
+     "String",
+     "String"
+    ],
+    "rows": [
+     [
+      "Kurta",
+      "DB",
+      2001,
+      "DBCC",
+      "551",
+      null,
+      200.0,
+      null,
+      "DISCOUNTED",
+      1099.0,
+      1000.0,
+      1000.0,
+      "",
+      0,
+      2,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/2001",
+      null
+     ],
+     [
+      "Top",
+      "DB",
+      2002,
+      "DBCC",
+      "T-22",
+      null,
+      120.25,
+      null,
+      "ZERO TD",
+      999.0,
+      999.0,
+      999.0,
+      "S",
+      1,
+      1,
+      "Bindal Exports, Other",
+      "https://www.myntra.com/2002",
+      null
+     ]
+    ]
+   }
+  ]
+ ],
+ "asp": {
+  "columns": [
+   "STYLE ID",
+   "IN",
+   "ACCOUNTS",
+   "BRAND",
+   "SKU",
+   "STATUS",
+   "MRP",
+   "ASP",
+   "SELLING PRICE",
+   "TP WITH GST",
+   "TOTAL STOCK",
+   "LINK"
+  ],
+  "dtypes": [
+   "Int64",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "Float64",
+   "Float64",
+   "Float64",
+   "Float64",
+   "Int64",
+   "String"
+  ],
+  "rows": [
+   [
+    1001,
+    "ZERO TD SHEET",
+    "MAIN",
+    "BINDAL",
+    "K-1",
+    "ZERO TD",
+    1999.0,
+    1999.0,
+    1999.0,
+    null,
+    5,
+    "https://www.myntra.com/1001"
+   ],
+   [
+    1002,
+    "ZERO TD SHEET",
+    "MAIN",
+    "BINDAL",
+    "FK-2",
+    "PART ZERO TD",
+    2099.0,
+    1549.0,
+    1099.0,
+    null,
+    7,
+    "https://www.myntra.com/1002"
+   ],
+   [
+    1003,
+    "ZERO TD SHEET",
+    "MAIN, DBCC",
+    null,
+    "D-3",
+    "DISCOUNTED",
+    1299.0,
+    1049.5,
+    1049.0,
+    null,
+    2,
+    "https://www.myntra.com/1003"
+   ],
+   [
+    2001,
+    "ZERO TD SHEET",
+    "DBCC",
+    "DB",
+    "551",
+    "DISCOUNTED",
+    1099.0,
+    1000.0,
+    1000.0,
+    null,
+    2,
+    "https://www.myntra.com/2001"
+   ],
+   [
+    2002,
+    "ZERO TD SHEET",
+    "DBCC",
+    "DB",
+    "T-22",
+    "ZERO TD",
+    999.0,
+    999.0,
+    999.0,
+    null,
+    1,
+    "https://www.myntra.com/2002"
+   ]
+  ]
+ },
+ "asp_range": [
+  999,
+  1100
+ ],
+ "times": null,
+ "text": "🏷 <b>Myntra zero TD · 14 Dec, 03:00 PM</b>\n\n⚠️ 3 styles live at MRP\n\n<b>MAIN</b>: 2 at MRP (1 some sizes), 9 pcs\n• <a href=\"https://www.myntra.com/1001\">1001</a> K-1: ₹1,999, 5 pcs\n• <a href=\"https://www.myntra.com/1002\">1002</a> FK-2: ₹2,099, 4 pcs\n\n<b>DBCC</b>: 1 at MRP, 1 pcs\n• <a href=\"https://www.myntra.com/2002\">2002</a> T-22: ₹999, 1 pcs\n\n🔎 5 styles checked on myntra.com\n👉 Put the TD on these styles (sheet attached)",
+ "asp_text": "💰 <b>Myntra ASP 999-1100 · 14 Dec, 03:00 PM</b>\n\n3 styles with ASP ₹999-1100 (of 5 in stock, 5 checked)\n• ZERO TD SHEET: 3\n• <a href=\"https://www.myntra.com/1003\">1003</a> D-3: ASP ₹1,050, MRP ₹1,299\n• <a href=\"https://www.myntra.com/2001\">2001</a> 551: ASP ₹1,000, MRP ₹1,099\n• <a href=\"https://www.myntra.com/2002\">2002</a> T-22: ASP ₹999, MRP ₹999\nFull list in the sheet attached"
+}

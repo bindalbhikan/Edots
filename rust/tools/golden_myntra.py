@@ -672,8 +672,120 @@ def reports() -> list[dict]:
                 os.environ.pop("MYNTRA_REPORT_ACCOUNTS", None)
     return cases
 
+# ----------------------------------------------------------------------------------------------------- myntra-zero-td
 
-CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports}
+def zero_td() -> list[dict]:
+    import openpyxl
+    import polars as pl
+
+    from ultron.workings.core import master_sheet, telegram
+    from ultron.workings.myntra_zero_td import pipeline as m
+
+    tmp = Path(tempfile.mkdtemp(prefix="golden_zero_td_"))
+    head = ["Article Type", "Brand", "Style ID", "MY SKU", "FINAL SKU", "COST", "LIQ STYLES"]
+    tabs = {
+        "MAIN": [["Kurta", "OLD", 1001, "K-1", None, 300, None]],
+        "MAIN-SEP-26": [["Kurta", "BINDAL", 1001, "K-1", None, 310.5, "YES"],
+                        ["Kurta", "BINDAL", 1002, "K-2", "FK-2", 280, None],
+                        ["Dress", None, 1003, "D-3", None, 400, None],
+                        ["Dress", "BINDAL", "1004.0", "D-4", None, 420, None],
+                        ["Dress", "BINDAL", 1004, "D-4 again", None, 420, None],
+                        [None, None, None, "no id", None, None, None],
+                        ["Top", "BINDAL", 1005, "T-5", None, 150, None],
+                        ["Top", "BINDAL", 1006, "T-6", None, 150, None],
+                        ["Top", "BINDAL", 1007, "T-7", None, 150, None],
+                        ["Top", "BINDAL", 1008, "T-8", None, 150, None]],
+        "DBCC": [["Kurta", "DB", 2001, 551, None, 200, None],
+                 ["Dress", "DB", 1003, "D-3", None, 400, None],
+                 ["Top", "DB", 2002, "T-22", None, 120.25, None]],
+        "OTHER": [["x", "y", 9, "z", None, 1, None]],
+    }
+    source = tmp / "source.xlsx"
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    for name, rows in tabs.items():
+        ws = wb.create_sheet(name)
+        ws.append(head)
+        for r in rows:
+            ws.append(r)
+    wb.save(source)
+    price = tmp / "price.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Input"
+    ws.append(["Style ID", "URL", "TP With GST"])
+    for r in [[1001, "u", 650], [1002, "u", "700.5"], [3001, "u", 500], [3002, "u", None], [3001, "u", 1], [4001, "u", 90]]:
+        ws.append(r)
+    wb.save(price)
+
+    def frame(rows):
+        return pl.DataFrame(rows, schema={c: (pl.Int64 if c == "STYLE ID" else pl.Utf8) for c in m.SHEET_COLUMNS},
+                            orient="row")
+
+    master = {
+        "MAIN": frame([[None, "BRAND-M", 1003, None, "MY-3", "MASTER-3", None, None],
+                       [None, None, 1005, None, "MY-5", None, None, None]]),
+        "FMCC": frame([[None, "FM", 3001, None, "FM-1", "FMS-1", None, None],
+                       [None, "FM", 1002, None, "FM-2", None, None, None]]),
+        "EXIM": frame([[None, "EX", 3001, None, "EX-1", None, None, None],
+                       [None, None, 3003, None, None, None, None, None]]),
+    }
+
+    def ans(sid, sizes, sellers=("Bindal Exports",), mrp=1999):
+        return {"id": sid, "mrp": mrp, "sellers": [{"displayName": n} for n in sellers] + [{"sellerName": " Other "}],
+                "sizes": [{"label": lab, "available": av, "sizeSellerData": [
+                    {"availableCount": c, "mrp": mp_, "discountedPrice": dp} for c, mp_, dp in data]}
+                    for lab, av, data in sizes]}
+
+    answers = {
+        1001: ans(1001, [("S", True, [(3, 1999, 1999)]), ("M", True, [(2, 1999, None)]), ("L", False, [(5, 1999, 999)])]),
+        1002: ans(1002, [("S", True, [(4, 1999, 1999)]), ("M", True, [(1, 1999, 1199), (2, 2099, 1099)])]),
+        1003: ans(1003, [("S", True, [(1, 1299, 1049)]), ("M", True, [(1, 1299, 1050)])]),
+        1004: ans(1004, [("S", True, [(0, 999, 999)]), ("M", True, [])], mrp=1499),
+        1005: "NOT FOUND",
+        1006: "HTTP 403",
+        1007: ans(1007, [("Free", True, [("7", "1100", "1100")])], sellers=()),
+        1008: ans(1008, [("S", True, [(10, 2999, 2999)]), ("M", True, [(9, 2999, 2999)])]),
+        2001: ans(2001, [("S", True, [(2, 1099, 1000)])]),
+        2002: ans(2002, [("S", True, [(1, 999, 999)])]),
+        3001: ans(3001, [("S", True, [(1, 1100, 1001)])]),
+        3002: ans(3002, [("S", True, [(1, 1500, 1500)])]),
+        3003: ans(3003, [("S", True, [(1, 1500, 1020)]), ("M", True, [(1, 1500, 1030.333)])]),
+        4001: "timeout",
+    }
+
+    cases = []
+    for when, master_ok, with_price, limit, times in [
+        ("2026-12-14 10:00:00", True, True, 0, {1001: 3, 1002: 1, 1008: 2}),
+        ("2026-12-14 15:00:00", False, False, 3, None),
+    ]:
+        def master_styles(_path, _accounts, ok=master_ok):
+            if not ok:
+                raise RuntimeError("MasterSheet locked")
+            return master
+
+        def update_master(*_a, t=times, **_k):
+            if t is None:
+                raise PermissionError("drive quota")
+            return tmp / "summary.xlsx", "https://drive.example/folder", t
+
+        with Patch() as p:
+            p(master_sheet, "download", lambda work: work / "MasterSheet.xlsx")
+            p(m, "master_styles", master_styles)
+            p(m, "price_sheet", lambda _work: None)
+            p(m, "lookup", lambda ids: {i: answers.get(i, "no answer") for i in ids})
+            p(m, "datetime", fixed_now(m, when))
+            p(m, "update_master", update_master)
+            p(m, "output_dir", lambda _n: tmp)
+            p(telegram, "send", quiet)
+            p(telegram, "send_document", quiet)
+            args = Namespace(source=str(source), price_sheet=str(price) if with_price else None, limit=limit,
+                             no_upload=True, no_telegram=False, asp=False, rebuild_master=False)
+            cases.append(capture(m.BOT, lambda a=args: m.run(a)))
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports, "zero-td": zero_td}
 
 
 def main() -> int:

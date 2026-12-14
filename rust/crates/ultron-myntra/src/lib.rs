@@ -12,6 +12,7 @@ pub mod payment;
 pub mod pyfmt;
 pub mod reports;
 pub mod tat;
+pub mod zero_td;
 
 use std::path::Path;
 
@@ -28,6 +29,7 @@ pub const BOTS: &[&str] = &[
     "myntra-expense",
     "myntra-ads",
     "myntra-reports",
+    "myntra-zero-td",
 ];
 
 /// The Rust port of the bundle's bot on its inputs, compared with Python's answers.
@@ -39,6 +41,7 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
         "myntra-expense" => expense::shadow(b),
         "myntra-ads" => ads::shadow(b),
         "myntra-reports" => reports::shadow(b),
+        "myntra-zero-td" => zero_td::shadow(b),
         other => bail!("{other}: no Rust shadow (ported: {})", BOTS.join(", ")),
     }
 }
