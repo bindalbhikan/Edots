@@ -16,6 +16,7 @@ ultron-core.workspace = true
 ultron-portals.workspace = true
 ultron-workings.workspace = true
 ultron-agent.workspace = true
+ultron-myntra.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 serde_json.workspace = true

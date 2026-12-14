@@ -33,6 +33,17 @@ if [ "$1" = ajio-tat ] && [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ] && 
   timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" "${shadow_args[@]}" 2>> output/ajio_tat/shadow/shadow.log
   echo "rust shadow finished with exit code $? (0 = same as Python, 1 = differences, other = did not finish)"
 fi
+# Rust shadow of the Myntra workings (rust/docs/myntra.md): every bundle a Myntra working recorded in this run
+# (MYNTRA_SHADOW=1; the 9 AM reports batch runs several) is rerun by the prebuilt `ultron` and compared with Python.
+# Same rules as above: nothing sent, exit code unchanged, counts only in the public log.
+if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
+  for bundle in output/shadow/myntra-*/bundle.json; do
+    [ -s "$bundle" ] || continue
+    dir=$(dirname "$bundle")
+    timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" myntra --shadow "$dir" 2>> "$dir/shadow.log"
+    echo "rust shadow $(basename "$dir") finished with exit code $? (0 = same as Python, 1 = differences, other = did not finish)"
+  done
+fi
 if [ -n "${ARTIFACT_KEY:-}" ]; then
   tar -czf - output | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARTIFACT_KEY \
     -out secure/output.tar.gz.enc

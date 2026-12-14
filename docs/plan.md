@@ -165,6 +165,9 @@ instruction. Instructions come only from the owner's Telegram chat.
   Phase 3 started 🔧 AJIO TAT in Rust runs in shadow after every Python run (sends nothing, counts in the public log,
   details encrypted; `rust/docs/ajio-tat.md`); parallel OMSGuru searches opt-in (`AJIO_TAT_SHADOW_LIVE`); the switch
   is the owner's once shadow runs match; then the other portal clients.
+  Myntra workings in Rust 🔧 (`crates/ultron-myntra`, `rust/docs/myntra.md`): each Myntra run records its inputs
+  and answers (`MYNTRA_SHADOW`), the Rust port reruns and compares them after the run; status per working in
+  `rust/docs/myntra.md`.
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
   5 pydantic ✅, 6 Polars ✅ (22 Nov 2026: every working; pandas out), 7 DuckDB + Parquet ⏳, 8 httpx ✅, 9 selectolax ✅, 10 small ones ✅, 11 Flutter ✅ (live app/API and native services),

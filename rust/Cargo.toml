@@ -3,7 +3,7 @@
 # Python (run.py) stays the production path until each part here gives the same answers (rust/README.md).
 [workspace]
 resolver = "3"
-members = ["crates/ultron-core", "crates/ultron-portals", "crates/ultron-workings", "crates/ultron-agent", "crates/ultron-cli"]
+members = ["crates/ultron-core", "crates/ultron-portals", "crates/ultron-workings", "crates/ultron-agent", "crates/ultron-cli", "crates/ultron-myntra"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,6 +17,7 @@ ultron-core = { path = "crates/ultron-core" }
 ultron-portals = { path = "crates/ultron-portals" }
 ultron-workings = { path = "crates/ultron-workings" }
 ultron-agent = { path = "crates/ultron-agent" }
+ultron-myntra = { path = "crates/ultron-myntra" }
 
 anyhow = "1.0.105"
 thiserror = "2"

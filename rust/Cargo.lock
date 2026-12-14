@@ -4127,6 +4127,7 @@ dependencies = [
  "serde_json",
  "ultron-agent",
  "ultron-core",
+ "ultron-myntra",
  "ultron-portals",
  "ultron-workings",
 ]
@@ -4149,6 +4150,18 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "ultron-myntra"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "regex",
+ "serde",
+ "serde_json",
+ "ultron-core",
 ]
 
 [[package]]

@@ -56,6 +56,14 @@ enum Command {
         #[arg(long, default_value_t = 6)]
         workers: usize,
     },
+    /// A Myntra working in shadow (rust/docs/myntra.md): the Rust port on what a Python run recorded (its
+    /// output/shadow/<bot>/bundle.json), compared with Python's answers. Sends nothing; prints counts only and writes
+    /// the differences to <dir>/diff.json
+    Myntra {
+        /// the Python run's shadow folder (output/shadow/<bot>)
+        #[arg(long)]
+        shadow: PathBuf,
+    },
     /// A bot of run.py: not ported yet
     #[command(external_subcommand)]
     Bot(Vec<String>),
@@ -109,6 +117,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             println!("{}", serde_json::to_string_pretty(&rows)?);
         }
         Command::AjioTat { shadow, live, workers } => return ajio_tat_shadow(&shadow, live, workers),
+        Command::Myntra { shadow } => return myntra_shadow(&shadow),
         Command::Bot(args) => {
             let bot = args.first().map(String::as_str).unwrap_or("");
             eprintln!(
@@ -145,6 +154,22 @@ fn ajio_tat_shadow(dir: &std::path::Path, live: bool, workers: usize) -> Result<
     println!(
         "shadow: {} checks, {n} differ (details in the run's encrypted output, shadow/diff.json)",
         report.checks.len()
+    );
+    Ok(if n == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
+}
+
+/// `ultron myntra --shadow <dir>`: exit 0 when every check matches, 1 when any differs (the run never fails on it).
+fn myntra_shadow(dir: &std::path::Path) -> Result<ExitCode> {
+    let report = ultron_myntra::shadow_dir(dir)?;
+    for line in report.public_lines() {
+        println!("shadow {} {line}", report.bot);
+    }
+    let n = report.differences();
+    println!(
+        "shadow {}: {} checks, {n} differ (details in the run's encrypted output, shadow/{}/diff.json)",
+        report.bot,
+        report.checks.len(),
+        report.bot
     );
     Ok(if n == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
 }

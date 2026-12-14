@@ -1,0 +1,27 @@
+name: Rust shadow binary
+description: >-
+  Downloads the newest prebuilt `ultron` (the rust-* pre-release of Dev - Rust release) and sets ULTRON_RUST, so
+  scripts/github/ci_run.sh can run the Rust shadow of the bot after the Python run (rust/docs/myntra.md). Never fails:
+  no binary only means no shadow compare; the Python run goes on as before.
+runs:
+  using: composite
+  steps:
+    - name: Get the Rust shadow binary
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
+          --jq '[.[] | select(.tag_name | startswith("rust-"))] | sort_by(.created_at) | last | .tag_name // empty' \
+          2>/dev/null) || tag=""
+        [ -n "$tag" ] || { echo "no rust-* release yet: no shadow compare"; exit 0; }
+        dir="$RUNNER_TEMP/ultron-rust"
+        mkdir -p "$dir"
+        if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'ultron-x86_64-unknown-linux-gnu.zip' \
+             --dir "$dir" --clobber && unzip -o -q "$dir/ultron-x86_64-unknown-linux-gnu.zip" -d "$dir"; then
+          chmod +x "$dir/ultron"
+          echo "ULTRON_RUST=$dir/ultron" >> "$GITHUB_ENV"
+          echo "Rust shadow: $tag"
+        else
+          echo "Rust shadow binary not downloaded: no shadow compare"
+        fi

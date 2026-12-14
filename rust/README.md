@@ -17,7 +17,8 @@ One Cargo workspace (`rust/Cargo.toml`), Rust 1.97.0 pinned in `rust-toolchain.t
 | `ultron-portals` | `omsguru`: login, order list (7-day pieces, 2,500 cap), order pages, search, warehouses, channels, failed / unmanaged listings, inventory push and exports | ✅ ported, matches Python on the saved pages |
 | `ultron-agent` | `sql`: the agent's SQL guard (one SELECT / WITH, named tables only) | ✅ ported, matches Python on 35 queries |
 | `ultron-workings` | the workings, one by one: `ajio_tat` rules (status, TAT, merge, tickets, reports) | 🔧 AJIO TAT in shadow next to Python ([docs/ajio-tat.md](docs/ajio-tat.md)) |
-| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; a bot not ported yet exits 2 and says to use Python | 🔧 tools (`check-sql`, `omsguru-page`, `read-xlsx`) and `ajio-tat --shadow` |
+| `ultron-myntra` | the Myntra workings in shadow next to Python: bundle reader, cell-by-cell compare, Python number formats, one module per working | 🔧 per working in [docs/myntra.md](docs/myntra.md) |
+| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; a bot not ported yet exits 2 and says to use Python | 🔧 tools (`check-sql`, `omsguru-page`, `read-xlsx`) `ajio-tat --shadow`, `myntra --shadow` |
 
 ## Rules carried over (bug report 12 Dec 2026)
 

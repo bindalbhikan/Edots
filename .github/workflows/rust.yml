@@ -6,7 +6,8 @@ name: Dev - Rust checks
 on:
   push:
     paths: ["rust/**", ".github/workflows/rust.yml", "src/ultron/portals/omsguru.py", "src/ultron/core/sql.py",
-            "src/ultron/integrations/telegram.py", "src/ultron/workings/core/xlsx.py", "src/ultron/core/html.py"]
+            "src/ultron/integrations/telegram.py", "src/ultron/workings/core/xlsx.py", "src/ultron/core/html.py",
+            "src/ultron/workings/myntra_*/**", "src/ultron/workings/core/myntra_shadow.py"]
   pull_request:
     paths: ["rust/**", ".github/workflows/rust.yml"]
   workflow_dispatch:
@@ -50,5 +51,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: python tools/golden.py
+      # the Myntra workings' shadow bundles on made-up inputs (crates/ultron-myntra, rust/docs/myntra.md)
+      - run: python tools/golden_myntra.py
       - name: Python still gives the answers the Rust tests check
         run: git diff --exit-code -- fixtures/golden
