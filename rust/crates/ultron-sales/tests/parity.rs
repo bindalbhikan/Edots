@@ -94,3 +94,59 @@ fn flipkart_tat_change_shows_as_a_difference() {
 fn unknown_bot_has_no_shadow() {
     assert!(ultron_sales::shadow("nothing", &bundle(&serde_json::json!({"version": 1}))).is_none());
 }
+
+#[test]
+fn business_report_matches_python() {
+    let b = bundle(&fixture("business_report.json"));
+    let r = ultron_sales::shadow("business-report", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad = differing(&r);
+    assert!(bad.is_empty(), "{}", bad.join("\n\n"));
+    // 4 portal runs: 4 recon checks and 5 P&L checks each
+    assert_eq!(r.checks.len(), 36);
+}
+
+#[test]
+fn business_report_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("business_report.json"));
+    // a Myntra line paid 100 more, and a cost changed
+    if let Some(Value::Array(recons)) = b.raw.get_mut("recon")
+        && let Some(Value::Object(myntra)) = recons.first_mut()
+        && let Some(Value::Object(raw)) = myntra.get_mut("raw")
+    {
+        let cols: Vec<String> = raw["columns"]
+            .as_array()
+            .expect("columns")
+            .iter()
+            .map(|c| c.as_str().unwrap_or_default().to_string())
+            .collect();
+        let at = cols.iter().position(|c| c == "NET SETTLEMENT").expect("net settlement");
+        if let Some(Value::Array(rows)) = raw.get_mut("rows")
+            && let Some(Value::Array(row)) = rows.get_mut(1)
+        {
+            row[at] = Value::from(800.123);
+        }
+    }
+    if let Some(Value::Array(pnls)) = b.raw.get_mut("pnl")
+        && let Some(Value::Object(myntra)) = pnls.first_mut()
+        && let Some(Value::Object(costs)) = myntra.get_mut("costs")
+    {
+        costs.insert("AB-1".into(), Value::from(310.0));
+    }
+    let r = ultron_sales::shadow("business-report", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert_eq!(
+        bad,
+        [
+            "MYNTRA #1 recon summary",
+            "MYNTRA #1 recon problem list",
+            "MYNTRA #1 recon Telegram line",
+            "MYNTRA #1 P&L months",
+            "MYNTRA #1 P&L year totals",
+            "MYNTRA #1 P&L SKU wise",
+        ]
+    );
+}

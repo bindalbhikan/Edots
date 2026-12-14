@@ -4,7 +4,7 @@
 
 Every case runs the production Python function (ultron.portals.omsguru, ultron.integrations.telegram,
 ultron.workings.core.xlsx, ultron.core.sql, the AJIO TAT, morning
-and Flipkart TAT runs) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
+and Flipkart TAT runs, the business report's payment recon and P&L) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
 rest written below. The Rust tests read the same inputs and must give the same answers. CI (.github/workflows/rust.yml)
 runs this again and fails when a file changes: Python changed, so the Rust port must follow (or the case is wrong).
 """
@@ -152,10 +152,18 @@ def flipkart_tat() -> dict:
     return case()
 
 
+def business_report() -> dict:
+    """The payment recon and P&L of three portals on made-up order lines: their shadow bundle
+    (rust/tools/golden_business.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_business import run
+    return run()
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat), ("morning", morning),
-                       ("flipkart_tat", flipkart_tat)]:
+                       ("flipkart_tat", flipkart_tat), ("business_report", business_report)]:
         text = json.dumps(make(), ensure_ascii=False, indent=1, default=str) + "\n"
         (OUT / f"{name}.json").write_text(text, encoding="utf-8")
         print(f"wrote {OUT / name}.json")

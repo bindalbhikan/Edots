@@ -35,6 +35,8 @@ def encode(value):
     if isinstance(value, dict):
         return {(" | ".join(str(encode(p)) for p in k) if isinstance(k, tuple) else str(encode(k))): encode(v)
                 for k, v in value.items()}
+    if isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
+        return str(value)           # NaN / inf: not JSON; the Rust side reads the text back as the number
     if isinstance(value, (list, tuple)):
         return [encode(v) for v in value]
     if isinstance(value, (set, frozenset)):
@@ -60,6 +62,16 @@ class Recorder:
             return
         try:
             self.data[key] = encode(value)
+        except Exception as exc:  # noqa: BLE001 - recording never stops the run
+            log.warning("Shadow bundle: %s not recorded (%s); recording off", key, exc)
+            self.on = False
+
+    def add(self, key: str, value) -> None:
+        """Append `value` to the list `key` (one entry per portal, per file, ...)."""
+        if not self.on:
+            return
+        try:
+            self.data.setdefault(key, []).append(encode(value))
         except Exception as exc:  # noqa: BLE001 - recording never stops the run
             log.warning("Shadow bundle: %s not recorded (%s); recording off", key, exc)
             self.on = False
