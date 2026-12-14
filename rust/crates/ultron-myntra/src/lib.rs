@@ -5,6 +5,7 @@
 
 pub mod bundle;
 pub mod compare;
+pub mod otp;
 pub mod payment;
 pub mod pyfmt;
 
@@ -16,12 +17,13 @@ use bundle::Bundle;
 use compare::Report;
 
 /// The Myntra bots that have a Rust shadow.
-pub const BOTS: &[&str] = &["myntra-payment"];
+pub const BOTS: &[&str] = &["myntra-payment", "myntra-otp"];
 
 /// The Rust port of the bundle's bot on its inputs, compared with Python's answers.
 pub fn shadow(b: &Bundle) -> Result<Report> {
     match b.bot() {
         "myntra-payment" => payment::shadow(b),
+        "myntra-otp" => otp::shadow(b),
         other => bail!("{other}: no Rust shadow (ported: {})", BOTS.join(", ")),
     }
 }

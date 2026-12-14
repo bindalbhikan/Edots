@@ -104,7 +104,87 @@ def payment() -> list[dict]:
     return cases
 
 
-CASES = {"payment": payment}
+# -------------------------------------------------------------------------------------------------------- myntra-otp
+
+def fixed_now(module, when: str):
+    """A datetime class for `module` whose now() is `when` (the recorded clock must not change between runs)."""
+    from datetime import datetime
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(when)
+    return Fixed
+
+
+def otp() -> list[dict]:
+    from ultron.workings.core import clients, telegram
+    from ultron.workings.myntra_otp import pipeline as m
+
+    codes = {
+        ("MAIN", "PICKUP"): [{"courier": "MYS", "otc": "0451"}, {"courier": "MYE", "otc": "7781"}],
+        ("MAIN", "RETURN"): [{"courier": "MYE", "otc": None}, {"courier": "MYS", "otc": "3310"}],
+        ("DBCC", "PICKUP"): [{"courier": "MYE", "otc": "2290"}, {"courier": "XB", "otc": "1111"}],
+        ("DBCC", "RETURN"): [{"courier": "MYS", "otc": "0451"}],
+        ("FMCC", "PICKUP"): [{"courier": "MYE", "otc": "5050"}],
+        ("FMCC", "RETURN"): [],
+    }
+
+    class Portal:
+        def __init__(self, account):
+            if account == "EXIM":
+                raise RuntimeError("session <expired> " + "y" * 120)
+            self.account = account
+
+        def otc(self, _warehouse, trip):
+            return codes[(self.account, trip)]
+
+    class Sheet:
+        def __init__(self, rows, fail=False):
+            self.rows, self.fail = rows, fail
+
+        def get_all_values(self):
+            return [list(r) for r in self.rows]
+
+        def update(self, *_a, **_k):
+            if self.fail:
+                raise ConnectionError("sheet write timed out")
+
+        def append_rows(self, *_a, **_k):
+            if self.fail:
+                raise ConnectionError("sheet write timed out")
+
+    today = [
+        ["DATE", "PORTAL", "COUNT", "OTP", "STATUS", "Name"],
+        ["13-12-2026", "Myntra_Main_TLPL_FL", "4", "0451", "PICKUP", "Bhikan"],
+        ["14-12-2026", "Myntra_Main_TLPL_EK", "", "9999", "PICKUP", "Bhikan"],
+        ["14-12-2026", "Myntra_DBCC_MMRJ", "", "1234", "pickup", "Ravi", "EK"],
+        ["14-12-2026", "Myntra_FF X MUR CC_BOAT_EK", "12", "4040", "PICKUP", "Team"],
+        [" 14-12-2026 ", "Myntra_Main_TLPL_FL", "", "3310", "RETURN"],
+    ]
+    cases = []
+    for when, retry, rows, fail, no_sheet in [
+        ("2026-12-14 11:00:05", False, today, False, False),
+        ("2026-12-14 11:40:00", True, today + [["14-12-2026", "Myntra_Main_TLPL_FL", "", "0451", "PICKUP"],
+                                                ["14-12-2026", "Myntra_DBCC_MMRJ_EK", "", "2290", "PICKUP"],
+                                                ["14-12-2026", "Myntra_DBCC_MMRJ_XB", "", "1111", "PICKUP"],
+                                                ["14-12-2026", "Myntra_Main_TLPL_EK", "", "7781", "PICKUP"],
+                                                ["14-12-2026", "Myntra_FF X MUR CC_BOAT_EK", "", "5050", "PICKUP"]],
+         False, False),
+        ("2026-12-14 11:40:00", True, today, True, False),
+        ("2026-12-15 11:00:00", False, today, False, True),
+    ]:
+        with Patch() as p:
+            p(clients, "myntra", Portal)
+            p(telegram, "send", quiet)
+            p(m, "datetime", fixed_now(m, when))
+            p(m, "otp_sheet", lambda r=rows, f=fail: Sheet(r, f))
+            args = Namespace(retry=retry, no_sheet=no_sheet, no_telegram=False)
+            cases.append(capture(m.BOT, lambda a=args: m.run(a)))
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp}
 
 
 def main() -> int:
