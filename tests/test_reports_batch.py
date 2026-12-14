@@ -183,7 +183,7 @@ def test_the_ajio_part_saves_each_kind_once_and_not_on_the_second_try(monkeypatc
     folder = Folder()
     use(monkeypatch, folder)
     today = D(2026, 12, 15)
-    monkeypatch.setattr(spf, "report_windows", lambda day, work: (D(2026, 9, 1), D(2026, 8, 1)))
+    monkeypatch.setattr(spf, "report_windows", lambda day, work, rec=None: (D(2026, 9, 1), D(2026, 8, 1)))
 
     class Ajio:
         asked = []

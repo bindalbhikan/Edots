@@ -59,6 +59,13 @@ fn login_check() {
     }
 }
 
+#[test]
+fn reports_batch() {
+    for name in ["reports", "reports_again", "reports_failed"] {
+        all_same("reports", name);
+    }
+}
+
 /// core/failures.py `explain` and `hint` on error texts, against failures.rs.
 #[test]
 fn failures_explain() {

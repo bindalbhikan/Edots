@@ -1,0 +1,92 @@
+{
+ "ajio_from": {
+  "credit notes": "2026-07-16",
+  "returns": "2026-09-16"
+ },
+ "bot": "reports",
+ "env": {
+  "CN_DAYS": "",
+  "CN_MAX_DAYS": "",
+  "MYNTRA_SPF_ORDER_DAYS": "",
+  "RTV_REFRESH_DAYS": ""
+ },
+ "failed": [],
+ "input_log": [
+  [
+   "2026-06-01",
+   "2026-07-31"
+  ],
+  [
+   "2026-08-01",
+   "2026-09-10"
+  ],
+  [
+   "2026-09-11",
+   "2026-10-05"
+  ],
+  [
+   "2026-10-08",
+   "2026-11-30"
+  ]
+ ],
+ "looked": [
+  {
+   "first": "2026-07-16",
+   "kind": "credit notes",
+   "last": "2026-12-15",
+   "names": [
+    "AJIO ORDER REPORT 2026-10-16 TO 2026-11-14.xlsx",
+    "AJIO RETURN REPORT 2026-09-16 TO 2026-10-31.xlsx",
+    "AJIO RETURN REPORT 2026-11-01 TO 2026-12-15.xlsx"
+   ],
+   "portal": "AJIO",
+   "saved": false
+  },
+  {
+   "first": "2026-10-16",
+   "kind": "orders",
+   "last": "2026-12-14",
+   "names": [
+    "AJIO CREDIT NOTE REPORT 2026-07-16 TO 2026-12-15.xlsx",
+    "AJIO ORDER REPORT 2026-10-16 TO 2026-11-14.xlsx",
+    "AJIO RETURN REPORT 2026-09-16 TO 2026-10-31.xlsx",
+    "AJIO RETURN REPORT 2026-11-01 TO 2026-12-15.xlsx"
+   ],
+   "portal": "AJIO",
+   "saved": false
+  },
+  {
+   "first": "2026-09-16",
+   "kind": "returns",
+   "last": "2026-12-15",
+   "names": [
+    "AJIO ORDER REPORT 2026-10-16 TO 2026-11-14.xlsx"
+   ],
+   "portal": "AJIO",
+   "saved": false
+  },
+  {
+   "first": "2026-10-16",
+   "kind": "orders",
+   "last": "2026-12-14",
+   "names": [
+    "FLIPKART ORDER REPORT 2026-10-15 TO 2026-12-13.xlsx",
+    "NOTES.txt"
+   ],
+   "portal": "FLIPKART",
+   "saved": false
+  }
+ ],
+ "open_days": [
+  "2026-08-15",
+  "2026-08-20",
+  "2026-09-02"
+ ],
+ "parts": [
+  "myntra",
+  "flipkart",
+  "ajio"
+ ],
+ "today": "2026-12-15",
+ "version": 1
+}

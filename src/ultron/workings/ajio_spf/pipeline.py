@@ -72,15 +72,8 @@ def dry_run(cli_value: str | None) -> bool:
 
 # ------------------------------------------------------------------ fetch
 
-def rtv_start(today: date, work: Path | None = None) -> date:
-    """First day the returns report is downloaded from.
-
-    New data starts where the master's INPUT LOG coverage ends, or at its first
-    missing day. The last RTV_REFRESH_DAYS (90) are always downloaded again:
-    open returns keep changing (delivered date, credit note) and the claim
-    rules depend on those fields.
-    """
-    refresh = today - timedelta(days=num("RTV_REFRESH_DAYS", 90))
+def input_log_spans(work: Path | None = None) -> list[tuple[date, date]] | None:
+    """The master's INPUT LOG coverage (first, last day of each input), sorted; None when the log is not readable."""
     try:
         from openpyxl import load_workbook
         work = work or WORK
@@ -90,10 +83,24 @@ def rtv_start(today: date, work: Path | None = None) -> date:
                        for r in list(wb["INPUT LOG"].iter_rows(values_only=True))[1:]
                        if r and claims.as_date(r[4]) and claims.as_date(r[5]))
         wb.close()
-    except Exception as exc:  # noqa: BLE001 - no log yet: fall back to the refresh window
-        log.warning("INPUT LOG not readable (%s); returns report from %s", exc, refresh)
-        return refresh
+    except Exception as exc:  # noqa: BLE001 - no log yet: the caller falls back to the refresh window
+        log.warning("INPUT LOG not readable (%s)", exc)
+        return None
+    return spans
+
+
+def rtv_start(today: date, work: Path | None = None, spans: list[tuple[date, date]] | None = None) -> date:
+    """First day the returns report is downloaded from.
+
+    New data starts where the master's INPUT LOG coverage ends, or at its first
+    missing day. The last RTV_REFRESH_DAYS (90) are always downloaded again:
+    open returns keep changing (delivered date, credit note) and the claim
+    rules depend on those fields. spans: the INPUT LOG already read (input_log_spans).
+    """
+    refresh = today - timedelta(days=num("RTV_REFRESH_DAYS", 90))
+    spans = input_log_spans(work) if spans is None else spans
     if not spans:
+        log.info("No INPUT LOG coverage; returns report from %s", refresh)
         return refresh
     reach = spans[0][1]
     for start, end in spans[1:]:
@@ -105,8 +112,9 @@ def rtv_start(today: date, work: Path | None = None) -> date:
     return min(first_missing, refresh)
 
 
-def oldest_open(work: Path | None = None) -> date | None:
-    """Created day of the master's oldest return still open (FINAL RETURN STATUS blank on Sheet1)."""
+def open_days(work: Path | None = None) -> list[date] | None:
+    """Created days of the master's returns still open (FINAL RETURN STATUS blank on Sheet1 and RETURN IN
+    TRANSIT); None when the master is not readable."""
     from openpyxl import load_workbook
     try:
         wb = load_workbook((work or WORK) / MASTER_NAME, read_only=True, data_only=True)
@@ -120,7 +128,12 @@ def oldest_open(work: Path | None = None) -> date | None:
     except Exception as exc:  # noqa: BLE001 - the fixed window then
         log.warning("Oldest open return not read: %s", exc)
         return None
-    days = [d for d in days if d]
+    return [d for d in days if d]
+
+
+def oldest_open(work: Path | None = None) -> date | None:
+    """Created day of the master's oldest return still open (FINAL RETURN STATUS blank on Sheet1)."""
+    days = open_days(work)
     return min(days) if days else None
 
 
@@ -131,9 +144,10 @@ def cn_start(today: date, oldest: date | None) -> date:
                today - timedelta(days=num("CN_MAX_DAYS", 400)))
 
 
-def report_windows(today: date, work: Path) -> tuple[date, date]:
+def report_windows(today: date, work: Path, rec=None) -> tuple[date, date]:
     """(returns report from, credit note report from) as this run works them out from the master: for the 9 AM
-    reports batch, which downloads them for this run (`run.py reports`). The master is only read."""
+    reports batch, which downloads them for this run (`run.py reports`). The master is only read. rec: the
+    batch's Rust shadow recorder (rust_shadow), given what the windows were worked out from."""
     from ..core.drive import SPF_CLAIMS, agent_folder, spf_master
     work.mkdir(parents=True, exist_ok=True)
     local = env("SPF_MASTER_XLSX_PATH")
@@ -144,7 +158,11 @@ def report_windows(today: date, work: Path) -> tuple[date, date]:
         folder = agent_folder(SPF_CLAIMS)
         if folder:
             folder.download(DATA_NAME, work / DATA_NAME)
-    return rtv_start(today, work), cn_start(today, oldest_open(work))
+    spans, days = input_log_spans(work), open_days(work)
+    if rec is not None:
+        rec.put("input_log", spans)
+        rec.put("open_days", sorted(days) if days is not None else None)
+    return rtv_start(today, work, spans or []), cn_start(today, min(days) if days else None)
 
 
 def saved_reports(kind: str, first: date, last: date, dest: Path, name) -> None:

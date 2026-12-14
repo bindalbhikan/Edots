@@ -457,7 +457,112 @@ def login_check() -> None:
                {"ERP": RuntimeError("ERP login now asks for an OTP")}, None, only="myntra ads, erp,slikk")
 
 
-CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp}
+def reports_case(name: str, day: str, folders: dict, master: list | None, flipkart, ajio, myntra: int,
+                 env: dict | None = None) -> None:
+    """One morning reports batch run (`run.py reports --date day`): DAILY REPORTS folders in memory (portal -> names),
+    the AJIO SPF master's sheets ([(name, head, rows)]; None: no master), the Flipkart and AJIO portals (an
+    exception: that part fails), the Myntra part's exit code, the settings."""
+    import ultron.workings.core.clients as clients
+    import ultron.workings.core.portal_reports as pr
+    from ultron.workings.ajio_spf import master_engine as me
+    from ultron.workings.core import daily_reports as dr, telegram
+    from ultron.workings.reports import pipeline as batch
+
+    class Folder:
+        def __init__(self, names):
+            self.files = {n: {"id": f"id-{n}", "name": n} for n in names}
+
+        def children(self):
+            return dict(self.files)
+
+        def put(self, src, mime="application/octet-stream"):
+            self.files[src.name] = {"id": f"id-{src.name}", "name": src.name}
+            return src.name
+    for portal in folders:
+        if not hasattr(folders[portal], "files"):
+            folders[portal] = Folder(folders[portal])
+    dr._folder = lambda portal, create=False: folders.get(portal.upper())
+
+    def trash(folder, file_id, n):
+        folder.files.pop(n)
+    pr._trash = trash
+
+    def fail_or(make):
+        def call():
+            if isinstance(make, BaseException):
+                raise make
+            return make
+        return call
+    clients.flipkart, clients.ajio = fail_or(flipkart), fail_or(ajio)
+    batch.myntra_reports = lambda args: myntra
+    telegram.send = lambda text: True
+    os.environ.pop("SPF_MASTER_XLSX_PATH", None)
+    if master is not None:
+        path = write_sheets_at(f"{name}-master.xlsx", master)
+        os.environ["SPF_MASTER_XLSX_PATH"] = str(path)
+    for k in batch.SETTINGS:
+        os.environ.pop(k, None)
+    os.environ.update(env or {})
+    assert me.INPUT_LOG_SHEET == "INPUT LOG"
+    try:
+        batch.run(Namespace(date=day, only=None, no_telegram=True))
+    finally:
+        for k in batch.SETTINGS:
+            os.environ.pop(k, None)
+        os.environ.pop("SPF_MASTER_XLSX_PATH", None)
+    save(batch._REC, name)
+
+
+def reports() -> None:
+    """The 9 AM batch's plan: the Flipkart and AJIO windows, "already saved?" from the DAILY REPORTS names, the
+    returns window from the master's INPUT LOG coverage (a gap) and the credit notes from its oldest open return; a
+    second try that asks for nothing; a run where parts fail (the alert)."""
+    from ultron.workings.ajio_spf import master_engine as me
+    from ultron.workings.core import daily_reports as dr
+
+    class Flipkart:
+        def report(self, kind, first, last, wait):
+            return f"{kind}.xlsx", b"orders"
+
+    class Ajio:
+        def rtv_reports(self, a, b):
+            mid = date.fromordinal((a.toordinal() + b.toordinal()) // 2)
+            return [(a, mid, b"r"), (date.fromordinal(mid.toordinal() + 1), b, b"r")]
+
+        def credit_note_reports(self, a, b):
+            return [(a, b, b"c")]
+
+        def order_report_or_empty(self, a, b):
+            return b""
+
+    class Refused:
+        def rtv_reports(self, a, b):
+            raise RuntimeError("AJIO returns report <still running> after 30 min & gave up")
+
+    log_head = list(me.INPUT_LOG_HEADERS)
+    log_rows = [["MAIN", "", "", 10, "2026-06-01", "2026-07-31", "a.xlsx", ""],
+                ["MAIN", "", "", 10, datetime(2026, 8, 1, 10, 30), date(2026, 9, 10), "b.xlsx", ""],
+                ["MAIN", "", "", 10, "11/09/2026", "05-10-2026", "c.xlsx", ""],
+                ["MAIN", "", "", 10, "2026-10-08", "2026-11-30", "d.xlsx", ""],
+                ["MAIN", "", "", 10, "not a day", "2026-12-01", "e.xlsx", ""]]
+    head = ["Return Created Date", "FINAL RETURN STATUS", "AWB"]
+    master = [("INPUT LOG", log_head, log_rows),
+              (me.SHEET, head, [["2026-08-20", "", "1"], ["2026-07-01", "CLAIMED", "2"], [datetime(2026, 9, 2), None, "3"]]),
+              (me.TRANSIT_SHEET, head, [["15/08/2026", "", "4"], ["", "", "5"]])]
+    folders: dict = {"FLIPKART": ["FLIPKART ORDER REPORT 2026-10-15 TO 2026-12-13.xlsx", "NOTES.txt"],
+                     "AJIO": [dr.file_name("AJIO", "orders", date(2026, 10, 16), date(2026, 11, 14))]}
+    reports_case("reports", "2026-12-14", folders, master, Flipkart(), Ajio(), 0)
+    nothing = RuntimeError("must not ask again")
+    reports_case("reports_again", "2026-12-14", folders, master, nothing, nothing, 0)
+    late = {"FLIPKART": [], "AJIO": [dr.file_name("AJIO", "returns", date(2026, 9, 1), date(2026, 12, 20)),
+                                     dr.file_name("AJIO", "orders", date(2026, 10, 1), date(2026, 12, 20))]}
+    reports_case("reports_failed", "2026-12-20", late, [(me.SHEET, head, [["2026-01-05", "", "1"]])],
+                 TimeoutError("Flipkart report <Orders> & not ready"), Refused(), 1,
+                 {"MYNTRA_SPF_ORDER_DAYS": "45", "RTV_REFRESH_DAYS": "ninety", "CN_DAYS": " 90 "})
+
+
+CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
+         "reports": reports}
 
 
 def main(names: list[str]) -> int:

@@ -1,0 +1,51 @@
+{
+ "ajio_from": {
+  "credit notes": "2025-12-06",
+  "returns": "2026-09-22"
+ },
+ "bot": "reports",
+ "env": {
+  "CN_DAYS": "90",
+  "CN_MAX_DAYS": "",
+  "MYNTRA_SPF_ORDER_DAYS": "45",
+  "RTV_REFRESH_DAYS": "ninety"
+ },
+ "failed": [
+  "Myntra: some daily reports were not made (see the Myntra daily reports message)",
+  "Flipkart: Flipkart report <Orders> & not ready",
+  "Ajio: AJIO returns report <still running> after 30 min & gave up"
+ ],
+ "input_log": null,
+ "looked": [
+  {
+   "first": "2026-09-22",
+   "kind": "returns",
+   "last": "2026-12-21",
+   "names": [
+    "AJIO ORDER REPORT 2026-10-01 TO 2026-12-20.xlsx",
+    "AJIO RETURN REPORT 2026-09-01 TO 2026-12-20.xlsx"
+   ],
+   "portal": "AJIO",
+   "saved": false
+  },
+  {
+   "first": "2026-11-06",
+   "kind": "orders",
+   "last": "2026-12-20",
+   "names": [],
+   "portal": "FLIPKART",
+   "saved": false
+  }
+ ],
+ "open_days": [
+  "2026-01-05"
+ ],
+ "parts": [
+  "myntra",
+  "flipkart",
+  "ajio"
+ ],
+ "text": "❌ <b>Morning reports batch: not every report was saved</b>\n<i>the workings that need one run without it and name it</i>\n\n• Flipkart: Flipkart report &lt;Orders&gt; &amp; not ready\n• Ajio: AJIO returns report &lt;still running&gt; after 30 min &amp; gave up",
+ "today": "2026-12-21",
+ "version": 1
+}
