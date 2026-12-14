@@ -2,6 +2,9 @@
 
 Updated: 14 Dec 2026.
 
+- Return analysis (14 Dec): the 10th / 15th report run moved 2:00 PM -> 9:50 AM IST (cron 20 4, owner); the 7:00 AM
+  request stays. Takes effect once the Telegram worker is redeployed (Cloudflare deploy, target worker).
+
 - Business report (14 Dec): MONTH WISE and every sheet now show IN TRANSIT (qty, value) and the value of Cancelled /
   RTO, so Gross = Cancelled + RTO + Customer Return (+ Return Type Pending) + In Transit + Net. all about you Nov-26
   (MAIN, Nov order report of 2 Dec): 2,778 = 165 + 299 + 777 + 274 in transit + 1,263. Verify on the 15 Dec fresh run.

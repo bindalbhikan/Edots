@@ -1,9 +1,9 @@
 # Return analysis (monthly + yearly) — `python run.py returns`
 
 **When**: on the 10th: 7:00 AM `--request` (Myntra orders + first returns report per account,
-Flipkart Sales Report + Returns), 2:00 PM the report. Second try on the 15th with fresh reports:
-7:00 AM `--request --fresh` (new reports even where the 10th's exist for the same dates; the 2 PM
-run takes the newest), 2:00 PM the report again (owner's rule, 1 Nov 2026). On demand:
+Flipkart Sales Report + Returns), 9:50 AM the report (owner, 14 Dec 2026; was 2:00 PM). Second try on the 15th with fresh reports:
+7:00 AM `--request --fresh` (new reports even where the 10th's exist for the same dates; the 9:50 AM
+run takes the newest), 9:50 AM the report again (owner's rule, 1 Nov 2026). On demand:
 `/returns [YYYY-MM]`.
 
 **Windows**: order month = 1st to last day; returns = that month's 1st through the next month's 14th.

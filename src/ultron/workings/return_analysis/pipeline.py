@@ -1,12 +1,12 @@
 """Monthly sale vs return analysis: Myntra MAIN / DBCC / FMCC, Ajio, Flipkart -> Drive -> Telegram.
 
-On the 15th at 2:00 PM IST (worker cron) for the month before: sale = that month, returns =
+On the 15th at 9:50 AM IST (worker cron) for the month before: sale = that month, returns =
 its 1st to the 14th of this month. Fresh portal returns are archived in PORTAL REPORTS, then the
 same order-line builders as Business Reporting count them (reconciled.py). The legacy engine renders
 RETURN ANALYSIS: Output/<MON-YY>/ (reports) and Template/ (flat CSVs). A portal whose input
 cannot be fetched is left out and named on Telegram; --saved-reports (legacy --drive-input)
 uses existing PORTAL REPORTS without refreshing portals. --request (7:00 AM on the 10th/15th) only asks the
-portals for the slow reports, so the 2 PM run finds them ready.
+portals for the slow reports, so the 9:50 AM run finds them ready.
 """
 from __future__ import annotations
 
@@ -227,9 +227,9 @@ def publish_year(year: int, results: list[dict], notes: list[str]) -> None:
 
 def run_request(args, sale, ret, parts) -> int:
     """7:00 AM on the 10th and the 15th: ask Myntra (orders + first returns report per account) and
-    Flipkart for the reports, so the 2 PM run only collects them. --fresh (the 15th): new reports
+    Flipkart for the reports, so the 9:50 AM run only collects them. --fresh (the 15th): new reports
     even where the 10th's exist for the same dates, so the second try reads the latest data (the
-    2 PM run then takes the newest). Telegram hears only about trouble."""
+    9:50 AM run then takes the newest). Telegram hears only about trouble."""
     from ..portals import myntra as mp
     from ..sale.pipeline import session_alert
     problems, alerts = [], []
@@ -250,7 +250,7 @@ def run_request(args, sale, ret, parts) -> int:
         problems.append(f"Flipkart: {_short_error(exc)}")
     msgs = [session_alert(alerts)] if alerts else []
     if problems:
-        msgs.append("📦 <b>Return Analysis · report request</b>\n<i>the 2 PM run will try again</i>\n\n"
+        msgs.append("📦 <b>Return Analysis · report request</b>\n<i>the 9:50 AM run will try again</i>\n\n"
                     + "\n".join(f"• {telegram.esc(p)}" for p in problems))
     for m in msgs:
         print(m) if args.no_telegram else telegram.send(m)

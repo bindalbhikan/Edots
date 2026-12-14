@@ -2,8 +2,8 @@ name: Reports - Return analysis
 
 on:
   # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js): the 10th (7:00 AM request=1:
-  # ask the portals for the slow reports; 2:00 PM the report), then the 15th as a second try with
-  # fresh reports (7:00 AM request=1 fresh=1; 2:00 PM the report again).
+  # ask the portals for the slow reports; 9:50 AM the report), then the 15th as a second try with
+  # fresh reports (7:00 AM request=1 fresh=1; 9:50 AM the report again; owner, 14 Dec 2026; was 2:00 PM).
   workflow_dispatch:
     inputs:
       month:
