@@ -199,3 +199,51 @@ fn awb_rules() {
         assert_eq!(json!([party, evidence]), row["party"], "{row}");
     }
 }
+
+/// master_sheet legacy.py's SKU and brand rules and pipeline.py plain_style on made-up seller SKUs, against
+/// master_sku.rs.
+#[test]
+fn master_sku_rules() {
+    use serde_json::{Value, json};
+    use ultron_workings::master_sku::*;
+    let path =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/master_sku.json");
+    let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("master_sku.json")).expect("json");
+    let s = |v: &Value| v.as_str().expect("text").to_string();
+    let parsed = |p: Option<Parsed>| p.map_or(Value::Null, |p| json!([p.normalized, p.my_sku, p.size, p.removed]));
+    let channels: Vec<String> = g["channels"].as_array().expect("channels").iter().map(s).collect();
+    let skus = g["skus"].as_array().expect("skus");
+    assert!(skus.len() > 60);
+    for row in skus {
+        let sku = s(&row["sku"]);
+        let normal = normalize_text(&sku);
+        assert_eq!(normal, s(&row["normalized"]), "{sku}");
+        assert_eq!(parsed(parse_and_clean(&sku)), row["parsed"], "{sku}");
+        assert_eq!(parsed(parse_variant_before_parent(&sku)), row["variant"], "{sku}");
+        assert_eq!(parent_family_base(&sku), s(&row["parent"]), "{sku}");
+        assert_eq!(raw_family(&sku), s(&row["family"]), "{sku}");
+        assert_eq!(without_colour(&normal), s(&row["colourless"]), "{sku}");
+        assert_eq!(plain_style(&normal), s(&row["plain"]), "{sku}");
+        let brands: Vec<&str> = channels.iter().map(|c| prefix_brand(&sku, c)).collect();
+        assert_eq!(json!(brands), row["brands"], "{sku}");
+    }
+    for row in g["texts"].as_array().expect("texts") {
+        assert_eq!(text(&row[0]), s(&row[1]), "{row}");
+    }
+    for row in g["ajio"].as_array().expect("ajio") {
+        assert_eq!(ajio_style_code(&s(&row[0]), &s(&row[1])), s(&row[2]), "{row}");
+    }
+    for row in g["canonical"].as_array().expect("canonical") {
+        assert_eq!(canonical_brand(&s(&row[0])), s(&row[1]), "{row}");
+    }
+    for row in g["titles"].as_array().expect("titles") {
+        assert_eq!(title_brand(&s(&row[0])), s(&row[1]), "{row}");
+    }
+    for row in g["portals"].as_array().expect("portals") {
+        assert_eq!(input_portal(&s(&row[0])), s(&row[1]), "{row}");
+    }
+    for row in g["title_or_prefix"].as_array().expect("title_or_prefix") {
+        let (brand, from) = title_or_prefix_brand(&s(&row[0]), &s(&row[1]), &s(&row[2]));
+        assert_eq!(json!([brand, from]), row[3], "{row}");
+    }
+}

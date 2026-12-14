@@ -1122,6 +1122,55 @@ def vms() -> None:
     vms_case("vms_no_orders", today, [], scanned, listed, labels, parcels, vms_book(), {"no_erp": False})
 
 
+MASTER_SKUS = [
+    "", "   ", "E-18-PINK-M", "I-14-ROYAL-BLUE-M", "FSH-ZI-1-K21-K21-L", "SER-KURTI-A-167-S-S", "SER-4-4-L", "SER-4-1-L",
+    "M-SER-DRESS-12-XL", "M-FSH-TOP-3-M", "FSH-E-36", "FSH-PANT-B-1-32", "PANT-B-1-30", "E-18 (NEW)-XS", "e_18_new_xs",
+    "DB  CC – 7 — 2XL", "FS-1-M", "FS-KU-2-M", "SY-1-L", "SY-TOP-9-L", "NEW-DB-DRESS-3-S", "MUR-PARENT-SKU",
+    "MUR-KU-4-SMALL", "MUR-KU-4-X-LARGE", "MUR-KU-4-EXTRA-SMALL", "MUR-KU-4-XX-LARGE", "AAY-KU-9-FREESIZE",
+    "AAY-KU-9-FREE-SIZE", "AAY-KU-9-FREE SIZE", "KU9XL", "FSH-KU-A9XL", "FSH-KU-9XL", "HN-123-S", "HN-123-4-S",
+    "LEA-OOS-1-M", "BSD-RED-M", "BSD-RED-RED-M", "RED-M", "*$FSH-TOP-1-M$*", "FSH-TOP-1-M.", "/FSH-TOP-1-M|",
+    "FSH-TOP-1-M-PARENT", "FSH-TOP-1-M-SKU", "FSH-TOP-1-PARENT", "FSH-TOP-1-P", "FSH-FSH-TOP-1-M", "MTR-1-1-M",
+    "ＦＳＨ－ＴＯＰ－１－Ｍ", "fsh top 1 m", "GTZ-JUMP-CC-1-N7-L", "NYK-DRESS-OFF-WHITE-M", "ANN-1-2-3-M", "MF-X-M",
+    "LIEA-SET-4-3XL", "FWD-CROP-2-10XL", "SERN-K-1-60", "SERN-PANT-1-61", "SERN-PANT-1-60", "M-M-M-M", "MR",
+    "123-456-M", "12.0", "SKU-1-M", "SHOPSY-SY-1-M", "DBCC-OUT-1-M", "FSHCC-TOP-1-XS", "LA-1-XS-L", "FAH-STOCK-M",
+    "M-DB-1", "MU-KURTA-SET-S", "NEW-DB", "FSH-NAVY-M", "FSH-NAVY-BLUE-TOP-1-WHITE-XL", "Ser-Dress-12-Xl",
+]
+MASTER_TITLES = [
+    "", "Fashfun Clothing Women Kurta", "SEREIN women top", "Routes by All About You Dress", "all about you top",
+    "Here&Now Shirt", "Twenty Dresses by Nykaa Fashion Gown", "DressBerry x FWD crop", "Glitchez jeans", "Plain kurta",
+    "Masalli Fashion - kurti", "  murcia   set", "LEIA dress", "Ann Springs top", "BAESD tee", "metronaut shirt",
+]
+MASTER_CHANNELS = ["Myntra PPMP", "AJIO Bindal", "amazon in", "Flipkart X", "Meesho", "Nykaa", "Snapdeal", "Shopsy",
+                   "Limeroad", ""]
+
+
+def master_sku() -> None:
+    """The master sheet's SKU rules (master_sheet/legacy.py: normalize_text, parse_and_clean,
+    parse_variant_before_parent, parent_family_base, raw_family, without_colour, ajio_style_code, canonical_brand,
+    title_brand, prefix_brand, title_or_prefix_brand, input_portal; pipeline.py plain_style) on made-up seller SKUs
+    (rust: master_sku.rs): fixtures/golden/shadow/master_sku.json."""
+    from ultron.workings.master_sheet import legacy as L
+    from ultron.workings.master_sheet.pipeline import plain_style
+
+    def parsed(p):
+        return None if p is None else [p.normalized, p.my_sku, p.size, list(p.removed_prefixes)]
+    out = {"channels": MASTER_CHANNELS, "skus": [{"sku": s, "normalized": L.normalize_text(s), "parsed": parsed(L.parse_and_clean(s)),
+                     "variant": parsed(L.parse_variant_before_parent(s)), "parent": L.parent_family_base(s),
+                     "family": L.raw_family(s), "colourless": L.without_colour(L.normalize_text(s)),
+                     "plain": plain_style(L.normalize_text(s)),
+                     "brands": [L.prefix_brand(s, c) for c in MASTER_CHANNELS]} for s in MASTER_SKUS],
+           "texts": [[v, L.text(v)] for v in (None, 12.0, 12.5, 7, "  a b  ", True)],
+           "ajio": [[j, c, L.ajio_style_code(j, c)] for j in ("700637745001", "70063774", "70063774500A", " 700637745 ")
+                    for c in ("Pink", "Royal Blue", "", " ")],
+           "canonical": [[b, L.canonical_brand(b)] for b in ("fashfun", "FashFun  Clothing", " SEREIN ", "Unknown Co",
+                                                             "here&now", "", "Twenty Dresses by Nykaa Fashion")],
+           "titles": [[t, L.title_brand(t)] for t in MASTER_TITLES],
+           "portals": [[c, L.input_portal(c)] for c in MASTER_CHANNELS],
+           "title_or_prefix": [[t, s, c, list(L.title_or_prefix_brand(t, s, c))]
+                               for t in MASTER_TITLES[:8] for s in MASTER_SKUS[2:40:3] for c in MASTER_CHANNELS[:3]]}
+    (OUT / "master_sku.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -1129,7 +1178,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "inv-push": inv_push,
          "ajio-ads": ajio_ads,
          "awb": awb,
-         "vms": vms}
+         "vms": vms,
+         "master-sku": master_sku}
 
 
 def main(names: list[str]) -> int:

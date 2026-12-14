@@ -1,0 +1,5056 @@
+{
+ "channels": [
+  "Myntra PPMP",
+  "AJIO Bindal",
+  "amazon in",
+  "Flipkart X",
+  "Meesho",
+  "Nykaa",
+  "Snapdeal",
+  "Shopsy",
+  "Limeroad",
+  ""
+ ],
+ "skus": [
+  {
+   "sku": "",
+   "normalized": "",
+   "parsed": null,
+   "variant": null,
+   "parent": "",
+   "family": "",
+   "colourless": "",
+   "plain": "",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "   ",
+   "normalized": "",
+   "parsed": null,
+   "variant": null,
+   "parent": "",
+   "family": "",
+   "colourless": "",
+   "plain": "",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "E-18-PINK-M",
+   "normalized": "E-18-PINK-M",
+   "parsed": [
+    "E-18-M",
+    "E-18",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "E-18-PINK-M",
+   "family": "E-18-PINK",
+   "colourless": "E-18-M",
+   "plain": "E-18-PINK",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "I-14-ROYAL-BLUE-M",
+   "normalized": "I-14-ROYAL-BLUE-M",
+   "parsed": [
+    "I-14-M",
+    "I-14",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "I-14-ROYAL-BLUE-M",
+   "family": "I-14-ROYAL-BLUE",
+   "colourless": "I-14-M",
+   "plain": "I-14-ROYAL-BLUE",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "FSH-ZI-1-K21-K21-L",
+   "normalized": "FSH-ZI-1-K21-K21-L",
+   "parsed": [
+    "ZI-1-K21-L",
+    "ZI-1-K21",
+    "L",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "ZI-1-K21-K21-L",
+   "family": "FSH-ZI-1-K21-K21",
+   "colourless": "FSH-ZI-1-K21-K21-L",
+   "plain": "FSH-ZI-1-K21-K21",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "SER-KURTI-A-167-S-S",
+   "normalized": "SER-KURTI-A-167-S-S",
+   "parsed": [
+    "KURTI-A-167-S",
+    "KURTI-A-167",
+    "S",
+    [
+     "SER"
+    ]
+   ],
+   "variant": null,
+   "parent": "KURTI-A-167-S-S",
+   "family": "SER-KURTI-A-167-S",
+   "colourless": "SER-KURTI-A-167-S-S",
+   "plain": "SER-KURTI-A-167-S",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "SER-4-4-L",
+   "normalized": "SER-4-4-L",
+   "parsed": [
+    "SER-4-4-L",
+    "SER-4-4",
+    "L",
+    []
+   ],
+   "variant": null,
+   "parent": "SER-4-4-L",
+   "family": "SER-4-4",
+   "colourless": "SER-4-4-L",
+   "plain": "SER-4-4",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "SER-4-1-L",
+   "normalized": "SER-4-1-L",
+   "parsed": [
+    "SER-4-1-L",
+    "SER-4-1",
+    "L",
+    []
+   ],
+   "variant": null,
+   "parent": "SER-4-1-L",
+   "family": "SER-4-1",
+   "colourless": "SER-4-1-L",
+   "plain": "SER-4-1",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "M-SER-DRESS-12-XL",
+   "normalized": "M-SER-DRESS-12-XL",
+   "parsed": [
+    "DRESS-12-XL",
+    "DRESS-12",
+    "XL",
+    [
+     "M",
+     "SER"
+    ]
+   ],
+   "variant": null,
+   "parent": "DRESS-12-XL",
+   "family": "M-SER-DRESS-12",
+   "colourless": "M-SER-DRESS-12-XL",
+   "plain": "M-SER-DRESS-12",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "M-FSH-TOP-3-M",
+   "normalized": "M-FSH-TOP-3-M",
+   "parsed": [
+    "TOP-3-M",
+    "TOP-3",
+    "M",
+    [
+     "M",
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-3-M",
+   "family": "M-FSH-TOP-3",
+   "colourless": "M-FSH-TOP-3-M",
+   "plain": "M-FSH-TOP-3",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "FSH-E-36",
+   "normalized": "FSH-E-36",
+   "parsed": null,
+   "variant": null,
+   "parent": "E-36",
+   "family": "FSH-E",
+   "colourless": "FSH-E-36",
+   "plain": "FSH-E-36",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-PANT-B-1-32",
+   "normalized": "FSH-PANT-B-1-32",
+   "parsed": [
+    "PANT-B-1-32",
+    "PANT-B-1",
+    "32",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "PANT-B-1-32",
+   "family": "FSH-PANT-B-1",
+   "colourless": "FSH-PANT-B-1-32",
+   "plain": "FSH-PANT-B-1-32",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "PANT-B-1-30",
+   "normalized": "PANT-B-1-30",
+   "parsed": [
+    "PANT-B-1-30",
+    "PANT-B-1",
+    "30",
+    []
+   ],
+   "variant": null,
+   "parent": "PANT-B-1-30",
+   "family": "PANT-B-1",
+   "colourless": "PANT-B-1-30",
+   "plain": "PANT-B-1-30",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "E-18 (NEW)-XS",
+   "normalized": "E-18-NEW-XS",
+   "parsed": [
+    "E-18-NEW-XS",
+    "E-18-NEW",
+    "XS",
+    []
+   ],
+   "variant": null,
+   "parent": "E-18-NEW-XS",
+   "family": "E-18-NEW",
+   "colourless": "E-18-NEW-XS",
+   "plain": "E-18-NEW",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "e_18_new_xs",
+   "normalized": "E-18-NEW-XS",
+   "parsed": [
+    "E-18-NEW-XS",
+    "E-18-NEW",
+    "XS",
+    []
+   ],
+   "variant": null,
+   "parent": "E-18-NEW-XS",
+   "family": "E-18-NEW",
+   "colourless": "E-18-NEW-XS",
+   "plain": "E-18-NEW",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "DB  CC – 7 — 2XL",
+   "normalized": "DB-CC-7-2XL",
+   "parsed": [
+    "CC-7-2XL",
+    "CC-7",
+    "2XL",
+    [
+     "DB"
+    ]
+   ],
+   "variant": null,
+   "parent": "CC-7-2XL",
+   "family": "DB-CC-7",
+   "colourless": "DB-CC-7-2XL",
+   "plain": "DB-CC-7",
+   "brands": [
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry"
+   ]
+  },
+  {
+   "sku": "FS-1-M",
+   "normalized": "FS-1-M",
+   "parsed": [
+    "FS-1-M",
+    "FS-1",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "FS-1-M",
+   "family": "FS-1",
+   "colourless": "FS-1-M",
+   "plain": "FS-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FS-KU-2-M",
+   "normalized": "FS-KU-2-M",
+   "parsed": [
+    "KU-2-M",
+    "KU-2",
+    "M",
+    [
+     "FS"
+    ]
+   ],
+   "variant": null,
+   "parent": "FS-KU-2-M",
+   "family": "FS-KU-2",
+   "colourless": "FS-KU-2-M",
+   "plain": "FS-KU-2",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "SY-1-L",
+   "normalized": "SY-1-L",
+   "parsed": [
+    "SY-1-L",
+    "SY-1",
+    "L",
+    []
+   ],
+   "variant": null,
+   "parent": "SY-1-L",
+   "family": "SY-1",
+   "colourless": "SY-1-L",
+   "plain": "SY-1",
+   "brands": [
+    "Fashfun",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy"
+   ]
+  },
+  {
+   "sku": "SY-TOP-9-L",
+   "normalized": "SY-TOP-9-L",
+   "parsed": [
+    "TOP-9-L",
+    "TOP-9",
+    "L",
+    [
+     "SY"
+    ]
+   ],
+   "variant": null,
+   "parent": "SY-TOP-9-L",
+   "family": "SY-TOP-9",
+   "colourless": "SY-TOP-9-L",
+   "plain": "SY-TOP-9",
+   "brands": [
+    "Fashfun",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy",
+    "Shopsy"
+   ]
+  },
+  {
+   "sku": "NEW-DB-DRESS-3-S",
+   "normalized": "NEW-DB-DRESS-3-S",
+   "parsed": [
+    "DRESS-3-S",
+    "DRESS-3",
+    "S",
+    [
+     "NEW",
+     "DB"
+    ]
+   ],
+   "variant": null,
+   "parent": "DRESS-3-S",
+   "family": "NEW-DB-DRESS-3",
+   "colourless": "NEW-DB-DRESS-3-S",
+   "plain": "NEW-DB-DRESS-3",
+   "brands": [
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry"
+   ]
+  },
+  {
+   "sku": "MUR-PARENT-SKU",
+   "normalized": "MUR-PARENT-SKU",
+   "parsed": null,
+   "variant": null,
+   "parent": "MUR",
+   "family": "MUR",
+   "colourless": "MUR-PARENT-SKU",
+   "plain": "MUR-PARENT-SKU",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "MUR-KU-4-SMALL",
+   "normalized": "MUR-KU-4-SMALL",
+   "parsed": [
+    "KU-4-S",
+    "KU-4",
+    "S",
+    [
+     "MUR"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-4-SMALL",
+   "family": "MUR-KU-4",
+   "colourless": "MUR-KU-4-SMALL",
+   "plain": "MUR-KU-4-SMALL",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "MUR-KU-4-X-LARGE",
+   "normalized": "MUR-KU-4-X-LARGE",
+   "parsed": [
+    "KU-4-X-L",
+    "KU-4-X",
+    "L",
+    [
+     "MUR"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-4-X-LARGE",
+   "family": "MUR-KU-4-X",
+   "colourless": "MUR-KU-4-X-LARGE",
+   "plain": "MUR-KU-4-X-LARGE",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "MUR-KU-4-EXTRA-SMALL",
+   "normalized": "MUR-KU-4-EXTRA-SMALL",
+   "parsed": [
+    "KU-4-EXTRA-S",
+    "KU-4-EXTRA",
+    "S",
+    [
+     "MUR"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-4-EXTRA-SMALL",
+   "family": "MUR-KU-4-EXTRA",
+   "colourless": "MUR-KU-4-EXTRA-SMALL",
+   "plain": "MUR-KU-4-EXTRA-SMALL",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "MUR-KU-4-XX-LARGE",
+   "normalized": "MUR-KU-4-XX-LARGE",
+   "parsed": [
+    "KU-4-XX-L",
+    "KU-4-XX",
+    "L",
+    [
+     "MUR"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-4-XX-LARGE",
+   "family": "MUR-KU-4-XX",
+   "colourless": "MUR-KU-4-XX-LARGE",
+   "plain": "MUR-KU-4-XX-LARGE",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "AAY-KU-9-FREESIZE",
+   "normalized": "AAY-KU-9-FREESIZE",
+   "parsed": [
+    "KU-9-FREE-SIZE",
+    "KU-9",
+    "FREE-SIZE",
+    [
+     "AAY"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-9-FREESIZE",
+   "family": "AAY-KU-9",
+   "colourless": "AAY-KU-9-FREESIZE",
+   "plain": "AAY-KU-9-FREESIZE",
+   "brands": [
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you"
+   ]
+  },
+  {
+   "sku": "AAY-KU-9-FREE-SIZE",
+   "normalized": "AAY-KU-9-FREE-SIZE",
+   "parsed": [
+    "KU-9-FREE-SIZE",
+    "KU-9",
+    "FREE-SIZE",
+    [
+     "AAY"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-9-FREE-SIZE",
+   "family": "AAY-KU-9",
+   "colourless": "AAY-KU-9-FREE-SIZE",
+   "plain": "AAY-KU-9-FREE-SIZE",
+   "brands": [
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you"
+   ]
+  },
+  {
+   "sku": "AAY-KU-9-FREE SIZE",
+   "normalized": "AAY-KU-9-FREE-SIZE",
+   "parsed": [
+    "KU-9-FREE-SIZE",
+    "KU-9",
+    "FREE-SIZE",
+    [
+     "AAY"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-9-FREE-SIZE",
+   "family": "AAY-KU-9",
+   "colourless": "AAY-KU-9-FREE-SIZE",
+   "plain": "AAY-KU-9-FREE-SIZE",
+   "brands": [
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you",
+    "all about you"
+   ]
+  },
+  {
+   "sku": "KU9XL",
+   "normalized": "KU9XL",
+   "parsed": null,
+   "variant": null,
+   "parent": "KU9XL",
+   "family": "KU9XL",
+   "colourless": "KU9XL",
+   "plain": "KU9XL",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "FSH-KU-A9XL",
+   "normalized": "FSH-KU-A9XL",
+   "parsed": [
+    "KU-A9-XL",
+    "KU-A9",
+    "XL",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-A9XL",
+   "family": "FSH-KU-A9XL",
+   "colourless": "FSH-KU-A9XL",
+   "plain": "FSH-KU-A9XL",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-KU-9XL",
+   "normalized": "FSH-KU-9XL",
+   "parsed": [
+    "KU-9XL",
+    "KU",
+    "9XL",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-9XL",
+   "family": "FSH-KU",
+   "colourless": "FSH-KU-9XL",
+   "plain": "FSH-KU",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "HN-123-S",
+   "normalized": "HN-123-S",
+   "parsed": [
+    "HN-123-S",
+    "HN-123",
+    "S",
+    []
+   ],
+   "variant": null,
+   "parent": "HN-123-S",
+   "family": "HN-123",
+   "colourless": "HN-123-S",
+   "plain": "HN-123",
+   "brands": [
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW"
+   ]
+  },
+  {
+   "sku": "HN-123-4-S",
+   "normalized": "HN-123-4-S",
+   "parsed": [
+    "HN-123-4-S",
+    "HN-123-4",
+    "S",
+    []
+   ],
+   "variant": null,
+   "parent": "HN-123-4-S",
+   "family": "HN-123-4",
+   "colourless": "HN-123-4-S",
+   "plain": "HN-123-4",
+   "brands": [
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW",
+    "HERE&NOW"
+   ]
+  },
+  {
+   "sku": "LEA-OOS-1-M",
+   "normalized": "LEA-OOS-1-M",
+   "parsed": null,
+   "variant": null,
+   "parent": "OOS-1-M",
+   "family": "LEA-OOS-1",
+   "colourless": "LEA-OOS-1-M",
+   "plain": "LEA-OOS-1",
+   "brands": [
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA"
+   ]
+  },
+  {
+   "sku": "BSD-RED-M",
+   "normalized": "BSD-RED-M",
+   "parsed": [
+    "RED-M",
+    "RED",
+    "M",
+    [
+     "BSD"
+    ]
+   ],
+   "variant": null,
+   "parent": "RED-M",
+   "family": "BSD-RED",
+   "colourless": "BSD-M",
+   "plain": "BSD-RED",
+   "brands": [
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD"
+   ]
+  },
+  {
+   "sku": "BSD-RED-RED-M",
+   "normalized": "BSD-RED-RED-M",
+   "parsed": [
+    "RED-M",
+    "RED",
+    "M",
+    [
+     "BSD"
+    ]
+   ],
+   "variant": null,
+   "parent": "RED-RED-M",
+   "family": "BSD-RED-RED",
+   "colourless": "BSD-M",
+   "plain": "BSD-RED-RED",
+   "brands": [
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD",
+    "BAESD"
+   ]
+  },
+  {
+   "sku": "RED-M",
+   "normalized": "RED-M",
+   "parsed": null,
+   "variant": null,
+   "parent": "RED-M",
+   "family": "RED",
+   "colourless": "M",
+   "plain": "RED",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "*$FSH-TOP-1-M$*",
+   "normalized": "FSH-TOP-1-M",
+   "parsed": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M",
+   "plain": "FSH-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-TOP-1-M.",
+   "normalized": "FSH-TOP-1-M",
+   "parsed": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M",
+   "plain": "FSH-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "/FSH-TOP-1-M|",
+   "normalized": "FSH-TOP-1-M",
+   "parsed": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M",
+   "plain": "FSH-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-TOP-1-M-PARENT",
+   "normalized": "FSH-TOP-1-M-PARENT",
+   "parsed": null,
+   "variant": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M-PARENT",
+   "plain": "FSH-TOP-1-M-PARENT",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-TOP-1-M-SKU",
+   "normalized": "FSH-TOP-1-M-SKU",
+   "parsed": null,
+   "variant": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M-SKU",
+   "plain": "FSH-TOP-1-M-SKU",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-TOP-1-PARENT",
+   "normalized": "FSH-TOP-1-PARENT",
+   "parsed": null,
+   "variant": null,
+   "parent": "TOP-1",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-PARENT",
+   "plain": "FSH-TOP-1-PARENT",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-TOP-1-P",
+   "normalized": "FSH-TOP-1-P",
+   "parsed": null,
+   "variant": null,
+   "parent": "TOP-1",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-P",
+   "plain": "FSH-TOP-1-P",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-FSH-TOP-1-M",
+   "normalized": "FSH-FSH-TOP-1-M",
+   "parsed": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-M",
+   "family": "FSH-FSH-TOP-1",
+   "colourless": "FSH-FSH-TOP-1-M",
+   "plain": "FSH-FSH-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "MTR-1-1-M",
+   "normalized": "MTR-1-1-M",
+   "parsed": [
+    "MTR-1-1-M",
+    "MTR-1-1",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "MTR-1-1-M",
+   "family": "MTR-1-1",
+   "colourless": "MTR-1-1-M",
+   "plain": "MTR-1-1",
+   "brands": [
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT",
+    "METRONAUT"
+   ]
+  },
+  {
+   "sku": "ＦＳＨ－ＴＯＰ－１－Ｍ",
+   "normalized": "FSH-TOP-1-M",
+   "parsed": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M",
+   "plain": "FSH-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "fsh top 1 m",
+   "normalized": "FSH-TOP-1-M",
+   "parsed": [
+    "TOP-1-M",
+    "TOP-1",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-M",
+   "family": "FSH-TOP-1",
+   "colourless": "FSH-TOP-1-M",
+   "plain": "FSH-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "GTZ-JUMP-CC-1-N7-L",
+   "normalized": "GTZ-JUMP-CC-1-N7-L",
+   "parsed": [
+    "JUMP-CC-1-N7-L",
+    "JUMP-CC-1-N7",
+    "L",
+    [
+     "GTZ"
+    ]
+   ],
+   "variant": null,
+   "parent": "JUMP-CC-1-N7-L",
+   "family": "GTZ-JUMP-CC-1-N7",
+   "colourless": "GTZ-JUMP-CC-1-N7-L",
+   "plain": "GTZ-JUMP-CC-1-N7",
+   "brands": [
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez"
+   ]
+  },
+  {
+   "sku": "NYK-DRESS-OFF-WHITE-M",
+   "normalized": "NYK-DRESS-OFF-WHITE-M",
+   "parsed": [
+    "DRESS-M",
+    "DRESS",
+    "M",
+    [
+     "NYK"
+    ]
+   ],
+   "variant": null,
+   "parent": "DRESS-OFF-WHITE-M",
+   "family": "NYK-DRESS-OFF-WHITE",
+   "colourless": "NYK-DRESS-M",
+   "plain": "NYK-DRESS-OFF-WHITE",
+   "brands": [
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion",
+    "Twenty Dresses by Nykaa Fashion"
+   ]
+  },
+  {
+   "sku": "ANN-1-2-3-M",
+   "normalized": "ANN-1-2-3-M",
+   "parsed": [
+    "ANN-1-2-3-M",
+    "ANN-1-2-3",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "ANN-1-2-3-M",
+   "family": "ANN-1-2-3",
+   "colourless": "ANN-1-2-3-M",
+   "plain": "ANN-1-2-3",
+   "brands": [
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs",
+    "Ann Springs"
+   ]
+  },
+  {
+   "sku": "MF-X-M",
+   "normalized": "MF-X-M",
+   "parsed": [
+    "X-M",
+    "X",
+    "M",
+    [
+     "MF"
+    ]
+   ],
+   "variant": null,
+   "parent": "X-M",
+   "family": "MF-X",
+   "colourless": "MF-X-M",
+   "plain": "MF-X",
+   "brands": [
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion",
+    "Masalli Fashion"
+   ]
+  },
+  {
+   "sku": "LIEA-SET-4-3XL",
+   "normalized": "LIEA-SET-4-3XL",
+   "parsed": [
+    "SET-4-3XL",
+    "SET-4",
+    "3XL",
+    [
+     "LIEA"
+    ]
+   ],
+   "variant": null,
+   "parent": "SET-4-3XL",
+   "family": "LIEA-SET-4",
+   "colourless": "LIEA-SET-4-3XL",
+   "plain": "LIEA-SET-4",
+   "brands": [
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA"
+   ]
+  },
+  {
+   "sku": "FWD-CROP-2-10XL",
+   "normalized": "FWD-CROP-2-10XL",
+   "parsed": [
+    "CROP-2-10XL",
+    "CROP-2",
+    "10XL",
+    [
+     "FWD"
+    ]
+   ],
+   "variant": null,
+   "parent": "CROP-2-10XL",
+   "family": "FWD-CROP-2",
+   "colourless": "FWD-CROP-2-10XL",
+   "plain": "FWD-CROP-2-10XL",
+   "brands": [
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez",
+    "glitchez"
+   ]
+  },
+  {
+   "sku": "SERN-K-1-60",
+   "normalized": "SERN-K-1-60",
+   "parsed": null,
+   "variant": null,
+   "parent": "K-1-60",
+   "family": "SERN-K-1",
+   "colourless": "SERN-K-1-60",
+   "plain": "SERN-K-1-60",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "SERN-PANT-1-61",
+   "normalized": "SERN-PANT-1-61",
+   "parsed": null,
+   "variant": null,
+   "parent": "PANT-1-61",
+   "family": "SERN-PANT-1-61",
+   "colourless": "SERN-PANT-1-61",
+   "plain": "SERN-PANT-1-61",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "SERN-PANT-1-60",
+   "normalized": "SERN-PANT-1-60",
+   "parsed": [
+    "PANT-1-60",
+    "PANT-1",
+    "60",
+    [
+     "SERN"
+    ]
+   ],
+   "variant": null,
+   "parent": "PANT-1-60",
+   "family": "SERN-PANT-1",
+   "colourless": "SERN-PANT-1-60",
+   "plain": "SERN-PANT-1-60",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  },
+  {
+   "sku": "M-M-M-M",
+   "normalized": "M-M-M-M",
+   "parsed": [
+    "M-M-M-M",
+    "M-M-M",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "M-M-M-M",
+   "family": "M-M-M",
+   "colourless": "M-M-M-M",
+   "plain": "M-M-M",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "MR",
+   "normalized": "MR",
+   "parsed": null,
+   "variant": null,
+   "parent": "MR",
+   "family": "MR",
+   "colourless": "MR",
+   "plain": "MR",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "123-456-M",
+   "normalized": "123-456-M",
+   "parsed": null,
+   "variant": null,
+   "parent": "123-456-M",
+   "family": "123-456",
+   "colourless": "123-456-M",
+   "plain": "123-456",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "12.0",
+   "normalized": "12.0",
+   "parsed": null,
+   "variant": null,
+   "parent": "12.0",
+   "family": "12.0",
+   "colourless": "12.0",
+   "plain": "12.0",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "SKU-1-M",
+   "normalized": "SKU-1-M",
+   "parsed": null,
+   "variant": null,
+   "parent": "SKU-1-M",
+   "family": "SKU-1",
+   "colourless": "SKU-1-M",
+   "plain": "SKU-1",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "SHOPSY-SY-1-M",
+   "normalized": "SHOPSY-SY-1-M",
+   "parsed": [
+    "SHOPSY-SY-1-M",
+    "SHOPSY-SY-1",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "SHOPSY-SY-1-M",
+   "family": "SHOPSY-SY-1",
+   "colourless": "SHOPSY-SY-1-M",
+   "plain": "SHOPSY-SY-1",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "DBCC-OUT-1-M",
+   "normalized": "DBCC-OUT-1-M",
+   "parsed": null,
+   "variant": null,
+   "parent": "OUT-1-M",
+   "family": "DBCC-OUT-1",
+   "colourless": "DBCC-OUT-1-M",
+   "plain": "DBCC-OUT-1",
+   "brands": [
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry"
+   ]
+  },
+  {
+   "sku": "FSHCC-TOP-1-XS",
+   "normalized": "FSHCC-TOP-1-XS",
+   "parsed": [
+    "TOP-1-XS",
+    "TOP-1",
+    "XS",
+    [
+     "FSHCC"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-1-XS",
+   "family": "FSHCC-TOP-1",
+   "colourless": "FSHCC-TOP-1-XS",
+   "plain": "FSHCC-TOP-1",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "LA-1-XS-L",
+   "normalized": "LA-1-XS-L",
+   "parsed": [
+    "LA-1-XS-L",
+    "LA-1-XS",
+    "L",
+    []
+   ],
+   "variant": null,
+   "parent": "LA-1-XS-L",
+   "family": "LA-1-XS",
+   "colourless": "LA-1-XS-L",
+   "plain": "LA-1-XS",
+   "brands": [
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA",
+    "LEIA"
+   ]
+  },
+  {
+   "sku": "FAH-STOCK-M",
+   "normalized": "FAH-STOCK-M",
+   "parsed": null,
+   "variant": null,
+   "parent": "STOCK-M",
+   "family": "FAH-STOCK",
+   "colourless": "FAH-STOCK-M",
+   "plain": "FAH-STOCK",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "M-DB-1",
+   "normalized": "M-DB-1",
+   "parsed": null,
+   "variant": null,
+   "parent": "DB-1",
+   "family": "M-DB-1",
+   "colourless": "M-DB-1",
+   "plain": "M-DB-1",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "MU-KURTA-SET-S",
+   "normalized": "MU-KURTA-SET-S",
+   "parsed": [
+    "KURTA-SET-S",
+    "KURTA-SET",
+    "S",
+    [
+     "MU"
+    ]
+   ],
+   "variant": null,
+   "parent": "KURTA-SET-S",
+   "family": "MU-KURTA-SET",
+   "colourless": "MU-KURTA-SET-S",
+   "plain": "MU-KURTA-SET",
+   "brands": [
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia",
+    "Murcia"
+   ]
+  },
+  {
+   "sku": "NEW-DB",
+   "normalized": "NEW-DB",
+   "parsed": null,
+   "variant": null,
+   "parent": "DB",
+   "family": "NEW-DB",
+   "colourless": "NEW-DB",
+   "plain": "NEW-DB",
+   "brands": [
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry",
+    "DressBerry"
+   ]
+  },
+  {
+   "sku": "FSH-NAVY-M",
+   "normalized": "FSH-NAVY-M",
+   "parsed": [
+    "NAVY-M",
+    "NAVY",
+    "M",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "NAVY-M",
+   "family": "FSH-NAVY",
+   "colourless": "FSH-M",
+   "plain": "FSH-NAVY",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "FSH-NAVY-BLUE-TOP-1-WHITE-XL",
+   "normalized": "FSH-NAVY-BLUE-TOP-1-WHITE-XL",
+   "parsed": [
+    "TOP-1-XL",
+    "TOP-1",
+    "XL",
+    [
+     "FSH"
+    ]
+   ],
+   "variant": null,
+   "parent": "NAVY-BLUE-TOP-1-WHITE-XL",
+   "family": "FSH-NAVY-BLUE-TOP-1-WHITE",
+   "colourless": "FSH-TOP-1-XL",
+   "plain": "FSH-NAVY-BLUE-TOP-1-WHITE",
+   "brands": [
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun",
+    "Fashfun"
+   ]
+  },
+  {
+   "sku": "Ser-Dress-12-Xl",
+   "normalized": "SER-DRESS-12-XL",
+   "parsed": [
+    "DRESS-12-XL",
+    "DRESS-12",
+    "XL",
+    [
+     "SER"
+    ]
+   ],
+   "variant": null,
+   "parent": "DRESS-12-XL",
+   "family": "SER-DRESS-12",
+   "colourless": "SER-DRESS-12-XL",
+   "plain": "SER-DRESS-12",
+   "brands": [
+    "Fashfun",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein",
+    "Serein"
+   ]
+  }
+ ],
+ "texts": [
+  [
+   null,
+   ""
+  ],
+  [
+   12.0,
+   "12"
+  ],
+  [
+   12.5,
+   "12.5"
+  ],
+  [
+   7,
+   "7"
+  ],
+  [
+   "  a b  ",
+   "a b"
+  ],
+  [
+   true,
+   "True"
+  ]
+ ],
+ "ajio": [
+  [
+   "700637745001",
+   "Pink",
+   "700637745_pink"
+  ],
+  [
+   "700637745001",
+   "Royal Blue",
+   "700637745_royalblue"
+  ],
+  [
+   "700637745001",
+   "",
+   ""
+  ],
+  [
+   "700637745001",
+   " ",
+   ""
+  ],
+  [
+   "70063774",
+   "Pink",
+   ""
+  ],
+  [
+   "70063774",
+   "Royal Blue",
+   ""
+  ],
+  [
+   "70063774",
+   "",
+   ""
+  ],
+  [
+   "70063774",
+   " ",
+   ""
+  ],
+  [
+   "70063774500A",
+   "Pink",
+   ""
+  ],
+  [
+   "70063774500A",
+   "Royal Blue",
+   ""
+  ],
+  [
+   "70063774500A",
+   "",
+   ""
+  ],
+  [
+   "70063774500A",
+   " ",
+   ""
+  ],
+  [
+   " 700637745 ",
+   "Pink",
+   "700637745_pink"
+  ],
+  [
+   " 700637745 ",
+   "Royal Blue",
+   "700637745_royalblue"
+  ],
+  [
+   " 700637745 ",
+   "",
+   ""
+  ],
+  [
+   " 700637745 ",
+   " ",
+   ""
+  ]
+ ],
+ "canonical": [
+  [
+   "fashfun",
+   "Fashfun"
+  ],
+  [
+   "FashFun  Clothing",
+   "Fashfun"
+  ],
+  [
+   " SEREIN ",
+   "Serein"
+  ],
+  [
+   "Unknown Co",
+   "Unknown Co"
+  ],
+  [
+   "here&now",
+   "HERE&NOW"
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion",
+   "Twenty Dresses by Nykaa Fashion"
+  ]
+ ],
+ "titles": [
+  [
+   "",
+   ""
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "Fashfun"
+  ],
+  [
+   "SEREIN women top",
+   "Serein"
+  ],
+  [
+   "Routes by All About You Dress",
+   "Routes by All About You"
+  ],
+  [
+   "all about you top",
+   "all about you"
+  ],
+  [
+   "Here&Now Shirt",
+   "HERE&NOW"
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "Twenty Dresses by Nykaa Fashion"
+  ],
+  [
+   "DressBerry x FWD crop",
+   "DressBerry X fwd"
+  ],
+  [
+   "Glitchez jeans",
+   "glitchez"
+  ],
+  [
+   "Plain kurta",
+   ""
+  ],
+  [
+   "Masalli Fashion - kurti",
+   "Masalli Fashion"
+  ],
+  [
+   "  murcia   set",
+   "Murcia"
+  ],
+  [
+   "LEIA dress",
+   "LEIA"
+  ],
+  [
+   "Ann Springs top",
+   "Ann Springs"
+  ],
+  [
+   "BAESD tee",
+   "BAESD"
+  ],
+  [
+   "metronaut shirt",
+   "METRONAUT"
+  ]
+ ],
+ "portals": [
+  [
+   "Myntra PPMP",
+   "MYNTRA"
+  ],
+  [
+   "AJIO Bindal",
+   "AJIO"
+  ],
+  [
+   "amazon in",
+   "AMAZON"
+  ],
+  [
+   "Flipkart X",
+   "FLIPKART"
+  ],
+  [
+   "Meesho",
+   "MEESHO"
+  ],
+  [
+   "Nykaa",
+   "NYKAA"
+  ],
+  [
+   "Snapdeal",
+   "SNAPDEAL"
+  ],
+  [
+   "Shopsy",
+   ""
+  ],
+  [
+   "Limeroad",
+   ""
+  ],
+  [
+   "",
+   ""
+  ]
+ ],
+ "title_or_prefix": [
+  [
+   "",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "Serein",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "Serein",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "DressBerry",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "DressBerry",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "DressBerry",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "Murcia",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "Murcia",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "Murcia",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "all about you",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "KU9XL",
+   "amazon in",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "HN-123-S",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "BAESD",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "BAESD",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "BAESD",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "KU9XL",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "HN-123-S",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "KU9XL",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "HN-123-S",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "KU9XL",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "HN-123-S",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "all about you top",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "all about you top",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "all about you top",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "KU9XL",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "HN-123-S",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "KU9XL",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "HN-123-S",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "KU9XL",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "HN-123-S",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Twenty Dresses by Nykaa Fashion Gown",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "Twenty Dresses by Nykaa Fashion",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "E-18-PINK-M",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "E-18-PINK-M",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "E-18-PINK-M",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "SER-KURTI-A-167-S-S",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "SER-KURTI-A-167-S-S",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "SER-KURTI-A-167-S-S",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "M-SER-DRESS-12-XL",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "M-SER-DRESS-12-XL",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "M-SER-DRESS-12-XL",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "FSH-PANT-B-1-32",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "FSH-PANT-B-1-32",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "FSH-PANT-B-1-32",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "e_18_new_xs",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "e_18_new_xs",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "e_18_new_xs",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "FS-KU-2-M",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "FS-KU-2-M",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "FS-KU-2-M",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "NEW-DB-DRESS-3-S",
+   "Myntra PPMP",
+   [
+    "DressBerry",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "NEW-DB-DRESS-3-S",
+   "AJIO Bindal",
+   [
+    "DressBerry",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "NEW-DB-DRESS-3-S",
+   "amazon in",
+   [
+    "DressBerry",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "MUR-KU-4-X-LARGE",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "MUR-KU-4-X-LARGE",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "MUR-KU-4-X-LARGE",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "AAY-KU-9-FREESIZE",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "AAY-KU-9-FREESIZE",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "AAY-KU-9-FREESIZE",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "KU9XL",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "KU9XL",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "KU9XL",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "HN-123-S",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "HN-123-S",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "HN-123-S",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "BSD-RED-M",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "BSD-RED-M",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "BSD-RED-M",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "*$FSH-TOP-1-M$*",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "*$FSH-TOP-1-M$*",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "*$FSH-TOP-1-M$*",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ]
+ ]
+}
