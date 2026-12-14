@@ -277,8 +277,117 @@ def tat() -> list[dict]:
             cases.append(capture(m.BOT, lambda: m.run(Namespace(no_telegram=False))))
     return cases
 
+# ---------------------------------------------------------------------------------------------------- myntra-expense
 
-CASES = {"payment": payment, "otp": otp, "tat": tat}
+def expense() -> list[dict]:
+    import io
+    from datetime import date
+
+    import pypdfium2 as pdfium
+
+    from ultron.workings.core import clients, dashboard, telegram
+    from ultron.workings.myntra_expense import pipeline as m
+
+    def blank_pdf() -> bytes:
+        doc = pdfium.PdfDocument.new()
+        doc.new_page(200, 200)
+        buf = io.BytesIO()
+        doc.save(buf)
+        doc.close()
+        return buf.getvalue()
+
+    pdf = blank_pdf()
+
+    def total_line(qty, unit, base, igst, cgst, sgst, total, igst_blank=False):
+        cells = [f"{qty}", f"Rs {unit}", f"Rs {base}", "Rs" if igst_blank else f"Rs {igst}", f"Rs {cgst}", f"Rs {sgst}",
+                 f"Rs {total}"]
+        return "Tax Invoice\nItem Rs 1.00 x\nTotal " + " ".join(cells) + "\nAmount in Words: Rs 99.99 only\n"
+
+    def inv(no, kind, when, amount, service="", sub=None, orig=None, pdf_ok=None):
+        d = {"invoiceNumber": no, "documentType": kind, "invoiceDate": when, "totalAmount": amount,
+             "serviceType": service, "invoiceSubType": sub, "originalInvoiceNumber": orig}
+        if pdf_ok is not None:
+            d["isInvoicePdfAvailable"] = pdf_ok
+        return d
+
+    texts = {
+        "MI-1": total_line(3, "1,000.00", "10,000.50", "1,800.09", "0.00", "0.00", "11,800.59"),
+        "MI-2": total_line(1, "500.00", "500.00", "", "45.00", "45.00", "590.00", igst_blank=True),
+        "RVP-1": total_line(1, "50.00", "50.00", "9.00", "0.00", "0.00", "59.00"),
+        "CN-1": total_line(1, "200.00", "-200.00", "-36.00", "0.00", "0.00", "-236.00"),
+        "DN-1": "no total line here",
+        "MI-3": total_line(1, "10.00", "10.00", "1.80", "0.00", "0.00", "99.00"),
+        "OLD-1": total_line(1, "5.00", "4.24", "0.76", "0.00", "0.00", "5.00"),
+        "D-1": total_line(2, "0.125", "1,234,567.125", "222,222.08", "0.00", "0.00", "1,456,789.21"),
+    }
+    listed = {
+        "MAIN": [
+            inv("MI-2", "marketPlaceSellerInvoice", "2026-11-20T10:00:00", "590.00", "COMMISSION"),
+            inv("MI-1", "marketPlaceSellerInvoice", "2026-11-05T09:00:00", 11800.59, "LOGISTICS", "FWD"),
+            inv("CN-1", "marketPlaceSellerCreditNote", "2026-11-12", 200, "COMMISSION", None, "MI-1"),
+            inv("RVP-1", "rvpSellerInvoice", "2026-11-30", 59.0, "RVP"),
+            inv("DN-1", "marketPlaceSellerCommercialDN", "2026-11-15", "75.5", ""),
+            inv("MI-1", "marketPlaceSellerInvoice", "2026-11-05T09:00:00", 11800.59, "LOGISTICS", "FWD"),
+            inv("RV-9", "receiptVoucher", "2026-11-16", 10, "X"),
+            inv("MI-3", "marketPlaceSellerInvoice", "2026-11-18", 11.8, "COMMISSION"),
+            inv("NP-1", "marketPlaceSellerInvoice", "2026-11-19", 25, "ADS", pdf_ok=False),
+            inv("OLD-1", "marketPlaceSellerInvoice", "2026-10-31", 5, "ADS"),
+            inv("OLD-1", "marketPlaceSellerInvoice", "2026-10-31", 5, "ADS"),
+            inv("OLD-2", "marketPlaceSellerInvoice", "2026-10-31", 6, "ADS"),   # its PDF fails: MAIN Oct not read
+        ],
+        "DBCC": [inv("D-1", "marketPlaceSellerInvoice", "2026-11-02", 1456789.21, "LOGISTICS")],
+        "FMCC": [],
+    }
+
+    class Portal:
+        asked = [""]
+
+        def __init__(self, account):
+            if account == "EXIM":
+                raise RuntimeError("login <expired> " + "q" * 200)
+            self.account = account
+
+        def invoices(self, _start, _end):
+            return [dict(d) for d in listed[self.account]]
+
+        def invoice_pdf(self, no):
+            Portal.asked[0] = no
+            return pdf
+
+    def pdf_text(_data):
+        if Portal.asked[0] not in texts:
+            raise OSError(f"PDF {Portal.asked[0]} could not be read")
+        return texts[Portal.asked[0]]
+
+    cases = []
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        # the year's workbook as written before: an earlier month, and November rows of MAIN (read again: replaced)
+        # and of EXIM (not read this time: kept)
+        def old(acc, month, no, service, total, taxable):
+            return {"ACCOUNT": acc, "MONTH": month, "INVOICE DATE": date.fromisoformat(month + "-10"), "INVOICE NO": no,
+                    "DOCUMENT": "INVOICE", "SERVICE": service, "SUB TYPE": "", "ORIGINAL INVOICE": "",
+                    "TAXABLE": taxable, "GST": None if taxable is None else round(total - taxable, 2), "TOTAL": total,
+                    "PORTAL AMOUNT": total, "EXPENSE": total, "EXPENSE TAXABLE": taxable,
+                    "EXPENSE GST": None if taxable is None else round(total - taxable, 2), "PDF": "X.pdf"}
+        m.write_year(out / "MYNTRA EXPENSE 2026.xlsx", [
+            old("MAIN", "2026-10", "O-1", "ADS", 100.0, 84.75), old("EXIM", "2026-11", "E-1", "", 0.1, None),
+            old("MAIN", "2026-11", "GONE-1", "ADS", 9.0, 7.63), old("EXIM", "2026-10", "E-0", "LOGISTICS", 0.2, 0.17)])
+        for today, spec in [("2026-12-07", ""), ("2026-12-07", "2026-10:2026-11")]:
+            with Patch() as p:
+                p(clients, "myntra", Portal)
+                p(clients, "myntra_done", quiet)
+                p(m, "pdf_text", pdf_text)
+                p(m, "output_dir", lambda _name: out)
+                p(telegram, "send", quiet)
+                p(telegram, "send_document", quiet)
+                p(dashboard, "publish", quiet)
+                args = Namespace(today=today, months=spec, no_upload=True, no_telegram=False)
+                cases.append(capture(m.BOT, lambda a=args: m.run(a)))
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense}
 
 
 def main() -> int:

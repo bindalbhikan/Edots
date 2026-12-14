@@ -186,3 +186,13 @@ pub fn bytes(v: &Value) -> Option<Vec<u8>> {
         .map(|i| hex.get(i..i + 2).and_then(|b| u8::from_str_radix(b, 16).ok()))
         .collect()
 }
+
+/// Python's `str(x or "")`.
+pub fn or_empty(v: &Value) -> String {
+    match v {
+        Value::Null | Value::Bool(false) => String::new(),
+        Value::String(s) => s.clone(),
+        Value::Number(n) if n.as_f64() == Some(0.0) => String::new(),
+        other => text(other).unwrap_or_default(),
+    }
+}

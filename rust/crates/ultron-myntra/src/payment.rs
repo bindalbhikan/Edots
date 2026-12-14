@@ -33,16 +33,6 @@ pub fn last_month(today: NaiveDate) -> (NaiveDate, NaiveDate) {
     (end.with_day(1).unwrap_or(end), end)
 }
 
-/// Python's `str(x or "")`.
-fn or_empty(v: &Value) -> String {
-    match v {
-        Value::Null | Value::Bool(false) => String::new(),
-        Value::String(s) => s.clone(),
-        Value::Number(n) if n.as_f64() == Some(0.0) => String::new(),
-        other => bundle::text(other).unwrap_or_default(),
-    }
-}
-
 /// {total, prepaid, postpaid, other, payouts} of the payouts paid start..end, one per UTR (the last one seen wins,
 /// in the place of the first).
 pub fn month_total(payouts: &[Value], start: NaiveDate, end: NaiveDate) -> Result<Month> {
@@ -54,8 +44,8 @@ pub fn month_total(payouts: &[Value], start: NaiveDate, end: NaiveDate) -> Resul
         if !(start <= day && day <= end) {
             continue;
         }
-        let utr = or_empty(p.get("utrNumber").unwrap_or(&Value::Null));
-        let method = or_empty(p.get("paymentMethod").unwrap_or(&Value::Null)).to_lowercase();
+        let utr = bundle::or_empty(p.get("utrNumber").unwrap_or(&Value::Null));
+        let method = bundle::or_empty(p.get("paymentMethod").unwrap_or(&Value::Null)).to_lowercase();
         let amount = match p.get("amount") {
             None | Some(Value::Null) => 0.0,
             Some(v) => bundle::num(v).ok_or_else(|| anyhow::anyhow!("amount {v} is not a number"))?,

@@ -1,6 +1,21 @@
 //! Numbers written the way the Python workings write them: `round`, `f"{x:.2f}"`, `str(float)`, `f"{n:,}"` and the
 //! Indian rupee grouping (12,35,291.89). Rust's `{:.N}` rounds the exact binary value half to even, as Python does.
 
+/// Python 3.12's `sum()` of floats: Neumaier's compensated sum (it can differ from a plain loop in the last bit).
+pub fn sum(values: impl IntoIterator<Item = f64>) -> f64 {
+    let (mut total, mut c) = (0.0_f64, 0.0_f64);
+    for x in values {
+        let t = total + x;
+        if total.abs() >= x.abs() {
+            c += (total - t) + x;
+        } else {
+            c += (x - t) + total;
+        }
+        total = t;
+    }
+    if c != 0.0 && c.is_finite() { total + c } else { total }
+}
+
 /// Python's `round(x, n)` for a float.
 pub fn round(x: f64, n: usize) -> f64 {
     if !x.is_finite() {
@@ -127,6 +142,12 @@ pub fn rupees(v: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compensated_sum() {
+        assert_eq!(sum(vec![0.1; 10]), 1.0);
+        assert_eq!(sum([1e16, 1.0, -1e16]), 1.0);
+    }
 
     #[test]
     fn python_float_text() {
