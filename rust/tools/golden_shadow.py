@@ -18,7 +18,7 @@ import sys
 import tempfile
 from argparse import Namespace
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 os.environ.setdefault("ULTRON_OUTPUT", tempfile.mkdtemp(prefix="golden_shadow_"))
@@ -180,7 +180,66 @@ def stock_update() -> None:
                       None, {})
 
 
-CASES = {"stock": stock, "stock-update": stock_update}
+def ready_stock_case(name: str, sheets: list | None, lines: list[dict]) -> None:
+    """One ready stock orders run: the master, ORDER SHEET.xlsx as `sheets` ([(name, head, rows)], None: no file
+    yet) and OMSGuru's order lines; Drive, OMSGuru and Telegram faked, nothing uploaded or sent."""
+    from ultron.workings.core import rust_shadow
+    from ultron.workings.core.xlsx import write_sheets
+    from ultron.workings.ready_stock_orders import pipeline as p
+    fixed_today(p, date(2026, 12, 14))
+    master = xlsx([["SKU", "PARTY NAME"], ["DRESS-YC-B40", "Party A"], ["top-zz-1", None], ["KURTA-Q9", "Party B"],
+                   [None, "no sku"]], p.MASTER)
+    files = {p.MASTER: master}
+    if sheets is not None:
+        files[p.ORDERS] = write_sheets(Path(tempfile.mkdtemp(prefix="in_")) / p.ORDERS, sheets,
+                                       datetime_format="dd-mm-yyyy hh:mm AM/PM")
+    root = FakeFolder(files)
+    p.agent_folder = lambda *names, create=False: root
+    p.order_lines_range = lambda client, first, last, ids: lines
+    p.channel_names = lambda client: {"11": "MYNTRA PPMP", "12": "AJIO", "13": "FLIPKART"}
+    p.clients.omsguru = lambda: object()
+    p.run(Namespace(since="", no_upload=True, no_telegram=True))
+    save(rust_shadow.rec(), name)
+
+
+def line(order: str, when: str, channel: str, status: str, skus: list, packed: str | None = None) -> dict:
+    t = datetime.strptime(when, "%Y-%m-%d %H:%M")
+    return {"day": t.date(), "ordered": t, "channel": channel, "order": order, "status": status, "awb": "", "skus": skus,
+            "packed": datetime.strptime(packed, "%Y-%m-%d %H:%M") if packed else None}
+
+
+def ready_stock() -> None:
+    head = ["DATE", "PACKLOG DATE", "PORTAL", "ORDER ID", "SKU", "QTY", "STATUS", "REMARK"]
+    old_head = ["DATE", "PORTAL", "ORDER ID", "SKU", "QTY", "STATUS", "REMARK"]     # before PACKLOG DATE
+    sheets = [
+        ("NOV-26", old_head, [[date(2026, 11, 30), "AJIO", "FL1001", "DRESS-YC-B40-M", 1, "Delivered", "ok"]]),
+        ("DEC-26", head, [
+            [datetime(2026, 12, 3, 9, 15), "", "MYNTRA PPMP", "A-77", "DRESS-YC-B40-L", 2, "Pending", "call party"],
+            ["05-12-2026 10:30 AM", None, "AJIO", 12345, "KURTA-Q9-XL", 1.0, "", None],
+            [datetime(2026, 12, 3, 9, 15), "", "MYNTRA PPMP", "a-77 ", "dress-yc-b40-l", 9, "twice", "dropped"],
+            ["?", "", "FLIPKART", "Z-1", "TOP-ZZ-1", 1, "Packed", "no date"],
+            [datetime(2026, 12, 2, 8, 0), "", "AJIO", "B-2", "OTHER-SKU", 1, "Shipped", "not ours now"],
+        ]),
+    ]
+    lines = [
+        line("A-77", "2026-12-03 09:15", "11", "Packed", [("DRESS-YC-B40-L", 2)], packed="2026-12-04 11:20"),
+        line("12345", "2026-12-05 10:30", "12", "Shipped", [("KURTA-Q9-XL", 1)]),
+        line("FL1001", "2026-11-30 18:00", "12", "Delivered", [("DRESS-YC-B40-M", 1)]),
+        line("N-1", "2026-12-12 14:05", "13", "New", [("DRESS-YC-B40-S", 1), ("SHIRT-X-M", 3)]),
+        line("N-1", "2026-12-12 14:05", "13", "Cancelled", [("DRESS-YC-B40-S", 2)]),
+        line("N-1", "2026-12-12 14:05", "13", "New", [("DRESS-YC-B40-S", 1)]),
+        line("N-2", "2026-12-13 23:59", "99", "Pending", [("TOP-ZZ-1", 4), ("KURTA-Q9-S", 1)]),
+        line("", "2026-12-13 10:00", "11", "New", [("KURTA-Q9-M", 1)]),
+        line("N-3", "2026-12-14 07:00", "11", "", [("KURTA-Q9", 2)]),
+        line("N-0", "2026-12-12 14:05", "11", "New", [("KURTA-Q9-M", 1)]),
+    ]
+    ready_stock_case("ready_stock", sheets, lines)
+    many = [line(f"M-{i:03d}", f"2026-12-{1 + i % 13:02d} {i % 24:02d}:{i % 60:02d}", str(11 + i % 3),
+                 ["New", "Packed", "Shipped"][i % 3], [(f"KURTA-Q9-{i % 12}", 1 + i % 4)]) for i in range(60)]
+    ready_stock_case("ready_stock_first", None, many)
+
+
+CASES = {"stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock}
 
 
 def main(names: list[str]) -> int:

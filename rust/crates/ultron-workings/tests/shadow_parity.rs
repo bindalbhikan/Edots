@@ -38,3 +38,9 @@ fn stock_update() {
         all_same("stock-update", name);
     }
 }
+
+#[test]
+fn ready_stock_orders() {
+    all_same("ready-stock-orders", "ready_stock");
+    all_same("ready-stock-orders", "ready_stock_first");
+}

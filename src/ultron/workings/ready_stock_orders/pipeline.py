@@ -20,7 +20,7 @@ from python_calamine import CalamineWorkbook
 
 from ultron.portals.omsguru_orders import channel_names, order_lines_range
 
-from ..core import clients, telegram
+from ..core import clients, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env
 from ..core.drive import XLSX, agent_folder
@@ -179,6 +179,8 @@ def run(args) -> int:
     portals = channel_names(client)
     found = ready_lines(lines, skus, portals)
     log.info("%d OMSGuru order lines %s..%s, %d of ready stock SKUs", len(lines), first, today, len(found))
+    rec = rust_shadow.start("ready-stock-orders")
+    record_inputs(rec, today, first, skus, names, sheets, lines, portals, found)
     names, sheets, added, changed = merge(names, sheets, found)
 
     out = write_sheets(work / ORDERS, [(n, HEAD, sheets[n]) for n in names], bold_header=True, freeze=True,
@@ -200,6 +202,9 @@ def run(args) -> int:
     elif units:
         text += f"\n\n{len(units)} SKUs: see the sheet below"
     text += f"\n\n📁 Drive: AGENT WORK / {FOLDER} / {ORDERS}"
+    rec.put("out", {"names": names, "sheets": rust_shadow.pairs(sheets), "added": added, "changed": changed,
+                    "total": total, "units": rust_shadow.pairs(units), "text": text})
+    rec.save()
     print(text) if args.no_telegram else telegram.send(text)
     if units and not listed:
         sheet = write_sheets(work / f"NEW ORDERS {today:%d-%m-%Y}.xlsx",
@@ -210,6 +215,22 @@ def run(args) -> int:
         else:
             telegram.send_document(sheet, f"Ready stock new orders · {today:%d %b %Y}: {len(units)} SKUs")
     return 0
+
+
+def record_inputs(rec, today: date, first: date, skus: dict[str, str], names: list[str], sheets: dict[str, list[list]],
+                  lines: list[dict], portals: dict[str, str], found: dict[tuple[str, str], list]) -> None:
+    """What the rules read, for the Rust shadow (core/rust_shadow.py, rust/docs/shadows.md); before merge() changes
+    the sheets."""
+    if not rec.on:
+        return
+    rec.put("today", today)
+    rec.put("first", first)
+    rec.put("skus", sorted(skus))
+    rec.put("in", {"names": names, "sheets": rust_shadow.pairs(sheets)})
+    rec.put("lines", [{"order": r["order"], "ordered": r["ordered"], "packed": r.get("packed"), "channel": r["channel"],
+                       "status": r["status"], "skus": r["skus"]} for r in lines])
+    rec.put("portals", portals)
+    rec.put("found", [[list(k), v] for k, v in found.items()])
 
 
 def new_units(added: list[list]) -> dict[str, int]:

@@ -13,7 +13,8 @@ on:
             "src/ultron/workings/payment_recon/**", "src/ultron/workings/business_report/**",
             "src/ultron/workings/portal_sale/**", "src/ultron/workings/sale/**",
             "src/ultron/workings/work_schedule/**", "src/ultron/workings/flipkart_price/**",
-            "src/ultron/workings/stock/**", "src/ultron/workings/stock_update/**"]
+            "src/ultron/workings/stock/**", "src/ultron/workings/stock_update/**",
+            "src/ultron/workings/ready_stock_orders/**"]
   pull_request:
     paths: ["rust/**", ".github/workflows/rust.yml"]
   workflow_dispatch:

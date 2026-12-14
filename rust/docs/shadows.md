@@ -62,6 +62,13 @@ to OMSGuru or the ERP only compute and compare here: the shadow never imports, c
 |---|---|---|
 | `stock` (stock-out alert) | units sold (cancelled left out), SKUs at risk, the report blocks, the Telegram text | 2 made-up runs: cancelled lines, unknown and negative stock, sizes in order; 420 SKUs that do not fit a message |
 | `stock-update` (ready stock into OMSGuru) | the list checks (MASTER-SKU and the last STOCK ADD), the dry-run plan, what to remove, the rack readings after a removal, what to add, "already done today", the Telegram text, SKUs left at 0. Computes only: never imports | 4 whole Python runs with OMSGuru, Drive and Telegram faked: a normal day (a SKU sold mid-run, one the import refuses), the first day, a dry run, a list the run refuses |
+| `ready-stock-orders` (ready stock order tracking) | which OMSGuru lines are ready stock (style or size, pieces added, statuses named), the merge into the month sheets (an order twice keeps its first row, REMARK kept, sort by DATE then ORDER ID), the new orders by SKU, the Telegram text. Never writes to Drive | 2 whole Python runs on made-up orders, Drive, OMSGuru and Telegram faked: a sheet with an old month without PACKLOG DATE, a duplicate row, a typed date, a cell that is no date, an order line twice; a first run with 60 orders (SKUs as a sheet) |
 
 The golden runs are `rust/tools/golden_shadow.py` (called by `rust/tools/golden.py`), the bundles
 `rust/fixtures/golden/shadow/`, the tests `crates/ultron-workings/tests/shadow_parity.rs`.
+
+Found on the way:
+
+- Ready stock orders: an ORDER ID typed in the sheet as a number (12345) reads back as `12345.0`, so the next run
+  does not see the order there and adds it a second time. Rust does the same on purpose; the bot itself always
+  writes ORDER ID as text.
