@@ -784,8 +784,63 @@ def zero_td() -> list[dict]:
             cases.append(capture(m.BOT, lambda a=args: m.run(a)))
     return cases
 
+# --------------------------------------------------------------------------------------------------- myntra-grouping
 
-CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports, "zero-td": zero_td}
+def grouping() -> list[dict]:
+    """The report rows and pending groups of build_account_rows on made-up listings and myntra.com answers. The run's
+    Drive, listing and myntra.com steps are left out: this calls the same engine steps run() calls, then its record."""
+    import polars as pl
+
+    from ultron.workings.myntra_grouping import engine as e
+    from ultron.workings.myntra_grouping import pipeline as m
+
+    groups = [("Tops", ["S1", "S2", "S3", "S4", "S5"]), ("Dress", ["D1", "D2", "D3", "D9"]), ("Single", ["X1", "X2"])]
+    rows = [
+        ("A1", "101", "Fashfun", "Tops", "S1", "Active"), ("A1", "102", "Fashfun", "Tops", "S2", "Active"),
+        ("A1", "103", "Fashfun", "Tops", "S3", "Inactive"), ("A1", "104", "Fashfun", "Shirts", "S3", "Active"),
+        ("A1", "105", "Fashfun", "Tops", "S4", "Active"), ("A1", "106", "Fashfun", "Tops", "S2", "Active"),
+        ("A1", "107", "Fashfun", "", "S5", "Active"), ("A1", "201", "murcia", "Dresses", "D1", "Active"),
+        ("A1", "202", "murcia", "Dresses", "D2", "Active"), ("A1", "203", "murcia", "Dresses", "D3", "Active"),
+        ("A1", "301", "Fashfun", "Tops", "X1", "Active"), ("A1", "302", "DressBerry", "Kurtas", "X2", "Active"),
+        ("A2", "401", "Fashfun", "Tops", "S1", "Active"), ("A2", "402", "Fashfun", "Tops", "S2", "Active"),
+        ("A2", "403", "Fashfun", "Tops", "S3", "Active"), ("A2", "404", "Fashfun", "Tops", "S4", "Inactive"),
+        ("A2", "405", "murcia", "Dresses", "D1", "Active"), ("A2", "406", "murcia", "Dresses", "D2", "Active"),
+        ("A2", "407", "murcia", "Dresses", "D3", "Active"),
+    ]
+    styles = pl.DataFrame(rows, schema=list(e.Style._fields), orient="row")
+
+    def rec(live, color="", *colours):
+        r = {"http": 200 if live else 404, "live": live, "colours": [{"styleId": c, "label": ""} for c in colours]}
+        if live:
+            r["color"] = color
+        return r
+
+    cache = {
+        "101": rec(True, "Red", "102", "999"), "102": rec(True, "Blue", "101"), "103": rec(True, "Pink"),
+        "104": rec(True, "Black"), "105": rec(False), "106": rec(True, "Blue"), "107": rec(True, "Green"),
+        "201": rec(True, "Red", "202"), "202": rec(True, "Navy"), "301": rec(True, "White"), "302": rec(True, "Teal"),
+        "401": rec(True, "Red", "402"), "402": rec(True, "Blue", "401"), "403": rec(True, "Pink", "404"),
+        "404": rec(True, "Grey", "403", "None"), "405": rec(True, "Red"), "406": rec(True, "Blue"),
+        "407": rec(True, "Olive", "405"),
+    }
+    master = {"final": {"S1": "FS1", "D1": "FD1", "X1": "FX1"}, "style": {"999": "S9", "101": "S1"}}
+    cases = []
+    for sales, inventory in (
+        ({("A1", "101"): 25, ("A1", "102"): 3, ("A2", "401"): 5, ("A2", "403"): 30, ("A2", "402"): 5}, {"FS1": 7, "S2": 0}),
+        ({("A1", "106"): 40, ("A2", "404"): 20, ("A2", "406"): 2}, None),
+    ):
+        def run(sales=sales, inventory=inventory):
+            accounts = sorted(styles["account"].unique().to_list())
+            account_rows = {a: e.build_account_rows(a, groups, styles, master, sales, inventory, cache) for a in accounts}
+            for rows_ in account_rows.values():
+                e.pending_group_styles(rows_)
+            m._record(groups, styles, master, sales, inventory, cache, account_rows)
+        cases.append(capture(m.BOT, run))
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports, "zero-td": zero_td,
+         "grouping": grouping}
 
 
 def main() -> int:
