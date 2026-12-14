@@ -1364,6 +1364,99 @@ def master_map() -> None:
     (OUT / "master_map.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+MS_GOOGLE = {
+    "status": {"KU-1": "ACTIVE", "TOP-3": "INACTIVE", "PANT-2": "PERMANENT INACTIVE", "OLD-1": "ACTIVE"},
+    "size": {"KU-1": "S,M,L,XL", "PANT-2": "XL"},
+    "similar": (["NEW STYLE", "NEW SKU", "MASTER STYLE", "MASTER SKU"],
+                [["KU-1", "KU-1-M", "KU-1", "KU-1-M"], ["TOP-RED-3", "TOP-RED-3-M", "TOP-3", "TOP-3-M"],
+                 ["KU-2", "KU-2-S", "KU-2", "KU-2-S"]]),
+    "fabric": {"KU-1": "F-11", "TOP-3": "F-30"},
+}
+MS_COSTS = {"KU-1": 250.0, "TOP-3": 199.5, "OLD-1": 120.0}
+
+
+def _workbook_cells(path) -> list:
+    """A written workbook's cells as the Rust shadow reads them back (master_sheet.rs read_back)."""
+    from datetime import date, datetime
+    from python_calamine import CalamineWorkbook
+    base = datetime(1899, 12, 30)
+    out = []
+    with CalamineWorkbook.from_path(str(path)) as wb:
+        for name in wb.sheet_names:
+            grid = []
+            for row in wb.get_sheet_by_name(name).to_python(skip_empty_area=False):
+                cells = []
+                for v in row:
+                    if isinstance(v, datetime):
+                        v = (v - base).total_seconds() / 86400
+                    elif isinstance(v, date):
+                        v = (datetime(v.year, v.month, v.day) - base).total_seconds() / 86400
+                    elif isinstance(v, bool):
+                        pass
+                    elif isinstance(v, int):
+                        v = float(v)
+                    elif v == "":
+                        v = None
+                    cells.append(v)
+                while cells and cells[-1] is None:
+                    cells.pop()
+                grid.append(cells)
+            while grid and not grid[-1]:
+                grid.pop()
+            out.append([name, grid])
+    return out
+
+
+def master_sheet() -> None:
+    """The whole MasterSheet run (master_sheet/pipeline.py run without the downloads, message and upload: the workbook
+    read, the Google Sheet's tabs put in, supporting files, update, STATUS/COST/SIZE, the workbook written) on the
+    made-up fixture rust/fixtures/master_sheet (tools/master_sheet_fixtures.py): fixtures/golden/shadow/master_sheet.json,
+    the bundle the run's hook records, with paths relative to rust/."""
+    import tempfile
+    from collections import Counter
+    from ultron.workings.core import rust_shadow
+    from ultron.workings.master_sheet import cost_sheet, pipeline as P, status_sheet
+    from ultron.workings.master_sheet import legacy as L
+    rel = Path("fixtures/master_sheet")
+    src = RUST / rel / "MasterSheet.xlsx"
+    inputs = RUST / rel / "input"
+    google = status_sheet.Sheet(MS_GOOGLE["fabric"], MS_GOOGLE["status"], [], MS_GOOGLE["similar"], 0, MS_GOOGLE["size"])
+    disabled = {"MYNTRA FMCC"}
+    unmanaged = [(0, "OLD-2-M", "7777", "Myntra", "OLD-2-M")]
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        (work / "supporting").mkdir()
+        existing = P.master_rows(src)
+        order, _unknown = P.column_order(src)
+        sheets = P.own_sheets(src)
+        sheets, own_codes = status_sheet.fabric_sheet(status_sheet.master_sku_sheet(sheets, google.similar), google.fabric)
+        P.supporting_files(sheets, work / "supporting", [])
+        result = P.update(existing, inputs, work / "supporting", disabled, unmanaged)
+        result["statuses"] = status_sheet.statuses_of(result["rows"], google.status)
+        result["costs"] = cost_sheet.costs_of(result["rows"], MS_COSTS)
+        result["sizes"], size_from = status_sheet.sizes_of(result["rows"], google.size, sheets)
+        counts = result["counts"]
+        style = L.MASTER_COLUMNS.index("FINAL MY SKU")
+        no_cost = {L.text(r[style]) for r, c, s in zip(result["rows"], result["costs"], result["statuses"], strict=True)
+                   if c is None and s == "ACTIVE"}
+        counts.update(costed=sum(c is not None for c in result["costs"]), no_cost=sorted(no_cost - {""}))
+        counts.update(status=Counter(result["statuses"]), fabric=len(google.fabric), own_codes=own_codes,
+                      similar=len(google.similar[1]), size_from=size_from)
+        out = work / "MasterSheet.xlsx"
+        P.write(out, result, sheets, order)
+        cells = _workbook_cells(out)
+    e = rust_shadow.encode
+    bundle = {"version": 1, "bot": "master-sheet", "base": str(rel / "MasterSheet.xlsx"), "src": str(rel / "MasterSheet.xlsx"),
+              "sheets_path": str(rel / "MasterSheet.xlsx"), "inputs": str(rel / "input"),
+              "status": e(rust_shadow.pairs(google.status)), "size": e(rust_shadow.pairs(google.size)),
+              "similar_head": P._cells([google.similar[0]])[0], "similar_rows": P._cells(google.similar[1]),
+              "fabric": e(rust_shadow.pairs(google.fabric)), "costs": e(rust_shadow.pairs(MS_COSTS)),
+              "disabled": e(disabled), "unmanaged": e(unmanaged), "rows": P._cells(result["rows"]),
+              "remarks": result["remarks"], "statuses": result["statuses"], "cost_list": result["costs"],
+              "sizes": result["sizes"], "counts": e(counts), "order": order, "out_cells": cells}
+    (OUT / "master_sheet.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -1375,7 +1468,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "master-sku": master_sku,
          "ajio-master": ajio_master_rules,
          "master-rows": master_rows,
-         "master-map": master_map}
+         "master-map": master_map,
+         "master-sheet": master_sheet}
 
 
 def main(names: list[str]) -> int:

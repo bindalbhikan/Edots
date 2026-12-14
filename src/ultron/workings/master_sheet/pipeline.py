@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from ..core import clients, telegram
+from ..core import clients, rust_shadow, telegram
 from ..core import master_sheet as ms
 from ..core.app import run_bot
 from ..core.config import num, output_dir
@@ -412,6 +412,19 @@ def write(path: Path, result: dict, sheets, order=None) -> None:
                  column_widths=[(0, len(headers) - 1, 20)], merges={name: m for name, _, _, m in sheets if m})
 
 
+def _cells(rows):
+    """Cell rows for the Rust shadow: a datetime as {"dt": str()}, a date as {"dt": str(), "day": True}."""
+    from datetime import date
+
+    def one(v):
+        if isinstance(v, datetime):
+            return {"dt": v.isoformat(sep=" ")}
+        if isinstance(v, date):
+            return {"dt": v.isoformat(), "day": True}
+        return v
+    return [[one(v) for v in row] for row in rows]
+
+
 def run(args) -> int:
     from ..core.drive import DriveFile, agent_folder
     work = Path(tempfile.mkdtemp(prefix="master_sheet_"))
@@ -429,6 +442,10 @@ def run(args) -> int:
         target = DriveFile(folder.children()[ms.FILE]["id"], folder.http)
         src = target.download(work / "drive" / ms.FILE, need_edit=True)
     base = Path(args.base) if args.base else src
+    rec = rust_shadow.start("master-sheet")
+    rec.put("base", str(base))
+    rec.put("src", str(src))
+    rec.put("sheets_path", str(Path(args.sheets) if args.sheets else src))
     existing = master_rows(base)
     order, unknown = column_order(src)
     if unknown:
@@ -440,6 +457,13 @@ def run(args) -> int:
     sheets, own_codes = status_sheet.fabric_sheet(status_sheet.master_sku_sheet(sheets, google.similar), google.fabric)
     supporting_files(sheets, supporting, notes)
     costs = cost_sheet.read(work, src, notes)
+    if rec.on:
+        rec.put("status", rust_shadow.pairs(google.status))
+        rec.put("size", rust_shadow.pairs(google.size))
+        rec.put("similar_head", _cells([google.similar[0]])[0])
+        rec.put("similar_rows", _cells(google.similar[1]))
+        rec.put("fabric", rust_shadow.pairs(google.fabric))
+        rec.put("costs", rust_shadow.pairs(costs))
     log.info("%s: %d MASTER DATA rows (from %s), owner's sheets %s", ms.FILE, len(existing), base.name,
              [s[0] for s in sheets])
 
@@ -457,6 +481,9 @@ def run(args) -> int:
         fresh = portal_files.refresh(inputs, notes, portal if target is not None else None)
         disabled, unmanaged = omsguru_export(inputs)
         log.info("Channels disabled in OMSGuru (no new rows): %s", sorted(disabled))
+    rec.put("inputs", str(inputs))
+    rec.put("disabled", disabled)
+    rec.put("unmanaged", unmanaged)
     result = update(existing, inputs, supporting, disabled, unmanaged)
     result["statuses"] = status_sheet.statuses_of(result["rows"], google.status)
     result["costs"] = cost_sheet.costs_of(result["rows"], costs)
@@ -475,9 +502,17 @@ def run(args) -> int:
     if counts["listings"] >= 1_048_576:
         raise ValueError("MASTER DATA exceeds the Excel worksheet size limit")
     log.info("MasterSheet: %s", counts)
+    if rec.on:
+        rec.put("rows", _cells(result["rows"]))
+        for key, name in (("remarks", "remarks"), ("statuses", "statuses"), ("cost_list", "costs"), ("sizes", "sizes")):
+            rec.put(key, result[name])
+        rec.put("counts", counts)
+        rec.put("order", order)
 
     out = work / ms.FILE
     write(out, result, sheets, order)
+    rec.put("out", str(out))
+    rec.save()
     from python_calamine import CalamineWorkbook
     with CalamineWorkbook.from_path(str(out)) as wb:
         if wb.get_sheet_by_name(ms.SHEET).height != counts["listings"] + 1:

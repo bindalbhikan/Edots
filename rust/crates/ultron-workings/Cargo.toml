@@ -11,10 +11,13 @@ rust-version.workspace = true
 ultron-core.workspace = true
 ultron-portals.workspace = true
 anyhow.workspace = true
+calamine.workspace = true
 chrono.workspace = true
 regex.workspace = true
+rust_xlsxwriter.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

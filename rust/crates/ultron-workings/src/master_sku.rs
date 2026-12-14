@@ -146,7 +146,7 @@ pub fn is_size(t: &str) -> bool {
     LETTER_SIZES.contains(&t) || is_numeric_size(t)
 }
 
-fn is_colour(t: &str) -> bool {
+pub fn is_colour(t: &str) -> bool {
     COLOURS.contains(&t)
 }
 
@@ -167,9 +167,12 @@ pub fn text(v: &Value) -> String {
         Value::Number(n) => match (n.as_i64(), n.as_f64()) {
             (Some(i), _) => i.to_string(),
             (None, Some(f)) if f.fract() == 0.0 && f.abs() < 1e16 => format!("{}", f as i64),
+            (None, Some(f)) => crate::shadow_kit::py_float(f),
             _ => n.to_string(),
         },
         Value::String(s) => s.trim().to_string(),
+        // a day or time read from a workbook (master_files.rs): Python's str() of the datetime
+        Value::Object(m) if m.contains_key("dt") => m["dt"].as_str().unwrap_or_default().to_string(),
         other => other.to_string(),
     }
 }

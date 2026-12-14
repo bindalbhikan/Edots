@@ -4202,13 +4202,16 @@ name = "ultron-workings"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "calamine",
  "chrono",
  "regex",
+ "rust_xlsxwriter",
  "serde",
  "serde_json",
  "tempfile",
  "ultron-core",
  "ultron-portals",
+ "zip",
 ]
 
 [[package]]

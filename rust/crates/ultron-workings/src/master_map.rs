@@ -35,9 +35,12 @@ fn stat(s: &mut Stats, k: String) {
     *s.entry(k).or_default() += 1;
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Record {
     pub portal: String,
+    pub listing_id: String,
+    pub channel_sku: String,
+    pub seller_sku: String,
     pub source_file: String,
     pub source_row: usize,
     pub candidate_raw: String,
@@ -70,7 +73,7 @@ fn unique_keys(pairs: &[(String, String)]) -> Vec<(String, String)> {
     out
 }
 
-fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
+pub fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
     list.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
 }
 
@@ -97,10 +100,17 @@ pub fn make_record(
         size_sku: parsed.as_ref().map(|p| p.normalized.clone()).unwrap_or_default(),
         status: if parsed.is_some() { "USABLE" } else { "NO_USABLE_SKU" }.into(),
         keys: unique_keys(&all),
+        ..Record::default()
     }
 }
 
-fn get<'a>(row: &'a FileRow, k: &str) -> &'a str {
+/// The record with the row's listing id, channel SKU and seller SKU (make_record's own fields).
+pub fn with_ids(mut r: Record, listing: &str, channel: &str, seller: &str) -> Record {
+    (r.listing_id, r.channel_sku, r.seller_sku) = (listing.trim().into(), channel.trim().into(), seller.trim().into());
+    r
+}
+
+pub fn get<'a>(row: &'a FileRow, k: &str) -> &'a str {
     row.get(k).map_or("", |s| s.as_str())
 }
 
@@ -120,7 +130,7 @@ pub fn myntra_record(row: &FileRow, file: &str, source_row: usize) -> Record {
         String::new()
     };
     let van_key = if parse_and_clean(van).is_some() { van } else { "" };
-    make_record(
+    let r = make_record(
         "MYNTRA",
         file,
         source_row,
@@ -131,7 +141,8 @@ pub fn myntra_record(row: &FileRow, file: &str, source_row: usize) -> Record {
             ("SKU_CODE", get(row, "sku code")),
             ("VAN", van_key),
         ]),
-    )
+    );
+    with_ids(r, get(row, "sku id"), get(row, "sku code"), seller)
 }
 
 static PARENS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\(([^()]*)\)").expect("regex"));
@@ -143,7 +154,12 @@ pub fn amazon_record(row: &FileRow, file: &str, source_row: usize) -> Record {
     for (i, c) in PARENS.captures_iter(title).enumerate() {
         candidates.push((format!("item-name parentheses {}", i + 1), c[1].to_string()));
     }
-    make_record(
+    let asin = if get(row, "asin1").is_empty() {
+        get(row, "product-id")
+    } else {
+        get(row, "asin1")
+    };
+    let r = make_record(
         "AMAZON",
         file,
         source_row,
@@ -154,19 +170,21 @@ pub fn amazon_record(row: &FileRow, file: &str, source_row: usize) -> Record {
             ("ASIN", get(row, "asin1")),
             ("PRODUCT_ID", get(row, "product-id")),
         ]),
-    )
+    );
+    with_ids(r, get(row, "listing-id"), asin, seller)
 }
 
 /// `load_nykaa_csv`'s record of one (folded) row.
 pub fn nykaa_record(row: &FileRow, file: &str, source_row: usize) -> Record {
     let (listing, seller) = (get(row, "nykaa sku code"), get(row, "vendor sku code"));
-    make_record(
+    let r = make_record(
         "NYKAA",
         file,
         source_row,
         &pairs(&[("Vendor SKU Code", seller)]),
         &pairs(&[("LISTING_ID", listing), ("SELLER_SKU", seller)]),
-    )
+    );
+    with_ids(r, listing, listing, seller)
 }
 
 /// `build_brand_indexes`: brands by (portal, key), by (portal, SKU family), and the files that said so.
