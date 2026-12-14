@@ -37,13 +37,14 @@ from datetime import date, timedelta
 from pathlib import Path
 
 
-from ..core import dashboard, telegram
+from ..core import dashboard, myntra_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, flag, num, output_dir
 from ..core.drive import DriveFile, DriveFolder
 from . import payments, tickets
 
 log = logging.getLogger("bindal.myntra_spf")
+BOT = "myntra-spf"
 
 MASTER_NAME = "MYNTRA SPF MASTER.xlsx"
 DATA_NAME = "MYNTRA SPF BOT DATA.xlsx"        # the bot's TICKETS + INPUT LOG, next to the master (9 Dec 2026)
@@ -614,12 +615,80 @@ def run_engine(work: Path, oms: dict | None = None, details: dict | None = None)
     engine.backup = lambda: None                  # Drive keeps the versions
     engine.OMS_RESULTS = oms or {}
     engine.TICKET_DETAILS = list({d["TICKET ID"]: d for rows in (details or {}).values() for d in rows}.values())
+    _shadow(engine)
     # young in-transit returns stay off the sheets (parked on a hidden sheet until 60 days)
     argv, sys.argv = sys.argv, ["myntra_spf", "--in-transit", "n"]
     try:
         engine.main()
     finally:
         sys.argv = argv
+
+
+# The fields engine.row_values and the summary read off a row (rust/docs/myntra.md).
+SHADOW_FIELDS = ("order_line_id", "return_created_date", "deliver_to_seller_date", "SPF PAID", "TICKET ID", "STATUS", "OMSGURU STATUS",
+                 "MANUAL RETURN STATUS", "ORDER SETTLEMENT", "RETURN DEBIT", "RETURN CHARGE", "status", "type",
+                 "return_tracking_number", "model", "ORDER AMOUNT")
+
+
+def _typed(v):
+    """A cell for the Rust shadow with its Python type: [kind, value] (a text that reads like a date stays text)."""
+    from datetime import datetime
+    if v is None:
+        return None
+    if isinstance(v, datetime):
+        return ["datetime", v.strftime("%Y-%m-%d %H:%M:%S.%f")]
+    if isinstance(v, date):
+        return ["date", v.isoformat()]
+    if isinstance(v, bool):
+        return ["bool", v]
+    if isinstance(v, (int, float)):
+        return ["int" if isinstance(v, int) else "float", v]
+    return ["str", str(v)]
+
+
+def _today() -> date:
+    """The day engine.row_values counts AGE to."""
+    return date.today()
+
+
+def _shadow(engine) -> None:
+    """Rust shadow (rust/docs/myntra.md): every master row's inputs with the formula values Python saved with it
+    (engine.row_values) and the SUMMARY sheet's cells, recorded as the engine writes them. A run that writes the
+    master again (upload_master) records the last one."""
+    rec = myntra_shadow.rec(BOT)
+    if not rec.on:
+        return
+    write_master, write_summary, put = engine.write_master, engine.write_summary, engine.put
+
+    def master(data):
+        rec.put("today", _today())
+        # the order lines before engine.drop_duplicates
+        rec.put("before", [[name, sheet, [_typed(r.get("order_line_id")) for r in of.get(name, [])]]
+                           for sheet, of in (("account", data), ("in transit", engine.PARKED)) for name in engine.SHEETS])
+        out = write_master(data)
+        rec.put("rows", [[name, sheet, [[[_typed(r.get(h)) for h in SHADOW_FIELDS],
+                                         [_typed(r.get(h)) for h in engine.FORMULA_COLS],
+                                         sorted(r.get("_locked") or ()),
+                                         [_typed(r["_calc"][h]) for h in engine.FORMULA_COLS]] for r in rows]]
+                         for sheet, of in (("account", data), ("in transit", engine.PARKED))
+                         for name in engine.SHEETS for rows in [of.get(name, [])]])
+        return out
+
+    def summary(wb, f, data, title, cols, by_day):
+        cells = []
+
+        def cell(ws, row, col, v, fmt=None, value=0):
+            cells.append([row, col, value if isinstance(v, str) and v.startswith("=") else _typed(v)])
+            return put(ws, row, col, v, fmt, value)
+        engine.put = cell
+        try:
+            out = write_summary(wb, f, data, title, cols, by_day)
+        finally:
+            engine.put = put
+        rec.put("summary", {"title": title, "by_day": by_day, "columns": [c[0] for c in cols], "cells": cells})
+        return out
+
+    engine.write_master, engine.write_summary = master, summary
 
 
 def _files(folder: Path) -> set[Path]:
@@ -669,6 +738,13 @@ def upload_data(folder, work: Path, notes: list[str]) -> None:
 # ------------------------------------------------------------------ run
 
 def run(args) -> int:
+    if args.request:
+        return _run(args)
+    with myntra_shadow.recording(BOT):
+        return _run(args)
+
+
+def _run(args) -> int:
     if args.request:
         for line in request_reports(date.today()):
             log.info(line)

@@ -12,6 +12,7 @@ pub mod otp;
 pub mod payment;
 pub mod pyfmt;
 pub mod reports;
+pub mod spf;
 pub mod tat;
 pub mod zero_td;
 
@@ -32,6 +33,7 @@ pub const BOTS: &[&str] = &[
     "myntra-reports",
     "myntra-zero-td",
     "myntra-grouping",
+    "myntra-spf",
 ];
 
 /// The Rust port of the bundle's bot on its inputs, compared with Python's answers.
@@ -45,6 +47,7 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
         "myntra-reports" => reports::shadow(b),
         "myntra-zero-td" => zero_td::shadow(b),
         "myntra-grouping" => grouping::shadow(b),
+        "myntra-spf" => spf::shadow(b),
         other => bail!("{other}: no Rust shadow (ported: {})", BOTS.join(", ")),
     }
 }

@@ -2,8 +2,8 @@
 
     python rust/tools/golden_myntra.py          (from the repo root or rust/, with Ultron installed)
 
-Each case runs the production Python working (its real `run`, with MYNTRA_SHADOW on) on made-up portal answers and
-files: nothing goes on the network, nothing is sent. The bundle the run records is the golden file; the Rust test
+Each case runs the production Python working (its real `run`, or for grouping and SPF the engine steps `run` calls, with
+MYNTRA_SHADOW on) on made-up portal answers and files: nothing goes on the network, nothing is sent. The bundle the run records is the golden file; the Rust test
 (crates/ultron-myntra/tests/golden.rs) runs the Rust port on its inputs and must give the same answers. CI
 (.github/workflows/rust.yml) runs this again and fails when a file changes: Python changed, so the port must follow.
 """
@@ -838,9 +838,98 @@ def grouping() -> list[dict]:
         cases.append(capture(m.BOT, run))
     return cases
 
+# -------------------------------------------------------------------------------------------------------- myntra-spf
+
+def spf() -> list[dict]:
+    """The master rows' formula values (engine.row_values), the duplicate drop and the SUMMARY sheet of
+    engine.write_master on made-up returns. Reading the reports, the portal, OMSGuru and Drive are left out: this
+    writes the master the way run_engine's engine.main() ends, with the same shadow hooks."""
+    import datetime as dt
+    import importlib
+
+    from ultron.workings.myntra_spf import pipeline as mp
+
+    today = dt.date(2026, 12, 14)
+
+    def r(line, created, status, **kw):
+        rec = {"order_line_id": line, "return_id": "R" + str(line), "model": "PPMP", "type": "Return",
+               "return_tracking_number": "AWB" + str(line), "status": status, "return_created_date": created,
+               "ORDER AMOUNT": 500}
+        rec.update(kw)
+        return rec
+
+    d = dt.datetime
+    cases = []
+    for variant in (1, 2):
+        data = {
+            "MAIN": [
+                r(1, d(2026, 12, 1), "Ret Delivered", deliver_to_seller_date=d(2026, 12, 10, 14, 5)),
+                r(2, d(2026, 11, 1), "Ret Delivered", deliver_to_seller_date=d(2026, 11, 20), **{"SPF PAID": 450.5}),
+                r(3, d(2026, 10, 1), "Delivered", **{"TICKET ID": "T3", "STATUS": "accept", "ORDER AMOUNT": 799.9}),
+                r(4, d(2026, 9, 1), "Ret Delivered", deliver_to_seller_date=dt.date(2026, 9, 30),
+                  **{"OMSGURU STATUS": "Return Received", "ORDER SETTLEMENT": 899.0, "RETURN DEBIT": -899}),
+                r(5, d(2026, 8, 1), "Ret Delivered", deliver_to_seller_date="2026-08-20",
+                  **{"MANUAL RETURN STATUS": "pickup not done"}),
+                r(6, d(2026, 7, 1), "Ret Delivered", deliver_to_seller_date=d(2026, 12, 5), model="SJIT"),
+                r(1, d(2026, 12, 1), "Ret Delivered", deliver_to_seller_date=d(2026, 12, 11)),
+                r(None, d(2026, 6, 1), "Ret Delivered", deliver_to_seller_date=d(2026, 6, 3),
+                  **{"ORDER SETTLEMENT": 300, "RETURN CHARGE": 20}),
+            ],
+            "DBCC": [
+                r(11, d(2026, 11, 25), "Ret Delivered", deliver_to_seller_date=d(2026, 12, 20), **{"ORDER AMOUNT": None}),
+                r(12, dt.date(2026, 10, 10), "Ret Delivered", deliver_to_seller_date=d(2026, 10, 30),
+                  **{"ORDER SETTLEMENT": 250, "TICKET ID": " ", "STATUS": "PAYMENT_COMPLETED"}),
+                r(13, d(2026, 9, 9), "Ret Delivered", deliver_to_seller_date=d(2026, 9, 12), model="fbm",
+                  **{"ORDER AMOUNT": 1200.25}),
+            ],
+            "FMCC": [],
+        }
+        parked = {
+            "MAIN": [
+                r(21, d(2026, 11, 1), "Ret Created"),
+                r(22, d(2026, 9, 1), "RTO Created", type="RTO", return_tracking_number=None),
+                r(23, d(2026, 7, 1), "Ret Dispatched", **{"ORDER SETTLEMENT": 640.5}),
+                r(24, d(2026, 5, 1), "Lost", type="return", return_tracking_number=""),
+                r(25, d(2026, 4, 1), "", **{"SPF PAID": 300, "ORDER SETTLEMENT": 100.25, "RETURN DEBIT": -50.5}),
+                r(1, d(2026, 12, 1), "Ret Created"),
+                r(26, None, "Ret Created"),
+            ],
+            "DBCC": [r(31, d(2026, 10, 20), "Dispatched", **{"ORDER AMOUNT": "n/a"}),
+                     r(31, d(2026, 10, 20), "Dispatched")],
+            "FMCC": [r(41, d(2026, 12, 13), "Ret Created", **{"ORDER AMOUNT": 99.99})],
+        }
+        if variant == 2:
+            # hand-overwritten formula cells keep their value
+            data["MAIN"][0].update({"_locked": {"CLAIM STATUS", "AGE (DAYS)"}, "CLAIM STATUS": "CHECKED",
+                                    "AGE (DAYS)": 3})
+            parked["MAIN"][0].update({"_locked": {"FINAL RETURN STATUS"}, "FINAL RETURN STATUS": "Return Received"})
+            data["DBCC"][1].update({"_locked": {"RETURN MONTH", "NET"}, "RETURN MONTH": "2026-01", "NET": "x"})
+            parked["FMCC"] = []
+
+        def run(data=data, parked=parked):
+            with tempfile.TemporaryDirectory() as work, Patch() as p:
+                os.environ["MYNTRA_SPF_DIR"] = work
+                from ultron.workings.myntra_spf import engine
+                engine = importlib.reload(engine)
+                row_values = engine.row_values
+                p(engine, "row_values", lambda rec, day=None: row_values(rec, day or today))
+                p(mp, "_today", lambda: today)
+                engine.PARKED.clear()
+                engine.PARKED.update(parked)
+                try:
+                    from contextlib import redirect_stdout
+                    from io import StringIO
+                    with redirect_stdout(StringIO()), mp.myntra_shadow.recording(mp.BOT):
+                        mp._shadow(engine)
+                        engine.write_master(data)
+                finally:
+                    os.environ.pop("MYNTRA_SPF_DIR", None)
+        cases.append(capture(mp.BOT, run))
+    return cases
+
 
 CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports, "zero-td": zero_td,
-         "grouping": grouping}
+         "grouping": grouping, "spf": spf}
 
 
 def main() -> int:

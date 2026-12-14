@@ -199,3 +199,5 @@ RSTN and Inward Rejections claims (need the RSTN / inward reports matched to wha
   dispute for (a claim rejected again after its one dispute is named on its own line, not as due). A SJIT returns
   report the portal did not give names the portal's reason. A Myntra outage (503 / 504) is named as the portal down,
   not "logged out", after the call was asked again three times.
+* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): every master row's formula values (AGE, FINAL RETURN STATUS, CLAIM TYPE, CLAIM STATUS, NET, RETURN MONTH), the order lines kept after the duplicate drop and the SUMMARY sheet's cells are worked out again in Rust from the rows Python wrote, and compared cell by cell. It sends nothing and never fails the run; the
+  public log shows counts only, the differences are in the encrypted output.
