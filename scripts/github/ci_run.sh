@@ -44,6 +44,18 @@ if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
     echo "rust shadow $(basename "$dir") finished with exit code $? (0 = same as Python, 1 = differences, other = did not finish)"
   done
 fi
+# The other bots' Rust shadows (rust/docs/shadows.md): a Python run with RUST_SHADOW=1 records
+# output/shadow/<bot>/bundle.json; `ultron shadow <bot>` compares on it. Same rules: sends nothing, never changes the
+# exit code, counts only in the public log.
+if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
+  for bundle in output/shadow/*/bundle.json; do
+    [ -s "$bundle" ] || continue
+    bot=$(basename "$(dirname "$bundle")")
+    case "$bot" in myntra-*) continue ;; esac
+    timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" shadow "$bot" --dir "output/shadow/$bot" 2>> "output/shadow/$bot/shadow.log"
+    echo "rust shadow $bot finished with exit code $? (0 = same as Python, 1 = differences, 2 = no shadow, other = did not finish)"
+  done
+fi
 if [ -n "${ARTIFACT_KEY:-}" ]; then
   tar -czf - output | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARTIFACT_KEY \
     -out secure/output.tar.gz.enc

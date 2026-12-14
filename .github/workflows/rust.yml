@@ -7,7 +7,9 @@ on:
   push:
     paths: ["rust/**", ".github/workflows/rust.yml", "src/ultron/portals/omsguru.py", "src/ultron/core/sql.py",
             "src/ultron/integrations/telegram.py", "src/ultron/workings/core/xlsx.py", "src/ultron/core/html.py",
-            "src/ultron/workings/myntra_*/**", "src/ultron/workings/core/myntra_shadow.py"]
+            "src/ultron/workings/myntra_*/**", "src/ultron/workings/core/myntra_shadow.py",
+            "src/ultron/workings/core/rust_shadow.py", "src/ultron/workings/morning/**",
+            "src/ultron/workings/flipkart_tat/**", "src/ultron/workings/ajio_tat/**"]
   pull_request:
     paths: ["rust/**", ".github/workflows/rust.yml"]
   workflow_dispatch:

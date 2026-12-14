@@ -1,0 +1,26 @@
+//! Flipkart, sale and business report workings in Rust, run in shadow next to Python (rust/docs/shadows.md). Python
+//! (`python run.py <bot>`) stays the production path: a shadow reruns a bot's rules on what a Python run recorded
+//! (`output/shadow/<bot>/bundle.json`, `src/ultron/workings/core/rust_shadow.py`) and compares the answers. It sends
+//! nothing, writes nothing outside its folder and never changes the run's exit code.
+
+pub mod compare;
+pub mod flipkart_tat;
+pub mod morning;
+pub mod py;
+
+use anyhow::Result;
+use ultron_workings::ajio_tat::bundle::Bundle;
+
+use compare::Report;
+
+/// The bots with a Rust shadow in this crate.
+pub const BOTS: [&str; 2] = ["flipkart-tat", "morning"];
+
+/// The shadow compare of `bot` on its bundle; None when the bot has no shadow here.
+pub fn shadow(bot: &str, b: &Bundle) -> Option<Result<Report>> {
+    Some(match bot {
+        "flipkart-tat" => flipkart_tat::compare(b),
+        "morning" => morning::compare(b),
+        _ => return None,
+    })
+}

@@ -64,6 +64,16 @@ enum Command {
         #[arg(long)]
         shadow: PathBuf,
     },
+    /// A bot in shadow (rust/docs/shadows.md): the Rust rules on what its Python run recorded
+    /// (<dir>/bundle.json), compared with Python's answers. Sends nothing; prints counts only and writes the
+    /// differences to <dir>/diff.json
+    Shadow {
+        /// the bot, as in run.py (morning, flipkart-tat, ...)
+        bot: String,
+        /// the Python run's shadow folder (output/shadow/<bot>)
+        #[arg(long)]
+        dir: PathBuf,
+    },
     /// A bot of run.py: not ported yet
     #[command(external_subcommand)]
     Bot(Vec<String>),
@@ -118,6 +128,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
         Command::AjioTat { shadow, live, workers } => return ajio_tat_shadow(&shadow, live, workers),
         Command::Myntra { shadow } => return myntra_shadow(&shadow),
+        Command::Shadow { bot, dir } => return bot_shadow(&bot, &dir),
         Command::Bot(args) => {
             let bot = args.first().map(String::as_str).unwrap_or("");
             eprintln!(
@@ -170,6 +181,33 @@ fn myntra_shadow(dir: &std::path::Path) -> Result<ExitCode> {
         report.bot,
         report.checks.len(),
         report.bot
+    );
+    Ok(if n == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
+}
+
+/// `ultron shadow <bot> --dir <dir>`: exit 0 when every check matches, 1 when any differs, 2 when the bot has no
+/// shadow in this build (the workflow step never fails the run on it).
+fn bot_shadow(bot: &str, dir: &std::path::Path) -> Result<ExitCode> {
+    use ultron_workings::ajio_tat::bundle::Bundle;
+    let b = Bundle::read(&dir.join("bundle.json"))?;
+    let Some(report) = ultron_sales::shadow(bot, &b) else {
+        println!(
+            "shadow {bot}: no Rust shadow in this build (shadows: {})",
+            ultron_sales::BOTS.join(", ")
+        );
+        return Ok(ExitCode::from(2));
+    };
+    let report = report?;
+    let path = dir.join("diff.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&report)?)
+        .with_context(|| format!("writing {}", path.display()))?;
+    for line in report.public_lines() {
+        println!("shadow {bot} {line}");
+    }
+    let n = report.differences();
+    println!(
+        "shadow {bot}: {} checks, {n} differ (details in the run's encrypted output, shadow/{bot}/diff.json)",
+        report.checks.len()
     );
     Ok(if n == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
 }

@@ -19,3 +19,7 @@ in the same folder is not touched.
 
 Options: `--days N`, `--from` / `--to YYYY-MM-DD`, `--no-drive` (local master in <output folder>/flipkart_tat),
 `--no-telegram`.
+
+**Rust shadow** (14 Dec 2026, `rust/docs/shadows.md`): the run records the master, the orders read, the tracking and the answers
+(`output/shadow/flipkart-tat/bundle.json`, `RUST_SHADOW`, on); the prebuilt Rust `ultron shadow flipkart-tat` reruns the rules on them
+and compares. It sends nothing and never fails the run; the public log shows counts only.

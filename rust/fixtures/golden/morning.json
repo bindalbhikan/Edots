@@ -1,0 +1,360 @@
+{
+ "busy": {
+  "version": 1,
+  "bot": "morning",
+  "env": {
+   "DROP_MIN_UNITS": "",
+   "DROP_PCT": ""
+  },
+  "day": "2026-12-13",
+  "before": "2026-12-06",
+  "gross": [
+   [
+    "Myntra MAIN",
+    {
+     "2026-12-06": 100,
+     "2026-12-13": 120
+    }
+   ],
+   [
+    "Ajio",
+    {
+     "2026-12-06": 45,
+     "2026-12-13": 0
+    }
+   ],
+   [
+    "Flipkart",
+    {
+     "2026-12-06": 60,
+     "2026-12-13": 30
+    }
+   ],
+   [
+    "Amazon",
+    {
+     "2026-12-06": 10,
+     "2026-12-13": 42
+    }
+   ],
+   [
+    "Meesho",
+    {
+     "2026-12-06": 10,
+     "2026-12-13": 130
+    }
+   ],
+   [
+    "Nykaa",
+    {
+     "2026-12-06": 0,
+     "2026-12-13": 0
+    }
+   ],
+   [
+    "A very long channel name",
+    {
+     "2026-12-06": 0,
+     "2026-12-13": 5
+    }
+   ],
+   [
+    "Myntra PPMP",
+    {
+     "2026-12-06": 25,
+     "2026-12-13": 19
+    }
+   ],
+   [
+    "Amazon SC",
+    {
+     "2026-12-06": 1,
+     "2026-12-13": 5000
+    }
+   ],
+   [
+    "COCOBLU",
+    {
+     "2026-12-06": 7,
+     "2026-12-13": 7
+    }
+   ],
+   [
+    "(blank)",
+    {
+     "2026-12-06": 2,
+     "2026-12-13": 3
+    }
+   ],
+   [
+    "FBF",
+    {
+     "2026-12-06": 4,
+     "2026-12-13": 12
+    }
+   ],
+   [
+    "SJIT",
+    {
+     "2026-12-06": 80,
+     "2026-12-13": 40
+    }
+   ]
+  ],
+  "canc": {
+   "Myntra MAIN": {
+    "2026-12-06": 0,
+    "2026-12-13": 4
+   },
+   "Ajio": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Flipkart": {
+    "2026-12-06": 0,
+    "2026-12-13": 2
+   },
+   "Amazon": {
+    "2026-12-06": 0,
+    "2026-12-13": 1
+   },
+   "Meesho": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Nykaa": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "A very long channel name": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Myntra PPMP": {
+    "2026-12-06": 0,
+    "2026-12-13": 3
+   },
+   "Amazon SC": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "COCOBLU": {
+    "2026-12-06": 0,
+    "2026-12-13": 7
+   },
+   "(blank)": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "FBF": {
+    "2026-12-06": 0,
+    "2026-12-13": 1
+   },
+   "SJIT": {
+    "2026-12-06": 0,
+    "2026-12-13": 5
+   }
+  },
+  "notes": [
+   "SJIT report <late> & short"
+  ],
+  "note_html": "<b>Myntra</b> up; check &lt;Ajio&gt;.",
+  "body": "<pre>Channel     13Dec 06Dec    ±\nMyntra MAIN   120   100 +20%\nMyntra PPMP    19    25 -24%\nSJIT           40    80 -50%\nAjio            0    45 0.0x\nFlipkart       30    60 -50%\nFBF            12     4 3.0x\nAmazon         42    10 4.2x\nAmazon SC    5000     1 999x\nCOCOBLU         7     7  +0%\nMeesho        130    10  13x\n(blank)         3     2 +50%\nA very long     5     0  new\nTotal        5408   344  16x</pre>\nCancelled yesterday: <b>23</b> (0%)\n\n⚠️ SJIT: down 50% (80 → 40)\n⚠️ Flipkart: down 50% (60 → 30)\n🔴 Ajio: no sale yesterday (45 on Sun) - check the listing / account",
+  "text": "☀️ <b>Morning report · Sun 13 Dec</b>\n<i>yesterday vs last Sun (06 Dec), units</i>\n\n<pre>Channel     13Dec 06Dec    ±\nMyntra MAIN   120   100 +20%\nMyntra PPMP    19    25 -24%\nSJIT           40    80 -50%\nAjio            0    45 0.0x\nFlipkart       30    60 -50%\nFBF            12     4 3.0x\nAmazon         42    10 4.2x\nAmazon SC    5000     1 999x\nCOCOBLU         7     7  +0%\nMeesho        130    10  13x\n(blank)         3     2 +50%\nA very long     5     0  new\nTotal        5408   344  16x</pre>\nCancelled yesterday: <b>23</b> (0%)\n\n⚠️ SJIT: down 50% (80 → 40)\n⚠️ Flipkart: down 50% (60 → 30)\n🔴 Ajio: no sale yesterday (45 on Sun) - check the listing / account\n\n🧠 <b>Ultron's take</b>\n<b>Myntra</b> up; check &lt;Ajio&gt;.\n\n⚠️ SJIT report &lt;late&gt; &amp; short"
+ },
+ "quiet": {
+  "version": 1,
+  "bot": "morning",
+  "env": {
+   "DROP_MIN_UNITS": "",
+   "DROP_PCT": ""
+  },
+  "day": "2026-12-13",
+  "before": "2026-12-06",
+  "gross": [
+   [
+    "Myntra MAIN",
+    {
+     "2026-12-06": 0,
+     "2026-12-13": 0
+    }
+   ],
+   [
+    "Ajio",
+    {
+     "2026-12-06": 3,
+     "2026-12-13": 0
+    }
+   ],
+   [
+    "FBF",
+    {
+     "2026-12-06": 0,
+     "2026-12-13": 0
+    }
+   ]
+  ],
+  "canc": {
+   "Myntra MAIN": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Ajio": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "FBF": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   }
+  },
+  "notes": [
+   "SJIT report for 06 Dec not ready yet"
+  ],
+  "note_html": "",
+  "body": "<pre>Channel     13Dec 06Dec    ±\nAjio            0     3 0.0x\nTotal           0     3 0.0x</pre>\nCancelled yesterday: <b>0</b>",
+  "text": "☀️ <b>Morning report · Sun 13 Dec</b>\n<i>yesterday vs last Sun (06 Dec), units</i>\n\n<pre>Channel     13Dec 06Dec    ±\nAjio            0     3 0.0x\nTotal           0     3 0.0x</pre>\nCancelled yesterday: <b>0</b>\n\n⚠️ SJIT report for 06 Dec not ready yet"
+ },
+ "failing": {
+  "version": 1,
+  "bot": "morning",
+  "env": {
+   "DROP_MIN_UNITS": "",
+   "DROP_PCT": ""
+  },
+  "day": "2026-12-13",
+  "before": "2026-12-06",
+  "gross": [
+   [
+    "Myntra MAIN",
+    {
+     "2026-12-06": 100,
+     "2026-12-13": 120
+    }
+   ],
+   [
+    "Ajio",
+    {
+     "2026-12-06": 45,
+     "2026-12-13": 0
+    }
+   ],
+   [
+    "Flipkart",
+    {
+     "2026-12-06": 60,
+     "2026-12-13": 30
+    }
+   ],
+   [
+    "Amazon",
+    {
+     "2026-12-06": 10,
+     "2026-12-13": 42
+    }
+   ],
+   [
+    "Meesho",
+    {
+     "2026-12-06": 10,
+     "2026-12-13": 130
+    }
+   ],
+   [
+    "Nykaa",
+    {
+     "2026-12-06": 0,
+     "2026-12-13": 0
+    }
+   ],
+   [
+    "A very long channel name",
+    {
+     "2026-12-06": 0,
+     "2026-12-13": 5
+    }
+   ],
+   [
+    "Myntra PPMP",
+    {
+     "2026-12-06": 25,
+     "2026-12-13": 19
+    }
+   ],
+   [
+    "Amazon SC",
+    {
+     "2026-12-06": 1,
+     "2026-12-13": 5000
+    }
+   ],
+   [
+    "COCOBLU",
+    {
+     "2026-12-06": 7,
+     "2026-12-13": 7
+    }
+   ],
+   [
+    "(blank)",
+    {
+     "2026-12-06": 2,
+     "2026-12-13": 3
+    }
+   ]
+  ],
+  "canc": {
+   "Myntra MAIN": {
+    "2026-12-06": 0,
+    "2026-12-13": 4
+   },
+   "Ajio": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Flipkart": {
+    "2026-12-06": 0,
+    "2026-12-13": 2
+   },
+   "Amazon": {
+    "2026-12-06": 0,
+    "2026-12-13": 1
+   },
+   "Meesho": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Nykaa": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "A very long channel name": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "Myntra PPMP": {
+    "2026-12-06": 0,
+    "2026-12-13": 3
+   },
+   "Amazon SC": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   },
+   "COCOBLU": {
+    "2026-12-06": 0,
+    "2026-12-13": 7
+   },
+   "(blank)": {
+    "2026-12-06": 0,
+    "2026-12-13": 0
+   }
+  },
+  "notes": [
+   "FBF not read (Seller Hub said <no> & xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)",
+   "SJIT not read (report missing)"
+  ],
+  "note_html": "",
+  "body": "<pre>Channel     13Dec 06Dec    ±\nMyntra MAIN   120   100 +20%\nMyntra PPMP    19    25 -24%\nAjio            0    45 0.0x\nFlipkart       30    60 -50%\nAmazon         42    10 4.2x\nAmazon SC    5000     1 999x\nCOCOBLU         7     7  +0%\nMeesho        130    10  13x\n(blank)         3     2 +50%\nA very long     5     0  new\nTotal        5356   260  21x</pre>\nCancelled yesterday: <b>17</b> (0%)\n\n⚠️ Flipkart: down 50% (60 → 30)\n🔴 Ajio: no sale yesterday (45 on Sun) - check the listing / account",
+  "text": "☀️ <b>Morning report · Sun 13 Dec</b>\n<i>yesterday vs last Sun (06 Dec), units</i>\n\n<pre>Channel     13Dec 06Dec    ±\nMyntra MAIN   120   100 +20%\nMyntra PPMP    19    25 -24%\nAjio            0    45 0.0x\nFlipkart       30    60 -50%\nAmazon         42    10 4.2x\nAmazon SC    5000     1 999x\nCOCOBLU         7     7  +0%\nMeesho        130    10  13x\n(blank)         3     2 +50%\nA very long     5     0  new\nTotal        5356   260  21x</pre>\nCancelled yesterday: <b>17</b> (0%)\n\n⚠️ Flipkart: down 50% (60 → 30)\n🔴 Ajio: no sale yesterday (45 on Sun) - check the listing / account\n\n⚠️ FBF not read (Seller Hub said &lt;no&gt; &amp; xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)\n⚠️ SJIT not read (report missing)"
+ }
+}

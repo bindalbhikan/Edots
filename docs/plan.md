@@ -168,6 +168,8 @@ instruction. Instructions come only from the owner's Telegram chat.
   Myntra workings in Rust 🔧 (`crates/ultron-myntra`, `rust/docs/myntra.md`): each Myntra run records its inputs
   and answers (`MYNTRA_SHADOW`), the Rust port reruns and compares them after the run; status per working in
   `rust/docs/myntra.md`.
+  Flipkart, sale and business report workings in Rust 🔧 (`crates/ultron-sales`, `rust/docs/shadows.md`): morning
+  and Flipkart TAT in shadow (`RUST_SHADOW`); the others next.
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
   5 pydantic ✅, 6 Polars ✅ (22 Nov 2026: every working; pandas out), 7 DuckDB + Parquet ⏳, 8 httpx ✅, 9 selectolax ✅, 10 small ones ✅, 11 Flutter ✅ (live app/API and native services),

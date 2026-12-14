@@ -3,7 +3,8 @@
     python rust/tools/golden.py          (from the repo root, with Ultron installed: pip install -e ".[workings]")
 
 Every case runs the production Python function (ultron.portals.omsguru, ultron.integrations.telegram,
-ultron.workings.core.xlsx, ultron.core.sql, the AJIO TAT run) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
+ultron.workings.core.xlsx, ultron.core.sql, the AJIO TAT, morning
+and Flipkart TAT runs) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
 rest written below. The Rust tests read the same inputs and must give the same answers. CI (.github/workflows/rust.yml)
 runs this again and fails when a file changes: Python changed, so the Rust port must follow (or the case is wrong).
 """
@@ -137,9 +138,24 @@ def ajio_tat() -> dict:
     return run()
 
 
+def morning() -> dict:
+    """Three whole morning-report runs (busy, quiet, failing sources): their shadow bundles (rust/tools/golden_sales.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_sales import morning as cases
+    return cases()
+
+
+def flipkart_tat() -> dict:
+    """A whole Flipkart TAT run on made-up orders: its shadow bundle (rust/tools/golden_sales.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_sales import flipkart_tat as case
+    return case()
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat)]:
+    for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat), ("morning", morning),
+                       ("flipkart_tat", flipkart_tat)]:
         text = json.dumps(make(), ensure_ascii=False, indent=1, default=str) + "\n"
         (OUT / f"{name}.json").write_text(text, encoding="utf-8")
         print(f"wrote {OUT / name}.json")
