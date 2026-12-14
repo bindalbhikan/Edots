@@ -998,8 +998,102 @@ def calc() -> list[dict]:
     return cases
 
 
+# ---------------------------------------------------------------------------------------------------- myntra-history
+
+def history() -> list[dict]:
+    """A whole Python run of the fetch step and of the all step on a made-up Drive folder; the portal lines are
+    replaced by ones that save or fail months at once (asking the portal and waiting 16 minutes are left out)."""
+    import types
+
+    from ultron.workings.core import drive
+    from ultron.workings.myntra_history import pipeline as m
+
+    class Folder:
+        def __init__(self, files=None):
+            self.files, self.subs = dict(files or {}), {}
+
+        def subfolder(self, name, create=False):
+            if name not in self.subs and create:
+                self.subs[name] = Folder()
+            return self.subs.get(name)
+
+        def children(self):
+            return {n: {"name": n} for n in [*self.files, *self.subs]}
+
+        def put(self, path, _mime):
+            self.files[Path(path).name] = Path(path).read_bytes()
+
+        def download(self, name, path):
+            if name in self.files:
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+                Path(path).write_bytes(self.files[name])
+
+    def csv(*rows):
+        return ("\n".join(",".join(r) for r in rows) + "\n").encode()
+
+    def tree(spec):
+        root = Folder()
+        top = root.subfolder("MYNTRA ORDER RETURN REPORTS JAN-26 TO APR-26", create=True)
+        for (label, account), files in spec.items():
+            top.subfolder(label, create=True).subfolder(account, create=True).files.update(files)
+        return root
+
+    def line_for(plan):
+        class Line:
+            def __init__(self, account, label, rid, wanted, folder, work, results):
+                self.args = (account, label, wanted, folder, work, results)
+
+            def start(self):
+                account, label, wanted, folder, work, results = self.args
+                for start, _ in wanted:
+                    got = plan(account, label, start)
+                    if isinstance(got, bytes):
+                        path = work / label / account / f"{account} {label} {m.tag(start)}.csv"
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(got)
+                        folder.subfolder(label).subfolder(account).put(path, m.CSV)
+                        results["saved"].append((account, label, m.tag(start), got.count(b"\n") - 1))
+                    else:
+                        results["failed"].append((account, label, m.tag(start), got))
+
+            def join(self):
+                return None
+        return Line
+
+    def plan_1(account, label, start):
+        if start.month == 4:
+            return 'not saved: <bad> & "x"'
+        return csv(["ORDER ID", "STATUS"], [f"O{start.month}", "DELIVERED"])
+
+    def plan_2(account, label, start):
+        if label == "RETURNS":
+            return "job FAILED"
+        if account == "DBCC" and start.month < 3:
+            return "not given by the portal (too old?)"
+        return csv(["STATUS", "SKU", "NOTE"], ["RTO", f"S{start.month}", "NA"], ["DELIVERED", "S9", ""])
+
+    cases = []
+    for step, accounts, reports, spec, plan in (
+        ("fetch", "MAIN", "ORDERS", {("ORDERS", "MAIN"): {"MAIN ORDERS JAN-26.csv": csv(["ORDER ID"], ["O0"]),
+                                                          "notes.txt": b"x"}}, plan_1),
+        ("all", "MAIN,DBCC", "ORDERS,RETURNS",
+         {("ORDERS", "MAIN"): {"MAIN ORDERS JAN-26.csv": csv(["ORDER ID", "STATUS"], ["O1", "PACKED"])}}, plan_2),
+    ):
+        def run(step=step, accounts=accounts, reports=reports, spec=spec, plan=plan):
+            root = tree(spec)
+            with Patch() as patch:
+                patch(drive, "agent_folder", lambda *a, **k: root)
+                patch(m, "Line", line_for(plan))
+                patch(m, "time", types.SimpleNamespace(sleep=quiet, time=lambda: 0.0))
+                m.run(Namespace(from_month="2026-01", to_month="2026-04", accounts=accounts, reports=reports,
+                                step=step, no_telegram=True))
+        cases.append(capture(m.BOT, run))
+    return cases
+
+
 CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports, "zero-td": zero_td,
-         "grouping": grouping, "spf": spf, "calc": calc}
+         "grouping": grouping, "spf": spf, "calc": calc,
+         "history": history}
 
 
 def main() -> int:

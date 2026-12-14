@@ -27,12 +27,14 @@ from pathlib import Path
 
 import polars as pl
 
-from ..core import telegram
+from ..core import myntra_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, num
 from ..core.tables import read_text_csv
 
 log = logging.getLogger("bindal.myntra_history")
+
+BOT = "myntra-history"   # the Rust shadow's name (rust/docs/myntra.md)
 
 AREA = "MYNTRA"   # the agent's folder is kept by portal: AGENT WORK/MYNTRA (since 29 Oct 2026)
 ACCOUNTS = list(MYNTRA_ACCOUNTS)
@@ -176,6 +178,7 @@ def merge(folder, work: Path, label: str, wanted, first: date, last: date) -> tu
                 df = read_text_csv(path, na_words=True)
                 frames.append(df.select(pl.lit(account).alias("ACCOUNT"), pl.lit(tag(start)).alias("MONTH"), pl.all()))
     if not frames:
+        myntra_shadow.rec(BOT).add("merge", {"label": label, "frames": [], "result": None})
         return None
     df = pl.concat(frames, how="diagonal_relaxed")
     out = work / f"MYNTRA {label} ALL ACCOUNTS {tag(first)} TO {tag(last)}.csv"
@@ -185,12 +188,30 @@ def merge(folder, work: Path, label: str, wanted, first: date, last: date) -> tu
         with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
             f.write(out, out.name)
         out = z
+    myntra_shadow.rec(BOT).add("merge", {
+        "label": label, "frames": [[f[0, "ACCOUNT"], f[0, "MONTH"], f.columns[2:], f.height] for f in frames],
+        "columns": df.columns, "size": (work / f"MYNTRA {label} ALL ACCOUNTS {tag(first)} TO {tag(last)}.csv").stat().st_size,
+        "result": [out.name, df.height]})
     folder.put(out, "application/zip" if out.suffix == ".zip" else CSV)
     log.info("Merged %s: %d rows, %d files -> %s", label, df.height, len(frames), out.name)
     return out.name, df.height
 
 
+def fetch_text(accounts: list[str], labels: list[str], results: dict) -> str:
+    """The fetch step's Telegram text when some months were not got."""
+    return (f"⚠️ <b>Myntra history · {'/'.join(accounts)} {'/'.join(labels)}</b>: "
+            f"{len(results['saved'])} months saved, not got:\n"
+            + "\n".join(f"  {a} {lb} {mo}: {telegram.esc(why)}" for a, lb, mo, why in results["failed"][:30]))
+
+
 def run(args) -> int:
+    if args.step == "prepare":
+        return _run(args)
+    with myntra_shadow.recording(BOT):
+        return _run(args)
+
+
+def _run(args) -> int:
     """--step prepare: the Drive folders (before parallel fetches, so no folder is made twice);
     fetch: get the months (--accounts / --reports), Telegram only when some failed; merge: the
     merged files + the Telegram summary; all: the three in one go."""
@@ -199,6 +220,10 @@ def run(args) -> int:
     first, last = date.fromisoformat(args.from_month + "-01"), date.fromisoformat(args.to_month + "-01")
     wanted = months(first, last)
     accounts, labels = args.accounts.split(","), args.reports.split(",")
+    rec = myntra_shadow.rec(BOT)
+    rec.put("args", {"from": args.from_month, "to": args.to_month, "accounts": accounts, "labels": labels,
+                     "step": args.step})
+    rec.put("wanted", wanted)
     rids = {"ORDERS": mp.REPORT_ID, "RETURNS": mp.RETURNS_REPORT_ID}
     root = agent_folder(AREA, create=True)
     name = f"MYNTRA ORDER RETURN REPORTS {tag(first)} TO {tag(last)}"
@@ -222,6 +247,7 @@ def run(args) -> int:
                 acc = folder.subfolder(label).subfolder(account)
                 have = set(acc.children())
                 todo = [(s, e) for s, e in wanted if f"{account} {label} {tag(s)}.csv" not in have]
+                rec.add("fetch", {"account": account, "label": label, "have": sorted(have), "todo": todo})
                 log.info("%s %s: %d of %d months to get", account, label, len(todo), len(wanted))
                 if todo:
                     lines.append(Line(account, label, rids[label], todo, folder, work, results))
@@ -232,11 +258,11 @@ def run(args) -> int:
             t.join()
         print(f"saved {len(results['saved'])}, failed {len(results['failed'])}")
         if args.step == "fetch":
-            if results["failed"] and not args.no_telegram:
-                telegram.send(f"⚠️ <b>Myntra history · {'/'.join(accounts)} {'/'.join(labels)}</b>: "
-                              f"{len(results['saved'])} months saved, not got:\n"
-                              + "\n".join(f"  {a} {lb} {mo}: {telegram.esc(why)}"
-                                          for a, lb, mo, why in results["failed"][:30]))
+            text = fetch_text(accounts, labels, results) if results["failed"] else None
+            rec.put("results", results)
+            rec.put("fetch_text", text)
+            if text and not args.no_telegram:
+                telegram.send(text)
             return 0
 
     merged = {label: merge(folder, work, label, wanted, first, last) for label in labels}
@@ -245,6 +271,7 @@ def run(args) -> int:
         for account in accounts:
             acc = folder.subfolder(label).subfolder(account)
             have = set(acc.children()) if acc else set()
+            rec.add("have", {"label": label, "account": account, "files": sorted(have)})
             missing += [f"{account} {label} {tag(s)}" for s, _ in wanted if f"{account} {label} {tag(s)}.csv" not in have]
     total = len(wanted) * len(accounts) * len(labels)
     msg = [f"📥 <b>Myntra order + return reports · {tag(first)} to {tag(last)}</b>",
@@ -256,6 +283,7 @@ def run(args) -> int:
         msg.append(f"⚠️ Missing ({len(missing)}): " + ", ".join(missing[:40]))
     msg.append(f"📁 Drive: AGENT WORK/MYNTRA/{name}")
     text = "\n".join(msg)
+    rec.put("text", text)
     if args.no_telegram:
         print(text)
     else:

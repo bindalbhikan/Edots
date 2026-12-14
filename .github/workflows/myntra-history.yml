@@ -36,6 +36,10 @@ env:
   AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
   IN_FROM: ${{ inputs.from }}
   IN_TO: ${{ inputs.to }}
+  # Rust shadow (rust/docs/myntra.md): the fetch and merge runs record their inputs and answers (output/shadow/), then
+  # the prebuilt Rust `ultron` reruns the rules on them and compares; it sends nothing and never fails the run.
+  # Off when the repo variable MYNTRA_SHADOW is 0.
+  MYNTRA_SHADOW: ${{ vars.MYNTRA_SHADOW || '1' }}
 
 # read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
 permissions:
@@ -63,6 +67,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      - uses: ./.github/actions/rust-shadow
+        if: env.MYNTRA_SHADOW == '1'
+        continue-on-error: true
       - name: ${{ matrix.account }} ${{ matrix.report }}
         run: >-
           bash scripts/github/ci_run.sh myntra-history --step fetch --from "$IN_FROM" --to "$IN_TO"
@@ -84,6 +91,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      - uses: ./.github/actions/rust-shadow
+        if: env.MYNTRA_SHADOW == '1'
+        continue-on-error: true
       - name: Merge + Telegram
         run: bash scripts/github/ci_run.sh myntra-history --step merge --from "$IN_FROM" --to "$IN_TO"
       - name: Upload run output (encrypted)

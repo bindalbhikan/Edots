@@ -1,0 +1,242 @@
+{
+ "version": 1,
+ "bot": "myntra-history",
+ "args": {
+  "from": "2026-01",
+  "to": "2026-04",
+  "accounts": [
+   "MAIN",
+   "DBCC"
+  ],
+  "labels": [
+   "ORDERS",
+   "RETURNS"
+  ],
+  "step": "all"
+ },
+ "wanted": [
+  [
+   "2026-01-01",
+   "2026-01-31"
+  ],
+  [
+   "2026-02-01",
+   "2026-02-28"
+  ],
+  [
+   "2026-03-01",
+   "2026-03-31"
+  ],
+  [
+   "2026-04-01",
+   "2026-04-30"
+  ]
+ ],
+ "fetch": [
+  {
+   "account": "MAIN",
+   "label": "ORDERS",
+   "have": [
+    "MAIN ORDERS JAN-26.csv"
+   ],
+   "todo": [
+    [
+     "2026-02-01",
+     "2026-02-28"
+    ],
+    [
+     "2026-03-01",
+     "2026-03-31"
+    ],
+    [
+     "2026-04-01",
+     "2026-04-30"
+    ]
+   ]
+  },
+  {
+   "account": "MAIN",
+   "label": "RETURNS",
+   "have": [],
+   "todo": [
+    [
+     "2026-01-01",
+     "2026-01-31"
+    ],
+    [
+     "2026-02-01",
+     "2026-02-28"
+    ],
+    [
+     "2026-03-01",
+     "2026-03-31"
+    ],
+    [
+     "2026-04-01",
+     "2026-04-30"
+    ]
+   ]
+  },
+  {
+   "account": "DBCC",
+   "label": "ORDERS",
+   "have": [],
+   "todo": [
+    [
+     "2026-01-01",
+     "2026-01-31"
+    ],
+    [
+     "2026-02-01",
+     "2026-02-28"
+    ],
+    [
+     "2026-03-01",
+     "2026-03-31"
+    ],
+    [
+     "2026-04-01",
+     "2026-04-30"
+    ]
+   ]
+  },
+  {
+   "account": "DBCC",
+   "label": "RETURNS",
+   "have": [],
+   "todo": [
+    [
+     "2026-01-01",
+     "2026-01-31"
+    ],
+    [
+     "2026-02-01",
+     "2026-02-28"
+    ],
+    [
+     "2026-03-01",
+     "2026-03-31"
+    ],
+    [
+     "2026-04-01",
+     "2026-04-30"
+    ]
+   ]
+  }
+ ],
+ "merge": [
+  {
+   "label": "ORDERS",
+   "frames": [
+    [
+     "MAIN",
+     "JAN-26",
+     [
+      "ORDER ID",
+      "STATUS"
+     ],
+     1
+    ],
+    [
+     "MAIN",
+     "FEB-26",
+     [
+      "STATUS",
+      "SKU",
+      "NOTE"
+     ],
+     2
+    ],
+    [
+     "MAIN",
+     "MAR-26",
+     [
+      "STATUS",
+      "SKU",
+      "NOTE"
+     ],
+     2
+    ],
+    [
+     "MAIN",
+     "APR-26",
+     [
+      "STATUS",
+      "SKU",
+      "NOTE"
+     ],
+     2
+    ],
+    [
+     "DBCC",
+     "MAR-26",
+     [
+      "STATUS",
+      "SKU",
+      "NOTE"
+     ],
+     2
+    ],
+    [
+     "DBCC",
+     "APR-26",
+     [
+      "STATUS",
+      "SKU",
+      "NOTE"
+     ],
+     2
+    ]
+   ],
+   "columns": [
+    "ACCOUNT",
+    "MONTH",
+    "ORDER ID",
+    "STATUS",
+    "SKU",
+    "NOTE"
+   ],
+   "size": 303,
+   "result": [
+    "MYNTRA ORDERS ALL ACCOUNTS JAN-26 TO APR-26.csv",
+    11
+   ]
+  },
+  {
+   "label": "RETURNS",
+   "frames": [],
+   "result": null
+  }
+ ],
+ "have": [
+  {
+   "label": "ORDERS",
+   "account": "MAIN",
+   "files": [
+    "MAIN ORDERS APR-26.csv",
+    "MAIN ORDERS FEB-26.csv",
+    "MAIN ORDERS JAN-26.csv",
+    "MAIN ORDERS MAR-26.csv"
+   ]
+  },
+  {
+   "label": "ORDERS",
+   "account": "DBCC",
+   "files": [
+    "DBCC ORDERS APR-26.csv",
+    "DBCC ORDERS MAR-26.csv"
+   ]
+  },
+  {
+   "label": "RETURNS",
+   "account": "MAIN",
+   "files": []
+  },
+  {
+   "label": "RETURNS",
+   "account": "DBCC",
+   "files": []
+  }
+ ],
+ "text": "📥 <b>Myntra order + return reports · JAN-26 to APR-26</b>\n6 of 16 monthly files on Drive\n• ORDERS: 11 rows in MYNTRA ORDERS ALL ACCOUNTS JAN-26 TO APR-26.csv\n⚠️ Missing (10): DBCC ORDERS JAN-26, DBCC ORDERS FEB-26, MAIN RETURNS JAN-26, MAIN RETURNS FEB-26, MAIN RETURNS MAR-26, MAIN RETURNS APR-26, DBCC RETURNS JAN-26, DBCC RETURNS FEB-26, DBCC RETURNS MAR-26, DBCC RETURNS APR-26\n📁 Drive: AGENT WORK/MYNTRA/MYNTRA ORDER RETURN REPORTS JAN-26 TO APR-26"
+}

@@ -18,3 +18,5 @@ its own 6 h), then `--step merge` (merged files + Telegram summary). Locally `--
   so is every older one: the line stops there and lists them on Telegram (28 Oct 2026: Apr-25 and
   May-25 refused, Jul-25 given; asked oldest first, the first run spent 1.5 h on those refusals).
 * Months already in the Drive folder are skipped: a run stopped by GitHub's 6 h limit is run again.
+* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the months asked for, the months still to get per account and report, each merged file's name, rows and columns and both Telegram texts are worked out again in Rust from the Drive file lists, the run's results and the reports' columns Python read, and compared (fetch and merge jobs). It sends nothing and never fails the run; the
+  public log shows counts only, the differences are in the encrypted output.
