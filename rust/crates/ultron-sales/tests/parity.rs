@@ -150,3 +150,33 @@ fn business_report_change_shows_as_a_difference() {
         ]
     );
 }
+
+#[test]
+fn portal_sale_matches_python() {
+    let b = bundle(&fixture("portal_sale.json"));
+    let r = ultron_sales::shadow("portal-sale", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad = differing(&r);
+    assert!(bad.is_empty(), "{}", bad.join("\n\n"));
+    assert_eq!(r.checks.len(), 4);
+}
+
+#[test]
+fn portal_sale_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("portal_sale.json"));
+    // the first Myntra report's first order cancelled (status F) after Python counted it
+    if let Some(Value::Array(counts)) = b.raw.get_mut("counts")
+        && let Some(Value::Object(first)) = counts.first_mut()
+        && let Some(Value::Object(rows)) = first.get_mut("rows")
+        && let Some(Value::Array(list)) = rows.get_mut("rows")
+        && let Some(Value::Array(row)) = list.first_mut()
+    {
+        row[2] = Value::from("F");
+    }
+    let r = ultron_sales::shadow("portal-sale", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert_eq!(bad, ["report counts"]);
+}

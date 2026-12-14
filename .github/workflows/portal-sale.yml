@@ -33,6 +33,10 @@ jobs:
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
+      # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/<bot>), the
+      # prebuilt Rust `ultron` reruns the rules and compares; it sends nothing and never fails the run. Off when the
+      # repo variable RUST_SHADOW is 0.
+      RUST_SHADOW: ${{ vars.RUST_SHADOW || '1' }}
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       # hyper log (core/hyperlog.py) and PORTAL REPORTS: Drive AGENT WORK
@@ -69,6 +73,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      - uses: ./.github/actions/rust-shadow
+        if: env.RUST_SHADOW == '1'
+        continue-on-error: true   # no binary = no shadow compare; the Python run goes on as before
       - name: Run report
         run: |
           set -- ${IN_FROM:+--from "$IN_FROM"} ${IN_TO:+--to "$IN_TO"}

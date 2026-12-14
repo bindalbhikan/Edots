@@ -7,6 +7,7 @@ pub mod business;
 pub mod compare;
 pub mod flipkart_tat;
 pub mod morning;
+pub mod portal_sale;
 pub mod py;
 
 use anyhow::Result;
@@ -15,7 +16,7 @@ use ultron_workings::ajio_tat::bundle::Bundle;
 use compare::Report;
 
 /// The bots with a Rust shadow in this crate.
-pub const BOTS: [&str; 3] = ["business-report", "flipkart-tat", "morning"];
+pub const BOTS: [&str; 4] = ["business-report", "flipkart-tat", "morning", "portal-sale"];
 
 /// The shadow compare of `bot` on its bundle; None when the bot has no shadow here.
 pub fn shadow(bot: &str, b: &Bundle) -> Option<Result<Report>> {
@@ -23,6 +24,7 @@ pub fn shadow(bot: &str, b: &Bundle) -> Option<Result<Report>> {
         "business-report" => business::compare(b),
         "flipkart-tat" => flipkart_tat::compare(b),
         "morning" => morning::compare(b),
+        "portal-sale" => portal_sale::compare(b),
         _ => return None,
     })
 }

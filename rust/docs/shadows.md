@@ -26,13 +26,16 @@ changes a run's exit code. The owner decides when a bot moves to Rust, once its 
 | `morning` | the channel table (order, the 4-character change cells), the cancels line, the sudden-drop alerts, the whole Telegram text (the model's lines taken as Python wrote them) | table and alerts, Telegram report | 3 whole Python runs (busy day with every kind of line and alert, a quiet day, FBF and SJIT failing) |
 | `flipkart-tat` | the AJIO TAT rules on Flipkart's orders: skip list, AWBs to track, report build, Flipkart SLA deadline per invoice, merge, tracking, status, Telegram summary | skipped orders, AWBs tracked, as of, master cell by cell and row order, merge counts, summary counts, Telegram report | a whole Python run on made-up orders (complete, open, pending replaced by invoice, kept, missing and broken SLA dates, Ekart scans, a tracking failure) |
 | `business-report` | per portal (Myntra, Flipkart, AJIO): the payment recon (what each line should get by its status, due date to the latest payment, the problem chain, AJIO's returns the RTV report missed, left-out and no-value lines) and the P&L (style and cost per line, months left `-` and why, financial-year totals, SKU wise, styles without a cost); Polars' `round(2)` copied (x * 100, a half to even) | per portal: recon summary, problem list (rows in any order), left out, Telegram line; P&L months, months left -, year totals, SKU wise, styles without a cost | 4 whole recon + P&L runs on made-up lines (every SHOULD GET and PROBLEM rule, money taken back, returns not back, NaN values, unknown and part-paid months over two financial years, a portal with no value, payment or cost) |
+| `portal-sale` | per source (Myntra, Flipkart, AJIO): the order-date counts (GROSS, RETURN, CANCEL per day and block: Myntra's RTO, return and status F rules, AJIO's RTV lines without cancelled pickups or repeats); the cells each source writes into the month sheets and the notes it adds (covered days, a source left out, the Flipkart latest-days notes); the Telegram month table from the written cells (known days only, `*` and `Total*`, the days not known named) | report counts per day and block, notes after each source, month cells written, Telegram report | a whole Python run on made-up reports over two months (Myntra in two files, Flipkart covered to 10 Dec with its latest days stubbed, AJIO covered to 9 Dec with a wrong weekday, a blank order no, a cancelled pickup, a repeated return, a return with no order; NYKAA without a CANCEL column, a formula cell, a source left out before the run) |
 
 The golden runs are `rust/tools/golden_sales.py` and `golden_business.py` (called by `rust/tools/golden.py`): the
 production code of each bot with every outside service stubbed and the clock fixed; the bundles are
-`rust/fixtures/golden/morning.json`, `flipkart_tat.json` and `business_report.json`, the tests
+`rust/fixtures/golden/morning.json`, `flipkart_tat.json`, `business_report.json` and `portal_sale.json`, the tests
 `crates/ultron-sales/tests/parity.rs`.
 
 ## Found on the way
 
 - Morning: a channel that fell to 0 shows `0.0x` in the change column (Python's `change_cell` turns "-100%", 5
   characters, into a multiple). Rust gives the same on purpose; the 🔴 alert under the table still names it.
+- Portal sale: a source cut short to one day writes `left out: 12 Dec to 12 Dec (1 days)` ("days" even for one).
+  Rust copies the wording on purpose so the notes compare.

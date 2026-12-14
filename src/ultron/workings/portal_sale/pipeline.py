@@ -30,7 +30,7 @@ from openpyxl.utils import get_column_letter
 
 from ..core import daily_reports
 from ..core import portal_reports as pr
-from ..core import telegram
+from ..core import rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import csv_list, env, num, output_dir
 from ..core.drive import API, DriveFile, DriveFolder
@@ -378,7 +378,13 @@ def copy_target(book: SaleWorkbook, sale: SaleWorkbook, year: int, month: int) -
         ws.cell(total, col).value = month_target if isinstance(month_target, (int, float)) else None
 
 
-def write_source(book: SaleWorkbook, src: Numbers, days: list[date], notes: list[str]) -> None:
+def write_source(book: SaleWorkbook, src: Numbers, days: list[date], notes: list[str], name: str = "") -> None:
+    shadow = rust_shadow.rec()
+    if shadow.on and shadow.bot == "portal-sale":       # the Rust shadow (rust/docs/shadows.md): what was written
+        shadow.add("sources", {"name": name, "days": days, "notes_before": list(notes),
+                               "values": {m: n.counted_rows({m: c})[m] for m, c in src.values.items()},
+                               "covered": {b: sorted(d) for b, d in src.covered.items()},
+                               "blank": sorted([d, b, m] for d, b, m in src.blank)})
     for block, covered in sorted(src.covered.items()):
         left = []
         for day in days:
@@ -390,6 +396,8 @@ def write_source(book: SaleWorkbook, src: Numbers, days: list[date], notes: list
                 left.append(day)
         if left:
             notes.append(f"{block} left out: {left[0]:%d %b} to {left[-1]:%d %b} ({len(left)} days)")
+    if shadow.on and shadow.bot == "portal-sale":
+        shadow.add("written", {"name": name, "notes_after": list(notes)})
 
 
 def month_totals(book: SaleWorkbook, ws, block: str) -> dict[str, int]:
@@ -548,7 +556,27 @@ def live_days(today: date) -> tuple[date, date]:
 
 
 
+def record_month(shadow, book: SaleWorkbook, day: date, notes: list[str], text: str) -> None:
+    """The Rust shadow (rust/docs/shadows.md): the month's cells the Telegram report summed, the notes and the text."""
+    if not shadow.on:
+        return
+    try:
+        ws = book.month_sheet(day.year, day.month)
+        layout, rows, _ = book.layout(ws)
+        cells = {}
+        for block in BLOCKS:
+            for metric in METRICS:
+                col = layout.get(block, {}).get(metric)
+                cells[f"{block} | {metric}"] = (None if not col else
+                                                 [[d, ws.cell(r, col).value] for d, r in sorted(rows.items()) if d <= day])
+        shadow.put("month", {"day": day, "cells": cells, "notes": notes, "text": text})
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Portal sale shadow: month not recorded: %s", exc)
+    shadow.save()
+
+
 def run(args) -> int:
+    shadow = rust_shadow.start("portal-sale")      # Rust shadow of the counts and the writes (rust/docs/shadows.md)
     today = date.today()
     yesterday = today - timedelta(days=1)
     if args.from_date:
@@ -590,7 +618,7 @@ def run(args) -> int:
         notes += src.notes
         if name == "Flipkart" and live:
             flipkart_latest(src, write_days, notes)
-        write_source(book, src, write_days, notes)
+        write_source(book, src, write_days, notes, name)
         done += 1
     if not done:
         raise RuntimeError("no source could be read; workbook left unchanged: " + "; ".join(notes))
@@ -609,6 +637,7 @@ def run(args) -> int:
         folder.put(path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         log.info("%s saved on Drive", BOOK_NAME)
     text = report_text(book, write_days[-1], notes)
+    record_month(shadow, book, write_days[-1], notes, text)
     print(text) if args.no_telegram else telegram.send(text)
     for x in notes:
         log.warning(x)
