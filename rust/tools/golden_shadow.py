@@ -1171,6 +1171,49 @@ def master_sku() -> None:
     (OUT / "master_sku.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def ajio_master_rules() -> None:
+    """The AJIO master engine's row rules (ajio_spf/master_engine.py: text, parse_date, same_sku, is_received,
+    as_number, same_value, delivered_to_us, computed_values) on made-up return lines (rust: ajio_master.rs):
+    fixtures/golden/shadow/ajio_master.json."""
+    from ultron.workings.ajio_spf import master_engine as E
+    today = date(2026, 12, 15)
+    dates = [None, "", "2026-12-12", "2026-12-14", "2026-10-01", "2026-09-10", "2025-11-01", "2027-01-01",
+             "Tue Dec 01 10:00:00 IST 2026", "Mon Dec 01 10:00:00 IST 2026", "December 05 2026 03:04:05 PM",
+             "Dec 05 2026 03:04:05 am", "05-12-2026", "5/12/2026", "05.12.2026", "12/31/2026", "not a date", "  2026-11-30 "]
+    values = [None, "", " ", "0", "-580.0", "580", 580, 580.0, 0, 1e-16, "abc", "BINDAL EXPORTS  LIMITED",
+              "bindal exportslimited", True, "1e3", 1000, "8901234567890123", 8901234567890124.0, " 12 "]
+    rows = []
+    carriers = ["", "Return Delivered", "In Transit", "Pickup Cancelled by customer", "RETURN DELIVERED "]
+    statuses = ["", "RETURN_DELIVERED", "return_processed", "CREDIT_NOTE_CREATED", "RETURN_IN_TRANSIT"]
+    pickups = ["", "Not Picked Up", "picked", "PICKUP FAILED "]
+    oms = ["", "Return Received", "received at wh", "Pending", None]
+    manual = ["", "return received ", "RECD", None]
+    for i in range(240):
+        row = {"Return Created Date": dates[i % len(dates)],
+               "Return Delivered Date": dates[(i * 7 + 3) % len(dates)] if i % 3 == 0 else None,
+               "Delivery Challan Date": dates[(i * 5 + 1) % len(dates)] if i % 2 else "",
+               "3PL Delivery Status": carriers[i % len(carriers)],
+               "Return Status": statuses[(i // 2) % len(statuses)],
+               "COURIER PICKUP": pickups[(i // 3) % len(pickups)],
+               "OMSGURU STATUS": oms[(i // 5) % len(oms)],
+               "MANUAL RETURN STATUS": manual[(i // 7) % len(manual)],
+               "G4 PAYMENT": ["", "1200", 0, None, "-5"][i % 5],
+               "IC REVERSE": ["", 0, "300", None][(i // 4) % 4],
+               "Credit Note Acceptance date": [None, "", "2026-11-01"][(i // 11) % 3]}
+        rows.append({"row": row, "out": E.computed_values(row.get, today)})
+    out = {"today": today.isoformat(), "rows": rows,
+           "texts": [[v, E.text(v)] for v in values],
+           "dates": [[d, (lambda x: x.isoformat() if x else None)(E.parse_date(d))] for d in dates],
+           "numbers": [[v, E.as_number(v)] for v in values],
+           "same": [[a, b, d, E.same_value(a, b, d)] for a in values[::2] for b in values[1::2]
+                    for d in (False, True)] + [[a, b, True, E.same_value(a, b, True)] for a in dates for b in dates[::3]],
+           "received": [[v, E.is_received(v)] for v in ("RECD", "rec d", "1-NOT RECD", "Red", "return received", "", None,
+                                                       "RETURN RECEIVED")],
+           "same_sku": [[a, b, E.same_sku(a, b)] for a in ("LEA-COORD-1-M", "COORD-1-M", "", "XCOORD-1-M")
+                        for b in ("COORD-1-M", "", "LEA-COORD-1-M", "1-M")]}
+    (OUT / "ajio_master.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -1179,7 +1222,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,
-         "master-sku": master_sku}
+         "master-sku": master_sku,
+         "ajio-master": ajio_master_rules}
 
 
 def main(names: list[str]) -> int:

@@ -1,0 +1,7361 @@
+{
+ "today": "2026-12-15",
+ "rows": [
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "MANUAL CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN CANCELLED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN CANCELLED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN CANCELLED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN CANCELLED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "MANUAL CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN CANCELLED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Pending",
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": ""
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN IN TRANSIT",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2025-11-01",
+    "Return Delivered Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "MANUAL CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2027-01-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": null,
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": null,
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2027-01",
+    "AGE (DAYS)": 0,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Tue Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": null,
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Mon Dec 01 10:00:00 IST 2026",
+    "Return Delivered Date": "05-12-2026",
+    "Delivery Challan Date": "December 05 2026 03:04:05 PM",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "December 05 2026 03:04:05 PM",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "Dec 05 2026 03:04:05 am",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-12-12",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "",
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "NON ELIGIBLE",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05-12-2026",
+    "Return Delivered Date": "12/31/2026",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": null,
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "UPCOMING CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "5/12/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05-12-2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "MANUAL CLAIM",
+    "CLAIM TYPE": "RETURN NOT RECEIVED",
+    "FINAL RETURN STATUS": ""
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "05.12.2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "",
+    "Return Status": "",
+    "COURIER PICKUP": "",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "",
+    "G4 PAYMENT": "",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": "2026-11-01"
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "12/31/2026",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2026-10-01",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": 0,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "not a date",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "",
+    "AGE (DAYS)": "",
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "  2026-11-30 ",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "05.12.2026",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_DELIVERED",
+    "COURIER PICKUP": "Not Picked Up",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": null,
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 10,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": null,
+    "Return Delivered Date": "2026-12-14",
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "Return Received",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 1,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "2025-11-01",
+    "3PL Delivery Status": "",
+    "Return Status": "return_processed",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "",
+    "IC REVERSE": "300",
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-12",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Return Delivered",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "picked",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": "1200",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 3,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-12-14",
+    "Return Delivered Date": "2025-11-01",
+    "Delivery Challan Date": "not a date",
+    "3PL Delivery Status": "In Transit",
+    "Return Status": "CREDIT_NOTE_CREATED",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "return received ",
+    "G4 PAYMENT": 0,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2025-11",
+    "AGE (DAYS)": 409,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-10-01",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "",
+    "3PL Delivery Status": "Pickup Cancelled by customer",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": null,
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-10",
+    "AGE (DAYS)": 75,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  },
+  {
+   "row": {
+    "Return Created Date": "2026-09-10",
+    "Return Delivered Date": null,
+    "Delivery Challan Date": "Tue Dec 01 10:00:00 IST 2026",
+    "3PL Delivery Status": "RETURN DELIVERED ",
+    "Return Status": "RETURN_IN_TRANSIT",
+    "COURIER PICKUP": "PICKUP FAILED ",
+    "OMSGURU STATUS": "received at wh",
+    "MANUAL RETURN STATUS": "RECD",
+    "G4 PAYMENT": "-5",
+    "IC REVERSE": null,
+    "Credit Note Acceptance date": null
+   },
+   "out": {
+    "RETURN MONTH": "2026-12",
+    "AGE (DAYS)": 14,
+    "CLAIM STATUS": "",
+    "CLAIM TYPE": "",
+    "FINAL RETURN STATUS": "Return Received"
+   }
+  }
+ ],
+ "texts": [
+  [
+   null,
+   ""
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   " ",
+   ""
+  ],
+  [
+   "0",
+   "0"
+  ],
+  [
+   "-580.0",
+   "-580.0"
+  ],
+  [
+   "580",
+   "580"
+  ],
+  [
+   580,
+   "580"
+  ],
+  [
+   580.0,
+   "580"
+  ],
+  [
+   0,
+   "0"
+  ],
+  [
+   1e-16,
+   "1E-16"
+  ],
+  [
+   "abc",
+   "ABC"
+  ],
+  [
+   "BINDAL EXPORTS  LIMITED",
+   "BINDAL EXPORTS  LIMITED"
+  ],
+  [
+   "bindal exportslimited",
+   "BINDAL EXPORTSLIMITED"
+  ],
+  [
+   true,
+   "TRUE"
+  ],
+  [
+   "1e3",
+   "1E3"
+  ],
+  [
+   1000,
+   "1000"
+  ],
+  [
+   "8901234567890123",
+   "8901234567890123"
+  ],
+  [
+   8901234567890124.0,
+   "8901234567890124"
+  ],
+  [
+   " 12 ",
+   "12"
+  ]
+ ],
+ "dates": [
+  [
+   null,
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   "2026-12-12",
+   "2026-12-12"
+  ],
+  [
+   "2026-12-14",
+   "2026-12-14"
+  ],
+  [
+   "2026-10-01",
+   "2026-10-01"
+  ],
+  [
+   "2026-09-10",
+   "2026-09-10"
+  ],
+  [
+   "2025-11-01",
+   "2025-11-01"
+  ],
+  [
+   "2027-01-01",
+   "2027-01-01"
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   "2026-12-01"
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   "2026-12-01"
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   "2026-12-05"
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   "2026-12-05"
+  ],
+  [
+   "05-12-2026",
+   "2026-12-05"
+  ],
+  [
+   "5/12/2026",
+   "2026-12-05"
+  ],
+  [
+   "05.12.2026",
+   "2026-12-05"
+  ],
+  [
+   "12/31/2026",
+   null
+  ],
+  [
+   "not a date",
+   null
+  ],
+  [
+   "  2026-11-30 ",
+   "2026-11-30"
+  ]
+ ],
+ "numbers": [
+  [
+   null,
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   " ",
+   null
+  ],
+  [
+   "0",
+   0.0
+  ],
+  [
+   "-580.0",
+   -580.0
+  ],
+  [
+   "580",
+   580.0
+  ],
+  [
+   580,
+   580.0
+  ],
+  [
+   580.0,
+   580.0
+  ],
+  [
+   0,
+   0.0
+  ],
+  [
+   1e-16,
+   1e-16
+  ],
+  [
+   "abc",
+   null
+  ],
+  [
+   "BINDAL EXPORTS  LIMITED",
+   null
+  ],
+  [
+   "bindal exportslimited",
+   null
+  ],
+  [
+   true,
+   null
+  ],
+  [
+   "1e3",
+   1000.0
+  ],
+  [
+   1000,
+   1000.0
+  ],
+  [
+   "8901234567890123",
+   8901234567890123.0
+  ],
+  [
+   8901234567890124.0,
+   8901234567890124.0
+  ],
+  [
+   " 12 ",
+   12.0
+  ]
+ ],
+ "same": [
+  [
+   null,
+   "",
+   false,
+   true
+  ],
+  [
+   null,
+   "",
+   true,
+   true
+  ],
+  [
+   null,
+   "0",
+   false,
+   false
+  ],
+  [
+   null,
+   "0",
+   true,
+   false
+  ],
+  [
+   null,
+   "580",
+   false,
+   false
+  ],
+  [
+   null,
+   "580",
+   true,
+   false
+  ],
+  [
+   null,
+   580.0,
+   false,
+   false
+  ],
+  [
+   null,
+   580.0,
+   true,
+   false
+  ],
+  [
+   null,
+   1e-16,
+   false,
+   false
+  ],
+  [
+   null,
+   1e-16,
+   true,
+   false
+  ],
+  [
+   null,
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   null,
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   null,
+   true,
+   false,
+   false
+  ],
+  [
+   null,
+   true,
+   true,
+   false
+  ],
+  [
+   null,
+   1000,
+   false,
+   false
+  ],
+  [
+   null,
+   1000,
+   true,
+   false
+  ],
+  [
+   null,
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   null,
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   " ",
+   "",
+   false,
+   true
+  ],
+  [
+   " ",
+   "",
+   true,
+   true
+  ],
+  [
+   " ",
+   "0",
+   false,
+   false
+  ],
+  [
+   " ",
+   "0",
+   true,
+   false
+  ],
+  [
+   " ",
+   "580",
+   false,
+   false
+  ],
+  [
+   " ",
+   "580",
+   true,
+   false
+  ],
+  [
+   " ",
+   580.0,
+   false,
+   false
+  ],
+  [
+   " ",
+   580.0,
+   true,
+   false
+  ],
+  [
+   " ",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   " ",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   " ",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   " ",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   " ",
+   true,
+   false,
+   false
+  ],
+  [
+   " ",
+   true,
+   true,
+   false
+  ],
+  [
+   " ",
+   1000,
+   false,
+   false
+  ],
+  [
+   " ",
+   1000,
+   true,
+   false
+  ],
+  [
+   " ",
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   " ",
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   "",
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   "",
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   "0",
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   "0",
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   "580",
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   "580",
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   580.0,
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   580.0,
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   true,
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   true,
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   1000,
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   1000,
+   true,
+   false
+  ],
+  [
+   "-580.0",
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   "-580.0",
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   580,
+   "",
+   false,
+   false
+  ],
+  [
+   580,
+   "",
+   true,
+   false
+  ],
+  [
+   580,
+   "0",
+   false,
+   false
+  ],
+  [
+   580,
+   "0",
+   true,
+   false
+  ],
+  [
+   580,
+   "580",
+   false,
+   true
+  ],
+  [
+   580,
+   "580",
+   true,
+   true
+  ],
+  [
+   580,
+   580.0,
+   false,
+   true
+  ],
+  [
+   580,
+   580.0,
+   true,
+   true
+  ],
+  [
+   580,
+   1e-16,
+   false,
+   false
+  ],
+  [
+   580,
+   1e-16,
+   true,
+   false
+  ],
+  [
+   580,
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   580,
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   580,
+   true,
+   false,
+   false
+  ],
+  [
+   580,
+   true,
+   true,
+   false
+  ],
+  [
+   580,
+   1000,
+   false,
+   false
+  ],
+  [
+   580,
+   1000,
+   true,
+   false
+  ],
+  [
+   580,
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   580,
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   0,
+   "",
+   false,
+   false
+  ],
+  [
+   0,
+   "",
+   true,
+   false
+  ],
+  [
+   0,
+   "0",
+   false,
+   true
+  ],
+  [
+   0,
+   "0",
+   true,
+   true
+  ],
+  [
+   0,
+   "580",
+   false,
+   false
+  ],
+  [
+   0,
+   "580",
+   true,
+   false
+  ],
+  [
+   0,
+   580.0,
+   false,
+   false
+  ],
+  [
+   0,
+   580.0,
+   true,
+   false
+  ],
+  [
+   0,
+   1e-16,
+   false,
+   false
+  ],
+  [
+   0,
+   1e-16,
+   true,
+   false
+  ],
+  [
+   0,
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   0,
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   0,
+   true,
+   false,
+   false
+  ],
+  [
+   0,
+   true,
+   true,
+   false
+  ],
+  [
+   0,
+   1000,
+   false,
+   false
+  ],
+  [
+   0,
+   1000,
+   true,
+   false
+  ],
+  [
+   0,
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   0,
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   "abc",
+   "",
+   false,
+   false
+  ],
+  [
+   "abc",
+   "",
+   true,
+   false
+  ],
+  [
+   "abc",
+   "0",
+   false,
+   false
+  ],
+  [
+   "abc",
+   "0",
+   true,
+   false
+  ],
+  [
+   "abc",
+   "580",
+   false,
+   false
+  ],
+  [
+   "abc",
+   "580",
+   true,
+   false
+  ],
+  [
+   "abc",
+   580.0,
+   false,
+   false
+  ],
+  [
+   "abc",
+   580.0,
+   true,
+   false
+  ],
+  [
+   "abc",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   "abc",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   "abc",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   "abc",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   "abc",
+   true,
+   false,
+   false
+  ],
+  [
+   "abc",
+   true,
+   true,
+   false
+  ],
+  [
+   "abc",
+   1000,
+   false,
+   false
+  ],
+  [
+   "abc",
+   1000,
+   true,
+   false
+  ],
+  [
+   "abc",
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   "abc",
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "",
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "",
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "0",
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "0",
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "580",
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "580",
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   580.0,
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   580.0,
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   true
+  ],
+  [
+   "bindal exportslimited",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   true
+  ],
+  [
+   "bindal exportslimited",
+   true,
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   true,
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   1000,
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   1000,
+   true,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   "bindal exportslimited",
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   "1e3",
+   "",
+   false,
+   false
+  ],
+  [
+   "1e3",
+   "",
+   true,
+   false
+  ],
+  [
+   "1e3",
+   "0",
+   false,
+   false
+  ],
+  [
+   "1e3",
+   "0",
+   true,
+   false
+  ],
+  [
+   "1e3",
+   "580",
+   false,
+   false
+  ],
+  [
+   "1e3",
+   "580",
+   true,
+   false
+  ],
+  [
+   "1e3",
+   580.0,
+   false,
+   false
+  ],
+  [
+   "1e3",
+   580.0,
+   true,
+   false
+  ],
+  [
+   "1e3",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   "1e3",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   "1e3",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   "1e3",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   "1e3",
+   true,
+   false,
+   false
+  ],
+  [
+   "1e3",
+   true,
+   true,
+   false
+  ],
+  [
+   "1e3",
+   1000,
+   false,
+   true
+  ],
+  [
+   "1e3",
+   1000,
+   true,
+   true
+  ],
+  [
+   "1e3",
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   "1e3",
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   "",
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   "",
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   "0",
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   "0",
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   "580",
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   "580",
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   580.0,
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   580.0,
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   true,
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   true,
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   1000,
+   false,
+   false
+  ],
+  [
+   "8901234567890123",
+   1000,
+   true,
+   false
+  ],
+  [
+   "8901234567890123",
+   8901234567890124.0,
+   false,
+   true
+  ],
+  [
+   "8901234567890123",
+   8901234567890124.0,
+   true,
+   true
+  ],
+  [
+   " 12 ",
+   "",
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   "",
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   "0",
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   "0",
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   "580",
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   "580",
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   580.0,
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   580.0,
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   1e-16,
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   1e-16,
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   "BINDAL EXPORTS  LIMITED",
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   "BINDAL EXPORTS  LIMITED",
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   true,
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   true,
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   1000,
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   1000,
+   true,
+   false
+  ],
+  [
+   " 12 ",
+   8901234567890124.0,
+   false,
+   false
+  ],
+  [
+   " 12 ",
+   8901234567890124.0,
+   true,
+   false
+  ],
+  [
+   null,
+   null,
+   true,
+   true
+  ],
+  [
+   null,
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   null,
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   null,
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   null,
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   null,
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "",
+   null,
+   true,
+   true
+  ],
+  [
+   "",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "2026-12-12",
+   null,
+   true,
+   false
+  ],
+  [
+   "2026-12-12",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "2026-12-12",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "2026-12-12",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "2026-12-12",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "2026-12-12",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "2026-12-14",
+   null,
+   true,
+   false
+  ],
+  [
+   "2026-12-14",
+   "2026-12-14",
+   true,
+   true
+  ],
+  [
+   "2026-12-14",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "2026-12-14",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "2026-12-14",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "2026-12-14",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "2026-10-01",
+   null,
+   true,
+   false
+  ],
+  [
+   "2026-10-01",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "2026-10-01",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "2026-10-01",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "2026-10-01",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "2026-10-01",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "2026-09-10",
+   null,
+   true,
+   false
+  ],
+  [
+   "2026-09-10",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "2026-09-10",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "2026-09-10",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "2026-09-10",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "2026-09-10",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "2025-11-01",
+   null,
+   true,
+   false
+  ],
+  [
+   "2025-11-01",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "2025-11-01",
+   "2025-11-01",
+   true,
+   true
+  ],
+  [
+   "2025-11-01",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "2025-11-01",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "2025-11-01",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "2027-01-01",
+   null,
+   true,
+   false
+  ],
+  [
+   "2027-01-01",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "2027-01-01",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "2027-01-01",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "2027-01-01",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "2027-01-01",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   null,
+   true,
+   false
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   true
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "Tue Dec 01 10:00:00 IST 2026",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   null,
+   true,
+   false
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   true
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "Mon Dec 01 10:00:00 IST 2026",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   null,
+   true,
+   false
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   "05-12-2026",
+   true,
+   true
+  ],
+  [
+   "December 05 2026 03:04:05 PM",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   null,
+   true,
+   false
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   "05-12-2026",
+   true,
+   true
+  ],
+  [
+   "Dec 05 2026 03:04:05 am",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "05-12-2026",
+   null,
+   true,
+   false
+  ],
+  [
+   "05-12-2026",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "05-12-2026",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "05-12-2026",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "05-12-2026",
+   "05-12-2026",
+   true,
+   true
+  ],
+  [
+   "05-12-2026",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "5/12/2026",
+   null,
+   true,
+   false
+  ],
+  [
+   "5/12/2026",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "5/12/2026",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "5/12/2026",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "5/12/2026",
+   "05-12-2026",
+   true,
+   true
+  ],
+  [
+   "5/12/2026",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "05.12.2026",
+   null,
+   true,
+   false
+  ],
+  [
+   "05.12.2026",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "05.12.2026",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "05.12.2026",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "05.12.2026",
+   "05-12-2026",
+   true,
+   true
+  ],
+  [
+   "05.12.2026",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "12/31/2026",
+   null,
+   true,
+   false
+  ],
+  [
+   "12/31/2026",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "12/31/2026",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "12/31/2026",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "12/31/2026",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "12/31/2026",
+   "12/31/2026",
+   true,
+   true
+  ],
+  [
+   "not a date",
+   null,
+   true,
+   false
+  ],
+  [
+   "not a date",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "not a date",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "not a date",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "not a date",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "not a date",
+   "12/31/2026",
+   true,
+   false
+  ],
+  [
+   "  2026-11-30 ",
+   null,
+   true,
+   false
+  ],
+  [
+   "  2026-11-30 ",
+   "2026-12-14",
+   true,
+   false
+  ],
+  [
+   "  2026-11-30 ",
+   "2025-11-01",
+   true,
+   false
+  ],
+  [
+   "  2026-11-30 ",
+   "Mon Dec 01 10:00:00 IST 2026",
+   true,
+   false
+  ],
+  [
+   "  2026-11-30 ",
+   "05-12-2026",
+   true,
+   false
+  ],
+  [
+   "  2026-11-30 ",
+   "12/31/2026",
+   true,
+   false
+  ]
+ ],
+ "received": [
+  [
+   "RECD",
+   true
+  ],
+  [
+   "rec d",
+   true
+  ],
+  [
+   "1-NOT RECD",
+   false
+  ],
+  [
+   "Red",
+   true
+  ],
+  [
+   "return received",
+   true
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   null,
+   false
+  ],
+  [
+   "RETURN RECEIVED",
+   true
+  ]
+ ],
+ "same_sku": [
+  [
+   "LEA-COORD-1-M",
+   "COORD-1-M",
+   true
+  ],
+  [
+   "LEA-COORD-1-M",
+   "",
+   false
+  ],
+  [
+   "LEA-COORD-1-M",
+   "LEA-COORD-1-M",
+   true
+  ],
+  [
+   "LEA-COORD-1-M",
+   "1-M",
+   true
+  ],
+  [
+   "COORD-1-M",
+   "COORD-1-M",
+   true
+  ],
+  [
+   "COORD-1-M",
+   "",
+   false
+  ],
+  [
+   "COORD-1-M",
+   "LEA-COORD-1-M",
+   false
+  ],
+  [
+   "COORD-1-M",
+   "1-M",
+   true
+  ],
+  [
+   "",
+   "COORD-1-M",
+   false
+  ],
+  [
+   "",
+   "",
+   false
+  ],
+  [
+   "",
+   "LEA-COORD-1-M",
+   false
+  ],
+  [
+   "",
+   "1-M",
+   false
+  ],
+  [
+   "XCOORD-1-M",
+   "COORD-1-M",
+   false
+  ],
+  [
+   "XCOORD-1-M",
+   "",
+   false
+  ],
+  [
+   "XCOORD-1-M",
+   "LEA-COORD-1-M",
+   false
+  ],
+  [
+   "XCOORD-1-M",
+   "1-M",
+   true
+  ]
+ ]
+}

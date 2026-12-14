@@ -247,3 +247,43 @@ fn master_sku_rules() {
         assert_eq!(json!([brand, from]), row[3], "{row}");
     }
 }
+
+/// ajio_spf/master_engine.py's row rules (text, parse_date, as_number, same_value, is_received, same_sku and
+/// computed_values) on made-up return lines, against ajio_master.rs.
+#[test]
+fn ajio_master_rules() {
+    use serde_json::Value;
+    use ultron_workings::ajio_master::*;
+    let path =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/ajio_master.json");
+    let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("ajio_master.json")).expect("json");
+    let today = chrono::NaiveDate::parse_from_str(g["today"].as_str().expect("today"), "%Y-%m-%d").expect("date");
+    let rows = g["rows"].as_array().expect("rows");
+    assert!(rows.len() > 200);
+    for r in rows {
+        let row = &r["row"];
+        let get = |h: &str| row.get(h).cloned().unwrap_or(Value::Null);
+        assert_eq!(computed_values(&get, today), r["out"], "{row}");
+    }
+    for r in g["texts"].as_array().expect("texts") {
+        assert_eq!(Value::String(text(&r[0])), r[1], "{r}");
+    }
+    for r in g["dates"].as_array().expect("dates") {
+        let got = parse_date(&r[0]).map_or(Value::Null, |d| Value::String(d.to_string()));
+        assert_eq!(got, r[1], "{r}");
+    }
+    for r in g["numbers"].as_array().expect("numbers") {
+        assert_eq!(as_number(&r[0]), r[1].as_f64(), "{r}");
+    }
+    for r in g["same"].as_array().expect("same") {
+        let d = r[2].as_bool().expect("bool");
+        assert_eq!(Value::Bool(same_value(&r[0], &r[1], d)), r[3], "{r}");
+    }
+    for r in g["received"].as_array().expect("received") {
+        assert_eq!(Value::Bool(is_received(&r[0])), r[1], "{r}");
+    }
+    for r in g["same_sku"].as_array().expect("same_sku") {
+        let s = |v: &Value| v.as_str().unwrap_or("").to_string();
+        assert_eq!(Value::Bool(same_sku(&s(&r[0]), &s(&r[1]))), r[2], "{r}");
+    }
+}
