@@ -34,7 +34,7 @@ from pathlib import Path
 
 import polars as pl
 
-from ..core import clients, telegram
+from ..core import clients, myntra_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import output_dir, required
 from ..portals.myntra import ACCOUNTS
@@ -42,6 +42,8 @@ from ..portals.myntra_pricing import Pricing, Refused
 from . import history, scan
 
 log = logging.getLogger("bindal.myntra_calc")
+
+BOT = "myntra-calc"                     # the Rust shadow's name (rust/docs/myntra.md)
 
 FOLDER = ("MYNTRA", "CALCULATOR")       # Drive AGENT WORK/MYNTRA/CALCULATOR: the calculators + GT reports
 TEMPLATE = "Myntra Pricing Calculator TEMPLATE.xlsx"    # V2's base template, in FOLDER/TEMPLATE (a new account)
@@ -132,10 +134,14 @@ def table_rows(path: Path) -> list[tuple[int, str, str]]:
 
 # ---- the calculator's rows (before V2 runs)
 
-def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of) -> dict:
+SHADOW_COLS = ("style id", "brand", "category", "gender", "sku", "tp", "return %")    # the cells the Rust shadow checks
+
+
+def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of, seen: dict | None = None) -> dict:
     """Add a TP TO SP row for each live (style id, brand, category) the table lacks (formulas and format copied down from
     its last row, as V2's prefill_rows does), and set TP = tp_of(style id, SKU) on every row. Returns counts.
-    openpyxl here as in V2 itself (owner, 8 Dec 2026: the V2 tool as is)."""
+    openpyxl here as in V2 itself (owner, 8 Dec 2026: the V2 tool as is). `seen` (the Rust shadow only) gets the
+    SHADOW_COLS cells of the table's header and rows before, and of its rows after."""
     from copy import copy
 
     import openpyxl
@@ -153,6 +159,9 @@ def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of
     for need in ("style id", "brand", "category", "gender", "sku", "tp", "return %"):
         if need not in col:
             raise RuntimeError(f"{path.name}: TP TO SP has no {need!r} column")
+    if seen is not None:
+        seen["head"] = [ws.cell(r1, col[k]).value for k in SHADOW_COLS]
+        seen["before"] = [[ws.cell(r, col[k]).value for k in SHADOW_COLS] for r in range(r1 + 1, r2 + 1)]
     have, empty, returns = set(), [], Counter()
     for r in range(r1 + 1, r2 + 1):
         sid = num(ws.cell(r, col["style id"]).value)
@@ -199,15 +208,21 @@ def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of
             ws.cell(r, col["sku"], sku)
         ws.cell(r, col["tp"], tp)
         na += tp == NA
+    if seen is not None:
+        seen["after"] = [[ws.cell(r, col[k]).value for k in SHADOW_COLS] for r in range(r1 + 1, end + 1)]
     wb.save(path)
     return {"rows": rows, "new": len(new), "na": na}
 
 
 # ---- one account
 
-def pick_styles(account: str, portal, rows: list) -> tuple[list, list[dict]]:
-    """(live styles, one style per Brand x Category as the owner's styles file: a live one first, else a calculator row)."""
-    every = style_list(portal.style_list())
+def pick_styles(account: str, portal, rows: list, seen: dict | None = None) -> tuple[list, list[dict]]:
+    """(live styles, one style per Brand x Category as the owner's styles file: a live one first, else a calculator row).
+    `seen` (the Rust shadow only) gets the portal's style list as read."""
+    data = portal.style_list()
+    if seen is not None:
+        seen["portal"] = data
+    every = style_list(data)
     mine = account in ALL_BRANDS
     ours = {b.lower() for b in BRANDS}
     styles = every if mine else every.filter(pl.col("BRAND").str.to_lowercase().is_in(list(ours)))
@@ -216,6 +231,39 @@ def pick_styles(account: str, portal, rows: list) -> tuple[list, list[dict]]:
     for sid, b, c in live + [x for x in rows if mine or x[1].lower() in ours]:
         pick.setdefault((b, c), sid)
     return live, [{"brand": b, "category": c, "styleId": sid} for (b, c), sid in sorted(pick.items())]
+
+
+def tp_lookup(ms_rows: dict, sheet: dict | None):
+    """tp_of(style id, SKU) -> (SKU, TP): the MasterSheet's MASTER STYLE CODE (else the row's SKU) and COST x 1.22 from the
+    cost sheet (the MasterSheet's COST when the cost sheet was not read), NA without a cost."""
+    def tp_of(sid: int, sku):
+        code, ms_cost = ms_rows.get(sid, ("", None))
+        code = code or (str(sku).strip() if sku else "")
+        cost = sheet.get(code) if sheet is not None else ms_cost
+        return code, round(cost * MARKUP, 2) if cost else NA
+    return tp_of
+
+
+def _record(account: str, seen: dict, rows: list, live: list, scan_rows: list, genders: dict, counts: dict,
+            ms_rows: dict, sheet: dict | None) -> None:
+    """One account's inputs and answers for the Rust shadow (MYNTRA_SHADOW=1 only): the portal's style list columns,
+    the calculator's rows, the TP TO SP cells before and after sync_rows, the genders and the costs of those styles."""
+    r = myntra_shadow.rec(BOT)
+    if not r.on:
+        return
+    try:
+        df = pl.read_csv(io.BytesIO(seen["portal"]), infer_schema=False, encoding="utf8-lossy")
+        portal = [[x.get(c) for c in ("STYLE ID", "BRAND NAME", "ARTICLE TYPE")] for x in df.iter_rows(named=True)]
+        ids = {int(sid) for row in seen["after"] if (sid := num(row[0]))}
+        codes = {""} | {ms_rows[i][0] for i in ids if i in ms_rows}
+        codes |= {str(row[4]).strip() for row in seen["before"] + seen["after"] if row[4]}
+        r.add("accounts", {
+            "account": account, "portal": portal, "rows": rows, "live": live, "styles": scan_rows,
+            "genders": [[b, c, g] for (b, c), g in genders.items()], "head": seen["head"], "before": seen["before"], "after": seen["after"],
+            "counts": counts, "master": [[i, *ms_rows[i]] for i in sorted(ids) if i in ms_rows],
+            "sheet": None if sheet is None else [[c, sheet[c]] for c in sorted(codes) if c in sheet]})
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow bundle %s: %s not recorded (%s)", BOT, account, exc)
 
 
 def fetch(account: str, root: Path, today: date, shared: dict, keep: dict) -> dict:
@@ -243,7 +291,8 @@ def fetch(account: str, root: Path, today: date, shared: dict, keep: dict) -> di
     portal = clients.myntra(account)
     try:
         pricing = Pricing(portal, seller)
-        live, scan_rows = pick_styles(account, portal, rows)
+        seen: dict | None = {} if myntra_shadow.rec(BOT).on else None
+        live, scan_rows = pick_styles(account, portal, rows, seen)
         try:
             recs, note = pricing.recommendations(), ""
         except Refused as exc:      # FMCC's login, 8 Dec 2026: "PartnerType or userId is null or invalid"
@@ -264,13 +313,9 @@ def fetch(account: str, root: Path, today: date, shared: dict, keep: dict) -> di
 
     genders = {k: scan.title(v.get("gender")) for k, v in found["views"].items()}
     ms_rows, sheet = keep["master"], keep["cost"][0]
-
-    def tp_of(sid: int, sku):
-        code, ms_cost = ms_rows.get(sid, ("", None))
-        code = code or (str(sku).strip() if sku else "")
-        cost = sheet.get(code) if sheet is not None else ms_cost
-        return code, round(cost * MARKUP, 2) if cost else NA
-    counts = sync_rows(calc, live, genders, tp_of)
+    counts = sync_rows(calc, live, genders, tp_lookup(ms_rows, sheet), seen)
+    if seen is not None:
+        _record(account, seen, rows, live, scan_rows, genders, counts, ms_rows, sheet)
     return {**counts, "styles": len(live), "keys": len(scan_rows), "terms": terms, "errors": found["errors"], "note": note}
 
 
@@ -373,6 +418,11 @@ def backfill(args) -> int:
 def run(args) -> int:
     if args.history_from:
         return backfill(args)
+    with myntra_shadow.recording(BOT):
+        return _run(args)
+
+
+def _run(args) -> int:
     today = date.today()
     out = output_dir("myntra-calc")
     root = out / "work"

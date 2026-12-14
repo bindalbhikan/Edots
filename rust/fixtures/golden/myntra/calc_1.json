@@ -1,0 +1,409 @@
+{
+ "version": 1,
+ "bot": "myntra-calc",
+ "accounts": [
+  {
+   "account": "MAIN",
+   "portal": [
+    [
+     "5001",
+     "Fashfun",
+     "Tops"
+    ],
+    [
+     "5002",
+     " FASHFUN ",
+     "Tops"
+    ],
+    [
+     "5001",
+     "Fashfun",
+     "Shirts"
+    ],
+    [
+     "5010",
+     "Murcia",
+     "Dresses"
+    ],
+    [
+     "abc",
+     "Fashfun",
+     "Tops"
+    ],
+    [
+     "0",
+     "Fashfun",
+     "Tops"
+    ],
+    [
+     "6,001",
+     "DressBerry",
+     "Kurtas"
+    ],
+    [
+     " 6002.9 ",
+     "all about you",
+     "Tops"
+    ],
+    [
+     "7001",
+     "Other Brand",
+     "Tops"
+    ],
+    [
+     "7002",
+     null,
+     "Tops"
+    ],
+    [
+     "6003",
+     "DressBerry",
+     "Kurta Sets"
+    ],
+    [
+     "6004",
+     "Murcia",
+     "Dresses"
+    ]
+   ],
+   "rows": [
+    [
+     5001,
+     "Fashfun",
+     "Tops"
+    ],
+    [
+     5002,
+     "Fashfun",
+     "Tops"
+    ],
+    [
+     9001,
+     "Other Brand",
+     "Jeans"
+    ],
+    [
+     9002,
+     "Murcia",
+     "Sarees"
+    ],
+    [
+     8001,
+     "Fashfun",
+     "Shirts"
+    ]
+   ],
+   "live": [
+    [
+     5001,
+     "Fashfun",
+     "Tops"
+    ],
+    [
+     5002,
+     "FASHFUN",
+     "Tops"
+    ],
+    [
+     5010,
+     "Murcia",
+     "Dresses"
+    ],
+    [
+     6001,
+     "DressBerry",
+     "Kurtas"
+    ],
+    [
+     6002,
+     "all about you",
+     "Tops"
+    ],
+    [
+     6003,
+     "DressBerry",
+     "Kurta Sets"
+    ],
+    [
+     6004,
+     "Murcia",
+     "Dresses"
+    ]
+   ],
+   "styles": [
+    {
+     "brand": "DressBerry",
+     "category": "Kurta Sets",
+     "styleId": 6003
+    },
+    {
+     "brand": "DressBerry",
+     "category": "Kurtas",
+     "styleId": 6001
+    },
+    {
+     "brand": "FASHFUN",
+     "category": "Tops",
+     "styleId": 5002
+    },
+    {
+     "brand": "Fashfun",
+     "category": "Shirts",
+     "styleId": 8001
+    },
+    {
+     "brand": "Fashfun",
+     "category": "Tops",
+     "styleId": 5001
+    },
+    {
+     "brand": "Murcia",
+     "category": "Dresses",
+     "styleId": 5010
+    },
+    {
+     "brand": "Murcia",
+     "category": "Sarees",
+     "styleId": 9002
+    },
+    {
+     "brand": "all about you",
+     "category": "Tops",
+     "styleId": 6002
+    }
+   ],
+   "genders": [
+    [
+     "Fashfun",
+     "Tops",
+     "Women"
+    ],
+    [
+     "Murcia",
+     "Dresses",
+     ""
+    ],
+    [
+     "DressBerry",
+     "Kurtas",
+     "Men"
+    ]
+   ],
+   "head": [
+    "Style ID",
+    "Brand",
+    "Category",
+    "Gender",
+    "SKU",
+    "TP",
+    "Return %"
+   ],
+   "before": [
+    [
+     5001,
+     "Fashfun",
+     "Tops",
+     "Women",
+     "FF-1",
+     100,
+     0.25
+    ],
+    [
+     "5002",
+     "Fashfun",
+     "Tops",
+     "Women",
+     12345,
+     null,
+     0.25
+    ],
+    [
+     null,
+     null,
+     null,
+     null,
+     "OLD",
+     null,
+     null
+    ],
+    [
+     9001,
+     "Other Brand",
+     "Jeans",
+     "Men",
+     "OB-1",
+     null,
+     0.3
+    ],
+    [
+     9002,
+     "Murcia",
+     "Sarees",
+     "Women",
+     null,
+     5,
+     "0.25"
+    ],
+    [
+     8001,
+     "Fashfun",
+     "Shirts",
+     "Men",
+     "LAST",
+     "=F7/2",
+     0.3
+    ]
+   ],
+   "after": [
+    [
+     5001,
+     "Fashfun",
+     "Tops",
+     "Women",
+     "FF-1",
+     500.2,
+     0.25
+    ],
+    [
+     "5002",
+     "Fashfun",
+     "Tops",
+     "Women",
+     "12345",
+     244.0,
+     0.25
+    ],
+    [
+     5010,
+     "Murcia",
+     "Dresses",
+     "Women",
+     "MU-10",
+     "NA",
+     0.25
+    ],
+    [
+     9001,
+     "Other Brand",
+     "Jeans",
+     "Men",
+     "OB-1",
+     67.71,
+     0.3
+    ],
+    [
+     9002,
+     "Murcia",
+     "Sarees",
+     "Women",
+     null,
+     "NA",
+     "0.25"
+    ],
+    [
+     8001,
+     "Fashfun",
+     "Shirts",
+     "Men",
+     "LAST",
+     406.66,
+     0.3
+    ],
+    [
+     6001,
+     "DressBerry",
+     "Kurtas",
+     "Men",
+     "LAST",
+     406.66,
+     0.25
+    ],
+    [
+     6002,
+     "all about you",
+     "Tops",
+     "Women",
+     "DB-2",
+     106.87,
+     0.25
+    ],
+    [
+     6003,
+     "DressBerry",
+     "Kurta Sets",
+     "Women",
+     "LAST",
+     406.66,
+     0.25
+    ],
+    [
+     6004,
+     "Murcia",
+     "Dresses",
+     "Women",
+     "LAST",
+     406.66,
+     0.25
+    ]
+   ],
+   "counts": {
+    "rows": 10,
+    "new": 5,
+    "na": 2
+   },
+   "master": [
+    [
+     5001,
+     "FF-1",
+     400.0
+    ],
+    [
+     5010,
+     "MU-10",
+     null
+    ],
+    [
+     6001,
+     "",
+     99.0
+    ],
+    [
+     6002,
+     "DB-2",
+     0.0
+    ],
+    [
+     9001,
+     "OB-1",
+     10.0
+    ]
+   ],
+   "sheet": [
+    [
+     "12345",
+     200
+    ],
+    [
+     "DB-2",
+     87.6
+    ],
+    [
+     "FF-1",
+     410.0
+    ],
+    [
+     "LAST",
+     333.33
+    ],
+    [
+     "MU-10",
+     0.0
+    ],
+    [
+     "OB-1",
+     55.5
+    ]
+   ]
+  }
+ ]
+}

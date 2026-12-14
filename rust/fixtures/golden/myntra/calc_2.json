@@ -1,0 +1,130 @@
+{
+ "version": 1,
+ "bot": "myntra-calc",
+ "accounts": [
+  {
+   "account": "EXIM",
+   "portal": [
+    [
+     "3001",
+     "Exim Basics",
+     "Tops"
+    ],
+    [
+     "3002",
+     "Exim Kids",
+     "Dresses"
+    ],
+    [
+     "3003",
+     "Exim Basics",
+     "Tops"
+    ]
+   ],
+   "rows": [],
+   "live": [
+    [
+     3001,
+     "Exim Basics",
+     "Tops"
+    ],
+    [
+     3002,
+     "Exim Kids",
+     "Dresses"
+    ],
+    [
+     3003,
+     "Exim Basics",
+     "Tops"
+    ]
+   ],
+   "styles": [
+    {
+     "brand": "Exim Basics",
+     "category": "Tops",
+     "styleId": 3001
+    },
+    {
+     "brand": "Exim Kids",
+     "category": "Dresses",
+     "styleId": 3002
+    }
+   ],
+   "genders": [
+    [
+     "Exim Basics",
+     "Tops",
+     "Unisex"
+    ]
+   ],
+   "head": [
+    "Style ID",
+    "Brand",
+    "Category",
+    "Gender",
+    "SKU",
+    "TP",
+    "Return %"
+   ],
+   "before": [
+    [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "after": [
+    [
+     3001,
+     "Exim Basics",
+     "Tops",
+     "Unisex",
+     "EX-1",
+     305.61,
+     0.3
+    ],
+    [
+     3002,
+     "Exim Kids",
+     "Dresses",
+     "Women",
+     null,
+     146.4,
+     0.3
+    ],
+    [
+     3003,
+     "Exim Basics",
+     "Tops",
+     "Unisex",
+     null,
+     "NA",
+     0.3
+    ]
+   ],
+   "counts": {
+    "rows": 3,
+    "new": 3,
+    "na": 1
+   },
+   "master": [
+    [
+     3001,
+     "EX-1",
+     250.5
+    ],
+    [
+     3002,
+     "",
+     120
+    ]
+   ],
+   "sheet": null
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 
     python rust/tools/golden_myntra.py          (from the repo root or rust/, with Ultron installed)
 
-Each case runs the production Python working (its real `run`, or for grouping and SPF the engine steps `run` calls, with
+Each case runs the production Python working (its real `run`, or for grouping, SPF and the calculator the steps `run` calls, with
 MYNTRA_SHADOW on) on made-up portal answers and files: nothing goes on the network, nothing is sent. The bundle the run records is the golden file; the Rust test
 (crates/ultron-myntra/tests/golden.rs) runs the Rust port on its inputs and must give the same answers. CI
 (.github/workflows/rust.yml) runs this again and fails when a file changes: Python changed, so the port must follow.
@@ -928,8 +928,78 @@ def spf() -> list[dict]:
     return cases
 
 
+# ------------------------------------------------------------------------------------------------------- myntra-calc
+
+def calc() -> list[dict]:
+    """The live styles, the styles file (one style per Brand x Category) and the TP TO SP rows sync_rows writes before
+    the owner's V2 scripts run, on a made-up portal style list, calculator and costs. The portal scan, V2 and Drive are
+    left out: this calls the steps fetch() calls (pick_styles, sync_rows with tp_lookup), then its record."""
+    import openpyxl
+    from openpyxl.worksheet.table import Table
+
+    from ultron.workings.core import myntra_shadow
+    from ultron.workings.myntra_calc import pipeline as m
+
+    head = ["Style ID", "Brand", "Category", "Gender", "SKU", "MRP", "TP", "Return %"]
+
+    class Portal:
+        def __init__(self, text):
+            self.text = text
+
+        def style_list(self):
+            return self.text.encode()
+
+    def book(path, rows):
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "TP TO SP"
+        ws.append(head)
+        for r in rows:
+            ws.append(r)
+        ws.add_table(Table(displayName="TPTOSP", ref=f"A1:H{len(rows) + 1}"))
+        wb.save(path)
+
+    portal_1 = ("STYLE ID,BRAND NAME,ARTICLE TYPE,STATUS\n"
+                "5001,Fashfun,Tops,LIVE\n5002, FASHFUN ,Tops,LIVE\n5001,Fashfun,Shirts,LIVE\n5010,Murcia,Dresses,LIVE\n"
+                "abc,Fashfun,Tops,LIVE\n0,Fashfun,Tops,LIVE\n\"6,001\",DressBerry,Kurtas,LIVE\n 6002.9 ,all about you,Tops,LIVE\n"
+                "7001,Other Brand,Tops,LIVE\n7002,,Tops,LIVE\n6003,DressBerry,Kurta Sets,LIVE\n6004,Murcia,Dresses,LIVE\n")
+    rows_1 = [
+        [5001, "Fashfun", "Tops", "Women", "FF-1", "=G2*2", 100, 0.25],
+        ["5002", "Fashfun", "Tops", "Women", 12345, "=G3*2", None, 0.25],
+        [None, None, None, None, "OLD", "=G4*2", None, None],
+        [9001, "Other Brand", "Jeans", "Men", "OB-1", "=G5*2", None, 0.3],
+        [9002, "Murcia", "Sarees", "Women", None, "=G6*2", 5, "0.25"],
+        [8001, "Fashfun", "Shirts", "Men", "LAST", "=G7*2", "=F7/2", 0.3],
+    ]
+    master_1 = {5001: ("FF-1", 400.0), 5010: ("MU-10", None), 6001: ("", 99.0), 6002: ("DB-2", 0.0), 9001: ("OB-1", 10.0)}
+    sheet_1 = {"FF-1": 410.0, "12345": 200, "MU-10": 0.0, "LAST": 333.33, "OB-1": 55.5, "DB-2": 87.6}
+    genders_1 = {("Fashfun", "Tops"): "Women", ("Murcia", "Dresses"): "", ("DressBerry", "Kurtas"): "Men"}
+
+    portal_2 = "STYLE ID,BRAND NAME,ARTICLE TYPE\n3001,Exim Basics,Tops\n3002,Exim Kids,Dresses\n3003,Exim Basics,Tops\n"
+    rows_2 = [[None, None, None, None, None, None, None, None]]
+    master_2 = {3001: ("EX-1", 250.5), 3002: ("", 120)}
+    genders_2 = {("Exim Basics", "Tops"): "Unisex"}
+
+    cases = []
+    for account, text, rows, master, sheet, genders in (
+        ("MAIN", portal_1, rows_1, master_1, sheet_1, genders_1),
+        ("EXIM", portal_2, rows_2, master_2, None, genders_2),
+    ):
+        def run(account=account, text=text, rows=rows, master=master, sheet=sheet, genders=genders):
+            with tempfile.TemporaryDirectory() as tmp, myntra_shadow.recording(m.BOT):
+                path = Path(tmp) / "calc.xlsx"
+                book(path, rows)
+                seen: dict = {}
+                table = m.table_rows(path)
+                live, scan_rows = m.pick_styles(account, Portal(text), table, seen)
+                counts = m.sync_rows(path, live, genders, m.tp_lookup(master, sheet), seen)
+                m._record(account, seen, table, live, scan_rows, genders, counts, master, sheet)
+        cases.append(capture(m.BOT, run))
+    return cases
+
+
 CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads, "reports": reports, "zero-td": zero_td,
-         "grouping": grouping, "spf": spf}
+         "grouping": grouping, "spf": spf, "calc": calc}
 
 
 def main() -> int:
