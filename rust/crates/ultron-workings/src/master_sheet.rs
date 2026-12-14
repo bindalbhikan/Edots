@@ -835,3 +835,57 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     let _ = std::fs::remove_dir_all(&work);
     Ok(r)
 }
+
+/// Writes the made-up fixture of rust/fixtures/master_sheet.json (tools/master_sheet_fixtures.py) under `root`: text
+/// files row by row, workbooks cell by cell with their merges (the repo keeps no xlsx or csv).
+pub fn write_fixture(spec: &Value, root: &Path) -> Result<()> {
+    for f in spec["files"].as_array().context("files")? {
+        let path = root.join(f["path"].as_str().context("path")?);
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        if f["kind"] == "text" {
+            let delim = f["delimiter"].as_str().unwrap_or(",");
+            let body: String = f["rows"]
+                .as_array()
+                .context("rows")?
+                .iter()
+                .map(|r| {
+                    let cells: Vec<String> = r.as_array().into_iter().flatten().map(as_text).collect();
+                    cells.join(delim) + "\n"
+                })
+                .collect();
+            std::fs::write(&path, body)?;
+            continue;
+        }
+        let mut wb = Workbook::new();
+        let day = Format::new().set_num_format("yyyy-mm-dd");
+        for sheet in f["sheets"].as_array().context("sheets")? {
+            let ws = wb.add_worksheet();
+            ws.set_name(sheet["name"].as_str().context("name")?)?;
+            for (r, row) in sheet["rows"].as_array().context("rows")?.iter().enumerate() {
+                for (c, v) in row.as_array().into_iter().flatten().enumerate() {
+                    put(ws, r as u32, c as u16, v, &day, &day)?;
+                }
+            }
+            for m in sheet["merges"].as_array().into_iter().flatten() {
+                let n: Vec<u32> = m
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_u64)
+                    .map(|x| x as u32)
+                    .collect();
+                let rows = sheet["rows"].as_array().context("rows")?;
+                let top = rows
+                    .get(n[0] as usize)
+                    .and_then(|r| r.get(n[1] as usize))
+                    .map(as_text)
+                    .unwrap_or_default();
+                ws.merge_range(n[0], n[1] as u16, n[2], n[3] as u16, &top, &Format::new())?;
+            }
+        }
+        wb.save(&path).with_context(|| format!("writing {}", path.display()))?;
+    }
+    Ok(())
+}

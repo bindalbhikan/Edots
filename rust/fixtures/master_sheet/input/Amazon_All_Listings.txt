@@ -1,4 +1,0 @@
-seller-sku	item-name	listing-id	asin1	product-id	status
-KU-1-M	Leia Kurta (KU-1-M)	AL1	B0AAAAAAA1		Active
-B0AAAAAAA2	Plain top (TOP-3-M)	AL2	B0AAAAAAA2		Inactive
-SHIRT-4-M	Shirt	AL5		B0AAAAAAA5	Active

@@ -467,17 +467,25 @@ fn master_map_run() {
 
 #[test]
 fn master_sheet() {
-    // the golden names its made-up workbook and input folder relative to rust/
+    // the golden's made-up workbook and portal folder, written out from rust/fixtures/master_sheet.json
     let rust = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let path = rust.join("fixtures/golden/shadow/master_sheet.json");
-    let mut v: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(&path).expect("master_sheet.json")).expect("json");
+    let read = |p: &str| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(rust.join(p)).expect(p)).expect("json")
+    };
+    let fixture = std::env::temp_dir().join(format!("ultron-master-sheet-fixture-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&fixture);
+    ultron_workings::master_sheet::write_fixture(&read("fixtures/master_sheet.json"), &fixture).expect("fixture");
+    let mut v = read("fixtures/golden/shadow/master_sheet.json");
     for key in ["base", "src", "sheets_path", "inputs"] {
-        let rel = v[key].as_str().expect(key).to_string();
-        v[key] = serde_json::Value::String(rust.join(rel).to_string_lossy().into_owned());
+        let path = v[key]
+            .as_str()
+            .expect(key)
+            .replace("{fixture}", &fixture.to_string_lossy());
+        v[key] = serde_json::Value::String(path);
     }
     let b = Bundle::parse(&v.to_string()).expect("bundle");
     let report = compare("master-sheet", &b).expect("compare");
+    let _ = std::fs::remove_dir_all(&fixture);
     let diffs: Vec<_> = report.checks.iter().filter(|c| !c.same).collect();
     assert!(
         diffs.is_empty(),

@@ -1,10 +1,10 @@
 {
  "version": 1,
  "bot": "master-sheet",
- "base": "fixtures/master_sheet/MasterSheet.xlsx",
- "src": "fixtures/master_sheet/MasterSheet.xlsx",
- "sheets_path": "fixtures/master_sheet/MasterSheet.xlsx",
- "inputs": "fixtures/master_sheet/input",
+ "base": "{fixture}/MasterSheet.xlsx",
+ "src": "{fixture}/MasterSheet.xlsx",
+ "sheets_path": "{fixture}/MasterSheet.xlsx",
+ "inputs": "{fixture}/input",
  "status": [
   [
    "KU-1",

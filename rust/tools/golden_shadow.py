@@ -1410,22 +1410,23 @@ def _workbook_cells(path) -> list:
 def master_sheet() -> None:
     """The whole MasterSheet run (master_sheet/pipeline.py run without the downloads, message and upload: the workbook
     read, the Google Sheet's tabs put in, supporting files, update, STATUS/COST/SIZE, the workbook written) on the
-    made-up fixture rust/fixtures/master_sheet (tools/master_sheet_fixtures.py): fixtures/golden/shadow/master_sheet.json,
-    the bundle the run's hook records, with paths relative to rust/."""
+    made-up fixture rust/fixtures/master_sheet.json (tools/master_sheet_fixtures.py, written out to a temp folder):
+    fixtures/golden/shadow/master_sheet.json, the bundle the run's hook records, its paths under "{fixture}"."""
     import tempfile
     from collections import Counter
     from ultron.workings.core import rust_shadow
     from ultron.workings.master_sheet import cost_sheet, pipeline as P, status_sheet
     from ultron.workings.master_sheet import legacy as L
-    rel = Path("fixtures/master_sheet")
-    src = RUST / rel / "MasterSheet.xlsx"
-    inputs = RUST / rel / "input"
+    sys.path.insert(0, str(RUST / "tools"))
+    from master_sheet_fixtures import materialize
     google = status_sheet.Sheet(MS_GOOGLE["fabric"], MS_GOOGLE["status"], [], MS_GOOGLE["similar"], 0, MS_GOOGLE["size"])
     disabled = {"MYNTRA FMCC"}
     unmanaged = [(0, "OLD-2-M", "7777", "Myntra", "OLD-2-M")]
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as fixture:
         work = Path(tmp)
         (work / "supporting").mkdir()
+        materialize(Path(fixture))
+        src, inputs = Path(fixture) / "MasterSheet.xlsx", Path(fixture) / "input"
         existing = P.master_rows(src)
         order, _unknown = P.column_order(src)
         sheets = P.own_sheets(src)
@@ -1446,8 +1447,8 @@ def master_sheet() -> None:
         P.write(out, result, sheets, order)
         cells = _workbook_cells(out)
     e = rust_shadow.encode
-    bundle = {"version": 1, "bot": "master-sheet", "base": str(rel / "MasterSheet.xlsx"), "src": str(rel / "MasterSheet.xlsx"),
-              "sheets_path": str(rel / "MasterSheet.xlsx"), "inputs": str(rel / "input"),
+    bundle = {"version": 1, "bot": "master-sheet", "base": "{fixture}/MasterSheet.xlsx", "src": "{fixture}/MasterSheet.xlsx",
+              "sheets_path": "{fixture}/MasterSheet.xlsx", "inputs": "{fixture}/input",
               "status": e(rust_shadow.pairs(google.status)), "size": e(rust_shadow.pairs(google.size)),
               "similar_head": P._cells([google.similar[0]])[0], "similar_rows": P._cells(google.similar[1]),
               "fabric": e(rust_shadow.pairs(google.fabric)), "costs": e(rust_shadow.pairs(MS_COSTS)),

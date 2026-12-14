@@ -1,20 +1,60 @@
-"""Writes the made-up MasterSheet fixture (rust/fixtures/master_sheet): a MasterSheet.xlsx and an input/ folder of
-portal files and an OMSGuru export, all invented. Run once; the files are committed and read by the "master-sheet"
-golden (golden_shadow.py) and the Rust shadow test. Usage: uv run python rust/tools/master_sheet_fixtures.py"""
+"""The made-up MasterSheet fixture: a MasterSheet.xlsx and an input/ folder of portal files and an OMSGuru export, all
+invented. The repo keeps no xlsx or csv (.gitignore), so the files are kept as rust/fixtures/master_sheet.json (each
+file's sheets and rows) and written out by `materialize` (Python, for the "master-sheet" golden) and by
+master_sheet.rs `write_fixture` (the Rust test). Usage: uv run python rust/tools/master_sheet_fixtures.py (writes the
+JSON)."""
 from __future__ import annotations
 
-import csv
-import shutil
 from datetime import date, datetime
 from pathlib import Path
 
 import xlsxwriter
 
-ROOT = Path(__file__).resolve().parent.parent / "fixtures" / "master_sheet"
-IN = ROOT / "input"
+import json
+
+SPEC = Path(__file__).resolve().parent.parent / "fixtures" / "master_sheet.json"
+FILES: list[dict] = []
 
 
-def book(path: Path, sheets: list[tuple[str, list[list]]], merges: dict | None = None) -> None:
+def _cell(v):
+    if isinstance(v, datetime):
+        return {"dt": v.isoformat(sep=" ")}
+    if isinstance(v, date):
+        return {"dt": v.isoformat(), "day": True}
+    return v
+
+
+def book(path: str, sheets: list[tuple[str, list[list]]], merges: dict | None = None) -> None:
+    FILES.append({"path": path, "kind": "xlsx", "sheets": [
+        {"name": n, "rows": [[_cell(v) for v in r] for r in rows], "merges": [list(m) for m in (merges or {}).get(n, ())]}
+        for n, rows in sheets]})
+
+
+def text_file(path: str, rows: list[list], delimiter: str = ",") -> None:
+    assert not any(delimiter in str(v) or '"' in str(v) or "\n" in str(v) for r in rows for v in r), path
+    FILES.append({"path": path, "kind": "text", "delimiter": delimiter, "rows": rows})
+
+
+def _value(v):
+    if isinstance(v, dict):
+        t = datetime.fromisoformat(v["dt"]) if not v.get("day") else datetime.fromisoformat(v["dt"] + " 00:00:00")
+        return t
+    return v
+
+
+def materialize(root: Path) -> None:
+    """The fixture's files under root (from rust/fixtures/master_sheet.json)."""
+    for f in json.loads(SPEC.read_text(encoding="utf-8"))["files"]:
+        path = root / f["path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if f["kind"] == "text":
+            path.write_text("".join(f["delimiter"].join(map(str, r)) + "\n" for r in f["rows"]), encoding="utf-8")
+            continue
+        _write_book(path, [(s["name"], [[_value(v) for v in r] for r in s["rows"]]) for s in f["sheets"]],
+                    {s["name"]: [tuple(m) for m in s["merges"]] for s in f["sheets"]})
+
+
+def _write_book(path: Path, sheets: list[tuple[str, list[list]]], merges: dict | None = None) -> None:
     wb = xlsxwriter.Workbook(str(path))
     when = wb.add_format({"num_format": "yyyy-mm-dd"})
     for name, rows in sheets:
@@ -32,16 +72,10 @@ def book(path: Path, sheets: list[tuple[str, list[list]]], merges: dict | None =
     wb.close()
 
 
-def text_file(path: Path, rows: list[list], delimiter: str = ",") -> None:
-    with path.open("w", newline="", encoding="utf-8") as h:
-        csv.writer(h, delimiter=delimiter).writerows(rows)
-
-
 def main() -> None:
-    shutil.rmtree(ROOT, ignore_errors=True)
-    IN.mkdir(parents=True)
+    FILES.clear()
     E = "BINDAL TEST LIMITED - "
-    text_file(IN / "omsguru-channel_listing_mapping.csv", [
+    text_file("input/omsguru-channel_listing_mapping.csv", [
         ["Channel Name", "Channel Listing SKU Code", "Channel Listing Id", "Product SkuCode"],
         [E + "Myntra", "KU-1-M", "1001", "KU-1-M"],
         [E + "Myntra", "KU-1-L", "1002", "KU-1-L"],
@@ -59,7 +93,7 @@ def main() -> None:
         [E + "Myntra", "KU-2-S", "9002", "KU-2-S"],
         [E + "Amazon", "SHIRT-4-PARENT", "AL9", ""],
     ])
-    text_file(IN / "myntra_listing.csv", [
+    text_file("input/myntra_listing.csv", [
         ["seller sku code", "sku id", "style id", "sku code", "van", "size", "brand", "style name",
          "listing status description", "color", "article no", "style catalogued date"],
         ["KU-1-M", "1001", "S1", "SKUC1", "KU-1", "M", "Leia", "Kurta one", "Live", "Red", "KU-1-M", "20250105"],
@@ -73,49 +107,49 @@ def main() -> None:
         ["KU-2-S", "9002", "S8", "SKUC9", "", "S", "Leia", "Kurta two", "Live", "", "KU-2-S", "20250111"],
         ["OLD-1-M", "8888", "S9", "SKUC10", "", "M", "Leia", "Old", "Inactive", "", "OLD-1-M", ""],
     ])
-    text_file(IN / "Amazon_All_Listings.txt", [
+    text_file("input/Amazon_All_Listings.txt", [
         ["seller-sku", "item-name", "listing-id", "asin1", "product-id", "status"],
         ["KU-1-M", "Leia Kurta (KU-1-M)", "AL1", "B0AAAAAAA1", "", "Active"],
         ["B0AAAAAAA2", "Plain top (TOP-3-M)", "AL2", "B0AAAAAAA2", "", "Inactive"],
         ["SHIRT-4-M", "Shirt", "AL5", "", "B0AAAAAAA5", "Active"],
     ], "\t")
-    book(IN / "flipkart_listing.xls", [("Listings", [
+    book("input/flipkart_listing.xls", [("Listings", [
         ["Listing ID", "Flipkart Serial Number", "Seller SKU Id", "Product Title", "Listing Status"],
         ["(the listing's id)", "", "", "", ""],
         ["LSTFK1", "FSN1", "KU-1-L", "Kurta", "ACTIVE"],
         ["LSTFK2", "FSN2", "DRESS-1-S", "Dress", "INACTIVE"],
         ["LSTFK3", "FSN3", 12345, "Number seller sku", "ACTIVE"],
     ])])
-    book(IN / "meesho_inventory.xlsx", [("Inventory-Update-Data-Fill This", [
+    book("input/meesho_inventory.xlsx", [("Inventory-Update-Data-Fill This", [
         ["Catalog ID", "Product ID", "Style ID", "Variation ID", "Variation", "Product Name", "Stock"],
         ["fill the stock", None, None, None, None, None, None],
         ["C1", "P1", "KU-1", "V1", "M", "Leia Kurta", 10],
         ["C1", "P2", 12345, "V2", "L", "Leia Kurta", 0],
         ["C2", "P3", "TOP-3", "V3", "S", "Serein Top", 4],
     ])])
-    text_file(IN / "meesho_catalog_export.csv", [
+    text_file("input/meesho_catalog_export.csv", [
         ["catalog_id", "product_id", "product_identifier", "sku_id"],
         ["C1", "P1", "PI-1", "SKU1"],
         ["C2", "", "PI-3", "P3_S"],
     ])
-    book(IN / "AJIO-INV-leia.xlsx", [("B2C InventoryView", [
+    book("input/AJIO-INV-leia.xlsx", [("B2C InventoryView", [
         ["B2C inventory view"],
         ["JioCode", "EAN", "Seller SKU", "Seller Style Code", "Size", "Color"],
         ["400123456001", "EAN1", "KU-1-M", "KU-1", "M", "Red"],
         ["400123457002", "EAN2", "", "TOP-3", "L", "Green"],
         [400123458003, "EAN3", "PANT-2-S", "PANT-2", "S", ""],
     ])])
-    book(IN / "snapdeal_catalog.xlsx", [("Sheet1", [
+    book("input/snapdeal_catalog.xlsx", [("Sheet1", [
         ["SUPC", "SKU Code", "Product Name", "Enabled By Seller"],
         ["SUPC1", "KU-1-M", "Kurta", "Yes"],
         [None, "X-1-M", "No supc", "Yes"],
         ["SUPC2", "PANT-2-XL", "Pant", "No"],
     ])])
-    text_file(IN / "nykaa_inventory.csv", [
+    text_file("input/nykaa_inventory.csv", [
         ["Nykaa SKU Code", "Vendor SKU Code", "Brand Name", "Inventory"],
         ["NYK1", "KU-1-M", "Leia", "5"],
     ])
-    text_file(IN / "myntra_discounts.csv", [["style id", "discount"], ["S1", "10"]])
+    text_file("input/myntra_discounts.csv", [["style id", "discount"], ["S1", "10"]])
 
     head = ["Channel Listing SKU Code", "Channel Listing Id", "Channel Name", "Brand", "COLOR",
             "Product SkuCode (Reference Only)", "MY SKU", "SIZE SKU", "MASTER SKU", "MASTER STYLE CODE", "DESIGN-NO",
@@ -142,7 +176,7 @@ def main() -> None:
               row("OLD-3-M", 6666, "MYNTRA", "Leia", "OLD-3", "OLD-3-M", "OLD-3-M", "OLD-3", None, None, "DELIST-OLD-3"),
               row("KU-1-L", "LSTFK1", "FLIPKART", "Leia", "KU-1", "KU-1-L", "KU-1-L", "KU-1", None, None, "KU-1-L", "Red"),
               ]
-    book(ROOT / "MasterSheet.xlsx", [
+    book("MasterSheet.xlsx", [
         ("MASTER DATA", master),
         ("MASTER SKU", [["NEW STYLE", "NEW SKU", "MASTER STYLE", "MASTER SKU"], ["OLD-1", "OLD-1-M", "OLD-1", "OLD-1-M"]]),
         ("FABRIC CODE", [["SKU", "FABRCI CODE"], ["KU-1", "F-10"], ["KU-2", None], ["OLDONLY", "F-99"], ["TOP-3", "#N/A"]]),
@@ -151,6 +185,7 @@ def main() -> None:
         ("Notes", [["A", "B", None], [1, 2.5, "x"], ["merged", None, True], [None, None, None]]),
         ("REMOVED LISTINGS", [["old"], ["gone"]]),
     ], merges={"FABRIC CODE": [(1, 1, 2, 1)], "Notes": [(2, 0, 2, 1)]})
+    SPEC.write_text(json.dumps({"files": FILES}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
