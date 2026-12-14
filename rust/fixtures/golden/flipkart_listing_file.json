@@ -1,0 +1,2441 @@
+{
+ "version": 1,
+ "bot": "flipkart-listing-file",
+ "listing_file": {
+  "listings": [
+   {
+    "sku_id": null,
+    "product_id": "FSN000000",
+    "listing_id": "LST0000",
+    "title": "Made-up item 0",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "INACTIVE",
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": null,
+    "fk_release_date": "2026-01-10",
+    "url": "",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-037",
+    "product_id": "FSN000001",
+    "listing_id": "LST0001",
+    "title": "Made-up item 1",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "ACTIVE",
+    "mrp": 1299,
+    "ssp": 699,
+    "esp": 590,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-02-11",
+    "url": "/item/p/itm00001",
+    "package": {
+     "weight": 0.4,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-024",
+    "product_id": "FSN000002",
+    "listing_id": "LST0002",
+    "title": "Made-up item 2",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "ACTIVE",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-03-12",
+    "url": "/item/p/itm00002",
+    "package": {
+     "weight": 0.5,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-011",
+    "product_id": "FSN000003",
+    "listing_id": "LST0003",
+    "title": "Made-up item 3",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "ACTIVE",
+    "mrp": 0,
+    "ssp": 300,
+    "esp": null,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-04-13",
+    "url": "/item/p/itm00003",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-048",
+    "product_id": "FSN000004",
+    "listing_id": "LST0004",
+    "title": "Made-up item 4",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "ACTIVE",
+    "mrp": 1499.0,
+    "ssp": 749.5,
+    "esp": 640,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-05-14",
+    "url": "/item/p/itm00004",
+    "package": {
+     "weight": 0.3,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-035",
+    "product_id": "FSN000005",
+    "listing_id": "LST0005",
+    "title": "Made-up item 5",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "ACTIVE",
+    "mrp": 999,
+    "ssp": 449,
+    "esp": 380,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-06-15",
+    "url": "/item/p/itm00005",
+    "package": {
+     "weight": 0.4,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-022",
+    "product_id": "FSN000006",
+    "listing_id": "LST0006",
+    "title": "Made-up item 6",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "ACTIVE",
+    "mrp": 1299,
+    "ssp": 699,
+    "esp": 590,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": null,
+    "fk_release_date": "2026-07-16",
+    "url": "/item/p/itm00006",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-009",
+    "product_id": "FSN000007",
+    "listing_id": "LST0007",
+    "title": "Made-up item 7",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "ACTIVE",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-08-17",
+    "url": "",
+    "package": {
+     "weight": 0.6,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-046",
+    "product_id": "FSN000008",
+    "listing_id": "LST0008",
+    "title": "Made-up item 8",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "ACTIVE",
+    "mrp": 0,
+    "ssp": 300,
+    "esp": null,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-09-18",
+    "url": "/item/p/itm00008",
+    "package": {
+     "weight": 0.3,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-033",
+    "product_id": "FSN000009",
+    "listing_id": "LST0009",
+    "title": "Made-up item 9",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "ACTIVE",
+    "mrp": 1499.0,
+    "ssp": 749.5,
+    "esp": 640,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-01-19",
+    "url": "/item/p/itm00009",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-020",
+    "product_id": "FSN000010",
+    "listing_id": "LST0010",
+    "title": "Made-up item 10",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "ACTIVE",
+    "mrp": 999,
+    "ssp": 449,
+    "esp": 380,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-02-10",
+    "url": "/item/p/itm00010",
+    "package": {
+     "weight": 0.5,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": null,
+    "product_id": "FSN000011",
+    "listing_id": "LST0011",
+    "title": "Made-up item 11",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "ACTIVE",
+    "mrp": 1299,
+    "ssp": 699,
+    "esp": 590,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-03-11",
+    "url": "/item/p/itm00011",
+    "package": {
+     "weight": 0.6,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-044",
+    "product_id": "FSN000012",
+    "listing_id": "LST0012",
+    "title": "Made-up item 12",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "ACTIVE",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": null,
+    "fk_release_date": "2026-04-12",
+    "url": "/item/p/itm00012",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-031",
+    "product_id": "FSN000013",
+    "listing_id": "LST0013",
+    "title": "Made-up item 13",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "ACTIVE",
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-05-13",
+    "url": "/item/p/itm00013",
+    "package": {
+     "weight": 0.4,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-018",
+    "product_id": "FSN000014",
+    "listing_id": "LST0014",
+    "title": "Made-up item 14",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "ACTIVE",
+    "mrp": 1499.0,
+    "ssp": 749.5,
+    "esp": 640,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-06-14",
+    "url": "",
+    "package": {
+     "weight": 0.5,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-005",
+    "product_id": "FSN000015",
+    "listing_id": "LST0015",
+    "title": "Made-up item 15",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "ACTIVE",
+    "mrp": 999,
+    "ssp": 449,
+    "esp": 380,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-07-15",
+    "url": "/item/p/itm00015",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-042",
+    "product_id": "FSN000016",
+    "listing_id": "LST0016",
+    "title": "Made-up item 16",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "ACTIVE",
+    "mrp": 1299,
+    "ssp": 699,
+    "esp": 590,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-08-16",
+    "url": "/item/p/itm00016",
+    "package": {
+     "weight": 0.3,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-029",
+    "product_id": "FSN000017",
+    "listing_id": "LST0017",
+    "title": "Made-up item 17",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "ACTIVE",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-09-17",
+    "url": "/item/p/itm00017",
+    "package": {
+     "weight": 0.4,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-016",
+    "product_id": "FSN000018",
+    "listing_id": "LST0018",
+    "title": "Made-up item 18",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "ACTIVE",
+    "mrp": 0,
+    "ssp": 300,
+    "esp": null,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": null,
+    "fk_release_date": "2026-01-18",
+    "url": "/item/p/itm00018",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-003",
+    "product_id": "FSN000019",
+    "listing_id": "LST0019",
+    "title": "Made-up item 19",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "ACTIVE",
+    "mrp": 1499.0,
+    "ssp": 749.5,
+    "esp": 640,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-02-19",
+    "url": "/item/p/itm00019",
+    "package": {
+     "weight": 0.6,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-040",
+    "product_id": "FSN000020",
+    "listing_id": "LST0020",
+    "title": "Made-up item 20",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "INACTIVE",
+    "mrp": 999,
+    "ssp": 449,
+    "esp": 380,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-03-10",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00020",
+    "package": {
+     "weight": 0.3,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-027",
+    "product_id": "FSN000021",
+    "listing_id": "LST0021",
+    "title": "Made-up item 21",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "INACTIVE",
+    "mrp": 1299,
+    "ssp": 699,
+    "esp": 590,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-04-11",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "",
+    "package": {}
+   },
+   {
+    "sku_id": null,
+    "product_id": "FSN000022",
+    "listing_id": "LST0022",
+    "title": "Made-up item 22",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "INACTIVE",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-05-12",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00022",
+    "package": {
+     "weight": 0.5,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-001",
+    "product_id": "FSN000023",
+    "listing_id": "LST0023",
+    "title": "Made-up item 23",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "INACTIVE",
+    "mrp": 0,
+    "ssp": 300,
+    "esp": null,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-06-13",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00023",
+    "package": {
+     "weight": 0.6,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-038",
+    "product_id": "FSN000024",
+    "listing_id": "LST0024",
+    "title": "Made-up item 24",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "INACTIVE",
+    "mrp": 1499.0,
+    "ssp": 749.5,
+    "esp": 640,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": null,
+    "fk_release_date": "2026-07-14",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00024",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-025",
+    "product_id": "FSN000025",
+    "listing_id": "LST0025",
+    "title": "Made-up item 25",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "INACTIVE",
+    "mrp": 999,
+    "ssp": 449,
+    "esp": 380,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-08-15",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00025",
+    "package": {
+     "weight": 0.4,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-012",
+    "product_id": "FSN000026",
+    "listing_id": "LST0026",
+    "title": "Made-up item 26",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "INACTIVATED_BY_FLIPKART",
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-09-16",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00026",
+    "package": {
+     "weight": 0.5,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-049",
+    "product_id": "FSN000027",
+    "listing_id": "LST0027",
+    "title": "Made-up item 27",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "INACTIVATED_BY_FLIPKART",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-01-17",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "/item/p/itm00027",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-036",
+    "product_id": "FSN000028",
+    "listing_id": "LST0028",
+    "title": "Made-up item 28",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "INACTIVATED_BY_FLIPKART",
+    "mrp": 0,
+    "ssp": 300,
+    "esp": null,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-02-18",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "url": "",
+    "package": {
+     "weight": 0.3,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   },
+   {
+    "sku_id": "SKU-023",
+    "product_id": "FSN000029",
+    "listing_id": "LST0029",
+    "title": "Made-up item 29",
+    "brand": "All About You",
+    "vertical_display_name": "",
+    "vertical": "top",
+    "internal_state": "ARCHIVED",
+    "mrp": 1499.0,
+    "ssp": 749.5,
+    "esp": 640,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 259200,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-03-19",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "reason_for_archival": [
+     "SELLER_REQUEST",
+     {
+      "reason_code_display_name": "Out of stock"
+     }
+    ],
+    "url": "/item/p/itm00029",
+    "package": {
+     "weight": 0.4,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-010",
+    "product_id": "FSN000030",
+    "listing_id": "LST0030",
+    "title": "Made-up item 30",
+    "brand": "Dressberry",
+    "vertical": "dress",
+    "internal_state": "ARCHIVED",
+    "mrp": 999,
+    "ssp": 449,
+    "esp": 380,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": false,
+    "visibilityStatePostQc": null,
+    "fk_release_date": "2026-04-10",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "reason_for_archival": [
+     "SELLER_REQUEST",
+     {
+      "reason_code_display_name": "Out of stock"
+     }
+    ],
+    "url": "/item/p/itm00030",
+    "package": {}
+   },
+   {
+    "sku_id": "SKU-047",
+    "product_id": "FSN000031",
+    "listing_id": "LST0031",
+    "title": "Made-up item 31",
+    "brand": null,
+    "vertical_display_name": "Saree",
+    "vertical": "saree",
+    "internal_state": "ARCHIVED",
+    "mrp": 1299,
+    "ssp": 699,
+    "esp": 590,
+    "service_profile": "FBF",
+    "procurement_type": "REGULAR",
+    "shipping_days": 216000.0,
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-05-11",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "reason_for_archival": [
+     "SELLER_REQUEST",
+     {
+      "reason_code_display_name": "Out of stock"
+     }
+    ],
+    "url": "/item/p/itm00031",
+    "package": {
+     "weight": 0.6,
+     "length": 30,
+     "breadth": 25,
+     "height": 4
+    }
+   },
+   {
+    "sku_id": "SKU-034",
+    "product_id": "FSN000032",
+    "listing_id": "LST0032",
+    "title": "Made-up item 32",
+    "brand": "FashFun",
+    "vertical_display_name": "Kurta",
+    "vertical": "kurta",
+    "internal_state": "ARCHIVED",
+    "mrp": 32,
+    "ssp": 31,
+    "esp": 20,
+    "service_profile": "NON_FBF",
+    "procurement_type": "REGULAR",
+    "shipping_provider": "FLIPKART",
+    "hsn": "6204",
+    "is_discoverable": true,
+    "visibilityStatePostQc": "VISIBLE",
+    "fk_release_date": "2026-06-12",
+    "reason_for_deactivation": [
+     {
+      "reason_code": "OUT_OF_STOCK",
+      "reason_code_display_name": "Out of stock"
+     },
+     {
+      "reason_code": "PRICE_ERROR"
+     },
+     {
+      "reason_code": ""
+     }
+    ],
+    "reason_for_archival": [
+     "SELLER_REQUEST",
+     {
+      "reason_code_display_name": "Out of stock"
+     }
+    ],
+    "url": "/item/p/itm00032",
+    "package": {
+     "weight": 0.3,
+     "length": 30,
+     "breadth": 25,
+     "height": 3
+    }
+   }
+  ],
+  "stock": {
+   "LST0000": {
+    "NON_FBF": [],
+    "FBF": []
+   },
+   "LST0001": {
+    "NON_FBF": [
+     {
+      "quantity": "1",
+      "reserved": 1
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 3
+     }
+    ]
+   },
+   "LST0002": {
+    "NON_FBF": [
+     {
+      "quantity": "2",
+      "reserved": 0
+     },
+     {
+      "quantity": 2,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0003": {
+    "NON_FBF": [
+     {
+      "quantity": "3",
+      "reserved": 1
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0005": {
+    "NON_FBF": [
+     {
+      "quantity": "5",
+      "reserved": 1
+     },
+     {
+      "quantity": 2,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0006": {
+    "NON_FBF": [
+     {
+      "quantity": "6",
+      "reserved": 0
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0007": {
+    "NON_FBF": [
+     {
+      "quantity": "0",
+      "reserved": 1
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 4
+     }
+    ]
+   },
+   "LST0008": {
+    "NON_FBF": [],
+    "FBF": []
+   },
+   "LST0010": {
+    "NON_FBF": [
+     {
+      "quantity": "3",
+      "reserved": 0
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 2
+     }
+    ]
+   },
+   "LST0011": {
+    "NON_FBF": [
+     {
+      "quantity": "4",
+      "reserved": 1
+     },
+     {
+      "quantity": 2,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0012": {
+    "NON_FBF": [],
+    "FBF": []
+   },
+   "LST0013": {
+    "NON_FBF": [
+     {
+      "quantity": "6",
+      "reserved": 1
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 5
+     }
+    ]
+   },
+   "LST0015": {
+    "NON_FBF": [
+     {
+      "quantity": "1",
+      "reserved": 1
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0016": {
+    "NON_FBF": [],
+    "FBF": [
+     {
+      "quantity": 3
+     }
+    ]
+   },
+   "LST0017": {
+    "NON_FBF": [
+     {
+      "quantity": "3",
+      "reserved": 1
+     },
+     {
+      "quantity": 2,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0018": {
+    "NON_FBF": [
+     {
+      "quantity": "4",
+      "reserved": 0
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0020": {
+    "NON_FBF": [],
+    "FBF": []
+   },
+   "LST0021": {
+    "NON_FBF": [
+     {
+      "quantity": "0",
+      "reserved": 1
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0022": {
+    "NON_FBF": [
+     {
+      "quantity": "1",
+      "reserved": 0
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 4
+     }
+    ]
+   },
+   "LST0023": {
+    "NON_FBF": [
+     {
+      "quantity": "2",
+      "reserved": 1
+     },
+     {
+      "quantity": 2,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0025": {
+    "NON_FBF": [
+     {
+      "quantity": "4",
+      "reserved": 1
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 2
+     }
+    ]
+   },
+   "LST0026": {
+    "NON_FBF": [
+     {
+      "quantity": "5",
+      "reserved": 0
+     },
+     {
+      "quantity": 2,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0027": {
+    "NON_FBF": [
+     {
+      "quantity": "6",
+      "reserved": 1
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0028": {
+    "NON_FBF": [],
+    "FBF": [
+     {
+      "quantity": 5
+     }
+    ]
+   },
+   "LST0030": {
+    "NON_FBF": [
+     {
+      "quantity": "2",
+      "reserved": 0
+     },
+     {
+      "quantity": 0,
+      "reserved": null
+     }
+    ],
+    "FBF": []
+   },
+   "LST0031": {
+    "NON_FBF": [
+     {
+      "quantity": "3",
+      "reserved": 1
+     },
+     {
+      "quantity": 1,
+      "reserved": null
+     }
+    ],
+    "FBF": [
+     {
+      "quantity": 3
+     }
+    ]
+   },
+   "LST0032": {
+    "NON_FBF": [],
+    "FBF": []
+   }
+  },
+  "states": [
+   [
+    "ACTIVE",
+    "ACTIVE"
+   ],
+   [
+    "INACTIVE",
+    "INACTIVE"
+   ],
+   [
+    "INACTIVATED_BY_FLIPKART",
+    "BLOCKED"
+   ],
+   [
+    "READY_FOR_ACTIVATION",
+    "READY FOR ACTIVATION"
+   ],
+   [
+    "ARCHIVED",
+    "ARCHIVED"
+   ]
+  ],
+  "short": [
+   "ARCHIVED 4 of 6"
+  ],
+  "now": "2026-12-15 11:04:30.000000",
+  "link": "",
+  "headers": [
+   "Seller SKU Id",
+   "Flipkart Serial Number",
+   "Listing ID",
+   "Title",
+   "Brand",
+   "Category",
+   "Vertical",
+   "Listing Status",
+   "MRP",
+   "Selling Price",
+   "Bank Settlement",
+   "Discount %",
+   "Service Profile",
+   "Your Stock",
+   "Reserved",
+   "FBF Stock",
+   "Procurement Type",
+   "Shipping Days",
+   "Shipping Provider",
+   "HSN",
+   "Weight (kg)",
+   "Length (cm)",
+   "Breadth (cm)",
+   "Height (cm)",
+   "Discoverable",
+   "Visibility",
+   "Live Since",
+   "Deactivation Reason",
+   "Product URL"
+  ],
+  "rows": [
+   [
+    "SKU-029",
+    "FSN000017",
+    "LST0017",
+    "Made-up item 17",
+    "All About You",
+    "top",
+    "top",
+    "ACTIVE",
+    32,
+    31,
+    20,
+    0.0312,
+    "NON_FBF",
+    5,
+    1,
+    null,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    0.4,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-09-17",
+    null,
+    "https://www.flipkart.com/item/p/itm00017"
+   ],
+   [
+    "SKU-031",
+    "FSN000013",
+    "LST0013",
+    "Made-up item 13",
+    "All About You",
+    "top",
+    "top",
+    "ACTIVE",
+    null,
+    null,
+    null,
+    null,
+    "FBF",
+    7,
+    1,
+    5,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    0.4,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-05-13",
+    null,
+    "https://www.flipkart.com/item/p/itm00013"
+   ],
+   [
+    "SKU-033",
+    "FSN000009",
+    "LST0009",
+    "Made-up item 9",
+    "All About You",
+    "top",
+    "top",
+    "ACTIVE",
+    1499.0,
+    749.5,
+    640,
+    0.5,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    "VISIBLE",
+    "2026-01-19",
+    null,
+    "https://www.flipkart.com/item/p/itm00009"
+   ],
+   [
+    "SKU-035",
+    "FSN000005",
+    "LST0005",
+    "Made-up item 5",
+    "All About You",
+    "top",
+    "top",
+    "ACTIVE",
+    999,
+    449,
+    380,
+    0.5506,
+    "NON_FBF",
+    7,
+    1,
+    null,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    0.4,
+    30,
+    25,
+    4,
+    false,
+    "VISIBLE",
+    "2026-06-15",
+    null,
+    "https://www.flipkart.com/item/p/itm00005"
+   ],
+   [
+    "SKU-037",
+    "FSN000001",
+    "LST0001",
+    "Made-up item 1",
+    "All About You",
+    "top",
+    "top",
+    "ACTIVE",
+    1299,
+    699,
+    590,
+    0.4619,
+    "FBF",
+    2,
+    1,
+    3,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    0.4,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-02-11",
+    null,
+    "https://www.flipkart.com/item/p/itm00001"
+   ],
+   [
+    "SKU-016",
+    "FSN000018",
+    "LST0018",
+    "Made-up item 18",
+    "Dressberry",
+    "dress",
+    "dress",
+    "ACTIVE",
+    0,
+    300,
+    null,
+    null,
+    "NON_FBF",
+    4,
+    0,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    null,
+    "2026-01-18",
+    null,
+    "https://www.flipkart.com/item/p/itm00018"
+   ],
+   [
+    "SKU-018",
+    "FSN000014",
+    "LST0014",
+    "Made-up item 14",
+    "Dressberry",
+    "dress",
+    "dress",
+    "ACTIVE",
+    1499.0,
+    749.5,
+    640,
+    0.5,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.5,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-06-14",
+    null,
+    null
+   ],
+   [
+    "SKU-020",
+    "FSN000010",
+    "LST0010",
+    "Made-up item 10",
+    "Dressberry",
+    "dress",
+    "dress",
+    "ACTIVE",
+    999,
+    449,
+    380,
+    0.5506,
+    "FBF",
+    4,
+    0,
+    2,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.5,
+    30,
+    25,
+    3,
+    false,
+    "VISIBLE",
+    "2026-02-10",
+    null,
+    "https://www.flipkart.com/item/p/itm00010"
+   ],
+   [
+    "SKU-022",
+    "FSN000006",
+    "LST0006",
+    "Made-up item 6",
+    "Dressberry",
+    "dress",
+    "dress",
+    "ACTIVE",
+    1299,
+    699,
+    590,
+    0.4619,
+    "NON_FBF",
+    6,
+    0,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    null,
+    "2026-07-16",
+    null,
+    "https://www.flipkart.com/item/p/itm00006"
+   ],
+   [
+    "SKU-024",
+    "FSN000002",
+    "LST0002",
+    "Made-up item 2",
+    "Dressberry",
+    "dress",
+    "dress",
+    "ACTIVE",
+    32,
+    31,
+    20,
+    0.0312,
+    "NON_FBF",
+    4,
+    0,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.5,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-03-12",
+    null,
+    "https://www.flipkart.com/item/p/itm00002"
+   ],
+   [
+    "SKU-042",
+    "FSN000016",
+    "LST0016",
+    "Made-up item 16",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "ACTIVE",
+    1299,
+    699,
+    590,
+    0.4619,
+    "FBF",
+    null,
+    null,
+    3,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.3,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-08-16",
+    null,
+    "https://www.flipkart.com/item/p/itm00016"
+   ],
+   [
+    "SKU-044",
+    "FSN000012",
+    "LST0012",
+    "Made-up item 12",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "ACTIVE",
+    32,
+    31,
+    20,
+    0.0312,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    null,
+    "2026-04-12",
+    null,
+    "https://www.flipkart.com/item/p/itm00012"
+   ],
+   [
+    "SKU-046",
+    "FSN000008",
+    "LST0008",
+    "Made-up item 8",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "ACTIVE",
+    0,
+    300,
+    null,
+    null,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.3,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-09-18",
+    null,
+    "https://www.flipkart.com/item/p/itm00008"
+   ],
+   [
+    "SKU-048",
+    "FSN000004",
+    "LST0004",
+    "Made-up item 4",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "ACTIVE",
+    1499.0,
+    749.5,
+    640,
+    0.5,
+    "FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.3,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-05-14",
+    null,
+    "https://www.flipkart.com/item/p/itm00004"
+   ],
+   [
+    "SKU-003",
+    "FSN000019",
+    "LST0019",
+    "Made-up item 19",
+    null,
+    "Saree",
+    "saree",
+    "ACTIVE",
+    1499.0,
+    749.5,
+    640,
+    0.5,
+    "FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    0.6,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-02-19",
+    null,
+    "https://www.flipkart.com/item/p/itm00019"
+   ],
+   [
+    "SKU-005",
+    "FSN000015",
+    "LST0015",
+    "Made-up item 15",
+    null,
+    "Saree",
+    "saree",
+    "ACTIVE",
+    999,
+    449,
+    380,
+    0.5506,
+    "NON_FBF",
+    1,
+    1,
+    null,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    false,
+    "VISIBLE",
+    "2026-07-15",
+    null,
+    "https://www.flipkart.com/item/p/itm00015"
+   ],
+   [
+    "SKU-009",
+    "FSN000007",
+    "LST0007",
+    "Made-up item 7",
+    null,
+    "Saree",
+    "saree",
+    "ACTIVE",
+    32,
+    31,
+    20,
+    0.0312,
+    "FBF",
+    1,
+    1,
+    4,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    0.6,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-08-17",
+    null,
+    null
+   ],
+   [
+    "SKU-011",
+    "FSN000003",
+    "LST0003",
+    "Made-up item 3",
+    null,
+    "Saree",
+    "saree",
+    "ACTIVE",
+    0,
+    300,
+    null,
+    null,
+    "NON_FBF",
+    3,
+    1,
+    null,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    "VISIBLE",
+    "2026-04-13",
+    null,
+    "https://www.flipkart.com/item/p/itm00003"
+   ],
+   [
+    null,
+    "FSN000011",
+    "LST0011",
+    "Made-up item 11",
+    null,
+    "Saree",
+    "saree",
+    "ACTIVE",
+    1299,
+    699,
+    590,
+    0.4619,
+    "NON_FBF",
+    6,
+    1,
+    null,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    0.6,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-03-11",
+    null,
+    "https://www.flipkart.com/item/p/itm00011"
+   ],
+   [
+    "SKU-023",
+    "FSN000029",
+    "LST0029",
+    "Made-up item 29",
+    "All About You",
+    "top",
+    "top",
+    "ARCHIVED",
+    1499.0,
+    749.5,
+    640,
+    0.5,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    0.4,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-03-19",
+    "Out of stock, PRICE_ERROR, SELLER_REQUEST",
+    "https://www.flipkart.com/item/p/itm00029"
+   ],
+   [
+    "SKU-010",
+    "FSN000030",
+    "LST0030",
+    "Made-up item 30",
+    "Dressberry",
+    "dress",
+    "dress",
+    "ARCHIVED",
+    999,
+    449,
+    380,
+    0.5506,
+    "NON_FBF",
+    2,
+    0,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    false,
+    null,
+    "2026-04-10",
+    "Out of stock, PRICE_ERROR, SELLER_REQUEST",
+    "https://www.flipkart.com/item/p/itm00030"
+   ],
+   [
+    "SKU-034",
+    "FSN000032",
+    "LST0032",
+    "Made-up item 32",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "ARCHIVED",
+    32,
+    31,
+    20,
+    0.0312,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.3,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-06-12",
+    "Out of stock, PRICE_ERROR, SELLER_REQUEST",
+    "https://www.flipkart.com/item/p/itm00032"
+   ],
+   [
+    "SKU-047",
+    "FSN000031",
+    "LST0031",
+    "Made-up item 31",
+    null,
+    "Saree",
+    "saree",
+    "ARCHIVED",
+    1299,
+    699,
+    590,
+    0.4619,
+    "FBF",
+    4,
+    1,
+    3,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    0.6,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-05-11",
+    "Out of stock, PRICE_ERROR, SELLER_REQUEST",
+    "https://www.flipkart.com/item/p/itm00031"
+   ],
+   [
+    "SKU-012",
+    "FSN000026",
+    "LST0026",
+    "Made-up item 26",
+    "Dressberry",
+    "dress",
+    "dress",
+    "BLOCKED",
+    null,
+    null,
+    null,
+    null,
+    "NON_FBF",
+    7,
+    0,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.5,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-09-16",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00026"
+   ],
+   [
+    "SKU-036",
+    "FSN000028",
+    "LST0028",
+    "Made-up item 28",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "BLOCKED",
+    0,
+    300,
+    null,
+    null,
+    "FBF",
+    null,
+    null,
+    5,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.3,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-02-18",
+    "Out of stock, PRICE_ERROR",
+    null
+   ],
+   [
+    "SKU-049",
+    "FSN000027",
+    "LST0027",
+    "Made-up item 27",
+    null,
+    "Saree",
+    "saree",
+    "BLOCKED",
+    32,
+    31,
+    20,
+    0.0312,
+    "NON_FBF",
+    6,
+    1,
+    null,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    "VISIBLE",
+    "2026-01-17",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00027"
+   ],
+   [
+    "SKU-025",
+    "FSN000025",
+    "LST0025",
+    "Made-up item 25",
+    "All About You",
+    "top",
+    "top",
+    "INACTIVE",
+    999,
+    449,
+    380,
+    0.5506,
+    "FBF",
+    5,
+    1,
+    2,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    0.4,
+    30,
+    25,
+    4,
+    false,
+    "VISIBLE",
+    "2026-08-15",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00025"
+   ],
+   [
+    "SKU-027",
+    "FSN000021",
+    "LST0021",
+    "Made-up item 21",
+    "All About You",
+    "top",
+    "top",
+    "INACTIVE",
+    1299,
+    699,
+    590,
+    0.4619,
+    "NON_FBF",
+    0,
+    1,
+    null,
+    "REGULAR",
+    3,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    "VISIBLE",
+    "2026-04-11",
+    "Out of stock, PRICE_ERROR",
+    null
+   ],
+   [
+    null,
+    "FSN000022",
+    "LST0022",
+    "Made-up item 22",
+    "Dressberry",
+    "dress",
+    "dress",
+    "INACTIVE",
+    32,
+    31,
+    20,
+    0.0312,
+    "FBF",
+    2,
+    0,
+    4,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.5,
+    30,
+    25,
+    3,
+    true,
+    "VISIBLE",
+    "2026-05-12",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00022"
+   ],
+   [
+    "SKU-038",
+    "FSN000024",
+    "LST0024",
+    "Made-up item 24",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "INACTIVE",
+    1499.0,
+    749.5,
+    640,
+    0.5,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    true,
+    null,
+    "2026-07-14",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00024"
+   ],
+   [
+    "SKU-040",
+    "FSN000020",
+    "LST0020",
+    "Made-up item 20",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "INACTIVE",
+    999,
+    449,
+    380,
+    0.5506,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    0.3,
+    30,
+    25,
+    3,
+    false,
+    "VISIBLE",
+    "2026-03-10",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00020"
+   ],
+   [
+    null,
+    "FSN000000",
+    "LST0000",
+    "Made-up item 0",
+    "FashFun",
+    "Kurta",
+    "kurta",
+    "INACTIVE",
+    null,
+    null,
+    null,
+    null,
+    "NON_FBF",
+    null,
+    null,
+    null,
+    "REGULAR",
+    null,
+    "FLIPKART",
+    "6204",
+    null,
+    null,
+    null,
+    null,
+    false,
+    null,
+    "2026-01-10",
+    null,
+    null
+   ],
+   [
+    "SKU-001",
+    "FSN000023",
+    "LST0023",
+    "Made-up item 23",
+    null,
+    "Saree",
+    "saree",
+    "INACTIVE",
+    0,
+    300,
+    null,
+    null,
+    "NON_FBF",
+    4,
+    1,
+    null,
+    "REGULAR",
+    2,
+    "FLIPKART",
+    "6204",
+    0.6,
+    30,
+    25,
+    4,
+    true,
+    "VISIBLE",
+    "2026-06-13",
+    "Out of stock, PRICE_ERROR",
+    "https://www.flipkart.com/item/p/itm00023"
+   ]
+  ],
+  "text": "📄 <b>Flipkart listing file · 15 Dec 11:04</b>\nActive 19 · Inactive 7 · Blocked 3 · Archived 4\nYour stock 50 units · out of stock (active) 7\n⚠️ Not all listings read: ARCHIVED 4 of 6"
+ }
+}

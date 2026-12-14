@@ -16,7 +16,7 @@ from datetime import datetime
 from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
-from ..core import clients
+from ..core import clients, rust_shadow
 from ..core.xlsx import write_sheets
 from ..portals.flipkart import STATES
 
@@ -64,6 +64,11 @@ def rows_of(listings: list[dict], stock: dict[str, dict]) -> list[dict]:
 
 
 SORT = ("Listing Status", "Brand", "Category", "Seller SKU Id")
+# the listing fields rows_of reads (what the Rust shadow records of each listing, with its first package)
+FIELDS = ("sku_id", "product_id", "listing_id", "title", "brand", "vertical_display_name", "vertical", "internal_state",
+          "mrp", "ssp", "esp", "service_profile", "procurement_type", "shipping_days", "shipping_provider", "hsn",
+          "is_discoverable", "visibilityStatePostQc", "fk_release_date", "reason_for_deactivation",
+          "reason_for_archival", "url")
 
 
 def sorted_rows(rows: list[dict]) -> list[dict]:
@@ -72,7 +77,26 @@ def sorted_rows(rows: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda r: tuple((r.get(c) is None, "" if r.get(c) is None else r.get(c)) for c in SORT))
 
 
+def record(shadow, listings: list[dict], stock: dict, short: list[str], now: datetime, rows: list[dict],
+           link: str, text: str) -> None:
+    """The Rust shadow (rust/docs/shadows.md): the listings and stock read, and the file's rows and message made."""
+    if not shadow.on:
+        return
+    try:
+        headers = list(rows[0]) if rows else []
+        shadow.put("listing_file", {
+            "listings": [{**{k: x[k] for k in FIELDS if k in x},
+                          "package": next(iter((x.get("packages") or {}).values()), {}) or {}} for x in listings],
+            "stock": {x["listing_id"]: stock.get(x["listing_id"]) for x in listings if stock.get(x["listing_id"])},
+            "states": rust_shadow.pairs(STATES), "short": short, "now": now, "link": link,
+            "headers": headers, "rows": [[r.get(h) for h in headers] for r in rows], "text": text})
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Listing file shadow not recorded: %s", exc)
+    shadow.save()
+
+
 def run(args) -> int:
+    shadow = rust_shadow.start("flipkart-listing-file")   # Rust shadow of the rows and message (rust/docs/shadows.md)
     now = datetime.now()
     client = clients.flipkart()
     found, short = {}, []
@@ -110,6 +134,7 @@ def run(args) -> int:
            *([f"⚠️ Not all listings read: {', '.join(short)}"] if short else []),
            *([f'<a href="{link}">{telegram.esc(name)}</a>'] if link else [])]
     text = "\n".join(msg)
+    record(shadow, listings, stock, short, now, rows, link, text)
     if args.no_telegram:
         print(text)
     else:

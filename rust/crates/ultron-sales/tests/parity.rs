@@ -238,3 +238,31 @@ fn work_schedule_change_shows_as_a_difference() {
     let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
     assert_eq!(bad, ["month sheet cells", "day colours"]);
 }
+
+#[test]
+fn flipkart_listing_file_matches_python() {
+    let b = bundle(&fixture("flipkart_listing_file.json"));
+    let r = ultron_sales::shadow("flipkart-listing-file", &b)
+        .expect("a shadow")
+        .expect("compare");
+    assert_eq!(r.checks.len(), 4);
+    assert!(differing(&r).is_empty(), "{:?}", differing(&r));
+}
+
+#[test]
+fn flipkart_listing_file_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("flipkart_listing_file.json"));
+    // an active listing's own stock read as 9, not 1, after Python wrote the file
+    if let Some(Value::Array(own)) = b
+        .raw
+        .get_mut("listing_file")
+        .and_then(|l| l.pointer_mut("/stock/LST0001/NON_FBF"))
+    {
+        own[0]["quantity"] = Value::from("9");
+    }
+    let r = ultron_sales::shadow("flipkart-listing-file", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert_eq!(bad, ["listing rows", "Telegram report"]);
+}
