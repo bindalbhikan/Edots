@@ -22,6 +22,13 @@ fn all_same(bot: &str, name: &str) {
 }
 
 #[test]
+fn vms() {
+    for name in ["vms", "vms_nolist", "vms_erp_only", "vms_no_orders"] {
+        all_same("vms", name);
+    }
+}
+
+#[test]
 fn ajio_ads() {
     for name in ["ajio_ads", "ajio_ads_year"] {
         all_same("ajio-ads", name);

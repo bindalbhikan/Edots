@@ -1,0 +1,1272 @@
+{
+ "bot": "vms",
+ "chans": [
+  [
+   "45111",
+   "TLPL"
+  ],
+  [
+   "47460",
+   "MMRJ"
+  ],
+  [
+   "49234",
+   "BOAT"
+  ],
+  [
+   "64106",
+   "EXIM"
+  ],
+  [
+   "70001",
+   "NEWCO"
+  ]
+ ],
+ "codes": [
+  "TLPL",
+  "MMRJ",
+  "BOAT",
+  "EXIM",
+  "NEWCO"
+ ],
+ "dates": [
+  "2026-12-14",
+  "2026-12-15"
+ ],
+ "env": {
+  "MYNTRA_CHANNELS": ""
+ },
+ "erp_error": "",
+ "erp_in": {
+  "codes": [
+   "TLPL",
+   "MMRJ",
+   "BOAT",
+   "EXIM",
+   "NEWCO"
+  ],
+  "codes_of": {
+   "MYSP100001": "MMRJ",
+   "MYSP100002": "BOAT",
+   "MYSP100006": "TLPL",
+   "MYSP100007": "MMRJ",
+   "MYSP100009": "EXIM",
+   "MYSP100010": "NEWCO",
+   "MYSP100013": "MMRJ",
+   "MYSP100014": "BOAT",
+   "MYSP100015": "EXIM",
+   "MYSP100018": "TLPL",
+   "MYSP100019": "MMRJ",
+   "MYSP100021": "EXIM",
+   "MYSP100022": "NEWCO",
+   "MYSP100025": "MMRJ",
+   "MYSP100026": "BOAT",
+   "MYSP100027": "EXIM",
+   "MYSP100030": "TLPL",
+   "MYSP100031": "MMRJ",
+   "MYSP100033": "EXIM",
+   "MYSP100034": "NEWCO",
+   "MYSP100038": "BOAT",
+   "MYSP100039": "EXIM"
+  },
+  "from": "2026-12-14",
+  "parcels": [
+   [
+    "MYSP100000",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V0"
+    }
+   ],
+   [
+    "MYSP100001",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-1",
+      "SKU-X"
+     ],
+     "voucher": "V1"
+    }
+   ],
+   [
+    "MYSP100002",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V2"
+    }
+   ],
+   [
+    "MYSP100003",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V3"
+    }
+   ],
+   [
+    "MYSP100004",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V4"
+    }
+   ],
+   [
+    "MYSP100005",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V5"
+    }
+   ],
+   [
+    "MYSP100006",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V6"
+    }
+   ],
+   [
+    "MYSP100007",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V7"
+    }
+   ],
+   [
+    "MYSP100008",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V8"
+    }
+   ],
+   [
+    "MYSP100009",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V9"
+    }
+   ],
+   [
+    "MYSP100010",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V10"
+    }
+   ],
+   [
+    "MYSP100011",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V11"
+    }
+   ],
+   [
+    "MYSP100012",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V12"
+    }
+   ],
+   [
+    "MYSP100013",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V13"
+    }
+   ],
+   [
+    "MYSP100014",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V14"
+    }
+   ],
+   [
+    "MYSP100015",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V15"
+    }
+   ],
+   [
+    "MYSP100016",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V16"
+    }
+   ],
+   [
+    "MYSP100017",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V17"
+    }
+   ],
+   [
+    "MYSP100018",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V18"
+    }
+   ],
+   [
+    "MYSP100019",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V19"
+    }
+   ],
+   [
+    "MYSP100020",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V20"
+    }
+   ],
+   [
+    "MYSP100021",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V21"
+    }
+   ],
+   [
+    "MYSP100022",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V22"
+    }
+   ],
+   [
+    "MYSP100023",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V23"
+    }
+   ],
+   [
+    "MYSP100024",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V24"
+    }
+   ],
+   [
+    "MYSP100025",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V25"
+    }
+   ],
+   [
+    "MYSP100026",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V26"
+    }
+   ],
+   [
+    "MYSP100027",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V27"
+    }
+   ],
+   [
+    "MYSP100028",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V28"
+    }
+   ],
+   [
+    "MYSP100029",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V29"
+    }
+   ],
+   [
+    "MYSP100030",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V30"
+    }
+   ],
+   [
+    "MYSP100031",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V31"
+    }
+   ],
+   [
+    "MYSP100032",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V32"
+    }
+   ],
+   [
+    "MYSP100033",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V33"
+    }
+   ],
+   [
+    "MYSP100034",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V34"
+    }
+   ],
+   [
+    "MYSP100035",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V35"
+    }
+   ],
+   [
+    "MYSP100036",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-0"
+     ],
+     "voucher": "V36"
+    }
+   ],
+   [
+    "MYSP100037",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-1"
+     ],
+     "voucher": "V37"
+    }
+   ],
+   [
+    "MYSP100038",
+    {
+     "date": "2026-12-14",
+     "packed_by": "pk2",
+     "skus": [
+      "SKU-2"
+     ],
+     "voucher": "V38"
+    }
+   ],
+   [
+    "MYSP100039",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk0",
+     "skus": [
+      "SKU-3"
+     ],
+     "voucher": "V39"
+    }
+   ],
+   [
+    "MYZZ999999",
+    {
+     "date": "2026-12-15",
+     "packed_by": "pk1",
+     "skus": [
+      "SKU-Z"
+     ],
+     "voucher": "V100"
+    }
+   ]
+  ],
+  "scanned": [
+   "MYSP100001",
+   "MYSP100002",
+   "MYSP100004",
+   "MYSP100005",
+   "MYSP100007",
+   "MYSP100008",
+   "MYSP100010",
+   "MYSP100011",
+   "MYSP100013",
+   "MYSP100014",
+   "MYSP100016",
+   "MYSP100017",
+   "MYSP100019",
+   "MYSP100020",
+   "MYSP100022",
+   "MYSP100023",
+   "MYSP100025",
+   "MYSP100026",
+   "MYSP100028",
+   "MYSP100029",
+   "MYSP100031",
+   "MYSP100032",
+   "MYSP100034",
+   "MYSP100035",
+   "MYSP100037",
+   "MYSP100038"
+  ],
+  "to": "2026-12-15"
+ },
+ "erp_out": {
+  "days": [
+   [
+    "2026-12-14",
+    [
+     [
+      "TLPL",
+      [
+       3,
+       0
+      ]
+     ],
+     [
+      "MMRJ",
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      "BOAT",
+      [
+       4,
+       4
+      ]
+     ],
+     [
+      "EXIM",
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      "NEWCO",
+      [
+       3,
+       3
+      ]
+     ],
+     [
+      "OTHER",
+      [
+       10,
+       6
+      ]
+     ]
+    ]
+   ],
+   [
+    "2026-12-15",
+    [
+     [
+      "TLPL",
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      "MMRJ",
+      [
+       6,
+       6
+      ]
+     ],
+     [
+      "BOAT",
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      "EXIM",
+      [
+       6,
+       0
+      ]
+     ],
+     [
+      "NEWCO",
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      "OTHER",
+      [
+       9,
+       7
+      ]
+     ]
+    ]
+   ]
+  ],
+  "missing": [
+   {
+    "awb": "MYSP100000",
+    "code": "OTHER",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-0",
+    "voucher": "V0"
+   },
+   {
+    "awb": "MYSP100006",
+    "code": "TLPL",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-2",
+    "voucher": "V6"
+   },
+   {
+    "awb": "MYSP100012",
+    "code": "OTHER",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-0",
+    "voucher": "V12"
+   },
+   {
+    "awb": "MYSP100018",
+    "code": "TLPL",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-2",
+    "voucher": "V18"
+   },
+   {
+    "awb": "MYSP100024",
+    "code": "OTHER",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-0",
+    "voucher": "V24"
+   },
+   {
+    "awb": "MYSP100030",
+    "code": "TLPL",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-2",
+    "voucher": "V30"
+   },
+   {
+    "awb": "MYSP100036",
+    "code": "OTHER",
+    "date": "2026-12-14",
+    "packed_by": "pk0",
+    "skus": "SKU-0",
+    "voucher": "V36"
+   },
+   {
+    "awb": "MYSP100003",
+    "code": "OTHER",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-3",
+    "voucher": "V3"
+   },
+   {
+    "awb": "MYSP100009",
+    "code": "EXIM",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-1",
+    "voucher": "V9"
+   },
+   {
+    "awb": "MYSP100015",
+    "code": "EXIM",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-3",
+    "voucher": "V15"
+   },
+   {
+    "awb": "MYSP100021",
+    "code": "EXIM",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-1",
+    "voucher": "V21"
+   },
+   {
+    "awb": "MYSP100027",
+    "code": "EXIM",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-3",
+    "voucher": "V27"
+   },
+   {
+    "awb": "MYSP100033",
+    "code": "EXIM",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-1",
+    "voucher": "V33"
+   },
+   {
+    "awb": "MYSP100039",
+    "code": "EXIM",
+    "date": "2026-12-15",
+    "packed_by": "pk0",
+    "skus": "SKU-3",
+    "voucher": "V39"
+   },
+   {
+    "awb": "MYZZ999999",
+    "code": "OTHER",
+    "date": "2026-12-15",
+    "packed_by": "pk1",
+    "skus": "SKU-Z",
+    "voucher": "V100"
+   }
+  ],
+  "total": [
+   [
+    "TLPL",
+    [
+     3,
+     0
+    ]
+   ],
+   [
+    "MMRJ",
+    [
+     6,
+     6
+    ]
+   ],
+   [
+    "BOAT",
+    [
+     4,
+     4
+    ]
+   ],
+   [
+    "EXIM",
+    [
+     6,
+     0
+    ]
+   ],
+   [
+    "NEWCO",
+    [
+     3,
+     3
+    ]
+   ],
+   [
+    "OTHER",
+    [
+     19,
+     13
+    ]
+   ]
+  ],
+  "unknown_channel": 19
+ },
+ "label_errors": 3,
+ "listed": [
+  {
+   "account": "main@x",
+   "channel": "Myntra PPMP",
+   "id": "45111"
+  },
+  {
+   "account": "mmrj@x",
+   "channel": "Myntra MMRJ",
+   "id": "47460"
+  },
+  {
+   "account": "new@x",
+   "channel": "MYNTRA NEWCO & SONS",
+   "id": "70001"
+  },
+  {
+   "account": "MAIN@x",
+   "channel": "Myntra PPMP 2",
+   "id": "70002"
+  },
+  {
+   "account": "fk@x",
+   "channel": "Flipkart",
+   "id": "11"
+  }
+ ],
+ "month": [
+  [
+   "TLPL",
+   [
+    5,
+    0
+   ]
+  ],
+  [
+   "MMRJ",
+   [
+    5,
+    5
+   ]
+  ],
+  [
+   "BOAT",
+   [
+    3,
+    3
+   ]
+  ],
+  [
+   "EXIM",
+   [
+    5,
+    0
+   ]
+  ],
+  [
+   "NEWCO",
+   [
+    5,
+    4
+   ]
+  ]
+ ],
+ "no_vms": {
+  "columns": [
+   "SLA Date",
+   "Code",
+   "Myntra AWB"
+  ],
+  "dtypes": [
+   "Date",
+   "String",
+   "String"
+  ],
+  "rows": [
+   [
+    "2026-12-14",
+    "EXIM",
+    "MYSP100021"
+   ],
+   [
+    "2026-12-14",
+    "EXIM",
+    "MYSP100051"
+   ],
+   [
+    "2026-12-14",
+    "NEWCO",
+    "SF9076"
+   ],
+   [
+    "2026-12-14",
+    "TLPL",
+    "MYSP100006"
+   ],
+   [
+    "2026-12-14",
+    "TLPL",
+    "MYSP100066"
+   ],
+   [
+    "2026-12-14",
+    "TLPL",
+    "SF9036"
+   ],
+   [
+    "2026-12-15",
+    "EXIM",
+    "MYSP100015"
+   ],
+   [
+    "2026-12-15",
+    "EXIM",
+    "MYSP100045"
+   ],
+   [
+    "2026-12-15",
+    "EXIM",
+    "MYSP100075"
+   ],
+   [
+    "2026-12-15",
+    "TLPL",
+    "MYSP100030"
+   ],
+   [
+    "2026-12-15",
+    "TLPL",
+    "SF9060"
+   ]
+  ]
+ },
+ "orders": {
+  "columns": [
+   "Order Id",
+   "SLA Date",
+   "Channel Id",
+   "AWB",
+   "Myntra AWB",
+   "In VMS"
+  ],
+  "dtypes": [
+   "String",
+   "Date",
+   "String",
+   "String",
+   "String",
+   "Boolean"
+  ],
+  "rows": [
+   [
+    "O000",
+    "2026-11-30",
+    "45111",
+    "SF9000",
+    "MYXP200000",
+    true
+   ],
+   [
+    "O001",
+    "2026-12-14",
+    "47460",
+    "MYSP100001",
+    "MYSP100001",
+    true
+   ],
+   [
+    "O006",
+    "2026-12-14",
+    "45111",
+    "MYSP100006",
+    "MYSP100006",
+    false
+   ],
+   [
+    "O010",
+    "2026-12-15",
+    "70001",
+    "MYSP100010",
+    "MYSP100010",
+    true
+   ],
+   [
+    "O015",
+    "2026-12-15",
+    "64106",
+    "MYSP100015",
+    "MYSP100015",
+    false
+   ],
+   [
+    "O016",
+    "2026-12-14",
+    "70001",
+    "SF9016",
+    "MYXP200016",
+    true
+   ],
+   [
+    "O021",
+    "2026-12-14",
+    "64106",
+    "MYSP100021",
+    "MYSP100021",
+    false
+   ],
+   [
+    "O025",
+    "2026-12-15",
+    "47460",
+    "MYSP100025",
+    "MYSP100025",
+    true
+   ],
+   [
+    "O026",
+    "2026-12-14",
+    "49234",
+    "MYSP100026",
+    "MYSP100026",
+    true
+   ],
+   [
+    "O030",
+    "2026-12-15",
+    "45111",
+    "MYSP100030",
+    "MYSP100030",
+    false
+   ],
+   [
+    "O031",
+    "2026-12-14",
+    "47460",
+    "MYSP100031",
+    "MYSP100031",
+    true
+   ],
+   [
+    "O036",
+    "2026-12-14",
+    "45111",
+    "SF9036",
+    "SF9036",
+    false
+   ],
+   [
+    "O040",
+    "2026-12-15",
+    "70001",
+    "SF9040",
+    "MYXP200040",
+    true
+   ],
+   [
+    "O045",
+    "2026-12-15",
+    "64106",
+    "MYSP100045",
+    "MYSP100045",
+    false
+   ],
+   [
+    "O046",
+    "2026-11-30",
+    "70001",
+    "MYSP100046",
+    "MYSP100046",
+    true
+   ],
+   [
+    "O050",
+    "2026-12-15",
+    "49234",
+    "MYSP100050",
+    "MYSP100050",
+    true
+   ],
+   [
+    "O051",
+    "2026-12-14",
+    "64106",
+    "MYSP100051",
+    "MYSP100051",
+    false
+   ],
+   [
+    "O055",
+    "2026-12-15",
+    "47460",
+    "MYSP100055",
+    "MYSP100055",
+    true
+   ],
+   [
+    "O056",
+    "2026-12-14",
+    "49234",
+    "SF9056",
+    "MYXP200056",
+    true
+   ],
+   [
+    "O060",
+    "2026-12-15",
+    "45111",
+    "SF9060",
+    "SF9060",
+    false
+   ],
+   [
+    "O061",
+    "2026-12-14",
+    "47460",
+    "MYSP100061",
+    "MYSP100061",
+    true
+   ],
+   [
+    "O066",
+    "2026-12-14",
+    "45111",
+    "MYSP100066",
+    "MYSP100066",
+    false
+   ],
+   [
+    "O069",
+    "2026-11-30",
+    "64106",
+    "MYSP100069",
+    "MYSP100069",
+    false
+   ],
+   [
+    "O070",
+    "2026-12-15",
+    "70001",
+    "MYSP100070",
+    "MYSP100070",
+    true
+   ],
+   [
+    "O075",
+    "2026-12-15",
+    "64106",
+    "MYSP100075",
+    "MYSP100075",
+    false
+   ],
+   [
+    "O076",
+    "2026-12-14",
+    "70001",
+    "SF9076",
+    "SF9076",
+    false
+   ]
+  ]
+ },
+ "per_day": [
+  [
+   "2026-12-14",
+   [
+    [
+     "TLPL",
+     [
+      3,
+      0
+     ]
+    ],
+    [
+     "MMRJ",
+     [
+      3,
+      3
+     ]
+    ],
+    [
+     "BOAT",
+     [
+      2,
+      2
+     ]
+    ],
+    [
+     "EXIM",
+     [
+      2,
+      0
+     ]
+    ],
+    [
+     "NEWCO",
+     [
+      2,
+      1
+     ]
+    ]
+   ]
+  ],
+  [
+   "2026-12-15",
+   [
+    [
+     "TLPL",
+     [
+      2,
+      0
+     ]
+    ],
+    [
+     "MMRJ",
+     [
+      2,
+      2
+     ]
+    ],
+    [
+     "BOAT",
+     [
+      1,
+      1
+     ]
+    ],
+    [
+     "EXIM",
+     [
+      3,
+      0
+     ]
+    ],
+    [
+     "NEWCO",
+     [
+      3,
+      3
+     ]
+    ]
+   ]
+  ]
+ ],
+ "sla_error": "",
+ "texts": [
+  "📹 <b>Myntra VMS · 15 Dec 2026</b>\n<i>orders with a packing video, by SLA date</i>\n\n<b>📅 SLA 14 Dec</b>\n<pre>Code  Order   VMS      %\nTLPL      3     0   0.0%\nMMRJ      3     3 100.0%\nBOAT      2     2 100.0%\nEXIM      2     0   0.0%\nNEWCO     2     1  50.0%\nTotal    12     6  50.0%</pre>\n\n<b>📅 SLA 15 Dec</b>\n<pre>Code  Order   VMS      %\nTLPL      2     0   0.0%\nMMRJ      2     2 100.0%\nBOAT      1     1 100.0%\nEXIM      3     0   0.0%\nNEWCO     3     3 100.0%\nTotal    11     6  54.5%</pre>\n\n<b>🗓 December 1-15</b>\n<pre>Code  Order   VMS      %\nTLPL      5     0   0.0%\nMMRJ      5     5 100.0%\nBOAT      3     3 100.0%\nEXIM      5     0   0.0%\nNEWCO     5     4  80.0%\nTotal    23    12  52.2%</pre>\n\n⚠️ <b>Notes</b>\n• 3 shipping label(s) not readable: Myntra AWB unknown, counted as NO VMS",
+  "🏭 <b>ERP vs VMS</b>\n<i>parcels packed in the ERP, with a VMS video</i>\n\n<b>📅 Yesterday · 14 Dec</b>\n<pre>Code   Pack   VMS      %\nTLPL      3     0   0.0%\nMMRJ      0     0   0.0%\nBOAT      4     4 100.0%\nEXIM      0     0   0.0%\nNEWCO     3     3 100.0%\nOTHER    10     6  60.0%\nTotal    20    13  65.0%</pre>\n\n<b>📅 Today · 15 Dec</b>\n<pre>Code   Pack   VMS      %\nTLPL      0     0   0.0%\nMMRJ      6     6 100.0%\nBOAT      0     0   0.0%\nEXIM      6     0   0.0%\nNEWCO     0     0   0.0%\nOTHER     9     7  77.8%\nTotal    21    13  61.9%</pre>\n\n⚠️ <b>Notes</b>\n• 15 packed parcels have no VMS (sheet: ERP NO VMS)\n• 19 parcels not found in OMSGuru (counted as OTHER)"
+ ],
+ "version": 1
+}

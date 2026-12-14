@@ -16,3 +16,4 @@ pub mod shadow_kit;
 pub mod sla;
 pub mod stock_out;
 pub mod stock_update;
+pub mod vms;

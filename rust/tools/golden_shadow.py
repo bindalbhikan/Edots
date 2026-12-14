@@ -979,13 +979,157 @@ def awb() -> None:
     (OUT / "awb.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def vms_book(month_sheet: str = "NOV-26", groups=("TLPL", "MMRJ", "BOAT")) -> Path:
+    """A made-up 'MYNTRA ORDER ID WISE VMS.xlsx' with one hand-made month sheet (no EXIM yet)."""
+    import calendar
+    from openpyxl import Workbook
+    from ultron.workings.vms.workbook import sheet_month
+    year, month = sheet_month(month_sheet)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = month_sheet
+    ws["A1"] = date(year, month, 1)
+    ws.cell(3, 1, "DATE")
+    for g, code in enumerate([*groups, "TOTAL"]):
+        col = 2 + 3 * g
+        ws.cell(2, col, code)
+        for k, head in enumerate(("ORDER COUNT", "VMS COUNT", "%")):
+            ws.cell(3, col + k, head)
+    days = calendar.monthrange(year, month)[1]
+    for i in range(days):
+        ws.cell(4 + i, 1, date(year, month, i + 1))
+        for g in range(len(groups)):
+            if i < 20:
+                ws.cell(4 + i, 2 + 3 * g, 10 + i + g)
+                ws.cell(4 + i, 3 + 3 * g, 8 + i)
+    ws.cell(4 + days, 1, "TOTAL")
+    wb.create_sheet("CODE")
+    path = Path(tempfile.mkdtemp(prefix="vms_")) / "MYNTRA ORDER ID WISE VMS.xlsx"
+    wb.save(path)
+    return path
+
+
+def vms_case(name: str, today: date, orders: list[tuple], scanned: set[str], listed, labels: dict[str, str],
+             parcels: list[dict] | Exception, book: Path, args: dict | None = None) -> None:
+    """One whole Myntra VMS run on a made-up workbook: OMSGuru's channel list (or an error) and Myntra orders
+    (order, channel, awb, SLA text), the AWBs read from shipping labels, VMS's scanned AWBs, the ERP's packed lines
+    (or an error); the Telegram texts are printed, nothing sent."""
+    import polars as pl
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import dashboard, rust_shadow
+    from ultron.workings.vms import erp_vms, pipeline as p
+    from ultron.workings.vms.myntra import ROW_COLS
+
+    class Oms:
+        def channels(self):
+            if isinstance(listed, Exception):
+                raise listed
+            return [dict(c) for c in listed]
+    clients.omsguru = Oms
+
+    def rows(client, start, end, chans, max_pages=80):
+        data = [[o, c, "SHIPPED", "X", a, sla] for o, c, a, sla in orders]
+        df = pl.DataFrame(data, schema={c: pl.Utf8 for c in ROW_COLS}, orient="row")
+        return df.with_columns(pl.col("SLA").str.to_datetime("%B %d, %Y %I:%M:%S %p", strict=False).dt.date()
+                               .alias("SLA Date"))
+
+    def awbs(client, todo, workers=4):
+        return {o: labels[o] for o in todo if labels.get(o)}, [f"{o}: no label" for o in todo if not labels.get(o)]
+
+    class Vms:
+        def __init__(self, username, password, timeout=60):
+            self.username, self.password = "u", "p"
+
+        def login(self):
+            pass
+
+        def scanned_awbs(self, start, end):
+            return set(scanned)
+
+    class Erp:
+        @classmethod
+        def from_env(cls):
+            return cls()
+
+        def login(self):
+            pass
+
+        def packed(self, portal, since):
+            if isinstance(parcels, Exception):
+                raise parcels
+            return [dict(x) for x in parcels]
+    for m in (p, erp_vms):
+        m.list_rows, m.myntra_awbs, m.VmsClient = rows, awbs, Vms
+        fixed_today(m, today)
+    erp_vms.Erp = Erp
+    dashboard.publish = lambda *a, **k: None
+    os.environ["VMS_XLSX_PATH"] = str(book)
+    os.environ.pop("VMS_DRIVE_FILE_ID", None)
+    os.environ.pop("MYNTRA_CHANNELS", None)
+    opts = {"days": 1, "from_date": None, "to_date": None, "only_no_vms": False, "snapshot": None,
+            "erp_only": False, "no_erp": False, "no_drive": True, "no_telegram": True, **(args or {})}
+    try:
+        p.run(Namespace(**opts))
+    except RuntimeError as exc:
+        print("run stopped:", exc)
+    finally:
+        for m in (p, erp_vms):
+            m.date = date
+    save(rust_shadow.rec(), name)
+
+
+def vms() -> None:
+    """Myntra VMS: four accounts plus a new one OMSGuru lists (MYNTRA NEWCO -> NEWCO), one with MAIN's login (not
+    new); Shadowfax orders whose Myntra AWB comes from the label (one label unreadable), orders on gap days of the
+    month sheet, an order with no AWB; the ERP's parcels (several SKU lines, one packed twice, one OMSGuru does not
+    know, a line with no date); the channel list failing and the ERP failing; ERP vs VMS only; no Myntra order at all (the SLA part fails, the ERP
+    part still goes out)."""
+    today = date(2026, 12, 15)
+
+    def sla(day: int, month: str = "December") -> str:
+        return f"{month} {day:02d}, 2026 03:00:00 PM"
+    listed = [{"id": "45111", "channel": "Myntra PPMP", "account": "main@x"},
+              {"id": "47460", "channel": "Myntra MMRJ", "account": "mmrj@x"},
+              {"id": "70001", "channel": "MYNTRA NEWCO & SONS", "account": "new@x"},
+              {"id": "70002", "channel": "Myntra PPMP 2", "account": "MAIN@x"},
+              {"id": "11", "channel": "Flipkart", "account": "fk@x"}]
+    orders = []
+    chans = ["45111", "47460", "49234", "64106", "70001", "70002"]
+    for i in range(80):
+        ch = chans[i % len(chans)]
+        awb = f"MYSP{100000 + i}" if i % 4 else f"SF{9000 + i}"
+        if i % 17 == 3:
+            awb = ""
+        day = [15, 14, 13, 2, 1][i % 5]
+        orders.append((f"O{i:03d}", ch, awb, sla(day) if i % 23 else sla(30, "November")))
+    labels = {f"O{i:03d}": f"MYXP{200000 + i}" for i in range(80) if i % 8 != 4}
+    scanned = {f"MYSP{100000 + i}" for i in range(80) if i % 3} | {f"MYXP{200000 + i}" for i in range(0, 80, 2)} \
+        | {"SF9008"}
+    when = lambda d, h=10: datetime(2026, 12, d, h, 0)
+    parcels = [{"Order ID": f"mysp{100000 + i}", "Voucher Date": when(14 + i % 2, 9 + i % 5), "Created By": f"pk{i % 3}",
+                "Voucher No.": f"V{i}", "SKU Code": f"SKU-{i % 4}"} for i in range(40)]
+    parcels += [{"Order ID": "MYSP100001", "Voucher Date": when(15, 8), "Created By": "pk9", "Voucher No.": "V99",
+                 "SKU Code": "SKU-X"},
+                {"Order ID": "MYZZ999999", "Voucher Date": when(15), "Created By": "pk1", "Voucher No.": "V100",
+                 "SKU Code": "SKU-Z"},
+                {"Order ID": "MYZZ999998", "Voucher Date": "15-12-2026", "Created By": "pk1", "Voucher No.": "V101",
+                 "SKU Code": "SKU-Z"},
+                {"Order ID": "", "Voucher Date": when(15), "Created By": "pk1", "Voucher No.": "V102", "SKU Code": ""}]
+    vms_case("vms", today, orders, scanned, listed, labels, parcels, vms_book())
+    vms_case("vms_nolist", today, orders, scanned, RuntimeError("OMSGuru down"), labels,
+             RuntimeError("ERP login failed"), vms_book(), {"days": 2})
+    vms_case("vms_erp_only", today, orders, scanned, listed, labels, parcels, vms_book(), {"erp_only": True})
+    vms_case("vms_no_orders", today, [], scanned, listed, labels, parcels, vms_book(), {"no_erp": False})
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
          "sla": sla,
          "inv-push": inv_push,
          "ajio-ads": ajio_ads,
-         "awb": awb}
+         "awb": awb,
+         "vms": vms}
 
 
 def main(names: list[str]) -> int:
