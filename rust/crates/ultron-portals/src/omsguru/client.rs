@@ -234,6 +234,40 @@ impl Client {
         Ok(parse::search_hits(&page.text(), term, kind)?)
     }
 
+    /// [`Client::search`] for many terms on `workers` threads, in the warehouse set now (reads only: each search is
+    /// a GET, tried again after a timeout as every GET). The ids in the order of `terms`, each once; a failed term
+    /// is an error line, never the end of the run (Python searches them one by one).
+    pub fn search_many(&self, terms: &[String], kind: &str) -> (Vec<String>, Vec<String>) {
+        type One = std::result::Result<Vec<String>, String>;
+        let results: Vec<Mutex<Option<One>>> = terms.iter().map(|_| Mutex::new(None)).collect();
+        let next = AtomicUsize::new(0);
+        std::thread::scope(|s| {
+            for _ in 0..self.workers.max(1).min(terms.len().max(1)) {
+                s.spawn(|| {
+                    loop {
+                        let i = next.fetch_add(1, Ordering::SeqCst);
+                        let Some(term) = terms.get(i) else { break };
+                        let one = self.search(term, kind).map_err(|e| e.to_string());
+                        if let Ok(mut slot) = results[i].lock() {
+                            *slot = Some(one);
+                        }
+                        std::thread::sleep(self.delay);
+                    }
+                });
+            }
+        });
+        let (mut ids, mut errors) = (Vec::new(), Vec::new());
+        let mut seen = std::collections::HashSet::new();
+        for (term, slot) in terms.iter().zip(results) {
+            match slot.into_inner().ok().flatten() {
+                Some(Ok(found)) => ids.extend(found.into_iter().filter(|i| seen.insert(i.clone()))),
+                Some(Err(e)) => errors.push(format!("search {term}: {e}")),
+                None => errors.push(format!("search {term}: not run")),
+            }
+        }
+        (ids, errors)
+    }
+
     pub fn warehouses(&self) -> Result<std::collections::BTreeMap<String, String>> {
         Ok(parse::warehouses(&self.page("/orders")?))
     }

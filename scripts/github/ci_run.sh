@@ -24,6 +24,15 @@ status=$?
 [ -s "$MEASURE" ] && cat "$MEASURE"
 [ "$status" = 124 ] && echo "run.py $1 stopped after RUN_TIMEOUT=$RUN_TIMEOUT" | tee -a output/run.log
 echo "run.py $1 finished with exit code $status (log and output: encrypted artifact)"
+# Rust shadow (rust/docs/ajio-tat.md): the prebuilt `ultron` (ULTRON_RUST, downloaded by the workflow) reruns the
+# bot's rules on what this Python run recorded and compares the answers. It sends nothing and never changes the
+# run's exit code; the public log gets counts only, the details stay in the encrypted output (shadow/diff.json).
+if [ "$1" = ajio-tat ] && [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ] && [ -s output/ajio_tat/shadow/bundle.json ]; then
+  shadow_args=(ajio-tat --shadow output/ajio_tat/shadow)
+  [ "${AJIO_TAT_SHADOW_LIVE:-}" = 1 ] && shadow_args+=(--live)
+  timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" "${shadow_args[@]}" 2>> output/ajio_tat/shadow/shadow.log
+  echo "rust shadow finished with exit code $? (0 = same as Python, 1 = differences, other = did not finish)"
+fi
 if [ -n "${ARTIFACT_KEY:-}" ]; then
   tar -czf - output | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARTIFACT_KEY \
     -out secure/output.tar.gz.enc

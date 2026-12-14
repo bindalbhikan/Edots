@@ -74,3 +74,8 @@
   each day are kept in `AJIO_PICKUP_FORMS.json` next to the master (no second form that day); a
   courier goes into that log on Drive before its form is sent and comes off again if the form fails, so
   when the log cannot be read or saved (or `TAT_DRIVE_FOLDER_ID` is not set) no form goes that run.
+* **Rust shadow** (14 Dec 2026, `rust/docs/ajio-tat.md`): after the Python run, the prebuilt Rust `ultron` reruns
+  the rules on what the run recorded (`output/ajio_tat/shadow/bundle.json`, `AJIO_TAT_SHADOW`, on) and compares the
+  master cell for cell, the ticket decisions, the Telegram and pickup pending messages. It sends nothing and never
+  fails the run; the public log shows counts only, the differences are in the encrypted output (`shadow/diff.json`).
+  `AJIO_TAT_SHADOW_LIVE=1` also reruns the open pickups' OMSGuru searches side by side (off: a second OMSGuru login).

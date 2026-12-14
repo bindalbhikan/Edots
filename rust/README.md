@@ -16,8 +16,8 @@ One Cargo workspace (`rust/Cargo.toml`), Rust 1.97.0 pinned in `rust-toolchain.t
 | `ultron-core` | `config` (agent.toml / `.env`, same keys as Python), `paths`, `retry`, `http` (safe-retry rule), `gauth` + `drive` (Drive files and folders, md5 check before every upload try), `telegram` (HTML send with plain fallback, `split_html`, files), `xlsx` (rust_xlsxwriter write, calamine read, Polars frame) | ✅ ported, tested |
 | `ultron-portals` | `omsguru`: login, order list (7-day pieces, 2,500 cap), order pages, search, warehouses, channels, failed / unmanaged listings, inventory push and exports | ✅ ported, matches Python on the saved pages |
 | `ultron-agent` | `sql`: the agent's SQL guard (one SELECT / WITH, named tables only) | ✅ ported, matches Python on 35 queries |
-| `ultron-workings` | the workings, one by one | ⏳ none yet |
-| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; a bot not ported yet exits 2 and says to use Python | 🔧 tools only (`check-sql`, `omsguru-page`, `read-xlsx`) |
+| `ultron-workings` | the workings, one by one: `ajio_tat` rules (status, TAT, merge, tickets, reports) | 🔧 AJIO TAT in shadow next to Python ([docs/ajio-tat.md](docs/ajio-tat.md)) |
+| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; a bot not ported yet exits 2 and says to use Python | 🔧 tools (`check-sql`, `omsguru-page`, `read-xlsx`) and `ajio-tat --shadow` |
 
 ## Rules carried over (bug report 12 Dec 2026)
 
@@ -62,7 +62,8 @@ main (or by hand): it tests, builds `ultron` for Linux and Windows and puts both
 
 ## Next
 
-1. First working in Rust, side by side with Python: AJIO TAT (its OMSGuru searches run one after another today,
-   336 searches ≈ 82 s; Rust can run them in parallel).
+1. First working in Rust, side by side with Python: AJIO TAT 🔧 runs in shadow after every 6 PM run
+   ([docs/ajio-tat.md](docs/ajio-tat.md)); its parallel OMSGuru searches (336 searches ≈ 82 s one by one in Python)
+   are the opt-in live part. The owner decides the switch once the shadow runs match.
 2. Portal clients one at a time (AJIO seller, Flipkart, Myntra), each checked on saved pages first.
 3. A bot moves to Rust only after its dry runs match Python; its workflow then downloads the release binary.

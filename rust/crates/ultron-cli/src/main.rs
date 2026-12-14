@@ -43,6 +43,19 @@ enum Command {
         #[arg(long)]
         sheet: Option<String>,
     },
+    /// AJIO TAT in shadow: the Rust rules on what a Python run recorded (its shadow/bundle.json), compared with
+    /// Python's results. Sends nothing; prints counts only and writes the differences to <dir>/diff.json
+    AjioTat {
+        /// the Python run's shadow folder (output/ajio_tat/shadow)
+        #[arg(long)]
+        shadow: PathBuf,
+        /// also read the open pickups' OMSGuru searches and pages again, side by side (GET only)
+        #[arg(long)]
+        live: bool,
+        /// OMSGuru reads at a time in the live part
+        #[arg(long, default_value_t = 6)]
+        workers: usize,
+    },
     /// A bot of run.py: not ported yet
     #[command(external_subcommand)]
     Bot(Vec<String>),
@@ -95,6 +108,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let rows: Vec<Vec<String>> = rows.iter().map(|r| r.iter().map(|c| c.text()).collect()).collect();
             println!("{}", serde_json::to_string_pretty(&rows)?);
         }
+        Command::AjioTat { shadow, live, workers } => return ajio_tat_shadow(&shadow, live, workers),
         Command::Bot(args) => {
             let bot = args.first().map(String::as_str).unwrap_or("");
             eprintln!(
@@ -105,4 +119,32 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// `ultron ajio-tat --shadow <dir>`: exit 0 when every check matches, 1 when any differs (the workflow step never
+/// fails the run on it).
+fn ajio_tat_shadow(dir: &std::path::Path, live: bool, workers: usize) -> Result<ExitCode> {
+    use ultron_workings::ajio_tat::{bundle::Bundle, shadow};
+    let b = Bundle::read(&dir.join("bundle.json"))?;
+    let mut report = shadow::compare(&b)?;
+    if live {
+        report.live = Some(match shadow::live(&b, workers) {
+            Ok(v) => v,
+            Err(e) => {
+                serde_json::json!({"summary": format!("not run: {}", ultron_core::telegram::plain(&format!("{e:#}")))})
+            }
+        });
+    }
+    let path = dir.join("diff.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&report)?)
+        .with_context(|| format!("writing {}", path.display()))?;
+    for line in report.public_lines() {
+        println!("shadow {line}");
+    }
+    let n = report.differences();
+    println!(
+        "shadow: {} checks, {n} differ (details in the run's encrypted output, shadow/diff.json)",
+        report.checks.len()
+    );
+    Ok(if n == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
 }

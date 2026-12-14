@@ -189,3 +189,27 @@ fn push_and_search() {
     let html = client(&[("/orders/general_search", "<html>".into())], "");
     assert!(html.search("x", "AWB").is_err());
 }
+
+#[test]
+fn search_many_keeps_term_order_and_names_failures() {
+    let hits = std::fs::read_to_string(fixtures().join("omsguru/search_awb.json")).expect("hits");
+    let mut c = client(&[("/orders/general_search", hits)], "");
+    c.workers = 3;
+    let terms: Vec<String> = ["AWB123", "AWB123", "", "AWB123"]
+        .iter()
+        .map(|t| t.to_string())
+        .collect();
+    let (ids, errors) = c.search_many(&terms, "ORDER");
+    assert_eq!(json!(ids), golden()["search"]["ORDER"], "ids once each, in order");
+    assert!(errors.is_empty(), "{errors:?}");
+
+    let mut bad = client(&[("/orders/general_search", "<html>".into())], "");
+    bad.workers = 2;
+    let (ids, errors) = bad.search_many(&["A1".to_string(), "A2".to_string()], "AWB");
+    assert!(ids.is_empty());
+    assert_eq!(errors.len(), 2);
+    assert!(
+        errors[0].starts_with("search A1:") && errors[1].starts_with("search A2:"),
+        "{errors:?}"
+    );
+}
