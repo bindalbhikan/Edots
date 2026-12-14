@@ -41,5 +41,6 @@ ultron myntra --shadow <folder with bundle.json>  # one bundle by hand: counts o
 |---|---|---|---|
 | `myntra-payment` | month per account (UTR dedupe, prepaid / postpaid / other), the Telegram message | 2 made-up runs (duplicate UTR, other method, failed account, no payout, Jan → Dec of the year before) | 🔧 shadow from the next run (3rd of the month) |
 | `myntra-otp` | new / changed Daily OTP sheet rows, team rows left alone, the 11:40 AM send decision, the message | 4 made-up runs (11 AM, quiet retry, retry with a failed sheet, no-sheet run) | 🔧 shadow from the next run (11 AM) |
+| `myntra-tat` | report orders of the window, each order scored (SLA from Myntra pack-by else OMSGuru, on time / late / our side), the Telegram table | 2 made-up runs (3 accounts: old and new report file, zip, duplicate AWB, cancelled, no AWB, bad date, SLA not passed, 12.5% rounding, failed account and Seller API; one account alone) | 🔧 shadow from the next run (6:30 PM) |
 
 Not ported yet: see `docs/plan.md` (Rust rows).

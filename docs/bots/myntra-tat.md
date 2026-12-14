@@ -21,3 +21,5 @@
 * Flipkart has no pickup time source yet: Ekart's tracking gives only the current status, and
   OMSGuru's "In Transit" time is its sync time.
 * 20 Oct 2026 (12-18 Oct): DBCC + FMCC 1,012 orders, 90% on time, the 92 late all on the courier side.
+* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Rust port (`crates/ultron-myntra/src/tat.rs`) scores the same report orders against the same SLAs and builds the same message, compared order by order. It sends nothing and never fails the run; the
+  public log shows counts only, the differences are in the encrypted output.

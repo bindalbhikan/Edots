@@ -183,8 +183,102 @@ def otp() -> list[dict]:
             cases.append(capture(m.BOT, lambda a=args: m.run(a)))
     return cases
 
+# -------------------------------------------------------------------------------------------------------- myntra-tat
 
-CASES = {"payment": payment, "otp": otp}
+def tat() -> list[dict]:
+    import io
+    import zipfile
+    from datetime import datetime as dt
+
+    from ultron.workings.core import clients, telegram
+    from ultron.workings.myntra_tat import pipeline as m
+    from ultron.workings.portals import myntra as mp
+    from ultron.workings.portals import myntra_api
+    from ultron.workings.return_analysis import sources
+
+    head = "order line id,order tracking number,courier code,order status,seller order id,po_type,created on,packed on,fmpu date,cancelled on"
+    main_rows = [
+        # created inside 06..12 Dec; pickup on time, late, missing; packed late or never
+        "1,awb1,ek,C,SO1,ppmp,2026-12-06 10:00:00.000,2026-12-07 09:00:00.000,2026-12-07 15:00:00.000,",
+        "2,AWB2,EK,C,SO2,PPMP,2026-12-07 11:00:00.000,2026-12-08 18:00:00.000,2026-12-09 10:00:00.000,",
+        "3,AWB3,EK,C,SO3,SJIT,2026-12-08 12:00:00,,,",
+        "4,AWB4,DELHIVERY,C,SO4,PPMP,2026-12-09,2026-12-10 08:00:00.000,2026-12-10 20:00:00.000,",
+        "5,AWB5,,C,SO5,PPMP,2026-12-12 23:59:59.000,,,",
+        "6,AWB6,EK,F,SO6,PPMP,2026-12-10 10:00:00.000,,,2026-12-10 12:00:00.000",
+        "7,,EK,C,SO7,PPMP,2026-12-10 10:00:00.000,,,",
+        "8,AWB8,EK,C,SO8,PPMP,2026-12-05 10:00:00.000,,2026-12-06 10:00:00.000,",
+        "9,AWB2,EK,C,SO9,PPMP,2026-12-07 11:00:00.000,,,",
+        "10,AWB10,XPRESSBEES,C,SO10,PPMP,2026-12-11 10:00:00.000,2026-12-11 12:00:00.000,2026-12-12 09:00:00.000,",
+        "11,AWB11,XPRESSBEES,C,SO11,PPMP,2026-12-11 10:00:00.000,,2026-12-11 09:00:00.000,",
+        "12,AWB12,EK,C,SO12,PPMP,bad date,,,",
+        "13,AWB13,EK,C,SO13,PPMP,2026-12-12 10:00:00.000,,,",
+    ]
+    # eight XB orders of DBCC, one on time: 12.5% rounds to 12 (half to even)
+    dbcc_rows = [f"{20 + i},D{i},XB,C,DS{i},PPMP,2026-12-08 10:00:00.000,2026-12-08 11:00:00.000,"
+                 f"2026-12-0{8 if i == 0 else 9} 09:00:00.000," for i in range(8)]
+    dbcc_rows += ["40,D40,MYE,C,DS40,PPMP,2026-12-10 10:00:00.000,,2026-12-10 11:00:00.000,",
+                  "41,D41,MYE,C,DS41,PPMP,2026-12-10 10:00:00.000,,2026-12-11 11:00:00.000,"]
+
+    def csv(rows):
+        return (head + "\n" + "\n".join(rows) + "\n").encode()
+
+    def zipped(data):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("Seller_Orders_Report.csv", data)
+        return buf.getvalue()
+
+    sla = {f"AWB{i}": dt(2026, 12, 6 + i % 7, 12) for i in range(1, 14)}
+    sla.update({f"D{i}": dt(2026, 12, 8, 23) for i in range(8)})
+    sla.update({"D40": dt(2026, 12, 10, 23), "AWB13": dt(2026, 12, 14, 12)})
+    api = {"SO2": dt(2026, 12, 9, 12), "SO10": dt(2026, 12, 11, 23)}
+
+    class Portal:
+        def __init__(self, account, files, covered):
+            self.account, self.files, self.covered = account, files, covered
+
+        def reports(self, days, wait_minutes=0, ask=True):
+            assert ask is False
+            return self.files, set(days) - self.covered
+
+        def cookies(self):
+            return {}
+
+    class Api:
+        def __init__(self, account):
+            self.account = account
+
+        def lines_of(self, sos, skip_failed=False):
+            if self.account == "DBCC":
+                raise ConnectionError("seller api 503")
+            return [{"sellerOrderId": s, "packByTime": api.get(s)} for s in sos if s != "SO13"]
+
+    cases = []
+    for when, accounts, fail in [("2026-12-14 08:30:00", ["MAIN", "DBCC", "FMCC"], True),
+                                 ("2026-12-14 21:00:00", ["MAIN"], False)]:
+        def portal(account, fail=fail):
+            if account == "FMCC" and fail:
+                raise RuntimeError("session <expired> " + "z" * 100)
+            if account == "MAIN":
+                return Portal(account, [("old.csv", csv(main_rows[:3])), ("new.csv", csv(main_rows))], set())
+            return Portal(account, [("dbcc.zip", zipped(csv(dbcc_rows)))], {dt(2026, 12, 6).date()})
+
+        with Patch() as p:
+            p(m, "ACCOUNTS", accounts)
+            p(m, "time", Namespace(sleep=quiet))
+            p(sources, "myntra_portal", portal)
+            p(mp, "save_to_worker", quiet)
+            p(clients, "omsguru", lambda: None)
+            p(m, "order_lines", lambda _c, _d: ([{"awb": a, "sla": t} for a, t in sla.items()]
+                                                + [{"awb": "", "sla": None}], None))
+            p(myntra_api.MyntraApi, "for_account", staticmethod(lambda account, _client: Api(account)))
+            p(telegram, "send", quiet)
+            p(m, "datetime", fixed_now(m, when))
+            cases.append(capture(m.BOT, lambda: m.run(Namespace(no_telegram=False))))
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp, "tat": tat}
 
 
 def main() -> int:
