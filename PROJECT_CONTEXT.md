@@ -1,6 +1,10 @@
 # Project context
 
-Updated: 13 Dec 2026.
+Updated: 14 Dec 2026.
+
+- Business report (14 Dec): MONTH WISE and every sheet now show IN TRANSIT (qty, value) and the value of Cancelled /
+  RTO, so Gross = Cancelled + RTO + Customer Return (+ Return Type Pending) + In Transit + Net. all about you Nov-26
+  (MAIN, Nov order report of 2 Dec): 2,778 = 165 + 299 + 777 + 274 in transit + 1,263. Verify on the 15 Dec fresh run.
 
 - AJIO SPF speed (13 Dec): the daily run grew 51 -> 74 min (limit 90), the courier pickup check being 57 min of it.
   `ajio_spf/pickup.plan` no longer tracks settled / delivered AWBs and tries "not found" ones weekly (1,210 -> ~560

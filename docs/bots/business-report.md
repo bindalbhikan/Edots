@@ -135,7 +135,8 @@
   and return reports reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
   same files give the same report on any day (`ajio.reports_reach`).
 * The same layout for every portal (`business_report/workbook.py`): RAW DATA, MONTH WISE (SALE,
-  CANCELLED, RTO, CUSTOMER RETURN, NET SALE with value, ASP, MoM; LAST YEAR once 13 months are in;
+  CANCELLED, RTO, CUSTOMER RETURN, [RETURN TYPE PENDING,] IN TRANSIT, NET SALE, each with qty and value, ASP, MoM;
+  LAST YEAR once 13 months are in;
   PAYMENT), BRAND WISE, CATEGORY WISE, BRAND CATEGORY WISE (all together, then one block per group,
   every month; small groups = Others), REASONS, PAYMENT (against orders by order month, then cash by
   payment month), INPUT LOG. Every number is a SUMIFS on RAW DATA written with its value.
@@ -149,7 +150,15 @@
   type Myntra lists the same design under; when Myntra's order reports cannot be read, the portal's own product
   description, named in their INPUT LOG ("Category") and on Telegram (`no_category_map`).
 * Telegram: one line per portal (months, qty, net %, return %, RTO %), over the months whose figures are all known (the
-  same months the workbook's Totals keep); a month left out is named ("Nov-26 left out: not known yet").
+  same months the workbook's Totals keep); a month left out is named ("Nov-26 left out: not known yet"), and ", in transit N" when known months still hold In Transit units.
+* **The parts add up to Gross** (owner, 14 Dec 2026: "all about you Nov-26 sale 2,778, cancel 165, RTO 299, return 777,
+  net 1,263: how?"): Gross = Cancelled + RTO + Customer Return (+ Return Type Pending) + In Transit + Net Sale, in qty and
+  value, on every sheet. Before this the In Transit lines (the order report's SH / PK / WP on the day it was saved: 274
+  units of all about you Nov-26, from the 2 Dec report) were in no column, so the parts did not reach Gross. A part not
+  known (returns before the 15th) makes In Transit "-" too (`workbook.complete_unknown`); a FINAL STATUS outside these
+  stops the build (`workbook.status_check`). The INPUT LOG names the In Transit units, their months and the order
+  report dates; the 15th's fresh order report moves most of them to Delivered / RTO / return. The agent's
+  `business_query` monthly table has an In transit column too.
 
 **Reconciliation with Return Analysis** (19 Nov 2026): the Return Analysis bot now uses these same
 builders on the same archived source reports (`return_analysis/reconciled.py`), including the partial

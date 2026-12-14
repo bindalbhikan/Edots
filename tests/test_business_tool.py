@@ -13,6 +13,7 @@ def _facts():
         ("MYNTRA", date(2026, 10, 4), 1, 500.0, "Customer Return"),
         ("MYNTRA", date(2026, 10, 5), 2, 800.0, "RTO"),
         ("MYNTRA", date(2026, 10, 6), 1, 300.0, "Cancelled"),
+        ("MYNTRA", date(2026, 10, 7), 2, 700.0, "In Transit"),
         ("MYNTRA", date(2026, 9, 30), 1, 999.0, "Delivered"),          # outside October
         ("AJIO", date(2026, 10, 10), 3, 1500.0, "Delivered"),
     ]
@@ -37,8 +38,9 @@ def test_portal_wise_numbers_follow_the_report(monkeypatch):
     text = business.business_numbers("Oct-26")
     myntra = next(line for line in text.splitlines() if line.startswith("MYNTRA"))
     cells = [c.strip() for c in myntra.split("|")]
-    # gross 5 qty, GMV 2,600; cancelled 1; RTO 2 of dispatched 4 = 50%; return 1 of (1+1) = 50%; net 1 qty, 1,000
-    assert cells == ["MYNTRA", "5", "2,600", "1", "2", "50.0%", "1", "50.0%", "500", "1", "1,000"]
+    # gross 7 qty, GMV 3,300; cancelled 1; RTO 2 of dispatched 6; return 1 of (1+1) = 50%; in transit 2; net 1 qty, 1,000
+    # and the parts add up: 1 + 2 + 1 + 2 + 1 = 7
+    assert cells == ["MYNTRA", "7", "3,300", "1", "2", "33.3%", "1", "50.0%", "500", "2", "1", "1,000"]
     assert next(line for line in text.splitlines() if line.startswith("AJIO")).split("|")[1].strip() == "3"
     assert "Not included (no facts yet): FLIPKART" in text            # named, never counted as 0
 
@@ -46,7 +48,7 @@ def test_portal_wise_numbers_follow_the_report(monkeypatch):
 def test_one_portal_and_by_month(monkeypatch):
     monkeypatch.setattr(business, "_facts", _facts)
     text = business.business_numbers("2026-09-01 to 2026-10-31", portal="myntra", by="month")
-    assert "Sep-26 | 1 |" in text and "Oct-26 | 5 |" in text and "AJIO" not in text
+    assert "Sep-26 | 1 |" in text and "Oct-26 | 7 |" in text and "AJIO" not in text
 
 
 def test_query_is_read_only_and_answers(monkeypatch):
@@ -73,7 +75,7 @@ def test_unknown_month_is_dash_and_named(monkeypatch):
     text = business.business_numbers("Nov-26", portal="MYNTRA")
     cells = [c.strip() for c in next(line for line in text.splitlines() if line.startswith("MYNTRA")).split("|")]
     # gross is known; RTO, returns and net are not: "-", never 0
-    assert cells == ["MYNTRA", "4", "4,000", "0", "-", "-", "-", "-", "-", "-", "-"]
+    assert cells == ["MYNTRA", "4", "4,000", "0", "-", "-", "-", "-", "-", "-", "-", "-"]
     assert "Nov-26" in text and "not known" in text.lower()
 
 

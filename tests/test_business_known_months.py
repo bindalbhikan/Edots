@@ -29,6 +29,16 @@ def _sheets(tmp_path, rep: Report) -> tuple[dict, zipfile.ZipFile]:
     return {n: wb.get_sheet_by_name(n).to_python() for n in wb.sheet_names}, zipfile.ZipFile(out)
 
 
+def _col(groups: list, subs: list, group: str, sub: str) -> int:
+    """The column of a (group header, sub header) pair: a merged group header stands in its first cell only."""
+    cur = None
+    for i, (g, s) in enumerate(zip(groups, subs)):
+        cur = g if g not in (None, "") else cur
+        if cur == group and s == sub:
+            return i
+    raise ValueError((group, sub))
+
+
 def _row(rows: list, first: str) -> list:
     return next(r for r in rows if str(r[0]).startswith(first))
 
@@ -47,12 +57,12 @@ def test_totals_leave_out_unknown_months(tmp_path):
     col = lambda name, start=0: head.index(name, start)  # noqa: E731
     assert total[col("Gross Qty")] == 1000                 # February only
     assert total[col("% of Dispatched")] == 0.1            # RTO 90 of 900 dispatched, not 90 of 1,800
-    assert total[col("Qty", col("Value"))] == 729         # net qty
+    assert total[_col(month[0], head, "NET SALE", "Qty")] == 729         # net qty
     # the formula leaves the January row (row 3) out as well
     assert "B3" not in _formula(z, 2, "B5") and "B4" in _formula(z, 2, "B5")
     brands = s["BRAND WISE"]
     b = next(r for r in brands if r[0] == "B")
-    assert b[brands[2].index("Value", brands[2].index("Qty", 7))] == 72900   # NET SALE value = MONTH WISE's
+    assert b[_col(brands[1], brands[2], "NET SALE", "Value")] == 72900   # NET SALE value = MONTH WISE's
     assert "KNOWN MONTHS" in brands[0][0]
     serial = str((J - datetime(1899, 12, 30)).days)
     assert f'"&lt;&gt;{serial}"' in z.read("xl/worksheets/sheet3.xml").decode()

@@ -27,7 +27,7 @@ from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
 from . import ajio, flipkart, myntra, oms, facts, pnl
-from .workbook import LOG_COLS, add_months, build, drop_undated, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
+from .workbook import LOG_COLS, add_months, build, complete_unknown, drop_undated, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
 
 log = logging.getLogger("bindal.business_report")
 
@@ -214,6 +214,27 @@ def mark_payment_not_known(unknown: dict, raw: pl.DataFrame, files: list[dict], 
     return mark_no_payment(raw, got), gaps
 
 
+def in_transit_row(files: list[dict], raw: pl.DataFrame) -> list | None:
+    """The INPUT LOG row of the In Transit units: how many, in which months, and the day each of those months' order
+    reports was saved, since In Transit is the status on that day (a line delivered, cancelled or returned since then is
+    still In Transit until the month's report is made anew: the 15th's fresh run). None when no line is In Transit."""
+    it = raw.filter(pl.col("FINAL STATUS") == "In Transit")
+    if not it.height:
+        return None
+    qty = float(it.select(num(pl.col("QTY"))).sum().item())
+    months = sorted(it["ORDER MONTH"].drop_nulls().unique().to_list())
+    saved = {}
+    for f in files:
+        if f["kind"] == "ORDER" and f.get("saved") and mon(f["month"]) in months:
+            saved.setdefault(mon(f["month"]), set()).add(f["saved"])
+    days = "; ".join(f"{m:%b-%y} {', '.join(f'{d:%d %b %Y}' for d in sorted(saved[m]))}" for m in months if m in saved)
+    return ["In Transit", "-", f"{qty:,.0f} units, {month_names(months)}" + (f" (order reports saved: {days})" if days else ""),
+            qty, "Order report status", None, None,
+            "not delivered, cancelled or returned yet on the day the order report was saved; a column of its own in every "
+            "table, so Gross = Cancelled + RTO + Customer Return + In Transit + Net Sale. The latest month's falls once the "
+            "15th's fresh order report is in"]
+
+
 def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = ()) -> tuple:
     frames = {f["name"]: read_any(f["path"]).with_columns(ACCOUNT=pl.lit(f["account"])) for f in files}
     # _order: the file's place (month, kind, account) as a number: a later file's line is newer
@@ -230,6 +251,8 @@ def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = (
     for gap in missing:
         lg.append(["Report missing", "-", gap, "-", "-", None, None, "not in PORTAL REPORTS: the figures of these months are low"])
     unknown: dict = {}
+    if (row := in_transit_row(files, raw)) is not None:
+        lg.append(row)
     waiting = mark_returns_not_known(unknown, files, set(raw["ORDER MONTH"].drop_nulls().to_list()), lg)
     raw, pay_gaps = mark_payment_not_known(unknown, raw, files, myntra.ACCOUNT_OF.values(), raw["ORDER MONTH"].max().date(), lg)
     rep = myntra.report_pl(raw, p, lg)
@@ -553,6 +576,8 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     unknown = {"cq": months - with_orders - with_sales, "rq": set() if lines.height else months - with_orders - with_sales,
                "recv": no_payment_months(raw, "NET SETTLEMENT", 0.10)}     # a few stray settlements are not a month's payment
     waiting = mark_returns_not_known(unknown, files, months, lg)
+    if (row := in_transit_row(files, raw)) is not None:
+        lg.append(row)
     raw = mark_no_payment(raw, unknown["recv"])
     # a monthly file is the payment of a month with no Settled Transactions file
     raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(months, default=mon(first)).date(), lg,
@@ -668,6 +693,8 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     order_months = month_set(raw)
     unknown = {"cq": month_set(from_file) | month_set(from_oms), "recv": set(), "gv": no_value, "tv": no_value, "nv": no_value}
     waiting = mark_returns_not_known(unknown, files, order_months, lg)
+    if (row := in_transit_row(files, raw)) is not None:
+        lg.append(row)
     # the PAYMENT report is the SRM ledger of the month; the months before it are worked out from the monthly files
     raw, pay_gaps = mark_payment_not_known(unknown, raw, files, [""], max(order_months, default=start).date(), lg, skip=before_ledger)
     if from_oms.height:
@@ -714,15 +741,16 @@ def summary(rep, out: Path) -> str:
     """One Telegram line: qty and the net / return / RTO shares over the months whose figures are all known; the months
     left out are named (the workbook's Totals leave out the same months)."""
     m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
-    skip = unknown_months(rep, ("gq", "cq", "rq", "tq", "nq")) & set(rep.raw["ORDER MONTH"].drop_nulls().to_list())
+    skip = unknown_months(rep, ("gq", "cq", "rq", "tq", "iq", "nq")) & set(rep.raw["ORDER MONTH"].drop_nulls().to_list())
     raw = rep.raw.filter(~pl.col("ORDER MONTH").is_in(list(skip)))
     q = lambda s: float(raw.filter(pl.col("FINAL STATUS") == s).select(num(pl.col("QTY")).sum()).item())  # noqa: E731
     gross = float(raw.select(num(pl.col("QTY")).sum()).item())
-    net, ret, rto, canc = q("Delivered"), q("Customer Return"), q("RTO"), q("Cancelled")
+    net, ret, rto, canc, transit = q("Delivered"), q("Customer Return"), q("RTO"), q("Cancelled"), q("In Transit")
     disp = gross - canc
     left = f" ({month_names(skip)} left out: not known yet)" if skip else ""
     text = (f"✅ <b>{rep.portal}</b> {m0:%b-%y} to {m1:%b-%y}: {int(gross):,} qty, net {net / gross:.1%}, "
-            f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + ("" if rep.settle else ", no payments yet") + left
+            f"return {ret / (net + ret):.1%}, RTO {rto / disp:.1%}" + (f", in transit {int(transit):,}" if transit else "")
+            + ("" if rep.settle else ", no payments yet") + left
             if gross and disp and (net + ret) else f"✅ <b>{rep.portal}</b>: {out.name}" + left)
     err = getattr(rep, "pnl_error", None)
     return text + (f"\n⚠️ {rep.portal} P&amp;L not made: {telegram.esc(err)}" if err else "")
@@ -811,6 +839,7 @@ def payment_recon(rep, out_dir: Path, args) -> list[str]:
 def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:
     # a report of the first month also carries a few older orders (their events fell in it): not a month of the report
     rep.raw = rep.raw.filter(from_month(mon(first or month_of(args.from_month))))
+    rep.unknown = complete_unknown(rep.unknown)     # the measures resting on others ("-" with them): workbook, facts, P&L
     drop_undated(rep)
     m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
     out = out_dir / f"{rep.portal} SALE RETURN ANALYSIS {m0:%b-%y} TO {m1:%b-%y}".upper()

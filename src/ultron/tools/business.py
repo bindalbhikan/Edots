@@ -53,7 +53,7 @@ def _facts():
 
 
 NAMES = {"gq": "gross qty", "gv": "GMV", "cq": "cancelled", "rq": "RTO", "tq": "customer returns", "tv": "return value",
-         "nq": "net qty", "nv": "net sale value"}          # facts NOT KNOWN keys (workbook Writer.BASE)
+         "iq": "in transit", "nq": "net qty", "nv": "net sale value"}   # facts NOT KNOWN keys (workbook Writer.BASE)
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
@@ -102,8 +102,10 @@ def _fmt(n) -> str:
 
 @tool
 def business_numbers(period: str, portal: str = "all", by: str = "portal") -> str:
-    """Sale, cancellations, RTO, customer returns, net sale (qty and value) and GMV of the orders placed in a period,
-    from the business report's own order lines. Use it for any question about sale / returns / GMV / net qty.
+    """Sale, cancellations, RTO, customer returns, in transit, net sale (qty and value) and GMV of the orders placed in a
+    period, from the business report's own order lines. Use it for any question about sale / returns / GMV / net qty.
+    Gross qty = cancelled + RTO + customer return + in transit + net qty (in transit: not delivered, cancelled or
+    returned yet when the order report was saved; give it whenever you give the others, so the numbers add up).
 
     Args:
         period: e.g. "Oct-26", "2026-10", "2026-10-01 to 2026-10-15", "last month", "this month", "last 7 days".
@@ -133,6 +135,7 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
         gq=pl.col("QTY").sum(), gv=pl.col("VALUE").sum(), has_v=pl.col("VALUE").is_not_null().any(),
         cq=pl.col("QTY").filter(st == "Cancelled").sum(), rq=pl.col("QTY").filter(st == "RTO").sum(),
         xq=pl.col("QTY").filter(st == "Customer Return").sum(), xv=pl.col("VALUE").filter(st == "Customer Return").sum(),
+        iq=pl.col("QTY").filter(st == "In Transit").sum(),
         nq=pl.col("QTY").filter(st == "Delivered").sum(), nv=pl.col("VALUE").filter(st == "Delivered").sum(),
         nk=pl.col("NOT KNOWN").drop_nulls().str.split(",").list.explode(keep_nulls=False, empty_as_null=False).unique().sort(),
     ).sort(keys)
@@ -141,9 +144,11 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
                         for k in ks.split(",") if k in NAMES})
     lines = [f"Orders placed {start:%d %b %Y} to {end:%d %b %Y} (by order date, the business report's numbers):",
              " | ".join([*keys, "Gross qty", "GMV", "Cancelled", "RTO", "RTO %", "Cust. return", "Return %",
-                         "Return value", "Net qty", "Net sale value"])]
+                         "Return value", "In transit", "Net qty", "Net sale value"])]
     for r in agg.iter_rows(named=True):
         nk = set(r["nk"] or ())
+        if nk & {"cq", "rq", "tq", "pq", "nq"}:      # in transit is what is left: open while any part is not known
+            nk.add("iq")
         disp, deliv = r["gq"] - r["cq"], r["nq"] + r["xq"]
         v = (lambda x: x) if r["has_v"] else (lambda x: None)   # noqa: E731 - a portal without values shows "-"
         k = lambda key, x: None if key in nk else x             # noqa: E731 - a measure the report shows as "-"
@@ -151,7 +156,7 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
         ret = f"{r['xq'] / deliv:.1%}" if deliv and not nk & {"tq", "nq"} else "-"
         lines.append(" | ".join([*(f"{r[c]:%b-%y}" if hasattr(r[c], "strftime") else str(r[c]) for c in keys),
                                  _fmt(k("gq", r["gq"])), _fmt(k("gv", v(r["gv"]))), _fmt(k("cq", r["cq"])), _fmt(k("rq", r["rq"])),
-                                 rto, _fmt(k("tq", r["xq"])), ret, _fmt(k("tv", v(r["xv"]))), _fmt(k("nq", r["nq"])),
+                                 rto, _fmt(k("tq", r["xq"])), ret, _fmt(k("tv", v(r["xv"]))), _fmt(k("iq", r["iq"])), _fmt(k("nq", r["nq"])),
                                  _fmt(k("nv", v(r["nv"])))]))
     if agg.height == 0:
         lines.append("(no orders in this period)")

@@ -18,7 +18,11 @@ tiles or wrap; values left + middle, headers centre + middle.
 
 Standard RAW DATA columns: ORDER DATE, ORDER MONTH, BRAND, CATEGORY, QTY, FINAL STATUS, REASON;
 the sale value and the net settlement columns when the portal has them (Report.value / .settle).
-FINAL STATUS: Delivered, Customer Return, RTO, Cancelled, In Transit (+ Return Type Pending).
+FINAL STATUS: Delivered, Customer Return, RTO, Cancelled, In Transit (+ Return Type Pending). Every line has exactly one,
+so the tables show every one of them and Gross = Cancelled + RTO + Customer Return (+ Return Type Pending) + In Transit +
+Net Sale, in qty and in value (owner, 14 Dec 2026: a sale less cancel, RTO and return that did not give the net, as
+In Transit was nowhere, read as a wrong report). In Transit = not delivered, cancelled or returned yet as of the day the
+order report was saved (the latest month's falls once the 15th's fresh order report is in).
 
 Tables are Polars (docs/libraries/06-polars.md). Months are datetime.datetime (the 1st, midnight) everywhere.
 """
@@ -62,6 +66,33 @@ class Report:
     returns_waiting: set = field(default_factory=set)   # months "-" only as the returns window's tail is not over yet
 
 
+STATUSES = ("Cancelled", "RTO", "Customer Return", "Return Type Pending", "In Transit", "Delivered")   # the parts of Gross
+
+# a measure that rests on others: not known where any of them is not (a "-" in one makes the others "-" too)
+DERIVED = {"cv": ("cq", "gv"), "rv": ("rq", "gv"), "yv": ("pq", "gv"),
+           # In Transit is what is left once the other statuses are known: a cancel, RTO or return not known leaves it open
+           "iq": ("cq", "rq", "tq", "pq", "nq"), "iv": ("cq", "rq", "tq", "pq", "nq", "gv", "tv", "nv")}
+# DERIVED is worked out in order: iv after cv / rv / yv does not need them, as it lists their own parts
+
+
+def complete_unknown(unknown: dict) -> dict:
+    """The not-known months of every Writer.BASE measure, those that rest on others (DERIVED) included."""
+    out = {k: set(v) for k, v in (unknown or {}).items()}
+    for key, parts in DERIVED.items():
+        months = set(out.get(key, set())) | {m for p in parts for m in out.get(p, ())}
+        if months:
+            out[key] = months
+    return out
+
+
+def status_check(raw: pl.DataFrame) -> list[str]:
+    """Problems that would keep Gross from being the sum of its parts: a FINAL STATUS outside STATUSES (empty included).
+    The builders give every line one of them; this guards the tables' arithmetic."""
+    st = raw["FINAL STATUS"].cast(pl.Utf8)
+    odd = sorted({str(x) for x in st.unique().to_list() if x not in STATUSES})
+    return [f"FINAL STATUS not counted in any column: {', '.join(odd)}"] if odd else []
+
+
 def unknown_months(rep: Report, keys) -> set:
     """The months whose figure of any of these measures (Writer.BASE keys) is not known ("-"): a total or a figure over
     several months leaves them out, so all its parts cover the same months."""
@@ -98,9 +129,12 @@ def add_months(m: datetime, n: int) -> datetime:
 
 class Writer:
     # key -> (FINAL STATUS or None for every line, measure)
-    BASE = {"gq": (None, "QTY"), "gv": (None, "VALUE"), "cq": ("Cancelled", "QTY"), "rq": ("RTO", "QTY"),
+    BASE = {"gq": (None, "QTY"), "gv": (None, "VALUE"), "cq": ("Cancelled", "QTY"), "cv": ("Cancelled", "VALUE"),
+            "rq": ("RTO", "QTY"), "rv": ("RTO", "VALUE"),
             "tq": ("Customer Return", "QTY"), "tv": ("Customer Return", "VALUE"),
-            "pq": ("Return Type Pending", "QTY"), "nq": ("Delivered", "QTY"), "nv": ("Delivered", "VALUE"),
+            "pq": ("Return Type Pending", "QTY"), "yv": ("Return Type Pending", "VALUE"),
+            "iq": ("In Transit", "QTY"), "iv": ("In Transit", "VALUE"),
+            "nq": ("Delivered", "QTY"), "nv": ("Delivered", "VALUE"),
             "recv": (("Delivered", "Customer Return"), "SETTLE")}
 
     def __init__(self, rep: Report, path: Path):
@@ -108,6 +142,10 @@ class Writer:
         from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
         self.cell, self.colname = xl_rowcol_to_cell, xl_col_to_name
         self.r = rep
+        rep.unknown = complete_unknown(rep.unknown)
+        bad = status_check(rep.raw)
+        if bad:
+            raise ValueError("; ".join(bad))
         rep.raw = rep.raw.with_columns(*[one_spelling(rep.raw[c]) for c in ["BRAND", "CATEGORY", "REASON"]])
         self.raw = rep.raw
         self.wb = xlsxwriter.Workbook(str(path), {"nan_inf_to_errors": True})
@@ -213,15 +251,23 @@ class Writer:
 
     # ---------------------------------------------------------------- columns
     def _spec(self) -> list[tuple[str, str, str]]:
+        """Gross, then every part of it (STATUSES) in qty and value, so the parts add up to Gross on every row."""
         v = self.r.value is not None
+        val = lambda key: [(None, "Value", key)] if v else []  # noqa: E731
         s = [("SALE", "Gross Qty", "gq")] + ([("SALE", "Gross Value", "gv")] if v else [])
-        s += [("CANCELLED", "Qty", "cq"), ("RTO", "Qty", "rq"), ("RTO", "% of Dispatched", "rp"),
-              ("CUSTOMER RETURN", "Qty", "tq")] + ([("CUSTOMER RETURN", "Value", "tv")] if v else [])
-        s += [("CUSTOMER RETURN", "% of Delivered", "tp")]
+        s += [("CANCELLED", "Qty", "cq"), *val("cv")]
+        s += [("RTO", "Qty", "rq"), *val("rv"), ("RTO", "% of Dispatched", "rp")]
+        s += [("CUSTOMER RETURN", "Qty", "tq"), *val("tv"), ("CUSTOMER RETURN", "% of Delivered", "tp")]
         if (self.raw["FINAL STATUS"] == "Return Type Pending").any():
-            s += [("RETURN TYPE PENDING", "Qty", "pq")]
+            s += [("RETURN TYPE PENDING", "Qty", "pq"), *val("yv")]
+        s += [("IN TRANSIT", "Qty", "iq"), *val("iv")]
         s += [("NET SALE", "Qty", "nq")] + ([("NET SALE", "Value", "nv"), ("NET SALE", "ASP", "asp")] if v else [])
-        return s + [("NET SALE", "MoM Growth %", "mom")]
+        s = s + [("NET SALE", "MoM Growth %", "mom")]
+        # a value column belongs to the group before it
+        out = []
+        for group, sub, key in s:
+            out.append((group if group is not None else out[-1][0], sub, key))
+        return out
 
     def spec_month(self) -> list:
         ly = [("LAST YEAR", "Net Value LY" if self.r.value else "Net Qty LY", "ly"), ("LAST YEAR", "YoY Growth %", "yoy")]
