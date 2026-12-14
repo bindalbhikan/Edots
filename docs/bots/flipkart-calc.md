@@ -64,3 +64,11 @@ Checked 14 Nov in Excel: SP TO TP gives Flipkart's settlements exactly (110 → 
 DELTA 0.
 
 Only matching packages have selectable rates. The fee breakdown explains the quote and can differ by rounding.
+
+## Rust shadow (15 Dec 2026)
+
+`rust/docs/shadows.md`: each run records the active listings, every group's quotes (parsed, and the calculator's own
+answers at every 100 rupees), the Final TP targets with Flipkart's reverse prices, and the tables and message it
+made, in `output/shadow/flipkart-calc/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `ultron shadow
+flipkart-calc` rebuilds the fee slabs, the fee breakdown checks, the TP TO SP and SP TO TP rows and the message and
+compares (7 checks). It sends nothing, writes no workbook and never fails the run; the public log shows counts only.

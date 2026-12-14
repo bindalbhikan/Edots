@@ -4,7 +4,7 @@
 
 Every case runs the production Python function (ultron.portals.omsguru, ultron.integrations.telegram,
 ultron.workings.core.xlsx, ultron.core.sql, the AJIO TAT, morning
-and Flipkart TAT runs, the business report's payment recon and P&L, the portal sale, the daily sale, the work schedule, the Flipkart listing file) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
+and Flipkart TAT runs, the business report's payment recon and P&L, the portal sale, the daily sale, the work schedule, the Flipkart listing file and calculator) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
 rest written below. The Rust tests read the same inputs and must give the same answers. CI (.github/workflows/rust.yml)
 runs this again and fails when a file changes: Python changed, so the Rust port must follow (or the case is wrong).
 """
@@ -184,6 +184,14 @@ def flipkart_listing_file() -> dict:
     return run()
 
 
+def flipkart_calc() -> dict:
+    """The Flipkart calculator's slabs, tables and message on a made-up calculator: its shadow bundle
+    (rust/tools/golden_flipkart_calc.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_flipkart_calc import run
+    return run()
+
+
 def work_schedule() -> dict:
     """The work schedule's marks and colours on a made-up run history: its shadow bundle
     (rust/tools/golden_work_schedule.py)."""
@@ -197,7 +205,8 @@ def main() -> int:
     for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat), ("morning", morning),
                        ("flipkart_tat", flipkart_tat), ("business_report", business_report),
                        ("portal_sale", portal_sale), ("sale", sale),
-                       ("work_schedule", work_schedule), ("flipkart_listing_file", flipkart_listing_file)]:
+                       ("work_schedule", work_schedule), ("flipkart_listing_file", flipkart_listing_file),
+                       ("flipkart_calc", flipkart_calc)]:
         text = json.dumps(make(), ensure_ascii=False, indent=1, default=str) + "\n"
         (OUT / f"{name}.json").write_text(text, encoding="utf-8")
         print(f"wrote {OUT / name}.json")

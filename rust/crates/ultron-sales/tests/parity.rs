@@ -266,3 +266,34 @@ fn flipkart_listing_file_change_shows_as_a_difference() {
     let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
     assert_eq!(bad, ["listing rows", "Telegram report"]);
 }
+
+#[test]
+fn flipkart_calc_matches_python() {
+    let b = bundle(&fixture("flipkart_calc.json"));
+    let r = ultron_sales::shadow("flipkart-calc", &b)
+        .expect("a shadow")
+        .expect("compare");
+    assert_eq!(r.checks.len(), 7);
+    assert!(differing(&r).is_empty(), "{:?}", differing(&r));
+}
+
+#[test]
+fn flipkart_calc_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("flipkart_calc.json"));
+    // the calculator's commission at SP 500 for the first group answered Rs 99.99 after Python read it
+    if let Some(answer) = b
+        .raw
+        .get_mut("calc")
+        .and_then(|c| c.pointer_mut("/raw/0/1"))
+        .and_then(Value::as_array_mut)
+        .and_then(|a| a.iter_mut().find(|x| x[0] == 500))
+    {
+        answer[1]["zone_level_splits"][0]["settlement_calculator"]["feeGroups"][0]["nationalValue"] =
+            Value::from("99.99");
+    }
+    let r = ultron_sales::shadow("flipkart-calc", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert_eq!(bad, ["calculator answers read"]);
+}
