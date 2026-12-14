@@ -13,11 +13,14 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::Value;
 
-const PREFIXES: [&str; 32] = [
+/// The tool's brand prefixes plus the ones the owner approved (pipeline.py APPROVED_PREFIXES, added on import).
+pub const APPROVED_PREFIXES: [&str; 3] = ["FYR1", "MUR2", "FSH2"];
+const PREFIXES: [&str; 35] = [
     "AAT", "AAY", "ANN", "BSD", "DB", "DBCC", "FAH", "FASH", "FH", "FSH", "FSHCC", "FWD", "FYR", "GTZ", "HN", "LA",
     "LEA", "LEIA", "LIA", "LIEA", "MF", "MR", "MTR", "MU", "MUR", "MURCC", "NEW", "NYK", "SER", "SERN", "SR", "FSH1",
+    "FYR1", "MUR2", "FSH2",
 ];
-const CONDITIONAL_PREFIXES: [&str; 2] = ["FS", "SY"];
+pub const CONDITIONAL_PREFIXES: [&str; 2] = ["FS", "SY"];
 const LETTER_SIZES: [&str; 19] = [
     "XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "2XS", "3XS", "2XL", "3XL", "4XL", "5XL", "6XL", "7XL", "8XL",
     "9XL", "10XL",
@@ -131,7 +134,7 @@ static NEW_END: LazyLock<Regex> = LazyLock::new(|| re(r"-?NEW$"));
 static SIZE_END: LazyLock<Regex> = LazyLock::new(|| re(r"-(?:XS|S|M|L|XL|XXL|[2-9]XL)$"));
 static JUMP: LazyLock<Regex> = LazyLock::new(|| re(r"^JUMP-"));
 
-fn is_prefix(t: &str) -> bool {
+pub fn is_prefix(t: &str) -> bool {
     PREFIXES.contains(&t)
 }
 

@@ -57,6 +57,113 @@
    ]
   },
   {
+   "sku": "FYR1-TOP-FK-A33-M",
+   "normalized": "FYR1-TOP-FK-A33-M",
+   "parsed": [
+    "TOP-FK-A33-M",
+    "TOP-FK-A33",
+    "M",
+    [
+     "FYR1"
+    ]
+   ],
+   "variant": null,
+   "parent": "TOP-FK-A33-M",
+   "family": "FYR1-TOP-FK-A33",
+   "colourless": "FYR1-TOP-FK-A33-M",
+   "plain": "FYR1-TOP-FK-A33",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "MUR2-KU-3-L",
+   "normalized": "MUR2-KU-3-L",
+   "parsed": [
+    "KU-3-L",
+    "KU-3",
+    "L",
+    [
+     "MUR2"
+    ]
+   ],
+   "variant": null,
+   "parent": "KU-3-L",
+   "family": "MUR2-KU-3",
+   "colourless": "MUR2-KU-3-L",
+   "plain": "MUR2-KU-3",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "FSH2-1-M",
+   "normalized": "FSH2-1-M",
+   "parsed": [
+    "FSH2-1-M",
+    "FSH2-1",
+    "M",
+    []
+   ],
+   "variant": null,
+   "parent": "FSH2-1-M",
+   "family": "FSH2-1",
+   "colourless": "FSH2-1-M",
+   "plain": "FSH2-1",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "sku": "fyr1-dress-2",
+   "normalized": "FYR1-DRESS-2",
+   "parsed": null,
+   "variant": null,
+   "parent": "DRESS-2",
+   "family": "FYR1-DRESS-2",
+   "colourless": "FYR1-DRESS-2",
+   "plain": "FYR1-DRESS-2",
+   "brands": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
    "sku": "E-18-PINK-M",
    "normalized": "E-18-PINK-M",
    "parsed": [
@@ -2246,7 +2353,7 @@
  "title_or_prefix": [
   [
    "",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "",
@@ -2255,7 +2362,7 @@
   ],
   [
    "",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "",
@@ -2264,7 +2371,7 @@
   ],
   [
    "",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "",
@@ -2273,7 +2380,34 @@
   ],
   [
    "",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
+   "Myntra PPMP",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "fyr1-dress-2",
+   "AJIO Bindal",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "fyr1-dress-2",
+   "amazon in",
+   [
+    "",
+    ""
+   ]
+  ],
+  [
+   "",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2282,7 +2416,34 @@
   ],
   [
    "",
-   "SER-KURTI-A-167-S-S",
+   "FSH-ZI-1-K21-K21-L",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "FSH-ZI-1-K21-K21-L",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "SER-4-1-L",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "Serein",
@@ -2291,7 +2452,7 @@
   ],
   [
    "",
-   "SER-KURTI-A-167-S-S",
+   "SER-4-1-L",
    "amazon in",
    [
     "Serein",
@@ -2300,7 +2461,7 @@
   ],
   [
    "",
-   "M-SER-DRESS-12-XL",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2309,34 +2470,7 @@
   ],
   [
    "",
-   "M-SER-DRESS-12-XL",
-   "AJIO Bindal",
-   [
-    "Serein",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "M-SER-DRESS-12-XL",
-   "amazon in",
-   [
-    "Serein",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "FSH-PANT-B-1-32",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "FSH-PANT-B-1-32",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2345,7 +2479,7 @@
   ],
   [
    "",
-   "FSH-PANT-B-1-32",
+   "FSH-E-36",
    "amazon in",
    [
     "Fashfun",
@@ -2354,7 +2488,7 @@
   ],
   [
    "",
-   "e_18_new_xs",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "",
@@ -2363,7 +2497,7 @@
   ],
   [
    "",
-   "e_18_new_xs",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "",
@@ -2372,7 +2506,7 @@
   ],
   [
    "",
-   "e_18_new_xs",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "",
@@ -2381,7 +2515,7 @@
   ],
   [
    "",
-   "FS-KU-2-M",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2390,7 +2524,7 @@
   ],
   [
    "",
-   "FS-KU-2-M",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2399,7 +2533,7 @@
   ],
   [
    "",
-   "FS-KU-2-M",
+   "FS-1-M",
    "amazon in",
    [
     "Fashfun",
@@ -2408,34 +2542,34 @@
   ],
   [
    "",
-   "NEW-DB-DRESS-3-S",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
-    "DressBerry",
+    "Fashfun",
     "Portal SKU prefix"
    ]
   ],
   [
    "",
-   "NEW-DB-DRESS-3-S",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
-    "DressBerry",
+    "Shopsy",
     "Portal SKU prefix"
    ]
   ],
   [
    "",
-   "NEW-DB-DRESS-3-S",
+   "SY-TOP-9-L",
    "amazon in",
    [
-    "DressBerry",
+    "Shopsy",
     "Portal SKU prefix"
    ]
   ],
   [
    "",
-   "MUR-KU-4-X-LARGE",
+   "MUR-KU-4-SMALL",
    "Myntra PPMP",
    [
     "Murcia",
@@ -2444,7 +2578,7 @@
   ],
   [
    "",
-   "MUR-KU-4-X-LARGE",
+   "MUR-KU-4-SMALL",
    "AJIO Bindal",
    [
     "Murcia",
@@ -2453,7 +2587,7 @@
   ],
   [
    "",
-   "MUR-KU-4-X-LARGE",
+   "MUR-KU-4-SMALL",
    "amazon in",
    [
     "Murcia",
@@ -2462,7 +2596,34 @@
   ],
   [
    "",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-XX-LARGE",
+   "Myntra PPMP",
+   [
+    "Murcia",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "MUR-KU-4-XX-LARGE",
+   "AJIO Bindal",
+   [
+    "Murcia",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "MUR-KU-4-XX-LARGE",
+   "amazon in",
+   [
+    "Murcia",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "AAY-KU-9-FREE SIZE",
    "Myntra PPMP",
    [
     "all about you",
@@ -2471,7 +2632,7 @@
   ],
   [
    "",
-   "AAY-KU-9-FREESIZE",
+   "AAY-KU-9-FREE SIZE",
    "AJIO Bindal",
    [
     "all about you",
@@ -2480,7 +2641,7 @@
   ],
   [
    "",
-   "AAY-KU-9-FREESIZE",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "all about you",
@@ -2489,88 +2650,7 @@
   ],
   [
    "",
-   "KU9XL",
-   "Myntra PPMP",
-   [
-    "",
-    ""
-   ]
-  ],
-  [
-   "",
-   "KU9XL",
-   "AJIO Bindal",
-   [
-    "",
-    ""
-   ]
-  ],
-  [
-   "",
-   "KU9XL",
-   "amazon in",
-   [
-    "",
-    ""
-   ]
-  ],
-  [
-   "",
-   "HN-123-S",
-   "Myntra PPMP",
-   [
-    "HERE&NOW",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "HN-123-S",
-   "AJIO Bindal",
-   [
-    "HERE&NOW",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "HN-123-S",
-   "amazon in",
-   [
-    "HERE&NOW",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "BSD-RED-M",
-   "Myntra PPMP",
-   [
-    "BAESD",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "BSD-RED-M",
-   "AJIO Bindal",
-   [
-    "BAESD",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "BSD-RED-M",
-   "amazon in",
-   [
-    "BAESD",
-    "Portal SKU prefix"
-   ]
-  ],
-  [
-   "",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2579,7 +2659,7 @@
   ],
   [
    "",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2588,7 +2668,7 @@
   ],
   [
    "",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "amazon in",
    [
     "Fashfun",
@@ -2596,8 +2676,35 @@
    ]
   ],
   [
+   "",
+   "LEA-OOS-1-M",
+   "Myntra PPMP",
+   [
+    "LEIA",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "LEA-OOS-1-M",
+   "AJIO Bindal",
+   [
+    "LEIA",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
+   "",
+   "LEA-OOS-1-M",
+   "amazon in",
+   [
+    "LEIA",
+    "Portal SKU prefix"
+   ]
+  ],
+  [
    "Fashfun Clothing Women Kurta",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2606,7 +2713,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2615,7 +2722,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "Fashfun",
@@ -2624,88 +2731,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "SER-KURTI-A-167-S-S",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "SER-KURTI-A-167-S-S",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "SER-KURTI-A-167-S-S",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "M-SER-DRESS-12-XL",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "M-SER-DRESS-12-XL",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "M-SER-DRESS-12-XL",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "FSH-PANT-B-1-32",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "FSH-PANT-B-1-32",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "FSH-PANT-B-1-32",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "e_18_new_xs",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2714,7 +2740,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "e_18_new_xs",
+   "fyr1-dress-2",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2723,7 +2749,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "e_18_new_xs",
+   "fyr1-dress-2",
    "amazon in",
    [
     "Fashfun",
@@ -2732,7 +2758,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "FS-KU-2-M",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2741,7 +2767,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "FS-KU-2-M",
+   "FSH-ZI-1-K21-K21-L",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2750,7 +2776,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "FS-KU-2-M",
+   "FSH-ZI-1-K21-K21-L",
    "amazon in",
    [
     "Fashfun",
@@ -2759,169 +2785,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "NEW-DB-DRESS-3-S",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "NEW-DB-DRESS-3-S",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "NEW-DB-DRESS-3-S",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "MUR-KU-4-X-LARGE",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "MUR-KU-4-X-LARGE",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "MUR-KU-4-X-LARGE",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "AAY-KU-9-FREESIZE",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "AAY-KU-9-FREESIZE",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "AAY-KU-9-FREESIZE",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "KU9XL",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "KU9XL",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "KU9XL",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "HN-123-S",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "HN-123-S",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "HN-123-S",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "BSD-RED-M",
-   "Myntra PPMP",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "BSD-RED-M",
-   "AJIO Bindal",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "BSD-RED-M",
-   "amazon in",
-   [
-    "Fashfun",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Fashfun Clothing Women Kurta",
-   "*$FSH-TOP-1-M$*",
+   "SER-4-1-L",
    "Myntra PPMP",
    [
     "Fashfun",
@@ -2930,7 +2794,34 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "*$FSH-TOP-1-M$*",
+   "SER-4-1-L",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SER-4-1-L",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-E-36",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "Fashfun",
@@ -2939,7 +2830,7 @@
   ],
   [
    "Fashfun Clothing Women Kurta",
-   "*$FSH-TOP-1-M$*",
+   "FSH-E-36",
    "amazon in",
    [
     "Fashfun",
@@ -2947,8 +2838,224 @@
    ]
   ],
   [
+   "Fashfun Clothing Women Kurta",
+   "E-18 (NEW)-XS",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "E-18 (NEW)-XS",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "E-18 (NEW)-XS",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FS-1-M",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FS-1-M",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FS-1-M",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SY-TOP-9-L",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SY-TOP-9-L",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "SY-TOP-9-L",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-SMALL",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-SMALL",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-SMALL",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-XX-LARGE",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-XX-LARGE",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "MUR-KU-4-XX-LARGE",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "AAY-KU-9-FREE SIZE",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "AAY-KU-9-FREE SIZE",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "AAY-KU-9-FREE SIZE",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-KU-9XL",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-KU-9XL",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "FSH-KU-9XL",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "LEA-OOS-1-M",
+   "Myntra PPMP",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "LEA-OOS-1-M",
+   "AJIO Bindal",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Fashfun Clothing Women Kurta",
+   "LEA-OOS-1-M",
+   "amazon in",
+   [
+    "Fashfun",
+    "Portal product title"
+   ]
+  ],
+  [
    "SEREIN women top",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "Serein",
@@ -2957,7 +3064,7 @@
   ],
   [
    "SEREIN women top",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "Serein",
@@ -2966,7 +3073,7 @@
   ],
   [
    "SEREIN women top",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "Serein",
@@ -2975,7 +3082,7 @@
   ],
   [
    "SEREIN women top",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "Serein",
@@ -2984,7 +3091,61 @@
   ],
   [
    "SEREIN women top",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "fyr1-dress-2",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FSH-ZI-1-K21-K21-L",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FSH-ZI-1-K21-K21-L",
+   "AJIO Bindal",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "FSH-ZI-1-K21-K21-L",
+   "amazon in",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "SER-4-1-L",
+   "Myntra PPMP",
+   [
+    "Serein",
+    "Portal product title"
+   ]
+  ],
+  [
+   "SEREIN women top",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "Serein",
@@ -2993,7 +3154,7 @@
   ],
   [
    "SEREIN women top",
-   "SER-KURTI-A-167-S-S",
+   "SER-4-1-L",
    "amazon in",
    [
     "Serein",
@@ -3002,7 +3163,7 @@
   ],
   [
    "SEREIN women top",
-   "M-SER-DRESS-12-XL",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "Serein",
@@ -3011,34 +3172,7 @@
   ],
   [
    "SEREIN women top",
-   "M-SER-DRESS-12-XL",
-   "AJIO Bindal",
-   [
-    "Serein",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "SEREIN women top",
-   "M-SER-DRESS-12-XL",
-   "amazon in",
-   [
-    "Serein",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "SEREIN women top",
-   "FSH-PANT-B-1-32",
-   "Myntra PPMP",
-   [
-    "Serein",
-    "Portal product title"
-   ]
-  ],
-  [
-   "SEREIN women top",
-   "FSH-PANT-B-1-32",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "Serein",
@@ -3047,7 +3181,7 @@
   ],
   [
    "SEREIN women top",
-   "FSH-PANT-B-1-32",
+   "FSH-E-36",
    "amazon in",
    [
     "Serein",
@@ -3056,7 +3190,7 @@
   ],
   [
    "SEREIN women top",
-   "e_18_new_xs",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "Serein",
@@ -3065,7 +3199,7 @@
   ],
   [
    "SEREIN women top",
-   "e_18_new_xs",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "Serein",
@@ -3074,7 +3208,7 @@
   ],
   [
    "SEREIN women top",
-   "e_18_new_xs",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "Serein",
@@ -3083,7 +3217,7 @@
   ],
   [
    "SEREIN women top",
-   "FS-KU-2-M",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "Serein",
@@ -3092,7 +3226,7 @@
   ],
   [
    "SEREIN women top",
-   "FS-KU-2-M",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "Serein",
@@ -3101,7 +3235,7 @@
   ],
   [
    "SEREIN women top",
-   "FS-KU-2-M",
+   "FS-1-M",
    "amazon in",
    [
     "Serein",
@@ -3110,7 +3244,7 @@
   ],
   [
    "SEREIN women top",
-   "NEW-DB-DRESS-3-S",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
     "Serein",
@@ -3119,7 +3253,7 @@
   ],
   [
    "SEREIN women top",
-   "NEW-DB-DRESS-3-S",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
     "Serein",
@@ -3128,7 +3262,7 @@
   ],
   [
    "SEREIN women top",
-   "NEW-DB-DRESS-3-S",
+   "SY-TOP-9-L",
    "amazon in",
    [
     "Serein",
@@ -3137,7 +3271,7 @@
   ],
   [
    "SEREIN women top",
-   "MUR-KU-4-X-LARGE",
+   "MUR-KU-4-SMALL",
    "Myntra PPMP",
    [
     "Serein",
@@ -3146,7 +3280,7 @@
   ],
   [
    "SEREIN women top",
-   "MUR-KU-4-X-LARGE",
+   "MUR-KU-4-SMALL",
    "AJIO Bindal",
    [
     "Serein",
@@ -3155,7 +3289,7 @@
   ],
   [
    "SEREIN women top",
-   "MUR-KU-4-X-LARGE",
+   "MUR-KU-4-SMALL",
    "amazon in",
    [
     "Serein",
@@ -3164,7 +3298,7 @@
   ],
   [
    "SEREIN women top",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-XX-LARGE",
    "Myntra PPMP",
    [
     "Serein",
@@ -3173,7 +3307,7 @@
   ],
   [
    "SEREIN women top",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-XX-LARGE",
    "AJIO Bindal",
    [
     "Serein",
@@ -3182,7 +3316,7 @@
   ],
   [
    "SEREIN women top",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-XX-LARGE",
    "amazon in",
    [
     "Serein",
@@ -3191,7 +3325,7 @@
   ],
   [
    "SEREIN women top",
-   "KU9XL",
+   "AAY-KU-9-FREE SIZE",
    "Myntra PPMP",
    [
     "Serein",
@@ -3200,7 +3334,7 @@
   ],
   [
    "SEREIN women top",
-   "KU9XL",
+   "AAY-KU-9-FREE SIZE",
    "AJIO Bindal",
    [
     "Serein",
@@ -3209,7 +3343,7 @@
   ],
   [
    "SEREIN women top",
-   "KU9XL",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "Serein",
@@ -3218,7 +3352,7 @@
   ],
   [
    "SEREIN women top",
-   "HN-123-S",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "Serein",
@@ -3227,7 +3361,7 @@
   ],
   [
    "SEREIN women top",
-   "HN-123-S",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "Serein",
@@ -3236,7 +3370,7 @@
   ],
   [
    "SEREIN women top",
-   "HN-123-S",
+   "FSH-KU-9XL",
    "amazon in",
    [
     "Serein",
@@ -3245,7 +3379,7 @@
   ],
   [
    "SEREIN women top",
-   "BSD-RED-M",
+   "LEA-OOS-1-M",
    "Myntra PPMP",
    [
     "Serein",
@@ -3254,7 +3388,7 @@
   ],
   [
    "SEREIN women top",
-   "BSD-RED-M",
+   "LEA-OOS-1-M",
    "AJIO Bindal",
    [
     "Serein",
@@ -3263,34 +3397,7 @@
   ],
   [
    "SEREIN women top",
-   "BSD-RED-M",
-   "amazon in",
-   [
-    "Serein",
-    "Portal product title"
-   ]
-  ],
-  [
-   "SEREIN women top",
-   "*$FSH-TOP-1-M$*",
-   "Myntra PPMP",
-   [
-    "Serein",
-    "Portal product title"
-   ]
-  ],
-  [
-   "SEREIN women top",
-   "*$FSH-TOP-1-M$*",
-   "AJIO Bindal",
-   [
-    "Serein",
-    "Portal product title"
-   ]
-  ],
-  [
-   "SEREIN women top",
-   "*$FSH-TOP-1-M$*",
+   "LEA-OOS-1-M",
    "amazon in",
    [
     "Serein",
@@ -3299,7 +3406,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3308,7 +3415,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3317,7 +3424,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "Routes by All About You",
@@ -3326,7 +3433,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3335,7 +3442,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3344,7 +3451,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "amazon in",
    [
     "Routes by All About You",
@@ -3353,7 +3460,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3362,7 +3469,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3371,7 +3478,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "amazon in",
    [
     "Routes by All About You",
@@ -3380,7 +3487,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3389,7 +3496,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3398,7 +3505,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "amazon in",
    [
     "Routes by All About You",
@@ -3407,7 +3514,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "e_18_new_xs",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3416,7 +3523,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "e_18_new_xs",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3425,7 +3532,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "e_18_new_xs",
+   "FSH-E-36",
    "amazon in",
    [
     "Routes by All About You",
@@ -3434,7 +3541,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3443,7 +3550,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3452,7 +3559,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "Routes by All About You",
@@ -3461,7 +3568,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3470,7 +3577,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3479,7 +3586,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "amazon in",
    [
     "Routes by All About You",
@@ -3488,7 +3595,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3497,7 +3604,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3506,7 +3613,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "amazon in",
    [
     "Routes by All About You",
@@ -3515,17 +3622,62 @@
   ],
   [
    "Routes by All About You Dress",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "Myntra PPMP",
    [
-    "all about you",
-    "Portal product title + SKU prefix"
+    "Routes by All About You",
+    "Portal product title"
    ]
   ],
   [
    "Routes by All About You Dress",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-SMALL",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-XX-LARGE",
+   "Myntra PPMP",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-XX-LARGE",
+   "AJIO Bindal",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "MUR-KU-4-XX-LARGE",
+   "amazon in",
+   [
+    "Routes by All About You",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "AAY-KU-9-FREE SIZE",
+   "Myntra PPMP",
    [
     "all about you",
     "Portal product title + SKU prefix"
@@ -3533,7 +3685,16 @@
   ],
   [
    "Routes by All About You Dress",
-   "AAY-KU-9-FREESIZE",
+   "AAY-KU-9-FREE SIZE",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title + SKU prefix"
+   ]
+  ],
+  [
+   "Routes by All About You Dress",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "all about you",
@@ -3542,7 +3703,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "KU9XL",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3551,7 +3712,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "KU9XL",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3560,7 +3721,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "KU9XL",
+   "FSH-KU-9XL",
    "amazon in",
    [
     "Routes by All About You",
@@ -3569,7 +3730,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "HN-123-S",
+   "LEA-OOS-1-M",
    "Myntra PPMP",
    [
     "Routes by All About You",
@@ -3578,7 +3739,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "HN-123-S",
+   "LEA-OOS-1-M",
    "AJIO Bindal",
    [
     "Routes by All About You",
@@ -3587,61 +3748,7 @@
   ],
   [
    "Routes by All About You Dress",
-   "HN-123-S",
-   "amazon in",
-   [
-    "Routes by All About You",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Routes by All About You Dress",
-   "BSD-RED-M",
-   "Myntra PPMP",
-   [
-    "Routes by All About You",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Routes by All About You Dress",
-   "BSD-RED-M",
-   "AJIO Bindal",
-   [
-    "Routes by All About You",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Routes by All About You Dress",
-   "BSD-RED-M",
-   "amazon in",
-   [
-    "Routes by All About You",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Routes by All About You Dress",
-   "*$FSH-TOP-1-M$*",
-   "Myntra PPMP",
-   [
-    "Routes by All About You",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Routes by All About You Dress",
-   "*$FSH-TOP-1-M$*",
-   "AJIO Bindal",
-   [
-    "Routes by All About You",
-    "Portal product title"
-   ]
-  ],
-  [
-   "Routes by All About You Dress",
-   "*$FSH-TOP-1-M$*",
+   "LEA-OOS-1-M",
    "amazon in",
    [
     "Routes by All About You",
@@ -3650,7 +3757,7 @@
   ],
   [
    "all about you top",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "all about you",
@@ -3659,7 +3766,7 @@
   ],
   [
    "all about you top",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "all about you",
@@ -3668,7 +3775,7 @@
   ],
   [
    "all about you top",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "all about you",
@@ -3677,7 +3784,7 @@
   ],
   [
    "all about you top",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "all about you",
@@ -3686,7 +3793,7 @@
   ],
   [
    "all about you top",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "AJIO Bindal",
    [
     "all about you",
@@ -3695,7 +3802,7 @@
   ],
   [
    "all about you top",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "amazon in",
    [
     "all about you",
@@ -3704,7 +3811,7 @@
   ],
   [
    "all about you top",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "all about you",
@@ -3713,7 +3820,7 @@
   ],
   [
    "all about you top",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "AJIO Bindal",
    [
     "all about you",
@@ -3722,7 +3829,7 @@
   ],
   [
    "all about you top",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "amazon in",
    [
     "all about you",
@@ -3731,7 +3838,7 @@
   ],
   [
    "all about you top",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "Myntra PPMP",
    [
     "all about you",
@@ -3740,7 +3847,7 @@
   ],
   [
    "all about you top",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "all about you",
@@ -3749,7 +3856,7 @@
   ],
   [
    "all about you top",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "amazon in",
    [
     "all about you",
@@ -3758,7 +3865,7 @@
   ],
   [
    "all about you top",
-   "e_18_new_xs",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "all about you",
@@ -3767,7 +3874,7 @@
   ],
   [
    "all about you top",
-   "e_18_new_xs",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "all about you",
@@ -3776,7 +3883,7 @@
   ],
   [
    "all about you top",
-   "e_18_new_xs",
+   "FSH-E-36",
    "amazon in",
    [
     "all about you",
@@ -3785,7 +3892,7 @@
   ],
   [
    "all about you top",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "all about you",
@@ -3794,7 +3901,7 @@
   ],
   [
    "all about you top",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "all about you",
@@ -3803,7 +3910,7 @@
   ],
   [
    "all about you top",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "all about you",
@@ -3812,7 +3919,7 @@
   ],
   [
    "all about you top",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "all about you",
@@ -3821,7 +3928,7 @@
   ],
   [
    "all about you top",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "all about you",
@@ -3830,7 +3937,7 @@
   ],
   [
    "all about you top",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "amazon in",
    [
     "all about you",
@@ -3839,7 +3946,7 @@
   ],
   [
    "all about you top",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
     "all about you",
@@ -3848,7 +3955,7 @@
   ],
   [
    "all about you top",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
     "all about you",
@@ -3857,7 +3964,7 @@
   ],
   [
    "all about you top",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "amazon in",
    [
     "all about you",
@@ -3866,7 +3973,61 @@
   ],
   [
    "all about you top",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-SMALL",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-SMALL",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-XX-LARGE",
+   "Myntra PPMP",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-XX-LARGE",
+   "AJIO Bindal",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "MUR-KU-4-XX-LARGE",
+   "amazon in",
+   [
+    "all about you",
+    "Portal product title"
+   ]
+  ],
+  [
+   "all about you top",
+   "AAY-KU-9-FREE SIZE",
    "Myntra PPMP",
    [
     "all about you",
@@ -3875,7 +4036,7 @@
   ],
   [
    "all about you top",
-   "AAY-KU-9-FREESIZE",
+   "AAY-KU-9-FREE SIZE",
    "AJIO Bindal",
    [
     "all about you",
@@ -3884,7 +4045,7 @@
   ],
   [
    "all about you top",
-   "AAY-KU-9-FREESIZE",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "all about you",
@@ -3893,7 +4054,7 @@
   ],
   [
    "all about you top",
-   "KU9XL",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "all about you",
@@ -3902,7 +4063,7 @@
   ],
   [
    "all about you top",
-   "KU9XL",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "all about you",
@@ -3911,7 +4072,7 @@
   ],
   [
    "all about you top",
-   "KU9XL",
+   "FSH-KU-9XL",
    "amazon in",
    [
     "all about you",
@@ -3920,7 +4081,7 @@
   ],
   [
    "all about you top",
-   "HN-123-S",
+   "LEA-OOS-1-M",
    "Myntra PPMP",
    [
     "all about you",
@@ -3929,7 +4090,7 @@
   ],
   [
    "all about you top",
-   "HN-123-S",
+   "LEA-OOS-1-M",
    "AJIO Bindal",
    [
     "all about you",
@@ -3938,61 +4099,7 @@
   ],
   [
    "all about you top",
-   "HN-123-S",
-   "amazon in",
-   [
-    "all about you",
-    "Portal product title"
-   ]
-  ],
-  [
-   "all about you top",
-   "BSD-RED-M",
-   "Myntra PPMP",
-   [
-    "all about you",
-    "Portal product title"
-   ]
-  ],
-  [
-   "all about you top",
-   "BSD-RED-M",
-   "AJIO Bindal",
-   [
-    "all about you",
-    "Portal product title"
-   ]
-  ],
-  [
-   "all about you top",
-   "BSD-RED-M",
-   "amazon in",
-   [
-    "all about you",
-    "Portal product title"
-   ]
-  ],
-  [
-   "all about you top",
-   "*$FSH-TOP-1-M$*",
-   "Myntra PPMP",
-   [
-    "all about you",
-    "Portal product title"
-   ]
-  ],
-  [
-   "all about you top",
-   "*$FSH-TOP-1-M$*",
-   "AJIO Bindal",
-   [
-    "all about you",
-    "Portal product title"
-   ]
-  ],
-  [
-   "all about you top",
-   "*$FSH-TOP-1-M$*",
+   "LEA-OOS-1-M",
    "amazon in",
    [
     "all about you",
@@ -4001,7 +4108,7 @@
   ],
   [
    "Here&Now Shirt",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4010,7 +4117,7 @@
   ],
   [
    "Here&Now Shirt",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4019,7 +4126,7 @@
   ],
   [
    "Here&Now Shirt",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "HERE&NOW",
@@ -4028,7 +4135,7 @@
   ],
   [
    "Here&Now Shirt",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4037,7 +4144,7 @@
   ],
   [
    "Here&Now Shirt",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4046,7 +4153,7 @@
   ],
   [
    "Here&Now Shirt",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "amazon in",
    [
     "HERE&NOW",
@@ -4055,7 +4162,7 @@
   ],
   [
    "Here&Now Shirt",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4064,7 +4171,7 @@
   ],
   [
    "Here&Now Shirt",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4073,7 +4180,7 @@
   ],
   [
    "Here&Now Shirt",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "amazon in",
    [
     "HERE&NOW",
@@ -4082,7 +4189,7 @@
   ],
   [
    "Here&Now Shirt",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4091,7 +4198,7 @@
   ],
   [
    "Here&Now Shirt",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4100,7 +4207,7 @@
   ],
   [
    "Here&Now Shirt",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "amazon in",
    [
     "HERE&NOW",
@@ -4109,7 +4216,7 @@
   ],
   [
    "Here&Now Shirt",
-   "e_18_new_xs",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4118,7 +4225,7 @@
   ],
   [
    "Here&Now Shirt",
-   "e_18_new_xs",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4127,7 +4234,7 @@
   ],
   [
    "Here&Now Shirt",
-   "e_18_new_xs",
+   "FSH-E-36",
    "amazon in",
    [
     "HERE&NOW",
@@ -4136,7 +4243,7 @@
   ],
   [
    "Here&Now Shirt",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4145,7 +4252,7 @@
   ],
   [
    "Here&Now Shirt",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4154,7 +4261,7 @@
   ],
   [
    "Here&Now Shirt",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "HERE&NOW",
@@ -4163,7 +4270,7 @@
   ],
   [
    "Here&Now Shirt",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4172,7 +4279,7 @@
   ],
   [
    "Here&Now Shirt",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4181,7 +4288,7 @@
   ],
   [
    "Here&Now Shirt",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "amazon in",
    [
     "HERE&NOW",
@@ -4190,7 +4297,7 @@
   ],
   [
    "Here&Now Shirt",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4199,7 +4306,7 @@
   ],
   [
    "Here&Now Shirt",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4208,7 +4315,7 @@
   ],
   [
    "Here&Now Shirt",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "amazon in",
    [
     "HERE&NOW",
@@ -4217,7 +4324,7 @@
   ],
   [
    "Here&Now Shirt",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4226,7 +4333,7 @@
   ],
   [
    "Here&Now Shirt",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4235,7 +4342,7 @@
   ],
   [
    "Here&Now Shirt",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "amazon in",
    [
     "HERE&NOW",
@@ -4244,7 +4351,7 @@
   ],
   [
    "Here&Now Shirt",
-   "KU9XL",
+   "MUR-KU-4-XX-LARGE",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4253,7 +4360,7 @@
   ],
   [
    "Here&Now Shirt",
-   "KU9XL",
+   "MUR-KU-4-XX-LARGE",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4262,7 +4369,7 @@
   ],
   [
    "Here&Now Shirt",
-   "KU9XL",
+   "MUR-KU-4-XX-LARGE",
    "amazon in",
    [
     "HERE&NOW",
@@ -4271,34 +4378,7 @@
   ],
   [
    "Here&Now Shirt",
-   "HN-123-S",
-   "Myntra PPMP",
-   [
-    "HERE&NOW",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Here&Now Shirt",
-   "HN-123-S",
-   "AJIO Bindal",
-   [
-    "HERE&NOW",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Here&Now Shirt",
-   "HN-123-S",
-   "amazon in",
-   [
-    "HERE&NOW",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "Here&Now Shirt",
-   "BSD-RED-M",
+   "AAY-KU-9-FREE SIZE",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4307,7 +4387,7 @@
   ],
   [
    "Here&Now Shirt",
-   "BSD-RED-M",
+   "AAY-KU-9-FREE SIZE",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4316,7 +4396,7 @@
   ],
   [
    "Here&Now Shirt",
-   "BSD-RED-M",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "HERE&NOW",
@@ -4325,7 +4405,7 @@
   ],
   [
    "Here&Now Shirt",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "HERE&NOW",
@@ -4334,7 +4414,7 @@
   ],
   [
    "Here&Now Shirt",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "HERE&NOW",
@@ -4343,7 +4423,34 @@
   ],
   [
    "Here&Now Shirt",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
+   "amazon in",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "LEA-OOS-1-M",
+   "Myntra PPMP",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "LEA-OOS-1-M",
+   "AJIO Bindal",
+   [
+    "HERE&NOW",
+    "Portal product title"
+   ]
+  ],
+  [
+   "Here&Now Shirt",
+   "LEA-OOS-1-M",
    "amazon in",
    [
     "HERE&NOW",
@@ -4352,7 +4459,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4361,7 +4468,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4370,7 +4477,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4379,7 +4486,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4388,7 +4495,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4397,7 +4504,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4406,7 +4513,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4415,7 +4522,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4424,7 +4531,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4433,7 +4540,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4442,7 +4549,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4451,7 +4558,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4460,7 +4567,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "e_18_new_xs",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4469,7 +4576,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "e_18_new_xs",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4478,7 +4585,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "e_18_new_xs",
+   "FSH-E-36",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4487,7 +4594,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4496,7 +4603,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4505,7 +4612,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4514,7 +4621,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4523,7 +4630,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4532,7 +4639,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "NEW-DB-DRESS-3-S",
+   "FS-1-M",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4541,7 +4648,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4550,7 +4657,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4559,7 +4666,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "MUR-KU-4-X-LARGE",
+   "SY-TOP-9-L",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4568,7 +4675,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4577,7 +4684,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4586,7 +4693,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "AAY-KU-9-FREESIZE",
+   "MUR-KU-4-SMALL",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4595,7 +4702,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "KU9XL",
+   "MUR-KU-4-XX-LARGE",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4604,7 +4711,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "KU9XL",
+   "MUR-KU-4-XX-LARGE",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4613,7 +4720,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "KU9XL",
+   "MUR-KU-4-XX-LARGE",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4622,7 +4729,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "HN-123-S",
+   "AAY-KU-9-FREE SIZE",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4631,7 +4738,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "HN-123-S",
+   "AAY-KU-9-FREE SIZE",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4640,7 +4747,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "HN-123-S",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4649,7 +4756,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "BSD-RED-M",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4658,7 +4765,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "BSD-RED-M",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4667,7 +4774,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "BSD-RED-M",
+   "FSH-KU-9XL",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4676,7 +4783,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "*$FSH-TOP-1-M$*",
+   "LEA-OOS-1-M",
    "Myntra PPMP",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4685,7 +4792,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "*$FSH-TOP-1-M$*",
+   "LEA-OOS-1-M",
    "AJIO Bindal",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4694,7 +4801,7 @@
   ],
   [
    "Twenty Dresses by Nykaa Fashion Gown",
-   "*$FSH-TOP-1-M$*",
+   "LEA-OOS-1-M",
    "amazon in",
    [
     "Twenty Dresses by Nykaa Fashion",
@@ -4703,7 +4810,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4712,7 +4819,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4721,7 +4828,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "E-18-PINK-M",
+   "FYR1-TOP-FK-A33-M",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4730,7 +4837,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4739,7 +4846,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4748,7 +4855,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "SER-KURTI-A-167-S-S",
+   "fyr1-dress-2",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4757,7 +4864,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4766,7 +4873,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4775,7 +4882,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "M-SER-DRESS-12-XL",
+   "FSH-ZI-1-K21-K21-L",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4784,7 +4891,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4793,7 +4900,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4802,7 +4909,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "FSH-PANT-B-1-32",
+   "SER-4-1-L",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4811,7 +4918,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "e_18_new_xs",
+   "FSH-E-36",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4820,7 +4927,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "e_18_new_xs",
+   "FSH-E-36",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4829,7 +4936,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "e_18_new_xs",
+   "FSH-E-36",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4838,7 +4945,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4847,7 +4954,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4856,7 +4963,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "FS-KU-2-M",
+   "E-18 (NEW)-XS",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4865,34 +4972,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "NEW-DB-DRESS-3-S",
-   "Myntra PPMP",
-   [
-    "DressBerry",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "DressBerry x FWD crop",
-   "NEW-DB-DRESS-3-S",
-   "AJIO Bindal",
-   [
-    "DressBerry",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "DressBerry x FWD crop",
-   "NEW-DB-DRESS-3-S",
-   "amazon in",
-   [
-    "DressBerry",
-    "Portal product title + SKU prefix"
-   ]
-  ],
-  [
-   "DressBerry x FWD crop",
-   "MUR-KU-4-X-LARGE",
+   "FS-1-M",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4901,7 +4981,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "MUR-KU-4-X-LARGE",
+   "FS-1-M",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4910,7 +4990,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "MUR-KU-4-X-LARGE",
+   "FS-1-M",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4919,7 +4999,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "AAY-KU-9-FREESIZE",
+   "SY-TOP-9-L",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4928,7 +5008,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "AAY-KU-9-FREESIZE",
+   "SY-TOP-9-L",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4937,7 +5017,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "AAY-KU-9-FREESIZE",
+   "SY-TOP-9-L",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4946,7 +5026,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "KU9XL",
+   "MUR-KU-4-SMALL",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4955,7 +5035,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "KU9XL",
+   "MUR-KU-4-SMALL",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4964,7 +5044,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "KU9XL",
+   "MUR-KU-4-SMALL",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -4973,7 +5053,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "HN-123-S",
+   "MUR-KU-4-XX-LARGE",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -4982,7 +5062,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "HN-123-S",
+   "MUR-KU-4-XX-LARGE",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -4991,7 +5071,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "HN-123-S",
+   "MUR-KU-4-XX-LARGE",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -5000,7 +5080,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "BSD-RED-M",
+   "AAY-KU-9-FREE SIZE",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -5009,7 +5089,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "BSD-RED-M",
+   "AAY-KU-9-FREE SIZE",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -5018,7 +5098,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "BSD-RED-M",
+   "AAY-KU-9-FREE SIZE",
    "amazon in",
    [
     "DressBerry X fwd",
@@ -5027,7 +5107,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "Myntra PPMP",
    [
     "DressBerry X fwd",
@@ -5036,7 +5116,7 @@
   ],
   [
    "DressBerry x FWD crop",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
    "AJIO Bindal",
    [
     "DressBerry X fwd",
@@ -5045,7 +5125,34 @@
   ],
   [
    "DressBerry x FWD crop",
-   "*$FSH-TOP-1-M$*",
+   "FSH-KU-9XL",
+   "amazon in",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "LEA-OOS-1-M",
+   "Myntra PPMP",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "LEA-OOS-1-M",
+   "AJIO Bindal",
+   [
+    "DressBerry X fwd",
+    "Portal product title"
+   ]
+  ],
+  [
+   "DressBerry x FWD crop",
+   "LEA-OOS-1-M",
    "amazon in",
    [
     "DressBerry X fwd",

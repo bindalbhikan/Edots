@@ -1123,7 +1123,7 @@ def vms() -> None:
 
 
 MASTER_SKUS = [
-    "", "   ", "E-18-PINK-M", "I-14-ROYAL-BLUE-M", "FSH-ZI-1-K21-K21-L", "SER-KURTI-A-167-S-S", "SER-4-4-L", "SER-4-1-L",
+    "", "   ", "FYR1-TOP-FK-A33-M", "MUR2-KU-3-L", "FSH2-1-M", "fyr1-dress-2", "E-18-PINK-M", "I-14-ROYAL-BLUE-M", "FSH-ZI-1-K21-K21-L", "SER-KURTI-A-167-S-S", "SER-4-4-L", "SER-4-1-L",
     "M-SER-DRESS-12-XL", "M-FSH-TOP-3-M", "FSH-E-36", "FSH-PANT-B-1-32", "PANT-B-1-30", "E-18 (NEW)-XS", "e_18_new_xs",
     "DB  CC – 7 — 2XL", "FS-1-M", "FS-KU-2-M", "SY-1-L", "SY-TOP-9-L", "NEW-DB-DRESS-3-S", "MUR-PARENT-SKU",
     "MUR-KU-4-SMALL", "MUR-KU-4-X-LARGE", "MUR-KU-4-EXTRA-SMALL", "MUR-KU-4-XX-LARGE", "AAY-KU-9-FREESIZE",
@@ -1214,6 +1214,80 @@ def ajio_master_rules() -> None:
     (OUT / "ajio_master.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def master_rows() -> None:
+    """The master sheet's row rules (master_sheet/pipeline.py: drop_approved_prefixes, fill_from_omsguru, same_style,
+    new_prefixes, same_design, remarks_of; legacy.py channel_label) on made-up MASTER DATA rows (rust:
+    master_rows.rs): fixtures/golden/shadow/master_rows.json."""
+    import copy
+    from ultron.workings.master_sheet import legacy as L
+    from ultron.workings.master_sheet import pipeline as P
+    cols = list(L.MASTER_COLUMNS)
+
+    def row(seller="", lid="", channel="", product="", my="", size="", final="", final_my="", design=""):
+        r = [None] * len(cols)
+        for name, v in (("Channel Listing SKU Code", seller), ("Channel Listing Id", lid), ("Channel Name", channel),
+                        ("Product SkuCode (Reference Only)", product), ("MY SKU", my), ("SIZE SKU", size),
+                        ("FINAL SKU", final), ("FINAL MY SKU", final_my), ("DESIGN-NO", design)):
+            r[cols.index(name)] = v
+        return r
+    rows = [
+        row("FYR1-TOP-FK-A33-M", "LST1", "Flipkart", "TOP-FK-A33-M", "FYR1-TOP-FK-A33", "FYR1-TOP-FK-A33-M", "", "", "D1"),
+        row("FYR1-2-M", 101, "Myntra", "", "FYR1-2", "FYR1-2-M", "FYR1-2-M", "FYR1-2"),
+        row("MUR2--X", 102, "myntra ppmp", "", "MUR2--X", "", "fsh2-KU-1-L", "fsh2-KU-1"),
+        row("B0ASIN1", "B0ASIN1", "Amazon", "KU-1-L", "", "", "", ""),
+        row("B0ASIN2", "B0ASIN2", "amazon smartconnect wi", "OUT OF STOCK", "", "", "", ""),
+        row("B0ASIN3", "B0ASIN3", "Amazon", "ZZ-9-L", "", "", "", ""),
+        row("KU-1-L", 103, "AJIO", "KU-1-L", "KU-1", "KU-1-L", "KU-1-L", "KU-1", "D9"),
+        row("BT-NEW-M", 104, "AJIO", "BT-1-M", "BT-NEW", "BT-NEW-M", "BT-NEW-M", "BT-1", ""),
+        row("BT-1-S", 105, "Myntra", "BT-1-S", "BT-1", "BT-1-S", "BT-1-S", "BT-1", "D2"),
+        row("KU-1-XS-L", 106, "Myntra", "KU-1-XS-L", "KU-1-XS", "KU-1-XS-L", "", "", ""),
+        row("JUMP-CC-1-N7-L", 107, "Nykaa Fashion", "", "JUMP-CC-1-N7", "JUMP-CC-1-N7-L", "", "", ""),
+        row("JUMPSUIT-CC-1-N7-M", 108, "Nykaa", "", "JUMPSUIT-CC-1-N7", "JUMPSUIT-CC-1-N7-M", "", "JUMPSUIT-CC-1-N7", "D3"),
+        row("PANT-B-1-S-30", 109, "Meesho", "", "PANT-B-1-S", "PANT-B-1-S-30", "", "", ""),
+        row("PANT-B-1-30", 110, "Meesho", "", "PANT-B-1", "PANT-B-1-30", "", "", ""),
+        row("LF-1-M", 111, "Snapdeal", "", "LF-1", "LF-1-M", "", "FS-1", ""),
+        row("FS-1-L", 112, "Snapdeal", "", "FS-1", "FS-1-L", "FS-1-L", "FS-1", "D4"),
+        row("FS-1-S", 113, "Snapdeal", "", "FS-1", "FS-1-S", "FS-1-S", "FS-1", "D5"),
+        row("XYZ-TOP-1-M", 114, "Limeroad", "", "XYZ-TOP-1", "XYZ-TOP-1-M", "", "", ""),
+        row("XYZ-KU-1-M", 115, "Limeroad", "", "XYZ-KU-1", "XYZ-KU-1-M", "", "", ""),
+        row("TOP-1-M", 116, "Limeroad", "", "TOP-1", "TOP-1-M", "", "TOP-1", "D6"),
+        row("XYZ-9-M", 117, "Limeroad", "", "XYZ-9", "XYZ-9-M", "", "", ""),
+        row("QQ-TOP-1-M", 118, "Flipkart", "", "QQ-TOP-1", "QQ-TOP-1-M", "", "", ""),
+        row("QQ-KU-1-M", 119, "Flipkart", "", "QQ-KU-1", "QQ-KU-1-M", "", "", ""),
+        row("TOP-1-L", 120, "Flipkart", "DELIST-TOP-1-L", "TOP-1", "TOP-1-L", "TOP-1-L", "TOP-1", ""),
+        row("NEWS-1-M", 121, "AJIO API", "", "", "", "", "", ""),
+        row("AA-1-M", 0, "AJIO", "", "AA-1", "AA-1-M", "", "", " "),
+        row("AA-1-L", "122", "ajio", "delisted", "AA-1", "AA-1-L", "", "", ""),
+    ]
+    oms = [(None, "TOP-1-M", 116, "limeroad", ""), (None, "fs-1-l", "999", "Snapdeal", ""), (None, "", 105, "MYNTRA", ""),
+           (None, "", 117, "Myntra DBCC", ""), (None, "", 110, "Meesho", "")]
+    unmanaged = [(None, "", "B0ASIN1", "Amazon", ""), (None, "AA-1-M", "", "AJIO", "")]
+    disabled = frozenset({"MYNTRA DBCC"})
+    combined = [["FLIPKART", "f.xls", "", "LST1", "", "", "", "", "", "", "", "Inactive"],
+                ["AMAZON", "a.txt", "", "B0ASIN2", "", "", "", "", "", "", "", "Blocked"],
+                ["AMAZON", "a.txt", "", "B0ASIN3", "", "", "", "", "", "", "", "Active"],
+                ["AMAZON", "b.txt", "", "B0ASIN3", "", "", "", "", "", "", "", "inactive"],
+                ["MYNTRA", "m.csv", "", "102", "", "", "", "", "", "", "", "deactive"]]
+
+    class Finals:
+        by_family = {"KU-1-XS": "x"}
+    out = {"columns": cols, "rows": rows, "oms": [list(o) for o in oms], "unmanaged": [list(o) for o in unmanaged],
+           "disabled": sorted(disabled), "combined": combined, "by_family": sorted(Finals.by_family)}
+    r = copy.deepcopy(rows)
+    out["drop"] = [P.drop_approved_prefixes(r), r]
+    r = copy.deepcopy(rows)
+    out["fill"] = [P.fill_from_omsguru(r), r]
+    r = copy.deepcopy(rows)
+    out["style"] = [P.same_style(r, Finals), r]
+    out["prefixes"] = [[k, n, s] for k, (n, s) in P.new_prefixes(rows).items()]
+    r = copy.deepcopy(rows)
+    out["design"] = [*P.same_design(r), r]
+    out["remarks"] = P.remarks_of(rows, oms, combined, disabled, unmanaged)
+    out["remarks_open"] = P.remarks_of(rows, oms, combined)
+    out["labels"] = [[c, L.channel_label(c)] for c in ("myntra fashfun murcia cc", " Amazon DF ", "ajio", "SomeNew Shop", None, 7)]
+    (OUT / "master_rows.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -1223,7 +1297,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "awb": awb,
          "vms": vms,
          "master-sku": master_sku,
-         "ajio-master": ajio_master_rules}
+         "ajio-master": ajio_master_rules,
+         "master-rows": master_rows}
 
 
 def main(names: list[str]) -> int:

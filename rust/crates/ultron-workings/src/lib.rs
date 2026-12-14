@@ -11,6 +11,7 @@ pub mod erp_oms_return;
 pub mod failures;
 pub mod inv_push;
 pub mod login_check;
+pub mod master_rows;
 pub mod master_sku;
 pub mod ready_stock;
 pub mod reports_batch;

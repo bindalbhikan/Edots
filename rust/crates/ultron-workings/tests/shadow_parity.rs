@@ -287,3 +287,61 @@ fn ajio_master_rules() {
         assert_eq!(Value::Bool(same_sku(&s(&r[0]), &s(&r[1]))), r[2], "{r}");
     }
 }
+
+/// master_sheet pipeline.py's row rules (approved prefixes, OMSGuru fill, same style, new prefixes, same design,
+/// remarks) on made-up MASTER DATA rows, against master_rows.rs.
+#[test]
+fn master_rows_rules() {
+    use serde_json::{Value, json};
+    use std::collections::HashSet;
+    use ultron_workings::master_rows::*;
+    let path =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/master_rows.json");
+    let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("master_rows.json")).expect("json");
+    let rows: Vec<Row> = serde_json::from_value(g["rows"].clone()).expect("rows");
+    let names = |v: &Value| -> HashSet<String> {
+        v.as_array()
+            .expect("names")
+            .iter()
+            .map(|s| s.as_str().expect("name").to_string())
+            .collect()
+    };
+    let listings = |v: &Value| -> Vec<Listing> {
+        v.as_array()
+            .expect("listings")
+            .iter()
+            .map(|l| Listing {
+                channel_sku: l[1].clone(),
+                listing_id: l[2].clone(),
+                channel: l[3].clone(),
+            })
+            .collect()
+    };
+    let mut r = rows.clone();
+    assert_eq!(json!([drop_approved_prefixes(&mut r), r]), g["drop"]);
+    let mut r = rows.clone();
+    assert_eq!(json!([fill_from_omsguru(&mut r), r]), g["fill"]);
+    let mut r = rows.clone();
+    assert_eq!(json!([same_style(&mut r, &names(&g["by_family"])), r]), g["style"]);
+    let found: Vec<Value> = new_prefixes(&rows)
+        .into_iter()
+        .map(|(p, n, s)| json!([p, n, s]))
+        .collect();
+    assert_eq!(Value::Array(found), g["prefixes"]);
+    let mut r = rows.clone();
+    let (filled, two) = same_design(&mut r);
+    assert_eq!(json!([filled, two, r]), g["design"]);
+    let combined: Vec<Row> = serde_json::from_value(g["combined"].clone()).expect("combined");
+    let (oms, unmanaged) = (listings(&g["oms"]), listings(&g["unmanaged"]));
+    assert_eq!(
+        json!(remarks_of(&rows, &oms, &combined, &names(&g["disabled"]), &unmanaged)),
+        g["remarks"]
+    );
+    assert_eq!(
+        json!(remarks_of(&rows, &oms, &combined, &HashSet::new(), &[])),
+        g["remarks_open"]
+    );
+    for l in g["labels"].as_array().expect("labels") {
+        assert_eq!(json!(channel_label(&l[0])), l[1], "{l}");
+    }
+}
