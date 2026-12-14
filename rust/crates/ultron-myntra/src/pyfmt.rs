@@ -87,6 +87,31 @@ pub fn float_str(x: f64) -> String {
 }
 
 /// Python's `f"{n:,}"` for a whole number.
+/// Python's `f"{x:g}"` (6 significant digits, no trailing zeros, scientific below 1e-4 and from 1e6).
+pub fn g(x: f64) -> String {
+    if !x.is_finite() {
+        return fixed(x, 0);
+    }
+    if x == 0.0 {
+        return if x.is_sign_negative() { "-0".into() } else { "0".into() };
+    }
+    let sci = format!("{x:.5e}");
+    let (mant, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
+    let exp: i32 = exp.parse().unwrap_or(0);
+    let strip = |s: &str| {
+        if s.contains('.') {
+            s.trim_end_matches('0').trim_end_matches('.').to_string()
+        } else {
+            s.to_string()
+        }
+    };
+    if (-4..6).contains(&exp) {
+        strip(&format!("{x:.p$}", p = (5 - exp) as usize))
+    } else {
+        format!("{}e{}{:02}", strip(mant), if exp < 0 { '-' } else { '+' }, exp.abs())
+    }
+}
+
 pub fn thousands(n: i64) -> String {
     let s = n.unsigned_abs().to_string();
     let mut out = String::new();
@@ -106,11 +131,8 @@ pub fn thousands_fixed(x: f64, n: usize) -> String {
         .split_once('.')
         .map_or((body.as_str(), None), |(w, f)| (w, Some(f)));
     let grouped = thousands(whole.parse::<i64>().unwrap_or(0));
-    let sign = if x < 0.0 && body.chars().any(|c| c.is_ascii_digit() && c != '0') {
-        "-"
-    } else {
-        ""
-    };
+    // Python keeps the sign of a negative number that rounds to zero: f"{-0.4:,.0f}" is "-0"
+    let sign = if x.is_sign_negative() && !x.is_nan() { "-" } else { "" };
     match frac {
         Some(f) => format!("{sign}{grouped}.{f}"),
         None => format!("{sign}{grouped}"),
@@ -142,6 +164,25 @@ pub fn rupees(v: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn python_g_and_signs() {
+        for (x, want) in [
+            (12.0, "12"),
+            (3.5, "3.5"),
+            (0.1, "0.1"),
+            (1234567.0, "1.23457e+06"),
+            (0.00001, "1e-05"),
+            (99999.95, "99999.9"),
+            (999999.5, "1e+06"),
+            (-2.5, "-2.5"),
+            (123456.0, "123456"),
+        ] {
+            assert_eq!(g(x), want, "{x}");
+        }
+        assert_eq!(thousands_fixed(-0.4, 0), "-0");
+        assert_eq!(thousands_fixed(-1234.5, 0), "-1,234");
+    }
 
     #[test]
     fn compensated_sum() {

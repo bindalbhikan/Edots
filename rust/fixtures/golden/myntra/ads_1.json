@@ -1,0 +1,2104 @@
+{
+ "version": 1,
+ "bot": "myntra-ads",
+ "sheets": [
+  [
+   "ACTION",
+   [
+    "ACCOUNT",
+    "STYLE ID",
+    "BRAND",
+    "MASTER STYLE CODE",
+    "LIVE IN",
+    "LAST SPEND DATE",
+    "SPEND TODAY",
+    "STOCK",
+    "CAMPAIGNS",
+    "SPEND",
+    "REVENUE",
+    "ROI",
+    "UNITS",
+    "IMPRESSIONS",
+    "CLICKS",
+    "CTR %",
+    "CPC",
+    "CVR %",
+    "ACTION"
+   ],
+   [
+    [
+     "Bindal Main",
+     1004,
+     "",
+     "",
+     "Budget met / Met",
+     "2026-12-09",
+     0.0,
+     0,
+     "Budget met",
+     300.0,
+     0.0,
+     0.0,
+     0,
+     3000,
+     40,
+     1.33,
+     7.5,
+     0.0,
+     "PAUSE: no stock"
+    ],
+    [
+     "Bindal Main",
+     1002,
+     "",
+     "",
+     "Kurtas live / Top",
+     null,
+     0.0,
+     3,
+     "Kurtas live, Old sale",
+     2100.0,
+     100.0,
+     0.05,
+     0,
+     19000,
+     320,
+     1.68,
+     6.56,
+     0.0,
+     "PAUSE: no sale"
+    ],
+    [
+     "Bindal Main",
+     1003,
+     "",
+     "",
+     "Kurtas live / Top",
+     "2026-12-12",
+     0.0,
+     null,
+     "Kurtas live",
+     500.0,
+     600.0,
+     1.2,
+     1,
+     5000,
+     100,
+     2.0,
+     5.0,
+     1.0,
+     "CHECK: low ROI"
+    ],
+    [
+     "Bindal Main",
+     1001,
+     "BINDAL",
+     "BK-1001",
+     "Kurtas live / Top",
+     "2026-12-14",
+     55.25,
+     40,
+     "Kurtas live",
+     2238.0,
+     20000.0,
+     8.94,
+     20,
+     34000,
+     590,
+     1.74,
+     3.79,
+     3.39,
+     "BOOST: high ROI"
+    ]
+   ]
+  ],
+  [
+   "SUMMARY",
+   [
+    "ACCOUNT",
+    "PERIOD",
+    "SPEND",
+    "REVENUE",
+    "ROI",
+    "UNITS",
+    "IMPRESSIONS",
+    "CLICKS",
+    "CTR %",
+    "CPC",
+    "CVR %",
+    "NOTE"
+   ],
+   [
+    [
+     "Bindal Main",
+     "YESTERDAY",
+     100.0,
+     400.0,
+     4.0,
+     0,
+     1000,
+     20,
+     2.0,
+     5.0,
+     0.0,
+     ""
+    ],
+    [
+     "Bindal Main",
+     "LAST 7 DAYS",
+     1110.3,
+     4725.7,
+     4.26,
+     9,
+     7273,
+     161,
+     2.21,
+     6.9,
+     5.59,
+     ""
+    ],
+    [
+     "Bindal Main",
+     "MONTH TO DATE",
+     2157.9,
+     8501.2,
+     3.94,
+     18,
+     14014,
+     302,
+     2.15,
+     7.15,
+     5.96,
+     ""
+    ],
+    [
+     "Bindal Main",
+     "WALLET",
+     2500.5,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "wallet balance; PLA credit 1,234.57; about 15.8 days left at the 7-day average spend"
+    ],
+    [
+     "AD2",
+     "YESTERDAY",
+     0.0,
+     null,
+     null,
+     0,
+     0,
+     0,
+     null,
+     null,
+     null,
+     "revenue not updated past yesterday"
+    ],
+    [
+     "AD2",
+     "LAST 7 DAYS",
+     1234.5,
+     0.0,
+     0.0,
+     0,
+     50,
+     3,
+     6.0,
+     411.5,
+     0.0,
+     ""
+    ],
+    [
+     "AD2",
+     "MONTH TO DATE",
+     1234.5,
+     0.0,
+     0.0,
+     0,
+     50,
+     3,
+     6.0,
+     411.5,
+     0.0,
+     ""
+    ],
+    [
+     "AD2",
+     "WALLET",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "wallet not read"
+    ]
+   ]
+  ],
+  [
+   "DAILY",
+   [
+    "ACCOUNT",
+    "DATE",
+    "SPEND",
+    "REVENUE",
+    "ROI",
+    "UNITS",
+    "IMPRESSIONS",
+    "CLICKS",
+    "CTR %",
+    "CPC",
+    "CVR %",
+    "7-DAY ROI"
+   ],
+   [
+    [
+     "Bindal Main",
+     "2026-12-13",
+     100.0,
+     400.0,
+     4.0,
+     0,
+     1000,
+     20,
+     2.0,
+     5.0,
+     0.0,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-12-12",
+     137.3,
+     491.7,
+     3.58,
+     1,
+     1013,
+     21,
+     2.07,
+     6.54,
+     4.76,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-12-11",
+     174.6,
+     583.4,
+     3.34,
+     2,
+     1026,
+     22,
+     2.14,
+     7.94,
+     9.09,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-12-10",
+     211.9,
+     675.1,
+     3.19,
+     3,
+     1039,
+     23,
+     2.21,
+     9.21,
+     13.04,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-12-09",
+     249.2,
+     766.8,
+     3.08,
+     0,
+     1052,
+     24,
+     2.28,
+     10.38,
+     0.0,
+     3.87
+    ],
+    [
+     "Bindal Main",
+     "2026-12-08",
+     100.0,
+     858.5,
+     8.59,
+     1,
+     1065,
+     25,
+     2.35,
+     4.0,
+     4.0,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-12-07",
+     137.3,
+     950.2,
+     6.92,
+     2,
+     1078,
+     26,
+     2.41,
+     5.28,
+     7.69,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-12-06",
+     174.6,
+     400.0,
+     2.29,
+     3,
+     1091,
+     27,
+     2.47,
+     6.47,
+     11.11,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-12-05",
+     211.9,
+     491.7,
+     2.32,
+     0,
+     1104,
+     28,
+     2.54,
+     7.57,
+     0.0,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-12-04",
+     249.2,
+     583.4,
+     2.34,
+     1,
+     1117,
+     20,
+     1.79,
+     12.46,
+     5.0,
+     3.87
+    ],
+    [
+     "Bindal Main",
+     "2026-12-03",
+     100.0,
+     675.1,
+     6.75,
+     2,
+     1130,
+     21,
+     1.86,
+     4.76,
+     9.52,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-12-02",
+     137.3,
+     766.8,
+     5.58,
+     3,
+     1143,
+     22,
+     1.92,
+     6.24,
+     13.64,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-12-01",
+     174.6,
+     858.5,
+     4.92,
+     0,
+     1156,
+     23,
+     1.99,
+     7.59,
+     0.0,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-11-30",
+     211.9,
+     950.2,
+     4.48,
+     1,
+     1169,
+     24,
+     2.05,
+     8.83,
+     4.17,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-11-29",
+     249.2,
+     400.0,
+     1.61,
+     2,
+     1182,
+     25,
+     2.12,
+     9.97,
+     8.0,
+     3.87
+    ],
+    [
+     "Bindal Main",
+     "2026-11-28",
+     100.0,
+     491.7,
+     4.92,
+     3,
+     1195,
+     26,
+     2.18,
+     3.85,
+     11.54,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-11-27",
+     137.3,
+     583.4,
+     4.25,
+     0,
+     1208,
+     27,
+     2.24,
+     5.09,
+     0.0,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-11-26",
+     174.6,
+     675.1,
+     3.87,
+     1,
+     1221,
+     28,
+     2.29,
+     6.24,
+     3.57,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-11-25",
+     211.9,
+     766.8,
+     3.62,
+     2,
+     1234,
+     20,
+     1.62,
+     10.6,
+     10.0,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-11-24",
+     249.2,
+     858.5,
+     3.45,
+     3,
+     1247,
+     21,
+     1.68,
+     11.87,
+     14.29,
+     3.87
+    ],
+    [
+     "Bindal Main",
+     "2026-11-23",
+     100.0,
+     950.2,
+     9.5,
+     0,
+     1260,
+     22,
+     1.75,
+     4.55,
+     0.0,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-11-22",
+     137.3,
+     400.0,
+     2.91,
+     1,
+     1273,
+     23,
+     1.81,
+     5.97,
+     4.35,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-11-21",
+     174.6,
+     491.7,
+     2.82,
+     2,
+     1286,
+     24,
+     1.87,
+     7.27,
+     8.33,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-11-20",
+     211.9,
+     583.4,
+     2.75,
+     3,
+     1299,
+     25,
+     1.92,
+     8.48,
+     12.0,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-11-19",
+     249.2,
+     675.1,
+     2.71,
+     0,
+     1312,
+     26,
+     1.98,
+     9.58,
+     0.0,
+     3.87
+    ],
+    [
+     "Bindal Main",
+     "2026-11-18",
+     100.0,
+     766.8,
+     7.67,
+     1,
+     1325,
+     27,
+     2.04,
+     3.7,
+     3.7,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-11-17",
+     137.3,
+     858.5,
+     6.25,
+     2,
+     1338,
+     28,
+     2.09,
+     4.9,
+     7.14,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-11-16",
+     174.6,
+     950.2,
+     5.44,
+     3,
+     1351,
+     20,
+     1.48,
+     8.73,
+     15.0,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-11-15",
+     211.9,
+     400.0,
+     1.89,
+     0,
+     1364,
+     21,
+     1.54,
+     10.09,
+     0.0,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-11-14",
+     249.2,
+     491.7,
+     1.97,
+     1,
+     1377,
+     22,
+     1.6,
+     11.33,
+     4.55,
+     3.87
+    ],
+    [
+     "Bindal Main",
+     "2026-11-13",
+     100.0,
+     583.4,
+     5.83,
+     2,
+     1390,
+     23,
+     1.65,
+     4.35,
+     8.7,
+     4.26
+    ],
+    [
+     "Bindal Main",
+     "2026-11-12",
+     137.3,
+     675.1,
+     4.92,
+     3,
+     1403,
+     24,
+     1.71,
+     5.72,
+     12.5,
+     3.99
+    ],
+    [
+     "Bindal Main",
+     "2026-11-11",
+     174.6,
+     766.8,
+     4.39,
+     0,
+     1416,
+     25,
+     1.77,
+     6.98,
+     0.0,
+     3.75
+    ],
+    [
+     "Bindal Main",
+     "2026-11-10",
+     211.9,
+     858.5,
+     4.05,
+     1,
+     1429,
+     26,
+     1.82,
+     8.15,
+     3.85,
+     3.54
+    ],
+    [
+     "Bindal Main",
+     "2026-11-09",
+     249.2,
+     950.2,
+     3.81,
+     2,
+     1442,
+     27,
+     1.87,
+     9.23,
+     7.41,
+     3.45
+    ],
+    [
+     "Bindal Main",
+     "2026-11-08",
+     100.0,
+     400.0,
+     4.0,
+     3,
+     1455,
+     28,
+     1.92,
+     3.57,
+     10.71,
+     3.34
+    ],
+    [
+     "Bindal Main",
+     "2026-11-07",
+     137.3,
+     491.7,
+     3.58,
+     0,
+     1468,
+     20,
+     1.36,
+     6.87,
+     0.0,
+     3.26
+    ],
+    [
+     "Bindal Main",
+     "2026-11-06",
+     174.6,
+     583.4,
+     3.34,
+     1,
+     1481,
+     21,
+     1.42,
+     8.31,
+     4.76,
+     3.19
+    ],
+    [
+     "Bindal Main",
+     "2026-11-05",
+     211.9,
+     675.1,
+     3.19,
+     2,
+     1494,
+     22,
+     1.47,
+     9.63,
+     9.09,
+     3.13
+    ],
+    [
+     "Bindal Main",
+     "2026-11-04",
+     249.2,
+     766.8,
+     3.08,
+     3,
+     1507,
+     23,
+     1.53,
+     10.83,
+     13.04,
+     3.08
+    ],
+    [
+     "AD2",
+     "2026-12-11",
+     1234.5,
+     0.0,
+     0.0,
+     0,
+     50,
+     3,
+     6.0,
+     411.5,
+     0.0,
+     0.0
+    ]
+   ]
+  ],
+  [
+   "STYLES",
+   [
+    "ACCOUNT",
+    "STYLE ID",
+    "BRAND",
+    "MASTER STYLE CODE",
+    "LIVE IN",
+    "LAST SPEND DATE",
+    "SPEND TODAY",
+    "STOCK",
+    "CAMPAIGNS",
+    "SPEND",
+    "REVENUE",
+    "ROI",
+    "UNITS",
+    "IMPRESSIONS",
+    "CLICKS",
+    "CTR %",
+    "CPC",
+    "CVR %",
+    "ACTION"
+   ],
+   [
+    [
+     "Bindal Main",
+     1001,
+     "BINDAL",
+     "BK-1001",
+     "Kurtas live / Top",
+     "2026-12-14",
+     55.25,
+     40,
+     "Kurtas live",
+     2238.0,
+     20000.0,
+     8.94,
+     20,
+     34000,
+     590,
+     1.74,
+     3.79,
+     3.39,
+     "BOOST: high ROI"
+    ],
+    [
+     "Bindal Main",
+     1002,
+     "",
+     "",
+     "Kurtas live / Top",
+     null,
+     0.0,
+     3,
+     "Kurtas live, Old sale",
+     2100.0,
+     100.0,
+     0.05,
+     0,
+     19000,
+     320,
+     1.68,
+     6.56,
+     0.0,
+     "PAUSE: no sale"
+    ],
+    [
+     "Bindal Main",
+     1003,
+     "",
+     "",
+     "Kurtas live / Top",
+     "2026-12-12",
+     0.0,
+     null,
+     "Kurtas live",
+     500.0,
+     600.0,
+     1.2,
+     1,
+     5000,
+     100,
+     2.0,
+     5.0,
+     1.0,
+     "CHECK: low ROI"
+    ],
+    [
+     "Bindal Main",
+     1004,
+     "",
+     "",
+     "Budget met / Met",
+     "2026-12-09",
+     0.0,
+     0,
+     "Budget met",
+     300.0,
+     0.0,
+     0.0,
+     0,
+     3000,
+     40,
+     1.33,
+     7.5,
+     0.0,
+     "PAUSE: no stock"
+    ],
+    [
+     "Bindal Main",
+     "ABC-9",
+     "",
+     "",
+     "",
+     null,
+     null,
+     null,
+     "Kurtas live",
+     100.0,
+     0.0,
+     0.0,
+     0,
+     1000,
+     10,
+     1.0,
+     10.0,
+     0.0,
+     ""
+    ]
+   ]
+  ],
+  [
+   "CAMPAIGNS",
+   [
+    "ACCOUNT",
+    "CAMPAIGN",
+    "STATUS",
+    "SPEND",
+    "REVENUE",
+    "ROI",
+    "UNITS",
+    "IMPRESSIONS",
+    "CLICKS",
+    "CTR %",
+    "CPC",
+    "CVR %"
+   ],
+   [
+    [
+     "Bindal Main",
+     "Kurtas live",
+     "LIVE",
+     4338.0,
+     9000.0,
+     2.07,
+     20,
+     50000,
+     900,
+     1.8,
+     4.82,
+     2.22
+    ],
+    [
+     "Bindal Main",
+     "Budget met",
+     "DAILY_BUDGET_MET",
+     300.0,
+     0.0,
+     0.0,
+     0,
+     3000,
+     40,
+     1.33,
+     7.5,
+     0.0
+    ],
+    [
+     "Bindal Main",
+     "Nothing",
+     "LIVE",
+     0.0,
+     0.0,
+     null,
+     0,
+     0,
+     0,
+     null,
+     null,
+     null
+    ],
+    [
+     "Bindal Main",
+     "Old sale",
+     "EXPIRED",
+     600.0,
+     100.0,
+     0.17,
+     1,
+     9000,
+     120,
+     1.33,
+     5.0,
+     0.83
+    ],
+    [
+     "AD2",
+     "Off by more",
+     "PAUSED",
+     1000.0,
+     50.0,
+     0.05,
+     0,
+     10,
+     2,
+     20.0,
+     500.0,
+     0.0
+    ]
+   ]
+  ],
+  [
+   "PLACEMENTS",
+   [
+    "ACCOUNT",
+    "PLACEMENT",
+    "SPEND",
+    "REVENUE",
+    "ROI",
+    "UNITS",
+    "IMPRESSIONS",
+    "CLICKS",
+    "CTR %",
+    "CPC",
+    "CVR %"
+   ],
+   [
+    [
+     "Bindal Main",
+     "Search",
+     2000.0,
+     9000.0,
+     4.5,
+     10,
+     1,
+     1,
+     100.0,
+     2000.0,
+     1000.0
+    ],
+    [
+     "Bindal Main",
+     "PDP",
+     800.0,
+     400.0,
+     0.5,
+     1,
+     1,
+     1,
+     100.0,
+     800.0,
+     100.0
+    ],
+    [
+     "Bindal Main",
+     "Home",
+     499.99,
+     9999.0,
+     20.0,
+     1,
+     1,
+     1,
+     100.0,
+     499.99,
+     100.0
+    ],
+    [
+     "Bindal Main",
+     "Feed",
+     700.0,
+     6300.0,
+     9.0,
+     2,
+     0,
+     0,
+     null,
+     null,
+     null
+    ]
+   ]
+  ],
+  [
+   "CHECKS",
+   [
+    "NOTE"
+   ],
+   [
+    [
+     "Ad revenue = Myntra's attributed revenue (direct + indirect), not the net sale."
+    ],
+    [
+     "Campaigns, placements and styles: 14 Nov - 13 Dec 2026."
+    ],
+    [
+     "AD2: Myntra gave no revenue update time - yesterday's revenue / ROI left out"
+    ],
+    [
+     "AD2: campaigns add up to 1,000.00, the account to 1,234.50 (last 30 days) - CAMPAIGNS sheet not complete"
+    ],
+    [
+     "AD2: campaign Off by more styles add up to 10.00 of 1,000.00 - its styles left out"
+    ],
+    [
+     "AD2: wallet not read (wallet api down wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww)"
+    ],
+    [
+     "Myntra EXIM: inventory report not read (none today) - its styles have no STOCK"
+    ]
+   ]
+  ]
+ ],
+ "yday": "2026-12-13",
+ "thresholds": [
+  2.0,
+  6.0,
+  300.0
+ ],
+ "master": [
+  [
+   "1001",
+   {
+    "Brand": "BINDAL",
+    "MASTER STYLE CODE": "BK-1001"
+   }
+  ],
+  [
+   "1003",
+   {
+    "Brand": "",
+    "MASTER STYLE CODE": null
+   }
+  ]
+ ],
+ "stock": [
+  [
+   "1001",
+   40
+  ],
+  [
+   "1002",
+   3
+  ],
+  [
+   "1004",
+   0
+  ]
+ ],
+ "data": [
+  {
+   "name": "Bindal Main",
+   "fresh": true,
+   "rev_upd": 1797186600004,
+   "campaigns": [
+    {
+     "campaign_id": "C1",
+     "campaign_name": "Kurtas live",
+     "campaign_status": "LIVE",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 4338.0
+      },
+      "performance_metrics": {
+       "impressions": 50000,
+       "clicks": 900
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 9000.0
+       },
+       "units_sold": {
+        "total": 20
+       }
+      }
+     }
+    },
+    {
+     "campaign_id": "C2",
+     "campaign_name": "Old sale",
+     "campaign_status": "EXPIRED",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 600.0
+      },
+      "performance_metrics": {
+       "impressions": 9000,
+       "clicks": 120
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 100.0
+       },
+       "units_sold": {
+        "total": 1
+       }
+      }
+     }
+    },
+    {
+     "campaign_id": "C3",
+     "campaign_name": "Budget met",
+     "campaign_status": "DAILY_BUDGET_MET",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 300.0
+      },
+      "performance_metrics": {
+       "impressions": 3000,
+       "clicks": 40
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 0.0
+       },
+       "units_sold": {
+        "total": 0
+       }
+      }
+     }
+    },
+    {
+     "campaign_id": "C4",
+     "campaign_name": "Nothing",
+     "campaign_status": "LIVE",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 0
+      },
+      "performance_metrics": {
+       "impressions": 0,
+       "clicks": 0
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 0.0
+       },
+       "units_sold": {
+        "total": 0
+       }
+      }
+     }
+    }
+   ],
+   "camp_ok": true,
+   "styles": [
+    {
+     "id": "1001",
+     "name": "Blue kurta set with dupatta",
+     "campaign": "Kurtas live",
+     "ad_group": "Top",
+     "live": true,
+     "last": "2026-12-14",
+     "today": 55.25,
+     "spend": 1838.0,
+     "revenue": 19000.0,
+     "units": 15.0,
+     "impressions": 30000.0,
+     "clicks": 500.0
+    },
+    {
+     "id": "1002",
+     "name": "Red kurta",
+     "campaign": "Kurtas live",
+     "ad_group": "Top",
+     "live": true,
+     "last": null,
+     "today": 0.0,
+     "spend": 1500.0,
+     "revenue": 0.0,
+     "units": 0.0,
+     "impressions": 10000.0,
+     "clicks": 200.0
+    },
+    {
+     "id": "1003",
+     "name": "Green kurta",
+     "campaign": "Kurtas live",
+     "ad_group": "Top",
+     "live": true,
+     "last": "2026-12-12",
+     "today": 0.0,
+     "spend": 500.0,
+     "revenue": 600.0,
+     "units": 1.0,
+     "impressions": 5000.0,
+     "clicks": 100.0
+    },
+    {
+     "id": "1001",
+     "name": "Blue kurta set with dupatta",
+     "campaign": "Kurtas live",
+     "ad_group": "Paused grp",
+     "live": false,
+     "last": null,
+     "today": 0.0,
+     "spend": 400.0,
+     "revenue": 1000.0,
+     "units": 5.0,
+     "impressions": 4000.0,
+     "clicks": 90.0
+    },
+    {
+     "id": "ABC-9",
+     "name": "Odd id",
+     "campaign": "Kurtas live",
+     "ad_group": "Paused grp",
+     "live": false,
+     "last": null,
+     "today": 0.0,
+     "spend": 100.0,
+     "revenue": 0.0,
+     "units": 0.0,
+     "impressions": 1000.0,
+     "clicks": 10.0
+    },
+    {
+     "id": "1002",
+     "name": "Red kurta",
+     "campaign": "Old sale",
+     "ad_group": "Old",
+     "live": false,
+     "last": null,
+     "today": 0.0,
+     "spend": 600.0,
+     "revenue": 100.0,
+     "units": 0.0,
+     "impressions": 9000.0,
+     "clicks": 120.0
+    },
+    {
+     "id": "1004",
+     "name": "No stock tee",
+     "campaign": "Budget met",
+     "ad_group": "Met",
+     "live": true,
+     "last": "2026-12-09",
+     "today": 0.0,
+     "spend": 300.0,
+     "revenue": 0.0,
+     "units": 0.0,
+     "impressions": 3000.0,
+     "clicks": 40.0
+    }
+   ],
+   "placements": [
+    {
+     "placement_name": "Search",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 2000.0
+      },
+      "performance_metrics": {
+       "impressions": 1,
+       "clicks": 1
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 9000.0
+       },
+       "units_sold": {
+        "total": 10
+       }
+      }
+     }
+    },
+    {
+     "placement_name": "PDP",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 800.0
+      },
+      "performance_metrics": {
+       "impressions": 1,
+       "clicks": 1
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 400.0
+       },
+       "units_sold": {
+        "total": 1
+       }
+      }
+     }
+    },
+    {
+     "placement_name": "Home",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 499.99
+      },
+      "performance_metrics": {
+       "impressions": 1,
+       "clicks": 1
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 9999.0
+       },
+       "units_sold": {
+        "total": 1
+       }
+      }
+     }
+    },
+    {
+     "placement_name": "Feed",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": 700.0
+      },
+      "performance_metrics": {
+       "impressions": 0,
+       "clicks": 0
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 6300.0
+       },
+       "units_sold": {
+        "total": 2
+       }
+      }
+     }
+    }
+   ],
+   "wallet": {
+    "ro_balance": "2500.5",
+    "fc_balance": 1234.567
+   },
+   "cards": [
+    "Raise bids on <Search>",
+    "Add styles",
+    "Top up",
+    "Fourth"
+   ],
+   "month": {
+    "spend": 2157.9,
+    "revenue": 8501.2,
+    "units": 18.0,
+    "impressions": 14014.0,
+    "clicks": 302.0
+   },
+   "week": {
+    "spend": 1110.3,
+    "revenue": 4725.7,
+    "units": 9.0,
+    "impressions": 7273.0,
+    "clicks": 161.0
+   },
+   "yday": {
+    "spend": 100.0,
+    "revenue": 400.0,
+    "units": 0.0,
+    "impressions": 1000.0,
+    "clicks": 20.0
+   },
+   "days": [
+    [
+     "2026-12-13",
+     {
+      "spend": 100.0,
+      "revenue": 400.0,
+      "units": 0.0,
+      "impressions": 1000.0,
+      "clicks": 20.0
+     }
+    ],
+    [
+     "2026-12-12",
+     {
+      "spend": 137.3,
+      "revenue": 491.7,
+      "units": 1.0,
+      "impressions": 1013.0,
+      "clicks": 21.0
+     }
+    ],
+    [
+     "2026-12-11",
+     {
+      "spend": 174.6,
+      "revenue": 583.4,
+      "units": 2.0,
+      "impressions": 1026.0,
+      "clicks": 22.0
+     }
+    ],
+    [
+     "2026-12-10",
+     {
+      "spend": 211.9,
+      "revenue": 675.1,
+      "units": 3.0,
+      "impressions": 1039.0,
+      "clicks": 23.0
+     }
+    ],
+    [
+     "2026-12-09",
+     {
+      "spend": 249.2,
+      "revenue": 766.8,
+      "units": 0.0,
+      "impressions": 1052.0,
+      "clicks": 24.0
+     }
+    ],
+    [
+     "2026-12-08",
+     {
+      "spend": 100.0,
+      "revenue": 858.5,
+      "units": 1.0,
+      "impressions": 1065.0,
+      "clicks": 25.0
+     }
+    ],
+    [
+     "2026-12-07",
+     {
+      "spend": 137.3,
+      "revenue": 950.2,
+      "units": 2.0,
+      "impressions": 1078.0,
+      "clicks": 26.0
+     }
+    ],
+    [
+     "2026-12-06",
+     {
+      "spend": 174.6,
+      "revenue": 400.0,
+      "units": 3.0,
+      "impressions": 1091.0,
+      "clicks": 27.0
+     }
+    ],
+    [
+     "2026-12-05",
+     {
+      "spend": 211.9,
+      "revenue": 491.7,
+      "units": 0.0,
+      "impressions": 1104.0,
+      "clicks": 28.0
+     }
+    ],
+    [
+     "2026-12-04",
+     {
+      "spend": 249.2,
+      "revenue": 583.4,
+      "units": 1.0,
+      "impressions": 1117.0,
+      "clicks": 20.0
+     }
+    ],
+    [
+     "2026-12-03",
+     {
+      "spend": 100.0,
+      "revenue": 675.1,
+      "units": 2.0,
+      "impressions": 1130.0,
+      "clicks": 21.0
+     }
+    ],
+    [
+     "2026-12-02",
+     {
+      "spend": 137.3,
+      "revenue": 766.8,
+      "units": 3.0,
+      "impressions": 1143.0,
+      "clicks": 22.0
+     }
+    ],
+    [
+     "2026-12-01",
+     {
+      "spend": 174.6,
+      "revenue": 858.5,
+      "units": 0.0,
+      "impressions": 1156.0,
+      "clicks": 23.0
+     }
+    ],
+    [
+     "2026-11-30",
+     {
+      "spend": 211.9,
+      "revenue": 950.2,
+      "units": 1.0,
+      "impressions": 1169.0,
+      "clicks": 24.0
+     }
+    ],
+    [
+     "2026-11-29",
+     {
+      "spend": 249.2,
+      "revenue": 400.0,
+      "units": 2.0,
+      "impressions": 1182.0,
+      "clicks": 25.0
+     }
+    ],
+    [
+     "2026-11-28",
+     {
+      "spend": 100.0,
+      "revenue": 491.7,
+      "units": 3.0,
+      "impressions": 1195.0,
+      "clicks": 26.0
+     }
+    ],
+    [
+     "2026-11-27",
+     {
+      "spend": 137.3,
+      "revenue": 583.4,
+      "units": 0.0,
+      "impressions": 1208.0,
+      "clicks": 27.0
+     }
+    ],
+    [
+     "2026-11-26",
+     {
+      "spend": 174.6,
+      "revenue": 675.1,
+      "units": 1.0,
+      "impressions": 1221.0,
+      "clicks": 28.0
+     }
+    ],
+    [
+     "2026-11-25",
+     {
+      "spend": 211.9,
+      "revenue": 766.8,
+      "units": 2.0,
+      "impressions": 1234.0,
+      "clicks": 20.0
+     }
+    ],
+    [
+     "2026-11-24",
+     {
+      "spend": 249.2,
+      "revenue": 858.5,
+      "units": 3.0,
+      "impressions": 1247.0,
+      "clicks": 21.0
+     }
+    ],
+    [
+     "2026-11-23",
+     {
+      "spend": 100.0,
+      "revenue": 950.2,
+      "units": 0.0,
+      "impressions": 1260.0,
+      "clicks": 22.0
+     }
+    ],
+    [
+     "2026-11-22",
+     {
+      "spend": 137.3,
+      "revenue": 400.0,
+      "units": 1.0,
+      "impressions": 1273.0,
+      "clicks": 23.0
+     }
+    ],
+    [
+     "2026-11-21",
+     {
+      "spend": 174.6,
+      "revenue": 491.7,
+      "units": 2.0,
+      "impressions": 1286.0,
+      "clicks": 24.0
+     }
+    ],
+    [
+     "2026-11-20",
+     {
+      "spend": 211.9,
+      "revenue": 583.4,
+      "units": 3.0,
+      "impressions": 1299.0,
+      "clicks": 25.0
+     }
+    ],
+    [
+     "2026-11-19",
+     {
+      "spend": 249.2,
+      "revenue": 675.1,
+      "units": 0.0,
+      "impressions": 1312.0,
+      "clicks": 26.0
+     }
+    ],
+    [
+     "2026-11-18",
+     {
+      "spend": 100.0,
+      "revenue": 766.8,
+      "units": 1.0,
+      "impressions": 1325.0,
+      "clicks": 27.0
+     }
+    ],
+    [
+     "2026-11-17",
+     {
+      "spend": 137.3,
+      "revenue": 858.5,
+      "units": 2.0,
+      "impressions": 1338.0,
+      "clicks": 28.0
+     }
+    ],
+    [
+     "2026-11-16",
+     {
+      "spend": 174.6,
+      "revenue": 950.2,
+      "units": 3.0,
+      "impressions": 1351.0,
+      "clicks": 20.0
+     }
+    ],
+    [
+     "2026-11-15",
+     {
+      "spend": 211.9,
+      "revenue": 400.0,
+      "units": 0.0,
+      "impressions": 1364.0,
+      "clicks": 21.0
+     }
+    ],
+    [
+     "2026-11-14",
+     {
+      "spend": 249.2,
+      "revenue": 491.7,
+      "units": 1.0,
+      "impressions": 1377.0,
+      "clicks": 22.0
+     }
+    ],
+    [
+     "2026-11-13",
+     {
+      "spend": 100.0,
+      "revenue": 583.4,
+      "units": 2.0,
+      "impressions": 1390.0,
+      "clicks": 23.0
+     }
+    ],
+    [
+     "2026-11-12",
+     {
+      "spend": 137.3,
+      "revenue": 675.1,
+      "units": 3.0,
+      "impressions": 1403.0,
+      "clicks": 24.0
+     }
+    ],
+    [
+     "2026-11-11",
+     {
+      "spend": 174.6,
+      "revenue": 766.8,
+      "units": 0.0,
+      "impressions": 1416.0,
+      "clicks": 25.0
+     }
+    ],
+    [
+     "2026-11-10",
+     {
+      "spend": 211.9,
+      "revenue": 858.5,
+      "units": 1.0,
+      "impressions": 1429.0,
+      "clicks": 26.0
+     }
+    ],
+    [
+     "2026-11-09",
+     {
+      "spend": 249.2,
+      "revenue": 950.2,
+      "units": 2.0,
+      "impressions": 1442.0,
+      "clicks": 27.0
+     }
+    ],
+    [
+     "2026-11-08",
+     {
+      "spend": 100.0,
+      "revenue": 400.0,
+      "units": 3.0,
+      "impressions": 1455.0,
+      "clicks": 28.0
+     }
+    ],
+    [
+     "2026-11-07",
+     {
+      "spend": 137.3,
+      "revenue": 491.7,
+      "units": 0.0,
+      "impressions": 1468.0,
+      "clicks": 20.0
+     }
+    ],
+    [
+     "2026-11-06",
+     {
+      "spend": 174.6,
+      "revenue": 583.4,
+      "units": 1.0,
+      "impressions": 1481.0,
+      "clicks": 21.0
+     }
+    ],
+    [
+     "2026-11-05",
+     {
+      "spend": 211.9,
+      "revenue": 675.1,
+      "units": 2.0,
+      "impressions": 1494.0,
+      "clicks": 22.0
+     }
+    ],
+    [
+     "2026-11-04",
+     {
+      "spend": 249.2,
+      "revenue": 766.8,
+      "units": 3.0,
+      "impressions": 1507.0,
+      "clicks": 23.0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "AD2",
+   "fresh": false,
+   "rev_upd": 0,
+   "campaigns": [
+    {
+     "campaign_id": "C9",
+     "campaign_name": "Off by more",
+     "campaign_status": "PAUSED",
+     "campaign_metrics": {
+      "budget_metrics": {
+       "budget_spend": "1000.0"
+      },
+      "performance_metrics": {
+       "impressions": "10",
+       "clicks": "2"
+      },
+      "revenue_metrics": {
+       "revenue": {
+        "direct": 0,
+        "total": 50.0
+       },
+       "units_sold": {
+        "total": 0
+       }
+      }
+     }
+    }
+   ],
+   "camp_ok": false,
+   "styles": [],
+   "placements": [],
+   "wallet": {},
+   "cards": [],
+   "month": {
+    "spend": 1234.5,
+    "revenue": 0.0,
+    "units": 0.0,
+    "impressions": 50.0,
+    "clicks": 3.0
+   },
+   "week": {
+    "spend": 1234.5,
+    "revenue": 0.0,
+    "units": 0.0,
+    "impressions": 50.0,
+    "clicks": 3.0
+   },
+   "yday": {
+    "spend": 0.0,
+    "revenue": 0.0,
+    "units": 0.0,
+    "impressions": 0.0,
+    "clicks": 0.0
+   },
+   "days": [
+    [
+     "2026-12-11",
+     {
+      "spend": 1234.5,
+      "revenue": 0.0,
+      "units": 0.0,
+      "impressions": 50.0,
+      "clicks": 3.0
+     }
+    ]
+   ]
+  }
+ ],
+ "checks": [
+  "AD2: Myntra gave no revenue update time - yesterday's revenue / ROI left out",
+  "AD2: campaigns add up to 1,000.00, the account to 1,234.50 (last 30 days) - CAMPAIGNS sheet not complete",
+  "AD2: campaign Off by more styles add up to 10.00 of 1,000.00 - its styles left out",
+  "AD2: wallet not read (wallet api down wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww)",
+  "Myntra EXIM: inventory report not read (none today) - its styles have no STOCK"
+ ],
+ "styles": [
+  [
+   "Bindal Main",
+   1001,
+   "BINDAL",
+   "BK-1001",
+   "Blue kurta set with dupatta",
+   "Kurtas live / Top",
+   "2026-12-14",
+   55.25,
+   40,
+   "Kurtas live",
+   2238.0,
+   20000.0,
+   8.94,
+   20,
+   34000,
+   590,
+   1.74,
+   3.79,
+   3.39,
+   "BOOST: high ROI"
+  ],
+  [
+   "Bindal Main",
+   1002,
+   "",
+   "",
+   "Red kurta",
+   "Kurtas live / Top",
+   null,
+   0.0,
+   3,
+   "Kurtas live, Old sale",
+   2100.0,
+   100.0,
+   0.05,
+   0,
+   19000,
+   320,
+   1.68,
+   6.56,
+   0.0,
+   "PAUSE: no sale"
+  ],
+  [
+   "Bindal Main",
+   1003,
+   "",
+   "",
+   "Green kurta",
+   "Kurtas live / Top",
+   "2026-12-12",
+   0.0,
+   null,
+   "Kurtas live",
+   500.0,
+   600.0,
+   1.2,
+   1,
+   5000,
+   100,
+   2.0,
+   5.0,
+   1.0,
+   "CHECK: low ROI"
+  ],
+  [
+   "Bindal Main",
+   1004,
+   "",
+   "",
+   "No stock tee",
+   "Budget met / Met",
+   "2026-12-09",
+   0.0,
+   0,
+   "Budget met",
+   300.0,
+   0.0,
+   0.0,
+   0,
+   3000,
+   40,
+   1.33,
+   7.5,
+   0.0,
+   "PAUSE: no stock"
+  ],
+  [
+   "Bindal Main",
+   "ABC-9",
+   "",
+   "",
+   "Odd id",
+   "",
+   null,
+   null,
+   null,
+   "Kurtas live",
+   100.0,
+   0.0,
+   0.0,
+   0,
+   1000,
+   10,
+   1.0,
+   10.0,
+   0.0,
+   ""
+  ]
+ ],
+ "text": "📣 <b>Myntra Ads</b> · 13 Dec 2026\n\n<b>Bindal Main</b>\n<pre>         Yday 7d avg     MTD\nSpend     100    159   2,158\nRev       400    675   8,501\nROI      4.00   4.26    3.94\nUnits       0    1.3      18\nClicks     20     23     302\nCPC      5.00   6.90    7.15</pre>\n➖ Yesterday's ROI 4.00 vs 7-day 4.26: -6%\n💰 Wallet 2,500 · PLA credit 1,235 · about 15.8 days left\n📍 Placements, 30 days: best Feed ROI 9.00 · worst PDP ROI 0.50\n⏱ Daily budget met: 1 campaign(s)\n💡 Raise bids on &lt;Search&gt;; Add styles; Top up\n\n<b>AD2</b>\n<pre>         Yday 7d avg     MTD\nSpend       0    176   1,234\nRev         -      0       0\nROI         -   0.00    0.00\nUnits       0    0.0       0\nClicks      0      0       3\nCPC         - 411.50  411.50</pre>\n\n<b>Styles, last 30 days</b>: 5\n📦 Ads live on styles with no stock: 1 - pause today: 1004\n⛔ No sale: 1 styles, spend 2,100; still live: 1\n⚠️ Low ROI, live: 1 · 🚀 High ROI: 1\n<i>Pause these (live, no sale; last spend date):</i>\n  • 1002 Red kurta: 2,100 spent, no spend in 8 days\n     Kurtas live / Top\n  🚀 1001 BK-1001: ROI 8.94, 20 sold\n\n<b>Left out</b>\n• AD2: Myntra gave no revenue update time - yesterday&#x27;s revenue / ROI left out\n• AD2: campaigns add up to 1,000.00, the account to 1,234.50 (last 30 days) - CAMPAIGNS sheet not complete\n• AD2: campaign Off by more styles add up to 10.00 of 1,000.00 - its styles left out\n• AD2: wallet not read (wallet api down wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww)\n• Myntra EXIM: inventory report not read (none today) - its styles have no STOCK\n\n📁 Drive: AGENT WORK / MYNTRA / MYNTRA ADS / MYNTRA ADS REPORT.xlsx (ACTION sheet: what to do today)"
+}

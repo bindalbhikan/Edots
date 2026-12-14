@@ -3,6 +3,7 @@
 //! Rust port of the same rules on the same inputs and compares every answer. It sends nothing, writes no portal,
 //! sheet or Drive file and never fails the run. Python stays the production path until the owner moves a working.
 
+pub mod ads;
 pub mod bundle;
 pub mod compare;
 pub mod expense;
@@ -19,7 +20,13 @@ use bundle::Bundle;
 use compare::Report;
 
 /// The Myntra bots that have a Rust shadow.
-pub const BOTS: &[&str] = &["myntra-payment", "myntra-otp", "myntra-tat", "myntra-expense"];
+pub const BOTS: &[&str] = &[
+    "myntra-payment",
+    "myntra-otp",
+    "myntra-tat",
+    "myntra-expense",
+    "myntra-ads",
+];
 
 /// The Rust port of the bundle's bot on its inputs, compared with Python's answers.
 pub fn shadow(b: &Bundle) -> Result<Report> {
@@ -28,6 +35,7 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
         "myntra-otp" => otp::shadow(b),
         "myntra-tat" => tat::shadow(b),
         "myntra-expense" => expense::shadow(b),
+        "myntra-ads" => ads::shadow(b),
         other => bail!("{other}: no Rust shadow (ported: {})", BOTS.join(", ")),
     }
 }

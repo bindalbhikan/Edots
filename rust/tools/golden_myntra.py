@@ -386,8 +386,163 @@ def expense() -> list[dict]:
                 cases.append(capture(m.BOT, lambda a=args: m.run(a)))
     return cases
 
+# -------------------------------------------------------------------------------------------------------- myntra-ads
 
-CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense}
+def ads() -> list[dict]:
+    from datetime import date as _date, timedelta
+
+    from ultron.workings.core import dashboard, telegram
+    from ultron.workings.myntra_ads import pipeline as m
+    from ultron.workings.portals import myntra_ads as ma
+
+    def metrics(spend, revenue=0.0, units=0, impressions=0, clicks=0, text=False):
+        v = (lambda x: str(x)) if text else (lambda x: x)
+        return {"budget_metrics": {"budget_spend": v(spend)},
+                "performance_metrics": {"impressions": v(impressions), "clicks": v(clicks)},
+                "revenue_metrics": {"revenue": {"direct": 0, "total": revenue}, "units_sold": {"total": units}}}
+
+    def world(today: _date, fresh: bool, one: bool = False):
+        yday = today - timedelta(days=1)
+        acc1 = ma.AdAccount("AD1", "B1", "Bindal Main")
+        acc2 = ma.AdAccount("AD2", "B2", "")          # no name: its id is used
+        acc3 = ma.AdAccount("AD3", "B3", "Sleeping")   # nothing spent in 30 days: left out
+        days = {}
+        for i in range(40):
+            d = yday - timedelta(days=i)
+            days[d] = {"total_budget_spend": round(100 + 37.3 * (i % 5), 2), "total_revenue": round(400 + 91.7 * (i % 7), 2),
+                       "units_sold": i % 4, "impressions": 1000 + 13 * i, "clicks": 20 + i % 9}
+        summaries = {
+            "AD1": {"detailed_summary": [{"date": ma.ms(d), "reporting_metrics": r} for d, r in days.items()],
+                    "last_updated_revenue_metrics": ma.ms(yday, end=True) + (5 if fresh else -3_600_000)},
+            "AD2": {"detailed_summary": [{"date": ma.ms(yday - timedelta(days=2)),
+                                          "reporting_metrics": {"total_budget_spend": "1234.5", "total_revenue": "",
+                                                                "units_sold": None, "impressions": "50", "clicks": "3"}}]},
+            "AD3": {"detailed_summary": [{"date": ma.ms(yday - timedelta(days=45)),
+                                          "reporting_metrics": {"total_budget_spend": 99}}]},
+        }
+        last30 = sum(r["total_budget_spend"] for d, r in days.items() if d >= yday - timedelta(days=29))
+        campaigns = {
+            "AD1": [
+                {"campaign_id": "C1", "campaign_name": "Kurtas live", "campaign_status": "LIVE",
+                 "campaign_metrics": metrics(last30 - 900.0, 9000.0, 20, 50000, 900)},
+                {"campaign_id": "C2", "campaign_name": "Old sale", "campaign_status": "EXPIRED",
+                 "campaign_metrics": metrics(600.0, 100.0, 1, 9000, 120)},
+                {"campaign_id": "C3", "campaign_name": "Budget met", "campaign_status": "DAILY_BUDGET_MET",
+                 "campaign_metrics": metrics(300.0, 0.0, 0, 3000, 40)},
+                {"campaign_id": "C4", "campaign_name": "Nothing", "campaign_status": "LIVE",
+                 "campaign_metrics": metrics(0)},
+            ],
+            "AD2": [{"campaign_id": "C9", "campaign_name": "Off by more", "campaign_status": "PAUSED",
+                     "campaign_metrics": metrics(1000.0, 50.0, 0, 10, 2, text=True)}],
+        }
+        groups = {
+            "C1": [{"ad_group_id": "G1", "ad_group_name": "Top", "ad_group_status": "ADGROUP_STATUS_LIVE",
+                    "campaign_metrics": metrics(1.0)},
+                   {"ad_group_id": "G2", "ad_group_name": "Paused grp", "ad_group_status": "ADGROUP_STATUS_PAUSED",
+                    "campaign_metrics": metrics(1.0)},
+                   {"ad_group_id": "G0", "ad_group_name": "Empty", "ad_group_status": "ADGROUP_STATUS_LIVE",
+                    "campaign_metrics": metrics(0)}],
+            "C2": [{"ad_group_id": "G3", "ad_group_name": "Old", "ad_group_status": "ADGROUP_STATUS_LIVE",
+                    "campaign_metrics": metrics(1.0)}],
+            "C3": [{"ad_group_id": "G4", "ad_group_name": "Met", "ad_group_status": "ADGROUP_STATUS_LIVE",
+                    "campaign_metrics": metrics(1.0)}],
+            "C9": [{"ad_group_id": "G9", "ad_group_name": "X", "ad_group_status": "ADGROUP_STATUS_LIVE",
+                    "campaign_metrics": metrics(1.0)}],
+        }
+        c1 = last30 - 900.0
+        style30 = {
+            "G1": [{"product_id": 1001, "product_name": "Blue kurta set with dupatta", "campaign_metrics": metrics(c1 - 2500.0, 19000.0, 15, 30000, 500)},
+                   {"product_id": " 1002 ", "product_name": "Red kurta", "campaign_metrics": metrics(1500.0, 0.0, 0, 10000, 200)},
+                   {"product_id": "1003", "product_name": "Green kurta", "campaign_metrics": metrics(500.0, 600.0, 1, 5000, 100)}],
+            "G2": [{"product_id": "1001", "product_name": "Blue kurta set with dupatta", "campaign_metrics": metrics(400.0, 1000.0, 5, 4000, 90)},
+                   {"product_id": "ABC-9", "product_name": "Odd id", "campaign_metrics": metrics(100.0, 0.0, 0, 1000, 10)}],
+            "G3": [{"product_id": "1002", "product_name": "Red kurta", "campaign_metrics": metrics(600.0, 100.0, 0, 9000, 120)}],
+            "G4": [{"product_id": "1004", "product_name": "No stock tee", "campaign_metrics": metrics(300.0, 0.0, 0, 3000, 40)}],
+            "G9": [{"product_id": "2001", "product_name": "Short", "campaign_metrics": metrics(10.0, 0.0, 0, 10, 2)}],
+        }
+        today_spend = {("G1", 0): {"1001": 55.25, "1003": 0.0}, ("G1", 2): {"1003": 7.0}, ("G1", 3): {"1001": 9.0},
+                       ("G4", 5): {"1004": 3.0}}
+        placements = {"AD1": [{"placement_name": "Search", "campaign_metrics": metrics(2000.0, 9000.0, 10, 1, 1)},
+                              {"placement_name": "PDP", "campaign_metrics": metrics(800.0, 400.0, 1, 1, 1)},
+                              {"placement_name": "Home", "campaign_metrics": metrics(499.99, 9999.0, 1, 1, 1)},
+                              {"placement_name": "Feed", "campaign_metrics": metrics(700.0, 6300.0, 2, 0, 0)}],
+                      "AD2": []}
+
+        class Ads:
+            accounts = [acc1] if one else [acc1, acc2, acc3]
+
+            def details(self, acc):
+                return acc
+
+            def summary(self, acc, _start, _end):
+                return summaries[acc.ad_account]
+
+            def report(self, acc, view, start, end, campaign_id=None, ad_group_id=None):
+                if view == ma.VIEW_CAMPAIGN:
+                    return campaigns[acc.ad_account]
+                if view == ma.VIEW_PLACEMENT:
+                    return placements[acc.ad_account]
+                if view == ma.VIEW_ADGROUP:
+                    return groups[campaign_id]
+                if start == end:   # one day of a live ad group (last spend)
+                    back = (today - start).days
+                    got = today_spend.get((ad_group_id, back), {})
+                    return [{"product_id": k, "campaign_metrics": metrics(v)} for k, v in got.items()]
+                return style30[ad_group_id]
+
+            def wallet(self, acc):
+                if acc.ad_account == "AD2":
+                    raise ConnectionError("wallet api down " + "w" * 100)
+                return {"ro_balance": "2500.5" if fresh else 99999.0, "fc_balance": 1234.567}
+
+            def action_cards(self, acc):
+                if acc.ad_account == "AD2":
+                    raise ConnectionError("no cards")
+                return [{"title": "Raise bids on <Search>"}, {"title": None}, {"title": "Add styles"},
+                        {"title": "Top up"}, {"title": "Fourth"}]
+        return Ads()
+
+    class Fixed(_date):
+        when = _date(2026, 12, 14)
+
+        @classmethod
+        def today(cls):
+            return cls.when
+
+    master = {"1001": {"Brand": "BINDAL", "MASTER STYLE CODE": "BK-1001"}, "1003": {"Brand": "", "MASTER STYLE CODE": None},
+              "2001": {"Brand": "OTHER", "MASTER STYLE CODE": "S-1"}}
+    stocks = [{"1001": 40, "1002": 3, "1004": 0}, {"1001": 0, "1003": 2, "1004": 5}]
+    cases = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for (today, fresh, master_ok, stock, one) in [(_date(2026, 12, 14), True, True, stocks[0], False),
+                                                      (_date(2026, 12, 3), False, False, stocks[1], False),
+                                                      (_date(2026, 12, 14), True, True, {}, True)]:
+            Fixed.when = today
+            fake = world(today, fresh, one)
+
+            def master_styles(ok=master_ok):
+                if not ok:
+                    raise RuntimeError("sheet quota")
+                return master
+
+            def stock_by_style(_day, checks, st=stock):
+                checks.append("Myntra EXIM: inventory report not read (none today) - its styles have no STOCK")
+                return st
+
+            with Patch() as p:
+                p(ma, "connect", lambda f=fake: f)
+                p(m, "date", Fixed)
+                p(m, "master_styles", master_styles)
+                p(m, "stock_by_style", stock_by_style)
+                p(m, "output_dir", lambda _n: Path(tmp))
+                p(telegram, "send", quiet)
+                p(telegram, "send_document", quiet)
+                p(dashboard, "publish", quiet)
+                cases.append(capture(m.BOT, lambda: m.run(Namespace(no_upload=True, no_telegram=False))))
+    return cases
+
+
+CASES = {"payment": payment, "otp": otp, "tat": tat, "expense": expense, "ads": ads}
 
 
 def main() -> int:
