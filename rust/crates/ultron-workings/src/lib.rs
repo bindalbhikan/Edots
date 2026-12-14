@@ -10,5 +10,6 @@ pub mod login_check;
 pub mod ready_stock;
 pub mod reports_batch;
 pub mod shadow_kit;
+pub mod sla;
 pub mod stock_out;
 pub mod stock_update;

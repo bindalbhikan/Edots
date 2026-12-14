@@ -1,0 +1,44 @@
+{
+ "bot": "sla",
+ "chans": {
+  "11": "Flipkart Bindal"
+ },
+ "lines": [
+  {
+   "awb": "",
+   "channel": "11",
+   "order": "FK-9",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-9",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 09:00:00.000000",
+   "status": "Shipped"
+  }
+ ],
+ "notes": [],
+ "now": "2026-12-15 12:00:00.000000",
+ "oms": [
+  {
+   "awb": "",
+   "channel": "11",
+   "order": "FK-9",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-9",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 09:00:00.000000",
+   "status": "Shipped"
+  }
+ ],
+ "report": [],
+ "risk": [],
+ "text": "",
+ "version": 1
+}

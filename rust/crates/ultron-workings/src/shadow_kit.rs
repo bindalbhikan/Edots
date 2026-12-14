@@ -433,13 +433,14 @@ pub fn finish(report: &Report, dir: &Path) -> Result<bool> {
 }
 
 /// The bots with a shadow in this crate (`ultron shadow <bot>` tries ultron-sales first, then these).
-pub const BOTS: [&str; 8] = [
+pub const BOTS: [&str; 9] = [
     "ajio-spf",
     "deadstock",
     "erp-oms-return",
     "login-check",
     "ready-stock-orders",
     "reports",
+    "sla",
     "stock",
     "stock-update",
 ];
@@ -453,6 +454,7 @@ pub fn compare(bot: &str, b: &Bundle) -> Result<Report> {
         "login-check" => crate::login_check::shadow(b),
         "ready-stock-orders" => crate::ready_stock::shadow(b),
         "reports" => crate::reports_batch::shadow(b),
+        "sla" => crate::sla::shadow(b),
         "stock" => crate::stock_out::shadow(b),
         "stock-update" => crate::stock_update::shadow(b),
         other => bail!("no Rust shadow for {other} yet"),

@@ -1,0 +1,549 @@
+{
+ "api": [
+  {
+   "account": "MAIN",
+   "channel": "45111",
+   "rows": [
+    {
+     "createdOn": "2026-12-13 07:00:00.000000",
+     "lineFinalAmount": 899.5,
+     "packByTime": "2026-12-15 08:00:00.000000",
+     "quantity": null,
+     "sellerOrderId": "MY-1",
+     "sku": "KURTA-1-M",
+     "status_code": "WP"
+    },
+    {
+     "createdOn": null,
+     "lineFinalAmount": 0,
+     "packByTime": "2026-12-15 21:00:00.000000",
+     "quantity": 2,
+     "sellerOrderId": "MY-2",
+     "sku": null,
+     "status_code": "WP"
+    },
+    {
+     "createdOn": "2026-12-13 07:00:00.000000",
+     "lineFinalAmount": 1,
+     "packByTime": "2026-12-15 08:00:00.000000",
+     "quantity": 1,
+     "sellerOrderId": "MY-3",
+     "sku": "TOP-1-S",
+     "status_code": "PK"
+    }
+   ]
+  },
+  {
+   "account": "DBCC",
+   "channel": "47460",
+   "error": "Myntra DBCC: Seller API failed, OMSGuru used (token expired for the account)"
+  }
+ ],
+ "bot": "sla",
+ "chans": {
+  "11": "Flipkart Bindal",
+  "12": "Ajio Bindal",
+  "13": "Amazon Bindal",
+  "45111": "Myntra PPMP",
+  "47460": "Myntra DBCC",
+  "99": "99"
+ },
+ "lines": [
+  {
+   "awb": "awb9",
+   "channel": "11",
+   "order": "FK-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 09:30:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "11",
+   "order": "FK-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-2",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 18:00:00.000000",
+   "status": "Packed"
+  },
+  {
+   "awb": "",
+   "channel": "12",
+   "order": "AJ-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AJ-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-14 23:00:00.000000",
+   "status": " pending "
+  },
+  {
+   "awb": "",
+   "channel": "12",
+   "order": "AJ-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AJ-2",
+     1
+    ]
+   ],
+   "sla": "2026-12-14 08:00:00.000000",
+   "status": "Shipped"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-16 09:00:00.000000",
+   "status": "Processing"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-2",
+     1
+    ]
+   ],
+   "sla": null,
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-3",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-3",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 23:59:59.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "47460",
+   "order": "DB-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-DB-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 11:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "99",
+   "order": "X & <1>",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-X & <1>",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 12:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "45111",
+   "order": "MY-1",
+   "qty": 1,
+   "skus": "KURTA-1-M",
+   "sla": "2026-12-15 08:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "45111",
+   "order": "MY-2",
+   "qty": 2,
+   "skus": "",
+   "sla": "2026-12-15 21:00:00.000000",
+   "status": "New"
+  }
+ ],
+ "notes": [
+  "Myntra DBCC: Seller API failed, OMSGuru used (token expired for the account)"
+ ],
+ "now": "2026-12-15 12:00:00.000000",
+ "oms": [
+  {
+   "awb": "awb9",
+   "channel": "11",
+   "order": "FK-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 09:30:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "11",
+   "order": "FK-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-2",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 18:00:00.000000",
+   "status": "Packed"
+  },
+  {
+   "awb": "",
+   "channel": "12",
+   "order": "AJ-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AJ-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-14 23:00:00.000000",
+   "status": " pending "
+  },
+  {
+   "awb": "",
+   "channel": "12",
+   "order": "AJ-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AJ-2",
+     1
+    ]
+   ],
+   "sla": "2026-12-14 08:00:00.000000",
+   "status": "Shipped"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-16 09:00:00.000000",
+   "status": "Processing"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-2",
+     1
+    ]
+   ],
+   "sla": null,
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-3",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-3",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 23:59:59.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "45111",
+   "order": "MY-OLD",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-MY-OLD",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 10:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "47460",
+   "order": "DB-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-DB-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 11:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "99",
+   "order": "X & <1>",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-X & <1>",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 12:00:00.000000",
+   "status": "New"
+  }
+ ],
+ "report": [
+  "⏰ <b>SLA warning · 15 Dec, 12:00 PM</b>",
+  "<i>8 orders due today or overdue, not ready to ship yet</i>",
+  "<pre>Channel       Over  Today\nFlipkart Bin     1      1\nMyntra PPMP      1      1\n99               0      1\nAjio Bindal      1      0\nAmazon Binda     0      1\nMyntra DBCC      1      0\nTotal            4      4</pre>",
+  {
+   "lines": [
+    "",
+    "<b>Flipkart Bindal</b>",
+    "• FK-1 · New · <b>OVER</b>",
+    "• FK-2 · Packed · due 06:00 PM",
+    "",
+    "<b>Myntra PPMP</b>",
+    "• MY-1 · New · <b>OVER</b>",
+    "• MY-2 · New · due 09:00 PM",
+    "",
+    "<b>99</b>",
+    "• X &amp; &lt;1&gt; · New · due 12:00 PM",
+    "",
+    "<b>Ajio Bindal</b>",
+    "• AJ-1 ·  pending  · <b>OVER</b>",
+    "",
+    "<b>Amazon Bindal</b>",
+    "• AM-3 · New · due 11:59 PM",
+    "",
+    "<b>Myntra DBCC</b>",
+    "• DB-1 · New · <b>OVER</b>"
+   ],
+   "rows": [
+    {
+     "AWB": "awb9",
+     "Channel": "Flipkart Bindal",
+     "Order": "FK-1",
+     "Over": "OVER",
+     "SLA": "2026-12-15 09:30:00.000000",
+     "Status": "New"
+    },
+    {
+     "AWB": "",
+     "Channel": "Flipkart Bindal",
+     "Order": "FK-2",
+     "Over": "today",
+     "SLA": "2026-12-15 18:00:00.000000",
+     "Status": "Packed"
+    },
+    {
+     "AWB": "",
+     "Channel": "Myntra PPMP",
+     "Order": "MY-1",
+     "Over": "OVER",
+     "SLA": "2026-12-15 08:00:00.000000",
+     "Status": "New"
+    },
+    {
+     "AWB": "",
+     "Channel": "Myntra PPMP",
+     "Order": "MY-2",
+     "Over": "today",
+     "SLA": "2026-12-15 21:00:00.000000",
+     "Status": "New"
+    },
+    {
+     "AWB": "",
+     "Channel": "99",
+     "Order": "X & <1>",
+     "Over": "today",
+     "SLA": "2026-12-15 12:00:00.000000",
+     "Status": "New"
+    },
+    {
+     "AWB": "",
+     "Channel": "Ajio Bindal",
+     "Order": "AJ-1",
+     "Over": "OVER",
+     "SLA": "2026-12-14 23:00:00.000000",
+     "Status": " pending "
+    },
+    {
+     "AWB": "",
+     "Channel": "Amazon Bindal",
+     "Order": "AM-3",
+     "Over": "today",
+     "SLA": "2026-12-15 23:59:59.000000",
+     "Status": "New"
+    },
+    {
+     "AWB": "",
+     "Channel": "Myntra DBCC",
+     "Order": "DB-1",
+     "Over": "OVER",
+     "SLA": "2026-12-15 11:00:00.000000",
+     "Status": "New"
+    }
+   ],
+   "sheet": "SLA orders",
+   "title": ""
+  },
+  "",
+  "<i>Myntra DBCC: Seller API failed, OMSGuru used (token expired for the account)</i>",
+  "<i>Over = SLA already passed; Today = due later today. Pack them and mark them ready to ship first.</i>"
+ ],
+ "risk": [
+  {
+   "awb": "",
+   "channel": "12",
+   "order": "AJ-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AJ-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-14 23:00:00.000000",
+   "status": " pending "
+  },
+  {
+   "awb": "",
+   "channel": "45111",
+   "order": "MY-1",
+   "qty": 1,
+   "skus": "KURTA-1-M",
+   "sla": "2026-12-15 08:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "awb9",
+   "channel": "11",
+   "order": "FK-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 09:30:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "47460",
+   "order": "DB-1",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-DB-1",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 11:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "99",
+   "order": "X & <1>",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-X & <1>",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 12:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "11",
+   "order": "FK-2",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-FK-2",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 18:00:00.000000",
+   "status": "Packed"
+  },
+  {
+   "awb": "",
+   "channel": "45111",
+   "order": "MY-2",
+   "qty": 2,
+   "skus": "",
+   "sla": "2026-12-15 21:00:00.000000",
+   "status": "New"
+  },
+  {
+   "awb": "",
+   "channel": "13",
+   "order": "AM-3",
+   "qty": 1,
+   "skus": [
+    [
+     "SKU-AM-3",
+     1
+    ]
+   ],
+   "sla": "2026-12-15 23:59:59.000000",
+   "status": "New"
+  }
+ ],
+ "text": "⏰ <b>SLA warning · 15 Dec, 12:00 PM</b>\n<i>8 orders due today or overdue, not ready to ship yet</i>\n<pre>Channel       Over  Today\nFlipkart Bin     1      1\nMyntra PPMP      1      1\n99               0      1\nAjio Bindal      1      0\nAmazon Binda     0      1\nMyntra DBCC      1      0\nTotal            4      4</pre>\n\n\n<b>Flipkart Bindal</b>\n• FK-1 · New · <b>OVER</b>\n• FK-2 · Packed · due 06:00 PM\n\n<b>Myntra PPMP</b>\n• MY-1 · New · <b>OVER</b>\n• MY-2 · New · due 09:00 PM\n\n<b>99</b>\n• X &amp; &lt;1&gt; · New · due 12:00 PM\n\n<b>Ajio Bindal</b>\n• AJ-1 ·  pending  · <b>OVER</b>\n\n<b>Amazon Bindal</b>\n• AM-3 · New · due 11:59 PM\n\n<b>Myntra DBCC</b>\n• DB-1 · New · <b>OVER</b>\n\n<i>Myntra DBCC: Seller API failed, OMSGuru used (token expired for the account)</i>\n<i>Over = SLA already passed; Today = due later today. Pack them and mark them ready to ship first.</i>",
+ "version": 1
+}

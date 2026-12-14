@@ -726,9 +726,84 @@ def deadstock() -> None:
                                                           "DEAD_SLOW_DAYS": "150"})
 
 
+def sla_case(name: str, now: datetime, lines: list[dict], api: dict, names: dict[str, str]) -> None:
+    """One whole SLA run: OMSGuru's order lines, the Myntra Seller API per account (rows, or an error), every
+    channel name; the warning is printed, nothing sent."""
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.portals import myntra_api
+    from ultron.workings.sla import pipeline as p
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+    p.datetime = Now
+    clients.omsguru = lambda: object()
+    p.order_lines = lambda client, days: ([dict(x) for x in lines], dict(names))
+    myntra_api.channels = lambda: {k: v for k, (v, _) in api.items()}
+
+    class Api:
+        def __init__(self, account):
+            self.account = account
+
+        @classmethod
+        def for_account(cls, account, oms=None):
+            return cls(account)
+
+        def open_lines(self, start, end, statuses=()):
+            got = api[self.account][1]
+            if isinstance(got, Exception):
+                raise got
+            return [dict(x) for x in got]
+    myntra_api.MyntraApi = Api
+    telegram.send_report = lambda out, name, dry=False: None
+    try:
+        p.run(Namespace(no_telegram=True))
+    finally:
+        p.datetime = datetime
+    save(rust_shadow.rec(), name)
+
+
+def sla() -> None:
+    """SLA: overdue and due later today on several channels (ties by name), shipped and tomorrow's lines left out,
+    a line with no SLA, Myntra MAIN from the Seller API (WP only, quantity missing), DBCC's call failing (OMSGuru kept);
+    nothing at risk; 300 lines that do not fit a message."""
+    now = datetime(2026, 12, 15, 12, 0)
+
+    def line(ch, order, status, sla, awb="", qty=1):
+        return {"channel": ch, "order": order, "awb": awb, "status": status, "sla": sla, "qty": qty,
+                "skus": [(f"SKU-{order}", qty)], "day": date(2026, 12, 14), "value": 499.0}
+    lines = [line("11", "FK-1", "New", datetime(2026, 12, 15, 9, 30), "awb9"),
+             line("11", "FK-2", "Packed", datetime(2026, 12, 15, 18, 0)),
+             line("12", "AJ-1", " pending ", datetime(2026, 12, 14, 23, 0)),
+             line("12", "AJ-2", "Shipped", datetime(2026, 12, 14, 8, 0)),
+             line("13", "AM-1", "Processing", datetime(2026, 12, 16, 9, 0)),
+             line("13", "AM-2", "New", None),
+             line("13", "AM-3", "New", datetime(2026, 12, 15, 23, 59, 59)),
+             line("45111", "MY-OLD", "New", datetime(2026, 12, 15, 10, 0)),
+             line("47460", "DB-1", "New", datetime(2026, 12, 15, 11, 0)),
+             line("99", "X & <1>", "New", datetime(2026, 12, 15, 12, 0))]
+    api = {"MAIN": ("45111", [
+        {"sellerOrderId": "MY-1", "packByTime": datetime(2026, 12, 15, 8, 0), "createdOn": datetime(2026, 12, 13, 7, 0),
+         "quantity": None, "sku": "KURTA-1-M", "lineFinalAmount": 899.5, "status_code": "WP"},
+        {"sellerOrderId": "MY-2", "packByTime": datetime(2026, 12, 15, 21, 0), "createdOn": None,
+         "quantity": 2, "sku": None, "lineFinalAmount": 0, "status_code": "WP"},
+        {"sellerOrderId": "MY-3", "packByTime": datetime(2026, 12, 15, 8, 0), "createdOn": datetime(2026, 12, 13, 7, 0),
+         "quantity": 1, "sku": "TOP-1-S", "lineFinalAmount": 1, "status_code": "PK"}]),
+        "DBCC": ("47460", RuntimeError("token expired for the account"))}
+    names = {"11": "Flipkart Bindal", "12": "Ajio Bindal", "13": "Amazon Bindal", "45111": "Myntra PPMP",
+             "47460": "Myntra DressBerry CC"}
+    sla_case("sla", now, lines, api, names)
+    sla_case("sla_none", now, [line("11", "FK-9", "Shipped", datetime(2026, 12, 15, 9, 0))], {}, names)
+    big = [line(str(11 + i % 3), f"ORD-{i:04d}", "New", datetime(2026, 12, 15, i % 24, i % 60)) for i in range(300)]
+    sla_case("sla_big", now, big, {"MAIN": ("45111", [])}, names)
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
-         "deadstock": deadstock}
+         "deadstock": deadstock,
+         "sla": sla}
 
 
 def main(names: list[str]) -> int:
