@@ -1458,6 +1458,83 @@ def master_sheet() -> None:
     (OUT / "master_sheet.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def _stable_xlsx(path: Path) -> bytes:
+    """A written workbook's bytes with the zip times and document dates fixed (openpyxl stamps both with now), kept
+    uncompressed so the bytes do not hang on the zlib build either."""
+    import re
+    import zipfile
+    src = zipfile.ZipFile(path)
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
+        for item in src.infolist():
+            body = src.read(item.filename)
+            if item.filename == "docProps/core.xml":
+                body = re.sub(rb"(<dcterms:(created|modified)[^>]*>)[^<]*", rb"\g<1>2026-01-01T00:00:00Z", body)
+            info = zipfile.ZipInfo(item.filename, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_STORED
+            z.writestr(info, body)
+    return out.getvalue()
+
+
+def ajio_master_build() -> None:
+    """The whole AJIO master build (ajio_spf/master_engine.py main, run as pipeline.build_master runs it, with its
+    shadow hooks) on the made-up work folder rust/fixtures/ajio_engine.json (tools/ajio_engine_fixtures.py), its day
+    fixed at 15 Dec 2026: fixtures/golden/shadow/ajio_master_build.json, the bundle the hooks record, its paths under
+    "{fixture}" and the master and data file Python wrote kept in it (base64, under "out")."""
+    import base64
+    import contextlib
+    import importlib
+    import shutil
+    from ultron.workings.ajio_spf import pipeline
+    from ultron.workings.core import rust_shadow
+    sys.path.insert(0, str(RUST / "tools"))
+    from ajio_engine_fixtures import materialize
+    day = date(2026, 12, 15)
+    rec = rust_shadow.Recorder("ajio-master")
+    with tempfile.TemporaryDirectory() as fixture, tempfile.TemporaryDirectory() as tmp:
+        materialize(Path(fixture))
+        work = Path(tmp) / "work"
+        shutil.copytree(Path(fixture) / "in", work, copy_function=shutil.copy2)
+        build = pipeline.master_shadow_before(rec, work, today=day)
+        assert build is not None
+        sys.modules.pop(pipeline.ENGINE, None)
+        engine = importlib.import_module(pipeline.ENGINE)
+
+        class Real(type):  # the engine asks isinstance(value, date): a fixed day must not change that answer
+            def __instancecheck__(cls, value):
+                return isinstance(value, date)
+
+        class Day(date, metaclass=Real):
+            @classmethod
+            def today(cls):
+                return day
+        engine.date = Day
+        buf, cwd, error = io.StringIO(), os.getcwd(), None
+        os.chdir(work)
+        try:
+            with contextlib.redirect_stdout(buf):
+                engine.main()
+        except SystemExit as exc:
+            error = f"SystemExit: {exc}"
+        finally:
+            os.chdir(cwd)
+        pipeline.master_shadow_after(rec, build, work, buf.getvalue(), error)
+        sys.modules.pop(pipeline.ENGINE, None)
+        out = []
+        for b in rec.data["builds"]:
+            b["log"] = b["log"].replace(b["work"], "<work>")
+            b["work"] = "<work>"
+            b["in"] = "{fixture}/in"
+            for key in ("master", "data"):
+                if b[key]:
+                    name = Path(b[key]).name
+                    out.append({"path": f"out/{name}", "b64": base64.b64encode(_stable_xlsx(Path(b[key]))).decode()})
+                    b[key] = "{fixture}/out/" + name
+    bundle = {"version": 1, "bot": "ajio-master", "builds": rec.data["builds"], "out": out}
+    (OUT / "ajio_master_build.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=1) + "\n",
+                                               encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -1470,7 +1547,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "ajio-master": ajio_master_rules,
          "master-rows": master_rows,
          "master-map": master_map,
-         "master-sheet": master_sheet}
+         "master-sheet": master_sheet,
+         "ajio-master-build": ajio_master_build}
 
 
 def main(names: list[str]) -> int:

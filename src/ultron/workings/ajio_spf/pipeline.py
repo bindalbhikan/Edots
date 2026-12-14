@@ -294,20 +294,71 @@ def fetch_drive(ctx: dict) -> None:
 
 # ------------------------------------------------------------------ build
 
+# the master build's Rust shadow ("ajio-master", rust/docs/shadows.md): on only when RUST_SHADOW is 1; run() starts it
+_MASTER_REC = rust_shadow.Recorder()
+
+
+def master_shadow_before(rec: rust_shadow.Recorder, work: Path, today: date | None = None) -> dict | None:
+    """Before a master build: a copy of the folder it starts from (tmp/ left out) and the day it runs on, for the Rust
+    shadow to build again. None when recording is off; never stops the build."""
+    if not rec.on:
+        return None
+    try:
+        n = len(rec.data.get("builds", [])) + 1
+        base = output_dir(f"shadow/{rec.bot}") / f"build{n}"
+        if base.exists():
+            shutil.rmtree(base)
+        shutil.copytree(work, base / "in", ignore=lambda d, names: ["tmp"] if Path(d) == work else [])
+        return {"today": (today or date.today()).isoformat(), "in": str(base / "in"), "base": base,
+                "work": str(work.resolve())}
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Master shadow: start not recorded (%s)", exc)
+        return None
+
+
+def master_shadow_after(rec: rust_shadow.Recorder, build: dict | None, work: Path, printed: str,
+                        error: str | None) -> None:
+    """After a master build: its master, data file, what is left in input/, its printed log and error."""
+    if build is None:
+        return
+    try:
+        base = build.pop("base")
+        out = base / "out"
+        out.mkdir(parents=True, exist_ok=True)
+        for key, name in (("master", MASTER_NAME), ("data", master_engine.SOURCE_DATA.name)):
+            build[key] = None
+            if (work / name).exists():
+                shutil.copy2(work / name, out / name)
+                build[key] = str(out / name)
+        build["left"] = sorted(p.relative_to(work).as_posix() for p in (work / "input").rglob("*") if p.is_file())
+        build["log"] = printed
+        build["error"] = error
+        rec.add("builds", build)
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Master shadow: build not recorded (%s)", exc)
+
+
 def build_master() -> str:
     """Run the master script inside WORK; returns its printed log."""
     sys.modules.pop(ENGINE, None)
     buf = io.StringIO()
     cwd = os.getcwd()
+    shadow = master_shadow_before(_MASTER_REC, WORK)
+    error = None
     os.chdir(WORK)
     try:
         engine = importlib.import_module(ENGINE)
         with contextlib.redirect_stdout(buf):
             engine.main()
     except SystemExit as exc:
+        error = f"SystemExit: {exc}"
         raise RuntimeError(f"Master build stopped: {exc}\n{buf.getvalue()[-1500:]}") from None
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        raise
     finally:
         os.chdir(cwd)
+        master_shadow_after(_MASTER_REC, shadow, WORK, buf.getvalue(), error)
     (OUTPUT / "master_build.log").write_text(buf.getvalue(), encoding="utf-8")
     return buf.getvalue()
 
@@ -783,11 +834,14 @@ def record_summary(rec: rust_shadow.Recorder, raised: list[dict], replies: list[
 # ------------------------------------------------------------------ main
 
 def run(args) -> int:
+    global _MASTER_REC
     rec = rust_shadow.start("ajio-spf")
+    _MASTER_REC = rust_shadow.Recorder("ajio-master")
     try:
         return _run(args, rec)
     finally:
         rec.save()
+        _MASTER_REC.save()
 
 
 def _run(args, rec: rust_shadow.Recorder) -> int:

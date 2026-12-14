@@ -494,3 +494,35 @@ fn master_sheet() {
     );
     assert!(report.checks.len() >= 8, "master_sheet: {} checks", report.checks.len());
 }
+
+#[test]
+fn ajio_master_build() {
+    // the golden's made-up work folder and Python's master and data file, written out from rust/fixtures
+    let rust = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(rust.join(p)).expect(p)).expect("json")
+    };
+    let fixture = std::env::temp_dir().join(format!("ultron-ajio-master-fixture-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&fixture);
+    ultron_workings::ajio_engine::write_fixture(&read("fixtures/ajio_engine.json"), &fixture).expect("fixture");
+    let mut v = read("fixtures/golden/shadow/ajio_master_build.json");
+    ultron_workings::ajio_engine::write_fixture(&serde_json::json!({"files": v["out"].clone()}), &fixture)
+        .expect("out");
+    let at = fixture.to_string_lossy().to_string();
+    for build in v["builds"].as_array_mut().expect("builds") {
+        for key in ["in", "master", "data"] {
+            if let Some(p) = build[key].as_str() {
+                build[key] = serde_json::Value::String(p.replace("{fixture}", &at));
+            }
+        }
+    }
+    let b = Bundle::parse(&v.to_string()).expect("bundle");
+    let report = compare("ajio-master", &b).expect("compare");
+    let _ = std::fs::remove_dir_all(&fixture);
+    let diffs: Vec<_> = report.checks.iter().filter(|c| !c.same).collect();
+    assert!(
+        diffs.is_empty() && !report.checks.is_empty(),
+        "ajio_master_build: {}",
+        serde_json::to_string_pretty(&diffs).unwrap_or_default()
+    );
+}
