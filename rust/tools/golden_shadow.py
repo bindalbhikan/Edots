@@ -561,8 +561,108 @@ def reports() -> None:
                  {"MYNTRA_SPF_ORDER_DAYS": "45", "RTV_REFRESH_DAYS": "ninety", "CN_DAYS": " 90 "})
 
 
+def ajio_spf_case(name: str, today: date, rows: list[dict], rules: tuple, mode: str, dry: bool, raised: list[dict],
+                  replies: list[dict], ctx: dict, env: dict | None = None) -> None:
+    """One AJIO SPF run's rules and summary: the run's own steps (claims.candidates / upcoming, describe, summary,
+    dashboard_data and the recorder calls the run makes) on made-up master rows; the portal's answers (what was raised
+    and replied) and the run's notes are given."""
+    from ultron.workings.ajio_spf import claims, pipeline as spf
+    from ultron.workings.core import rust_shadow
+    os.environ.pop("DISPUTE_MAX_DAYS", None)
+    os.environ.update(env or {})
+    try:
+        rec = rust_shadow.start("ajio-spf")
+        r = claims.Rules(*rules)
+        ctx = {"errors": [], **ctx, "master_only": mode == "master", "disputes_only": mode == "disputes"}
+        ctx["manual"] = claims.candidates(rows, today, r, accepted=True)
+        soon = claims.upcoming(rows, today, r)
+        spf.record_rules(rec, rows, today, r, mode, dry)
+        text = spf.summary(rows, raised, replies, soon, ctx, dry, today)
+        board = spf.dashboard_data(rows, raised, replies, soon, ctx, dry, today)
+        spf.record_summary(rec, raised, replies, ctx, text, board)
+    finally:
+        os.environ.pop("DISPUTE_MAX_DAYS", None)
+    save(rec, name)
+
+
+def ajio_spf() -> None:
+    """AJIO SPF: every rule of claims.py (received, ticket, not picked up, credit note accepted, delivered by date or
+    by status, the dispute and transit windows, cancelled, an order of several items), dates written several ways,
+    the summary's parts and limits, the dashboard's age buckets."""
+    from datetime import timedelta
+
+    class Drive:
+        meta = {"id": "x"}
+        url = "https://docs.google.com/spreadsheets/d/made-up/edit"
+
+    today = date(2026, 12, 16)
+
+    def ago(n, how="date"):
+        d = today - timedelta(days=n)
+        return {"date": d, "dt": datetime(d.year, d.month, d.day, 14, 5), "ymd": f"{d:%Y-%m-%d}",
+                "dmy": f"{d:%d-%m-%Y}", "slash": f"{d.day}/{d.month}/{d.year}", "spaced": f" {d:%d/%m/%Y} "}[how]
+
+    def row(rt, **k):
+        base = {"RETURN ORDER NUMBER": rt, "POB ID": "POB-1", "Return AWB No": f"AWB{rt}", "Return Carrier Name": "Xpress & Co",
+                "SELLER SKU": "SKU-1", "FWD B2B Invoice Amt": 1000.0}
+        base.update(k)
+        return base
+    rows = [
+        row("RT01", **{"OMSGURU STATUS": "Return Received ERP", "Return Delivered Date": ago(6)}),
+        row("RT02", **{"MANUAL RETURN STATUS": "return received ", "Return Delivered Date": ago(6)}),
+        row("RT03", **{"TICKET ID": "#N/A", "Return Delivered Date": ago(6, "dt"), "G4 PAYMENT": 0}),
+        row("RT04", **{"TICKET ID": 12345.0, "Return Delivered Date": ago(6)}),
+        row("RT05", **{"COURIER PICKUP": "NOT PICKED UP", "Return Created Date": ago(70)}),
+        row(None, **{"Return Created Date": ago(70)}),
+        row("RT07", **{"Credit Note Acceptance date": ago(3, "dmy"), "Return Created Date": ago(65)}),
+        row("RT08", **{"Credit Note Posting Status": "posting_completed", "Return Delivered Date": ago(8)}),
+        row("RT09", **{"3PL Delivery Status": "Return Delivered", "Delivery Challan Date": ago(10, "slash"),
+                       "G4 PAYMENT": "1234.5", "IC REVERSE": -1234.5}),
+        row("RT10", **{"Return Status": "RETURN_PROCESSED", "Return Created Date": ago(61, "spaced")}),
+        row("RT11", **{"Return Delivered Date": ago(4)}),
+        row("RT12", **{"Return Delivered Date": ago(400, "ymd")}),
+        row("RT13", **{"3PL Delivery Status": "RTO cancelled", "Return Created Date": ago(70)}),
+        row("RT14", **{"Return Created Date": ago(75, "dt"), "FWD B2B Invoice Amt": "12.5"}),
+        row("RT15", **{"Return Created Date": ago(55), "FWD B2B Invoice Amt": None}),
+        row("RT16", **{"Return Created Date": ago(95), "FWD B2B Invoice Amt": 0.5}),
+        row("RT16", **{"Return Created Date": ago(95), "FWD B2B Invoice Amt": 2.0, "SELLER SKU": "SKU-2"}),
+        row("RT17", **{"Return Created Date": ago(90, "dmy"), "SELLER SKU": "A"}),
+        row("RT17", **{"Return Created Date": ago(90, "dmy"), "SELLER SKU": "B", "OMSGURU STATUS": "In transit"}),
+        row("RT18", **{"OMSGURU STATUS": "Return Received POD", "TICKET ID": "T-9", "STATUS": "Open"}),
+        row("RT18", **{"OMSGURU STATUS": "Return Received POD", "TICKET ID": "T-9", "STATUS": "Open"}),
+        row("RT19", **{"OMSGURU STATUS": "Return Received POD", "TICKET ID": "T-8", "STATUS": "Resolved"}),
+        row("RT20", **{"Return Created Date": "05- 1-2026", "Return Delivered Date": "5/10/2026 10:00"}),
+        row("RT21", **{"Return Delivered Date": ago(6, "spaced"), "Return AWB No": 778899.0, "Return Carrier Name": None}),
+        row(1234567.0, **{"Return Created Date": ago(80, "ymd"), "POB ID": 42}),
+        row("RT22", **{"Return Created Date": ago(10), "TICKET ID": " - "}),
+    ]
+    raised = [{"return_order": "RT03", "type": "DELIVERY DISPUTE RETURNS", "reason": "delivered 6 days ago, not received",
+               "amount": 1000.0, "result": "created T-1"},
+              {"return_order": "RT14", "type": "NOT DELIVERED RETURNS", "reason": "in transit <75> days", "amount": 12.5,
+               "result": "created"},
+              {"return_order": "RT09", "type": "custom issue", "reason": "x", "amount": 2.5, "result": "dry-run"},
+              {"return_order": "RT10", "type": "NOT DELIVERED RETURNS", "reason": "y", "amount": 3.5,
+               "result": "skipped: already claimed"}]
+    replies = [{"result": "sent", "reopen": True}, {"result": "dry-run", "reopen": False}, {"result": "failed", "reopen": True}]
+    ajio_spf_case("ajio_spf", today, rows, (6, 365, 60, 90), "full", False, raised, replies,
+                  {"pickup": {"PICKED UP": 12, "NOT PICKED UP": 3, "NO TRACKING": 1}, "master_drive": Drive()})
+
+    many = [row(f"M{i:02d}", **{"Credit Note Acceptance date": ago(1), "Return Created Date": ago(60 + i % 5)})
+            for i in range(14)]
+    many += [row(f"P{i:02d}", **{"OMSGURU STATUS": "Return Received POD", "TICKET ID": f"T{i}", "STATUS": "In Progress"})
+             for i in range(17)]
+    many += rows[:13] + [row(f"D{i:02d}", **{"Return Delivered Date": ago(3 + i)}) for i in range(14)]
+    lots = [{"return_order": f"D{i:02d}", "type": "DELIVERY DISPUTE RETURNS", "reason": f"delivered {i} days ago & more",
+             "amount": 100.5 + i, "result": "dry-run"} for i in range(12)]
+    ajio_spf_case("ajio_spf_many", today, many, (3, 200, 45, 120), "disputes", True, lots, [],
+                  {"pickup_error": "tracking site <timeout> " + "x" * 200,
+                   "errors": ["OMSGuru: read timed out & gave up " + "y" * 200, "Courier pickup check: <none>"]},
+                  {"DISPUTE_MAX_DAYS": "200"})
+    ajio_spf_case("ajio_spf_master", today, rows[:12], (6, 365, 60, 90), "master", True, [], [], {})
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
-         "reports": reports}
+         "reports": reports, "ajio-spf": ajio_spf}
 
 
 def main(names: list[str]) -> int:

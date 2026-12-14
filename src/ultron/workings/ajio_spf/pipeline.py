@@ -32,7 +32,7 @@ import traceback
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from ..core import dashboard, telegram
+from ..core import dashboard, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, flag, num, output_dir, required
 from . import claims, followup, inputs, master_engine
@@ -728,9 +728,69 @@ def actions_file(raised, replies, today) -> Path:
     return write_xlsx(path, {"Raise": (raise_cols, raised), "Replies": (reply_cols, replies)})
 
 
+# ------------------------------------------------------------------ Rust shadow
+
+# the master columns the claim rules, the ticket text, the summary and the dashboard read (claims.py, describe,
+# pod_tickets, dashboard_data): the Rust shadow (rust/docs/shadows.md) gets only these
+SHADOW_COLUMNS = (
+    "RETURN ORDER NUMBER", "POB ID", "OMSGURU STATUS", "MANUAL RETURN STATUS", "TICKET ID", "COURIER PICKUP",
+    "Credit Note Acceptance date", "Credit Note Posting Status", "Return Delivered Date", "3PL Delivery Status",
+    "Return Status", "Delivery Challan Date", "Return Created Date", "G4 PAYMENT", "IC REVERSE", "Return AWB No",
+    "Return Carrier Name", "FWD B2B Invoice Amt", "STATUS",
+)
+
+
+def _cands(cands: list[claims.Candidate]) -> list[list]:
+    return [[c.return_order, c.pob_id, c.sub_issue, c.reason, c.age, len(c.rows)] for c in cands]
+
+
+def record_rules(rec: rust_shadow.Recorder, rows: list[dict], today: date, rules: claims.Rules, mode: str,
+                 act_dry: bool) -> None:
+    """What the claim rules read and made of it (the Rust shadow reruns them). Pure reads; never stops the run."""
+    if not rec.on:
+        return
+    rec.put("columns", list(SHADOW_COLUMNS))
+    rec.put("rows", [[r.get(c) for c in SHADOW_COLUMNS] for r in rows])
+    rec.put("today", today)
+    rec.put("rules", [rules.dispute_after, rules.dispute_max, rules.transit_after, rules.transit_max])
+    rec.put("mode", mode)
+    rec.put("act_dry", act_dry)
+    cands = claims.candidates(rows, today, rules)
+    rec.put("candidates", _cands(cands))
+    rec.put("descriptions", [describe(c) for c in cands])
+    rec.put("manual", _cands(claims.candidates(rows, today, rules, accepted=True)))
+    rec.put("soon", claims.upcoming(rows, today, rules))
+
+
+def record_summary(rec: rust_shadow.Recorder, raised: list[dict], replies: list[dict], ctx: dict, text: str,
+                   board: dict) -> None:
+    """The portal's answers the summary shows (what was raised / replied), the run's notes, and the summary and
+    dashboard Python made of them."""
+    if not rec.on:
+        return
+    rec.put("raised", [{k: r.get(k) for k in ("return_order", "type", "reason", "amount", "result")} for r in raised])
+    rec.put("replies", [{k: r.get(k) for k in ("result", "reopen")} for r in replies])
+    drive = ctx.get("master_drive")
+    rec.put("ctx", {"disputes_only": bool(ctx.get("disputes_only")), "master_only": bool(ctx.get("master_only")),
+                    "pickup": ctx.get("pickup") or None, "pickup_error": ctx.get("pickup_error"),
+                    "errors": list(ctx["errors"]),
+                    "drive_url": drive.url if drive is not None and getattr(drive, "meta", None) else None})
+    rec.settings("DISPUTE_MAX_DAYS")
+    rec.put("text", text)
+    rec.put("dashboard", {k: board[k] for k in ("returns", "received", "open", "open_by_age", "open_with_ticket")})
+
+
 # ------------------------------------------------------------------ main
 
 def run(args) -> int:
+    rec = rust_shadow.start("ajio-spf")
+    try:
+        return _run(args, rec)
+    finally:
+        rec.save()
+
+
+def _run(args, rec: rust_shadow.Recorder) -> int:
     dry = dry_run(args.dry_run)
     now = datetime.now()
     today = now.date()
@@ -785,6 +845,11 @@ def run(args) -> int:
             replies = follow_up(rows, ctx, act_dry, now)
         soon = claims.upcoming(rows, today, rules)
         ctx["manual"] = claims.candidates(rows, today, rules, accepted=True)
+        try:
+            record_rules(rec, rows, today, rules, mode, act_dry)
+        except Exception as exc:  # noqa: BLE001 - recording never stops the run
+            log.warning("Shadow: rules not recorded (%s)", exc)
+            rec.on = False
         write_bot_log(WORK / MASTER_NAME, bot_log, raised, replies, act_dry, today)
         upload_failed = False
         try:
@@ -803,13 +868,19 @@ def run(args) -> int:
             upload_failed = True
         path = actions_file(raised, replies, today)
         text = summary(rows, raised, replies, soon, ctx, act_dry, today)
+        board = dashboard_data(rows, raised, replies, soon, ctx, act_dry, today)
+        try:
+            record_summary(rec, raised, replies, ctx, text, board)
+        except Exception as exc:  # noqa: BLE001 - recording never stops the run
+            log.warning("Shadow: summary not recorded (%s)", exc)
+            rec.on = False
         if args.no_telegram:
             print(text)
         else:
             telegram.send(text)
             if raised or replies:
                 telegram.send_document(path, f"AJIO SPF actions {today:%d-%m-%Y}")
-        dashboard.publish("ajio_spf", dashboard_data(rows, raised, replies, soon, ctx, act_dry, today))
+        dashboard.publish("ajio_spf", board)
         return 1 if upload_failed else 0
     except Exception as exc:
         # Tickets / replies already posted are never lost: their list still goes out.

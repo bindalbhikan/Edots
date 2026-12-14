@@ -60,6 +60,13 @@ fn login_check() {
 }
 
 #[test]
+fn ajio_spf() {
+    for name in ["ajio_spf", "ajio_spf_many", "ajio_spf_master"] {
+        all_same("ajio-spf", name);
+    }
+}
+
+#[test]
 fn reports_batch() {
     for name in ["reports", "reports_again", "reports_failed"] {
         all_same("reports", name);
