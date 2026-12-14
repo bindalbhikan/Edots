@@ -118,3 +118,77 @@ fn failures_explain() {
         assert_eq!(row["hint"].as_str().expect("hint"), hint(text), "{text}");
     }
 }
+
+/// awb_tracker/models.py classify, detect_flow, apply_flow, TrackResult.finalize and attribution.py attribute on
+/// made-up courier wording, against awb.rs.
+#[test]
+fn awb_rules() {
+    use serde_json::{Value, json};
+    use ultron_workings::awb::{Event, Track, apply_flow, attribute, classify, detect_flow};
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/awb.json");
+    let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("awb.json")).expect("json");
+    let s = |v: &Value| v.as_str().expect("text").to_string();
+    let events = |v: &Value| -> Vec<Event> {
+        v.as_array()
+            .expect("events")
+            .iter()
+            .map(|e| Event {
+                timestamp: s(&e[0]),
+                status: s(&e[1]),
+                location: s(&e[2]),
+                remark: s(&e[3]),
+            })
+            .collect()
+    };
+    for row in g["classify"].as_array().expect("classify") {
+        assert_eq!(classify(&[&s(&row[0])]), s(&row[1]), "{row}");
+    }
+    for row in g["classify_two"].as_array().expect("classify_two") {
+        assert_eq!(classify(&[&s(&row[0]), &s(&row[1])]), s(&row[2]), "{row}");
+    }
+    for row in g["flow"].as_array().expect("flow") {
+        assert_eq!(detect_flow(&s(&row[0]), &[&s(&row[1])]), s(&row[2]), "{row}");
+    }
+    for row in g["apply"].as_array().expect("apply") {
+        assert_eq!(apply_flow(&s(&row[0]), &s(&row[1])), s(&row[2]), "{row}");
+    }
+    let results = g["results"].as_array().expect("results");
+    assert!(results.len() > 50);
+    for row in results {
+        let b = &row["before"];
+        let mut t = Track {
+            awb: s(&b["awb"]),
+            partner: s(&b["partner"]),
+            ok: b["ok"].as_bool().expect("ok"),
+            status: s(&b["status"]),
+            status_raw: s(&b["status_raw"]),
+            status_detail: s(&b["status_detail"]),
+            current_location: s(&b["current_location"]),
+            last_update: s(&b["last_update"]),
+            delivered_on: s(&b["delivered_on"]),
+            reference_no: s(&b["reference_no"]),
+            flow: s(&b["flow"]),
+            cancelled_by: s(&b["cancelled_by"]),
+            cancel_reason: s(&b["cancel_reason"]),
+            events: events(&b["events"]),
+        };
+        t.finalize();
+        let got = json!({"awb": t.awb, "partner": t.partner, "ok": t.ok, "status": t.status,
+            "status_raw": t.status_raw, "status_detail": t.status_detail, "current_location": t.current_location,
+            "last_update": t.last_update, "delivered_on": t.delivered_on, "reference_no": t.reference_no,
+            "flow": t.flow, "cancelled_by": t.cancelled_by, "cancel_reason": t.cancel_reason});
+        assert_eq!(got, row["after"], "{b}");
+        assert_eq!(t.events, events(&row["order"]), "{b}");
+    }
+    for row in g["attribute"].as_array().expect("attribute") {
+        let t = Track {
+            status: s(&row["status"]),
+            status_raw: s(&row["status_raw"]),
+            status_detail: s(&row["status_detail"]),
+            events: events(&row["events"]),
+            ..Track::default()
+        };
+        let (party, evidence) = attribute(&t);
+        assert_eq!(json!([party, evidence]), row["party"], "{row}");
+    }
+}

@@ -915,12 +915,77 @@ def ajio_ads() -> None:
     ajio_ads_case("ajio_ads_year", date(2026, 1, 3), big)
 
 
+AWB_TEXTS = [
+    "", "   ", "RTO", "ShipmentRtoConfirmed", "RtoInitiated", "Marked RTO", "Return to Origin", "Returned to seller",
+    "RVP Delivered", "Pickup Cancelled By Etailer", "Order cancelled as per the seller's instructions",
+    "Cancelled by Ajio", "RPCancel", "RVPCancelledQCFail", "Shipment Lost", "Damaged in transit", "destroyed",
+    "Pickup Unsuccessful", "Unsuccessful pickup - customer not available", "NotPicked", "QC Fail", "QCFail",
+    "Customer failed the quality check", "Undelivered", "Not Delivered - door lock", "Delivery attempt failed",
+    "Customer refused", "rejected by consignee", "NSL", "Out for Pickup", "OutForPickup", "Agent assigned",
+    "Out for Delivery", "OFD", "OutForDelivery", "Reaching you today", "Near You", "with delivery agent",
+    "Delivered", "Delivery done", "Shipment Delivered", "DLVD", "will be delivered by 29 August",
+    "Expected delivery on 12 Dec", "In Transit", "IN_TRANSIT", "Dispatched", "Received at Surat hub",
+    "returnReceived", "Reached destination", "Left facility", "Bagged", "Connected to Mumbai", "Shipped",
+    "Arrived at hub", "Departed", "InScan", "Misrouted", "Detained at hub", "Held at customs", "Picked up",
+    "PickDone", "Pickup done", "Collected", "Pending", "Manifested", "Data Received", "Shipment Created",
+    "Order Confirmed", "Ready for pickup", "Pickup requested", "Awaiting pickup", "Rescheduled", "Reattempt",
+    "Soft Data uploaded", "Contact Customer Service", "pickup scheduled", "shipment-rto", "Return pickup from customer",
+    "back to origin", "cancelled at customer's request", "customer not responding", "pincode not serviceable",
+    "address incorrect", "Cancelled by Shadowfax", "cancelled by Zara Store", "cancelled by system auto",
+    "phone switched off", "premises closed", "closed as per client", "self collect", "Cancelled by etailer",
+    "Ündelivered", "R1234567", "by the rider", "as per merchant", "refused by customer",
+]
+
+
+def awb() -> None:
+    """The AWB tracker's rules (awb_tracker/models.py classify, detect_flow, finalize; attribution.py attribute) on
+    made-up courier wording (rust: awb.rs): fixtures/golden/shadow/awb.json."""
+    from ultron.workings.awb_tracker.attribution import attribute
+    from ultron.workings.awb_tracker.models import TrackEvent, TrackResult, apply_flow, classify, detect_flow
+    texts = AWB_TEXTS
+    out = {"classify": [[t, classify(t)] for t in texts],
+           "classify_two": [[a, b, classify(a, b)] for a, b in zip(texts, texts[7:] + texts[:7])],
+           "flow": [[a, t, detect_flow(a, t)] for a, t in zip(["", "R1234567", "r123", "AB123"] * 30, texts)],
+           "apply": [[st, fl, apply_flow(st, fl)] for st in ("PENDING", "DELIVERED", "CANCELLED", "OUT_FOR_PICKUP",
+                                                              "RTO", "IN_TRANSIT") for fl in ("FORWARD", "RETURN")],
+           "results": []}
+    fields = ("awb", "partner", "ok", "status", "status_raw", "status_detail", "current_location", "last_update",
+              "delivered_on", "reference_no", "flow", "cancelled_by", "cancel_reason")
+    for i in range(len(texts)):
+        ev = [TrackEvent(f"2026-12-{1 + (i + k) % 9:02d}T{(7 * k) % 24:02d}:00:00", texts[(i + 3 * k) % len(texts)],
+                         ["Surat", "", "Mumbai Hub", "Return center"][k % 4], texts[(i * 5 + k) % len(texts)])
+              for k in range(i % 5)]
+        before = {"awb": ["AB100", "R9876543", "123456789012", ""][i % 4] + str(i), "partner": "Delhivery",
+                  "ok": i % 6 != 0, "status": "UNKNOWN" if i % 7 else "CANCELLED",
+                  "status_raw": texts[i] if i % 3 == 0 else "", "status_detail": texts[-i] if i % 4 == 1 else "",
+                  "current_location": "", "last_update": "", "delivered_on": "", "reference_no": "",
+                  "flow": "FORWARD" if i % 11 == 5 else "", "cancelled_by": "", "cancel_reason": "",
+                  "events": [[e.timestamp, e.status, e.location, e.remark] for e in ev]}
+        r = TrackResult(**{k: before[k] for k in fields}, events=[TrackEvent(*e) for e in before["events"]])
+        r.finalize()
+        out["results"].append({"before": before, "after": {k: getattr(r, k) for k in fields},
+                               "order": [[e.timestamp, e.status, e.location, e.remark] for e in r.events]})
+    party = []
+    for i, t in enumerate(texts):
+        r = TrackResult(awb="A", partner="P", ok=True, status=["CANCELLED", "RTO", "UNDELIVERED", "PICKUP_FAILED",
+                                                               "DELIVERED"][i % 5],
+                        status_raw=t, status_detail=texts[(i * 7) % len(texts)],
+                        events=[TrackEvent("2026-12-01T10:00:00", texts[(i + 1) % len(texts)], "",
+                                           texts[(i + 2) % len(texts)])])
+        party.append({"status": r.status, "status_raw": r.status_raw, "status_detail": r.status_detail,
+                      "events": [[e.timestamp, e.status, e.location, e.remark] for e in r.events],
+                      "party": list(attribute(r))})
+    out["attribute"] = party
+    (OUT / "awb.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
          "sla": sla,
          "inv-push": inv_push,
-         "ajio-ads": ajio_ads}
+         "ajio-ads": ajio_ads,
+         "awb": awb}
 
 
 def main(names: list[str]) -> int:

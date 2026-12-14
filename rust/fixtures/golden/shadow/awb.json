@@ -1,0 +1,8825 @@
+{
+ "classify": [
+  [
+   "",
+   "UNKNOWN"
+  ],
+  [
+   "   ",
+   "UNKNOWN"
+  ],
+  [
+   "RTO",
+   "RTO"
+  ],
+  [
+   "ShipmentRtoConfirmed",
+   "RTO"
+  ],
+  [
+   "RtoInitiated",
+   "RTO"
+  ],
+  [
+   "Marked RTO",
+   "RTO"
+  ],
+  [
+   "Return to Origin",
+   "RTO"
+  ],
+  [
+   "Returned to seller",
+   "RTO"
+  ],
+  [
+   "RVP Delivered",
+   "RTO"
+  ],
+  [
+   "Pickup Cancelled By Etailer",
+   "CANCELLED"
+  ],
+  [
+   "Order cancelled as per the seller's instructions",
+   "CANCELLED"
+  ],
+  [
+   "Cancelled by Ajio",
+   "CANCELLED"
+  ],
+  [
+   "RPCancel",
+   "CANCELLED"
+  ],
+  [
+   "RVPCancelledQCFail",
+   "CANCELLED"
+  ],
+  [
+   "Shipment Lost",
+   "LOST"
+  ],
+  [
+   "Damaged in transit",
+   "LOST"
+  ],
+  [
+   "destroyed",
+   "LOST"
+  ],
+  [
+   "Pickup Unsuccessful",
+   "PICKUP_FAILED"
+  ],
+  [
+   "Unsuccessful pickup - customer not available",
+   "PICKUP_FAILED"
+  ],
+  [
+   "NotPicked",
+   "PICKUP_FAILED"
+  ],
+  [
+   "QC Fail",
+   "PICKUP_FAILED"
+  ],
+  [
+   "QCFail",
+   "PICKUP_FAILED"
+  ],
+  [
+   "Customer failed the quality check",
+   "PICKUP_FAILED"
+  ],
+  [
+   "Undelivered",
+   "UNDELIVERED"
+  ],
+  [
+   "Not Delivered - door lock",
+   "UNDELIVERED"
+  ],
+  [
+   "Delivery attempt failed",
+   "UNDELIVERED"
+  ],
+  [
+   "Customer refused",
+   "UNDELIVERED"
+  ],
+  [
+   "rejected by consignee",
+   "UNDELIVERED"
+  ],
+  [
+   "NSL",
+   "UNDELIVERED"
+  ],
+  [
+   "Out for Pickup",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "OutForPickup",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "Agent assigned",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "Out for Delivery",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "OFD",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "OutForDelivery",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "Reaching you today",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "Near You",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "with delivery agent",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "Delivered",
+   "DELIVERED"
+  ],
+  [
+   "Delivery done",
+   "DELIVERED"
+  ],
+  [
+   "Shipment Delivered",
+   "DELIVERED"
+  ],
+  [
+   "DLVD",
+   "DELIVERED"
+  ],
+  [
+   "will be delivered by 29 August",
+   "UNKNOWN"
+  ],
+  [
+   "Expected delivery on 12 Dec",
+   "UNKNOWN"
+  ],
+  [
+   "In Transit",
+   "IN_TRANSIT"
+  ],
+  [
+   "IN_TRANSIT",
+   "IN_TRANSIT"
+  ],
+  [
+   "Dispatched",
+   "IN_TRANSIT"
+  ],
+  [
+   "Received at Surat hub",
+   "IN_TRANSIT"
+  ],
+  [
+   "returnReceived",
+   "IN_TRANSIT"
+  ],
+  [
+   "Reached destination",
+   "IN_TRANSIT"
+  ],
+  [
+   "Left facility",
+   "IN_TRANSIT"
+  ],
+  [
+   "Bagged",
+   "IN_TRANSIT"
+  ],
+  [
+   "Connected to Mumbai",
+   "IN_TRANSIT"
+  ],
+  [
+   "Shipped",
+   "IN_TRANSIT"
+  ],
+  [
+   "Arrived at hub",
+   "IN_TRANSIT"
+  ],
+  [
+   "Departed",
+   "IN_TRANSIT"
+  ],
+  [
+   "InScan",
+   "IN_TRANSIT"
+  ],
+  [
+   "Misrouted",
+   "IN_TRANSIT"
+  ],
+  [
+   "Detained at hub",
+   "IN_TRANSIT"
+  ],
+  [
+   "Held at customs",
+   "IN_TRANSIT"
+  ],
+  [
+   "Picked up",
+   "PICKED_UP"
+  ],
+  [
+   "PickDone",
+   "PICKED_UP"
+  ],
+  [
+   "Pickup done",
+   "PICKED_UP"
+  ],
+  [
+   "Collected",
+   "PICKED_UP"
+  ],
+  [
+   "Pending",
+   "PENDING"
+  ],
+  [
+   "Manifested",
+   "PENDING"
+  ],
+  [
+   "Data Received",
+   "PENDING"
+  ],
+  [
+   "Shipment Created",
+   "PENDING"
+  ],
+  [
+   "Order Confirmed",
+   "PENDING"
+  ],
+  [
+   "Ready for pickup",
+   "PENDING"
+  ],
+  [
+   "Pickup requested",
+   "PENDING"
+  ],
+  [
+   "Awaiting pickup",
+   "PENDING"
+  ],
+  [
+   "Rescheduled",
+   "PENDING"
+  ],
+  [
+   "Reattempt",
+   "PENDING"
+  ],
+  [
+   "Soft Data uploaded",
+   "PENDING"
+  ],
+  [
+   "Contact Customer Service",
+   "UNKNOWN"
+  ],
+  [
+   "pickup scheduled",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "shipment-rto",
+   "RTO"
+  ],
+  [
+   "Return pickup from customer",
+   "PICKED_UP"
+  ],
+  [
+   "back to origin",
+   "UNKNOWN"
+  ],
+  [
+   "cancelled at customer's request",
+   "CANCELLED"
+  ],
+  [
+   "customer not responding",
+   "UNKNOWN"
+  ],
+  [
+   "pincode not serviceable",
+   "UNKNOWN"
+  ],
+  [
+   "address incorrect",
+   "UNKNOWN"
+  ],
+  [
+   "Cancelled by Shadowfax",
+   "CANCELLED"
+  ],
+  [
+   "cancelled by Zara Store",
+   "CANCELLED"
+  ],
+  [
+   "cancelled by system auto",
+   "CANCELLED"
+  ],
+  [
+   "phone switched off",
+   "UNKNOWN"
+  ],
+  [
+   "premises closed",
+   "UNKNOWN"
+  ],
+  [
+   "closed as per client",
+   "UNKNOWN"
+  ],
+  [
+   "self collect",
+   "UNKNOWN"
+  ],
+  [
+   "Cancelled by etailer",
+   "CANCELLED"
+  ],
+  [
+   "Ündelivered",
+   "DELIVERED"
+  ],
+  [
+   "R1234567",
+   "UNKNOWN"
+  ],
+  [
+   "by the rider",
+   "UNKNOWN"
+  ],
+  [
+   "as per merchant",
+   "UNKNOWN"
+  ],
+  [
+   "refused by customer",
+   "UNDELIVERED"
+  ]
+ ],
+ "classify_two": [
+  [
+   "",
+   "Returned to seller",
+   "RTO"
+  ],
+  [
+   "   ",
+   "RVP Delivered",
+   "RTO"
+  ],
+  [
+   "RTO",
+   "Pickup Cancelled By Etailer",
+   "RTO"
+  ],
+  [
+   "ShipmentRtoConfirmed",
+   "Order cancelled as per the seller's instructions",
+   "RTO"
+  ],
+  [
+   "RtoInitiated",
+   "Cancelled by Ajio",
+   "RTO"
+  ],
+  [
+   "Marked RTO",
+   "RPCancel",
+   "RTO"
+  ],
+  [
+   "Return to Origin",
+   "RVPCancelledQCFail",
+   "RTO"
+  ],
+  [
+   "Returned to seller",
+   "Shipment Lost",
+   "RTO"
+  ],
+  [
+   "RVP Delivered",
+   "Damaged in transit",
+   "RTO"
+  ],
+  [
+   "Pickup Cancelled By Etailer",
+   "destroyed",
+   "CANCELLED"
+  ],
+  [
+   "Order cancelled as per the seller's instructions",
+   "Pickup Unsuccessful",
+   "CANCELLED"
+  ],
+  [
+   "Cancelled by Ajio",
+   "Unsuccessful pickup - customer not available",
+   "CANCELLED"
+  ],
+  [
+   "RPCancel",
+   "NotPicked",
+   "CANCELLED"
+  ],
+  [
+   "RVPCancelledQCFail",
+   "QC Fail",
+   "CANCELLED"
+  ],
+  [
+   "Shipment Lost",
+   "QCFail",
+   "LOST"
+  ],
+  [
+   "Damaged in transit",
+   "Customer failed the quality check",
+   "LOST"
+  ],
+  [
+   "destroyed",
+   "Undelivered",
+   "LOST"
+  ],
+  [
+   "Pickup Unsuccessful",
+   "Not Delivered - door lock",
+   "PICKUP_FAILED"
+  ],
+  [
+   "Unsuccessful pickup - customer not available",
+   "Delivery attempt failed",
+   "PICKUP_FAILED"
+  ],
+  [
+   "NotPicked",
+   "Customer refused",
+   "PICKUP_FAILED"
+  ],
+  [
+   "QC Fail",
+   "rejected by consignee",
+   "PICKUP_FAILED"
+  ],
+  [
+   "QCFail",
+   "NSL",
+   "PICKUP_FAILED"
+  ],
+  [
+   "Customer failed the quality check",
+   "Out for Pickup",
+   "PICKUP_FAILED"
+  ],
+  [
+   "Undelivered",
+   "OutForPickup",
+   "UNDELIVERED"
+  ],
+  [
+   "Not Delivered - door lock",
+   "Agent assigned",
+   "UNDELIVERED"
+  ],
+  [
+   "Delivery attempt failed",
+   "Out for Delivery",
+   "UNDELIVERED"
+  ],
+  [
+   "Customer refused",
+   "OFD",
+   "UNDELIVERED"
+  ],
+  [
+   "rejected by consignee",
+   "OutForDelivery",
+   "UNDELIVERED"
+  ],
+  [
+   "NSL",
+   "Reaching you today",
+   "UNDELIVERED"
+  ],
+  [
+   "Out for Pickup",
+   "Near You",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "OutForPickup",
+   "with delivery agent",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "Agent assigned",
+   "Delivered",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "Out for Delivery",
+   "Delivery done",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "OFD",
+   "Shipment Delivered",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "OutForDelivery",
+   "DLVD",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "Reaching you today",
+   "will be delivered by 29 August",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "Near You",
+   "Expected delivery on 12 Dec",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "with delivery agent",
+   "In Transit",
+   "OUT_FOR_DELIVERY"
+  ],
+  [
+   "Delivered",
+   "IN_TRANSIT",
+   "DELIVERED"
+  ],
+  [
+   "Delivery done",
+   "Dispatched",
+   "DELIVERED"
+  ],
+  [
+   "Shipment Delivered",
+   "Received at Surat hub",
+   "DELIVERED"
+  ],
+  [
+   "DLVD",
+   "returnReceived",
+   "DELIVERED"
+  ],
+  [
+   "will be delivered by 29 August",
+   "Reached destination",
+   "IN_TRANSIT"
+  ],
+  [
+   "Expected delivery on 12 Dec",
+   "Left facility",
+   "IN_TRANSIT"
+  ],
+  [
+   "In Transit",
+   "Bagged",
+   "IN_TRANSIT"
+  ],
+  [
+   "IN_TRANSIT",
+   "Connected to Mumbai",
+   "IN_TRANSIT"
+  ],
+  [
+   "Dispatched",
+   "Shipped",
+   "IN_TRANSIT"
+  ],
+  [
+   "Received at Surat hub",
+   "Arrived at hub",
+   "IN_TRANSIT"
+  ],
+  [
+   "returnReceived",
+   "Departed",
+   "IN_TRANSIT"
+  ],
+  [
+   "Reached destination",
+   "InScan",
+   "IN_TRANSIT"
+  ],
+  [
+   "Left facility",
+   "Misrouted",
+   "IN_TRANSIT"
+  ],
+  [
+   "Bagged",
+   "Detained at hub",
+   "IN_TRANSIT"
+  ],
+  [
+   "Connected to Mumbai",
+   "Held at customs",
+   "IN_TRANSIT"
+  ],
+  [
+   "Shipped",
+   "Picked up",
+   "IN_TRANSIT"
+  ],
+  [
+   "Arrived at hub",
+   "PickDone",
+   "IN_TRANSIT"
+  ],
+  [
+   "Departed",
+   "Pickup done",
+   "IN_TRANSIT"
+  ],
+  [
+   "InScan",
+   "Collected",
+   "IN_TRANSIT"
+  ],
+  [
+   "Misrouted",
+   "Pending",
+   "IN_TRANSIT"
+  ],
+  [
+   "Detained at hub",
+   "Manifested",
+   "IN_TRANSIT"
+  ],
+  [
+   "Held at customs",
+   "Data Received",
+   "IN_TRANSIT"
+  ],
+  [
+   "Picked up",
+   "Shipment Created",
+   "PICKED_UP"
+  ],
+  [
+   "PickDone",
+   "Order Confirmed",
+   "PICKED_UP"
+  ],
+  [
+   "Pickup done",
+   "Ready for pickup",
+   "PICKED_UP"
+  ],
+  [
+   "Collected",
+   "Pickup requested",
+   "PICKED_UP"
+  ],
+  [
+   "Pending",
+   "Awaiting pickup",
+   "PENDING"
+  ],
+  [
+   "Manifested",
+   "Rescheduled",
+   "PENDING"
+  ],
+  [
+   "Data Received",
+   "Reattempt",
+   "PENDING"
+  ],
+  [
+   "Shipment Created",
+   "Soft Data uploaded",
+   "PENDING"
+  ],
+  [
+   "Order Confirmed",
+   "Contact Customer Service",
+   "PENDING"
+  ],
+  [
+   "Ready for pickup",
+   "pickup scheduled",
+   "PENDING"
+  ],
+  [
+   "Pickup requested",
+   "shipment-rto",
+   "PENDING"
+  ],
+  [
+   "Awaiting pickup",
+   "Return pickup from customer",
+   "PENDING"
+  ],
+  [
+   "Rescheduled",
+   "back to origin",
+   "PENDING"
+  ],
+  [
+   "Reattempt",
+   "cancelled at customer's request",
+   "PENDING"
+  ],
+  [
+   "Soft Data uploaded",
+   "customer not responding",
+   "PENDING"
+  ],
+  [
+   "Contact Customer Service",
+   "pincode not serviceable",
+   "UNKNOWN"
+  ],
+  [
+   "pickup scheduled",
+   "address incorrect",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "shipment-rto",
+   "Cancelled by Shadowfax",
+   "RTO"
+  ],
+  [
+   "Return pickup from customer",
+   "cancelled by Zara Store",
+   "PICKED_UP"
+  ],
+  [
+   "back to origin",
+   "cancelled by system auto",
+   "CANCELLED"
+  ],
+  [
+   "cancelled at customer's request",
+   "phone switched off",
+   "CANCELLED"
+  ],
+  [
+   "customer not responding",
+   "premises closed",
+   "UNKNOWN"
+  ],
+  [
+   "pincode not serviceable",
+   "closed as per client",
+   "UNKNOWN"
+  ],
+  [
+   "address incorrect",
+   "self collect",
+   "UNKNOWN"
+  ],
+  [
+   "Cancelled by Shadowfax",
+   "Cancelled by etailer",
+   "CANCELLED"
+  ],
+  [
+   "cancelled by Zara Store",
+   "Ündelivered",
+   "CANCELLED"
+  ],
+  [
+   "cancelled by system auto",
+   "R1234567",
+   "CANCELLED"
+  ],
+  [
+   "phone switched off",
+   "by the rider",
+   "UNKNOWN"
+  ],
+  [
+   "premises closed",
+   "as per merchant",
+   "UNKNOWN"
+  ],
+  [
+   "closed as per client",
+   "refused by customer",
+   "UNDELIVERED"
+  ],
+  [
+   "self collect",
+   "",
+   "UNKNOWN"
+  ],
+  [
+   "Cancelled by etailer",
+   "   ",
+   "CANCELLED"
+  ],
+  [
+   "Ündelivered",
+   "RTO",
+   "DELIVERED"
+  ],
+  [
+   "R1234567",
+   "ShipmentRtoConfirmed",
+   "RTO"
+  ],
+  [
+   "by the rider",
+   "RtoInitiated",
+   "RTO"
+  ],
+  [
+   "as per merchant",
+   "Marked RTO",
+   "RTO"
+  ],
+  [
+   "refused by customer",
+   "Return to Origin",
+   "UNDELIVERED"
+  ]
+ ],
+ "flow": [
+  [
+   "",
+   "",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "   ",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "RTO",
+   "RETURN"
+  ],
+  [
+   "AB123",
+   "ShipmentRtoConfirmed",
+   "RETURN"
+  ],
+  [
+   "",
+   "RtoInitiated",
+   "RETURN"
+  ],
+  [
+   "R1234567",
+   "Marked RTO",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Return to Origin",
+   "RETURN"
+  ],
+  [
+   "AB123",
+   "Returned to seller",
+   "RETURN"
+  ],
+  [
+   "",
+   "RVP Delivered",
+   "RETURN"
+  ],
+  [
+   "R1234567",
+   "Pickup Cancelled By Etailer",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Order cancelled as per the seller's instructions",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Cancelled by Ajio",
+   "FORWARD"
+  ],
+  [
+   "",
+   "RPCancel",
+   "RETURN"
+  ],
+  [
+   "R1234567",
+   "RVPCancelledQCFail",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Shipment Lost",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Damaged in transit",
+   "FORWARD"
+  ],
+  [
+   "",
+   "destroyed",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Pickup Unsuccessful",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Unsuccessful pickup - customer not available",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "NotPicked",
+   "FORWARD"
+  ],
+  [
+   "",
+   "QC Fail",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "QCFail",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Customer failed the quality check",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Undelivered",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Not Delivered - door lock",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Delivery attempt failed",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Customer refused",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "rejected by consignee",
+   "FORWARD"
+  ],
+  [
+   "",
+   "NSL",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Out for Pickup",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "OutForPickup",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Agent assigned",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Out for Delivery",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "OFD",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "OutForDelivery",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Reaching you today",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Near You",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "with delivery agent",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Delivered",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Delivery done",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Shipment Delivered",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "DLVD",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "will be delivered by 29 August",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Expected delivery on 12 Dec",
+   "FORWARD"
+  ],
+  [
+   "",
+   "In Transit",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "IN_TRANSIT",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Dispatched",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Received at Surat hub",
+   "FORWARD"
+  ],
+  [
+   "",
+   "returnReceived",
+   "RETURN"
+  ],
+  [
+   "R1234567",
+   "Reached destination",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Left facility",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Bagged",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Connected to Mumbai",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Shipped",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Arrived at hub",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Departed",
+   "FORWARD"
+  ],
+  [
+   "",
+   "InScan",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Misrouted",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Detained at hub",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Held at customs",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Picked up",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "PickDone",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Pickup done",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Collected",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Pending",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Manifested",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Data Received",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Shipment Created",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Order Confirmed",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Ready for pickup",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Pickup requested",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Awaiting pickup",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Rescheduled",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "Reattempt",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Soft Data uploaded",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Contact Customer Service",
+   "FORWARD"
+  ],
+  [
+   "",
+   "pickup scheduled",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "shipment-rto",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "Return pickup from customer",
+   "RETURN"
+  ],
+  [
+   "AB123",
+   "back to origin",
+   "RETURN"
+  ],
+  [
+   "",
+   "cancelled at customer's request",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "customer not responding",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "pincode not serviceable",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "address incorrect",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Cancelled by Shadowfax",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "cancelled by Zara Store",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "cancelled by system auto",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "phone switched off",
+   "FORWARD"
+  ],
+  [
+   "",
+   "premises closed",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "closed as per client",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "self collect",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "Cancelled by etailer",
+   "FORWARD"
+  ],
+  [
+   "",
+   "Ündelivered",
+   "FORWARD"
+  ],
+  [
+   "R1234567",
+   "R1234567",
+   "RETURN"
+  ],
+  [
+   "r123",
+   "by the rider",
+   "FORWARD"
+  ],
+  [
+   "AB123",
+   "as per merchant",
+   "FORWARD"
+  ],
+  [
+   "",
+   "refused by customer",
+   "FORWARD"
+  ]
+ ],
+ "apply": [
+  [
+   "PENDING",
+   "FORWARD",
+   "PENDING"
+  ],
+  [
+   "PENDING",
+   "RETURN",
+   "RETURN_PENDING"
+  ],
+  [
+   "DELIVERED",
+   "FORWARD",
+   "DELIVERED"
+  ],
+  [
+   "DELIVERED",
+   "RETURN",
+   "RETURN_DELIVERED"
+  ],
+  [
+   "CANCELLED",
+   "FORWARD",
+   "CANCELLED"
+  ],
+  [
+   "CANCELLED",
+   "RETURN",
+   "CANCELLED"
+  ],
+  [
+   "OUT_FOR_PICKUP",
+   "FORWARD",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "OUT_FOR_PICKUP",
+   "RETURN",
+   "OUT_FOR_PICKUP"
+  ],
+  [
+   "RTO",
+   "FORWARD",
+   "RTO"
+  ],
+  [
+   "RTO",
+   "RETURN",
+   "RTO"
+  ],
+  [
+   "IN_TRANSIT",
+   "FORWARD",
+   "IN_TRANSIT"
+  ],
+  [
+   "IN_TRANSIT",
+   "RETURN",
+   "RETURN_IN_TRANSIT"
+  ]
+ ],
+ "results": [
+  {
+   "before": {
+    "awb": "AB1000",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "AB1000",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "R98765431",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "refused by customer",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "   ",
+      "Surat",
+      "Marked RTO"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R98765431",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNDELIVERED",
+    "status_raw": "   ",
+    "status_detail": "refused by customer",
+    "current_location": "Surat",
+    "last_update": "2026-12-02T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "refused by customer"
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "   ",
+     "Surat",
+     "Marked RTO"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "1234567890122",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "RTO",
+      "Surat",
+      "Order cancelled as per the seller's instructions"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "Marked RTO",
+      "",
+      "Cancelled by Ajio"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "1234567890122",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "Marked RTO",
+    "status_detail": "Cancelled by Ajio",
+    "current_location": "",
+    "last_update": "2026-12-04T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Cancelled by Ajio"
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "RTO",
+     "Surat",
+     "Order cancelled as per the seller's instructions"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "Marked RTO",
+     "",
+     "Cancelled by Ajio"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "3",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "ShipmentRtoConfirmed",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "ShipmentRtoConfirmed",
+      "Surat",
+      "Damaged in transit"
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "Return to Origin",
+      "",
+      "destroyed"
+     ],
+     [
+      "2026-12-06T14:00:00",
+      "Pickup Cancelled By Etailer",
+      "Mumbai Hub",
+      "Pickup Unsuccessful"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "3",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "ShipmentRtoConfirmed",
+    "status_detail": "Pickup Unsuccessful",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-06T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Pickup Cancelled By Etailer"
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "ShipmentRtoConfirmed",
+     "Surat",
+     "Damaged in transit"
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "Return to Origin",
+     "",
+     "destroyed"
+    ],
+    [
+     "2026-12-06T14:00:00",
+     "Pickup Cancelled By Etailer",
+     "Mumbai Hub",
+     "Pickup Unsuccessful"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB1004",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "RtoInitiated",
+      "Surat",
+      "QC Fail"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "Returned to seller",
+      "",
+      "QCFail"
+     ],
+     [
+      "2026-12-07T14:00:00",
+      "Order cancelled as per the seller's instructions",
+      "Mumbai Hub",
+      "Customer failed the quality check"
+     ],
+     [
+      "2026-12-08T21:00:00",
+      "RVPCancelledQCFail",
+      "Return center",
+      "Undelivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB1004",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "RVPCancelledQCFail",
+    "status_detail": "Undelivered",
+    "current_location": "Return center",
+    "last_update": "2026-12-08T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "QC_FAIL",
+    "cancel_reason": "RVPCancelledQCFail"
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "RtoInitiated",
+     "Surat",
+     "QC Fail"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "Returned to seller",
+     "",
+     "QCFail"
+    ],
+    [
+     "2026-12-07T14:00:00",
+     "Order cancelled as per the seller's instructions",
+     "Mumbai Hub",
+     "Customer failed the quality check"
+    ],
+    [
+     "2026-12-08T21:00:00",
+     "RVPCancelledQCFail",
+     "Return center",
+     "Undelivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R98765435",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Ündelivered",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "R98765435",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "DELIVERED",
+    "status_raw": "",
+    "status_detail": "Ündelivered",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "1234567890126",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Return to Origin",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "Return to Origin",
+      "Surat",
+      "OutForPickup"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "1234567890126",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "RTO",
+    "status_raw": "Return to Origin",
+    "status_detail": "OutForPickup",
+    "current_location": "Surat",
+    "last_update": "2026-12-07T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "OutForPickup"
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "Return to Origin",
+     "Surat",
+     "OutForPickup"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "7",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "Returned to seller",
+      "Surat",
+      "Reaching you today"
+     ],
+     [
+      "2026-12-09T07:00:00",
+      "Order cancelled as per the seller's instructions",
+      "",
+      "Near You"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "7",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Order cancelled as per the seller's instructions",
+    "status_detail": "Near You",
+    "current_location": "",
+    "last_update": "2026-12-09T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Order cancelled as per the seller's instructions"
+   },
+   "order": [
+    [
+     "2026-12-08T00:00:00",
+     "Returned to seller",
+     "Surat",
+     "Reaching you today"
+    ],
+    [
+     "2026-12-09T07:00:00",
+     "Order cancelled as per the seller's instructions",
+     "",
+     "Near You"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB1008",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "RVP Delivered",
+      "Surat",
+      "Shipment Delivered"
+     ],
+     [
+      "2026-12-01T07:00:00",
+      "Cancelled by Ajio",
+      "",
+      "DLVD"
+     ],
+     [
+      "2026-12-02T14:00:00",
+      "Shipment Lost",
+      "Mumbai Hub",
+      "will be delivered by 29 August"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB1008",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "RVP Delivered",
+    "status_detail": "Shipment Delivered",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Cancelled by Ajio"
+   },
+   "order": [
+    [
+     "2026-12-01T07:00:00",
+     "Cancelled by Ajio",
+     "",
+     "DLVD"
+    ],
+    [
+     "2026-12-02T14:00:00",
+     "Shipment Lost",
+     "Mumbai Hub",
+     "will be delivered by 29 August"
+    ],
+    [
+     "2026-12-09T00:00:00",
+     "RVP Delivered",
+     "Surat",
+     "Shipment Delivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R98765439",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Pickup Cancelled By Etailer",
+    "status_detail": "premises closed",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "Pickup Cancelled By Etailer",
+      "Surat",
+      "IN_TRANSIT"
+     ],
+     [
+      "2026-12-02T07:00:00",
+      "RPCancel",
+      "",
+      "Dispatched"
+     ],
+     [
+      "2026-12-03T14:00:00",
+      "Damaged in transit",
+      "Mumbai Hub",
+      "Received at Surat hub"
+     ],
+     [
+      "2026-12-04T21:00:00",
+      "Unsuccessful pickup - customer not available",
+      "Return center",
+      "returnReceived"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R98765439",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Pickup Cancelled By Etailer",
+    "status_detail": "premises closed",
+    "current_location": "Return center",
+    "last_update": "2026-12-04T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Pickup Cancelled By Etailer"
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "Pickup Cancelled By Etailer",
+     "Surat",
+     "IN_TRANSIT"
+    ],
+    [
+     "2026-12-02T07:00:00",
+     "RPCancel",
+     "",
+     "Dispatched"
+    ],
+    [
+     "2026-12-03T14:00:00",
+     "Damaged in transit",
+     "Mumbai Hub",
+     "Received at Surat hub"
+    ],
+    [
+     "2026-12-04T21:00:00",
+     "Unsuccessful pickup - customer not available",
+     "Return center",
+     "returnReceived"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901210",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "12345678901210",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "11",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "Cancelled by Ajio",
+      "Surat",
+      "Departed"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "11",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Cancelled by Ajio",
+    "status_detail": "Departed",
+    "current_location": "Surat",
+    "last_update": "2026-12-03T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Cancelled by Ajio"
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "Cancelled by Ajio",
+     "Surat",
+     "Departed"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10012",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "RPCancel",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "RPCancel",
+      "Surat",
+      "Picked up"
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "Damaged in transit",
+      "",
+      "PickDone"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10012",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "RPCancel",
+    "status_detail": "PickDone",
+    "current_location": "",
+    "last_update": "2026-12-05T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "PickDone"
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "RPCancel",
+     "Surat",
+     "Picked up"
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "Damaged in transit",
+     "",
+     "PickDone"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654313",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Cancelled by Shadowfax",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "RVPCancelledQCFail",
+      "Surat",
+      "Manifested"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "destroyed",
+      "",
+      "Data Received"
+     ],
+     [
+      "2026-12-07T14:00:00",
+      "NotPicked",
+      "Mumbai Hub",
+      "Shipment Created"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654313",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PICKUP_FAILED",
+    "status_raw": "NotPicked",
+    "status_detail": "Cancelled by Shadowfax",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-07T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "COURIER",
+    "cancel_reason": "Cancelled by Shadowfax"
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "RVPCancelledQCFail",
+     "Surat",
+     "Manifested"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "destroyed",
+     "",
+     "Data Received"
+    ],
+    [
+     "2026-12-07T14:00:00",
+     "NotPicked",
+     "Mumbai Hub",
+     "Shipment Created"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901214",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "Shipment Lost",
+      "Surat",
+      "Pickup requested"
+     ],
+     [
+      "2026-12-07T07:00:00",
+      "Pickup Unsuccessful",
+      "",
+      "Awaiting pickup"
+     ],
+     [
+      "2026-12-08T14:00:00",
+      "QC Fail",
+      "Mumbai Hub",
+      "Rescheduled"
+     ],
+     [
+      "2026-12-09T21:00:00",
+      "Undelivered",
+      "Return center",
+      "Reattempt"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901214",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Undelivered",
+    "status_detail": "Reattempt",
+    "current_location": "Return center",
+    "last_update": "2026-12-09T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "QC_FAIL",
+    "cancel_reason": "QC Fail"
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "Shipment Lost",
+     "Surat",
+     "Pickup requested"
+    ],
+    [
+     "2026-12-07T07:00:00",
+     "Pickup Unsuccessful",
+     "",
+     "Awaiting pickup"
+    ],
+    [
+     "2026-12-08T14:00:00",
+     "QC Fail",
+     "Mumbai Hub",
+     "Rescheduled"
+    ],
+    [
+     "2026-12-09T21:00:00",
+     "Undelivered",
+     "Return center",
+     "Reattempt"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "15",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Damaged in transit",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "15",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "LOST",
+    "status_raw": "Damaged in transit",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "AB10016",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "destroyed",
+      "Surat",
+      "cancelled at customer's request"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10016",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "LOST",
+    "status_raw": "destroyed",
+    "status_detail": "cancelled at customer's request",
+    "current_location": "Surat",
+    "last_update": "2026-12-08T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-08T00:00:00",
+     "destroyed",
+     "Surat",
+     "cancelled at customer's request"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654317",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "cancelled at customer's request",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "Pickup Unsuccessful",
+      "Surat",
+      "cancelled by Zara Store"
+     ],
+     [
+      "2026-12-01T07:00:00",
+      "QC Fail",
+      "",
+      "cancelled by system auto"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654317",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PICKUP_FAILED",
+    "status_raw": "Pickup Unsuccessful",
+    "status_detail": "cancelled at customer's request",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "cancelled at customer's request"
+   },
+   "order": [
+    [
+     "2026-12-01T07:00:00",
+     "QC Fail",
+     "",
+     "cancelled by system auto"
+    ],
+    [
+     "2026-12-09T00:00:00",
+     "Pickup Unsuccessful",
+     "Surat",
+     "cancelled by Zara Store"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901218",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Unsuccessful pickup - customer not available",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "Unsuccessful pickup - customer not available",
+      "Surat",
+      "self collect"
+     ],
+     [
+      "2026-12-02T07:00:00",
+      "QCFail",
+      "",
+      "Cancelled by etailer"
+     ],
+     [
+      "2026-12-03T14:00:00",
+      "Not Delivered - door lock",
+      "Mumbai Hub",
+      "Ündelivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901218",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "PICKUP_FAILED",
+    "status_raw": "Unsuccessful pickup - customer not available",
+    "status_detail": "Ündelivered",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-03T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Cancelled by etailer"
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "Unsuccessful pickup - customer not available",
+     "Surat",
+     "self collect"
+    ],
+    [
+     "2026-12-02T07:00:00",
+     "QCFail",
+     "",
+     "Cancelled by etailer"
+    ],
+    [
+     "2026-12-03T14:00:00",
+     "Not Delivered - door lock",
+     "Mumbai Hub",
+     "Ündelivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "19",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "NotPicked",
+      "Surat",
+      "as per merchant"
+     ],
+     [
+      "2026-12-03T07:00:00",
+      "Customer failed the quality check",
+      "",
+      "refused by customer"
+     ],
+     [
+      "2026-12-04T14:00:00",
+      "Delivery attempt failed",
+      "Mumbai Hub",
+      ""
+     ],
+     [
+      "2026-12-05T21:00:00",
+      "NSL",
+      "Return center",
+      "   "
+     ]
+    ]
+   },
+   "after": {
+    "awb": "19",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNDELIVERED",
+    "status_raw": "NSL",
+    "status_detail": "   ",
+    "current_location": "Return center",
+    "last_update": "2026-12-05T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "refused by customer"
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "NotPicked",
+     "Surat",
+     "as per merchant"
+    ],
+    [
+     "2026-12-03T07:00:00",
+     "Customer failed the quality check",
+     "",
+     "refused by customer"
+    ],
+    [
+     "2026-12-04T14:00:00",
+     "Delivery attempt failed",
+     "Mumbai Hub",
+     ""
+    ],
+    [
+     "2026-12-05T21:00:00",
+     "NSL",
+     "Return center",
+     "   "
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10020",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "AB10020",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "R987654321",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "QCFail",
+    "status_detail": "pickup scheduled",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "QCFail",
+      "Surat",
+      "RVP Delivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654321",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "QCFail",
+    "status_detail": "pickup scheduled",
+    "current_location": "Surat",
+    "last_update": "2026-12-04T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "QC_FAIL",
+    "cancel_reason": "QCFail"
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "QCFail",
+     "Surat",
+     "RVP Delivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901222",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "Customer failed the quality check",
+      "Surat",
+      "RVPCancelledQCFail"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "Delivery attempt failed",
+      "",
+      "Shipment Lost"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901222",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNDELIVERED",
+    "status_raw": "Delivery attempt failed",
+    "status_detail": "Shipment Lost",
+    "current_location": "",
+    "last_update": "2026-12-06T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "QC_FAIL",
+    "cancel_reason": "RVPCancelledQCFail"
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "Customer failed the quality check",
+     "Surat",
+     "RVPCancelledQCFail"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "Delivery attempt failed",
+     "",
+     "Shipment Lost"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "23",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "Undelivered",
+      "Surat",
+      "Unsuccessful pickup - customer not available"
+     ],
+     [
+      "2026-12-07T07:00:00",
+      "Customer refused",
+      "",
+      "NotPicked"
+     ],
+     [
+      "2026-12-08T14:00:00",
+      "Out for Pickup",
+      "Mumbai Hub",
+      "QC Fail"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "23",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "OUT_FOR_PICKUP",
+    "status_raw": "Out for Pickup",
+    "status_detail": "QC Fail",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-08T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "Undelivered",
+     "Surat",
+     "Unsuccessful pickup - customer not available"
+    ],
+    [
+     "2026-12-07T07:00:00",
+     "Customer refused",
+     "",
+     "NotPicked"
+    ],
+    [
+     "2026-12-08T14:00:00",
+     "Out for Pickup",
+     "Mumbai Hub",
+     "QC Fail"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10024",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Not Delivered - door lock",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "Not Delivered - door lock",
+      "Surat",
+      "Undelivered"
+     ],
+     [
+      "2026-12-08T07:00:00",
+      "rejected by consignee",
+      "",
+      "Not Delivered - door lock"
+     ],
+     [
+      "2026-12-09T14:00:00",
+      "OutForPickup",
+      "Mumbai Hub",
+      "Delivery attempt failed"
+     ],
+     [
+      "2026-12-01T21:00:00",
+      "OFD",
+      "Return center",
+      "Customer refused"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10024",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNDELIVERED",
+    "status_raw": "Not Delivered - door lock",
+    "status_detail": "Delivery attempt failed",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-09T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "rejected by consignee"
+   },
+   "order": [
+    [
+     "2026-12-01T21:00:00",
+     "OFD",
+     "Return center",
+     "Customer refused"
+    ],
+    [
+     "2026-12-07T00:00:00",
+     "Not Delivered - door lock",
+     "Surat",
+     "Undelivered"
+    ],
+    [
+     "2026-12-08T07:00:00",
+     "rejected by consignee",
+     "",
+     "Not Delivered - door lock"
+    ],
+    [
+     "2026-12-09T14:00:00",
+     "OutForPickup",
+     "Mumbai Hub",
+     "Delivery attempt failed"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654325",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Rescheduled",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "R987654325",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_PENDING",
+    "status_raw": "",
+    "status_detail": "Rescheduled",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "12345678901226",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "Customer refused",
+      "Surat",
+      "OFD"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901226",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNDELIVERED",
+    "status_raw": "Customer refused",
+    "status_detail": "OFD",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "Customer refused"
+   },
+   "order": [
+    [
+     "2026-12-09T00:00:00",
+     "Customer refused",
+     "Surat",
+     "OFD"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "27",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "rejected by consignee",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "rejected by consignee",
+      "Surat",
+      "Delivered"
+     ],
+     [
+      "2026-12-02T07:00:00",
+      "OutForPickup",
+      "",
+      "Delivery done"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "27",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNDELIVERED",
+    "status_raw": "rejected by consignee",
+    "status_detail": "Delivery done",
+    "current_location": "",
+    "last_update": "2026-12-02T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "rejected by consignee"
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "rejected by consignee",
+     "Surat",
+     "Delivered"
+    ],
+    [
+     "2026-12-02T07:00:00",
+     "OutForPickup",
+     "",
+     "Delivery done"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10028",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "NSL",
+      "Surat",
+      "Expected delivery on 12 Dec"
+     ],
+     [
+      "2026-12-03T07:00:00",
+      "Agent assigned",
+      "",
+      "In Transit"
+     ],
+     [
+      "2026-12-04T14:00:00",
+      "OutForDelivery",
+      "Mumbai Hub",
+      "IN_TRANSIT"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10028",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "OutForDelivery",
+    "status_detail": "IN_TRANSIT",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-04T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "IN_TRANSIT"
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "NSL",
+     "Surat",
+     "Expected delivery on 12 Dec"
+    ],
+    [
+     "2026-12-03T07:00:00",
+     "Agent assigned",
+     "",
+     "In Transit"
+    ],
+    [
+     "2026-12-04T14:00:00",
+     "OutForDelivery",
+     "Mumbai Hub",
+     "IN_TRANSIT"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654329",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Order Confirmed",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "Out for Pickup",
+      "Surat",
+      "returnReceived"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "Out for Delivery",
+      "",
+      "Reached destination"
+     ],
+     [
+      "2026-12-05T14:00:00",
+      "Reaching you today",
+      "Mumbai Hub",
+      "Left facility"
+     ],
+     [
+      "2026-12-06T21:00:00",
+      "Delivered",
+      "Return center",
+      "Bagged"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654329",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_DELIVERED",
+    "status_raw": "Delivered",
+    "status_detail": "Order Confirmed",
+    "current_location": "Return center",
+    "last_update": "2026-12-06T21:00:00",
+    "delivered_on": "2026-12-06T21:00:00",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "Out for Pickup",
+     "Surat",
+     "returnReceived"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "Out for Delivery",
+     "",
+     "Reached destination"
+    ],
+    [
+     "2026-12-05T14:00:00",
+     "Reaching you today",
+     "Mumbai Hub",
+     "Left facility"
+    ],
+    [
+     "2026-12-06T21:00:00",
+     "Delivered",
+     "Return center",
+     "Bagged"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901230",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "OutForPickup",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "12345678901230",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "OUT_FOR_PICKUP",
+    "status_raw": "OutForPickup",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "31",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "Agent assigned",
+      "Surat",
+      "Detained at hub"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "31",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "OUT_FOR_PICKUP",
+    "status_raw": "Agent assigned",
+    "status_detail": "Detained at hub",
+    "current_location": "Surat",
+    "last_update": "2026-12-05T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "Agent assigned",
+     "Surat",
+     "Detained at hub"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10032",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "Out for Delivery",
+      "Surat",
+      "Collected"
+     ],
+     [
+      "2026-12-07T07:00:00",
+      "Reaching you today",
+      "",
+      "Pending"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10032",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "OUT_FOR_DELIVERY",
+    "status_raw": "Reaching you today",
+    "status_detail": "Pending",
+    "current_location": "",
+    "last_update": "2026-12-07T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "Out for Delivery",
+     "Surat",
+     "Collected"
+    ],
+    [
+     "2026-12-07T07:00:00",
+     "Reaching you today",
+     "",
+     "Pending"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654333",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "OFD",
+    "status_detail": "Pending",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "OFD",
+      "Surat",
+      "Order Confirmed"
+     ],
+     [
+      "2026-12-08T07:00:00",
+      "Near You",
+      "",
+      "Ready for pickup"
+     ],
+     [
+      "2026-12-09T14:00:00",
+      "Delivery done",
+      "Mumbai Hub",
+      "Pickup requested"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654333",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_OUT_FOR_DELIVERY",
+    "status_raw": "OFD",
+    "status_detail": "Pending",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-09T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "OFD",
+     "Surat",
+     "Order Confirmed"
+    ],
+    [
+     "2026-12-08T07:00:00",
+     "Near You",
+     "",
+     "Ready for pickup"
+    ],
+    [
+     "2026-12-09T14:00:00",
+     "Delivery done",
+     "Mumbai Hub",
+     "Pickup requested"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901234",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "OutForDelivery",
+      "Surat",
+      "Reattempt"
+     ],
+     [
+      "2026-12-09T07:00:00",
+      "with delivery agent",
+      "",
+      "Soft Data uploaded"
+     ],
+     [
+      "2026-12-01T14:00:00",
+      "Shipment Delivered",
+      "Mumbai Hub",
+      "Contact Customer Service"
+     ],
+     [
+      "2026-12-02T21:00:00",
+      "Expected delivery on 12 Dec",
+      "Return center",
+      "pickup scheduled"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901234",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_OUT_FOR_DELIVERY",
+    "status_raw": "with delivery agent",
+    "status_detail": "Soft Data uploaded",
+    "current_location": "",
+    "last_update": "2026-12-09T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T14:00:00",
+     "Shipment Delivered",
+     "Mumbai Hub",
+     "Contact Customer Service"
+    ],
+    [
+     "2026-12-02T21:00:00",
+     "Expected delivery on 12 Dec",
+     "Return center",
+     "pickup scheduled"
+    ],
+    [
+     "2026-12-08T00:00:00",
+     "OutForDelivery",
+     "Surat",
+     "Reattempt"
+    ],
+    [
+     "2026-12-09T07:00:00",
+     "with delivery agent",
+     "",
+     "Soft Data uploaded"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "35",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "35",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "AB10036",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Near You",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "Near You",
+      "Surat",
+      "address incorrect"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10036",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "OUT_FOR_DELIVERY",
+    "status_raw": "Near You",
+    "status_detail": "address incorrect",
+    "current_location": "Surat",
+    "last_update": "2026-12-01T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "Near You",
+     "Surat",
+     "address incorrect"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654337",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Picked up",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "with delivery agent",
+      "Surat",
+      "premises closed"
+     ],
+     [
+      "2026-12-03T07:00:00",
+      "Shipment Delivered",
+      "",
+      "closed as per client"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654337",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_DELIVERED",
+    "status_raw": "Shipment Delivered",
+    "status_detail": "Picked up",
+    "current_location": "",
+    "last_update": "2026-12-03T07:00:00",
+    "delivered_on": "2026-12-03T07:00:00",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "with delivery agent",
+     "Surat",
+     "premises closed"
+    ],
+    [
+     "2026-12-03T07:00:00",
+     "Shipment Delivered",
+     "",
+     "closed as per client"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901238",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "Delivered",
+      "Surat",
+      "R1234567"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "DLVD",
+      "",
+      "by the rider"
+     ],
+     [
+      "2026-12-05T14:00:00",
+      "In Transit",
+      "Mumbai Hub",
+      "as per merchant"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901238",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "IN_TRANSIT",
+    "status_raw": "In Transit",
+    "status_detail": "as per merchant",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-05T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "Delivered",
+     "Surat",
+     "R1234567"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "DLVD",
+     "",
+     "by the rider"
+    ],
+    [
+     "2026-12-05T14:00:00",
+     "In Transit",
+     "Mumbai Hub",
+     "as per merchant"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "39",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Delivery done",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "Delivery done",
+      "Surat",
+      "   "
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "will be delivered by 29 August",
+      "",
+      "RTO"
+     ],
+     [
+      "2026-12-06T14:00:00",
+      "IN_TRANSIT",
+      "Mumbai Hub",
+      "ShipmentRtoConfirmed"
+     ],
+     [
+      "2026-12-07T21:00:00",
+      "returnReceived",
+      "Return center",
+      "RtoInitiated"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "39",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_DELIVERED",
+    "status_raw": "Delivery done",
+    "status_detail": "RtoInitiated",
+    "current_location": "Return center",
+    "last_update": "2026-12-07T21:00:00",
+    "delivered_on": "2026-12-04T00:00:00",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "Delivery done",
+     "Surat",
+     "   "
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "will be delivered by 29 August",
+     "",
+     "RTO"
+    ],
+    [
+     "2026-12-06T14:00:00",
+     "IN_TRANSIT",
+     "Mumbai Hub",
+     "ShipmentRtoConfirmed"
+    ],
+    [
+     "2026-12-07T21:00:00",
+     "returnReceived",
+     "Return center",
+     "RtoInitiated"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10040",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "AB10040",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "R987654341",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "InScan",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "DLVD",
+      "Surat",
+      "Cancelled by Ajio"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654341",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_DELIVERED",
+    "status_raw": "DLVD",
+    "status_detail": "InScan",
+    "current_location": "Surat",
+    "last_update": "2026-12-06T00:00:00",
+    "delivered_on": "2026-12-06T00:00:00",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "DLVD",
+     "Surat",
+     "Cancelled by Ajio"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901242",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "will be delivered by 29 August",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "will be delivered by 29 August",
+      "Surat",
+      "destroyed"
+     ],
+     [
+      "2026-12-08T07:00:00",
+      "IN_TRANSIT",
+      "",
+      "Pickup Unsuccessful"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901242",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "will be delivered by 29 August",
+    "status_detail": "Pickup Unsuccessful",
+    "current_location": "",
+    "last_update": "2026-12-08T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "Pickup Unsuccessful"
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "will be delivered by 29 August",
+     "Surat",
+     "destroyed"
+    ],
+    [
+     "2026-12-08T07:00:00",
+     "IN_TRANSIT",
+     "",
+     "Pickup Unsuccessful"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "43",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "Expected delivery on 12 Dec",
+      "Surat",
+      "QCFail"
+     ],
+     [
+      "2026-12-09T07:00:00",
+      "Dispatched",
+      "",
+      "Customer failed the quality check"
+     ],
+     [
+      "2026-12-01T14:00:00",
+      "Reached destination",
+      "Mumbai Hub",
+      "Undelivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "43",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "IN_TRANSIT",
+    "status_raw": "Dispatched",
+    "status_detail": "Customer failed the quality check",
+    "current_location": "",
+    "last_update": "2026-12-09T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T14:00:00",
+     "Reached destination",
+     "Mumbai Hub",
+     "Undelivered"
+    ],
+    [
+     "2026-12-08T00:00:00",
+     "Expected delivery on 12 Dec",
+     "Surat",
+     "QCFail"
+    ],
+    [
+     "2026-12-09T07:00:00",
+     "Dispatched",
+     "",
+     "Customer failed the quality check"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10044",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "In Transit",
+      "Surat",
+      "Customer refused"
+     ],
+     [
+      "2026-12-01T07:00:00",
+      "Received at Surat hub",
+      "",
+      "rejected by consignee"
+     ],
+     [
+      "2026-12-02T14:00:00",
+      "Left facility",
+      "Mumbai Hub",
+      "NSL"
+     ],
+     [
+      "2026-12-03T21:00:00",
+      "Shipped",
+      "Return center",
+      "Out for Pickup"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10044",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "In Transit",
+    "status_detail": "Customer refused",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T07:00:00",
+     "Received at Surat hub",
+     "",
+     "rejected by consignee"
+    ],
+    [
+     "2026-12-02T14:00:00",
+     "Left facility",
+     "Mumbai Hub",
+     "NSL"
+    ],
+    [
+     "2026-12-03T21:00:00",
+     "Shipped",
+     "Return center",
+     "Out for Pickup"
+    ],
+    [
+     "2026-12-09T00:00:00",
+     "In Transit",
+     "Surat",
+     "Customer refused"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654345",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "IN_TRANSIT",
+    "status_detail": "Connected to Mumbai",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "R987654345",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "IN_TRANSIT",
+    "status_detail": "Connected to Mumbai",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "12345678901246",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "Dispatched",
+      "Surat",
+      "Near You"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901246",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "IN_TRANSIT",
+    "status_raw": "Dispatched",
+    "status_detail": "Near You",
+    "current_location": "Surat",
+    "last_update": "2026-12-02T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "Dispatched",
+     "Surat",
+     "Near You"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "47",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "Received at Surat hub",
+      "Surat",
+      "DLVD"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "Left facility",
+      "",
+      "will be delivered by 29 August"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "47",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "IN_TRANSIT",
+    "status_raw": "Left facility",
+    "status_detail": "will be delivered by 29 August",
+    "current_location": "",
+    "last_update": "2026-12-04T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "Received at Surat hub",
+     "Surat",
+     "DLVD"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "Left facility",
+     "",
+     "will be delivered by 29 August"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10048",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "returnReceived",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "returnReceived",
+      "Surat",
+      "Dispatched"
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "Bagged",
+      "",
+      "Received at Surat hub"
+     ],
+     [
+      "2026-12-06T14:00:00",
+      "Arrived at hub",
+      "Mumbai Hub",
+      "returnReceived"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10048",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "returnReceived",
+    "status_detail": "returnReceived",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-06T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "returnReceived",
+     "Surat",
+     "Dispatched"
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "Bagged",
+     "",
+     "Received at Surat hub"
+    ],
+    [
+     "2026-12-06T14:00:00",
+     "Arrived at hub",
+     "Mumbai Hub",
+     "returnReceived"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654349",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "returnReceived",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "Reached destination",
+      "Surat",
+      "Bagged"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "Connected to Mumbai",
+      "",
+      "Connected to Mumbai"
+     ],
+     [
+      "2026-12-07T14:00:00",
+      "Departed",
+      "Mumbai Hub",
+      "Shipped"
+     ],
+     [
+      "2026-12-08T21:00:00",
+      "Detained at hub",
+      "Return center",
+      "Arrived at hub"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654349",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Detained at hub",
+    "status_detail": "returnReceived",
+    "current_location": "Return center",
+    "last_update": "2026-12-08T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "returnReceived"
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "Reached destination",
+     "Surat",
+     "Bagged"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "Connected to Mumbai",
+     "",
+     "Connected to Mumbai"
+    ],
+    [
+     "2026-12-07T14:00:00",
+     "Departed",
+     "Mumbai Hub",
+     "Shipped"
+    ],
+    [
+     "2026-12-08T21:00:00",
+     "Detained at hub",
+     "Return center",
+     "Arrived at hub"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901250",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "12345678901250",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "51",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Bagged",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "Bagged",
+      "Surat",
+      "PickDone"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "51",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "IN_TRANSIT",
+    "status_raw": "Bagged",
+    "status_detail": "PickDone",
+    "current_location": "Surat",
+    "last_update": "2026-12-07T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "Bagged",
+     "Surat",
+     "PickDone"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10052",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "Connected to Mumbai",
+      "Surat",
+      "Data Received"
+     ],
+     [
+      "2026-12-09T07:00:00",
+      "Departed",
+      "",
+      "Shipment Created"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10052",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "IN_TRANSIT",
+    "status_raw": "Departed",
+    "status_detail": "Shipment Created",
+    "current_location": "",
+    "last_update": "2026-12-09T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-08T00:00:00",
+     "Connected to Mumbai",
+     "Surat",
+     "Data Received"
+    ],
+    [
+     "2026-12-09T07:00:00",
+     "Departed",
+     "",
+     "Shipment Created"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654353",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "In Transit",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "Shipped",
+      "Surat",
+      "Awaiting pickup"
+     ],
+     [
+      "2026-12-01T07:00:00",
+      "InScan",
+      "",
+      "Rescheduled"
+     ],
+     [
+      "2026-12-02T14:00:00",
+      "Held at customs",
+      "Mumbai Hub",
+      "Reattempt"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654353",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "Shipped",
+    "status_detail": "In Transit",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T07:00:00",
+     "InScan",
+     "",
+     "Rescheduled"
+    ],
+    [
+     "2026-12-02T14:00:00",
+     "Held at customs",
+     "Mumbai Hub",
+     "Reattempt"
+    ],
+    [
+     "2026-12-09T00:00:00",
+     "Shipped",
+     "Surat",
+     "Awaiting pickup"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901254",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Arrived at hub",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "Arrived at hub",
+      "Surat",
+      "pickup scheduled"
+     ],
+     [
+      "2026-12-02T07:00:00",
+      "Misrouted",
+      "",
+      "shipment-rto"
+     ],
+     [
+      "2026-12-03T14:00:00",
+      "Picked up",
+      "Mumbai Hub",
+      "Return pickup from customer"
+     ],
+     [
+      "2026-12-04T21:00:00",
+      "Collected",
+      "Return center",
+      "back to origin"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901254",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "Arrived at hub",
+    "status_detail": "back to origin",
+    "current_location": "Return center",
+    "last_update": "2026-12-04T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "Arrived at hub",
+     "Surat",
+     "pickup scheduled"
+    ],
+    [
+     "2026-12-02T07:00:00",
+     "Misrouted",
+     "",
+     "shipment-rto"
+    ],
+    [
+     "2026-12-03T14:00:00",
+     "Picked up",
+     "Mumbai Hub",
+     "Return pickup from customer"
+    ],
+    [
+     "2026-12-04T21:00:00",
+     "Collected",
+     "Return center",
+     "back to origin"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "55",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "55",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "AB10056",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "InScan",
+      "Surat",
+      "cancelled by system auto"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10056",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "InScan",
+    "status_detail": "cancelled by system auto",
+    "current_location": "Surat",
+    "last_update": "2026-12-03T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "cancelled by system auto"
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "InScan",
+     "Surat",
+     "cancelled by system auto"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654357",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Misrouted",
+    "status_detail": "Shipment Delivered",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "Misrouted",
+      "Surat",
+      "Cancelled by etailer"
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "Picked up",
+      "",
+      "Ündelivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654357",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "Misrouted",
+    "status_detail": "Shipment Delivered",
+    "current_location": "",
+    "last_update": "2026-12-05T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "Misrouted",
+     "Surat",
+     "Cancelled by etailer"
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "Picked up",
+     "",
+     "Ündelivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901258",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "Detained at hub",
+      "Surat",
+      "refused by customer"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "PickDone",
+      "",
+      ""
+     ],
+     [
+      "2026-12-07T14:00:00",
+      "Pending",
+      "Mumbai Hub",
+      "   "
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901258",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PENDING",
+    "status_raw": "Pending",
+    "status_detail": "   ",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-07T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "Detained at hub",
+     "Surat",
+     "refused by customer"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "PickDone",
+     "",
+     ""
+    ],
+    [
+     "2026-12-07T14:00:00",
+     "Pending",
+     "Mumbai Hub",
+     "   "
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "59",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "Held at customs",
+      "Surat",
+      "RtoInitiated"
+     ],
+     [
+      "2026-12-07T07:00:00",
+      "Pickup done",
+      "",
+      "Marked RTO"
+     ],
+     [
+      "2026-12-08T14:00:00",
+      "Manifested",
+      "Mumbai Hub",
+      "Return to Origin"
+     ],
+     [
+      "2026-12-09T21:00:00",
+      "Order Confirmed",
+      "Return center",
+      "Returned to seller"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "59",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_PENDING",
+    "status_raw": "Order Confirmed",
+    "status_detail": "Returned to seller",
+    "current_location": "Return center",
+    "last_update": "2026-12-09T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "Held at customs",
+     "Surat",
+     "RtoInitiated"
+    ],
+    [
+     "2026-12-07T07:00:00",
+     "Pickup done",
+     "",
+     "Marked RTO"
+    ],
+    [
+     "2026-12-08T14:00:00",
+     "Manifested",
+     "Mumbai Hub",
+     "Return to Origin"
+    ],
+    [
+     "2026-12-09T21:00:00",
+     "Order Confirmed",
+     "Return center",
+     "Returned to seller"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10060",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Picked up",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "AB10060",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "PICKED_UP",
+    "status_raw": "Picked up",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "R987654361",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Near You",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "PickDone",
+      "Surat",
+      "Shipment Lost"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654361",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_PICKED_UP",
+    "status_raw": "PickDone",
+    "status_detail": "Near You",
+    "current_location": "Surat",
+    "last_update": "2026-12-08T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-08T00:00:00",
+     "PickDone",
+     "Surat",
+     "Shipment Lost"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901262",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "Pickup done",
+      "Surat",
+      "NotPicked"
+     ],
+     [
+      "2026-12-01T07:00:00",
+      "Manifested",
+      "",
+      "QC Fail"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901262",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PICKED_UP",
+    "status_raw": "Pickup done",
+    "status_detail": "NotPicked",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T07:00:00",
+     "Manifested",
+     "",
+     "QC Fail"
+    ],
+    [
+     "2026-12-09T00:00:00",
+     "Pickup done",
+     "Surat",
+     "NotPicked"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "63",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Collected",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "Collected",
+      "Surat",
+      "Not Delivered - door lock"
+     ],
+     [
+      "2026-12-02T07:00:00",
+      "Data Received",
+      "",
+      "Delivery attempt failed"
+     ],
+     [
+      "2026-12-03T14:00:00",
+      "Ready for pickup",
+      "Mumbai Hub",
+      "Customer refused"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "63",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Collected",
+    "status_detail": "Customer refused",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-03T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "Customer refused"
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "Collected",
+     "Surat",
+     "Not Delivered - door lock"
+    ],
+    [
+     "2026-12-02T07:00:00",
+     "Data Received",
+     "",
+     "Delivery attempt failed"
+    ],
+    [
+     "2026-12-03T14:00:00",
+     "Ready for pickup",
+     "Mumbai Hub",
+     "Customer refused"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10064",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "Pending",
+      "Surat",
+      "Out for Pickup"
+     ],
+     [
+      "2026-12-03T07:00:00",
+      "Shipment Created",
+      "",
+      "OutForPickup"
+     ],
+     [
+      "2026-12-04T14:00:00",
+      "Pickup requested",
+      "Mumbai Hub",
+      "Agent assigned"
+     ],
+     [
+      "2026-12-05T21:00:00",
+      "Reattempt",
+      "Return center",
+      "Out for Delivery"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10064",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_PENDING",
+    "status_raw": "Reattempt",
+    "status_detail": "Out for Delivery",
+    "current_location": "Return center",
+    "last_update": "2026-12-05T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "Pending",
+     "Surat",
+     "Out for Pickup"
+    ],
+    [
+     "2026-12-03T07:00:00",
+     "Shipment Created",
+     "",
+     "OutForPickup"
+    ],
+    [
+     "2026-12-04T14:00:00",
+     "Pickup requested",
+     "Mumbai Hub",
+     "Agent assigned"
+    ],
+    [
+     "2026-12-05T21:00:00",
+     "Reattempt",
+     "Return center",
+     "Out for Delivery"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654365",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Out for Delivery",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "R987654365",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_OUT_FOR_DELIVERY",
+    "status_raw": "",
+    "status_detail": "Out for Delivery",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "12345678901266",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Data Received",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "Data Received",
+      "Surat",
+      "Delivery done"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901266",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "PENDING",
+    "status_raw": "Data Received",
+    "status_detail": "Delivery done",
+    "current_location": "Surat",
+    "last_update": "2026-12-04T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "Data Received",
+     "Surat",
+     "Delivery done"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "67",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "Shipment Created",
+      "Surat",
+      "In Transit"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "Pickup requested",
+      "",
+      "IN_TRANSIT"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "67",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PENDING",
+    "status_raw": "Pickup requested",
+    "status_detail": "IN_TRANSIT",
+    "current_location": "",
+    "last_update": "2026-12-06T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "Shipment Created",
+     "Surat",
+     "In Transit"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "Pickup requested",
+     "",
+     "IN_TRANSIT"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10068",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "Order Confirmed",
+      "Surat",
+      "Reached destination"
+     ],
+     [
+      "2026-12-07T07:00:00",
+      "Awaiting pickup",
+      "",
+      "Left facility"
+     ],
+     [
+      "2026-12-08T14:00:00",
+      "Soft Data uploaded",
+      "Mumbai Hub",
+      "Bagged"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10068",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PENDING",
+    "status_raw": "Soft Data uploaded",
+    "status_detail": "Bagged",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-08T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "Order Confirmed",
+     "Surat",
+     "Reached destination"
+    ],
+    [
+     "2026-12-07T07:00:00",
+     "Awaiting pickup",
+     "",
+     "Left facility"
+    ],
+    [
+     "2026-12-08T14:00:00",
+     "Soft Data uploaded",
+     "Mumbai Hub",
+     "Bagged"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654369",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Ready for pickup",
+    "status_detail": "NSL",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "Ready for pickup",
+      "Surat",
+      "Arrived at hub"
+     ],
+     [
+      "2026-12-08T07:00:00",
+      "Rescheduled",
+      "",
+      "Departed"
+     ],
+     [
+      "2026-12-09T14:00:00",
+      "Contact Customer Service",
+      "Mumbai Hub",
+      "InScan"
+     ],
+     [
+      "2026-12-01T21:00:00",
+      "Return pickup from customer",
+      "Return center",
+      "Misrouted"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654369",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_PENDING",
+    "status_raw": "Ready for pickup",
+    "status_detail": "NSL",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-09T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T21:00:00",
+     "Return pickup from customer",
+     "Return center",
+     "Misrouted"
+    ],
+    [
+     "2026-12-07T00:00:00",
+     "Ready for pickup",
+     "Surat",
+     "Arrived at hub"
+    ],
+    [
+     "2026-12-08T07:00:00",
+     "Rescheduled",
+     "",
+     "Departed"
+    ],
+    [
+     "2026-12-09T14:00:00",
+     "Contact Customer Service",
+     "Mumbai Hub",
+     "InScan"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901270",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "12345678901270",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "71",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "Awaiting pickup",
+      "Surat",
+      "Pending"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "71",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PENDING",
+    "status_raw": "Awaiting pickup",
+    "status_detail": "Pending",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-09T00:00:00",
+     "Awaiting pickup",
+     "Surat",
+     "Pending"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10072",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Rescheduled",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "Rescheduled",
+      "Surat",
+      "Ready for pickup"
+     ],
+     [
+      "2026-12-02T07:00:00",
+      "Contact Customer Service",
+      "",
+      "Pickup requested"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10072",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "PENDING",
+    "status_raw": "Rescheduled",
+    "status_detail": "Pickup requested",
+    "current_location": "",
+    "last_update": "2026-12-02T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "Rescheduled",
+     "Surat",
+     "Ready for pickup"
+    ],
+    [
+     "2026-12-02T07:00:00",
+     "Contact Customer Service",
+     "",
+     "Pickup requested"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654373",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "Not Delivered - door lock",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "Reattempt",
+      "Surat",
+      "Soft Data uploaded"
+     ],
+     [
+      "2026-12-03T07:00:00",
+      "pickup scheduled",
+      "",
+      "Contact Customer Service"
+     ],
+     [
+      "2026-12-04T14:00:00",
+      "back to origin",
+      "Mumbai Hub",
+      "pickup scheduled"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654373",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNDELIVERED",
+    "status_raw": "back to origin",
+    "status_detail": "Not Delivered - door lock",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-04T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "Not Delivered - door lock"
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "Reattempt",
+     "Surat",
+     "Soft Data uploaded"
+    ],
+    [
+     "2026-12-03T07:00:00",
+     "pickup scheduled",
+     "",
+     "Contact Customer Service"
+    ],
+    [
+     "2026-12-04T14:00:00",
+     "back to origin",
+     "Mumbai Hub",
+     "pickup scheduled"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901274",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "Soft Data uploaded",
+      "Surat",
+      "back to origin"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "shipment-rto",
+      "",
+      "cancelled at customer's request"
+     ],
+     [
+      "2026-12-05T14:00:00",
+      "cancelled at customer's request",
+      "Mumbai Hub",
+      "customer not responding"
+     ],
+     [
+      "2026-12-06T21:00:00",
+      "address incorrect",
+      "Return center",
+      "pincode not serviceable"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901274",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "address incorrect",
+    "status_detail": "pincode not serviceable",
+    "current_location": "Return center",
+    "last_update": "2026-12-06T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "cancelled at customer's request"
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "Soft Data uploaded",
+     "Surat",
+     "back to origin"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "shipment-rto",
+     "",
+     "cancelled at customer's request"
+    ],
+    [
+     "2026-12-05T14:00:00",
+     "cancelled at customer's request",
+     "Mumbai Hub",
+     "customer not responding"
+    ],
+    [
+     "2026-12-06T21:00:00",
+     "address incorrect",
+     "Return center",
+     "pincode not serviceable"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "75",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Contact Customer Service",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "75",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "Contact Customer Service",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "AB10076",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "pickup scheduled",
+      "Surat",
+      "closed as per client"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10076",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "OUT_FOR_PICKUP",
+    "status_raw": "pickup scheduled",
+    "status_detail": "closed as per client",
+    "current_location": "Surat",
+    "last_update": "2026-12-05T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "pickup scheduled",
+     "Surat",
+     "closed as per client"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654377",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "QC Fail",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "shipment-rto",
+      "Surat",
+      "by the rider"
+     ],
+     [
+      "2026-12-07T07:00:00",
+      "cancelled at customer's request",
+      "",
+      "as per merchant"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654377",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "cancelled at customer's request",
+    "status_detail": "QC Fail",
+    "current_location": "",
+    "last_update": "2026-12-07T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "QC_FAIL",
+    "cancel_reason": "QC Fail"
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "shipment-rto",
+     "Surat",
+     "by the rider"
+    ],
+    [
+     "2026-12-07T07:00:00",
+     "cancelled at customer's request",
+     "",
+     "as per merchant"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901278",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "Return pickup from customer",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "Return pickup from customer",
+      "Surat",
+      "RTO"
+     ],
+     [
+      "2026-12-08T07:00:00",
+      "customer not responding",
+      "",
+      "ShipmentRtoConfirmed"
+     ],
+     [
+      "2026-12-09T14:00:00",
+      "Cancelled by Shadowfax",
+      "Mumbai Hub",
+      "RtoInitiated"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901278",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "RETURN_PICKED_UP",
+    "status_raw": "Return pickup from customer",
+    "status_detail": "RtoInitiated",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-09T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "Return pickup from customer",
+     "Surat",
+     "RTO"
+    ],
+    [
+     "2026-12-08T07:00:00",
+     "customer not responding",
+     "",
+     "ShipmentRtoConfirmed"
+    ],
+    [
+     "2026-12-09T14:00:00",
+     "Cancelled by Shadowfax",
+     "Mumbai Hub",
+     "RtoInitiated"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "79",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "back to origin",
+      "Surat",
+      "Returned to seller"
+     ],
+     [
+      "2026-12-09T07:00:00",
+      "pincode not serviceable",
+      "",
+      "RVP Delivered"
+     ],
+     [
+      "2026-12-01T14:00:00",
+      "cancelled by Zara Store",
+      "Mumbai Hub",
+      "Pickup Cancelled By Etailer"
+     ],
+     [
+      "2026-12-02T21:00:00",
+      "premises closed",
+      "Return center",
+      "Order cancelled as per the seller's instructions"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "79",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "pincode not serviceable",
+    "status_detail": "RVP Delivered",
+    "current_location": "",
+    "last_update": "2026-12-09T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Order cancelled as per the seller's instructions"
+   },
+   "order": [
+    [
+     "2026-12-01T14:00:00",
+     "cancelled by Zara Store",
+     "Mumbai Hub",
+     "Pickup Cancelled By Etailer"
+    ],
+    [
+     "2026-12-02T21:00:00",
+     "premises closed",
+     "Return center",
+     "Order cancelled as per the seller's instructions"
+    ],
+    [
+     "2026-12-08T00:00:00",
+     "back to origin",
+     "Surat",
+     "Returned to seller"
+    ],
+    [
+     "2026-12-09T07:00:00",
+     "pincode not serviceable",
+     "",
+     "RVP Delivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10080",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "AB10080",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "R987654381",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "customer not responding",
+    "status_detail": "destroyed",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-01T00:00:00",
+      "customer not responding",
+      "Surat",
+      "Pickup Unsuccessful"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654381",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "LOST",
+    "status_raw": "customer not responding",
+    "status_detail": "destroyed",
+    "current_location": "Surat",
+    "last_update": "2026-12-01T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-01T00:00:00",
+     "customer not responding",
+     "Surat",
+     "Pickup Unsuccessful"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901282",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "pincode not serviceable",
+      "Surat",
+      "Customer failed the quality check"
+     ],
+     [
+      "2026-12-03T07:00:00",
+      "cancelled by Zara Store",
+      "",
+      "Undelivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901282",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "cancelled by Zara Store",
+    "status_detail": "Undelivered",
+    "current_location": "",
+    "last_update": "2026-12-03T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "QC_FAIL",
+    "cancel_reason": "Customer failed the quality check"
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "pincode not serviceable",
+     "Surat",
+     "Customer failed the quality check"
+    ],
+    [
+     "2026-12-03T07:00:00",
+     "cancelled by Zara Store",
+     "",
+     "Undelivered"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "83",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "address incorrect",
+      "Surat",
+      "rejected by consignee"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "cancelled by system auto",
+      "",
+      "NSL"
+     ],
+     [
+      "2026-12-05T14:00:00",
+      "closed as per client",
+      "Mumbai Hub",
+      "Out for Pickup"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "83",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "OUT_FOR_PICKUP",
+    "status_raw": "closed as per client",
+    "status_detail": "Out for Pickup",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-05T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "address incorrect",
+     "Surat",
+     "rejected by consignee"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "cancelled by system auto",
+     "",
+     "NSL"
+    ],
+    [
+     "2026-12-05T14:00:00",
+     "closed as per client",
+     "Mumbai Hub",
+     "Out for Pickup"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10084",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "Cancelled by Shadowfax",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "Cancelled by Shadowfax",
+      "Surat",
+      "Out for Delivery"
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "phone switched off",
+      "",
+      "OFD"
+     ],
+     [
+      "2026-12-06T14:00:00",
+      "self collect",
+      "Mumbai Hub",
+      "OutForDelivery"
+     ],
+     [
+      "2026-12-07T21:00:00",
+      "R1234567",
+      "Return center",
+      "Reaching you today"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10084",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "CANCELLED",
+    "status_raw": "Cancelled by Shadowfax",
+    "status_detail": "Reaching you today",
+    "current_location": "Return center",
+    "last_update": "2026-12-07T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "COURIER",
+    "cancel_reason": "Cancelled by Shadowfax"
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "Cancelled by Shadowfax",
+     "Surat",
+     "Out for Delivery"
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "phone switched off",
+     "",
+     "OFD"
+    ],
+    [
+     "2026-12-06T14:00:00",
+     "self collect",
+     "Mumbai Hub",
+     "OutForDelivery"
+    ],
+    [
+     "2026-12-07T21:00:00",
+     "R1234567",
+     "Return center",
+     "Reaching you today"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654385",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "RPCancel",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "R987654385",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "RPCancel",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "RPCancel"
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "12345678901286",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-06T00:00:00",
+      "cancelled by system auto",
+      "Surat",
+      "will be delivered by 29 August"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901286",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "cancelled by system auto",
+    "status_detail": "will be delivered by 29 August",
+    "current_location": "Surat",
+    "last_update": "2026-12-06T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "UNKNOWN",
+    "cancel_reason": "will be delivered by 29 August"
+   },
+   "order": [
+    [
+     "2026-12-06T00:00:00",
+     "cancelled by system auto",
+     "Surat",
+     "will be delivered by 29 August"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "87",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "phone switched off",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "phone switched off",
+      "Surat",
+      "Received at Surat hub"
+     ],
+     [
+      "2026-12-08T07:00:00",
+      "self collect",
+      "",
+      "returnReceived"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "87",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RETURN_IN_TRANSIT",
+    "status_raw": "phone switched off",
+    "status_detail": "returnReceived",
+    "current_location": "",
+    "last_update": "2026-12-08T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "phone switched off",
+     "Surat",
+     "Received at Surat hub"
+    ],
+    [
+     "2026-12-08T07:00:00",
+     "self collect",
+     "",
+     "returnReceived"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10088",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-08T00:00:00",
+      "premises closed",
+      "Surat",
+      "Connected to Mumbai"
+     ],
+     [
+      "2026-12-09T07:00:00",
+      "Cancelled by etailer",
+      "",
+      "Shipped"
+     ],
+     [
+      "2026-12-01T14:00:00",
+      "by the rider",
+      "Mumbai Hub",
+      "Arrived at hub"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10088",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Cancelled by etailer",
+    "status_detail": "Shipped",
+    "current_location": "",
+    "last_update": "2026-12-09T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Cancelled by etailer"
+   },
+   "order": [
+    [
+     "2026-12-01T14:00:00",
+     "by the rider",
+     "Mumbai Hub",
+     "Arrived at hub"
+    ],
+    [
+     "2026-12-08T00:00:00",
+     "premises closed",
+     "Surat",
+     "Connected to Mumbai"
+    ],
+    [
+     "2026-12-09T07:00:00",
+     "Cancelled by etailer",
+     "",
+     "Shipped"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654389",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "RVP Delivered",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-09T00:00:00",
+      "closed as per client",
+      "Surat",
+      "Misrouted"
+     ],
+     [
+      "2026-12-01T07:00:00",
+      "Ündelivered",
+      "",
+      "Detained at hub"
+     ],
+     [
+      "2026-12-02T14:00:00",
+      "as per merchant",
+      "Mumbai Hub",
+      "Held at customs"
+     ],
+     [
+      "2026-12-03T21:00:00",
+      "   ",
+      "Return center",
+      "Picked up"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654389",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "closed as per client",
+    "status_detail": "RVP Delivered",
+    "current_location": "Surat",
+    "last_update": "2026-12-09T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "closed as per client"
+   },
+   "order": [
+    [
+     "2026-12-01T07:00:00",
+     "Ündelivered",
+     "",
+     "Detained at hub"
+    ],
+    [
+     "2026-12-02T14:00:00",
+     "as per merchant",
+     "Mumbai Hub",
+     "Held at customs"
+    ],
+    [
+     "2026-12-03T21:00:00",
+     "   ",
+     "Return center",
+     "Picked up"
+    ],
+    [
+     "2026-12-09T00:00:00",
+     "closed as per client",
+     "Surat",
+     "Misrouted"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901290",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "self collect",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "12345678901290",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "self collect",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "91",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-02T00:00:00",
+      "Cancelled by etailer",
+      "Surat",
+      "Shipment Created"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "91",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "CANCELLED",
+    "status_raw": "Cancelled by etailer",
+    "status_detail": "Shipment Created",
+    "current_location": "Surat",
+    "last_update": "2026-12-02T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "SELLER",
+    "cancel_reason": "Cancelled by etailer"
+   },
+   "order": [
+    [
+     "2026-12-02T00:00:00",
+     "Cancelled by etailer",
+     "Surat",
+     "Shipment Created"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "AB10092",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-03T00:00:00",
+      "Ündelivered",
+      "Surat",
+      "Rescheduled"
+     ],
+     [
+      "2026-12-04T07:00:00",
+      "as per merchant",
+      "",
+      "Reattempt"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10092",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "PENDING",
+    "status_raw": "as per merchant",
+    "status_detail": "Reattempt",
+    "current_location": "",
+    "last_update": "2026-12-04T07:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": [
+    [
+     "2026-12-03T00:00:00",
+     "Ündelivered",
+     "Surat",
+     "Rescheduled"
+    ],
+    [
+     "2026-12-04T07:00:00",
+     "as per merchant",
+     "",
+     "Reattempt"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "R987654393",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "R1234567",
+    "status_detail": "RtoInitiated",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-04T00:00:00",
+      "R1234567",
+      "Surat",
+      "shipment-rto"
+     ],
+     [
+      "2026-12-05T07:00:00",
+      "refused by customer",
+      "",
+      "Return pickup from customer"
+     ],
+     [
+      "2026-12-06T14:00:00",
+      "RTO",
+      "Mumbai Hub",
+      "back to origin"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "R987654393",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "R1234567",
+    "status_detail": "RtoInitiated",
+    "current_location": "Mumbai Hub",
+    "last_update": "2026-12-06T14:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "refused by customer"
+   },
+   "order": [
+    [
+     "2026-12-04T00:00:00",
+     "R1234567",
+     "Surat",
+     "shipment-rto"
+    ],
+    [
+     "2026-12-05T07:00:00",
+     "refused by customer",
+     "",
+     "Return pickup from customer"
+    ],
+    [
+     "2026-12-06T14:00:00",
+     "RTO",
+     "Mumbai Hub",
+     "back to origin"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "12345678901294",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-05T00:00:00",
+      "by the rider",
+      "Surat",
+      "pincode not serviceable"
+     ],
+     [
+      "2026-12-06T07:00:00",
+      "",
+      "",
+      "address incorrect"
+     ],
+     [
+      "2026-12-07T14:00:00",
+      "ShipmentRtoConfirmed",
+      "Mumbai Hub",
+      "Cancelled by Shadowfax"
+     ],
+     [
+      "2026-12-08T21:00:00",
+      "Return to Origin",
+      "Return center",
+      "cancelled by Zara Store"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "12345678901294",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "RTO",
+    "status_raw": "Return to Origin",
+    "status_detail": "cancelled by Zara Store",
+    "current_location": "Return center",
+    "last_update": "2026-12-08T21:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "RETURN",
+    "cancelled_by": "COURIER",
+    "cancel_reason": "Cancelled by Shadowfax"
+   },
+   "order": [
+    [
+     "2026-12-05T00:00:00",
+     "by the rider",
+     "Surat",
+     "pincode not serviceable"
+    ],
+    [
+     "2026-12-06T07:00:00",
+     "",
+     "",
+     "address incorrect"
+    ],
+    [
+     "2026-12-07T14:00:00",
+     "ShipmentRtoConfirmed",
+     "Mumbai Hub",
+     "Cancelled by Shadowfax"
+    ],
+    [
+     "2026-12-08T21:00:00",
+     "Return to Origin",
+     "Return center",
+     "cancelled by Zara Store"
+    ]
+   ]
+  },
+  {
+   "before": {
+    "awb": "95",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": []
+   },
+   "after": {
+    "awb": "95",
+    "partner": "Delhivery",
+    "ok": true,
+    "status": "UNKNOWN",
+    "status_raw": "",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "",
+    "cancel_reason": ""
+   },
+   "order": []
+  },
+  {
+   "before": {
+    "awb": "AB10096",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNKNOWN",
+    "status_raw": "refused by customer",
+    "status_detail": "",
+    "current_location": "",
+    "last_update": "",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "",
+    "cancelled_by": "",
+    "cancel_reason": "",
+    "events": [
+     [
+      "2026-12-07T00:00:00",
+      "refused by customer",
+      "Surat",
+      "Ündelivered"
+     ]
+    ]
+   },
+   "after": {
+    "awb": "AB10096",
+    "partner": "Delhivery",
+    "ok": false,
+    "status": "UNDELIVERED",
+    "status_raw": "refused by customer",
+    "status_detail": "Ündelivered",
+    "current_location": "Surat",
+    "last_update": "2026-12-07T00:00:00",
+    "delivered_on": "",
+    "reference_no": "",
+    "flow": "FORWARD",
+    "cancelled_by": "CUSTOMER",
+    "cancel_reason": "refused by customer"
+   },
+   "order": [
+    [
+     "2026-12-07T00:00:00",
+     "refused by customer",
+     "Surat",
+     "Ündelivered"
+    ]
+   ]
+  }
+ ],
+ "attribute": [
+  {
+   "status": "CANCELLED",
+   "status_raw": "",
+   "status_detail": "",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "   ",
+     "",
+     "RTO"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "RTO"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "   ",
+   "status_detail": "Returned to seller",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "RTO",
+     "",
+     "ShipmentRtoConfirmed"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Returned to seller"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "RTO",
+   "status_detail": "Shipment Lost",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "ShipmentRtoConfirmed",
+     "",
+     "RtoInitiated"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Shipment Lost"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "ShipmentRtoConfirmed",
+   "status_detail": "QCFail",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "RtoInitiated",
+     "",
+     "Marked RTO"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "QCFail"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "RtoInitiated",
+   "status_detail": "NSL",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Marked RTO",
+     "",
+     "Return to Origin"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Marked RTO",
+   "status_detail": "Reaching you today",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Return to Origin",
+     "",
+     "Returned to seller"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Reaching you today"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Return to Origin",
+   "status_detail": "will be delivered by 29 August",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Returned to seller",
+     "",
+     "RVP Delivered"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "will be delivered by 29 August"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Returned to seller",
+   "status_detail": "Reached destination",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "RVP Delivered",
+     "",
+     "Pickup Cancelled By Etailer"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Pickup Cancelled By Etailer"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "RVP Delivered",
+   "status_detail": "InScan",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Pickup Cancelled By Etailer",
+     "",
+     "Order cancelled as per the seller's instructions"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Order cancelled as per the seller's instructions"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Pickup Cancelled By Etailer",
+   "status_detail": "Collected",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Order cancelled as per the seller's instructions",
+     "",
+     "Cancelled by Ajio"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Order cancelled as per the seller's instructions",
+   "status_detail": "Pickup requested",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Cancelled by Ajio",
+     "",
+     "RPCancel"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Order cancelled as per the seller's instructions"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Cancelled by Ajio",
+   "status_detail": "shipment-rto",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "RPCancel",
+     "",
+     "RVPCancelledQCFail"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Cancelled by Ajio"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "RPCancel",
+   "status_detail": "Cancelled by Shadowfax",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "RVPCancelledQCFail",
+     "",
+     "Shipment Lost"
+    ]
+   ],
+   "party": [
+    "COURIER",
+    "Cancelled by Shadowfax"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "RVPCancelledQCFail",
+   "status_detail": "Cancelled by etailer",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Shipment Lost",
+     "",
+     "Damaged in transit"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Cancelled by etailer"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Shipment Lost",
+   "status_detail": "   ",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Damaged in transit",
+     "",
+     "destroyed"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Damaged in transit",
+   "status_detail": "RVP Delivered",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "destroyed",
+     "",
+     "Pickup Unsuccessful"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "RVP Delivered"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "destroyed",
+   "status_detail": "Damaged in transit",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Pickup Unsuccessful",
+     "",
+     "Unsuccessful pickup - customer not available"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "Unsuccessful pickup - customer not available"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Pickup Unsuccessful",
+   "status_detail": "Customer failed the quality check",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Unsuccessful pickup - customer not available",
+     "",
+     "NotPicked"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "Customer failed the quality check"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Unsuccessful pickup - customer not available",
+   "status_detail": "Out for Pickup",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "NotPicked",
+     "",
+     "QC Fail"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "QC Fail"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "NotPicked",
+   "status_detail": "Near You",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "QC Fail",
+     "",
+     "QCFail"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "QC Fail",
+   "status_detail": "Expected delivery on 12 Dec",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "QCFail",
+     "",
+     "Customer failed the quality check"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "QC Fail"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "QCFail",
+   "status_detail": "Left facility",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Customer failed the quality check",
+     "",
+     "Undelivered"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "QCFail"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Customer failed the quality check",
+   "status_detail": "Misrouted",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Undelivered",
+     "",
+     "Not Delivered - door lock"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "Customer failed the quality check"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Undelivered",
+   "status_detail": "Pending",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Not Delivered - door lock",
+     "",
+     "Delivery attempt failed"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "Not Delivered - door lock"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Not Delivered - door lock",
+   "status_detail": "Awaiting pickup",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Delivery attempt failed",
+     "",
+     "Customer refused"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Delivery attempt failed",
+   "status_detail": "Return pickup from customer",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Customer refused",
+     "",
+     "rejected by consignee"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "rejected by consignee"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Customer refused",
+   "status_detail": "cancelled by Zara Store",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "rejected by consignee",
+     "",
+     "NSL"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "Customer refused"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "rejected by consignee",
+   "status_detail": "Ündelivered",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "NSL",
+     "",
+     "Out for Pickup"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "rejected by consignee"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "NSL",
+   "status_detail": "RTO",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Out for Pickup",
+     "",
+     "OutForPickup"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "RTO"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Out for Pickup",
+   "status_detail": "Pickup Cancelled By Etailer",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "OutForPickup",
+     "",
+     "Agent assigned"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "OutForPickup",
+   "status_detail": "destroyed",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Agent assigned",
+     "",
+     "Out for Delivery"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "destroyed"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Agent assigned",
+   "status_detail": "Undelivered",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Out for Delivery",
+     "",
+     "OFD"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Undelivered"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Out for Delivery",
+   "status_detail": "OutForPickup",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "OFD",
+     "",
+     "OutForDelivery"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "OutForPickup"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "OFD",
+   "status_detail": "with delivery agent",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "OutForDelivery",
+     "",
+     "Reaching you today"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "with delivery agent"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "OutForDelivery",
+   "status_detail": "In Transit",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Reaching you today",
+     "",
+     "Near You"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Reaching you today",
+   "status_detail": "Bagged",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Near You",
+     "",
+     "with delivery agent"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Bagged"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Near You",
+   "status_detail": "Detained at hub",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "with delivery agent",
+     "",
+     "Delivered"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Detained at hub"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "with delivery agent",
+   "status_detail": "Manifested",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Delivered",
+     "",
+     "Delivery done"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Manifested"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Delivered",
+   "status_detail": "Rescheduled",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Delivery done",
+     "",
+     "Shipment Delivered"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Rescheduled"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Delivery done",
+   "status_detail": "back to origin",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Shipment Delivered",
+     "",
+     "DLVD"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Shipment Delivered",
+   "status_detail": "cancelled by system auto",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "DLVD",
+     "",
+     "will be delivered by 29 August"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "cancelled by system auto"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "DLVD",
+   "status_detail": "R1234567",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "will be delivered by 29 August",
+     "",
+     "Expected delivery on 12 Dec"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "R1234567"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "will be delivered by 29 August",
+   "status_detail": "ShipmentRtoConfirmed",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Expected delivery on 12 Dec",
+     "",
+     "In Transit"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "ShipmentRtoConfirmed"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Expected delivery on 12 Dec",
+   "status_detail": "Order cancelled as per the seller's instructions",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "In Transit",
+     "",
+     "IN_TRANSIT"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Order cancelled as per the seller's instructions"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "In Transit",
+   "status_detail": "Pickup Unsuccessful",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "IN_TRANSIT",
+     "",
+     "Dispatched"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "IN_TRANSIT",
+   "status_detail": "Not Delivered - door lock",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Dispatched",
+     "",
+     "Received at Surat hub"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "Not Delivered - door lock"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Dispatched",
+   "status_detail": "Agent assigned",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Received at Surat hub",
+     "",
+     "returnReceived"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Agent assigned"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Received at Surat hub",
+   "status_detail": "Delivered",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "returnReceived",
+     "",
+     "Reached destination"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Delivered"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "returnReceived",
+   "status_detail": "IN_TRANSIT",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Reached destination",
+     "",
+     "Left facility"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "IN_TRANSIT"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Reached destination",
+   "status_detail": "Connected to Mumbai",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Left facility",
+     "",
+     "Bagged"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Left facility",
+   "status_detail": "Held at customs",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Bagged",
+     "",
+     "Connected to Mumbai"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Held at customs"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Bagged",
+   "status_detail": "Data Received",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Connected to Mumbai",
+     "",
+     "Shipped"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Data Received"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Connected to Mumbai",
+   "status_detail": "Reattempt",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Shipped",
+     "",
+     "Arrived at hub"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Reattempt"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Shipped",
+   "status_detail": "cancelled at customer's request",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Arrived at hub",
+     "",
+     "Departed"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "cancelled at customer's request"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Arrived at hub",
+   "status_detail": "phone switched off",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Departed",
+     "",
+     "InScan"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Departed",
+   "status_detail": "by the rider",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "InScan",
+     "",
+     "Misrouted"
+    ]
+   ],
+   "party": [
+    "COURIER",
+    "by the rider"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "InScan",
+   "status_detail": "RtoInitiated",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Misrouted",
+     "",
+     "Detained at hub"
+    ]
+   ],
+   "party": [
+    "COURIER",
+    "Misrouted"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Misrouted",
+   "status_detail": "Cancelled by Ajio",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Detained at hub",
+     "",
+     "Held at customs"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Cancelled by Ajio"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Detained at hub",
+   "status_detail": "Unsuccessful pickup - customer not available",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Held at customs",
+     "",
+     "Picked up"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "Unsuccessful pickup - customer not available"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Held at customs",
+   "status_detail": "Delivery attempt failed",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Picked up",
+     "",
+     "PickDone"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Picked up",
+   "status_detail": "Out for Delivery",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "PickDone",
+     "",
+     "Pickup done"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Out for Delivery"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "PickDone",
+   "status_detail": "Delivery done",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Pickup done",
+     "",
+     "Collected"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Delivery done"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Pickup done",
+   "status_detail": "Dispatched",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Collected",
+     "",
+     "Pending"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Dispatched"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Collected",
+   "status_detail": "Shipped",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Pending",
+     "",
+     "Manifested"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Shipped"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Pending",
+   "status_detail": "Picked up",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Manifested",
+     "",
+     "Data Received"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Manifested",
+   "status_detail": "Shipment Created",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Data Received",
+     "",
+     "Shipment Created"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Shipment Created"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Data Received",
+   "status_detail": "Soft Data uploaded",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Shipment Created",
+     "",
+     "Order Confirmed"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Soft Data uploaded"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Shipment Created",
+   "status_detail": "customer not responding",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Order Confirmed",
+     "",
+     "Ready for pickup"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "customer not responding"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Order Confirmed",
+   "status_detail": "premises closed",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Ready for pickup",
+     "",
+     "Pickup requested"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "premises closed"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Ready for pickup",
+   "status_detail": "as per merchant",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Pickup requested",
+     "",
+     "Awaiting pickup"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Pickup requested",
+   "status_detail": "Marked RTO",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Awaiting pickup",
+     "",
+     "Rescheduled"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Marked RTO"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Awaiting pickup",
+   "status_detail": "RPCancel",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Rescheduled",
+     "",
+     "Reattempt"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "RPCancel"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Rescheduled",
+   "status_detail": "NotPicked",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Reattempt",
+     "",
+     "Soft Data uploaded"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "NotPicked"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Reattempt",
+   "status_detail": "Customer refused",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Soft Data uploaded",
+     "",
+     "Contact Customer Service"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "Customer refused"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Soft Data uploaded",
+   "status_detail": "OFD",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Contact Customer Service",
+     "",
+     "pickup scheduled"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "Contact Customer Service",
+   "status_detail": "Shipment Delivered",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "pickup scheduled",
+     "",
+     "shipment-rto"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Shipment Delivered"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "pickup scheduled",
+   "status_detail": "Received at Surat hub",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "shipment-rto",
+     "",
+     "Return pickup from customer"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Received at Surat hub"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "shipment-rto",
+   "status_detail": "Arrived at hub",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Return pickup from customer",
+     "",
+     "back to origin"
+    ]
+   ],
+   "party": [
+    "UNKNOWN",
+    "Arrived at hub"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "Return pickup from customer",
+   "status_detail": "PickDone",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "back to origin",
+     "",
+     "cancelled at customer's request"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "cancelled at customer's request"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "back to origin",
+   "status_detail": "Order Confirmed",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "cancelled at customer's request",
+     "",
+     "customer not responding"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "cancelled at customer's request",
+   "status_detail": "Contact Customer Service",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "customer not responding",
+     "",
+     "pincode not serviceable"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "cancelled at customer's request"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "customer not responding",
+   "status_detail": "pincode not serviceable",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "pincode not serviceable",
+     "",
+     "address incorrect"
+    ]
+   ],
+   "party": [
+    "COURIER",
+    "pincode not serviceable"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "pincode not serviceable",
+   "status_detail": "closed as per client",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "address incorrect",
+     "",
+     "Cancelled by Shadowfax"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "closed as per client"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "address incorrect",
+   "status_detail": "refused by customer",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Cancelled by Shadowfax",
+     "",
+     "cancelled by Zara Store"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "refused by customer"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "Cancelled by Shadowfax",
+   "status_detail": "Return to Origin",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "cancelled by Zara Store",
+     "",
+     "cancelled by system auto"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "cancelled by Zara Store",
+   "status_detail": "RVPCancelledQCFail",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "cancelled by system auto",
+     "",
+     "phone switched off"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "RVPCancelledQCFail"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "cancelled by system auto",
+   "status_detail": "QC Fail",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "phone switched off",
+     "",
+     "premises closed"
+    ]
+   ],
+   "party": [
+    "QC_FAIL",
+    "QC Fail"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "phone switched off",
+   "status_detail": "rejected by consignee",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "premises closed",
+     "",
+     "closed as per client"
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "rejected by consignee"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "premises closed",
+   "status_detail": "OutForDelivery",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "closed as per client",
+     "",
+     "self collect"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "closed as per client"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "closed as per client",
+   "status_detail": "DLVD",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "self collect",
+     "",
+     "Cancelled by etailer"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "self collect",
+   "status_detail": "returnReceived",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Cancelled by etailer",
+     "",
+     "Ündelivered"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Cancelled by etailer"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "Cancelled by etailer",
+   "status_detail": "Departed",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "Ündelivered",
+     "",
+     "R1234567"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "Cancelled by etailer"
+   ]
+  },
+  {
+   "status": "UNDELIVERED",
+   "status_raw": "Ündelivered",
+   "status_detail": "Pickup done",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "R1234567",
+     "",
+     "by the rider"
+    ]
+   ],
+   "party": [
+    "COURIER",
+    "by the rider"
+   ]
+  },
+  {
+   "status": "PICKUP_FAILED",
+   "status_raw": "R1234567",
+   "status_detail": "Ready for pickup",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "by the rider",
+     "",
+     "as per merchant"
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "as per merchant"
+   ]
+  },
+  {
+   "status": "DELIVERED",
+   "status_raw": "by the rider",
+   "status_detail": "pickup scheduled",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "as per merchant",
+     "",
+     "refused by customer"
+    ]
+   ],
+   "party": [
+    "",
+    ""
+   ]
+  },
+  {
+   "status": "CANCELLED",
+   "status_raw": "as per merchant",
+   "status_detail": "address incorrect",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "refused by customer",
+     "",
+     ""
+    ]
+   ],
+   "party": [
+    "SELLER",
+    "as per merchant"
+   ]
+  },
+  {
+   "status": "RTO",
+   "status_raw": "refused by customer",
+   "status_detail": "self collect",
+   "events": [
+    [
+     "2026-12-01T10:00:00",
+     "",
+     "",
+     "   "
+    ]
+   ],
+   "party": [
+    "CUSTOMER",
+    "refused by customer"
+   ]
+  }
+ ]
+}
