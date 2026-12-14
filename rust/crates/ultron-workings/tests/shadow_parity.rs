@@ -345,3 +345,122 @@ fn master_rows_rules() {
         assert_eq!(json!(channel_label(&l[0])), l[1], "{l}");
     }
 }
+
+/// master_sheet legacy.py's mapping run (portal records, brand evidence, map_input, postprocess_results,
+/// map_result_brands) on made-up Myntra, Amazon and Nykaa files, against master_map.rs.
+#[test]
+fn master_map_run() {
+    use serde_json::{Value, json};
+    use ultron_workings::master_map::*;
+    let path =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/master_map.json");
+    let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("master_map.json")).expect("json");
+    let rows = |key: &str, headers: &[&str]| -> Vec<FileRow> {
+        g[key]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|r| {
+                headers
+                    .iter()
+                    .enumerate()
+                    .map(|(i, h)| (h.to_string(), r[i].as_str().expect("cell").to_string()))
+                    .collect()
+            })
+            .collect()
+    };
+    let myntra = rows(
+        "myntra",
+        &[
+            "seller sku code",
+            "sku id",
+            "style id",
+            "sku code",
+            "van",
+            "size",
+            "brand",
+        ],
+    );
+    let amazon = rows(
+        "amazon",
+        &["seller-sku", "item-name", "listing-id", "asin1", "product-id"],
+    );
+    let nykaa = rows("nykaa", &["Nykaa SKU Code", "Vendor SKU Code"]);
+    let (fa, fm, fn_) = ("Amazon_All_Listings.txt", "myntra_listing.csv", "nykaa_inventory.csv");
+    let mut records = vec![];
+    let mut index = BrandIndex::default();
+    for (i, r) in amazon.iter().enumerate() {
+        records.push(amazon_record(&folded(r), fa, i + 2));
+        index.amazon(r, fa);
+    }
+    for (i, r) in myntra.iter().enumerate() {
+        records.push(myntra_record(&folded(r), fm, i + 2));
+        index.myntra(r, fm);
+    }
+    for (i, r) in nykaa.iter().enumerate() {
+        records.push(nykaa_record(&folded(r), fn_, i + 2));
+        index.nykaa(r, fn_);
+    }
+    let got: Vec<Value> = records
+        .iter()
+        .map(|r| {
+            json!({"portal": r.portal, "file": r.source_file, "row": r.source_row, "source": r.candidate_source,
+                   "raw": r.candidate_raw, "my": r.my_sku, "size": r.size_sku, "status": r.status,
+                   "keys": r.keys.iter().map(|(a, b)| json!([a, b])).collect::<Vec<_>>()})
+        })
+        .collect();
+    assert_eq!(Value::Array(got), g["records"]);
+    let counts = |m: &std::collections::HashMap<(String, String), Counter>| -> Value {
+        let mut v: Vec<(String, String, String, usize)> = m
+            .iter()
+            .flat_map(|((p, k), c)| c.iter().map(|(b, n)| (p.clone(), k.clone(), b.clone(), *n)))
+            .collect();
+        v.sort();
+        json!(
+            v.into_iter()
+                .map(|(p, k, b, n)| json!([p, k, b, n]))
+                .collect::<Vec<_>>()
+        )
+    };
+    assert_eq!(counts(&index.exact), g["exact"]);
+    assert_eq!(counts(&index.family), g["family"]);
+    let mut sources: Vec<_> = index
+        .sources
+        .iter()
+        .map(|((p, k, b), s)| (p.clone(), k.clone(), b.clone(), s.clone()))
+        .collect();
+    sources.sort();
+    assert_eq!(
+        json!(
+            sources
+                .into_iter()
+                .map(|(p, k, b, s)| json!([p, k, b, s]))
+                .collect::<Vec<_>>()
+        ),
+        g["sources"]
+    );
+    let (usable, every) = build_index(&records);
+    let inputs: Vec<Input> = g["inputs"]
+        .as_array()
+        .expect("inputs")
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            let s = |j: usize| r[j].as_str().expect("cell").to_string();
+            (i + 2, s(0), s(1), s(2), s(3))
+        })
+        .collect();
+    let (mut results, stats, recoveries, conflicts) = map_input(&inputs, &records, &usable, &every);
+    assert_eq!(json!(stats), g["map_stats"]);
+    assert_eq!(json!(recoveries), g["recoveries"]);
+    assert_eq!(json!(conflicts), g["conflicts"]);
+    assert_eq!(json!(results), g["mapped"]);
+    let (final_stats, final_recoveries) = postprocess_results(&mut results);
+    assert_eq!(json!(final_stats), g["final_stats"]);
+    assert_eq!(json!(final_recoveries), g["final_recoveries"]);
+    let brand_stats = map_result_brands(&mut results, &index);
+    for (got, want) in results.iter().zip(g["results"].as_array().expect("results")) {
+        assert_eq!(&json!(got), want);
+    }
+    assert_eq!(json!(brand_stats), g["brand_stats"]);
+}

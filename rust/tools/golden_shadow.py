@@ -1288,6 +1288,82 @@ def master_rows() -> None:
     (OUT / "master_rows.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+MAP_MYNTRA = [  # seller sku code, sku id, style id, sku code, van, size, brand
+    ["LEA-KU-1-M", "1001", "S1", "SKUC1", "KU-1", "M", "leia"],
+    ["", "1002", "S2", "SKUC2", "TOP-3", "L", " SEREIN "],
+    ["PARENT", "1003", "S3", "SKUC3", "", "", "fashfun"],
+    ["DRESS-1-M", "1004", "S4", "SKUC4", "", "M", "Murcia"],
+    ["DRESS-1-L", "1004", "S4", "SKUC5", "", "L", "Murcia"],
+    ["", "1006", "S6", "SKUC6", "KU-9", "32", "Fashfun Clothing"],
+    ["FSH-TOP-5-M", "1007", "S7", "SKUC7", "", "M", "fashfun"],
+    ["TOP-5-M", "1008", "S8", "SKUC8", "", "M", "Serein"],
+    ["  ", "1009", "S9", "SKUC9", "XS", "XS", ""],
+]
+MAP_AMAZON = [  # seller-sku, item-name, listing-id, asin1, product-id
+    ["B0X1", "FashFun Women Top (TOP-5-M) (red)", "L1", "B0X1", ""],
+    ["MUR-DRESS-2-S", "Murcia Women Dress", "L2", "B0X2", "P2"],
+    ["B0X3", "No code here", "L3", "B0X3", ""],
+    ["SER-PANT-K-1-K3-L", "Serein Pant", "L4", "B0X4", ""],
+    ["B0X5", "Plain shirt (PANT-K-1-K3-L)", "L5", "B0X5", ""],
+]
+MAP_NYKAA = [["NYK1", "FSH-TOP-7-M"], ["NYK2", "SER-KU-2-XL"], ["NYK3", "XYZ"], [" NYK4 ", " TOP-3-L "]]
+MAP_INPUTS = [  # channel sku, listing id, channel, product reference
+    ["FSH-ZI-1-K21-L", "5001", "Myntra", "ZI-1-K21-L"], ["TOP-3-L-PARENT", "", "Myntra", ""],
+    ["1002", "x", "Myntra", "TOP-3-L"], ["1004", "", "MYNTRA PPMP", ""], ["1003", "", "myntra", ""],
+    ["123", "456", "Myntra", ""], ["999999", "", "Amazon", "KU-1-M"], ["KU-1-PARENT", "", "Amazon", ""],
+    ["PANT-K-1-PARENT", "", "Amazon", ""], ["PANT-K-1-K3-L", "", "Amazon", ""], ["OOS", "", "Flipkart", ""],
+    ["B0X1", "L1", "Amazon", ""], ["NYK2", "", "Nykaa Fashion", ""], ["ABC", "", "Unknown Shop", ""],
+    ["TOP-5-M", "", "Amazon", ""], ["L5", "", "Amazon Smart", ""], ["1006", "", "Myntra", "KU-9-32"],
+    ["KU-1-M", "", "Myntra", "KU-1-L"], ["", "", "Myntra", ""], ["NYK4", "", "NYKAA", ""], ["1008", "", "Myntra", ""],
+    ["1007", "", "Myntra", ""], ["SER-KU-2-XL", "", "Nykaa", ""], ["KU-2-XL", "", "Nykaa", ""], ["B0X3", "", "Amazon", ""],
+    ["DRESS-2-S", "", "Amazon DF", ""], ["MUR-DRESS-2-S", "", "Amazon", ""], ["LIA-SHIRT-4-M", "", "Myntra", ""],
+]
+
+
+def master_map() -> None:
+    """The master sheet tool's mapping (master_sheet/legacy.py: the Myntra, Amazon and Nykaa loaders' rows,
+    make_record, build_brand_indexes' rows, build_index, map_input, postprocess_results, map_result_brands) on
+    made-up portal files and input rows (rust: master_map.rs): fixtures/golden/shadow/master_map.json."""
+    import csv
+    import tempfile
+    from ultron.workings.master_sheet import legacy as L
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        with (d / "myntra_listing.csv").open("w", newline="", encoding="utf-8") as h:
+            w = csv.writer(h)
+            w.writerow(["seller sku code", "sku id", "style id", "sku code", "van", "size", "brand"])
+            w.writerows(MAP_MYNTRA)
+        with (d / "Amazon_All_Listings.txt").open("w", newline="", encoding="utf-8") as h:
+            w = csv.writer(h, delimiter="\t")
+            w.writerow(["seller-sku", "item-name", "listing-id", "asin1", "product-id"])
+            w.writerows(MAP_AMAZON)
+        with (d / "nykaa_inventory.csv").open("w", newline="", encoding="utf-8") as h:
+            w = csv.writer(h)
+            w.writerow(["Nykaa SKU Code", "Vendor SKU Code"])
+            w.writerows(MAP_NYKAA)
+        records = L.load_portal_records(d)
+        exact, family, sources = L.build_brand_indexes(d)
+        usable, every = L.build_index(records)
+        inputs = [(i + 2, *r) for i, r in enumerate(MAP_INPUTS)]
+        results, stats, recoveries, conflicts = L.map_input(inputs, records, usable, every)
+        mapped = [dict(vars(r)) for r in results]
+        final_stats, final_recoveries = L.postprocess_results(results)
+        brand_stats = L.map_result_brands(results, d)
+    out = {"myntra": MAP_MYNTRA, "amazon": MAP_AMAZON, "nykaa": MAP_NYKAA, "inputs": MAP_INPUTS,
+           "records": [{"portal": r.portal, "file": r.source_file, "row": r.source_row, "source": r.candidate_source,
+                        "raw": r.candidate_raw, "my": r.my_sku, "size": r.size_sku, "status": r.status,
+                        "keys": [list(k) for k in r.keys]} for r in records],
+           "exact": sorted([p, k, b, n] for (p, k), c in exact.items() for b, n in c.items()),
+           "family": sorted([p, k, b, n] for (p, k), c in family.items() for b, n in c.items()),
+           "sources": sorted([p, k, b, sorted(v)] for (p, k, b), v in sources.items()),
+           "map_stats": dict(sorted(stats.items())), "recoveries": dict(sorted(recoveries.items())),
+           "conflicts": [r.original_row for r in conflicts],
+           "final_stats": dict(sorted(final_stats.items())), "final_recoveries": dict(sorted(final_recoveries.items())),
+           "brand_stats": dict(sorted(brand_stats.items())),
+           "mapped": mapped, "results": [dict(vars(r)) for r in results]}
+    (OUT / "master_map.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -1298,7 +1374,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "vms": vms,
          "master-sku": master_sku,
          "ajio-master": ajio_master_rules,
-         "master-rows": master_rows}
+         "master-rows": master_rows,
+         "master-map": master_map}
 
 
 def main(names: list[str]) -> int:

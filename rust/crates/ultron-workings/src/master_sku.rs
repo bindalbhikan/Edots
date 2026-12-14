@@ -142,7 +142,7 @@ fn is_numeric_size(t: &str) -> bool {
     t.parse::<u32>().is_ok_and(|n| (20..=60).contains(&n)) && t.len() == 2
 }
 
-fn is_size(t: &str) -> bool {
+pub fn is_size(t: &str) -> bool {
     LETTER_SIZES.contains(&t) || is_numeric_size(t)
 }
 
