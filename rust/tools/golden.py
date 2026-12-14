@@ -192,6 +192,21 @@ def flipkart_calc() -> dict:
     return run()
 
 
+def flipkart_price() -> dict:
+    """The Flipkart Final TP update's steps, sheets and message on a made-up Seller Hub: its shadow bundle
+    (rust/tools/golden_flipkart_price.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_flipkart_price import run
+    return run()
+
+
+def flipkart_price_part() -> dict:
+    """The same, a dry run of part 2 of 3 (no message: the report job sends it)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_flipkart_price import run_part
+    return run_part()
+
+
 def work_schedule() -> dict:
     """The work schedule's marks and colours on a made-up run history: its shadow bundle
     (rust/tools/golden_work_schedule.py)."""
@@ -206,7 +221,8 @@ def main() -> int:
                        ("flipkart_tat", flipkart_tat), ("business_report", business_report),
                        ("portal_sale", portal_sale), ("sale", sale),
                        ("work_schedule", work_schedule), ("flipkart_listing_file", flipkart_listing_file),
-                       ("flipkart_calc", flipkart_calc)]:
+                       ("flipkart_calc", flipkart_calc), ("flipkart_price", flipkart_price),
+                       ("flipkart_price_part", flipkart_price_part)]:
         text = json.dumps(make(), ensure_ascii=False, indent=1, default=str) + "\n"
         (OUT / f"{name}.json").write_text(text, encoding="utf-8")
         print(f"wrote {OUT / name}.json")

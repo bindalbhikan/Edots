@@ -7,6 +7,7 @@ pub mod business;
 pub mod compare;
 pub mod flipkart_calc;
 pub mod flipkart_listing;
+pub mod flipkart_price;
 pub mod flipkart_tat;
 pub mod morning;
 pub mod portal_sale;
@@ -20,10 +21,11 @@ use ultron_workings::ajio_tat::bundle::Bundle;
 use compare::Report;
 
 /// The bots with a Rust shadow in this crate.
-pub const BOTS: [&str; 8] = [
+pub const BOTS: [&str; 9] = [
     "business-report",
     "flipkart-calc",
     "flipkart-listing-file",
+    "flipkart-price",
     "flipkart-tat",
     "morning",
     "portal-sale",
@@ -37,6 +39,7 @@ pub fn shadow(bot: &str, b: &Bundle) -> Option<Result<Report>> {
         "business-report" => business::compare(b),
         "flipkart-calc" => flipkart_calc::compare(b),
         "flipkart-listing-file" => flipkart_listing::compare(b),
+        "flipkart-price" => flipkart_price::compare(b),
         "flipkart-tat" => flipkart_tat::compare(b),
         "morning" => morning::compare(b),
         "portal-sale" => portal_sale::compare(b),

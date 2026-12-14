@@ -297,3 +297,32 @@ fn flipkart_calc_change_shows_as_a_difference() {
     let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
     assert_eq!(bad, ["calculator answers read"]);
 }
+
+#[test]
+fn flipkart_price_matches_python() {
+    for (name, checks) in [("flipkart_price.json", 8), ("flipkart_price_part.json", 7)] {
+        let b = bundle(&fixture(name));
+        let r = ultron_sales::shadow("flipkart-price", &b)
+            .expect("a shadow")
+            .expect("compare");
+        assert_eq!(r.checks.len(), checks, "{name}");
+        assert!(differing(&r).is_empty(), "{name}: {:?}", differing(&r));
+    }
+}
+
+#[test]
+fn flipkart_price_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("flipkart_price.json"));
+    // Flipkart's first update answered "refused" instead of "updated" after Python read it
+    if let Some(answer) = b.raw.get_mut("updates").and_then(|u| u.pointer_mut("/0/1/answer")) {
+        *answer = serde_json::json!({"status": "FAILURE", "errors": [{"description": "busy"}]});
+    }
+    let r = ultron_sales::shadow("flipkart-price", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert!(
+        bad.contains(&"Steps sheet") && bad.contains(&"Telegram report"),
+        "{bad:?}"
+    );
+}

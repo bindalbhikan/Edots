@@ -31,7 +31,7 @@ from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import num, output_dir
 from ..portals.flipkart import FlipkartClient
-from ..core import clients
+from ..core import clients, rust_shadow
 
 log = logging.getLogger("bindal.flipkart_price")
 
@@ -47,6 +47,38 @@ NEAR = 2                       # a TP in a gap: TP +-1, +-2 tried first (owner, 
 TWICE = re.compile(r"2 times (a|per) day", re.I)   # "You can increase the bank settlement 2 times per day"
 LIMIT_UP = re.compile(r"revise your settlement upto (\d+)%", re.I)
 LIMIT_DOWN = re.compile(r"reduce the Bank Settlement Value by a maximum of (\d+)%", re.I)
+CALC_KEYS = ("selling_price", "settlement_value", "settlement_status")   # what the rules read of an answer
+LISTING_KEYS = ("product_id", "sku_id", "listing_id", "vertical", "esp", "ssp", "mrp")
+
+
+class Taped:
+    """The Flipkart client with every calculator call and settlement update recorded for the Rust shadow
+    (rust/docs/shadows.md): the shadow replays the run's steps on these answers and never asks Flipkart."""
+
+    def __init__(self, client: FlipkartClient, shadow) -> None:
+        self._client, self._shadow = client, shadow
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
+
+    def calculator(self, items: list[dict], tier: str) -> dict[str, dict]:
+        ans = self._client.calculator(items, tier)
+        got = {}
+        for x in items:
+            a = ans.get(x["listing_id"])
+            got[x["listing_id"]] = {k: a.get(k) for k in CALC_KEYS} if isinstance(a, dict) else a
+        self._shadow.add("calls", [items, got])
+        return ans
+
+    def update_settlement(self, sku, fsn, mrp, selling_price, esp, user_name) -> dict:
+        asked = [sku, fsn, mrp, selling_price, esp]
+        try:
+            ans = self._client.update_settlement(sku, fsn, mrp, selling_price, esp, user_name)
+        except Exception as exc:
+            self._shadow.add("updates", [asked, {"error": str(exc)[:200]}])
+            raise
+        self._shadow.add("updates", [asked, {"answer": ans, "repr": str(ans)[:200]}])
+        return ans
 
 
 def read_targets(path: Path) -> dict[str, int]:
@@ -262,11 +294,14 @@ def run(args) -> int:
     if args.merge:
         return merge(Path(args.merge), args)
     started = datetime.now()
+    shadow = rust_shadow.start("flipkart-price")   # Rust shadow of the steps and the report (rust/docs/shadows.md)
     path = Path(args.file) if args.file else fetch_target_file()
     targets = read_targets(path)
     log.info("Final TP file %s: %d FSNs", path.name, len(targets))
 
     client = clients.flipkart()
+    if shadow.on:
+        client = Taped(client, shadow)
     tier, user = client.tier(), client.seller_name()
     listings = client.listings("ACTIVE")
     by_fsn: dict[str, list[dict]] = {}
@@ -380,8 +415,13 @@ def run(args) -> int:
             "todo": len(todo), "reached": reached, "moved": moved, "dry_run": bool(args.dry_run), "part": part, "parts": parts}
     out.with_suffix(".json").write_text(json.dumps(meta), encoding="utf-8")
     log.info("Written %s", out)
+    shadow.put("price", {"meta": meta, "targets": rust_shadow.pairs(targets), "limit": args.limit,
+                         "max_steps": max_steps, "listings": [{k: x.get(k) for k in LISTING_KEYS} for x in listings],
+                         "not_live": not_live, "steps": [rust_shadow.pairs(r) for r in log_rows],
+                         "step_columns": frame(log_rows).columns, "summary": summary})
     if parts > 1:                    # the report job (--merge) joins the parts and sends one message
         log.info("Part %d of %d done: %d at TP, %d moved, %d left", part, parts, reached, moved, len(left))
+        shadow.save()
         return 0
     return report([meta], summary, frame(log_rows), not_live, out, args)
 
@@ -414,7 +454,7 @@ def report(metas: list[dict], summary: pl.DataFrame, steps: pl.DataFrame, not_li
         msg += ["", f"⚠️ Only {len(metas)} of {m0['parts']} parts finished: the others are left out (named in the run)"]
     # the master sheet (owner, 14 Nov): FSN | SKU | Final TP | per day Old TP / New TP; it is the file
     # sent on Telegram. A dry run or --no-upload leaves it alone and sends the run's own Excel.
-    send = out
+    send, master_line = out, None
     if not dry and not getattr(args, "no_upload", False) and summary.height:
         try:
             from . import master
@@ -423,11 +463,15 @@ def report(metas: list[dict], summary: pl.DataFrame, steps: pl.DataFrame, not_li
                      "old": int(r["Settlement start"]), "new": int(r["Settlement now"])}
                     for r in summary.iter_rows(named=True)]
             send, link = master.sync(day, rows, out.parent)
-            msg.append(f'📒 <a href="{link}">TP update master</a>')
+            master_line = f'📒 <a href="{link}">TP update master</a>'
         except Exception as exc:  # noqa: BLE001 - the update itself is done; name the miss
             log.warning("TP update master not updated: %s", exc)
-            msg.append(f"⚠️ TP update master not updated ({telegram.esc(str(exc)[:80])})")
+            master_line = f"⚠️ TP update master not updated ({telegram.esc(str(exc)[:80])})"
+        msg.append(master_line)
     text = "\n".join(m for m in msg if m or m == msg[2])
+    shadow = rust_shadow.rec()       # off in the --merge report job: the parts recorded their own steps
+    shadow.put("report", {"text": text, "master": master_line})
+    shadow.save()
     if args.no_telegram:
         print(text)
     else:

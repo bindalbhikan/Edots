@@ -1,0 +1,448 @@
+{
+ "version": 1,
+ "bot": "flipkart-price",
+ "calls": [
+  [
+   [
+    {
+     "listing_id": "LST01",
+     "type": "reverse",
+     "settlement_value": 106
+    },
+    {
+     "listing_id": "LST05",
+     "type": "reverse",
+     "settlement_value": 330
+    }
+   ],
+   {
+    "LST01": {
+     "selling_price": 183,
+     "settlement_value": null,
+     "settlement_status": "SETTLEMENT_VALUE_ACHIEVED"
+    },
+    "LST05": {
+     "selling_price": 444,
+     "settlement_value": null,
+     "settlement_status": "SETTLEMENT_VALUE_ACHIEVED"
+    }
+   }
+  ]
+ ],
+ "price": {
+  "meta": {
+   "started": "2026-12-15 11:05",
+   "file": "Final TP.xlsx",
+   "fsns": 17,
+   "matched": 1,
+   "todo": 2,
+   "reached": 0,
+   "moved": 0,
+   "dry_run": true,
+   "part": 2,
+   "parts": 3
+  },
+  "targets": [
+   [
+    "FSN00",
+    260
+   ],
+   [
+    "FSN01",
+    40
+   ],
+   [
+    "FSN02",
+    205
+   ],
+   [
+    "FSN03",
+    400
+   ],
+   [
+    "FSN04",
+    360
+   ],
+   [
+    "FSN05",
+    330
+   ],
+   [
+    "FSN06",
+    330
+   ],
+   [
+    "FSN07",
+    300
+   ],
+   [
+    "FSN08",
+    340
+   ],
+   [
+    "FSN09",
+    300
+   ],
+   [
+    "FSN10",
+    333
+   ],
+   [
+    "FSN11",
+    280
+   ],
+   [
+    "FSN13",
+    330
+   ],
+   [
+    "FSN14",
+    212
+   ],
+   [
+    "FSN15",
+    100
+   ],
+   [
+    "FSN16",
+    300
+   ],
+   [
+    "FSNGONE",
+    300
+   ]
+  ],
+  "limit": 0,
+  "max_steps": 6,
+  "listings": [
+   {
+    "product_id": "FSN00",
+    "sku_id": "SKU-00",
+    "listing_id": "LST00",
+    "vertical": "kurta",
+    "esp": 150,
+    "ssp": 230,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN01",
+    "sku_id": "SKU-01",
+    "listing_id": "LST01",
+    "vertical": "top",
+    "esp": 150,
+    "ssp": 230,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN02",
+    "sku_id": "SKU-02",
+    "listing_id": "LST02",
+    "vertical": "kurta",
+    "esp": 300,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN03",
+    "sku_id": "SKU-03",
+    "listing_id": "LST03",
+    "vertical": "top",
+    "esp": 300,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN04",
+    "sku_id": "SKU-04",
+    "listing_id": "LST04",
+    "vertical": "kurta",
+    "esp": 300,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN05",
+    "sku_id": "SKU-05",
+    "listing_id": "LST05",
+    "vertical": "top",
+    "esp": 300,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN06",
+    "sku_id": "SKU-06",
+    "listing_id": "LST06",
+    "vertical": "kurta",
+    "esp": 300,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN07",
+    "sku_id": "SKU-07",
+    "listing_id": "LST07",
+    "vertical": "top",
+    "esp": 400,
+    "ssp": 560,
+    "mrp": 5000.0
+   },
+   {
+    "product_id": "FSN08",
+    "sku_id": "SKU-08",
+    "listing_id": "LST08",
+    "vertical": "kurta",
+    "esp": 300,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN09",
+    "sku_id": "SKU-09",
+    "listing_id": "LST09",
+    "vertical": "top",
+    "esp": null,
+    "ssp": 420,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN10",
+    "sku_id": "SKU-10",
+    "listing_id": "LST10",
+    "vertical": "kurta",
+    "esp": 333,
+    "ssp": 460,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN11",
+    "sku_id": "SKU-11",
+    "listing_id": "LST11",
+    "vertical": "top",
+    "esp": 250,
+    "ssp": 360,
+    "mrp": "1099"
+   },
+   {
+    "product_id": "fsn11",
+    "sku_id": "SKU-12",
+    "listing_id": "LST12",
+    "vertical": "kurta",
+    "esp": 260,
+    "ssp": 370,
+    "mrp": 1099.0
+   },
+   {
+    "product_id": "FSN13",
+    "sku_id": "SKU-13",
+    "listing_id": "LST13",
+    "vertical": "top",
+    "esp": 500,
+    "ssp": 700,
+    "mrp": 1499.0
+   },
+   {
+    "product_id": "FSN14",
+    "sku_id": "SKU-14",
+    "listing_id": "LST14",
+    "vertical": "kurta",
+    "esp": 180,
+    "ssp": 260,
+    "mrp": 999.0
+   },
+   {
+    "product_id": "FSN15",
+    "sku_id": "SKU-15",
+    "listing_id": "LST15",
+    "vertical": "top",
+    "esp": 1000,
+    "ssp": 1400,
+    "mrp": 2999.0
+   },
+   {
+    "product_id": "FSN16",
+    "sku_id": "SKU-16",
+    "listing_id": "LST16",
+    "vertical": "kurta",
+    "esp": 210,
+    "ssp": 300,
+    "mrp": 999.0
+   }
+  ],
+  "not_live": [
+   "FSNGONE"
+  ],
+  "steps": [
+   [
+    [
+     "FSN",
+     "FSN09"
+    ],
+    [
+     "SKU",
+     "SKU-09"
+    ],
+    [
+     "Final TP",
+     300
+    ],
+    [
+     "Result",
+     "no price on Flipkart"
+    ]
+   ],
+   [
+    [
+     "FSN",
+     "FSN01"
+    ],
+    [
+     "SKU",
+     "SKU-01"
+    ],
+    [
+     "Vertical",
+     "top"
+    ],
+    [
+     "MRP",
+     999.0
+    ],
+    [
+     "Final TP",
+     40
+    ],
+    [
+     "Settlement before",
+     150
+    ],
+    [
+     "Price before",
+     230
+    ],
+    [
+     "Settlement set",
+     106
+    ],
+    [
+     "Price set",
+     183
+    ],
+    [
+     "Result",
+     "planned (dry run)"
+    ]
+   ],
+   [
+    [
+     "FSN",
+     "FSN05"
+    ],
+    [
+     "SKU",
+     "SKU-05"
+    ],
+    [
+     "Vertical",
+     "top"
+    ],
+    [
+     "MRP",
+     999.0
+    ],
+    [
+     "Final TP",
+     330
+    ],
+    [
+     "Settlement before",
+     300
+    ],
+    [
+     "Price before",
+     420
+    ],
+    [
+     "Settlement set",
+     330
+    ],
+    [
+     "Price set",
+     444
+    ],
+    [
+     "Result",
+     "planned (dry run)"
+    ]
+   ]
+  ],
+  "step_columns": [
+   "FSN",
+   "SKU",
+   "Final TP",
+   "Result",
+   "Vertical",
+   "MRP",
+   "Settlement before",
+   "Price before",
+   "Settlement set",
+   "Price set"
+  ],
+  "summary": {
+   "columns": [
+    "FSN",
+    "SKU",
+    "Vertical",
+    "MRP",
+    "Final TP",
+    "Settlement start",
+    "Price start",
+    "Settlement now",
+    "Price now",
+    "Steps",
+    "Status"
+   ],
+   "dtypes": [
+    "String",
+    "String",
+    "String",
+    "Float64",
+    "Int64",
+    "Int64",
+    "Int64",
+    "Int64",
+    "Int64",
+    "Int64",
+    "String"
+   ],
+   "rows": [
+    [
+     "FSN01",
+     "SKU-01",
+     "top",
+     999.0,
+     40,
+     150,
+     230,
+     150,
+     230,
+     0,
+     "dry run"
+    ],
+    [
+     "FSN05",
+     "SKU-05",
+     "top",
+     999.0,
+     330,
+     300,
+     420,
+     300,
+     420,
+     0,
+     "dry run"
+    ]
+   ]
+  }
+ }
+}
