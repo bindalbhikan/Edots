@@ -208,3 +208,33 @@ fn sale_change_shows_as_a_difference() {
     let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
     assert_eq!(bad, ["RETURN cells"]);
 }
+
+#[test]
+fn work_schedule_matches_python() {
+    let b = bundle(&fixture("work_schedule.json"));
+    let r = ultron_sales::shadow("work-schedule", &b)
+        .expect("a shadow")
+        .expect("compare");
+    assert_eq!(r.checks.len(), 5);
+    assert!(differing(&r).is_empty(), "{:?}", differing(&r));
+}
+
+#[test]
+fn work_schedule_change_shows_as_a_difference() {
+    let mut b = bundle(&fixture("work_schedule.json"));
+    // the weekly review's run of Monday 30 Nov missing from GitHub's history: its box turns from done to due (red)
+    if let Some(Value::Array(runs)) = b.raw.get_mut("schedule").and_then(|s| s.get_mut("runs")) {
+        for pair in runs.iter_mut() {
+            if pair.get(0).and_then(Value::as_str) == Some("weekly.yml")
+                && let Some(Value::Array(list)) = pair.get_mut(1)
+            {
+                list.retain(|v| !v.as_str().unwrap_or_default().starts_with("2026-11-30"));
+            }
+        }
+    }
+    let r = ultron_sales::shadow("work-schedule", &b)
+        .expect("a shadow")
+        .expect("compare");
+    let bad: Vec<&str> = r.checks.iter().filter(|c| !c.same).map(|c| c.name.as_str()).collect();
+    assert_eq!(bad, ["month sheet cells", "day colours"]);
+}

@@ -11,7 +11,8 @@ on:
             "src/ultron/workings/core/rust_shadow.py", "src/ultron/workings/morning/**",
             "src/ultron/workings/flipkart_tat/**", "src/ultron/workings/ajio_tat/**",
             "src/ultron/workings/payment_recon/**", "src/ultron/workings/business_report/**",
-            "src/ultron/workings/portal_sale/**", "src/ultron/workings/sale/**"]
+            "src/ultron/workings/portal_sale/**", "src/ultron/workings/sale/**",
+            "src/ultron/workings/work_schedule/**"]
   pull_request:
     paths: ["rust/**", ".github/workflows/rust.yml"]
   workflow_dispatch:

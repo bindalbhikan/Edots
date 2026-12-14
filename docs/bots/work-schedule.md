@@ -59,3 +59,11 @@ time the task really ran at. Without it the month sheet re-checked every earlier
 marked runs that happened as not done (the 13 Dec move of stock-out to 10:30, ready stock to 10:01 and the
 failed listing retry to 10:15 turned Dec 1-13 red for those rows; the return analysis moved from 2 PM to
 9:50 AM the same way). Add a `before` entry with every code time change.
+
+## Rust shadow (14 Dec 2026)
+
+`rust/docs/shadows.md`: each run records the tasks with their schedule history, the successful GitHub runs it read
+and the sheets as written (every day's mark and colour, the SCHEDULE rows, today's counts) in
+`output/shadow/work-schedule/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `ultron shadow work-schedule`
+rebuilds the marks from the same history and compares (5 checks). It sends nothing, writes no workbook and never
+fails the run; the public log shows counts only.
