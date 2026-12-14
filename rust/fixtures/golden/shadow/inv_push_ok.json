@@ -1,0 +1,63 @@
+{
+ "bot": "inv-push",
+ "channels": [
+  {
+   "channel": "Myntra",
+   "id": "45111",
+   "inventory_sync": true,
+   "name": "Myntra PPMP"
+  },
+  {
+   "channel": "Myntra",
+   "id": "47460",
+   "inventory_sync": true,
+   "name": ""
+  },
+  {
+   "channel": "Flipkart",
+   "id": "11",
+   "inventory_sync": false,
+   "name": "Flipkart Bindal"
+  },
+  {
+   "channel": "Ajio",
+   "id": "12",
+   "inventory_sync": true,
+   "name": "Ajio <B&B>"
+  },
+  {
+   "channel": "Amazon",
+   "id": "13",
+   "inventory_sync": true,
+   "name": "Amazon"
+  }
+ ],
+ "dry": false,
+ "picked": [
+  "45111",
+  "47460",
+  "12",
+  "13"
+ ],
+ "pushed": [
+  {
+   "error": null,
+   "id": "45111"
+  },
+  {
+   "error": null,
+   "id": "47460"
+  },
+  {
+   "error": null,
+   "id": "12"
+  },
+  {
+   "error": null,
+   "id": "13"
+  }
+ ],
+ "skip": [],
+ "text": "📦 <b>OMSGuru inventory push</b>: all 4 channels pushed\n\n✅ Myntra (Myntra PPMP)\n✅ Myntra (47460)\n✅ Ajio (Ajio &lt;B&amp;B&gt;)\n✅ Amazon (Amazon)",
+ "version": 1
+}

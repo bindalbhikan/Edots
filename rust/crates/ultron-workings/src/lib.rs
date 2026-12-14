@@ -6,6 +6,7 @@ pub mod ajio_tat;
 pub mod deadstock;
 pub mod erp_oms_return;
 pub mod failures;
+pub mod inv_push;
 pub mod login_check;
 pub mod ready_stock;
 pub mod reports_batch;

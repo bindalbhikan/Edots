@@ -800,10 +800,54 @@ def sla() -> None:
     sla_case("sla_big", now, big, {"MAIN": ("45111", [])}, names)
 
 
+def inv_push_case(name: str, channels: list[dict], errors: dict[str, str], skip: str = "", dry: bool = False) -> None:
+    """One whole inventory push run on a fake OMSGuru: its channel list and the channels whose push fails."""
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.inv_push import pipeline as p
+
+    class Oms:
+        def channels(self):
+            return [dict(c) for c in channels]
+
+        def push_inventory(self, cid):
+            if cid in errors:
+                raise RuntimeError(errors[cid])
+            return ""
+    clients.omsguru = Oms
+    telegram.send = lambda *a, **k: None
+    os.environ.pop("INV_PUSH_SKIP", None)
+    if skip:
+        os.environ["INV_PUSH_SKIP"] = skip
+    try:
+        p.run(Namespace(retry_failed=False, dry_run=dry, no_telegram=True))
+    except RuntimeError as exc:
+        print("run stopped:", exc)
+    finally:
+        os.environ.pop("INV_PUSH_SKIP", None)
+    save(rust_shadow.rec(), name)
+
+
+def inv_push() -> None:
+    """Inventory push: sync off and skipped channels left out, a channel with no name, two failures (one long, one
+    with HTML characters); every push fine; a dry run; no channel left to push."""
+    chans = [{"id": "45111", "name": "Myntra PPMP", "channel": "Myntra", "inventory_sync": True},
+             {"id": "47460", "name": "", "channel": "Myntra", "inventory_sync": True},
+             {"id": "11", "name": "Flipkart Bindal", "channel": "Flipkart", "inventory_sync": False},
+             {"id": "12", "name": "Ajio <B&B>", "channel": "Ajio", "inventory_sync": True},
+             {"id": "13", "name": "Amazon", "channel": "Amazon", "inventory_sync": True}]
+    inv_push_case("inv_push", chans, {"12": "HTTP 500 <html>" + "x" * 300, "47460": "token & session expired"},
+                  skip="13")
+    inv_push_case("inv_push_ok", chans, {})
+    inv_push_case("inv_push_dry", chans, {}, dry=True)
+    inv_push_case("inv_push_none", chans, {}, skip="45111,47460,12,13")
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
-         "sla": sla}
+         "sla": sla,
+         "inv-push": inv_push}
 
 
 def main(names: list[str]) -> int:

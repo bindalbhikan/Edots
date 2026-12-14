@@ -1,0 +1,60 @@
+{
+ "bot": "inv-push",
+ "channels": [
+  {
+   "channel": "Myntra",
+   "id": "45111",
+   "inventory_sync": true,
+   "name": "Myntra PPMP"
+  },
+  {
+   "channel": "Myntra",
+   "id": "47460",
+   "inventory_sync": true,
+   "name": ""
+  },
+  {
+   "channel": "Flipkart",
+   "id": "11",
+   "inventory_sync": false,
+   "name": "Flipkart Bindal"
+  },
+  {
+   "channel": "Ajio",
+   "id": "12",
+   "inventory_sync": true,
+   "name": "Ajio <B&B>"
+  },
+  {
+   "channel": "Amazon",
+   "id": "13",
+   "inventory_sync": true,
+   "name": "Amazon"
+  }
+ ],
+ "dry": false,
+ "picked": [
+  "45111",
+  "47460",
+  "12"
+ ],
+ "pushed": [
+  {
+   "error": null,
+   "id": "45111"
+  },
+  {
+   "error": "token & session expired",
+   "id": "47460"
+  },
+  {
+   "error": "HTTP 500 <html>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "id": "12"
+  }
+ ],
+ "skip": [
+  "13"
+ ],
+ "text": "⚠️ <b>OMSGuru inventory push</b>: 2 of 3 channels failed\n\n✅ Myntra (Myntra PPMP)\n❌ Myntra (47460): token &amp; session expired\n❌ Ajio (Ajio &lt;B&amp;B&gt;): HTTP 500 &lt;html&gt;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+ "version": 1
+}
