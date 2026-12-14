@@ -1,0 +1,637 @@
+{
+ "bot": "ajio-ads",
+ "ledger": [
+  {
+   "AMOUNT": -1235568.22,
+   "DOCDATE": "01.01.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -1243570.86,
+   "DOCDATE": "09.01.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -1261576.8,
+   "DOCDATE": "27.01.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 111000.07,
+   "DOCDATE": "07.01.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ I 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -2470136.11,
+   "DOCDATE": "01.02.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -2478138.75,
+   "DOCDATE": "09.02.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -2496144.69,
+   "DOCDATE": "27.02.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 222000.14,
+   "DOCDATE": "07.02.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ II 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -3704704,
+   "DOCDATE": "01.03.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -3712706.64,
+   "DOCDATE": "09.03.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -3730712.58,
+   "DOCDATE": "27.03.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 333000.21,
+   "DOCDATE": "07.03.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ III 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -4939271.89,
+   "DOCDATE": "01.04.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -4947274.529999999,
+   "DOCDATE": "09.04.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -4965280.47,
+   "DOCDATE": "27.04.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 444000.28,
+   "DOCDATE": "07.04.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ IV 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -6173839.779999999,
+   "DOCDATE": "01.05.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -6181842.419999999,
+   "DOCDATE": "09.05.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -6199848.359999999,
+   "DOCDATE": "27.05.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 555000.35,
+   "DOCDATE": "07.05.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ V 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -7408407.67,
+   "DOCDATE": "01.06.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -7416410.31,
+   "DOCDATE": "09.06.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -7434416.25,
+   "DOCDATE": "27.06.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 666000.42,
+   "DOCDATE": "07.06.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ VI 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -8642975.559999999,
+   "DOCDATE": "01.07.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -8650978.2,
+   "DOCDATE": "09.07.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -8668984.139999999,
+   "DOCDATE": "27.07.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 777000.49,
+   "DOCDATE": "07.07.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ VII 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -9877543.45,
+   "DOCDATE": "01.08.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -9885546.09,
+   "DOCDATE": "09.08.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -9903552.03,
+   "DOCDATE": "27.08.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 888000.56,
+   "DOCDATE": "07.08.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ VIII 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -11112111.34,
+   "DOCDATE": "01.09.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -11120113.98,
+   "DOCDATE": "09.09.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -11138119.92,
+   "DOCDATE": "27.09.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 999000.63,
+   "DOCDATE": "07.09.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ IX 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -12346679.23,
+   "DOCDATE": "01.10.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -12354681.87,
+   "DOCDATE": "09.10.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -12372687.81,
+   "DOCDATE": "27.10.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 1110000.7,
+   "DOCDATE": "07.10.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ X 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -13581247.12,
+   "DOCDATE": "01.11.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -13589249.76,
+   "DOCDATE": "09.11.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -13607255.7,
+   "DOCDATE": "27.11.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 1221000.77,
+   "DOCDATE": "07.11.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ XI 25-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -14815815.01,
+   "DOCDATE": "01.12.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -14823817.65,
+   "DOCDATE": "09.12.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -14841823.59,
+   "DOCDATE": "27.12.2025",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 1332000.84,
+   "DOCDATE": "07.12.2025",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ XII 25-NJ",
+   "VENDORCODE": "V100"
+  }
+ ],
+ "months": [
+  {
+   "charge": 94067.86,
+   "g4": 3740715.88,
+   "month": "2025-01",
+   "pct": 2.97,
+   "status": "Posted charge found",
+   "total": 111000.07
+  },
+  {
+   "charge": 188135.71,
+   "g4": 7444419.55,
+   "month": "2025-02",
+   "pct": 2.98,
+   "status": "Posted charge found",
+   "total": 222000.14
+  },
+  {
+   "charge": 282203.57,
+   "g4": 11148123.22,
+   "month": "2025-03",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 333000.21
+  },
+  {
+   "charge": 376271.42,
+   "g4": 14851826.89,
+   "month": "2025-04",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 444000.28
+  },
+  {
+   "charge": 470339.28,
+   "g4": 18555530.56,
+   "month": "2025-05",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 555000.35
+  },
+  {
+   "charge": 564407.14,
+   "g4": 22259234.23,
+   "month": "2025-06",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 666000.42
+  },
+  {
+   "charge": 658474.99,
+   "g4": 25962937.9,
+   "month": "2025-07",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 777000.49
+  },
+  {
+   "charge": 752542.85,
+   "g4": 29666641.57,
+   "month": "2025-08",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 888000.56
+  },
+  {
+   "charge": 846610.7,
+   "g4": 33370345.24,
+   "month": "2025-09",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 999000.63
+  },
+  {
+   "charge": 940678.56,
+   "g4": 37074048.91,
+   "month": "2025-10",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 1110000.7
+  },
+  {
+   "charge": 1034746.42,
+   "g4": 40777752.58,
+   "month": "2025-11",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 1221000.77
+  },
+  {
+   "charge": 1128814.27,
+   "g4": 44481456.25,
+   "month": "2025-12",
+   "pct": 2.99,
+   "status": "Posted charge found",
+   "total": 1332000.84
+  }
+ ],
+ "period": {
+  "end": "2026-01-02",
+  "lines": 48,
+  "start": "2026-01-01"
+ },
+ "table": [
+  [
+   "AJIO - Monthly actual G4 vs TOT marketing / ads charge",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Month",
+   "Actual G4 amount (statement)",
+   "Marketing / Ads without GST*",
+   "GST @18%*",
+   "Actual Marketing / Ads total",
+   "Charge / G4 %",
+   "Status"
+  ],
+  [
+   "2025-01-01 00:00:00.000000",
+   3740715.88,
+   94067.86,
+   16932.21,
+   111000.07,
+   0.02967348324781085,
+   "Posted charge found"
+  ],
+  [
+   "2025-02-01 00:00:00.000000",
+   7444419.55,
+   188135.71,
+   33864.43,
+   222000.14,
+   0.02982101405071937,
+   "Posted charge found"
+  ],
+  [
+   "2025-03-01 00:00:00.000000",
+   11148123.22,
+   282203.57,
+   50796.64,
+   333000.21,
+   0.0298705175237559,
+   "Posted charge found"
+  ],
+  [
+   "2025-04-01 00:00:00.000000",
+   14851826.89,
+   376271.42,
+   67728.86,
+   444000.28,
+   0.02989533094403042,
+   "Posted charge found"
+  ],
+  [
+   "2025-05-01 00:00:00.000000",
+   18555530.56,
+   470339.28,
+   84661.07,
+   555000.35,
+   0.02991023879405581,
+   "Posted charge found"
+  ],
+  [
+   "2025-06-01 00:00:00.000000",
+   22259234.23,
+   564407.14,
+   101593.28,
+   666000.42,
+   0.02992018562356446,
+   "Posted charge found"
+  ],
+  [
+   "2025-07-01 00:00:00.000000",
+   25962937.9,
+   658474.99,
+   118525.5,
+   777000.49,
+   0.02992729455321002,
+   "Posted charge found"
+  ],
+  [
+   "2025-08-01 00:00:00.000000",
+   29666641.57,
+   752542.85,
+   135457.71,
+   888000.56,
+   0.02993262846772581,
+   "Posted charge found"
+  ],
+  [
+   "2025-09-01 00:00:00.000000",
+   33370345.24,
+   846610.7,
+   152389.93,
+   999000.63,
+   0.0299367783825781,
+   "Posted charge found"
+  ],
+  [
+   "2025-10-01 00:00:00.000000",
+   37074048.91,
+   940678.56,
+   169322.14,
+   1110000.7,
+   0.0299400991430585,
+   "Posted charge found"
+  ],
+  [
+   "2025-11-01 00:00:00.000000",
+   40777752.58,
+   1034746.42,
+   186254.35,
+   1221000.77,
+   0.02994281667692634,
+   "Posted charge found"
+  ],
+  [
+   "2025-12-01 00:00:00.000000",
+   44481456.25,
+   1128814.27,
+   203186.57,
+   1332000.84,
+   0.02994508166535128,
+   "Posted charge found"
+  ],
+  [
+   "TOTAL",
+   289333032.78,
+   7337292.77,
+   1320712.69,
+   8658005.46,
+   0.02992401308903876,
+   "Includes all shown G4 months"
+  ],
+  [
+   "G4 month = statement document date. Marketing month = service month in the TOT Mkt narration (charge is posted in the following month).",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "*18% GST assumed: no tax invoice supplied. Without GST = actual charge / 1.18; GST = actual minus without GST.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "G4 = actual forward statement amount, shown positive; IC returns are not deducted. Do not read G4 as sales before commission.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Charge / G4 % is only a ratio of actual amounts; it does not directly verify the agreed 3% marketing rate.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Marketing / Ads here is the TOT marketing contribution; separate commission, cancellation and campaign spend are not included.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Vendor V100 only. Statement through 27-Dec-2025; the last month may be partial. A blank charge does not mean zero liability.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "text": "📣 <b>AJIO ads / TOT gap</b>\n<i>SRM statement 01 Jan 2026 - 02 Jan 2026, 48 lines</i>\n\n<pre>Month        G4     Mkt    %\nJan-25   37.41L 111,000  3.0\nFeb-25   74.44L 222,000  3.0\nMar-25  111.48L 333,000  3.0\nApr-25  148.52L 444,000  3.0\nMay-25  185.56L 555,000  3.0\nJun-25  222.59L 666,000  3.0\nJul-25  259.63L 777,000  3.0\nAug-25  296.67L 888,001  3.0\nSep-25  333.70L 999,001  3.0\nOct-25  370.74L1,110,001  3.0\nNov-25  407.78L1,221,001  3.0\nDec-25  444.81L1,332,001  3.0\nTOTAL  2893.33L8,658,005  3.0</pre>\n\n📁 Drive: AGENT WORK / AJIO / Ajio Ads Gap Working / output",
+ "version": 1
+}

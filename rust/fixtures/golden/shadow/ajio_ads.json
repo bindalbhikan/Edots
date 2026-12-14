@@ -1,0 +1,242 @@
+{
+ "bot": "ajio-ads",
+ "ledger": [
+  {
+   "AMOUNT": -125000.55,
+   "DOCDATE": "05.01.2026",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -74999.45,
+   "DOCDATE": "20.01.2026",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -98765.43,
+   "DOCDATE": "11.02.2026",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": null,
+   "DOCDATE": "28.02.2026",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -5000,
+   "DOCDATE": "03.03.2026",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -100.1,
+   "DOCDATE": "15.04.2026",
+   "DT": "G4",
+   "TEXT": "",
+   "VENDORCODE": "V200"
+  },
+  {
+   "AMOUNT": 6000.01,
+   "DOCDATE": "10.02.2026",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ I 26-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 2962.97,
+   "DOCDATE": "12.03.2026",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_II26-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 7500,
+   "DOCDATE": "09.04.2026",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ III '26-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": 118,
+   "DOCDATE": "09.06.2026",
+   "DT": "KR",
+   "TEXT": "TOT Mkt Contrn_ V 26-NJ",
+   "VENDORCODE": "V100"
+  },
+  {
+   "AMOUNT": -42,
+   "DOCDATE": "09.06.2026",
+   "DT": "RV",
+   "TEXT": "Payment cleared",
+   "VENDORCODE": "V100"
+  }
+ ],
+ "months": [
+  {
+   "charge": 5084.75,
+   "g4": 200000,
+   "month": "2026-01",
+   "pct": 3.0,
+   "status": "Posted charge found",
+   "total": 6000.01
+  },
+  {
+   "charge": 2510.99,
+   "g4": 98765.43,
+   "month": "2026-02",
+   "pct": 3.0,
+   "status": "Posted charge found",
+   "total": 2962.97
+  },
+  {
+   "charge": 6355.93,
+   "g4": 5000,
+   "month": "2026-03",
+   "pct": 1.5,
+   "status": "Posted charge found",
+   "total": 7500
+  },
+  {
+   "charge": null,
+   "g4": 100.1,
+   "month": "2026-04",
+   "pct": null,
+   "status": "No charge entry found",
+   "total": null
+  }
+ ],
+ "period": {
+  "end": "2026-12-02",
+  "lines": 11,
+  "start": "2026-01-01"
+ },
+ "table": [
+  [
+   "AJIO - Monthly actual G4 vs TOT marketing / ads charge",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Month",
+   "Actual G4 amount (statement)",
+   "Marketing / Ads without GST*",
+   "GST @18%*",
+   "Actual Marketing / Ads total",
+   "Charge / G4 %",
+   "Status"
+  ],
+  [
+   "2026-01-01 00:00:00.000000",
+   200000,
+   5084.75,
+   915.26,
+   6000.01,
+   0.03000005,
+   "Posted charge found"
+  ],
+  [
+   "2026-02-01 00:00:00.000000",
+   98765.43,
+   2510.99,
+   451.98,
+   2962.97,
+   0.03000007188750153,
+   "Posted charge found"
+  ],
+  [
+   "2026-03-01 00:00:00.000000",
+   5000,
+   6355.93,
+   1144.07,
+   7500,
+   1.5,
+   "Posted charge found"
+  ],
+  [
+   "2026-04-01 00:00:00.000000",
+   100.1,
+   null,
+   null,
+   null,
+   null,
+   "No charge entry found"
+  ],
+  [
+   "TOTAL",
+   303865.53,
+   14051.67,
+   2529.31,
+   16580.98,
+   0.05456683421775415,
+   "Includes all shown G4 months"
+  ],
+  [
+   "G4 month = statement document date. Marketing month = service month in the TOT Mkt narration (charge is posted in the following month).",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "*18% GST assumed: no tax invoice supplied. Without GST = actual charge / 1.18; GST = actual minus without GST.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "G4 = actual forward statement amount, shown positive; IC returns are not deducted. Do not read G4 as sales before commission.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Charge / G4 % is only a ratio of actual amounts; it does not directly verify the agreed 3% marketing rate.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Marketing / Ads here is the TOT marketing contribution; separate commission, cancellation and campaign spend are not included.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Vendor V100, V200 only. Statement through 09-Jun-2026; the last month may be partial. A blank charge does not mean zero liability.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "text": "📣 <b>AJIO ads / TOT gap</b>\n<i>SRM statement 01 Jan 2026 - 02 Dec 2026, 11 lines</i>\n\n<pre>Month        G4     Mkt    %\nJan-26    2.00L   6,000  3.0\nFeb-26    0.99L   2,963  3.0\nMar-26    0.05L   7,500  1.5\nApr-26    0.00L       -    -\nTOTAL     3.04L  16,581  5.5</pre>\n\n📁 Drive: AGENT WORK / AJIO / Ajio Ads Gap Working / output",
+ "version": 1
+}

@@ -843,11 +843,84 @@ def inv_push() -> None:
     inv_push_case("inv_push_none", chans, {}, skip="45111,47460,12,13")
 
 
+def ajio_ads_case(name: str, today: date, items: list[dict]) -> None:
+    """One whole AJIO ads run: the SRM statement items (SRM field names); Drive, the dashboard and Telegram faked."""
+    import ultron.workings.core.clients as clients
+    from ultron.workings.ajio_ads import pipeline as p
+    from ultron.workings.core import dashboard, rust_shadow, telegram
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return today
+    p.date = Today
+
+    class Folder:
+        def __init__(self, *a, **k):
+            pass
+
+        def subfolder(self, *a, **k):
+            return self
+
+        def children(self):
+            return {}
+
+        def put(self, *a, **k):
+            return None
+    p.DriveFolder = Folder
+
+    class Srm:
+        def statement(self, start, end):
+            return [dict(x) for x in items]
+    clients.srm = Srm
+    dashboard.publish = lambda *a, **k: None
+    telegram.send = lambda *a, **k: None
+    telegram.send_document = lambda *a, **k: None
+    old = {k: os.environ.get(k) for k in ("AJIO_ADS_FOLDER_ID", "STATEMENT_FROM", "AJIO_ADS_DIR")}
+    os.environ["AJIO_ADS_FOLDER_ID"] = "golden"
+    os.environ.pop("STATEMENT_FROM", None)
+    try:
+        p.run(Namespace(if_missing=False, no_upload=True, no_telegram=True))
+    finally:
+        for k, v in old.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+    save(rust_shadow.rec(), name)
+
+
+def ajio_ads() -> None:
+    """AJIO ads / TOT gap: G4 lines over several months (cents, an empty amount), TOT Mkt charges read from the
+    narration's Roman month (with and without a space, a quote), a month with no charge, a charge for a month with
+    no G4 (not shown), a charge over the G4 (ratio above 1), two vendors; a year of months with big amounts."""
+    def item(dt, day, amount, text="", vendor="V100"):
+        return {"DOC_TYPE": dt, "DOC_DATE": day, "amount": amount, "ITEM_TEXT": text, "VENDOR": vendor,
+                "DOC_NO": "D1"}
+    items = [item("G4", "05.01.2026", -125000.55), item("G4", "20.01.2026", -74999.45),
+             item("G4", "11.02.2026", -98765.43), item("G4", "28.02.2026", None),
+             item("G4", "03.03.2026", -5000), item("G4", "15.04.2026", -100.1, vendor="V200"),
+             item("KR", "10.02.2026", 6000.01, "TOT Mkt Contrn_ I 26-NJ"),
+             item("KR", "12.03.2026", 2962.97, "TOT Mkt Contrn_II26-NJ"),
+             item("KR", "09.04.2026", 7500, "TOT Mkt Contrn_ III '26-NJ"),
+             item("KR", "09.06.2026", 118.0, "TOT Mkt Contrn_ V 26-NJ"),
+             item("RV", "09.06.2026", -42.0, "Payment cleared")]
+    ajio_ads_case("ajio_ads", date(2026, 12, 3), items)
+    roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+    big = []
+    for m in range(1, 13):
+        big += [item("G4", f"{d:02d}.{m:02d}2025".replace("2025", ".2025"), -(1234567.89 * m + d * 1000.33))
+                for d in (1, 9, 27)]
+        big.append(item("KR", f"07.{m:02d}.2025", round(0.03 * 3700000 * m + m * 0.07, 2),
+                        f"TOT Mkt Contrn_ {roman[m - 1]} 25-NJ"))
+    ajio_ads_case("ajio_ads_year", date(2026, 1, 3), big)
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
          "sla": sla,
-         "inv-push": inv_push}
+         "inv-push": inv_push,
+         "ajio-ads": ajio_ads}
 
 
 def main(names: list[str]) -> int:

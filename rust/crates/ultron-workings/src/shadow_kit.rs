@@ -433,7 +433,8 @@ pub fn finish(report: &Report, dir: &Path) -> Result<bool> {
 }
 
 /// The bots with a shadow in this crate (`ultron shadow <bot>` tries ultron-sales first, then these).
-pub const BOTS: [&str; 10] = [
+pub const BOTS: [&str; 11] = [
+    "ajio-ads",
     "ajio-spf",
     "deadstock",
     "erp-oms-return",
@@ -449,6 +450,7 @@ pub const BOTS: [&str; 10] = [
 /// The bots `ultron shadow <bot>` knows, with the function that compares one of their bundles.
 pub fn compare(bot: &str, b: &Bundle) -> Result<Report> {
     match bot {
+        "ajio-ads" => crate::ajio_ads::shadow(b),
         "ajio-spf" => crate::ajio_spf::shadow(b),
         "deadstock" => crate::deadstock::shadow(b),
         "erp-oms-return" => crate::erp_oms_return::shadow(b),
