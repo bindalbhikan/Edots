@@ -239,7 +239,126 @@ def ready_stock() -> None:
     ready_stock_case("ready_stock_first", None, many)
 
 
-CASES = {"stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock}
+def erp_case(name: str, grn: list[dict], dispatch: list[dict], prev: list[list] | None, answers: dict,
+             limit: int = 0, test: bool = False) -> None:
+    """One ERP to OMSGuru returns run: the ERP's GRN and dispatch rows, the last sheet (rows of COLUMNS), and each
+    AWB's answer (an outcome and its fields; "raise": the try fails). One worker, so the tries go in order."""
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.erp_oms_return import pipeline as p
+    from ultron.workings.erp_oms_return.accept import Result
+    fixed_today(p, date(2026, 12, 14))
+    os.environ["ERP_OMS_WORKERS"] = "1"
+    files = {}
+    if prev is not None:
+        files[p.FILE] = write_sheets_at(p.FILE, [(p.SHEET, p.COLUMNS, prev)])
+    root = FakeFolder(files)
+    p.agent_folder = lambda *names, create=False: root
+
+    class Erp:
+        @classmethod
+        def from_env(cls):
+            return cls()
+
+        def login(self):
+            pass
+
+        def grn(self):
+            return grn
+
+        def dispatch(self):
+            return dispatch
+
+    class Client:
+        def warehouses(self):
+            return [("21", "MAIN")]
+
+        def set_warehouse(self, w):
+            pass
+
+    def accept(client, awb, skus, note, warehouses, dry_run, kind):
+        a = answers.get(awb, {"outcome": "Would accept" if dry_run else "Accepted"})
+        if a == "raise":
+            raise RuntimeError("portal down")
+        return Result(awb=awb, skus=skus, **a)
+
+    p.Erp, p.accept = Erp, accept
+    p.clients.omsguru = lambda: Client()
+    telegram.send = lambda text: True
+    p.run(Namespace(dry_run=False, no_upload=test, limit=limit, no_telegram=True))
+    save(rust_shadow.rec(), name)
+
+
+def write_sheets_at(name: str, sheets: list) -> Path:
+    from ultron.workings.core.xlsx import write_sheets
+    return write_sheets(Path(tempfile.mkdtemp(prefix="in_")) / name, sheets)
+
+
+def erp() -> None:
+    def g(when, no, portal, awb, sku, qty, stock="GOOD", item="", remark="", bar="890"):
+        return {"Voucher Date": when, "Voucher No.": no, "Stock Type": stock, "Barcode": bar, "SKU Code": sku,
+                "Order Portal Name": portal, "Order Tracking Id": awb, "Order Item Id": item, "Trans. Remarks": remark,
+                "Qty (Pcs.)": qty}
+    d1, d2, d3 = datetime(2026, 11, 28, 15, 0), datetime(2026, 12, 2, 11, 30), datetime(2026, 12, 9, 18, 45)
+    grn = [
+        g(d2, "GRN/12", "MYNTRA", "awb1 ", "dress-a-m", "1", item="I-1", remark=" fine "),
+        g(d2, "GRN/12", "MYNTRA", "AWB1", "DRESS-A-L", 2, item="-"),
+        g(d1, "GRN/07", "AJIO", "AWB2", "TOP-B-S", "1.0", stock=" DAMAGE "),
+        g(d3, "GRN/20", None, "AWB3", "KURTA-C-XL", "3"),
+        g(d3, "GRN/20", "FLIPKART", "AWB4", "KURTA-C-L", " 2 ", bar=None),
+        g(d3, "GRN/21", "FLIPKART", "AWB5", "SET-D-M", 1),
+        g(d3, "GRN/21", "FLIPKART", "AWB5", "SET-D-L", 1),
+        g(d3, "GRN/21", "FLIPKART", "AWB5", "SET-D-M", 1),
+        g(d2, "GRN/13", "AJIO", "AWB6", "TOP-B-M", "1"),
+        g(d2, "GRN/13", "AJIO", "AWB7", "TOP-B-L", "1", stock=None),
+        g(d1, "GRN/07", "AJIO", "AWB8", "TOP-B-XL", "4"),
+        g(d1, "GRN/07", "MYNTRA", "OLD9", "DRESS-A-S", "1"),
+        g(d1, "GRN/07", "MYNTRA", "OLD9", "DRESS-A-XS", "1"),
+        g(d3, "GRN/22", "MYNTRA", "nan", "DRESS-A-S", "1"),
+        g(d3, "GRN/22", "MYNTRA", "-", "DRESS-A-S", "2"),
+        g(None, "GRN/23", "AJIO", "AWB10", "TOP-B-S", "1"),
+        g(d3, None, "AJIO", "AWB11", "TOP-B-S", "0"),
+        g(d3, "GRN/24", "AJIO", "AWB12", "nan", "1"),
+        g(d3, "GRN/24", "AJIO", "AWB13", "TOP-B-S", "x"),
+        g(d3, "GRN/24", "  ", "AWB14", "TOP-B-S", None, remark="nan"),
+    ]
+    dispatch = [{"Order ID": " awb1", "Voucher Date": datetime(2026, 11, 20, 9, 0)},
+                {"Order ID": "AWB1", "Voucher Date": datetime(2026, 11, 18, 9, 0)},
+                {"Order ID": "AWB2", "Voucher Date": None}, {"Order ID": None, "Voucher Date": d1},
+                {"Order ID": "AWB5", "Voucher Date": datetime(2026, 11, 25, 10, 0)}]
+    blank_row = ["" for _ in range(19)]
+
+    def row(**kw):
+        from ultron.workings.erp_oms_return.pipeline import COLUMNS
+        r = list(blank_row)
+        for k, v in kw.items():
+            r[COLUMNS.index(k.replace("_", " "))] = v
+        return r
+    prev = [row(FWD_AWB="OLD9", SKU="DRESS-A-S", GRN_VOUCHER="GRN/07", ACTION="Accepted", ORDER_ID="O-9",
+                OMS_CHANNEL="Myntra", NOTE_IN_OMS="Return accepted in ERP 28-11-2026"),
+            row(FWD_AWB="old9", SKU="dress-a-xs", GRN_VOUCHER="GRN/07", ACTION="OMS shows cancelled: check",
+                ORDER_ID="O-9b"),
+            row(FWD_AWB="AWB8", SKU="TOP-B-XL", GRN_VOUCHER="GRN/07", ACTION="ERP qty above sent: check",
+                OMS_STATUS="Delivered"),
+            row(FWD_AWB="", SKU="X", ACTION="Accepted")]
+    fields = {"order_no": "ORD", "order_date": "01-12-2026", "channel": "Myntra PPMP", "return_awb": "RT9",
+              "status": "Return Received"}
+    answers = {"AWB1": {"outcome": "Accepted", "note": True, **fields},
+               "AWB2": {"outcome": "SKU not on the form", "order_no": "ORD2"},
+               "AWB3": {"outcome": "Failed", "detail": "the order page did not answer after three tries in a row, try later"},
+               "AWB4": "raise",
+               "AWB5": {"outcome": "Partly received in OMS", "done": {"SET-D-M"}, "note": True, **fields},
+               "AWB6": {"outcome": "Not found in OMS"},
+               "AWB7": {"outcome": "Already accepted", "status": "Return Received"},
+               "AWB8": {"outcome": "Qty above sent", "detail": ""},
+               "OLD9": {"outcome": "OMS shows cancelled"}}
+    erp_case("erp_oms_return", grn, dispatch, prev, answers)
+    erp_case("erp_oms_return_test", grn, dispatch, None, {}, limit=3, test=True)
+    many = [g(d3 if i % 2 else d2, f"GRN/{i % 5}", ["AJIO", "MYNTRA", "FLIPKART"][i % 3], f"F{i:03d}", f"SKU-{i % 7}",
+              str(1 + i % 2)) for i in range(50)]
+    erp_case("erp_oms_return_stopped", many, [], None, {f"F{i:03d}": "raise" for i in range(50)})
+
+
+CASES = {"stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp}
 
 
 def main(names: list[str]) -> int:

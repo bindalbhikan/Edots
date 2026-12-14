@@ -44,3 +44,10 @@ fn ready_stock_orders() {
     all_same("ready-stock-orders", "ready_stock");
     all_same("ready-stock-orders", "ready_stock_first");
 }
+
+#[test]
+fn erp_oms_return() {
+    for name in ["erp_oms_return", "erp_oms_return_test", "erp_oms_return_stopped"] {
+        all_same("erp-oms-return", name);
+    }
+}

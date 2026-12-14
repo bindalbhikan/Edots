@@ -14,7 +14,8 @@ on:
             "src/ultron/workings/portal_sale/**", "src/ultron/workings/sale/**",
             "src/ultron/workings/work_schedule/**", "src/ultron/workings/flipkart_price/**",
             "src/ultron/workings/stock/**", "src/ultron/workings/stock_update/**",
-            "src/ultron/workings/ready_stock_orders/**"]
+            "src/ultron/workings/ready_stock_orders/**",
+            "src/ultron/workings/erp_oms_return/**"]
   pull_request:
     paths: ["rust/**", ".github/workflows/rust.yml"]
   workflow_dispatch:
