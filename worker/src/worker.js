@@ -212,6 +212,17 @@ const COMMANDS = {
                       return { ...(portals[0] && { portals: portals[0].toUpperCase() }),
                                ...(months[0] && { from: months[0] }), ...(months[1] && { to: months[1] }) };
                     } },
+  // the morning reports batch (9:40 AM): Myntra's daily report jobs + Flipkart's Orders report saved
+  reports: { workflow: "reports.yml", icon: "🗃", name: "Morning reports batch", portal: "reports", minutes: 45,
+             examples: ["/reports", "/reports 2026-12-14", "/reports flipkart"], inputs: (args) => {
+               const out = {};
+               for (const a of args) {
+                 if (isDate(a) && !out.date) out.date = a;
+                 else if (["myntra", "flipkart"].includes(a.toLowerCase()) && !out.only) out.only = a.toLowerCase();
+                 else return "Use /reports, /reports YYYY-MM-DD or /reports myntra|flipkart";
+               }
+               return out;
+             } },
   portalreports: { workflow: "portal-reports.yml", icon: "🗂", name: "Portal reports", portal: "reports", minutes: 30,
                  examples: ["/portalreports", "/portalreports 2026-10"], inputs: (args) => {
                    if (args.length === 0) return {};
@@ -244,15 +255,16 @@ function monthArg(args) {
 // runs late or not at all (25 Oct 2026: morning, stock-out and listings never ran from it).
 // Cloudflare cron is UTC (IST = UTC + 5:30); each `cron` below ("minute hour") must be one of the
 // times the [triggers] in wrangler.toml fire at. One trigger lists many hours (the free plan allows
-// 5): ":30" past the hours, ":00" past the hours, 4:31 and 4:45 UTC, and 6:10 UTC.
+// 5): ":30" past the hours, ":00" past the hours, 4:10 / 4:20 / 4:31 / 4:45 / 5:15 UTC (one trigger), and 6:10 UTC.
 const INV_PUSH_HOURS = [0, 3, 6, 9, 12, 15, 18, 21];   // UTC: 6 AM, 9 AM ... 3 AM IST
 // Each run's id is the key of its saved state in D1 (paused, moved to another trigger time: control.js
 // schedule.set): keep an id when the run's time or inputs change here, and never reuse an old one.
 const SCHEDULE = [
-  // 9:30 AM is the one time of day the bots ask Myntra for their daily reports (owner, 16 Nov 2026):
-  // the Myntra daily reports run asks for orders (30 days), returns and return deliveries (the SPF
-  // master's 30 days), listings and inventory; the SPF master, morning, sale, portal sale, courier
-  // scorecard and grouping use those jobs and do not ask for the same report again.
+  // 9:40 AM is the one time of day the bots ask the portals for the reports a portal takes minutes to make
+  // (owner, 12 Dec 2026; Myntra alone at 9:30 AM since 16 Nov 2026 until 14 Dec): the reports batch asks Myntra for
+  // orders (30 days), returns and return deliveries (the SPF master's 30 days), listings and inventory, and
+  // Flipkart for the portal sale's Orders report (saved on Drive). The SPF master and morning start at 10:45 AM;
+  // they, sale, portal sale, courier scorecard and grouping only read what it made.
   // return analysis: the 10th, then a second try on the 15th with fresh reports
   { id: "returns-request-10", ist: "7:00 AM on the 10th", cron: "30 1 * * *", day: 10, cmd: "returns", label: "Return analysis report request",
     inputs: { request: "1" } },
@@ -260,9 +272,9 @@ const SCHEDULE = [
     inputs: { request: "1", fresh: "1" } },
   // 9 AM: the AJIO SPF master. AJIO tickets and replies on Wed + Sat; the other days the master and the
   // delivery disputes due (day 6: AJIO takes a dispute only within 7 days of the delivery).
-  // 10 AM: the Myntra SPF master, on the reports the 9:30 AM run asked for
-  { id: "myntraspf", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntraspf" },
-  // the real sale report: reuses the Myntra order job the 9:30 AM run asked for
+  // 10:45 AM: the Myntra SPF master, on the reports the 9:40 AM reports batch asked for (10 AM until 14 Dec 2026)
+  { id: "myntraspf", ist: "10:45 AM daily", cron: "15 5 * * *", cmd: "myntraspf" },
+  // the real sale report: the Myntra order job and the Flipkart Orders file of the 9:40 AM reports batch
   { id: "portalsale", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "portalsale" },
   { id: "ajiospf-wed-sat", ist: "9:00 AM Wed, Sat", cron: "30 3 * * *", weekdays: [3, 6], cmd: "ajiospf" },
   { id: "ajiospf-disputes", ist: "9:00 AM other days", cron: "30 3 * * *", weekdays: [0, 1, 2, 4, 5], cmd: "ajiospf",
@@ -280,11 +292,13 @@ const SCHEDULE = [
   // Myntra Ads: spend / revenue / ROI per account, campaign and style (owner, 9 Dec 2026); Myntra's ad revenue
   // for the day before is updated by early morning
   { id: "myntraads", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "myntraads" },
-  { id: "myntrareports", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "myntrareports" },
+  // ids "myntrareports" / "myntrareports-retry" (9:30 AM / 12:30 PM until 14 Dec 2026) are retired: never reuse them
+  { id: "reports", ist: "9:40 AM daily", cron: "10 4 * * *", cmd: "reports" },
   // 12:30 PM: once more only when today's run did not succeed (owner, 23 Nov 2026: Myntra's FMCC data was a day
-  // late and its report server refused): the reports already made are reused, only the missing ones are asked for
-  { id: "myntrareports-retry", ist: "12:30 PM daily, if the 9:30 AM run failed", cron: "0 7 * * *", cmd: "myntrareports",
-    label: "Myntra daily reports (second try)", ifFailedToday: true },
+  // late and its report server refused): the Myntra jobs already made are reused, only the missing ones are asked
+  // for; a Flipkart file already saved is not asked for again
+  { id: "reports-retry", ist: "12:30 PM daily, if the 9:40 AM run failed", cron: "0 7 * * *", cmd: "reports",
+    label: "Morning reports batch (second try)", ifFailedToday: true },
   { id: "myntraotp-retry", ist: "11:40 AM daily", cron: "10 6 * * *", cmd: "myntraotp", label: "Myntra OTP retry", inputs: { retry: "1" } },
   // Myntra zero TD: styles live at MRP on www.myntra.com, every 2 hours 7 AM - 7 PM, Monday to Saturday
   ...[["7:00 AM", 1], ["9:00 AM", 3], ["11:00 AM", 5], ["1:00 PM", 7], ["3:00 PM", 9], ["5:00 PM", 11],
@@ -298,7 +312,8 @@ const SCHEDULE = [
   { id: "vms", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
   { id: "ajiotat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
   // the reports that used GitHub's schedule until 25 Oct 2026
-  { id: "morning", ist: "9:30 AM daily", cron: "0 4 * * *", cmd: "morning" },
+  // after the 9:40 AM reports batch made the Myntra order report it reads (9:30 AM until 14 Dec 2026)
+  { id: "morning", ist: "10:45 AM daily", cron: "15 5 * * *", cmd: "morning" },
   // the OMSGuru morning runs one after another, not all at 10 AM (owner, 13 Dec 2026): the stock update first,
   // ready stock orders a minute later (10:01, owner, 13 Dec 2026), then the failed listings retry (10:15, below) on the
   // new stock and the stock-out alert on it
@@ -490,6 +505,7 @@ const SCREENS = {
       [["📑 Business report", "m:business"], ["🗂 Portal reports", "c:portalreports"]],
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
+      [["🗃 Morning reports batch", "c:reports"]],
       back(),
     ],
   },
@@ -520,6 +536,7 @@ const CONFIRM = {
   stockupdate: { text: "⚠️ <b>Stock update · LIVE</b>\n\nTakes the last run's stock out of OMSGuru's ready stock rack and adds MASTER-SKU.xlsx. Once a day; runs by itself at 10 AM.\nStart it?", back: "inv" },
   invretry: { text: "⚠️ <b>OMSGuru failed listings · push again</b>\n\nPushes every failed listing's inventory again, in each warehouse.\nStart it?", back: "invfailed" },
   portalreports: { text: "🗂 <b>Portal reports · last month</b>\n\nFetches every portal's order, return and payment reports again and replaces last month's files in PORTAL REPORTS; the Business report follows.\nOther month: /portalreports YYYY-MM\nStart it?", back: "reports" },
+  reports: { text: "🗃 <b>Morning reports batch · now</b>\n\nAsks Myntra for the daily report jobs and saves Flipkart's Orders report (one of Flipkart's ~20 report requests a day; skipped when today's file is saved). Runs by itself at 9:40 AM.\nOther day: /reports YYYY-MM-DD\nStart it?", back: "reports" },
   myntrahistory: { text: "🗄 <b>Myntra order + return history</b>\n\nA long back-fill (hours). This button takes the workflow's default months; months already saved are skipped.\nOther months: /myntrahistory YYYY-MM YYYY-MM\nStart it?", back: "myntra" },
 };
 // "a:" buttons: a question for Ultron, sent as if typed

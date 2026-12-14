@@ -7,12 +7,12 @@
   flipkart-tat 6 PM Flipkart dispatch TAT (sheet only)  python run.py flipkart-tat --help
   ajio-spf   AJIO SPF claims              python run.py ajio-spf --help
   returns    monthly return analysis      python run.py returns --help
-  myntra-spf 10 AM Myntra SPF master     python run.py myntra-spf --help
+  myntra-spf 10:45 AM Myntra SPF master  python run.py myntra-spf --help
   ajio-ads   AJIO ads / TOT gap, monthly  python run.py ajio-ads --help
   inv-push   OMSGuru inventory push, 3-hourly (failed retries at 10:15 AM and 3 PM IST with --retry-failed)  python run.py inv-push --help
   agent-watch  the agent checks a finished run  python run.py agent-watch --help
   agent-chat   answer a Telegram message      python run.py agent-chat --help
-  morning    9:30 AM sale vs last week     python run.py morning --help
+  morning    10:45 AM sale vs last week    python run.py morning --help
   sla        12 / 3 PM orders due, not RTS   python run.py sla --help
   labels     6 PM ERP labels vs OMSGuru      python run.py labels --help
   stock      10:30 AM SKUs selling, running out python run.py stock --help
@@ -26,7 +26,8 @@
   flipkart-listing-file 11 AM Flipkart listing file (price, settlement, stock) to Drive  python run.py flipkart-listing-file --help
   myntra-tat 6:30 PM Myntra courier pickups   python run.py myntra-tat --help
   mis        monthly MIS and plan           python run.py mis --help
-  myntra-reports 9:30 AM Myntra daily reports made on the portal only (+ inventory)  python run.py myntra-reports --help
+  reports    9:40 AM morning reports batch: Myntra daily report jobs + Flipkart Orders saved  python run.py reports --help
+  myntra-reports by hand (and inside reports) Myntra daily reports made on the portal only (+ inventory)  python run.py myntra-reports --help
   business-report sale / return / payment analysis per portal  python run.py business-report --help
   myntra-grouping Myntra colour grouping master + upload templates  python run.py myntra-grouping --help
   ticket-followup 8 PM: ticket master + daily follow-up  python run.py ticket-followup --help
@@ -57,6 +58,7 @@ BOTS = {"sale": "ultron.workings.sale.pipeline", "vms": "ultron.workings.vms.pip
         "listings": "ultron.workings.listings.pipeline", "myntra-tat": "ultron.workings.myntra_tat.pipeline",
         "mis": "ultron.workings.mis.pipeline", "myntra-otp": "ultron.workings.myntra_otp.pipeline",
         "myntra-reports": "ultron.workings.myntra_reports.pipeline",
+        "reports": "ultron.workings.reports.pipeline",
         "myntra-zero-td": "ultron.workings.myntra_zero_td.pipeline",
         "myntra-ads": "ultron.workings.myntra_ads.pipeline",
         "myntra-payment": "ultron.workings.myntra_payment.pipeline",

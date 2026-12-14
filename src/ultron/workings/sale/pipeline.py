@@ -93,7 +93,7 @@ def sjit_source(days: list[date], notes: list[str], alerts: list[str], ask: bool
     session (MYNTRA_SESSION_JSON), plus any report dropped by hand into the SJIT Drive folder.
     The portal report wins for the lines it holds; every day it was requested for counts as
     covered. Session trouble goes into `alerts` (sent on Telegram as its own message).
-    ask=False: no report is asked for, the one the 9:30 AM daily reports run asks for is waited for."""
+    ask=False: no report is asked for, the one the 9:40 AM reports batch asks for is waited for."""
     from ..portals import myntra as mp
     from . import sjit
     files: list[tuple[str, bytes]] = []
@@ -154,7 +154,7 @@ def myntra_portal(alerts: list[str]):
 
 
 def run_sjit_request(args) -> int:
-    """By hand only (the 7 AM run was dropped on 16 Nov 2026: the 9:30 AM daily reports run asks for
+    """By hand only (the 7 AM run was dropped on 16 Nov 2026: the 9:40 AM reports batch asks for
     the 30-day order report the sale reads): ask the partner portal for the Seller_Orders_Report of
     the coming sale run's days, so it is ready by then. Reports already there are not asked for again.
     Telegram only hears about session trouble."""

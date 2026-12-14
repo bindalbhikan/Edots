@@ -11,7 +11,7 @@ at once, with the field named. Rust core: fast enough for every row of a big sel
 * `pyproject.toml`: `pydantic>=2.9` (2.14.3 in `uv.lock`; only pydantic and its own 3 packages added, no other
   version changed).
 * Myntra partner portal: every job of `/report/jobs/search` (`MyntraPortal.jobs()`, so `all_jobs`, `ensure`,
-  `reports`, the 9:30 AM run, SPF, sale, portal sale, grouping ...) is checked by `checked_jobs()` against
+  `reports`, the 9:40 AM reports batch, SPF, sale, portal sale, grouping ...) is checked by `checked_jobs()` against
   `ReportJob` — `id`, `reportId`, `status`, `createdOn` (int), `queryParams` (object) required, `successFile` /
   `statusMessage` may be empty, other fields allowed. Checked first on real data: all 4,914 jobs of MAIN, DBCC and
   FMCC fit. A job in another shape raises `PortalChanged` naming the field ("status (missing)"); the jobs are

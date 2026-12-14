@@ -1,4 +1,4 @@
-"""Morning report (9:30 AM): yesterday's sale per channel against the same weekday a week before,
+"""Morning report (10:45 AM, after the 9:40 AM reports batch): yesterday's sale per channel against the same weekday a week before,
 with cancels, on Telegram, and a few lines on it from the agent's free model.
 
 Every OMSGuru channel on its own line (the Myntra accounts apart), plus Flipkart FBF (Seller Hub)
@@ -122,7 +122,7 @@ def run(args) -> int:
         notes.append(f"FBF not read ({str(exc)[:60]})")
     try:
         alerts: list[str] = []
-        # never asks Myntra itself: the 9:30 AM daily reports run asks for the order report (owner, 16 Nov 2026)
+        # never asks Myntra itself: the 9:40 AM reports batch asks for the order report (owner, 16 Nov 2026)
         sg, sc, covered = sjit_source([before, day], notes, alerts, ask=False)
         if day in covered and before in covered:    # a day not covered is not a 0: it would show as a false drop
             gross["SJIT"] = {before: sg[before], day: sg[day]}

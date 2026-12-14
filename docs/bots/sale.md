@@ -2,7 +2,7 @@
 
 **When**: 3:30 PM daily (report days = **the 1st of the month to yesterday**, `SALE_REPORT_DAYS` = 0 since
 14 Nov 2026, owner: a blank or wiped day is written again by the next run; a number = that many days);
-the SJIT orders come from the 30-day order report the 9:30 AM `myntra-reports` run asks for (the 7 AM
+the SJIT orders come from the 30-day order report the 9:40 AM `reports` batch asks for (the 7 AM
 `--sjit-request` run was dropped on 16 Nov 2026; by hand it only gives a head start, a refusal ends well). On demand: `/sale`, `/sale today`,
 `/sale FROM TO`, `/salepic [last | YYYY-MM]` (sheet picture, sent once as a photo; Menu > All channels > Sale: this month / last month).
 

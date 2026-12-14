@@ -66,7 +66,7 @@ central SKU master); the old copies in BUSINESS REPORTING and RETURN ANALYSIS/Su
     (`AjioClient.inventory_exports`; one made within the hour is taken). Active listings it leaves out (64 of LEIA, all FSH- SKUs)
     go into `AJIO-LISTING-<BRAND>.xlsx`, without stock.
   * Each Myntra account's listings report of today or yesterday: `MYNTRA-LISTING-<ACCOUNT>.csv`, replaced
-    (`core/myntra_listings.py`, the job myntra-reports makes at 9:30 AM; never asked for here).
+    (`core/myntra_listings.py`, the job the 9:40 AM reports batch makes; never asked for here).
   * One that fails or is incomplete leaves the copy in PORTAL SHEET in use, named in Telegram. A test run saves none.
   * Each Myntra account's style list (its COLOR): `MYNTRA-STYLE-<ACCOUNT>.csv`, replaced (`MyntraPortal.style_list`: today's, else
     a new one is generated).

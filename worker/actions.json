@@ -43,7 +43,7 @@
         "type": "string"
       },
       "sjit_request": {
-        "description": "1 = only ask the Myntra portal for the SJIT report (by hand; the 9:30 AM daily reports run asks for it)",
+        "description": "1 = only ask the Myntra portal for the SJIT report (by hand; the 9:40 AM reports batch asks for it)",
         "default": "",
         "type": "string"
       },
@@ -412,12 +412,33 @@
       }
     }
   },
+  "reports": {
+    "workflow": "reports.yml",
+    "inputs": [
+      "date",
+      "only"
+    ],
+    "about": "Morning reports batch now (daily at 9:40 AM): Myntra daily report jobs and Flipkart's Orders report saved for the portal sale. inputs: date (YYYY-MM-DD; default yesterday), only (myntra or flipkart)",
+    "chat": false,
+    "fields": {
+      "date": {
+        "description": "report day YYYY-MM-DD (empty = yesterday)",
+        "default": "",
+        "type": "string"
+      },
+      "only": {
+        "description": "one part only: myntra or flipkart (empty = both)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "myntrareports": {
     "workflow": "myntra-reports.yml",
     "inputs": [
       "date"
     ],
-    "about": "Myntra daily reports made on the portal at 9:30 AM (orders, returns, return delivery, listings, inventory; not saved to Drive). inputs: date (YYYY-MM-DD; default yesterday)",
+    "about": "Myntra daily reports made on the portal (by hand; daily inside the 9:40 AM reports batch) (orders, returns, return delivery, listings, inventory; not saved to Drive). inputs: date (YYYY-MM-DD; default yesterday)",
     "chat": false,
     "fields": {
       "date": {

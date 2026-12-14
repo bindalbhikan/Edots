@@ -24,6 +24,7 @@ sale, morning, evening, weekly, monthly and business reports.
 | Evening summary | `evening.yml` |
 | Monthly MIS | `mis.yml` |
 | Morning | `morning.yml` |
+| Morning reports batch (9:40 AM: every report a portal takes minutes to make) | `reports.yml` |
 | Portal reports (monthly) | `portal-reports.yml` |
 | Portal sale | `portal-sale.yml` |
 | Return analysis | `returns.yml` |
@@ -42,7 +43,7 @@ Myntra portal bots.
 | Order + return history | `myntra-history.yml` |
 | Courier OTP | `myntra-otp.yml` |
 | Monthly payment | `myntra-payment.yml` |
-| Daily reports | `myntra-reports.yml` |
+| Daily reports (by hand; daily inside `reports.yml`) | `myntra-reports.yml` |
 | SPF master | `myntra-spf.yml` |
 | Courier scorecard | `myntra-tat.yml` |
 | Zero TD | `myntra-zero-td.yml` |

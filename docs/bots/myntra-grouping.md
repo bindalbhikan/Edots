@@ -15,7 +15,7 @@ starts it with `runner=cloud` and the styles are looked up by the ULTRON app's A
 * Inputs: Drive `AGENT WORK/MYNTRA/LISTING GROUPING/GROUPING SHEET.xlsx` (kept by the owner: one tab
   per category, column A = MY SKUs, a blank row between groups) and `portal template.xlsx`; the
   newest Seller_Listings_Report (14) of each account on the partner portal, made today or yesterday
-  (the 9:30 AM `myntra-reports` run; `MYNTRA_GROUPING_LISTINGS_DAYS`, 1), else one asked for (since 16 Nov 2026); MasterSheet
+  (the 9:40 AM `reports` batch; `MYNTRA_GROUPING_LISTINGS_DAYS`, 1), else one asked for (since 16 Nov 2026); MasterSheet
   (`AGENT WORK/MASTER SHEET`, MasterData + REMOVED LISTINGS since 24 Nov 2026, `core/master_sheet.py`); sales = order lines delivered (C) or on the way (SH) in the last 3 months'
   order reports (`PORTAL REPORTS`, `GROUPING_SALE_MONTHS`; HIGH SALES = 20+); INV = OMSGuru's
   inventory of every warehouse per FINAL SKU (left blank, and said so, when OMSGuru cannot be read).

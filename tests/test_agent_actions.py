@@ -13,7 +13,7 @@ from ultron.core import config
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES_OUTSIDE = {"ajiotat", "ajiospf", "myntraspf", "invpush", "invretry", "labels", "smscatchup", "myntraotp",
-                   "myntrareports", "myntrazerotd", "fkprice", "erpomsreturn", "stockupdate", "ticketfollowup", "grouping", "mastersheet"}
+                   "myntrareports", "reports", "myntrazerotd", "fkprice", "erpomsreturn", "stockupdate", "ticketfollowup", "grouping", "mastersheet"}
 
 
 def test_agent_toml_and_the_worker_list_the_same_actions_and_auto():

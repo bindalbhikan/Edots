@@ -63,7 +63,7 @@ tools = ["knowledge", "ultron.workings.agent_tools"]     # portal knowledge; the
 retry = ["sale.yml", "vms.yml", "ajio-tat.yml", "flipkart-tat.yml", "myntra-spf.yml", "returns.yml",
          "ajio-ads.yml", "morning.yml", "sla.yml", "labels.yml", "stock.yml", "evening.yml",
          "weekly.yml", "deadstock.yml", "listings.yml", "myntra-tat.yml", "mis.yml",
-         "myntra-reports.yml", "myntra-zero-td.yml", "portal-reports.yml", "business-report.yml", "ticket-followup.yml", "myntra-ads.yml", "myntra-payment.yml", "myntra-expense.yml"]
+         "myntra-reports.yml", "reports.yml", "myntra-zero-td.yml", "portal-reports.yml", "business-report.yml", "ticket-followup.yml", "myntra-ads.yml", "myntra-payment.yml", "myntra-expense.yml"]
 lost_runner = ["myntra-zero-td.yml"]   # the office PC went away mid-run: started once on GitHub's runner (runner=cloud)
 retry_when = ['Read timed out', 'ReadTimeout', 'ConnectTimeout', 'ConnectionError', 'Connection reset',
               'Connection aborted', 'RemoteDisconnected', 'Max retries exceeded',
@@ -128,7 +128,8 @@ smscatchup = { workflow = "sms-catchup.yml", inputs = ["days"], about = "Returns
 returns = { workflow = "returns.yml", inputs = ["month", "request", "fresh", "drive_input", "backfill_year", "backfill_portals", "no_upload"], about = "Return analysis of a month (Myntra x3, Ajio, Flipkart). inputs: month (YYYY-MM; default last month)", auto = true }
 ajioads = { workflow = "ajio-ads.yml", inputs = ["if_missing"], about = "AJIO ads / TOT gap report now. no inputs", auto = true }
 myntraotp = { workflow = "myntra-otp.yml", inputs = ["retry"], about = "Myntra courier pickup / return OTPs now. no inputs" }
-myntrareports = { workflow = "myntra-reports.yml", inputs = ["date"], about = "Myntra daily reports made on the portal at 9:30 AM (orders, returns, return delivery, listings, inventory; not saved to Drive). inputs: date (YYYY-MM-DD; default yesterday)" }
+reports = { workflow = "reports.yml", inputs = ["date", "only"], about = "Morning reports batch now (daily at 9:40 AM): Myntra daily report jobs and Flipkart's Orders report saved for the portal sale. inputs: date (YYYY-MM-DD; default yesterday), only (myntra or flipkart)" }
+myntrareports = { workflow = "myntra-reports.yml", inputs = ["date"], about = "Myntra daily reports made on the portal (by hand; daily inside the 9:40 AM reports batch) (orders, returns, return delivery, listings, inventory; not saved to Drive). inputs: date (YYYY-MM-DD; default yesterday)" }
 myntrazerotd = { workflow = "myntra-zero-td.yml", inputs = ["runner"], about = "Myntra zero TD check now: styles of the ZERO TD sheet live on myntra.com with stock at MRP, per account. no inputs" }
 myntraads = { workflow = "myntra-ads.yml", inputs = [], about = "Myntra Ads report now: spend, ad revenue, ROI per account, campaign, placement and style (last 30 days), with pause / boost lists. no inputs", auto = true }
 myntraexp = { workflow = "myntra-expense.yml", inputs = ["months"], about = "Myntra monthly expense now: every invoice, credit and debit note Myntra issued each account, merged to one PDF per account and month in AGENT WORK/MYNTRA/MYNTRA EXPENSE, and the year's summary workbook. inputs: months (YYYY-MM, a range YYYY-MM:YYYY-MM or a list; default last month)", auto = true }

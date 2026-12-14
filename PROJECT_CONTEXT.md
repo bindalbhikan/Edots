@@ -2,6 +2,13 @@
 
 Updated: 14 Dec 2026.
 
+- Morning reports batch (14 Dec, from 15 Dec; tech decision 12 Dec, Phase 1): `reports` 9:40 AM asks the portals once
+  for every report that takes minutes to make (Myntra's daily report jobs, Flipkart's Orders report saved in
+  AGENT WORK/FLIPKART/DAILY REPORTS), second try 12:30 PM if it failed. Morning and the Myntra SPF master moved to
+  10:45 AM; portal sale reads the saved Flipkart file (left out and named when missing). The worker and the
+  `myntra-reports` 9:30 run are replaced; takes effect once the Telegram worker is redeployed (target worker).
+  Open: the MasterSheet 1 AM Myntra listings request and the Myntra "short data -> new report" fallback stay.
+
 - Return analysis (14 Dec): the 10th / 15th report run moved 2:00 PM -> 9:50 AM IST (cron 20 4, owner); the 7:00 AM
   request stays. Takes effect once the Telegram worker is redeployed (Cloudflare deploy, target worker).
 

@@ -1,0 +1,66 @@
+name: Reports - Morning reports batch
+
+on:
+  # 9:40 AM IST, started by the Telegram bot's Cloudflare cron (SCHEDULE in worker/src/worker.js): the one time of
+  # day the bots ask the portals for the reports a portal takes minutes to make (Myntra's daily report jobs, Flipkart's
+  # Orders report), so the workings later in the day only read them (docs/bots/reports.md). Not GitHub's own
+  # schedule: it ran hours late or not at all.
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "report day YYYY-MM-DD (empty = yesterday)"
+        default: ""
+      only:
+        description: "one part only: myntra or flipkart (empty = both)"
+        default: ""
+
+concurrency:
+  # the same group as the by-hand Myntra daily reports run: never two runs asking Myntra at once
+  group: myntra-reports
+  cancel-in-progress: false
+
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110   # Myntra: a report not got is asked for again in a second round; Flipkart up to 45 min
+    env:
+      TZ: Asia/Kolkata
+      RUN_MODE: github-actions
+      # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
+      ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      # the Myntra sessions are read from the worker with the dashboard token
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+      MYNTRA_REPORT_ACCOUNTS: ${{ vars.MYNTRA_REPORT_ACCOUNTS }}
+      FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
+      FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
+      # Drive AGENT WORK folder; new files through the owner's OAuth token
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+      AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
+      # inputs reach the shell only as variables, never pasted into the script
+      IN_DATE: ${{ inputs.date }}
+      IN_ONLY: ${{ inputs.only }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Ask for the reports
+        run: |
+          set -- ${IN_DATE:+--date "$IN_DATE"} ${IN_ONLY:+--only "$IN_ONLY"}
+          bash scripts/github/ci_run.sh reports "$@"
+      - name: Upload run output (encrypted)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ github.run_id }}
+          path: secure/
+          if-no-files-found: ignore
+          retention-days: 3

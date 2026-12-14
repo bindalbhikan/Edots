@@ -1,4 +1,4 @@
-"""Myntra daily reports (9:30 AM, the one time of day the bots ask Myntra for their daily reports):
+"""Myntra daily reports (inside the 9:40 AM reports batch, `run.py reports`, the one time of day the bots ask Myntra for their daily reports):
 of each account (MAIN / DBCC / FMCC) Seller_Orders_Report, Seller_Returns_Report and
 Return_Delivery_Report for the 30 days up to yesterday (the very jobs the SPF master reads at 10 AM),
 and Seller_Listings_Report and Seller_Inventory_Report, snapshots of today.
@@ -316,7 +316,7 @@ def update_workbook(root, rows: list[tuple[date, str, dict]], work: Path,
 
 def backfill(args) -> int:
     """The workbook's rows for --backfill-from .. --backfill-to (default the day before yesterday), from report jobs already on
-    the portal (the 9:30 AM run keeps a 30-day Return_Delivery_Report and 60 days of orders):
+    the portal (the 9:40 AM reports batch keeps a 30-day Return_Delivery_Report and 60 days of orders):
     each delivery counted on its deliver_to_seller_date. A missing range is asked for (one job per
     report, waited for)."""
     import tempfile

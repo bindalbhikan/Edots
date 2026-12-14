@@ -1,4 +1,4 @@
-"""Myntra SPF master, every day at 10 AM (on the report jobs the 9:30 AM myntra-reports run asks for): returns of Myntra MAIN / DBCC / FMCC with claim aging, tickets,
+"""Myntra SPF master, every day at 10:45 AM (on the report jobs the 9:40 AM reports batch asks for): returns of Myntra MAIN / DBCC / FMCC with claim aging, tickets,
 payouts and ERP receipts, in Drive AGENT WORK/SPF CLAIMS/MYNTRA SPF MASTER.xlsx (the hand inputs
 in SPF/MYNTRA/input).
 
@@ -99,7 +99,7 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
                   ticketed: dict[str, set[str]] | None = None, cached: dict | None = None,
                   details: dict | None = None, pay_from: date | None = None,
                   sjit: dict[str, list[dict]] | None = None, post: Posting = Posting()) -> None:
-    """The account's returns, delivery and order reports into dest. The 9:30 AM reports run asks for
+    """The account's returns, delivery and order reports into dest. The 9:40 AM reports batch asks for
     every daily window (myntra_reports.ask_spf_windows), so they are only reused here; a window not on
     the portal is asked for, different reports together, the same report again only after the cooldown,
     a refused one up to 3 times.
@@ -142,7 +142,7 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
         ask_old.append((a, b))
     cap = num("MYNTRA_SPF_OLD_ORDERS_NEW", 1)
     left += [f"{a:%b %Y}" for a, _ in ask_old[cap:]]
-    # the daily windows were asked for by the 9:30 AM reports run (myntra_reports.ask_spf_windows): reused here
+    # the daily windows were asked for by the 9:40 AM reports batch (myntra_reports.ask_spf_windows): reused here
     queues = [[(rid, a, b) for a, b in ranges] for rid, ranges in _windows(today).items()]
     tries: dict[tuple, int] = {}
     jobs = []
@@ -225,8 +225,8 @@ def fetch_account(account: str, today: date, dest: Path, notes: list[str],
 
 
 def request_reports(today: date) -> list[str]:
-    """By hand only (--request; the 7 AM run was dropped on 16 Nov 2026, the 9:30 AM myntra-reports
-    run asks for these jobs): ask every account for its returns and delivery reports. The order reports are left to the 9 AM run: at 7 AM the SJIT request asks MAIN
+    """By hand only (--request; the 7 AM run was dropped on 16 Nov 2026, the 9:40 AM reports batch
+    asks for these jobs): ask every account for its returns and delivery reports. The order reports are left to the 9 AM run: at 7 AM the SJIT request asks MAIN
     for an order report, and the same report twice within 15 minutes is refused."""
     from ..return_analysis.sources import myntra_portal
     from ..portals import myntra as mp

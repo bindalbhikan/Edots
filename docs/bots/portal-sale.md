@@ -26,10 +26,13 @@ A line of any other status is still sold (Delivered, In Transit, Flipkart's REJE
 **Nothing is fetched twice**
 * Back-fill: only PORTAL REPORTS month files; a month without a complete Myntra or AJIO file is read
   from the job on the portal / AJIO's direct download; Flipkart uses PARTIAL files up to their last day.
-* Daily: the last 60 days. Myntra: a job on the portal that covers the days (`covering_job`: the 9:30 AM
-  `myntra-reports` 30-day orders job, cut to the days by `created on`), else the exact job; only downloaded. AJIO and OMSGuru answer at once. **Flipkart is the one new request**: no other working fetches
-  its Orders report, so it is asked for once a day with a `PORTAL_SALE_FLIPKART_WAIT` (30) minute wait
-  (15 minutes on 3 Nov 2026 for 60 days).
+* Daily: the last 60 days. Myntra: a job on the portal that covers the days (`covering_job`: the 9:40 AM
+  `reports` batch's 30-day orders job, cut to the days by `created on`), else the exact job; only downloaded. AJIO and OMSGuru answer at once.
+  **Flipkart: only the saved file** (since 15 Dec 2026, owner's 9:40 AM batch plan): the Orders report of these 60 days
+  is asked for by the 9:40 AM `reports` batch and saved in Drive `AGENT WORK/FLIPKART/DAILY REPORTS`
+  (`core/daily_reports.py`); nothing is asked of Flipkart here (it allows about 20 reports a day). When today's file is
+  missing (the batch failed), the newest one saved is read for the days it holds and that is named; with none, Flipkart's
+  Orders are left out and named, never 0. Until 14 Dec 2026 this run asked for the report itself and waited up to 30 minutes.
 * Flipkart's latest days: the Orders report runs about two days behind (asked on the evening of 3 Nov 2026
   it stopped at 1 Nov; on the evening of 1 Nov, at 30 Oct). In the daily run the days after its last one come
   from OMSGuru's order list (FLIPKART: GROSS, RETURN, CANCEL) and Seller Hub metrics (FBF: GROSS and CANCEL,

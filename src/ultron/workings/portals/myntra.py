@@ -234,7 +234,7 @@ def exact_job(jobs: list[dict], report_id: int, start: date, end: date) -> dict 
 
 def covering_job(jobs: list[dict], report_id: int, start: date, end: date) -> dict | None:
     """Newest usable job of that report whose dates hold all of start..end (done or still running):
-    a longer job (the 9:30 AM daily reports run's 30 days) serves a shorter range, cut to it."""
+    a longer job (the 9:40 AM reports batch's 30 days) serves a shorter range, cut to it."""
     fit = [j for j in jobs if (r := job_range(j, report_id)) and r[0] <= start and r[1] >= end]
     return max(fit, key=lambda j: j.get("createdOn") or 0) if fit else None
 
@@ -666,7 +666,7 @@ class MyntraPortal:
         get a new report, which is waited for. Completed reports from extra_from on are read
         too (cancellations of older orders), but never requested for.
         ask=False: days no report covers first wait (within wait_minutes) for the job another run
-        asks for (the 9:30 AM myntra-reports run) instead of asking at once. A new report is asked for
+        asks for (the 9:40 AM reports batch) instead of asking at once. A new report is asked for
         all the same when none came, or when the one used holds the days only in part (owner, 16 Nov
         2026: wrong or short data gets a new report)."""
         deadline = time.time() + wait_minutes * 60

@@ -9,7 +9,7 @@ opens that spent in the last 30 days:
     MYNTRA_ADS_MIN_ROI), BOOST (ROI from MYNTRA_ADS_GOOD_ROI with 2+ units);
   * wallet (paid release orders, free PLA credit) and Myntra's suggestion cards;
   * (owner, 11 Dec 2026) an ACTION sheet first (only the styles to act on, money at stake first), stock per style from
-    today's Seller_Inventory_Report of every Myntra account (made by the 9:30 AM myntra-reports run, never asked for
+    today's Seller_Inventory_Report of every Myntra account (made by the 9:40 AM reports batch, never asked for
     here) with "PAUSE: no stock" for a live style with none, yesterday's ROI against the 7 days, wallet days left,
     a 7-day ROI per day, expired campaigns last, and the best / worst placement.
 Checks before anything is sent (data is never wrong): a campaign whose styles do not add up to its spend is left out of
@@ -49,7 +49,7 @@ COL = {h: i for i, h in enumerate(STYLE_HEAD)}
 LIVE_CAMPAIGN = {"LIVE", "DAILY_BUDGET_MET"}
 LIVE_AD_GROUP = "ADGROUP_STATUS_LIVE"
 LOOKBACK = 8              # the last spend date: today and the 7 days before (live ad groups only)
-INVENTORY_REPORT_ID = 16  # Seller_Inventory_Report: a snapshot made daily by myntra-reports at 9:30 AM
+INVENTORY_REPORT_ID = 16  # Seller_Inventory_Report: a snapshot made daily by the 9:40 AM reports batch
 ACTION_ORDER = ("PAUSE: no stock", "PAUSE: no sale", "CHECK: low ROI", "BOOST: high ROI")
 
 

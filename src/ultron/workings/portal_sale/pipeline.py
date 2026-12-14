@@ -2,11 +2,10 @@
 row is an ORDER date: that day's orders, and how many of those same orders were returned or cancelled,
 whenever that happened. NET is what really stayed sold. The paper register plays no part.
 
-It reuses what is already fetched: the PORTAL REPORTS month files, the Myntra order jobs the SPF working
-asks for every morning. AJIO downloads and the OMSGuru order list answer at once. Only Flipkart has no
-daily fetch to reuse: its Orders report is asked for once a day, with a short wait. That report runs about
-two days behind, so its newest days come from OMSGuru (FLIPKART) and Seller Hub metrics (FBF) until it
-reaches them.
+It only reads what is already fetched: the PORTAL REPORTS month files, the Myntra order jobs and the Flipkart
+Orders report the 9:40 AM reports batch (`run.py reports`) asks for every morning; nothing here waits for a portal
+to make a report. AJIO downloads and the OMSGuru order list answer at once. Flipkart's report runs about two days
+behind, so its newest days come from OMSGuru (FLIPKART) and Seller Hub metrics (FBF) until it reaches them.
 
 A day's returns keep coming for weeks, so the daily run rewrites the last 60 days; the newest are not
 final. A source that fails or stops short is left out and named: its cells stay as they are, never 0.
@@ -29,6 +28,7 @@ import polars as pl
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
+from ..core import daily_reports
 from ..core import portal_reports as pr
 from ..core import telegram
 from ..core.app import run_bot
@@ -130,7 +130,7 @@ def myntra_source(chunks, work: Path) -> Numbers:
             path = month_file("MYNTRA", "sale", first, last, dest, account)
             if path is None:
                 portal = portal or myntra_portal(account)
-                # the 9:30 AM daily reports run's 30-day job holds these days: used, cut to them
+                # the 9:40 AM reports batch's 30-day job holds these days: used, cut to them
                 job = mp.covering_job(portal.jobs(100), mp.REPORT_ID, first, last)
                 name = data = None
                 if job:
@@ -202,34 +202,37 @@ def ajio_source(chunks, returns_to: date, work: Path) -> Numbers:
 
 
 def flipkart_source(chunks, work: Path, live: bool) -> Numbers:
-    """Back-fill: only saved files, PARTIAL up to its last day. Daily (live): no other working fetches
-    Orders, so it is asked for once with a short wait; a failure is named, not waited out."""
-    from ..return_analysis.sources import flipkart_client
-    wait = int(num("PORTAL_SALE_FLIPKART_WAIT", 30))
+    """Back-fill: only saved files, PARTIAL up to its last day. Daily (live): the Orders report the 9:40 AM
+    reports batch asked for and saved (AGENT WORK/FLIPKART/DAILY REPORTS); nothing is asked of Flipkart here. When
+    that file is missing or older than today's (the batch failed), the newest saved one is read for the days it
+    holds and the rest is named, never 0."""
     out = Numbers()
     dest = work / "flipkart"
     dest.mkdir(parents=True, exist_ok=True)
-    client = None
+    saved = daily_reports.latest("FLIPKART", "orders", dest) if live else None
+    if live and saved is None:
+        out.notes.append("Flipkart Orders: no report from the 9:40 AM reports batch, left out")
     for first, last in chunks:
-        path = month_file("FLIPKART", "sale", first, last, dest, partial_ok=not live)
-        if path is None and live:
-            client = client or flipkart_client()
-            name, data = client.report("Orders", first, last, wait)
-            path = dest / f"{first}_{Path(name).name}"
-            path.write_bytes(data)
+        path, hold = month_file("FLIPKART", "sale", first, last, dest, partial_ok=not live), (first, last)
+        if path is None and saved is not None:
+            path, hold = saved.path, (max(first, saved.first), min(last, saved.last))
+            if saved.last < last:
+                out.notes.append(f"Flipkart Orders: today's 9:40 AM report is missing; the one of "
+                                 f"{saved.last + timedelta(days=1):%d %b} is read (up to {saved.last:%d %b})")
         if path is None:
-            out.notes.append(f"Flipkart Orders {first:%b-%y}: no file, left out")
+            if not live:
+                out.notes.append(f"Flipkart Orders {first:%b-%y}: no file, left out")
             continue
         counted = n.flipkart_orders(n.read_report(path, "order_item_status"))
         out.add(counted)
         seen = n.last_day(counted)
-        if seen is None or seen < first:
+        if seen is None or seen < hold[0] or hold[0] > hold[1]:
             out.notes.append(f"Flipkart Orders {first:%b-%y}: no rows, left out")
             continue
-        through = min(seen, last)
+        through = min(seen, hold[1])
         if through < last:
             out.notes.append(f"Flipkart Orders {first:%d %b} to {last:%d %b} stops at {through:%d %b}")
-        out.cover(("FLIPKART", "FBF"), span(first, through))
+        out.cover(("FLIPKART", "FBF"), span(hold[0], through))
     return out
 
 
@@ -511,6 +514,21 @@ def report_text(book: SaleWorkbook, day: date, notes: list[str]) -> str:
 
 # ------------------------------------------------------------------ main
 
+def live_chunks(today: date) -> list[tuple[date, date]]:
+    """The daily run's Myntra order windows (the SPF master's: 60 days to yesterday, at most 30 days each)."""
+    from ..myntra_spf.pipeline import _windows
+    from ..portals import myntra as mp
+    return _windows(today)[mp.REPORT_ID]
+
+
+def live_days(today: date) -> tuple[date, date]:
+    """The first and last day the daily run writes: the days of the Flipkart Orders report the 9:40 AM reports
+    batch saves for it (`run.py reports`)."""
+    chunks = live_chunks(today)
+    return chunks[0][0], chunks[-1][1]
+
+
+
 def run(args) -> int:
     today = date.today()
     yesterday = today - timedelta(days=1)
@@ -519,9 +537,7 @@ def run(args) -> int:
         end = datetime.strptime(args.to_date, "%Y-%m-%d").date() if args.to_date else yesterday
         write_days, chunks, live = span(start, end), month_chunks(start, end), False
     else:
-        from ..myntra_spf.pipeline import _windows
-        from ..portals import myntra as mp
-        chunks = _windows(today)[mp.REPORT_ID]      # the jobs the SPF working already asked for this morning
+        chunks = live_chunks(today)          # the jobs the 9:40 AM reports batch asked for this morning
         write_days, live = span(chunks[0][0], chunks[-1][1]), True
     log.info("Writing %s..%s", write_days[0], write_days[-1])
 

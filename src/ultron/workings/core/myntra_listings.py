@@ -1,5 +1,5 @@
 """An account's Seller_Listings_Report from the Myntra partner portal, for every working that needs it (colour
-grouping, MasterSheet). The 9:30 AM myntra-reports run makes it there; nobody else asks for it unless none is there."""
+grouping, MasterSheet). The 9:40 AM reports batch makes it there; nobody else asks for it unless none is there."""
 from __future__ import annotations
 
 import logging
