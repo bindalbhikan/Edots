@@ -1,0 +1,77 @@
+name: Ops - Login check
+
+on:
+  # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js) at 8 AM IST daily, or /logins.
+  # Checks every portal login the workings use; Telegram hears only of one that ended, runs out soon or
+  # could not be checked (docs/bots/login-check.md).
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Check only these portals, comma-separated (e.g. myntra,myntra ads); empty = all"
+        default: ""
+      chat_id:
+        description: "Telegram chat for this run's message (empty = default chat)"
+        default: ""
+
+concurrency:
+  group: login-check
+  cancel-in-progress: false
+
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Kolkata
+      RUN_MODE: github-actions
+      # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
+      ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
+      # hyper log (core/hyperlog.py): the run's detailed log into Drive AGENT WORK/AGENT LOGS
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+      AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
+      # the logins checked
+      OMSGURU_EMAIL: ${{ secrets.OMSGURU_EMAIL }}
+      OMSGURU_PASSWORD: ${{ secrets.OMSGURU_PASSWORD }}
+      OMSGURU_OTP: ${{ secrets.OMSGURU_OTP }}
+      AJIO_USERNAME: ${{ secrets.AJIO_USERNAME }}
+      AJIO_PASSWORD: ${{ secrets.AJIO_PASSWORD }}
+      SRM_USERNAME: ${{ secrets.SRM_USERNAME }}
+      SRM_PASSWORD: ${{ secrets.SRM_PASSWORD }}
+      FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
+      FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
+      ERP_API_URL: ${{ secrets.ERP_API_URL }}
+      ERP_USERNAME: ${{ secrets.ERP_USERNAME }}
+      ERP_PASSWORD: ${{ secrets.ERP_PASSWORD }}
+      ERP_USER_TOKEN: ${{ secrets.ERP_USER_TOKEN }}
+      ERP_COMPANY_ID: ${{ secrets.ERP_COMPANY_ID }}
+      ERP_COMPANY_YEAR_ID: ${{ secrets.ERP_COMPANY_YEAR_ID }}
+      ERP_BRANCH_ID: ${{ secrets.ERP_BRANCH_ID }}
+      MYNTRA_SESSION_WARN_DAYS: ${{ vars.MYNTRA_SESSION_WARN_DAYS }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ inputs.chat_id || secrets.TELEGRAM_CHAT_ID }}
+      # the Myntra partner and ads logins and the Slikk token live on the worker, read through these
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+      IN_ONLY: ${{ inputs.only }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Check the logins
+        run: |
+          set --
+          if [ -n "$IN_ONLY" ]; then set -- --only "$IN_ONLY"; fi
+          bash scripts/github/ci_run.sh login-check "$@"
+      - name: Upload run output (encrypted)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-check-${{ github.run_id }}
+          path: secure/
+          if-no-files-found: ignore
+          retention-days: 14

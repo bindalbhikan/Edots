@@ -76,6 +76,9 @@ class Config:
     chat_tools: tuple[str, ...]
     app_tools: tuple[str, ...] = ("runs", "omsguru", "business", "knowledge", "files", "adhoc")
     chat_seconds: int = 540                     # wall clock for one answer's tool steps ([chat] max_seconds)
+    watch_hints: str = ""                       # module whose hint(text) names a known failure cause ([watch] hints)
+    watch_near_limit: float = 0.8               # a run that used this share of its time limit is warned about
+    watch_near_days: int = 7                    # ... and so is one whose run time grows to the limit within these days
     actions: dict[str, Action] = field(default_factory=dict)
     channel_prefixes: tuple[str, ...] = ()
     channel_names: dict[str, str] = field(default_factory=dict)
@@ -141,6 +144,9 @@ def parse(path: Path) -> Config:
         watch_retry=frozenset(watch.get("retry", [])),
         watch_retry_when=tuple(watch.get("retry_when", [])),
         watch_lost_runner=tuple(watch.get("lost_runner", [])),
+        watch_hints=str(watch.get("hints", "")),
+        watch_near_limit=float(watch.get("near_limit", 0.8)),
+        watch_near_days=int(watch.get("near_days", 7)),
         chat_steps=int(chat.get("max_steps", 8)),
         chat_seconds=int(chat.get("max_seconds", 540)),
         chat_tools=tuple(chat.get("tools", [])),

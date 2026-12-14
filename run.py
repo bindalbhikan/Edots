@@ -41,6 +41,7 @@
   myntra-ads 11 AM daily, Myntra Ads spend / revenue / ROI per style  python run.py myntra-ads --help
   myntra-payment 9 AM on the 3rd, last month's Myntra payment per account  python run.py myntra-payment --help
   myntra-expense 9 AM on the 7th, last month's Myntra invoices merged to PDF + the year's expense workbook  python run.py myntra-expense --help
+  login-check 8 AM daily, every portal login still works (Telegram only when one needs you)  python run.py login-check --help
 """
 import importlib
 import sys
@@ -74,7 +75,8 @@ BOTS = {"sale": "ultron.workings.sale.pipeline", "vms": "ultron.workings.vms.pip
         "stock-update": "ultron.workings.stock_update.pipeline",
         "master-sheet": "ultron.workings.master_sheet.pipeline",
         "ready-stock-orders": "ultron.workings.ready_stock_orders.pipeline",
-        "myntra-calc": "ultron.workings.myntra_calc.pipeline"}
+        "myntra-calc": "ultron.workings.myntra_calc.pipeline",
+        "login-check": "ultron.workings.login_check.pipeline"}
 
 
 def main(argv: list[str]) -> int:

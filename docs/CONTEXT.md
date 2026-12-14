@@ -34,6 +34,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | inv-push | `python run.py inv-push` | OMSGuru inventory push | `inv-push.yml` OMSGuru - Inventory push | every 3 hours, 6 AM - 3 AM daily (8 times) | `docs/bots/inv-push.md` |
 | labels | `python run.py labels` | Label check | `labels.yml` Ops - Label check | 6:00 PM daily | `docs/bots/labels.md` |
 | listings | `python run.py listings` | Listing health | `listings.yml` Ops - Listing health | 11:30 AM daily | `docs/bots/listings.md` |
+| login-check | `python run.py login-check` | Login check | `login-check.yml` Ops - Login check | 8:00 AM daily | `docs/bots/login-check.md` |
 | master-sheet | `python run.py master-sheet` | MasterSheet | `master-sheet.yml` OMSGuru - MasterSheet rebuild | 1:00 AM daily | `docs/bots/master-sheet.md` |
 | mis | `python run.py mis` | Monthly MIS | `mis.yml` Reports - Monthly MIS | 11:00 AM monthly (2nd) | `docs/bots/mis.md` |
 | morning | `python run.py morning` | Morning report | `morning.yml` Reports - Morning | 9:30 AM daily | `docs/bots/morning.md` |

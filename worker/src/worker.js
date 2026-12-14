@@ -129,6 +129,9 @@ const COMMANDS = {
              examples: ["/morning", "/morning 2026-10-23"], inputs: oneDate("day", "/morning or /morning YYYY-MM-DD") },
   sla: { workflow: "sla.yml", icon: "⏰", name: "SLA warning", portal: "all", minutes: 2,
          examples: ["/sla"], inputs: none("/sla") },
+  // every portal login the workings use (Myntra accounts + Ads, Myntra API tokens, OMSGuru, AJIO, SRM, Flipkart, ERP)
+  logins: { workflow: "login-check.yml", icon: "🔐", name: "Login check", portal: "all", minutes: 3,
+            examples: ["/logins"], inputs: none("/logins") },
   stock: { workflow: "stock.yml", icon: "📉", name: "Stock-out alert", portal: "all", minutes: 4,
            examples: ["/stock"], inputs: none("/stock") },
   labels: { workflow: "labels.yml", icon: "🏷", name: "Label check", portal: "all", minutes: 3,
@@ -312,6 +315,8 @@ const SCHEDULE = [
   { id: "portalreports-15-fresh", ist: "11:00 AM on the 15th", cron: "30 5 * * *", day: 15, cmd: "portalreports", label: "Portal reports fresh",
     inputs: { fresh: "1" } },
   { id: "fkcalc", ist: "7:00 AM Monday", cron: "30 1 * * *", weekdays: [1], cmd: "fkcalc" },
+  // 8 AM: every portal login checked before the day's runs need them (owner, 14 Dec 2026)
+  { id: "logins", ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "logins" },
   // Flipkart Final TP updates are manual on request.
   // { ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "fkprice" },
   { id: "fklisting", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
@@ -445,7 +450,7 @@ const SCREENS = {
       [["⏰ SLA warning", "r:sla"], ["📉 Stock-out", "r:stock"]],
       [["🏷 Label check", "r:labels"], ["🧩 Listing health", "r:listings"]],
       [["🔄 Inventory push", "m:inv"], ["❌ Failed listings", "m:invfailed"]],
-      [["🌙 Evening summary", "r:evening"]],
+      [["🌙 Evening summary", "r:evening"], ["🔐 Login check", "r:logins"]],
       [["📨 Returns SMS / POD catch-up", "r:smscatchup"], ["📋 MasterSheet", "r:mastersheet"]],
       back(),
     ],

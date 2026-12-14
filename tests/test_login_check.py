@@ -1,0 +1,88 @@
+"""workings/login_check: every portal login checked at 8 AM; Telegram only when one needs the owner."""
+from datetime import datetime
+
+from ultron.workings.login_check import pipeline as lc
+from ultron.workings.portals import myntra, myntra_ads
+
+NOW = datetime(2026, 12, 15, 8, 0)
+
+
+def _fake_checks(monkeypatch, **results):
+    """Replace every portal check: a name -> list[Login] or an exception to raise."""
+    def make(name):
+        def check(*_):
+            got = results.get(name, [lc.Login(name, lc.OK)])
+            if isinstance(got, Exception):
+                raise got
+            return got
+        return check
+    checks = [(name, make(name)) for name, _ in lc.CHECKS]
+    monkeypatch.setattr(lc, "CHECKS", checks)
+
+
+def test_nothing_is_sent_when_every_login_works(monkeypatch):
+    _fake_checks(monkeypatch)
+    assert lc.message(lc.check_all(NOW), NOW) == ""
+
+
+def test_an_ended_login_is_told_with_what_to_do(monkeypatch):
+    _fake_checks(monkeypatch, **{"Myntra Ads": myntra_ads.SessionExpired(
+        "Myntra Ads login ended (HTTP 403 on /boot/mintadvantage): sign in again")})
+    logins = lc.check_all(NOW)
+    ads = next(x for x in logins if x.name == "Myntra Ads")
+    assert ads.state == lc.ENDED and "myntra_session.py ADS" in ads.todo
+    text = lc.message(logins, NOW)
+    assert text.startswith("🔐 <b>Portal logins · 15 Dec, 08:00 AM</b>\n<i>1 ended</i>")
+    assert "❌ <b>Myntra Ads</b>: The Myntra Ads login has ended" in text and "✅ <i>Working: Myntra, OMSGuru" in text
+
+
+def test_a_portal_that_could_not_be_checked_is_named_not_called_fine(monkeypatch):
+    _fake_checks(monkeypatch, AJIO=ConnectionError("Read timed out"))
+    logins = lc.check_all(NOW)
+    ajio = next(x for x in logins if x.name == "AJIO")
+    assert ajio.state == lc.UNSURE and "could not be checked" in ajio.detail
+    assert "1 not checked" in lc.message(logins, NOW)
+
+
+def test_a_refused_password_counts_as_ended():
+    login = lc.judged("Flipkart", RuntimeError("Flipkart login failed: HTTP 200 {'code': 4001}"))
+    assert login.state == lc.ENDED and "FLIPKART_EMAIL" in login.todo
+    missing = lc.judged("SRM", RuntimeError("SRM_USERNAME / SRM_PASSWORD not set"))
+    assert missing.state == lc.UNSURE and "SRM_USERNAME" in missing.todo
+
+
+class _Portal:
+    def __init__(self, session, ok=True, partner=19170):
+        self.ok, self.partner = ok, partner
+
+    def check(self):
+        if not self.ok:
+            raise myntra.SessionExpired("portal answered HTTP 401: logged out")
+
+    def partner_id(self):
+        return self.partner
+
+
+def test_myntra_accounts_one_by_one(monkeypatch):
+    saved = {"MAIN": "s", "DBCC": "s", "FMCC": "", "EXIM": "s"}
+    monkeypatch.setattr(myntra, "from_worker", lambda env, account: saved[account])
+    monkeypatch.setattr(myntra, "parse_session", lambda text: myntra.Session(cookies=[], saved_at=None))
+    portals = {"MAIN": _Portal(None), "DBCC": _Portal(None, ok=False), "EXIM": _Portal(None, partner=109704)}
+    order = iter(["MAIN", "DBCC", "EXIM"])
+    monkeypatch.setattr(myntra, "MyntraPortal", lambda session: portals[next(order)])
+    monkeypatch.setattr(myntra, "expiry_warning", lambda session, warn, now: "")
+    got = {x.name: x for x in lc.myntra_accounts(NOW)}
+    assert got["Myntra MAIN"].state == lc.OK and got["Myntra EXIM"].state == lc.OK
+    assert got["Myntra DBCC"].state == lc.ENDED and "myntra_session.py DBCC" in got["Myntra DBCC"].todo
+    assert "Telegram:" not in got["Myntra DBCC"].todo
+    assert got["Myntra FMCC"].state == lc.ENDED and "myntra_session.py FMCC" in got["Myntra FMCC"].todo
+
+
+def test_a_myntra_login_running_out_soon_is_a_warning(monkeypatch):
+    monkeypatch.setattr(myntra, "ACCOUNTS", {"MAIN": 19170})
+    monkeypatch.setattr(myntra, "from_worker", lambda env, account: "s")
+    monkeypatch.setattr(myntra, "parse_session", lambda text: myntra.Session(cookies=[], saved_at=None))
+    monkeypatch.setattr(myntra, "MyntraPortal", lambda session: _Portal(None))
+    monkeypatch.setattr(myntra, "expiry_warning", lambda session, warn, now: "Myntra portal session expires 16 Dec 10:00 (in 1 day(s))")
+    [main] = lc.myntra_accounts(NOW)
+    assert main.state == lc.SOON and "myntra_session.py MAIN" in main.todo

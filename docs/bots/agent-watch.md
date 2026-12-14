@@ -26,7 +26,21 @@ only when it did not succeed. By hand: run the workflow with a run id. The same 
   jobs only, `rerun-failed-jobs`; `agent-watch.yml` has `actions: write` for it). Telegram gets a
   short 🔁 message; the second attempt is watched as usual and never retried. Not retried:
   `ajio-spf` (raises tickets), `inv-push` (runs again in 3 hours), `myntra-otp` (time-bound), any
-  cancelled run, and any other cause (session expired, password, wrong data).
+  cancelled run, and any other cause (a Myntra login that ended, a refused password, wrong data). Since 14 Dec
+  2026 a logout **in the middle of a run** of a portal the bot signs in to by itself (OMSGuru "Session expired / not
+  logged in", "Got the login page instead of the order page"; AJIO's sign-in page failing for a moment) counts as a
+  passing cause too: the next attempt signs in anew.
+* **Known causes** (14 Dec 2026, `[watch] hints` = `workings/core/failures.py`): the cause and the one thing to do
+  for the failures seen in practice (a Myntra partner or Ads login that ended and the exact `myntra_session.py`
+  command, OMSGuru's Myntra API token run out, a login OMSGuru / AJIO / Flipkart / SRM / ERP refused, a secret not
+  set, a run stopped at its time limit). The model gets it in its task; the plain alert ends with it. The bot's own
+  failure message (`core/app.py`) carries the same 🔍 Cause / 👉 Do lines, so the first message already says what to do.
+* **Time limit** (14 Dec 2026): a successful run that used `[watch] near_limit` (0.8) of its time limit
+  (`timeout-minutes` of its workflow, or `RUN_TIMEOUT` when lower), or whose run time grows (least squares over its
+  last 10 successful runs, at least 5 runs over 3 days) so that it reaches the limit within `[watch] near_days` (7),
+  gets a ⏱ message with its minutes, the usual minutes and what to do, before a run is stopped half done (AJIO SPF
+  took 74 of its 90 minutes on 13 Dec 2026). No model call. Each run's time is GitHub's own run record (the watcher
+  reads the last 20 runs of the workflow); the dashboard keeps each bot's last run (`run_<key>`).
 * Otherwise it changes nothing: code fixes are proposed by `ci-fix.yml` ("Agent - AI fix on failure (opens a PR)": Claude Code, else Gemini CLI on the free `GEMINI_API_KEY`; SPF runs only).
 * The agent is `ultron/` (the same for every seller); this seller's setup is `agent.toml`
   (company, channels, actions, tools). Setup for another seller: `ultron/README.md`.

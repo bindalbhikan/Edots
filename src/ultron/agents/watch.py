@@ -16,9 +16,11 @@ a known passing cause ([watch] retry_when: portal timeout, 5xx, connection reset
 from __future__ import annotations
 
 import argparse
+import importlib
 import logging
 import re
 import time
+from datetime import datetime
 from statistics import median
 
 from ..core import config, llm, memory, runtime
@@ -94,6 +96,96 @@ def unusual(info: dict, earlier: list[dict], errors: str) -> list[str]:
     return why
 
 
+def known_hint(text: str) -> str:
+    """The seller's own table of known failure causes ([watch] hints: a module with hint(text) -> str), e.g. a
+    portal login that ended and what the owner does about it; '' = none known or no table."""
+    name = config.get().watch_hints
+    if not name or not text:
+        return ""
+    try:
+        return importlib.import_module(name).hint(text) or ""
+    except Exception as exc:  # noqa: BLE001 - the check goes on without it
+        log.warning("Known causes not read: %s", exc)
+        return ""
+
+
+def time_limit(workflow_file: str) -> float | None:
+    """The minutes a run of the workflow may take before GitHub (timeout-minutes) or ci_run.sh (RUN_TIMEOUT)
+    stops it; None when the workflow sets none (GitHub's own 6 hours are not watched)."""
+    path = config.get().root / ".github" / "workflows" / workflow_file
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    limits = [float(m) for m in re.findall(r"^\s*timeout-minutes:\s*(\d+)", text, re.M)]
+    if not limits:
+        return None
+    limit = max(limits)
+    stop = re.search(r"RUN_TIMEOUT:\s*[\"']?(\d+)([smh]?)\b", text)
+    if stop:
+        value = float(stop.group(1)) * {"s": 1 / 60, "m": 1, "h": 60, "": 1 / 60}[stop.group(2)]
+        limit = min(limit, value)
+    return limit
+
+
+def _when(run: dict) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(run.get("started") or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def growth_per_day(info: dict, earlier: list[dict]) -> float | None:
+    """How many minutes a day the successful runs' time grows (least squares over the last runs, this one
+    included); None with fewer than 5 runs or less than 3 days of them."""
+    points = {r["id"]: r for r in earlier if r["conclusion"] == "success" and r["minutes"] and _when(r)}
+    if info["minutes"] and _when(info):
+        points[info["id"]] = info
+    timed = sorted(((when, r) for r in points.values() if (when := _when(r)) is not None), key=lambda t: t[0])[-10:]
+    if len(timed) < 5:
+        return None
+    first = timed[0][0]
+    xs = [(when - first).total_seconds() / 86400 for when, _ in timed]
+    if xs[-1] < 3:
+        return None
+    ys = [float(r["minutes"]) for _, r in timed]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    den = sum((x - mx) ** 2 for x in xs)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den if den else None
+
+
+def near_limit(info: dict, earlier: list[dict]) -> str:
+    """Why a successful run is close to its time limit ('' = it is not): it used [watch] near_limit of the limit,
+    or its run time grows so that it reaches the limit within [watch] near_days (AJIO SPF went from 46 to 74 of
+    its 90 minutes in Dec 2026). Told before a run is stopped half done."""
+    cfg = config.get()
+    minutes = info.get("minutes")
+    if info["conclusion"] != "success" or not minutes:
+        return ""
+    limit = time_limit(info["workflow_file"])
+    if not limit:
+        return ""
+    usual = [r["minutes"] for r in earlier if r["conclusion"] == "success" and r["minutes"] and r["id"] != info["id"]]
+    base = f"The run took {minutes:.0f} of its {limit:.0f} minutes ({minutes / limit:.0%})" + (
+        f"; usual {median(usual):.0f} min" if usual else "")
+    if minutes >= cfg.watch_near_limit * limit:
+        return base + "."
+    grow = growth_per_day(info, earlier)
+    if grow and grow > 0 and minutes >= limit / 2:
+        days = (limit - minutes) / grow
+        if days <= cfg.watch_near_days:
+            return base + f", growing about {grow:.1f} min a day: at this pace it hits the limit in about {max(days, 1):.0f} day(s)."
+    return ""
+
+
+def time_warning(info: dict, why: str, no_telegram: bool) -> None:
+    text = (f"⏱ <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.esc(why)}\n"
+            f"👉 Do: find what slows it before it is stopped half done, or raise timeout-minutes in "
+            f"{telegram.esc(info['workflow_file'])}.\n\n<a href=\"{info['url']}\">run {info['id']}</a>")
+    log.info("Run %s %s near its time limit: %s", info["id"], info["workflow"], why)
+    print(text) if no_telegram else telegram.send(text)
+
+
 def system_prompt(workflow_file: str) -> str:
     cfg = config.get()
     who = f"{cfg.company}, {cfg.about}" if cfg.about else f"{cfg.company}."
@@ -113,6 +205,7 @@ def check(info: dict, earlier: list[dict], why: list[str], errors: str, tail: st
         f"ERROR lines of its log:\n{errors}",
         f"End of its log:\n{tail}",
         past(info["workflow_file"], errors),
+        known_hint(f"{errors}\n{tail}") or "Known cause: none in the seller's table.",
         "Check it."])
     extra = memory_tools.READ if cfg.memory.backend != "off" else []
     text, usage = llm.agent_loop(system_prompt(info["workflow_file"]), task,
@@ -147,8 +240,10 @@ def note_incident(info: dict, msg: str) -> None:
 
 def plain_alert(info: dict, why: list[str], errors: str, reason: str) -> str:
     lines = [l for l in errors.splitlines()[1:] if re.search(ERROR_LINES, l)][-4:]
+    hint = known_hint(errors)
     return "\n".join([f"Problem in the run: {'; '.join(why)}.",
                       *[f"• {l[-180:]}" for l in lines],
+                      *([f"👉 {hint}"] if hint else []),
                       f"(Not checked by the AI: {reason[:150]})"])
 
 
@@ -219,7 +314,7 @@ def run(args) -> int:
             info["workflow_file"] in cfg.watch_failure_only and info["conclusion"] == "success"):
         log.info("Run %s (%s, %s): not checked", args.run_id, info["workflow_file"], info["conclusion"])
         return 0
-    earlier = github.runs(info["workflow_file"], 12)
+    earlier = github.runs(info["workflow_file"], 20)
     try:
         pattern = r"\bERROR\b|Traceback|CRITICAL|failed:" if info["conclusion"] == "failure" else ERROR_LINES
         errors = log_text(args.run_id, re.compile(pattern, re.I))
@@ -233,6 +328,9 @@ def run(args) -> int:
         return 0
     if move_to_cloud(info, args.no_telegram) or retry(info, errors, args.no_telegram):
         return 0
+    slow = near_limit(info, earlier)
+    if slow:
+        time_warning(info, slow, args.no_telegram)
     if not why:
         log.info("Run %s %s: plainly fine (no model call)", args.run_id, info["workflow"])
         return 0

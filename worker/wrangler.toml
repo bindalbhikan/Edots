@@ -9,7 +9,7 @@ workers_dev = true
 #   04:45 and 09:30 UTC -> failed inventory retries (10:15 AM and 3 PM IST)
 #   :30 past  0  3  6  9 12 15 18 21  -> inventory push every 3 hours (6 AM, 9 AM ... IST)
 #            1 -> 7:00 AM   return analysis requests (10th, 15th), Flipkart calculator (Mon)
-#            2 -> 8:00 AM   retained for saved schedule overrides; Flipkart Final TP is manual
+#            2 -> 8:00 AM   login check (every portal login); Flipkart Final TP is manual
 #            3 -> 9:00 AM   AJIO SPF master (AJIO tickets / replies Wed + Sat)
 #            4 -> 10:00 AM  Myntra SPF master, stock update, Myntra zero TD (daily)
 #            5 -> 11:00 AM  Myntra courier OTP; dead stock (1st), monthly MIS + portal reports (2nd), portal reports fresh (15th)

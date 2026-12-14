@@ -69,7 +69,18 @@ retry_when = ['Read timed out', 'ReadTimeout', 'ConnectTimeout', 'ConnectionErro
               'Connection aborted', 'RemoteDisconnected', 'Max retries exceeded',
               '\b(502|503|504) (Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out)',
               'HTTP (502|503|504)\b', 'curl: \(\d+\)',
-              'Temporary failure in name resolution', 'rateLimitExceeded', 'backendError']
+              'Temporary failure in name resolution', 'rateLimitExceeded', 'backendError',
+              # logged out mid-run of a portal the bot signs in to by itself: the next attempt signs in anew
+              # (a Myntra login that ended is not here: only the owner can sign in again)
+              'Session expired / not logged in', 'Got the login page instead of the order page',
+              'AJIO login did not create a session', 'AJIO login callback answered HTTP 5\d\d']
+# known failure causes and what the owner does about each (a login that ended, a refused login, a missing secret):
+# given to the model, and to the plain alert when the model is not reachable
+hints = "ultron.workings.core.failures"
+# a successful run that used this share of its time limit (timeout-minutes / RUN_TIMEOUT), or whose run time grows
+# to the limit within near_days, is told on Telegram before it is stopped half done
+near_limit = 0.8
+near_days = 7
 
 [knowledge]
 # The agent's lasting knowledge of the portals (tools knowledge_search / knowledge_read):
@@ -103,6 +114,7 @@ invpush = { workflow = "inv-push.yml", inputs = ["dry_run"], about = "OMSGuru Pu
 invretry = { workflow = "inv-retry.yml", inputs = ["dry_run"], about = "OMSGuru failed listing retry: push the failed inventory again. inputs: dry_run=1 to only count failed listings" }
 morning = { workflow = "morning.yml", inputs = ["day"], about = "Morning sale report. inputs: day (YYYY-MM-DD)", auto = true }
 sla = { workflow = "sla.yml", inputs = [], about = "SLA warning now. no inputs", auto = true }
+logins = { workflow = "login-check.yml", inputs = ["only"], about = "Check every portal login now (Myntra, Ads, OMSGuru, AJIO, SRM, Flipkart, ERP). inputs: only (portals, comma-separated; empty = all)", auto = true }
 labels = { workflow = "labels.yml", inputs = [], about = "ERP label check now. no inputs" }
 stock = { workflow = "stock.yml", inputs = [], about = "Stock-out alert now. no inputs", auto = true }
 evening = { workflow = "evening.yml", inputs = [], about = "Evening summary now. no inputs", auto = true }

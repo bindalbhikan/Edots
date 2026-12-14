@@ -211,6 +211,22 @@
     "chat": false,
     "fields": {}
   },
+  "logins": {
+    "workflow": "login-check.yml",
+    "inputs": [
+      "only"
+    ],
+    "about": "Check every portal login now (Myntra, Ads, OMSGuru, AJIO, SRM, Flipkart, ERP). inputs: only (portals, comma-separated; empty = all)",
+    "auto": true,
+    "chat": true,
+    "fields": {
+      "only": {
+        "description": "Check only these portals, comma-separated (e.g. myntra,myntra ads); empty = all",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "labels": {
     "workflow": "labels.yml",
     "inputs": [],

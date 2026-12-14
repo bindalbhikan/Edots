@@ -133,6 +133,7 @@ TASKS = [
     Task("Portal reports fresh", "portal-reports.yml", _at(11), "MONTHLY (15th)", day=15),
     Task("Portal sale report", "portal-sale.yml", _at(17, 30), "DAILY"),
     Task("Flipkart calculator", "flipkart-calc.yml", _at(7), "WEEKLY (MON)", weekdays=(0,)),
+    Task("Login check", "login-check.yml", _at(8), "DAILY"),   # owner, 14 Dec 2026
     # Flipkart Final TP is manual and has no row in the automatic schedule.
     Task("Flipkart listing file", "flipkart-listing-file.yml", _at(11), "DAILY"),
     Task("Listing health", "listings.yml", _at(11, 30), "DAILY"),

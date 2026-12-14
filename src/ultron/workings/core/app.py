@@ -12,8 +12,20 @@ from typing import Callable
 
 from . import dashboard, hyperlog, telegram
 from .config import env, load_dotenv, setup_logging
+from .failures import explain
 
 log = logging.getLogger("bindal")
+
+
+def failure_message(title: str, exc: BaseException) -> str:
+    """The Telegram text for a failed run: which work, the cause and what to do when it is a known one
+    (core/failures.py), then the error itself."""
+    known = explain(f"{type(exc).__name__}: {exc}")
+    lines = [f"❌ <b>{telegram.esc(title)} failed</b>", f"<i>{telegram.esc(env('RUN_MODE', 'local'))}</i>", ""]
+    if known:
+        lines += [f"🔍 Cause: {telegram.esc(known.cause)}", f"👉 Do: {telegram.esc(known.todo)}", ""]
+    lines.append(f"<code>{telegram.esc(str(exc)[:1500])}</code>")
+    return "\n".join(lines)
 
 
 def run_bot(title: str, parser: argparse.ArgumentParser, run: Callable[[argparse.Namespace], int],
@@ -35,9 +47,7 @@ def run_bot(title: str, parser: argparse.ArgumentParser, run: Callable[[argparse
     except Exception as exc:  # noqa: BLE001 - the whole point is to report any failure
         error, trace = str(exc), traceback.format_exc()
         log.error("%s failed:\n%s", title, trace)
-        msg = (f"❌ <b>{telegram.esc(title)} failed</b>\n"
-               f"<i>{telegram.esc(env('RUN_MODE', 'local'))}</i>\n\n"
-               f"<code>{telegram.esc(str(exc)[:1500])}</code>")
+        msg = failure_message(title, exc)
         extra = getattr(exc, "notes", None)
         if extra:
             msg += "\n\n⚠️ <b>Also</b>\n" + "\n".join(f"• {telegram.esc(n)[:200]}" for n in extra)

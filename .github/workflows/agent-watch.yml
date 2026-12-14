@@ -18,7 +18,7 @@ on:
                 "Myntra - Courier scorecard", "Reports - Monthly MIS", "Myntra - Courier OTP", "Myntra - Daily reports",
                 "Myntra - Zero TD", "Reports - Portal reports (monthly)", "Reports - Portal sale", "OMSGuru - Returns from ERP", "Ops - Stock update", "Reports - Business reporting", "Myntra - Colour grouping", "Ops - Ticket follow-up",
                 "Flipkart - Final TP update", "Flipkart - Calculator", "Myntra - Calculator",
-                "Flipkart - Listing file", "Ops - Ready stock orders"]
+                "Flipkart - Listing file", "Ops - Ready stock orders", "Ops - Login check"]
     types: [completed]
   # A new task, a changed run time or a new working: the sheet is rebuilt as soon as it reaches main
   # (TASKS / WORK in the work schedule, the worker's SCHEDULE, run.py, a workflow).
