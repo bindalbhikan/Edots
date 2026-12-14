@@ -19,11 +19,11 @@ from __future__ import annotations
 
 import argparse
 import logging
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Callable
 
-from ..core import clients, telegram
+from ..core import clients, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, num
 from ..core.failures import explain
@@ -45,6 +45,13 @@ class Login:
 def judged(name: str, exc: BaseException) -> Login:
     """A failed check: a known cause (core/failures.py) the owner must fix = ENDED; a missing setting, a portal that
     did not answer or anything not known = UNSURE (named, so a check that could not run is never read as fine)."""
+    login = _judged(name, exc)
+    rust_shadow.rec().add("judged", {"name": name, "type": type(exc).__name__, "message": str(exc),
+                                     "login": asdict(login)})
+    return login
+
+
+def _judged(name: str, exc: BaseException) -> Login:
     text = f"{type(exc).__name__}: {exc}"
     known = explain(text)
     if known and known.owner and not known.again and "setting the run needs" not in known.cause:
@@ -183,8 +190,13 @@ def message(logins: list[Login], now: datetime) -> str:
 def run(args) -> int:
     now = datetime.now()
     only = {p.strip().lower() for p in args.only.split(",") if p.strip()} if args.only else None
+    rec = rust_shadow.start("login-check")
     logins = check_all(now, only)
     text = message(logins, now)
+    rec.put("now", now)
+    rec.put("logins", [asdict(x) for x in logins])
+    rec.put("text", text)
+    rec.save()
     if not text:
         log.info("All %d logins work: nothing sent", len(logins))
         return 0

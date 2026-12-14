@@ -51,3 +51,28 @@ fn erp_oms_return() {
         all_same("erp-oms-return", name);
     }
 }
+
+#[test]
+fn login_check() {
+    for name in ["login_check", "login_check_fine", "login_check_only"] {
+        all_same("login-check", name);
+    }
+}
+
+/// core/failures.py `explain` and `hint` on error texts, against failures.rs.
+#[test]
+fn failures_explain() {
+    use ultron_workings::failures::{explain, hint};
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/failures.json");
+    let rows: Vec<serde_json::Value> =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("failures.json")).expect("json");
+    assert!(rows.len() > 20);
+    for row in rows {
+        let text = row["text"].as_str().expect("text");
+        let got = explain(text).map(|c| {
+            serde_json::json!({"portal": c.portal, "cause": c.cause, "todo": c.todo, "owner": c.owner, "again": c.again})
+        });
+        assert_eq!(row["cause"], got.unwrap_or(serde_json::Value::Null), "{text}");
+        assert_eq!(row["hint"].as_str().expect("hint"), hint(text), "{text}");
+    }
+}

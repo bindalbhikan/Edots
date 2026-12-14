@@ -358,7 +358,106 @@ def erp() -> None:
     erp_case("erp_oms_return_stopped", many, [], None, {f"F{i:03d}": "raise" for i in range(50)})
 
 
-CASES = {"stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp}
+FAILURE_TEXTS = [
+    "SessionExpired: portal answered HTTP 401: logged out", "RuntimeError: no Myntra Ads login saved",
+    "RuntimeError: Myntra Ads boot call has no user", "RuntimeError: OMSGuru's Myntra API token for FMCC expired",
+    "RuntimeError: OMSGuru channel 12 (EXIM) holds no Myntra API token", "SessionExpired: no PPMP session saved",
+    "ValueError: Myntra session JSON not understood", "RuntimeError: Session expired / not logged in",
+    "RuntimeError: Got the login page instead of the order page", "RuntimeError: OMSGuru login failed: HTTP 200",
+    "RuntimeError: AJIO login rejected (bad password)", "RuntimeError: AJIO login callback answered HTTP 502",
+    "RuntimeError: AJIO login page not found", "RuntimeError: Flipkart login failed", "RuntimeError: SRM login failed",
+    "ErpError: ERP login now asks for an OTP", "ErpError: ERP login failed: 401", "RuntimeError: Slikk token refused",
+    "KeyError: 'OMSGURU_EMAIL / OMSGURU_PASSWORD not set'", "RuntimeError: omsguru_email not set",
+    "RuntimeError: AJIO_USERNAME not set", "RuntimeError: X_Y not settled", "Error: stopped after RUN_TIMEOUT 85m",
+    "##[error]The job running on runner GitHub Actions 12 has exceeded the maximum execution time of 90 minutes.",
+    "myntra ads LOGIN ENDED", "TimeoutError: read timed out", "", "portal answered HTTP 403 and then logged out",
+    "portal answered HTTP 403\nlogged out",
+]
+
+
+def failures() -> None:
+    """core/failures.explain on error texts (rust: failures.rs): fixtures/golden/shadow/failures.json."""
+    from dataclasses import asdict
+
+    from ultron.workings.core.failures import explain, hint
+    OUT.mkdir(parents=True, exist_ok=True)
+    rows = [{"text": t, "cause": asdict(c) if (c := explain(t)) else None, "hint": hint(t)} for t in FAILURE_TEXTS]
+    (OUT / "failures.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def login_case(name: str, now: datetime, sessions: dict, ads, api: dict, signins: dict, slikk_ends: datetime | None,
+               only: str = "") -> None:
+    """One login check: per Myntra account its saved session ("": none), the error its check raises, the seller it
+    opens and its expiry warning; the Ads, API, sign-in and Slikk answers (an exception: that check fails)."""
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.login_check import pipeline as p
+    from ultron.workings.portals import myntra, myntra_ads, myntra_api, slikk
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now if tz is None else now.replace(tzinfo=tz)
+    p.datetime = Now
+
+    def from_worker(env, account):
+        return sessions[account].get("text", "session")
+
+    class Portal:
+        def __init__(self, session):
+            self.account = session
+
+        def check(self):
+            if err := sessions[self.account].get("raise"):
+                raise err
+
+        def partner_id(self):
+            return sessions[self.account].get("partner", myntra.ACCOUNTS[self.account])
+
+    def fail_or(value):
+        def call(*a, **k):
+            if isinstance(value, BaseException):
+                raise value
+            return value
+        return call
+    myntra.from_worker, myntra.parse_session, myntra.MyntraPortal = from_worker, lambda text: text, Portal
+    myntra.expiry_warning = lambda session, warn, now=None: sessions[session].get("soon", "")
+    for account in myntra.ACCOUNTS:
+        sessions.setdefault(account, {})
+        sessions[account].setdefault("text", account)
+    myntra_ads.connect = fail_or(ads)
+    myntra_api.channels = lambda: {a: f"ch-{a}" for a in api}
+    myntra_api.borrowed_token = lambda account, oms=None: fail_or(api[account])()
+    slikk.saved_token = lambda: {"accessToken": "t"} if slikk_ends else {}
+    slikk.expires = lambda token: slikk_ends
+    p.clients.omsguru = lambda: object()
+    p.CHECKS = [("Myntra", p.myntra_accounts), ("Myntra Ads", p.myntra_ads),
+                ("OMSGuru", p._sign_in("OMSGuru", fail_or(signins.get("OMSGuru")))),
+                ("Myntra API", p.myntra_api_tokens)] + [
+               (n, p._sign_in(n, fail_or(signins.get(n)))) for n in ("AJIO", "AJIO SRM", "Flipkart", "ERP")] + [
+               ("Slikk", p.slikk)]
+    telegram.send = lambda text: True
+    p.run(Namespace(only=only, no_telegram=True))
+    save(rust_shadow.rec(), name)
+
+
+def login_check() -> None:
+    from ultron.workings.portals.myntra import SessionExpired
+    from ultron.workings.portals.slikk import IST
+    now = datetime(2026, 12, 15, 8, 0, 5)
+    sessions = {"DBCC": {"text": ""}, "FMCC": {"raise": SessionExpired("portal answered HTTP 401: logged out")},
+                "EXIM": {"soon": "the login runs out on 17 Dec (2 days)"}, "MAIN": {"partner": 99999}}
+    login_case("login_check", now, sessions, RuntimeError("Myntra Ads login ended (HTTP 401)"),
+               {"MAIN": "tok", "DBCC": RuntimeError("OMSGuru's Myntra API token for DBCC expired on 12 Dec")},
+               {"AJIO": RuntimeError("AJIO login did not create a session"),
+                "AJIO SRM": KeyError("SRM_PASSWORD not set"), "Flipkart": TimeoutError("read timed out " + "x" * 200)},
+               datetime(2026, 12, 14, 9, 0, tzinfo=IST))
+    login_case("login_check_fine", datetime(2026, 12, 15, 20, 30), {}, None, {"MAIN": "tok"}, {},
+               datetime(2026, 12, 20, 9, 0, tzinfo=IST))
+    login_case("login_check_only", now, {}, RuntimeError("no Myntra Ads login saved"), {},
+               {"ERP": RuntimeError("ERP login now asks for an OTP")}, None, only="myntra ads, erp,slikk")
+
+
+CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp}
 
 
 def main(names: list[str]) -> int:

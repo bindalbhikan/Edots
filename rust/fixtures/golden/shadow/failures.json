@@ -1,0 +1,291 @@
+[
+ {
+  "text": "SessionExpired: portal answered HTTP 401: logged out",
+  "cause": {
+   "portal": "Myntra",
+   "cause": "A Myntra partner portal login has ended",
+   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)."
+ },
+ {
+  "text": "RuntimeError: no Myntra Ads login saved",
+  "cause": {
+   "portal": "Myntra Ads",
+   "cause": "The Myntra Ads login has ended",
+   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The Myntra Ads login has ended. What to do: Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC."
+ },
+ {
+  "text": "RuntimeError: Myntra Ads boot call has no user",
+  "cause": {
+   "portal": "Myntra Ads",
+   "cause": "The Myntra Ads login has ended",
+   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The Myntra Ads login has ended. What to do: Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC."
+ },
+ {
+  "text": "RuntimeError: OMSGuru's Myntra API token for FMCC expired",
+  "cause": {
+   "portal": "Myntra Seller API",
+   "cause": "OMSGuru's Myntra API token for FMCC has run out",
+   "todo": "Reconnect the FMCC Myntra channel in OMSGuru (its channel settings), so OMSGuru gets a new token",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: OMSGuru's Myntra API token for FMCC has run out. What to do: Reconnect the FMCC Myntra channel in OMSGuru (its channel settings), so OMSGuru gets a new token."
+ },
+ {
+  "text": "RuntimeError: OMSGuru channel 12 (EXIM) holds no Myntra API token",
+  "cause": {
+   "portal": "Myntra Seller API",
+   "cause": "OMSGuru's Myntra API token for EXIM has run out",
+   "todo": "Reconnect the EXIM Myntra channel in OMSGuru (its channel settings), so OMSGuru gets a new token",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: OMSGuru's Myntra API token for EXIM has run out. What to do: Reconnect the EXIM Myntra channel in OMSGuru (its channel settings), so OMSGuru gets a new token."
+ },
+ {
+  "text": "SessionExpired: no PPMP session saved",
+  "cause": {
+   "portal": "Myntra PPMP",
+   "cause": "No Myntra login is saved for PPMP",
+   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py PPMP on the PC",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: No Myntra login is saved for PPMP. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py PPMP on the PC."
+ },
+ {
+  "text": "ValueError: Myntra session JSON not understood",
+  "cause": {
+   "portal": "Myntra",
+   "cause": "A Myntra partner portal login has ended",
+   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)."
+ },
+ {
+  "text": "RuntimeError: Session expired / not logged in",
+  "cause": {
+   "portal": "OMSGuru",
+   "cause": "OMSGuru logged the bot out during the run",
+   "todo": "Run it again (report runs are started again once by the watcher by themselves)",
+   "owner": false,
+   "again": true
+  },
+  "hint": "Known cause: OMSGuru logged the bot out during the run. What to do: Run it again (report runs are started again once by the watcher by themselves). Running it again is enough."
+ },
+ {
+  "text": "RuntimeError: Got the login page instead of the order page",
+  "cause": {
+   "portal": "OMSGuru",
+   "cause": "OMSGuru logged the bot out during the run",
+   "todo": "Run it again (report runs are started again once by the watcher by themselves)",
+   "owner": false,
+   "again": true
+  },
+  "hint": "Known cause: OMSGuru logged the bot out during the run. What to do: Run it again (report runs are started again once by the watcher by themselves). Running it again is enough."
+ },
+ {
+  "text": "RuntimeError: OMSGuru login failed: HTTP 200",
+  "cause": {
+   "portal": "OMSGuru",
+   "cause": "OMSGuru refused the bot's login",
+   "todo": "Check that OMSGURU_EMAIL / OMSGURU_PASSWORD / OMSGURU_OTP (GitHub secrets and .env) still work on the site",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: OMSGuru refused the bot's login. What to do: Check that OMSGURU_EMAIL / OMSGURU_PASSWORD / OMSGURU_OTP (GitHub secrets and .env) still work on the site."
+ },
+ {
+  "text": "RuntimeError: AJIO login rejected (bad password)",
+  "cause": {
+   "portal": "AJIO",
+   "cause": "AJIO refused the bot's login",
+   "todo": "Check that AJIO_USERNAME / AJIO_PASSWORD (GitHub secrets and .env) still work on seller.ajio.com",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: AJIO refused the bot's login. What to do: Check that AJIO_USERNAME / AJIO_PASSWORD (GitHub secrets and .env) still work on seller.ajio.com."
+ },
+ {
+  "text": "RuntimeError: AJIO login callback answered HTTP 502",
+  "cause": {
+   "portal": "AJIO",
+   "cause": "AJIO's sign-in page failed for a moment",
+   "todo": "Run it again (report runs are started again once by the watcher by themselves)",
+   "owner": false,
+   "again": true
+  },
+  "hint": "Known cause: AJIO's sign-in page failed for a moment. What to do: Run it again (report runs are started again once by the watcher by themselves). Running it again is enough."
+ },
+ {
+  "text": "RuntimeError: AJIO login page not found",
+  "cause": {
+   "portal": "AJIO",
+   "cause": "AJIO's sign-in page failed for a moment",
+   "todo": "Run it again (report runs are started again once by the watcher by themselves)",
+   "owner": false,
+   "again": true
+  },
+  "hint": "Known cause: AJIO's sign-in page failed for a moment. What to do: Run it again (report runs are started again once by the watcher by themselves). Running it again is enough."
+ },
+ {
+  "text": "RuntimeError: Flipkart login failed",
+  "cause": {
+   "portal": "Flipkart",
+   "cause": "Flipkart refused the bot's login",
+   "todo": "Check that FLIPKART_EMAIL / FLIPKART_PASSWORD (GitHub secrets and .env) still work on Seller Hub",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: Flipkart refused the bot's login. What to do: Check that FLIPKART_EMAIL / FLIPKART_PASSWORD (GitHub secrets and .env) still work on Seller Hub."
+ },
+ {
+  "text": "RuntimeError: SRM login failed",
+  "cause": {
+   "portal": "AJIO SRM",
+   "cause": "SRM refused the bot's login",
+   "todo": "Check that SRM_USERNAME / SRM_PASSWORD (GitHub secrets and .env) still work on the SRM site",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: SRM refused the bot's login. What to do: Check that SRM_USERNAME / SRM_PASSWORD (GitHub secrets and .env) still work on the SRM site."
+ },
+ {
+  "text": "ErpError: ERP login now asks for an OTP",
+  "cause": {
+   "portal": "ERP",
+   "cause": "The ERP login now asks for an OTP, which the bot cannot answer",
+   "todo": "Turn off the OTP for the bot's ERP user, or give the bot a user without one",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The ERP login now asks for an OTP, which the bot cannot answer. What to do: Turn off the OTP for the bot's ERP user, or give the bot a user without one."
+ },
+ {
+  "text": "ErpError: ERP login failed: 401",
+  "cause": {
+   "portal": "ERP",
+   "cause": "The ERP refused the bot's login",
+   "todo": "Check that ERP_USERNAME / ERP_PASSWORD / ERP_USER_TOKEN (GitHub secrets and .env) still work",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The ERP refused the bot's login. What to do: Check that ERP_USERNAME / ERP_PASSWORD / ERP_USER_TOKEN (GitHub secrets and .env) still work."
+ },
+ {
+  "text": "RuntimeError: Slikk token refused",
+  "cause": {
+   "portal": "Slikk",
+   "cause": "The Slikk login has ended and no new one could be made",
+   "todo": "Check that SLIKK_MOBILE is set and the ULTRON app's SMS only mode is on, so the code reaches the sheet",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The Slikk login has ended and no new one could be made. What to do: Check that SLIKK_MOBILE is set and the ULTRON app's SMS only mode is on, so the code reaches the sheet."
+ },
+ {
+  "text": "KeyError: 'OMSGURU_EMAIL / OMSGURU_PASSWORD not set'",
+  "cause": {
+   "portal": "",
+   "cause": "A setting the run needs is missing: OMSGURU_EMAIL / OMSGURU_PASSWORD",
+   "todo": "Add OMSGURU_EMAIL / OMSGURU_PASSWORD as a GitHub secret (and to .env on the PC)",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: A setting the run needs is missing: OMSGURU_EMAIL / OMSGURU_PASSWORD. What to do: Add OMSGURU_EMAIL / OMSGURU_PASSWORD as a GitHub secret (and to .env on the PC)."
+ },
+ {
+  "text": "RuntimeError: omsguru_email not set",
+  "cause": null,
+  "hint": ""
+ },
+ {
+  "text": "RuntimeError: AJIO_USERNAME not set",
+  "cause": {
+   "portal": "",
+   "cause": "A setting the run needs is missing: AJIO_USERNAME",
+   "todo": "Add AJIO_USERNAME as a GitHub secret (and to .env on the PC)",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: A setting the run needs is missing: AJIO_USERNAME. What to do: Add AJIO_USERNAME as a GitHub secret (and to .env on the PC)."
+ },
+ {
+  "text": "RuntimeError: X_Y not settled",
+  "cause": null,
+  "hint": ""
+ },
+ {
+  "text": "Error: stopped after RUN_TIMEOUT 85m",
+  "cause": {
+   "portal": "",
+   "cause": "The run took longer than its time limit and was stopped",
+   "todo": "Look at what slowed it (the run's log); if the work simply grew, raise the workflow's time limit",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The run took longer than its time limit and was stopped. What to do: Look at what slowed it (the run's log); if the work simply grew, raise the workflow's time limit."
+ },
+ {
+  "text": "##[error]The job running on runner GitHub Actions 12 has exceeded the maximum execution time of 90 minutes.",
+  "cause": {
+   "portal": "",
+   "cause": "The run took longer than its time limit and was stopped",
+   "todo": "Look at what slowed it (the run's log); if the work simply grew, raise the workflow's time limit",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The run took longer than its time limit and was stopped. What to do: Look at what slowed it (the run's log); if the work simply grew, raise the workflow's time limit."
+ },
+ {
+  "text": "myntra ads LOGIN ENDED",
+  "cause": {
+   "portal": "Myntra Ads",
+   "cause": "The Myntra Ads login has ended",
+   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: The Myntra Ads login has ended. What to do: Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC."
+ },
+ {
+  "text": "TimeoutError: read timed out",
+  "cause": null,
+  "hint": ""
+ },
+ {
+  "text": "",
+  "cause": null,
+  "hint": ""
+ },
+ {
+  "text": "portal answered HTTP 403 and then logged out",
+  "cause": {
+   "portal": "Myntra",
+   "cause": "A Myntra partner portal login has ended",
+   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)",
+   "owner": true,
+   "again": false
+  },
+  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)."
+ },
+ {
+  "text": "portal answered HTTP 403\nlogged out",
+  "cause": null,
+  "hint": ""
+ }
+]

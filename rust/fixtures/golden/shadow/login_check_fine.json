@@ -1,0 +1,80 @@
+{
+ "bot": "login-check",
+ "logins": [
+  {
+   "detail": "",
+   "name": "Myntra MAIN",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Myntra DBCC",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Myntra FMCC",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Myntra EXIM",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Myntra Ads",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "OMSGuru",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Myntra API MAIN",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "AJIO",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "AJIO SRM",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Flipkart",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "ERP",
+   "state": "ok",
+   "todo": ""
+  },
+  {
+   "detail": "",
+   "name": "Slikk",
+   "state": "ok",
+   "todo": ""
+  }
+ ],
+ "now": "2026-12-15 20:30:00.000000",
+ "text": "",
+ "version": 1
+}
