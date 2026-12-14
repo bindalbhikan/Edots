@@ -100,7 +100,7 @@ pub fn fits(report: &[Block]) -> bool {
 }
 
 /// Order key of a size: the named sizes in their order, then numbers, then anything else.
-fn size_key(size: &str) -> (u8, i64, String) {
+pub(crate) fn size_key(size: &str) -> (u8, i64, String) {
     if let Some(i) = SIZE_ORDER.iter().position(|s| *s == size) {
         (0, i as i64, String::new())
     } else if !size.is_empty() && size.chars().all(|c| c.is_ascii_digit()) {
@@ -251,7 +251,7 @@ fn risk_json(r: &Risk) -> Value {
     json!({"sku": r.sku, "sold": r.sold, "per_day": r.per_day, "stock": r.stock, "days_left": number(r.days_left)})
 }
 
-fn lines_of(v: &Value) -> Result<Vec<Line>> {
+pub(crate) fn lines_of(v: &Value) -> Result<Vec<Line>> {
     v.as_array()
         .context("lines is not a list")?
         .iter()
@@ -272,7 +272,7 @@ fn lines_of(v: &Value) -> Result<Vec<Line>> {
         .collect()
 }
 
-fn counts(v: &Value) -> Result<HashMap<String, i64>> {
+pub(crate) fn counts(v: &Value) -> Result<HashMap<String, i64>> {
     v.as_object()
         .context("not a SKU table")?
         .iter()

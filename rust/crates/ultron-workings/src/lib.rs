@@ -3,6 +3,7 @@
 
 pub mod ajio_spf;
 pub mod ajio_tat;
+pub mod deadstock;
 pub mod erp_oms_return;
 pub mod failures;
 pub mod login_check;

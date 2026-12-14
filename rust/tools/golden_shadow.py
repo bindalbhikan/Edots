@@ -661,8 +661,74 @@ def ajio_spf() -> None:
     ajio_spf_case("ajio_spf_master", today, rows[:12], (6, 365, 60, 90), "master", True, [], [], {})
 
 
+def deadstock_case(name: str, today: date, inventories: list[list[tuple]], lines: list[dict], env: dict | None = None) -> None:
+    """One whole deadstock run: OMSGuru's warehouses' inventory exports (SKU, Qty), the order lines of the sale days;
+    the model's note fails (it is not compared), the report is printed."""
+    import ultron.workings.core.clients as clients
+    from ultron.core import llm
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.deadstock import pipeline as p
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return today
+    p.date = Today
+
+    class Oms:
+        def __init__(self):
+            self.wh = None
+
+        def warehouses(self):
+            return [f"WH{i}" for i in range(len(inventories))]
+
+        def set_warehouse(self, wh):
+            self.wh = int(wh[2:])
+
+        def export_inventory(self, wait_minutes=0):
+            out = io.StringIO()
+            w = csv.writer(out)
+            w.writerow(["Item SkuCode", "Qty", "Location"])
+            w.writerows([[sku, qty, "A1"] for sku, qty in inventories[self.wh]])
+            return out.getvalue().encode()
+    clients.omsguru = Oms
+    p.order_lines = lambda client, days: (lines, {})
+    llm.chat = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no model in the golden run"))
+    telegram.send_report = lambda out, name, dry=False: None
+    for k in ("DEAD_SALE_DAYS", "DEAD_MIN_STOCK", "DEAD_SLOW_DAYS"):
+        os.environ.pop(k, None)
+    os.environ.update(env or {})
+    try:
+        p.run(Namespace(no_telegram=True))
+    finally:
+        for k in ("DEAD_SALE_DAYS", "DEAD_MIN_STOCK", "DEAD_SLOW_DAYS"):
+            os.environ.pop(k, None)
+    save(rust_shadow.rec(), name)
+
+
+def deadstock() -> None:
+    """Dead and slow stock: two warehouses summed, cancelled lines left out, below the minimum, sizes in their order,
+    a style with no size, styles with equal units, a SKU at exactly the slow limit; nothing dead or slow; many SKUs."""
+    today = date(2026, 12, 1)
+    inv = [[("KURTA-AB-1-L", 6), ("KURTA-AB-1-M", 9), ("KURTA-AB-1-S", "4.7"), ("DRESS-RED", 12), ("TOP-7-XXL", 40),
+            ("SET-9-FS", 4), (" coord-ae-1-n10-34 ", 10), ("", 5), ("NEG-1-M", -3)],
+           [("KURTA-AB-1-L", 2), ("KURTA-AB-1-S", 3), ("SLOW-1-M", 18), ("SLOW-1-L", 18), ("EVEN-2-M", 30),
+            ("PACE-3-36", 20), ("PACE-3-34", 20)]]
+    lines = [{"status": "Shipped", "skus": [("TOP-7-XXL", 10), ("SLOW-1-M", 1)]},
+             {"status": " cancelled ", "skus": [("DRESS-RED", 50), ("KURTA-AB-1-M", 9)]},
+             {"status": "Delivered", "skus": [("SLOW-1-L", 2), ("EVEN-2-M", 15), ("PACE-3-36", 10)]},
+             {"status": "Pending", "skus": [("COMBO-X", 4), ("PACE-3-34", 1)]}]
+    deadstock_case("deadstock", today, inv, lines)
+    deadstock_case("deadstock_none", today, [[("A-1-M", 2), ("B-1-L", 9)]], [{"status": "Shipped", "skus": [("B-1-L", 30)]}])
+    big = [[(f"STYLE-{i:03d}-{s}", 5 + i % 7) for i in range(120) for s in ("S", "M", "L", "XL")]]
+    big_lines = [{"status": "Shipped", "skus": [(f"STYLE-{i:03d}-M", 1) for i in range(0, 120, 3)]}]
+    deadstock_case("deadstock_big", today, big, big_lines, {"DEAD_SALE_DAYS": "60", "DEAD_MIN_STOCK": "6",
+                                                          "DEAD_SLOW_DAYS": "150"})
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
-         "reports": reports, "ajio-spf": ajio_spf}
+         "reports": reports, "ajio-spf": ajio_spf,
+         "deadstock": deadstock}
 
 
 def main(names: list[str]) -> int:

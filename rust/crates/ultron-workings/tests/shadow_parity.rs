@@ -22,6 +22,13 @@ fn all_same(bot: &str, name: &str) {
 }
 
 #[test]
+fn deadstock() {
+    for name in ["deadstock", "deadstock_none", "deadstock_big"] {
+        all_same("deadstock", name);
+    }
+}
+
+#[test]
 fn stock_out() {
     all_same("stock", "stock");
     all_same("stock", "stock_big");

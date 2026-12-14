@@ -17,7 +17,7 @@ from datetime import date, timedelta
 
 from ultron.core.style import MOBILE, tidy
 
-from ..core import telegram
+from ..core import rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..sale.oms_sales import order_lines
@@ -72,7 +72,33 @@ def section(title: str, items: list[dict], slow: bool) -> telegram.Listing:
         lines, rows, "Slow" if slow else "Dead")
 
 
+def record(rec, today: date, settings: dict, stock, lines: list[dict], sold, dead: list, slow: list,
+           out: list) -> None:
+    """The run's inputs and answers for the Rust shadow (core/rust_shadow.py, rust/docs/shadows.md): the report as the
+    rules made it, before the model's note."""
+    if not rec.on:
+        return
+    rec.put("today", today)
+    rec.put("settings", settings)
+    rec.put("stock", dict(stock))
+    rec.put("lines", [{"status": x["status"], "skus": x.get("skus") or []} for x in lines])
+    rec.put("sold", dict(sold))
+    rec.put("dead", dead)
+    rec.put("slow", slow)
+    rec.put("report", [{"title": b.title, "lines": b.lines, "rows": b.rows, "sheet": b.sheet}
+                       if isinstance(b, telegram.Listing) else b for b in out])
+    rec.put("text", telegram.render(out, inline=telegram.fits(out)))
+
+
 def run(args) -> int:
+    rec = rust_shadow.start("deadstock")
+    try:
+        return _run(args, rec)
+    finally:
+        rec.save()
+
+
+def _run(args, rec) -> int:
     today = date.today()
     days = int(num("DEAD_SALE_DAYS", 90))
     client = clients.omsguru()
@@ -93,6 +119,12 @@ def run(args) -> int:
     out.append(section(f"Dead (nothing sold in {days} days)", dead, slow=False) if dead else "No dead stock.")
     out += ["", section(f"Slow ({num('DEAD_SLOW_DAYS', 180):.0f}+ days of stock)", slow, slow=True) if slow
             else "No slow stock."]
+    try:
+        record(rec, today, {"days": days, "min_stock": int(num("DEAD_MIN_STOCK", 5)),
+                            "slow_days": num("DEAD_SLOW_DAYS", 180)}, stock, lines, sold, dead, slow, out)
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: not recorded (%s)", exc)
+        rec.on = False
     try:
         from ultron.core import llm
         plain = telegram.render(out).replace("<b>", "").replace("</b>", "").replace("<i>", "").replace("</i>", "")
