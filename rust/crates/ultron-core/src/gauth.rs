@@ -94,6 +94,16 @@ impl TokenSource {
         })
     }
 
+    /// The service account's credentials for another scope (Python's `credentials([scope])`), e.g. Sheets.
+    pub fn service(scope: &str) -> Result<Self> {
+        Ok(Self {
+            kind: Kind::Service(service_account()?),
+            scope: scope.to_string(),
+            http: crate::http::client(Duration::from_secs(60))?,
+            current: Mutex::new(None),
+        })
+    }
+
     pub fn is_owner(&self) -> bool {
         matches!(self.kind, Kind::Owner { .. })
     }

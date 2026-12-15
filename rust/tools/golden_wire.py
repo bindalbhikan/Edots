@@ -366,7 +366,99 @@ def srm() -> None:
     save("srm", rec.calls, results, {})
 
 
-CASES = {"ajio": ajio, "erp": erp, "srm": srm}
+# ------------------------------------------------------------------------------------------------------ Slikk
+
+SLIKK_SETTINGS = {"DASHBOARD_URL": "https://worker.example.com/", "DASHBOARD_TOKEN": "dash-token",
+                  "SLIKK_MOBILE": "9000000001", "SMS_SHEET_ID": "sheet-1", "SLIKK_OTP_WAIT_SECONDS": "180"}
+SLIKK_NOW = "2026-12-15T08:00:00+05:30"
+
+
+def jwt(exp: int) -> str:
+    part = base64.urlsafe_b64encode(json.dumps({"exp": exp}).encode()).decode().rstrip("=")
+    return f"eyJhbGciOiJIUzI1NiJ9.{part}.made-up-signature"
+
+
+SLIKK_TOKENS = [jwt(1798000000), jwt(1798000000).replace("made-up", "other"), jwt(1765000000)]
+
+
+def slikk_route() -> Route:
+    seen: dict[str, int] = {}
+
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        q = dict(parse_qsl(u.query))
+        n = seen[u.path] = seen.get(u.path, 0) + 1
+        auth = r.headers.get("authorization", "")
+        if u.path == "/api/portal-token/read":
+            return answer(200, {"accessToken": SLIKK_TOKENS[min(n, 3) - 1], "deviceId": "old"})
+        if u.path == "/api/portal-token":
+            return answer(200, {"ok": True})
+        if u.path == "/dashboard/user/profile":
+            if SLIKK_TOKENS[1] in auth:
+                return answer(401, {"message": "expired"})
+            return answer(200, {"data": {"company": [{"id": "321", "name": "Made Up"}]}})
+        if u.path == "/v1/auth/dashboard/login":
+            return answer(200, {"success": True, "message": "sent"})
+        if u.path == "/v1/auth/verify-otp":
+            return answer(200, {"data": {"accessToken": "new-access", "refreshToken": "new-refresh"}})
+        if u.path == "/merchant/sales":
+            if q["from"] == "2026-12-09" and n == 1:
+                return answer(502, "<html>bad gateway</html>")
+            lines = {"a": {"sku": "SKU-1", "order_date": "2026-12-10T00:00:00", "total_quantity": 2.5},
+                     "b": {"sku": "SKU-2", "order_date": "2026-12-11", "total_quantity": "3"},
+                     "c": {"sku": "SKU-3", "order_date": "2026-12-09", "total_quantity": 7},
+                     "d": {"sku": "SKU-4", "order_date": "2026-12-10", "total_quantity": 0.5}}
+            return answer(200, {"status": "success", "sku_wise_sales_data": lines})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+SLIKK_SMS = [["12/15/2026 07:58:30", "VM-SLKCLB-T", "USE OTP: 111111 to log into your Slikk account"],
+             ["12/15/2026 08:00:20", "VM-SLKCLB-T", "USE OTP: 246810 to log into your Slikk account"],
+             ["15/12/2026 08:00:10", "AD-OTHER", "OTP: 999999 for your bank"],
+             ["bad", "x"]]
+
+
+def slikk() -> None:
+    from datetime import datetime as real_dt
+
+    os.environ.update(SLIKK_SETTINGS)
+    os.environ.pop("SLIKK_COMPANY_ID", None)
+    import importlib
+
+    from ultron.workings.portals import slikk as m
+    m = importlib.reload(m)                            # other goldens patch this module and leave it patched
+    now = real_dt.fromisoformat(SLIKK_NOW)
+
+    class Fixed(real_dt):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            return now.astimezone(tz) if tz else now.replace(tzinfo=None)
+
+    m.datetime = Fixed                                 # type: ignore[misc]
+    m.uuid.uuid4 = lambda: "device-1"                  # type: ignore[attr-defined]
+    m.time.sleep = lambda s: None                      # type: ignore[attr-defined]
+    polls = [0]
+
+    def sms_rows(last: int = 60) -> list:
+        polls[0] += 1
+        return [] if polls[0] == 1 else SLIKK_SMS
+
+    m.sms_rows = sms_rows                              # type: ignore[assignment]
+    results: list = []
+    with Recorder(slikk_route()) as rec:
+        step(results, "expires", lambda: m.expires(SLIKK_TOKENS[0]))
+        step(results, "otp_in", lambda: m.otp_in(SLIKK_SMS, real_dt.fromisoformat("2026-12-15T07:59:00+05:30")))
+        step(results, "client_saved", lambda: m.client().company_id())
+        step(results, "client_refused", lambda: m.client().headers["Authorization"])
+        step(results, "client_expired", lambda: m.client().headers["Authorization"])
+        s = m.Slikk("new-access")
+        step(results, "units_by_day", lambda: m.units_by_day([date(2026, 12, 10), date(2026, 12, 11)], s))
+    save("slikk", rec.calls, results, {**SLIKK_SETTINGS, "now": SLIKK_NOW, "first_token": SLIKK_TOKENS[0]})
+
+
+CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk}
 
 
 def main(names: list[str]) -> int:

@@ -204,3 +204,86 @@ fn srm_dry_run() {
     ];
     check("srm", &g, &replay, out);
 }
+
+#[test]
+fn slikk_dry_run() {
+    use std::time::Duration;
+    use ultron_core::wire::Wire;
+    use ultron_portals::slikk::{Slikk, SlikkSettings, client, expires, login, otp_in, units_by_day};
+    let g = golden("slikk");
+    let st = &g["settings"];
+    let text = |k: &str| st[k].as_str().unwrap_or_default().to_string();
+    let settings = SlikkSettings {
+        dashboard_url: text("DASHBOARD_URL"),
+        dashboard_token: text("DASHBOARD_TOKEN"),
+        company_id: None,
+        mobile: text("SLIKK_MOBILE"),
+    };
+    let now = chrono::DateTime::parse_from_rfc3339(&text("now")).expect("now");
+    let sms: Vec<Vec<String>> = vec![
+        vec![
+            "12/15/2026 07:58:30".into(),
+            "VM-SLKCLB-T".into(),
+            "USE OTP: 111111 to log into your Slikk account".into(),
+        ],
+        vec![
+            "12/15/2026 08:00:20".into(),
+            "VM-SLKCLB-T".into(),
+            "USE OTP: 246810 to log into your Slikk account".into(),
+        ],
+        vec![
+            "15/12/2026 08:00:10".into(),
+            "AD-OTHER".into(),
+            "OTP: 999999 for your bank".into(),
+        ],
+        vec!["bad".into(), "x".into()],
+    ];
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let wire: Arc<dyn Wire> = replay.clone();
+    let mut polls = 0;
+    let new_login = || {
+        let rows = sms.clone();
+        let mut sheet = move || {
+            polls += 1;
+            Ok(if polls == 1 { vec![] } else { rows.clone() })
+        };
+        login(
+            &wire,
+            &settings,
+            "device-1",
+            now,
+            Duration::from_secs(180),
+            Duration::from_secs(10),
+            &mut sheet,
+        )
+    };
+    let since = chrono::DateTime::parse_from_rfc3339("2026-12-15T07:59:00+05:30").expect("since");
+    let first = text("first_token");
+    let out = vec![
+        step("expires", expires(&first).ok_or("no exp"), |t| {
+            json!(t.format("%Y-%m-%dT%H:%M:%S%:z").to_string())
+        }),
+        step("otp_in", otp_in(&sms, since).ok_or("no otp"), Value::String),
+        step(
+            "client_saved",
+            client(&wire, &settings, now, new_login).and_then(|mut s| s.company_id()),
+            |c| json!(c),
+        ),
+        step("client_refused", client(&wire, &settings, now, new_login), |s| {
+            json!(format!("Bearer {}", s.token()))
+        }),
+        step("client_expired", client(&wire, &settings, now, new_login), |s| {
+            json!(format!("Bearer {}", s.token()))
+        }),
+        step(
+            "units_by_day",
+            units_by_day(
+                &mut Slikk::new(wire.clone(), "new-access", None),
+                &[d(2026, 12, 10), d(2026, 12, 11)],
+                d(2026, 12, 15),
+            ),
+            |u| Value::Object(u.into_iter().map(|(k, v)| (k.to_string(), json!(v))).collect()),
+        ),
+    ];
+    check("slikk", &g, &replay, out);
+}

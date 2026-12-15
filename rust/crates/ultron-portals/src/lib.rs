@@ -2,5 +2,6 @@
 pub mod ajio;
 pub mod erp;
 pub mod omsguru;
+pub mod slikk;
 pub mod srm;
 pub mod util;

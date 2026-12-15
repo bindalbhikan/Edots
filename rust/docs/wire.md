@@ -30,6 +30,7 @@ that change something (tickets, comments, attachments), without sending any of t
 | AJIO Seller Central | `ultron_portals::ajio` | login (Reliance form, redirects by hand, cookies), RTV / credit note / order reports (a 502 retried, "No records found"), listings, inventory export (an export reused, one asked for, polling), tickets (list, details, comment with a lost answer, attachment), return orders, SPF and general tickets (a lost answer found on the portal), the ticket bodies |
 | DigiBizz ERP | `ultron_portals::erp` | login (the web app's AES password, the token refresh, its headers), a report's columns read from its SQL, the whole report sorted in one read (a count that disagrees asked again), a server-side filter, a report that lost fields |
 | Reliance SRM | `ultron_portals::srm` | the SAP BSP login (escaped XSRF value, the form as SAP wants it), the hand-over to srm-rrscm (a POST redirected to a GET), the token, the ledger lines and the PAYMENT layout |
+| Slikk dashboard | `ultron_portals::slikk` | the token kept on the worker (read and saved as Python writes it), the token's end, the SMS code read from the Phone OTP sheet's rows, a refused token (new login: code sent, sheet polled, code verified, token saved), an expired token, the company from the profile, the sales window (a 502 retried), units by order date. The Phone OTP sheet itself is read through the Sheets API (`slikk::sheet_rows`) with no dry run: Python reads it with gspread |
 
 ## The clients that already were in Rust
 
