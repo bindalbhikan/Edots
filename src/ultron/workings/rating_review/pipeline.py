@@ -1,14 +1,14 @@
 """Rating and review master (the 14th of every month, 9 AM IST): one Excel of every portal style's rating counts.
 
-For each portal style code of the master sheet (Myntra style id per account, AJIO jio colour code, Flipkart FSN):
-MY SKU, MASTER STYLE CODE, PORTAL STYLE CODE, STAR RATING, REVIEW COUNT, RATING COUNT (how many buyers rated it),
+One row per portal style code of the master sheet (Myntra style id, every account together; AJIO jio colour code;
+Flipkart FSN): BRAND, MY SKU, MASTER STYLE CODE (one each), PORTAL STYLE CODE, STAR RATING, REVIEW COUNT, RATING COUNT (how many buyers rated it),
 LAST 30 DAYS SALE and TOTAL INVENTORY. Counts only, never a review's text (owner, 15 Dec 2026).
 
   ratings  Myntra: partner portal Catalog > Product Rating (seller-performance/style/ratings), every account.
            AJIO: the product page www.ajio.com/p/<jio colour code> (numUserRatings, averageRating, textReview
            totalReviews), codes not PERMANENT INACTIVE. Flipkart: no source yet, left blank and named.
   sale     OMSGuru order lines of the last RATING_SALE_DAYS (30) complete days, cancelled lines left out, on that
-           portal (Myntra: that account) for the code's SKUs.
+           portal (Myntra: every account) for the code's SKUs.
   stock    OMSGuru inventory export of every warehouse, summed over the code's SKUs.
 
 A source that fails leaves its cells blank and is named on the NOTES sheet and in the Telegram message, never 0.
@@ -38,8 +38,9 @@ log = logging.getLogger("bindal.rating_review")
 
 FOLDER = "RATING REVIEW MASTER"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-HEADERS = ["PORTAL", "ACCOUNT", "MY SKU", "MASTER STYLE CODE", "PORTAL STYLE CODE", "STAR RATING", "REVIEW COUNT",
+HEADERS = ["PORTAL", "BRAND", "MY SKU", "MASTER STYLE CODE", "PORTAL STYLE CODE", "STAR RATING", "REVIEW COUNT",
            "RATING COUNT", "LAST 30 DAYS SALE", "TOTAL INVENTORY", "STATUS", "REMARK"]
+RATING_COUNT = HEADERS.index("RATING COUNT")
 PORTALS = ("MYNTRA", "AJIO", "FLIPKART")
 INACTIVE = "PERMANENT INACTIVE"
 AJIO_PAGE = "https://www.ajio.com/p/{code}"
@@ -60,17 +61,24 @@ def myntra_account(channel_name: str) -> str | None:
     return "MAIN"
 
 
-def portal_of_channel(channel_name: str) -> tuple[str, str] | None:
-    """(portal, account) an OMSGuru channel sells on, for this master's portals; None for the others."""
-    account = myntra_account(channel_name)
-    if account:
-        return "MYNTRA", account
+def portal_of_channel(channel_name: str) -> str | None:
+    """The portal an OMSGuru channel sells on (every Myntra account is MYNTRA), for this master's portals; None for the
+    others."""
+    if myntra_account(channel_name):
+        return "MYNTRA"
     block = block_for(channel_name)
-    if block == "AJIO B2C":
-        return "AJIO", ""
-    if block == "FLIPKART":
-        return "FLIPKART", ""
-    return None
+    return {"AJIO B2C": "AJIO", "FLIPKART": "FLIPKART"}.get(block or "")
+
+
+def pick(rows: list[tuple[str, str]]) -> str:
+    """The one value of a code's rows: from its ACTIVE rows if any, the most frequent, then the first by name.
+    rows: (value, status)."""
+    active = [v for v, st in rows if v and st == "ACTIVE"]
+    values = active or [v for v, _ in rows if v]
+    if not values:
+        return ""
+    counts = Counter(values)
+    return min(counts, key=lambda v: (-counts[v], v))
 
 
 def clean_code(value) -> str:
@@ -79,49 +87,54 @@ def clean_code(value) -> str:
 
 
 def styles_of(rows) -> dict[str, list[dict]]:
-    """portal -> [{"account", "code", "my_sku", "style", "skus", "shared", "status"}], one per portal style code (and
-    Myntra account), from MASTER DATA rows (Channel Name, MY SKU, MASTER SKU, MASTER STYLE CODE, STATUS,
-    MYNTRA STYLE ID, AJIO JIOCODE, FLIPKART FSN). shared: how many other codes of the portal (and account) list one
-    of its SKUs (OMSGuru's sale and stock are by SKU, so those codes show the same SKUs' totals)."""
+    """portal -> [{"code", "brand", "my_sku", "style", "my_skus", "skus", "shared", "status"}], one per portal style
+    code (a Myntra style id once, whichever accounts list it: owner, 15 Dec 2026), from MASTER DATA rows (Channel Name,
+    Brand, MY SKU, MASTER SKU, MASTER STYLE CODE, STATUS, MYNTRA STYLE ID, AJIO JIOCODE, FLIPKART FSN). One brand, MY
+    SKU and master style code per code (`pick`; my_skus counts the MY SKUs the master sheet has on it). shared: how
+    many other codes of the portal list one of its SKUs (OMSGuru's sale and stock are by SKU)."""
     found: dict[tuple, dict] = {}
-    for channel, my_sku, sku, style, status, myntra_id, jio, fsn in rows:
+    for channel, brand, my_sku, sku, style, status, myntra_id, jio, fsn in rows:
         channel = str(channel or "").strip().upper()
         if channel in master_sheet.MYNTRA_ACCOUNT:
-            portal, account, code = "MYNTRA", master_sheet.MYNTRA_ACCOUNT[channel], myntra_id
+            portal, code = "MYNTRA", myntra_id
         elif "AJIO" in channel:
-            portal, account, code = "AJIO", "", jio
+            portal, code = "AJIO", jio
         elif "FLIPKART" in channel:
-            portal, account, code = "FLIPKART", "", fsn
+            portal, code = "FLIPKART", fsn
         else:
             continue
         code = clean_code(code)
         if not code:
             continue
-        r = found.setdefault((portal, account, code), {"portal": portal, "account": account, "code": code,
-                                                       "my_sku": set(), "style": set(), "skus": set(), "status": set()})
-        for key, value in (("my_sku", my_sku), ("style", style), ("skus", sku), ("status", status)):
-            value = str(value or "").strip()
-            if value:
-                r[key].add(value.upper() if key == "skus" else value)
+        r = found.setdefault((portal, code), {"portal": portal, "code": code, "rows": [], "skus": set()})
+        status = str(status or "").strip().upper()
+        r["rows"].append((str(brand or "").strip(), str(my_sku or "").strip(), str(style or "").strip(), status))
+        if str(sku or "").strip():
+            r["skus"].add(str(sku).strip().upper())
     out: dict[str, list[dict]] = defaultdict(list)
     for r in found.values():
-        st = {s.upper() for s in r["status"]}
+        rows_ = r.pop("rows")
+        st = {x[3] for x in rows_ if x[3]}
         r["status"] = "ACTIVE" if "ACTIVE" in st else (sorted(st)[0] if st else "")
+        r["brand"] = pick([(x[0], x[3]) for x in rows_])
+        r["my_sku"] = pick([(x[1], x[3]) for x in rows_])
+        r["style"] = pick([(x[2], x[3]) for x in rows_])
+        r["my_skus"] = len({x[1] for x in rows_ if x[1]})
         out[r["portal"]].append(r)
     for items in out.values():
-        items.sort(key=lambda r: (r["account"], r["status"] != "ACTIVE", ", ".join(sorted(r["style"])), r["code"]))
-        codes: dict[tuple, set] = defaultdict(set)
+        items.sort(key=lambda r: (r["status"] != "ACTIVE", r["style"], r["code"]))
+        codes: dict[str, set] = defaultdict(set)
         for r in items:
             for s in r["skus"]:
-                codes[(r["account"], s)].add(r["code"])
+                codes[s].add(r["code"])
         for r in items:
-            r["shared"] = len(set().union(*(codes[(r["account"], s)] for s in r["skus"])) - {r["code"]}) if r["skus"] else 0
+            r["shared"] = len(set().union(*(codes[s] for s in r["skus"])) - {r["code"]}) if r["skus"] else 0
     return out
 
 
 def master_rows(dest: Path):
     df = master_sheet.load(dest, removed=False)
-    cols = ["Channel Name", "MY SKU", "FINAL SKU", "FINAL MY SKU", "STATUS", "MYNTRA STYLE ID", "AJIO JIOCODE",
+    cols = ["Channel Name", "Brand", "MY SKU", "FINAL SKU", "FINAL MY SKU", "STATUS", "MYNTRA STYLE ID", "AJIO JIOCODE",
             "FLIPKART FSN"]
     missing = [c for c in cols if c not in df.columns]
     if missing:
@@ -224,7 +237,7 @@ def ajio_ratings(codes: list[str], notes: list[str]) -> tuple[dict[str, dict], s
 def build(styles: dict[str, list[dict]], ratings: dict[str, dict], sold: Counter | None, stock: Counter | None,
           gone: dict[str, set], read: dict[str, bool]) -> dict[str, tuple[list, list]]:
     """{portal: (HEADERS, rows)}; a value that was not read stays None (a blank cell), never 0.
-    sold: (portal, account, SKU) -> units; read: portal -> its ratings were read."""
+    sold: (portal, SKU) -> units; read: portal -> its ratings were read."""
     sheets = {}
     for portal in PORTALS:
         rows = []
@@ -244,24 +257,26 @@ def build(styles: dict[str, list[dict]], ratings: dict[str, dict], sold: Counter
             elif read.get(portal):
                 remark.append("not in the portal's rating list" if portal == "MYNTRA" else "rating not read")
             skus = r["skus"]
+            if r["my_skus"] > 1:
+                remark.append(f"{r['my_skus']} MY SKUs on this code in the master sheet")
             if r["shared"]:
                 remark.append(f"sale and stock are its SKUs' totals, shared with {r['shared']} other code(s)")
-            sale = sum(sold.get((portal, r["account"], s), 0) for s in skus) if sold is not None and skus else None
+            sale = sum(sold.get((portal, s), 0) for s in skus) if sold is not None and skus else None
             inv = sum(stock.get(s, 0) for s in skus) if stock is not None and skus else None
-            rows.append([portal, r["account"], ", ".join(sorted(r["my_sku"])), ", ".join(sorted(r["style"])),
-                         r["code"], star, reviews, count, sale, inv, r["status"], "; ".join(remark)])
+            rows.append([portal, r["brand"], r["my_sku"], r["style"], r["code"], star, reviews, count, sale, inv,
+                         r["status"], "; ".join(remark)])
         sheets[portal] = (HEADERS, rows)
     return sheets
 
 
 def sold_by_portal(lines: list[dict], names: dict[str, str]) -> Counter:
-    """(portal, account, SKU) -> units on the order lines, cancelled lines left out."""
+    """(portal, SKU) -> units on the order lines (every Myntra account together), cancelled lines left out."""
     sold: Counter = Counter()
     for line in lines:
-        where = portal_of_channel(names.get(line.get("channel") or "", "") or "")
-        if where:
+        portal = portal_of_channel(names.get(line.get("channel") or "", "") or "")
+        if portal:
             for sku, qty in sold_of([line]).items():
-                sold[(*where, sku)] += qty
+                sold[(portal, sku)] += qty
     return sold
 
 
@@ -313,7 +328,12 @@ def run(args) -> int:
         notes.append(f"LAST 30 DAYS SALE: OMSGuru orders not read ({str(exc)[:160]})")
 
     sheets = build(styles, ratings, sold, stock, gone, read)
-    summary = [[p, len(rows), sum(1 for row in rows if row[7] is not None)] for p, (_, rows) in sheets.items()]
+    many = {p: sum(1 for r in v if r["my_skus"] > 1) for p, v in styles.items()}
+    for p, n in many.items():
+        if n:
+            notes.append(f"{p}: {n} codes have more than one MY SKU in the master sheet; the row shows the one of its "
+                         "ACTIVE rows that comes most (REMARK says how many)")
+    summary = [[p, len(rows), sum(1 for row in rows if row[RATING_COUNT] is not None)] for p, (_, rows) in sheets.items()]
     sheets["SUMMARY"] = (["PORTAL", "CODES", "WITH RATING COUNT"], summary)
     sheets["NOTES"] = (["NOTE"], [[n] for n in notes])
     path = write_sheets(work / name, sheets, bold_header=True, freeze=True,
