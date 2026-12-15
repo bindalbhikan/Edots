@@ -43,6 +43,33 @@ fn inv_push() {
 }
 
 #[test]
+fn inv_retry() {
+    for name in [
+        "inv_retry",
+        "inv_retry_lag",
+        "inv_retry_done",
+        "inv_retry_new",
+        "inv_retry_last",
+        "inv_retry_rewalk",
+        "inv_retry_lost",
+        "inv_retry_dry",
+        "inv_retry_none",
+        "inv_retry_no_count",
+        "inv_retry_get_form",
+        "inv_retry_command",
+        "inv_retry_not_digit",
+        "inv_retry_unread",
+        "inv_retry_box",
+        "inv_retry_unconfirmed",
+        "inv_retry_alert",
+        "inv_retry_refused",
+        "inv_retry_http",
+    ] {
+        all_same("inv-retry", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);

@@ -843,6 +843,171 @@ def inv_push() -> None:
     inv_push_case("inv_push_none", chans, {}, skip="45111,47460,12,13")
 
 
+class FailedTab:
+    """OMSGuru's Channel Listings > Failed tab in memory, one queue of listing ids per warehouse, `size` rows a page.
+
+    A retry takes the posted ids off the queue except `sticky` ones (they fail again and come back on top of page 1);
+    `lag`: a retry leaves the queue only after the next page read (the pager outlives the queue); `arrive`: after
+    that many retries these new failures join the queue; `on_404`: per 404 served, "clear" (OMSGuru finished the
+    queue) or ids that newly failed (on top); `refuse_from`: from that retry on the answer is HTTP 500; `notice`: the
+    retry's page ("ok", "both" with a site-wide alert, "none", "other"); `page_status`: {page: HTTP status, or a list
+    used up one per read}; `odd`: what else is off on every page (count, method, command, rows, box, alert)."""
+
+    def __init__(self, queues: dict, size: int = 3, sticky=(), lag: bool = False, arrive: dict | None = None,
+                 on_404=(), refuse_from: int = 0, notice: str = "ok", page_status: dict | None = None, odd=()):
+        self.queues = {w: list(q) for w, q in queues.items()}
+        self.size, self.sticky, self.lag = size, set(sticky), lag
+        self.arrive, self.on_404, self.refuse_from, self.notice = dict(arrive or {}), list(on_404), refuse_from, notice
+        self.page_status, self.odd = {k: (list(v) if isinstance(v, list) else v) for k, v in (page_status or {}).items()}, set(odd)
+        self.wh, self.pending, self.posts, self.timeout = None, [], 0, 60
+
+    def warehouses(self):
+        return {w: f"Warehouse {w}" for w in self.queues}
+
+    def set_warehouse(self, w):
+        self.wh = w
+
+    def _settle(self):
+        q = self.queues[self.wh]
+        for i in self.pending:
+            if i in q:
+                q.remove(i)
+        self.pending = []
+
+    def _pages(self) -> int:
+        return max(1, -(-len(self.queues[self.wh]) // self.size))
+
+    def _html(self, page: int) -> str:
+        from ultron.workings.inv_push.failed import ACTION, COMMAND, FIELD
+        q = self.queues[self.wh]
+        rows = q[(page - 1) * self.size:page * self.size]
+        shown = "" if "count" in self.odd else f"<p>Showing {len(rows)} records out of {len(q):,} total</p>"
+        alert = '<div class="alert alert-info">Planned maintenance on Sunday</div>' if "alert" in self.odd else ""
+        method = "get" if "method" in self.odd else "POST"
+        command = "Retry Selected" if "command" in self.odd else COMMAND
+        name = "data[Listing][id][]" if "rows" in self.odd else FIELD
+        boxes = "".join(f'<tr><td><input type="checkbox" class="channel_listings_cb_select" name="{name}" '
+                        f'value="{i}"></td><td>SKU-{i}</td><td>May 2, 2026 1:00:00 PM: qty not synced</td></tr>'
+                        for i in rows)
+        if "box" in self.odd:
+            boxes = '<tr><td><input type="checkbox" class="channel_listings_cb_select" id="all"></td></tr>' + boxes
+        pager = "".join(f'<a href="/channel_listings/failed/page:{k}">{k}</a>'
+                        for k in range(1, self._pages() + 1) if k != page)
+        return (f"<html><body>{alert}<h3>Failed Listings</h3>{shown}"
+                f'<form action="{ACTION}" method="{method}" id="ChannelListingsFailed">'
+                '<input type="hidden" name="_method" value="POST">'
+                '<input type="hidden" name="data[_Token][key]" value="tok-91c2">'
+                f'<input type="hidden" name="data[Click][command]" value="{command}">'
+                '<input type="submit" name="submit_btn">'
+                f'<table>{boxes}</table></form><div class="paging">{pager}</div></body></html>')
+
+    @staticmethod
+    def _response(status: int, url: str, text: str = ""):
+        import httpx
+        return httpx.Response(status, text=text, request=httpx.Request("GET", url))
+
+    def get(self, url, **kw):
+        assert url.endswith("/channel_listings/failed"), url
+        out = self._response(200, url, self._html(1))
+        if self.lag:
+            self._settle()
+        return out
+
+    def get_page(self, url):
+        page = int(url.rsplit(":", 1)[1])
+        status = self.page_status.get(page)
+        if isinstance(status, list):
+            status = status.pop(0) if status else None
+        if status is None and page > self._pages():
+            status = 404
+        if status == 404 and self.on_404:
+            action = self.on_404.pop(0)
+            if action == "clear":
+                self.queues[self.wh].clear()
+            elif action:
+                self.queues[self.wh][:0] = action
+        if status:
+            return self._response(status, url, "<html>Not found</html>" if status == 404 else "<html>Error</html>")
+        out = self._response(200, url, self._html(page))
+        if self.lag:
+            self._settle()
+        return out
+
+    def post(self, url, data=None, **kw):
+        from ultron.workings.inv_push.failed import FIELD
+        self.posts += 1
+        ids = data[FIELD]
+        q = self.queues[self.wh]
+        if self.refuse_from and self.posts >= self.refuse_from:
+            return self._response(500, url, "<html><body><div class=\"alert\">Something went wrong</div></body></html>")
+        gone = [i for i in ids if i not in self.sticky]
+        for i in ids:
+            if i in self.sticky and i in q:        # failed again: back on top of the queue
+                q.remove(i)
+                q.insert(0, i)
+        if self.lag:
+            self.pending += gone
+        else:
+            for i in gone:
+                q.remove(i)
+        q += self.arrive.pop(self.posts, [])
+        ok = ('<div id="flashMessage" class="message">Selected listings Marked to retry inventory push '
+              'successfully.</div>')
+        msg = {"ok": ok, "none": "", "both": '<div class="alert alert-info">Planned maintenance on Sunday</div>' + ok,
+               "other": '<div class="alert alert-danger">Session about to expire</div>'}[self.notice]
+        return self._response(200, url, f"<html><body>{msg}</body></html>")
+
+
+def inv_retry_case(name: str, tab: FailedTab, dry: bool = False) -> None:
+    """One whole failed listing retry (`run.py inv-push --retry-failed`) on a fake Failed tab."""
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow
+    from ultron.workings.inv_push import pipeline as p
+
+    class Session:
+        def get(self, url, **kw):
+            return tab.get_page(url)
+
+        def post(self, url, **kw):
+            return tab.post(url, **kw)
+    tab.s = Session()
+    clients.omsguru = lambda: tab
+    try:
+        p.run(Namespace(retry_failed=True, dry_run=dry, no_telegram=True))
+    except Exception as exc:  # noqa: BLE001 - the golden keeps the stop
+        print("run stopped:", type(exc).__name__, exc)
+    save(rust_shadow.rec(), name)
+
+
+def inv_retry() -> None:
+    """Failed listing retry: two warehouses (one empty); retried rows that fail again and fill page 1; rows that
+    leave the queue only after the next read (the walk skips the rows that moved up) and new failures; the pager
+    outliving the queue (404: the queue done, new failures on page 1, one page left, the pages walked again, lost);
+    a dry run over 1,000+ rows; every stop (no warehouse, no count, a GET form, a changed command, a non-digit id,
+    rows unreadable, a box with no value, an unconfirmed retry, a site-wide notice only, a refused retry after some
+    were accepted, HTTP 500 on a page)."""
+    ids = [str(9100 + i) for i in range(11)]
+    inv_retry_case("inv_retry", FailedTab({"1": ids, "2": []}, size=3, sticky={"9101", "9105"}, notice="both"))
+    inv_retry_case("inv_retry_lag", FailedTab({"1": ids[:8]}, size=3, lag=True, arrive={2: ["9300", "9301"]}))
+    inv_retry_case("inv_retry_done", FailedTab({"1": ids[:6]}, size=3, sticky=set(ids[:3]), on_404=["clear"]))
+    inv_retry_case("inv_retry_new", FailedTab({"1": ids[:5]}, size=3, sticky=set(ids[:3]), on_404=[["9300"]]))
+    inv_retry_case("inv_retry_last", FailedTab({"1": ids[:5], "4": ids[5:]}, size=3, sticky=set(ids[:3])))
+    inv_retry_case("inv_retry_rewalk", FailedTab({"1": ids[:9]}, size=3, sticky=set(ids[:6]), page_status={3: [404]}))
+    inv_retry_case("inv_retry_lost", FailedTab({"1": ids[:7]}, size=3, sticky=set(ids[:7]), page_status={3: 404}))
+    inv_retry_case("inv_retry_dry", FailedTab({"1": [str(100000 + i) for i in range(1003)], "2": ids}, size=250),
+                   dry=True)
+    inv_retry_case("inv_retry_none", FailedTab({}))
+    inv_retry_case("inv_retry_no_count", FailedTab({"1": ids}, odd={"count"}))
+    inv_retry_case("inv_retry_get_form", FailedTab({"1": ids}, odd={"method"}))
+    inv_retry_case("inv_retry_command", FailedTab({"1": ids}, odd={"command"}))
+    inv_retry_case("inv_retry_not_digit", FailedTab({"1": ["9100", "91O1"] + ids[2:]}))
+    inv_retry_case("inv_retry_unread", FailedTab({"1": ids}, odd={"rows"}))
+    inv_retry_case("inv_retry_box", FailedTab({"1": ids[:5]}, size=3, sticky=set(ids[:3]), odd={"box"}))
+    inv_retry_case("inv_retry_unconfirmed", FailedTab({"1": ids}, notice="none"))
+    inv_retry_case("inv_retry_alert", FailedTab({"1": ids}, notice="other", odd={"alert"}))
+    inv_retry_case("inv_retry_refused", FailedTab({"1": ids[:4], "2": ids[4:]}, size=3, refuse_from=3))
+    inv_retry_case("inv_retry_http", FailedTab({"1": ids[:5]}, size=3, sticky=set(ids[:3]), page_status={2: 500}))
+
 def ajio_ads_case(name: str, today: date, items: list[dict]) -> None:
     """One whole AJIO ads run: the SRM statement items (SRM field names); Drive, the dashboard and Telegram faked."""
     import ultron.workings.core.clients as clients
@@ -1540,6 +1705,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "deadstock": deadstock,
          "sla": sla,
          "inv-push": inv_push,
+         "inv-retry": inv_retry,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,

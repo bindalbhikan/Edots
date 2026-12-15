@@ -1,0 +1,80 @@
+{
+ "bot": "inv-retry",
+ "dry": false,
+ "error": "OmsGuruError: Failed listing retry form changed",
+ "steps": [
+  {
+   "ids": [
+    "1"
+   ],
+   "kind": "warehouses"
+  },
+  {
+   "id": "1",
+   "kind": "warehouse"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9100"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9101"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9102"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Selected"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9100"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9101"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9102"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:2",
+     "/channel_listings/failed/page:3",
+     "/channel_listings/failed/page:4"
+    ],
+    "showing": [
+     "Showing 3 records out of 11 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed"
+  }
+ ],
+ "version": 1
+}

@@ -17,9 +17,7 @@ log = logging.getLogger("bindal.inv_push")
 
 
 def run(args) -> int:
-    if args.retry_failed:
-        return _run(args, rust_shadow.Recorder())
-    rec = rust_shadow.start("inv-push")
+    rec = rust_shadow.start("inv-retry" if args.retry_failed else "inv-push")
     try:
         return _run(args, rec)
     finally:
@@ -27,11 +25,18 @@ def run(args) -> int:
 
 
 def _run(args, rec: rust_shadow.Recorder) -> int:
-    """The run; `rec` keeps what the Rust shadow redoes: the channels picked and the summary (never the push)."""
+    """The run; `rec` keeps what the Rust shadow redoes: the channels picked and the summary (never the push); with
+    --retry-failed (bot inv-retry) the Failed tab walk (failed.py records each page and retry)."""
     client = clients.omsguru()
     if args.retry_failed:
         from .failed import retry_failed
-        count = retry_failed(client, args.dry_run)
+        rec.put("dry", bool(args.dry_run))
+        try:
+            count = retry_failed(client, args.dry_run)
+        except Exception as exc:
+            rec.put("error", f"{type(exc).__name__}: {exc}")
+            raise
+        rec.put("processed", count)
         log.info("Failed listings %s: %d", "found" if args.dry_run else "accepted for retry", count)
         return 0
     skip = set(csv_list("INV_PUSH_SKIP"))           # channel ids never pushed

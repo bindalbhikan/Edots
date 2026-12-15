@@ -1,0 +1,12 @@
+{
+ "bot": "inv-retry",
+ "dry": false,
+ "error": "OmsGuruError: Cannot identify warehouses for the Failed tab",
+ "steps": [
+  {
+   "ids": [],
+   "kind": "warehouses"
+  }
+ ],
+ "version": 1
+}

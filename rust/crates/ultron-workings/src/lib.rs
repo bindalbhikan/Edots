@@ -11,6 +11,7 @@ pub mod deadstock;
 pub mod erp_oms_return;
 pub mod failures;
 pub mod inv_push;
+pub mod inv_retry;
 pub mod login_check;
 pub mod master_files;
 pub mod master_map;

@@ -1,0 +1,484 @@
+{
+ "bot": "inv-retry",
+ "dry": false,
+ "processed": 7,
+ "steps": [
+  {
+   "ids": [
+    "1"
+   ],
+   "kind": "warehouses"
+  },
+  {
+   "id": "1",
+   "kind": "warehouse"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9100"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9101"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9102"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Push Inventory for Selected Listings"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9100"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9101"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9102"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:2",
+     "/channel_listings/failed/page:3"
+    ],
+    "showing": [
+     "Showing 3 records out of 8 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed"
+  },
+  {
+   "data": [
+    [
+     "_method",
+     "POST"
+    ],
+    [
+     "data[_Token][key]",
+     "tok-91c2"
+    ],
+    [
+     "data[Click][command]",
+     "Retry Push Inventory for Selected Listings"
+    ],
+    [
+     "submit_btn",
+     ""
+    ],
+    [
+     "data[ChannelCompanySkusWarehouse][][id]",
+     [
+      "9100",
+      "9101",
+      "9102"
+     ]
+    ]
+   ],
+   "kind": "post",
+   "notices": [
+    "selected listings marked to retry inventory push successfully."
+   ],
+   "referer": "https://client.omsguru.com/channel_listings/failed",
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/process_failed_listings/1"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9100"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9101"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9102"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Push Inventory for Selected Listings"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9100"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9101"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9102"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:2",
+     "/channel_listings/failed/page:3"
+    ],
+    "showing": [
+     "Showing 3 records out of 8 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9106"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9107"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Push Inventory for Selected Listings"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9106"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9107"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:1"
+    ],
+    "showing": [
+     "Showing 2 records out of 5 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed/page:2"
+  },
+  {
+   "data": [
+    [
+     "_method",
+     "POST"
+    ],
+    [
+     "data[_Token][key]",
+     "tok-91c2"
+    ],
+    [
+     "data[Click][command]",
+     "Retry Push Inventory for Selected Listings"
+    ],
+    [
+     "submit_btn",
+     ""
+    ],
+    [
+     "data[ChannelCompanySkusWarehouse][][id]",
+     [
+      "9106",
+      "9107"
+     ]
+    ]
+   ],
+   "kind": "post",
+   "notices": [
+    "selected listings marked to retry inventory push successfully."
+   ],
+   "referer": "https://client.omsguru.com/channel_listings/failed/page:2",
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/process_failed_listings/1"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9106"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9107"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9300"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Push Inventory for Selected Listings"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9106"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9107"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9300"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:1",
+     "/channel_listings/failed/page:3"
+    ],
+    "showing": [
+     "Showing 3 records out of 7 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed/page:2"
+  },
+  {
+   "data": [
+    [
+     "_method",
+     "POST"
+    ],
+    [
+     "data[_Token][key]",
+     "tok-91c2"
+    ],
+    [
+     "data[Click][command]",
+     "Retry Push Inventory for Selected Listings"
+    ],
+    [
+     "submit_btn",
+     ""
+    ],
+    [
+     "data[ChannelCompanySkusWarehouse][][id]",
+     [
+      "9300"
+     ]
+    ]
+   ],
+   "kind": "post",
+   "notices": [
+    "selected listings marked to retry inventory push successfully."
+   ],
+   "referer": "https://client.omsguru.com/channel_listings/failed/page:2",
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/process_failed_listings/1"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9300"
+     ],
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9301"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Push Inventory for Selected Listings"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9300"
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9301"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:1"
+    ],
+    "showing": [
+     "Showing 2 records out of 5 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed/page:2"
+  },
+  {
+   "data": [
+    [
+     "_method",
+     "POST"
+    ],
+    [
+     "data[_Token][key]",
+     "tok-91c2"
+    ],
+    [
+     "data[Click][command]",
+     "Retry Push Inventory for Selected Listings"
+    ],
+    [
+     "submit_btn",
+     ""
+    ],
+    [
+     "data[ChannelCompanySkusWarehouse][][id]",
+     [
+      "9301"
+     ]
+    ]
+   ],
+   "kind": "post",
+   "notices": [
+    "selected listings marked to retry inventory push successfully."
+   ],
+   "referer": "https://client.omsguru.com/channel_listings/failed/page:2",
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/process_failed_listings/1"
+  },
+  {
+   "kind": "page",
+   "page": {
+    "boxes": [
+     [
+      "data[ChannelCompanySkusWarehouse][][id]",
+      "9301"
+     ]
+    ],
+    "form": {
+     "inputs": [
+      [
+       "_method",
+       "POST"
+      ],
+      [
+       "data[_Token][key]",
+       "tok-91c2"
+      ],
+      [
+       "data[Click][command]",
+       "Retry Push Inventory for Selected Listings"
+      ],
+      [
+       "submit_btn",
+       ""
+      ],
+      [
+       "data[ChannelCompanySkusWarehouse][][id]",
+       "9301"
+      ]
+     ],
+     "method": "POST"
+    },
+    "links": [
+     "/channel_listings/failed/page:1"
+    ],
+    "showing": [
+     "Showing 1 records out of 4 total"
+    ]
+   },
+   "status": 200,
+   "url": "https://client.omsguru.com/channel_listings/failed/page:2"
+  }
+ ],
+ "version": 1
+}
