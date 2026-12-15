@@ -609,3 +609,17 @@ fn sms_catchup() {
         all_same("sms-catchup", name);
     }
 }
+
+#[test]
+fn portal_reports() {
+    for name in [
+        "portal_reports",
+        "portal_reports_fresh",
+        "portal_reports_backfill",
+        "portal_reports_not_over",
+        "portal_reports_month",
+        "portal_reports_flipkart_fail",
+    ] {
+        all_same("portal-reports", name);
+    }
+}

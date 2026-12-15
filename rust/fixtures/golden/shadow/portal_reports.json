@@ -1,0 +1,488 @@
+{
+ "args": {
+  "fresh": false,
+  "from_month": "",
+  "kinds": "",
+  "month": "",
+  "no_telegram": true,
+  "no_upload": false,
+  "portals": "",
+  "to_month": ""
+ },
+ "bot": "portal-reports",
+ "exit": 0,
+ "flipkart_asks": {
+  "2026-11 Orders": [
+   [
+    "2026-11-01",
+    "2026-11-30",
+    "2026-12-02"
+   ],
+   [
+    "2026-11-01",
+    "2026-11-11",
+    "2026-12-02"
+   ],
+   [
+    "2026-11-12",
+    "2026-11-22",
+    "2026-12-02"
+   ],
+   [
+    "2026-11-23",
+    "2026-11-30",
+    "2026-12-02"
+   ]
+  ],
+  "2026-11 Sales Report": [
+   [
+    "2026-11-01",
+    "2026-11-30",
+    "2026-12-02"
+   ]
+  ],
+  "2026-11 Sales Report Archived": [
+   [
+    "2026-11-01",
+    "2026-11-30",
+    "2026-12-02"
+   ]
+  ],
+  "2026-11 Settled Transactions": [
+   [
+    "2026-11-01",
+    "2026-11-30",
+    "2026-12-02"
+   ]
+  ]
+ },
+ "flipkart_month_file": {
+  "2026-11": [
+   " 2026-11-05T09:00:00",
+   "2026-11-01 10:00:00",
+   "2026-11-20",
+   "2026-11-28 23:59:59",
+   "not a date",
+   null
+  ]
+ },
+ "flipkart_sales": {
+  "2026-11": {
+   "error": "HTTP 500 from Flipkart\n<html>error</html>"
+  }
+ },
+ "months": [
+  {
+   "month": "2026-11-01",
+   "tasks": [
+    [
+     "MYNTRA",
+     "MAIN",
+     "sale",
+     "myntra_orders",
+     [
+      "MAIN",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_MAIN_sale"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "payment",
+     "myntra_payments",
+     [
+      "MAIN",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_MAIN_payment"
+    ],
+    [
+     "MYNTRA",
+     "DBCC",
+     "sale",
+     "myntra_orders",
+     [
+      "DBCC",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_DBCC_sale"
+    ],
+    [
+     "MYNTRA",
+     "DBCC",
+     "payment",
+     "myntra_payments",
+     [
+      "DBCC",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_DBCC_payment"
+    ],
+    [
+     "MYNTRA",
+     "FMCC",
+     "sale",
+     "myntra_orders",
+     [
+      "FMCC",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_FMCC_sale"
+    ],
+    [
+     "MYNTRA",
+     "FMCC",
+     "payment",
+     "myntra_payments",
+     [
+      "FMCC",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_FMCC_payment"
+    ],
+    [
+     "MYNTRA",
+     "EXIM",
+     "sale",
+     "myntra_orders",
+     [
+      "EXIM",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_EXIM_sale"
+    ],
+    [
+     "MYNTRA",
+     "EXIM",
+     "payment",
+     "myntra_payments",
+     [
+      "EXIM",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "MYNTRA_EXIM_payment"
+    ],
+    [
+     "AJIO",
+     "",
+     "sale",
+     "ajio_orders",
+     [
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "AJIO_sale"
+    ],
+    [
+     "AJIO",
+     "",
+     "payment",
+     "ajio_payments",
+     [
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "AJIO_payment"
+    ],
+    [
+     "AJIO",
+     "",
+     "return",
+     "ajio_returns",
+     [
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "AJIO_return"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "sale",
+     "flipkart_report",
+     [
+      "Orders",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "FLIPKART_sale"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "payment",
+     "flipkart_report",
+     [
+      "Settled Transactions",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "FLIPKART_payment"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "sales",
+     "flipkart_sales",
+     [
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "FLIPKART_sales"
+    ],
+    [
+     "AJIO",
+     "",
+     "omsguru",
+     "oms_lines",
+     [
+      "AJIO",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "AJIO_omsguru"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "omsguru",
+     "oms_lines",
+     [
+      "FLIPKART",
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "FLIPKART_omsguru"
+    ]
+   ]
+  }
+ ],
+ "myntra_accounts": [
+  "MAIN",
+  "DBCC",
+  "FMCC",
+  "EXIM"
+ ],
+ "oms": {
+  "2026-11 AJIO": {
+   "names": [
+    [
+     "101",
+     "Bindal - Ajio Api"
+    ],
+    [
+     "102",
+     "Bindal - AJIO"
+    ],
+    [
+     "103",
+     "Bindal - Flipkart - Old"
+    ],
+    [
+     "104",
+     "Myntra"
+    ]
+   ],
+   "wanted": [
+    "101",
+    "102"
+   ]
+  },
+  "2026-11 FLIPKART": {
+   "names": [
+    [
+     "101",
+     "Bindal - Ajio Api"
+    ],
+    [
+     "102",
+     "Bindal - AJIO"
+    ],
+    [
+     "103",
+     "Bindal - Flipkart - Old"
+    ],
+    [
+     "104",
+     "Myntra"
+    ]
+   ],
+   "wanted": []
+  }
+ },
+ "outcomes": [
+  {
+   "file": "MAIN_orders.csv",
+   "key": [
+    "MYNTRA",
+    "MAIN",
+    "sale"
+   ],
+   "rows": 3,
+   "saved": "MYNTRA MAIN ORDER REPORT NOV-26.csv"
+  },
+  {
+   "file": "MAIN_payments.csv",
+   "key": [
+    "MYNTRA",
+    "MAIN",
+    "payment"
+   ],
+   "rows": 3,
+   "saved": "MYNTRA MAIN PAYMENT REPORT NOV-26.csv"
+  },
+  {
+   "file": "DBCC_orders.csv",
+   "key": [
+    "MYNTRA",
+    "DBCC",
+    "sale"
+   ],
+   "rows": 3,
+   "saved": "MYNTRA DBCC ORDER REPORT NOV-26.csv"
+  },
+  {
+   "file": "DBCC_payments.csv",
+   "key": [
+    "MYNTRA",
+    "DBCC",
+    "payment"
+   ],
+   "rows": 0
+  },
+  {
+   "error": "Report 4 failed on the portal\nsecond line",
+   "key": [
+    "MYNTRA",
+    "FMCC",
+    "sale"
+   ],
+   "type": "RuntimeError"
+  },
+  {
+   "error": "",
+   "key": [
+    "MYNTRA",
+    "FMCC",
+    "payment"
+   ],
+   "type": "RuntimeError"
+  },
+  {
+   "file": "EXIM_orders.CSV",
+   "key": [
+    "MYNTRA",
+    "EXIM",
+    "sale"
+   ],
+   "rows": 3,
+   "saved": "MYNTRA EXIM ORDER REPORT NOV-26.csv"
+  },
+  {
+   "error": "\nstarts with a line break",
+   "key": [
+    "MYNTRA",
+    "EXIM",
+    "payment"
+   ],
+   "type": "ValueError"
+  },
+  {
+   "file": "ajio_orders.xlsx",
+   "key": [
+    "AJIO",
+    "",
+    "sale"
+   ],
+   "rows": 2,
+   "saved": "AJIO ORDER REPORT NOV-26.xlsx"
+  },
+  {
+   "error": "SRM statement 2026-11-01..2026-11-30 has no lines",
+   "key": [
+    "AJIO",
+    "",
+    "payment"
+   ],
+   "type": "RuntimeError"
+  },
+  {
+   "file": "ajio_rtv.xlsx",
+   "key": [
+    "AJIO",
+    "",
+    "return"
+   ],
+   "rows": 0
+  },
+  {
+   "dates": [
+    "2026-11-01 10:00:00",
+    "2026-11-05 09:00:00",
+    "2026-11-20 08:00:00",
+    "2026-11-21 08:00:00",
+    "2026-11-28 23:59:59",
+    "2026-11-29 07:00:00"
+   ],
+   "file": "flipkart_orders.xlsx",
+   "key": [
+    "FLIPKART",
+    "",
+    "sale"
+   ],
+   "rows": 6,
+   "saved": "FLIPKART ORDER REPORT NOV-26 PARTIAL.xlsx"
+  },
+  {
+   "file": "flipkart_settled_transactions.XLSX",
+   "key": [
+    "FLIPKART",
+    "",
+    "payment"
+   ],
+   "rows": 2,
+   "saved": "FLIPKART PAYMENT REPORT NOV-26.xlsx"
+  },
+  {
+   "file": "flipkart_sales_report_archived.xlsx",
+   "key": [
+    "FLIPKART",
+    "",
+    "sales"
+   ],
+   "rows": 1,
+   "saved": "FLIPKART SALES REPORT NOV-26.xlsx"
+  },
+  {
+   "file": "ajio_omsguru.xlsx",
+   "key": [
+    "AJIO",
+    "",
+    "omsguru"
+   ],
+   "rows": 1,
+   "saved": "AJIO OMSGURU REPORT NOV-26.xlsx"
+  },
+  {
+   "error": "no OMSGuru channel for FLIPKART",
+   "key": [
+    "FLIPKART",
+    "",
+    "omsguru"
+   ],
+   "type": "RuntimeError"
+  }
+ ],
+ "text": "🗂 <b>Portal reports Nov-26</b>\n<i>01 Nov to 30 Nov 2026, Drive AGENT WORK/PORTAL REPORTS</i>\n\n✅ MYNTRA MAIN ORDER REPORT NOV-26.csv\n✅ MYNTRA MAIN PAYMENT REPORT NOV-26.csv\n✅ MYNTRA DBCC ORDER REPORT NOV-26.csv\n✅ MYNTRA EXIM ORDER REPORT NOV-26.csv\n✅ AJIO ORDER REPORT NOV-26.xlsx\n✅ FLIPKART ORDER REPORT NOV-26 PARTIAL.xlsx: stops at 29 Nov, marked PARTIAL, run it again later\n✅ FLIPKART PAYMENT REPORT NOV-26.xlsx\n✅ FLIPKART SALES REPORT NOV-26.xlsx\n✅ AJIO OMSGURU REPORT NOV-26.xlsx\n⚪ MYNTRA DBCC PAYMENT REPORT: no data in the report\n⚪ AJIO RETURN REPORT: no data in the report\n❌ MYNTRA FMCC ORDER REPORT: Report 4 failed on the portal\n❌ MYNTRA FMCC PAYMENT REPORT: RuntimeError\n❌ MYNTRA EXIM PAYMENT REPORT: \n❌ AJIO PAYMENT REPORT: SRM statement 2026-11-01..2026-11-30 has no lines\n❌ FLIPKART OMSGURU REPORT: no OMSGuru channel for FLIPKART",
+ "today": "2026-12-02",
+ "version": 1
+}

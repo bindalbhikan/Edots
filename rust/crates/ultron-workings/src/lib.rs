@@ -23,6 +23,7 @@ pub mod master_sheet;
 pub mod master_sku;
 pub mod master_steps;
 pub mod mis;
+pub mod portal_reports;
 pub mod ready_stock;
 pub mod reports_batch;
 pub mod shadow_kit;

@@ -1,0 +1,179 @@
+{
+ "args": {
+  "fresh": false,
+  "from_month": "",
+  "kinds": "",
+  "month": "",
+  "no_telegram": true,
+  "no_upload": false,
+  "portals": "FLIPKART",
+  "to_month": ""
+ },
+ "bot": "portal-reports",
+ "exit": 1,
+ "flipkart_asks": {
+  "2026-12 Orders": [
+   [
+    "2026-12-01",
+    "2026-12-31",
+    "2027-01-02"
+   ],
+   [
+    "2026-12-01",
+    "2026-12-11",
+    "2027-01-02"
+   ],
+   [
+    "2026-12-12",
+    "2026-12-22",
+    "2027-01-02"
+   ]
+  ],
+  "2026-12 Sales Report": [
+   [
+    "2026-12-01",
+    "2026-12-31",
+    "2027-01-02"
+   ]
+  ],
+  "2026-12 Sales Report Archived": [
+   [
+    "2026-12-01",
+    "2026-12-31",
+    "2027-01-02"
+   ]
+  ],
+  "2026-12 Settled Transactions": [
+   [
+    "2026-12-01",
+    "2026-12-31",
+    "2027-01-02"
+   ]
+  ]
+ },
+ "flipkart_month_file": {
+  "2026-12": [
+   "2026-12-01 10:00:00",
+   "2026-12-20 10:00:00"
+  ]
+ },
+ "flipkart_sales": {
+  "2026-12": {
+   "rows": 0
+  }
+ },
+ "months": [
+  {
+   "month": "2026-12-01",
+   "tasks": [
+    [
+     "FLIPKART",
+     "",
+     "sale",
+     "flipkart_report",
+     [
+      "Orders",
+      "2026-12-01",
+      "2026-12-31"
+     ],
+     "FLIPKART_sale"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "payment",
+     "flipkart_report",
+     [
+      "Settled Transactions",
+      "2026-12-01",
+      "2026-12-31"
+     ],
+     "FLIPKART_payment"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "sales",
+     "flipkart_sales",
+     [
+      "2026-12-01",
+      "2026-12-31"
+     ],
+     "FLIPKART_sales"
+    ],
+    [
+     "FLIPKART",
+     "",
+     "omsguru",
+     "oms_lines",
+     [
+      "FLIPKART",
+      "2026-12-01",
+      "2026-12-31"
+     ],
+     "FLIPKART_omsguru"
+    ]
+   ]
+  }
+ ],
+ "myntra_accounts": [
+  "MAIN",
+  "DBCC",
+  "FMCC",
+  "EXIM"
+ ],
+ "oms": {
+  "2026-12 FLIPKART": {
+   "names": [
+    [
+     "104",
+     "Bindal - Flipkart"
+    ]
+   ],
+   "wanted": [
+    "104"
+   ]
+  }
+ },
+ "outcomes": [
+  {
+   "error": "Flipkart refused the range",
+   "key": [
+    "FLIPKART",
+    "",
+    "sale"
+   ],
+   "type": "RuntimeError"
+  },
+  {
+   "error": "HTTP 502",
+   "key": [
+    "FLIPKART",
+    "",
+    "payment"
+   ],
+   "type": "RuntimeError"
+  },
+  {
+   "error": "Sales Report Archived: no such report",
+   "key": [
+    "FLIPKART",
+    "",
+    "sales"
+   ],
+   "type": "RuntimeError"
+  },
+  {
+   "error": "OMSGuru order list: HTTP 500",
+   "key": [
+    "FLIPKART",
+    "",
+    "omsguru"
+   ],
+   "type": "RuntimeError"
+  }
+ ],
+ "text": "🗂 <b>Portal reports Dec-26</b>\n<i>01 Dec to 31 Dec 2026, Drive AGENT WORK/PORTAL REPORTS</i>\n\n❌ FLIPKART ORDER REPORT: Flipkart refused the range\n❌ FLIPKART PAYMENT REPORT: HTTP 502\n❌ FLIPKART SALES REPORT: Sales Report Archived: no such report\n❌ FLIPKART OMSGURU REPORT: OMSGuru order list: HTTP 500",
+ "today": "2027-01-02",
+ "version": 1
+}

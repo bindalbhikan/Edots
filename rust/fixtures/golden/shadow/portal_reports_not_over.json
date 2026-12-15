@@ -1,0 +1,52 @@
+{
+ "args": {
+  "fresh": false,
+  "from_month": "2026-11",
+  "kinds": "sale",
+  "month": "",
+  "no_telegram": true,
+  "no_upload": false,
+  "portals": "AJIO",
+  "to_month": "2026-12"
+ },
+ "bot": "portal-reports",
+ "crash": "ValueError: Dec-26 is not over yet: its reports come on the 2nd of the next month",
+ "months": [
+  {
+   "month": "2026-11-01",
+   "tasks": [
+    [
+     "AJIO",
+     "",
+     "sale",
+     "ajio_orders",
+     [
+      "2026-11-01",
+      "2026-11-30"
+     ],
+     "AJIO_sale"
+    ]
+   ]
+  }
+ ],
+ "myntra_accounts": [
+  "MAIN",
+  "DBCC",
+  "FMCC",
+  "EXIM"
+ ],
+ "outcomes": [
+  {
+   "file": "ajio_orders.xlsx",
+   "key": [
+    "AJIO",
+    "",
+    "sale"
+   ],
+   "rows": 2,
+   "saved": "AJIO ORDER REPORT NOV-26.xlsx"
+  }
+ ],
+ "today": "2026-12-02",
+ "version": 1
+}

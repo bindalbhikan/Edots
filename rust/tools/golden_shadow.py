@@ -2079,6 +2079,195 @@ def sms_catchup() -> None:
     sms_catchup_case("sms_catchup_short", ["--pending", "--days", "3"], rows[:2], short, links, answers)
 
 
+def _xlsx_bytes(sheets: dict[str, list[list]]) -> bytes:
+    """An xlsx (openpyxl) of {sheet: rows}, as a portal would send it."""
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.remove(wb.active)
+    for title, rows in sheets.items():
+        ws = wb.create_sheet(title)
+        for r in rows:
+            ws.append(r)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def portal_reports_case(name: str, today: date, argv: dict, myntra: dict, ajio: dict, srm_rows, flipkart: dict,
+                        oms_names: dict, oms_lines, drive: dict | None = None) -> None:
+    """One whole portal reports run (pipeline.run) with every portal faked: Myntra's answers by (account, kind), AJIO's
+    by kind, the SRM statement's lines, Flipkart's by report (or (report, first, last) for a part), OMSGuru's channel
+    names and order lines; an answer that is an exception is raised. Drive PORTAL REPORTS is in memory (`drive`: names
+    already there); the day is fixed."""
+    from ultron.portals import omsguru_orders
+    from ultron.workings.core import clients, rust_shadow, telegram
+    from ultron.workings.core import portal_reports as pr
+    from ultron.workings.myntra_spf import payments as mpay
+    from ultron.workings.portal_monthly import pipeline as p
+    from ultron.workings.portals import myntra as mp
+    from ultron.workings.portals import srm
+    from ultron.workings.return_analysis import sources
+
+    def answer(got):
+        if isinstance(got, BaseException):
+            raise got
+        return got
+
+    class Day(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    class Portal:
+        def __init__(self, account):
+            self.account = account
+
+        def ensure(self, report_id, first, last):
+            return {"id": f"{self.account}-{report_id}", "reportId": report_id}
+
+        def jobs(self, n):
+            return []
+
+        def schedule(self, first, last, report_id):
+            return {"id": f"{self.account}-{report_id}-new", "reportId": report_id}
+
+        def collect_or_regenerate(self, job, wait):
+            kind = "sale" if job["reportId"] == mp.REPORT_ID else "return"
+            return answer(myntra[(self.account, kind)])
+
+        def cookies(self):
+            return []
+
+    def account_payments(portal, first, last, path):
+        path.write_bytes(answer(myntra[(portal.account, "payment")]))
+        return {"payouts": 1}
+
+    class Ajio:
+        def order_report(self, first, last):
+            return answer(ajio["sale"])
+
+        def rtv_report(self, first, last):
+            return answer(ajio["return"])
+
+    class Srm:
+        def statement(self, first, last):
+            return answer(srm_rows)
+
+    class Flipkart:
+        def report(self, report, first, last, wait, made_from=None):
+            return answer(flipkart.get((report, first, last), flipkart.get(report)))
+
+    class Folder:
+        def children(self):
+            return {n: {"id": n} for n in (drive or {}).get("names", [])}
+
+        def put(self, src, mime=""):
+            return "id"
+
+    fakes = [(p, "date", Day), (sources, "myntra_portal", Portal), (mp, "save_to_worker", lambda *a, **k: True),
+             (mpay, "account_payments", account_payments), (clients, "ajio", Ajio), (clients, "srm", Srm),
+             (clients, "flipkart", Flipkart), (sources, "flipkart_client", Flipkart),
+             (srm, "payment_rows", lambda items: list(items)), (clients, "omsguru", lambda warehouse=False: object()),
+             (omsguru_orders, "channel_names", lambda client: dict(oms_names)),
+             (omsguru_orders, "order_lines_range", lambda client, first, last, wanted: answer(oms_lines)),
+             (pr, "month_folder", lambda portal, month, create=False: Folder()),
+             (pr, "_trash", lambda folder, file_id, n: None), (telegram, "send", lambda *a, **k: True)]
+    real = [(obj, attr, getattr(obj, attr)) for obj, attr, _ in fakes]
+    for obj, attr, fake in fakes:
+        setattr(obj, attr, fake)
+    args = Namespace(**{"month": "", "from_month": "", "to_month": "", "portals": "", "kinds": "", "fresh": False,
+                        "no_upload": False, "no_telegram": True, **argv})
+    try:
+        print(f"{name}: exit {p.run(args)}")
+    except Exception as exc:  # noqa: BLE001 - a run that stops is a case too
+        print(f"{name}: stopped ({exc})")
+    finally:
+        for obj, attr, value in real:       # the later cases see the real modules
+            setattr(obj, attr, value)
+        p.FRESH_FROM = None
+    save(rust_shadow.rec(), name)
+
+
+def portal_reports() -> None:
+    """Portal reports: the 2nd's run (every portal: a Myntra file with no or an upper-case suffix, a header-only
+    payment file, errors of two lines, with no text and starting with a line break; AJIO's Help sheet and a blank row;
+    no SRM line; Flipkart's Orders stopping short, asked again in 3 parts and still short (PARTIAL), the Sales Report
+    refused and the archive asked; OMSGuru with no Flipkart channel); the 15th's fresh test run (--portals and --kinds
+    with spaces and capitals, Orders whole, a PARTIAL file already in Drive); a 3-month Myntra back-fill (no data,
+    HTML characters in an error); a back-fill into a month not over (the run stops); a month given (Orders without
+    order_date, an empty Sales Report and its archive); Flipkart failing everywhere (a part failing after 2 asks)."""
+    csv3 = b"order id,created on,sku\n1,2026-11-03,A\n2,2026-11-09,B\n\n3,2026-11-30,C\n"
+    head_only = b"payout id,amount\n"
+    oct_ = [["order_item_id", "order_date", "sku"]]
+
+    def orders(*days):
+        return _xlsx_bytes({"Orders": oct_ + [[f"OI{i}", d, f"S{i}"] for i, d in enumerate(days)],
+                            "Help": [["about"], ["the report"]]})
+    nov = date(2026, 11, 1)
+    month_file = orders("2026-11-01 10:00:00", " 2026-11-05T09:00:00", "2026-11-20", "2026-11-28 23:59:59",
+                        "not a date", None)
+    flipkart = {"Orders": ("Orders_Report.xlsx", month_file),
+                ("Orders", nov, date(2026, 11, 11)): ("p1.xlsx", orders("2026-11-01 10:00:00", "2026-11-05 09:00:00")),
+                ("Orders", date(2026, 11, 12), date(2026, 11, 22)): ("p2.xlsx", orders("2026-11-20 08:00:00",
+                                                                                     "2026-11-21 08:00:00")),
+                ("Orders", date(2026, 11, 23), date(2026, 11, 30)): ("p3.xlsx", orders(
+                    "2026-11-28 23:59:59", "2026-11-29 07:00:00", "2026-12-01 01:00:00")),
+                "Settled Transactions": ("Settled.XLSX", _xlsx_bytes({"Orders": [["id"], ["T1"], ["T2"]]})),
+                "Sales Report": RuntimeError("HTTP 500 from Flipkart\n<html>error</html>"),
+                "Sales Report Archived": ("sales_archived", _xlsx_bytes({"Sales Report": [["id"], ["X1"]]}))}
+    myntra = {("MAIN", "sale"): ("Seller_Orders_Report_4.csv", csv3), ("MAIN", "payment"): csv3,
+              ("DBCC", "sale"): ("report", csv3), ("DBCC", "payment"): head_only,
+              ("FMCC", "sale"): RuntimeError("Report 4 failed on the portal\nsecond line"),
+              ("FMCC", "payment"): RuntimeError(""),
+              ("EXIM", "sale"): ("x.CSV", csv3), ("EXIM", "payment"): ValueError("\nstarts with a line break")}
+    ajio = {"sale": _xlsx_bytes({"Help": [["h"], ["x"], ["y"], ["z"]], "Orders": [["a", "b"], ["1", "2"], ["3", None]]}),
+            "return": _xlsx_bytes({"RTV": [["a", "b"], [None, ""]]})}
+    oms_names = {"101": "Bindal - Ajio Api", "102": "Bindal - AJIO", "103": "Bindal - Flipkart - Old", "104": "Myntra"}
+    oms_lines = [{"day": "2026-11-02", "channel": "101", "order": "O1", "skus": [("sku1", 1)], "qty": 1,
+                  "status": " Delivered ", "value": 499.0}]
+    portal_reports_case("portal_reports", date(2026, 12, 2), {}, myntra, ajio, [], flipkart, oms_names, oms_lines,
+                        drive={"names": ["AJIO ORDER REPORT NOV-26.xlsx"]})
+
+    whole = dict(flipkart)
+    whole["Orders"] = ("Orders.xlsx", orders("2026-11-01 00:00:01", "2026-11-30T21:00:00", "2026-11-15"))
+    pay_row = {k: f"{k.lower()} 1" for k in ("DT", "REFERENCE", "VENDORCODE", "DOCDATE", "DOCNO", "PONO", "FISCALYEAR",
+                                              "AMOUNT", "DUEDATE", "CLEARINGDOC", "CLEARINGDOCUMENTDATE", "TEXT", "TYPE",
+                                              "INVOICE REFERENCE NUMBER")}
+    portal_reports_case("portal_reports_fresh", date(2026, 12, 15),
+                        {"fresh": True, "no_upload": True, "portals": " flipkart , Ajio,,", "kinds": "sale, PAYMENT"},
+                        myntra, ajio, [pay_row], whole, oms_names, oms_lines,
+                        drive={"names": ["FLIPKART ORDER REPORT NOV-26 PARTIAL.xlsx"]})
+
+    back = {}
+    for acc in ("MAIN", "DBCC", "FMCC", "EXIM"):
+        back[(acc, "sale")] = ("Seller_Orders_Report.csv", csv3)
+        back[(acc, "return")] = ("Seller_Returns_Report.csv", csv3 if acc != "DBCC" else head_only)
+    back[("FMCC", "return")] = RuntimeError("job <12> failed & was not made again")
+    portal_reports_case("portal_reports_backfill", date(2026, 12, 2),
+                        {"from_month": "2026-09", "to_month": "2026-11", "portals": "myntra", "kinds": "sale,return"},
+                        back, ajio, [], flipkart, oms_names, oms_lines)
+    portal_reports_case("portal_reports_not_over", date(2026, 12, 2),
+                        {"from_month": "2026-11", "to_month": "2026-12", "portals": "AJIO", "kinds": "sale"},
+                        myntra, ajio, [], flipkart, oms_names, oms_lines)
+
+    oct_flip = {"Orders": ("Orders.xlsx", _xlsx_bytes({"Orders": [["order_item_id", "sku"], ["1", "A"]]})),
+                "Sales Report": ("Sales.xlsx", _xlsx_bytes({"Sales Report": [["id"]]})),
+                "Sales Report Archived": ("Sales_Archived.xlsx", _xlsx_bytes({"Sales Report": [["id"], ["Z9"]]}))}
+    portal_reports_case("portal_reports_month", date(2026, 12, 2),
+                        {"month": "2026-10", "portals": "FLIPKART", "kinds": "sale,sales", "no_upload": True},
+                        myntra, ajio, [], oct_flip, oms_names, oms_lines)
+
+    dec = date(2026, 12, 1)
+    failing = {"Orders": ("Orders.xlsx", orders("2026-12-01 10:00:00", "2026-12-20 10:00:00")),
+               ("Orders", dec, date(2026, 12, 11)): ("p1.xlsx", orders("2026-12-01 10:00:00")),
+               ("Orders", date(2026, 12, 12), date(2026, 12, 22)): RuntimeError("Flipkart refused the range"),
+               "Settled Transactions": RuntimeError("HTTP 502"),
+               "Sales Report": ("Sales.xlsx", _xlsx_bytes({"Sales Report": [["id"]]})),
+               "Sales Report Archived": RuntimeError("Sales Report Archived: no such report")}
+    portal_reports_case("portal_reports_flipkart_fail", date(2027, 1, 2), {"portals": "FLIPKART"}, myntra, ajio, [],
+                        failing, {"104": "Bindal - Flipkart"}, RuntimeError("OMSGuru order list: HTTP 500"))
+
+
 def vms() -> None:
     """Myntra VMS: four accounts plus a new one OMSGuru lists (MYNTRA NEWCO -> NEWCO), one with MAIN's login (not
     new); Shadowfax orders whose Myntra AWB comes from the label (one label unreadable), orders on gap days of the
@@ -2549,6 +2738,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "weekly": weekly,
          "mis": mis,
          "sms-catchup": sms_catchup,
+         "portal-reports": portal_reports,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,
