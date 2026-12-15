@@ -25,6 +25,11 @@ jobs:
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
+      # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/sms-catchup),
+      # the prebuilt Rust `ultron` reruns the rules and compares; it sends nothing and never fails the run. Off when
+      # the repo variable RUST_SHADOW is 0. The recording holds the SMS: kept only encrypted (ARTIFACT_KEY).
+      RUST_SHADOW: ${{ vars.RUST_SHADOW || '1' }}
+      ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       # the SMS sheet (shared with the service account) and the web app that files the SMS
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       SMS_SHEET_ID: ${{ vars.SMS_SHEET_ID }}
@@ -37,5 +42,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      - uses: ./.github/actions/rust-shadow
+        if: env.RUST_SHADOW == '1'
+        continue-on-error: true   # no binary = no shadow compare; the Python run goes on as before
       - name: Work the pending SMS again
-        run: python scripts/phone/rework_sms.py --pending --days "${IN_DAYS:-2}"
+        run: |
+          export ULTRON_OUTPUT="$PWD/output"    # the shadow recording (scripts/phone/rework_sms.py)
+          python scripts/phone/rework_sms.py --pending --days "${IN_DAYS:-2}"
+      # the script runs without scripts/github/ci_run.sh, so its shadow compare is here: counts only in the public
+      # log, the differences (with the SMS) in output/shadow/sms-catchup/diff.json, uploaded only encrypted
+      - name: Rust shadow
+        if: always() && env.RUST_SHADOW == '1'
+        continue-on-error: true
+        run: |
+          [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ] && [ -s output/shadow/sms-catchup/bundle.json ] || {
+            echo "no shadow compare (no binary or no recording)"; exit 0; }
+          code=0
+          timeout -k 30 "${SHADOW_TIMEOUT:-5m}" "$ULTRON_RUST" shadow sms-catchup --dir output/shadow/sms-catchup \
+            2>> output/shadow/sms-catchup/shadow.log || code=$?
+          echo "rust shadow sms-catchup finished with exit code $code (0 = same as Python, 1 = differences, 2 = no shadow, other = did not finish)"
+      - name: Pack the shadow output (encrypted)
+        if: always() && env.RUST_SHADOW == '1'
+        continue-on-error: true
+        run: |
+          mkdir -p secure
+          if [ -d output ] && [ -n "${ARTIFACT_KEY:-}" ]; then
+            tar -czf - output | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARTIFACT_KEY \
+              -out secure/output.tar.gz.enc
+          else
+            echo "no output or ARTIFACT_KEY not set: the output is not kept"
+          fi
+          rm -rf output
+      - name: Upload run output (encrypted)
+        if: always() && env.RUST_SHADOW == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sms-catchup-${{ github.run_id }}
+          path: secure/
+          if-no-files-found: ignore
+          retention-days: 7

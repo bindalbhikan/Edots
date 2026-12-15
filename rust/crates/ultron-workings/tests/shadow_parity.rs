@@ -595,3 +595,17 @@ fn ajio_master_build() {
         serde_json::to_string_pretty(&diffs).unwrap_or_default()
     );
 }
+
+#[test]
+fn sms_catchup() {
+    for name in [
+        "sms_catchup",
+        "sms_catchup_many",
+        "sms_catchup_all",
+        "sms_catchup_unset",
+        "sms_catchup_none",
+        "sms_catchup_short",
+    ] {
+        all_same("sms-catchup", name);
+    }
+}

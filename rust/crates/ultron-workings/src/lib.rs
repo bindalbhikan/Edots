@@ -27,6 +27,7 @@ pub mod ready_stock;
 pub mod reports_batch;
 pub mod shadow_kit;
 pub mod sla;
+pub mod sms_catchup;
 pub mod stock_out;
 pub mod stock_update;
 pub mod ticket_followup;

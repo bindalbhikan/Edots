@@ -1912,6 +1912,173 @@ def vms_case(name: str, today: date, orders: list[tuple], scanned: set[str], lis
     save(rust_shadow.rec(), name)
 
 
+def sms_catchup_case(name: str, argv: list[str], rows: list[list[str]], after: list[list[str]] | None,
+                     links: dict[str, tuple], answers: dict[str, object], webapp: bool = True) -> None:
+    """One run of scripts/phone/rework_sms.py with the SMS sheet (`rows`, then `after` when read again), each POD
+    link's answer (status, bytes) or the error its download raises, and the web app's answer per SMS time (text, or
+    an httpx error raised) faked; the clock fixed at 15 Dec 2026 1:05 PM."""
+    import importlib.util
+
+    import httpx
+    from ultron.core import http as real_http
+    from ultron.workings.core import rust_shadow, telegram
+    spec = importlib.util.spec_from_file_location("rework_sms", RUST.parent / "scripts" / "phone" / "rework_sms.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 15, 13, 5, 7, 250000)
+
+    class Answer:
+        def __init__(self, status, content=b"", text=""):
+            self.status_code, self.content, self.text = status, content, text
+
+    class Http:
+        FAILED = real_http.FAILED
+
+        @staticmethod
+        def get(url, **kw):
+            got = links[url]
+            if isinstance(got, BaseException):
+                raise got
+            return Answer(*got)
+
+        @staticmethod
+        def post(url, data, **kw):
+            got = answers.get(data["time"], "ok")
+            if isinstance(got, BaseException):
+                raise got
+            return Answer(200, text=got)
+
+    class Page:
+        def __init__(self, text):
+            self.text = text
+
+        def get_textpage(self):
+            return self
+
+        def get_text_range(self):
+            return self.text
+
+        def close(self):
+            pass
+
+    class Doc:
+        """PDFium in memory: a PDF's pages are its lines after the header; "BROKEN" does not load."""
+        def __init__(self, data):
+            if b"BROKEN" in data:
+                raise ValueError("Failed to load document (PDFium: Data format error). The file is damaged or is "
+                                 "not a PDF at all.")
+            self.pages = [Page(t) for t in data.decode().splitlines()[1:]]
+
+        def __len__(self):
+            return len(self.pages)
+
+        def __getitem__(self, i):
+            return self.pages[i]
+
+        def close(self):
+            pass
+
+    reads = [rows, after]
+    m.sms_rows = lambda: [list(r) for r in reads.pop(0)]
+    m.http = Http
+    fake_pdfium = type(sys)("pypdfium2")
+    fake_pdfium.PdfDocument = Doc
+    old_pdfium, sys.modules["pypdfium2"] = sys.modules.get("pypdfium2"), fake_pdfium
+    old_clock, rust_shadow.datetime = rust_shadow.datetime, Now
+    old_argv, sys.argv = sys.argv, ["rework_sms.py", *argv]
+    telegram.send = lambda *a, **k: True
+    for k, v in (("SMS_WEBAPP_URL", "https://script.example/exec"), ("SMS_WEBAPP_KEY", "k")):
+        if webapp:
+            os.environ[k] = v
+        else:
+            os.environ.pop(k, None)
+    m.load_dotenv = lambda: None
+    try:
+        print(f"{name}: exit {m.main()}")
+    except Exception as exc:  # noqa: BLE001 - a run that stops is a case too
+        print(f"{name}: stopped ({type(exc).__name__})")
+    finally:
+        sys.argv, rust_shadow.datetime = old_argv, old_clock
+        if old_pdfium is not None:
+            sys.modules["pypdfium2"] = old_pdfium
+        else:
+            sys.modules.pop("pypdfium2", None)
+        os.environ.pop("SMS_WEBAPP_URL", None)
+        os.environ.pop("SMS_WEBAPP_KEY", None)
+    del httpx
+    save(rust_shadow.rec(), name)
+
+
+def sms_catchup() -> None:
+    """Returns SMS catch-up: the pending rows of the last 2 days (no note, an error, a POD missed for a passing reason
+    but not an expired link), courier senders in any case, the SMS with nothing to file left out (\\bcode\\b, not
+    barcode), short rows, equal times kept in sheet order; each download kind (PDF, HTML sheet after white space, an
+    HTTP error, not a PDF, a PDF PDFium cannot read, an error with no text, a link with trailing `.,)`), the web app's
+    answers (ok with white space, an error page, a long text, an httpx error), the notes read again (an error cut at
+    100); more than 20 still failing; a run of every SMS since a day; the web app not set; nothing pending; a row the
+    second read cannot take apart (the run stops)."""
+    import httpx
+    pdf = b"%PDF-1.4\nAWB 1490812345678\nAWB SF123456789\n"
+    html = b"  \r\n<!DOCTYPE HTML><Html><body>POD SF99</body></Html>"
+    rows = [
+        ["1", "VM-SFXPOD", "Your OTP 4821 for return pickup", "2026-12-14 09:10:00", "SIM1", ""],
+        ["2", "AD-DLHVRY", "POD https://dl.example/p/1.pdf for AWB 149", "2026-12-14 08:00:00", "SIM2",
+         "error: timeout"],
+        ["3", "VM-XpBees", "Return delivered, POD https://xb.example/h/7", "2026-12-14 08:00:00", "SIM1",
+         "  POD not downloaded (timeout)  "],
+        ["4", "VM-EKART", "POD https://ek.example/old", "2026-12-14 07:00:00", "SIM1", "POD not downloaded (HTTP 410)"],
+        ["5", "VM-SFXIND", "Proof: https://sfx.example/p/9).", "2026-12-14 11:00:00", "SIM2", "POD not downloaded"],
+        ["6", "JD-EKARTL", "Delivery code 77 https://ek.example/t", "2026-12-14 12:00:00", "SIM1",
+         "POD not downloaded (link is not a PDF)"],
+        ["7", "JD-EKARTL", "Delivery code 78 https://ek.example/u,", "2026-12-14 12:30:00", "SIM1",
+         "POD not downloaded (Connection reset)"],
+        ["8", "VM-SFXPOD", "picked up today by rider", "2026-12-14 13:00:00", "SIM1", ""],
+        ["9", "VM-SFXPOD", "Your barcode 556 is ready", "2026-12-14 13:10:00", "SIM1", ""],
+        ["10", "VM-SFXPOD", "OTP 1111", "2026-12-12 23:59:59", "SIM1", ""],
+        ["11", "JM-HDFCBK", "OTP 2222 for card", "2026-12-14 14:00:00", "SIM1", ""],
+        ["12", "VM-SFXPOD", "OTP 3333", "2026-12-14 15:00:00"],
+        ["13", "VM-SFXPOD", "OTP 4444", "2026-12-14 15:00:00", "SIM2"],
+        ["14", "VM-DLHVRY", "POD https://dl.example/p/broken", "2026-12-13 00:00:00", "SIM1", "error: 502"],
+        ["15", "VM-DLHVRY", "POD https://dl.example/p/blank", "2026-12-14 16:00:00", "SIM1", "filed: 1 AWB"],
+        ["16", "VM-DLHVRY", "POD https://dl.example/p/none", "2026-12-14 16:30:00", "SIM1", "\terror\n"],
+        ["17", "VM-SFXPOD", "CODE 9", "2026-12-14 17:00:00", "SIM1", "POD not downloaded ()"],
+    ]
+    links = {"https://dl.example/p/1.pdf": (200, pdf), "https://xb.example/h/7": (200, html),
+             "https://ek.example/old": (410, b""), "https://sfx.example/p/9": (500, b"<html>oops</html>"),
+             "https://ek.example/t": (200, b"Tracking: delivered"),
+             "https://ek.example/u": httpx.ConnectTimeout(""),
+             "https://dl.example/p/broken": (200, b"%PDF-1.7 BROKEN"),
+             "https://dl.example/p/none": (404, b"<html>gone</html>"),
+             "https://dl.example/p/blank": (200, pdf)}
+    answers = {"2026-12-14 09:10:00": "ok", "2026-12-14 08:00:00": "ok\n", "2026-12-14 11:00:00": "  ok ",
+               "2026-12-14 12:00:00": "<!DOCTYPE html><html><head><title>Error</title></head><body>Script "
+                                      "function not found: doPost</body></html>",
+               "2026-12-14 12:30:00": httpx.ReadTimeout("read timed out"), "2026-12-14 15:00:00": "ok",
+               "2026-12-13 00:00:00": " Bad key ", "2026-12-14 16:30:00": "ok",
+               "2026-12-14 17:00:00": "duplicate"}
+    after = [list(r) for r in rows]
+    after[1][5] = "error: " + "Drive quota exceeded for RETURN PODS " * 5
+    after[2][5] = "filed: 1 AWB"
+    after[9][5] = "error: old"             # not worked again: never listed
+    after[12] = after[12] + ["error <AWB> & SIM"]
+    after.append(["18", "VM-SFXPOD", "OTP 4821 new", "2026-12-15 09:00:00", "SIM1", "error: new"])
+    sms_catchup_case("sms_catchup", ["--pending", "--days", "2", "--no-telegram"], rows, after, links, answers)
+    many = [[str(i), "VM-SFXPOD", f"OTP {1000 + i}", f"2026-12-15 {i // 60:02d}:{i % 60:02d}:00", "SIM1", ""]
+            for i in range(23)]
+    sms_catchup_case("sms_catchup_many", ["--pending"], many, many, {},
+                     {r[3]: f"error {i}" for i, r in enumerate(many)})
+    sms_catchup_case("sms_catchup_all", ["--since", "2026-12-14", "--no-telegram"], rows, None, links, answers)
+    sms_catchup_case("sms_catchup_unset", ["--pending"], rows, None, links, answers, webapp=False)
+    sms_catchup_case("sms_catchup_none", ["--pending", "--days", "1"], [rows[3], rows[7], rows[8], rows[14]], None,
+                     links, answers)
+    short = [list(r) for r in rows[:2]] + [["19", "VM-SFXPOD"]]
+    sms_catchup_case("sms_catchup_short", ["--pending", "--days", "3"], rows[:2], short, links, answers)
+
+
 def vms() -> None:
     """Myntra VMS: four accounts plus a new one OMSGuru lists (MYNTRA NEWCO -> NEWCO), one with MAIN's login (not
     new); Shadowfax orders whose Myntra AWB comes from the label (one label unreadable), orders on gap days of the
@@ -2381,6 +2548,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "ticket-followup": ticket_followup,
          "weekly": weekly,
          "mis": mis,
+         "sms-catchup": sms_catchup,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,
