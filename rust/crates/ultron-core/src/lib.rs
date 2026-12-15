@@ -11,6 +11,7 @@
 //! | [`gauth`], [`drive`] | `ultron/workings/core/gauth.py`, `drive.py` (Google Drive) |
 //! | [`telegram`] | `ultron/workings/core/telegram.py` + `ultron/integrations/telegram.py` |
 //! | [`xlsx`] | `ultron/workings/core/xlsx.py` (write) and calamine reads |
+//! | [`wire`] | httpx's client as the portal clients use it, on the live network (off unless `ULTRON_RUST_LIVE=1`) or on a replay of the Python client's recorded calls |
 //!
 //! One rule is built in from the start (bug report of 12 Dec 2026): a request that changes something (POST, PUT,
 //! PATCH, DELETE) is sent again only when it provably never reached the server; only a safe request (GET) is
@@ -23,4 +24,5 @@ pub mod http;
 pub mod paths;
 pub mod retry;
 pub mod telegram;
+pub mod wire;
 pub mod xlsx;

@@ -21,6 +21,7 @@ md-5.workspace = true
 calamine.workspace = true
 rust_xlsxwriter.workspace = true
 polars.workspace = true
+percent-encoding.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

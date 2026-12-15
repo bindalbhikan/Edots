@@ -1,0 +1,273 @@
+"""The Python portal clients' own requests on made-up answers, as the golden of the Rust clients' dry run
+(rust/fixtures/golden/wire/<client>.json; rust/docs/wire.md).
+
+    python rust/tools/golden_wire.py [client ...]      (from the repo root; also run by rust/tools/golden.py)
+
+Each case runs the production Python client (ultron.workings.portals.*) with httpx's transport replaced: every hop
+of every request (method, URL with its query, headers with the cookies sent, body) is written down and answered from
+the case's made-up answers. Nothing goes on the network. The Rust test (crates/ultron-portals/tests/wire_parity.rs)
+runs the Rust client on a replay of these answers: each request it builds must equal Python's, it must make no other
+call and miss none, and each step must return what Python returned.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import sys
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
+
+import httpx
+
+RUST = Path(__file__).resolve().parents[1]
+OUT = RUST / "fixtures" / "golden" / "wire"
+
+Route = Callable[[httpx.Request], tuple[int, list[tuple[str, str]], bytes]]
+
+
+def b64(data: bytes) -> str:
+    return base64.b64encode(data).decode()
+
+
+def body_of(request: httpx.Request) -> object:
+    """The request body as rust/crates/ultron-core/src/wire.rs `body_json` writes it."""
+    data = request.read()
+    kind = request.headers.get("content-type", "")
+    if not data:
+        return None
+    if kind.startswith("application/x-www-form-urlencoded"):
+        return {"form": [list(p) for p in parse_qsl(data.decode(), keep_blank_values=True)]}
+    if "json" in kind:
+        return {"json": json.loads(data)}
+    if kind.startswith("multipart/form-data"):
+        boundary = kind.split("boundary=", 1)[1].encode()
+        parts = []
+        for chunk in data.split(b"--" + boundary)[1:-1]:
+            head, _, payload = chunk.strip(b"\r\n").partition(b"\r\n\r\n")
+            heads = dict(line.split(": ", 1) for line in head.decode().split("\r\n"))
+            disp = dict(p.strip().split("=", 1) for p in heads["Content-Disposition"].split(";")[1:])
+            parts.append({"name": disp["name"].strip('"'),
+                          "filename": disp["filename"].strip('"') if "filename" in disp else None,
+                          "content_type": heads.get("Content-Type"), "b64": b64(payload)})
+        return {"multipart": parts}
+    return {"raw_b64": b64(data)}
+
+
+class Recorder:
+    """httpx's transport replaced: each request recorded and answered by `route`."""
+
+    def __init__(self, route: Route):
+        self.route, self.calls = route, []
+
+    def __enter__(self):
+        self.real = httpx.HTTPTransport.handle_request
+        recorder = self
+
+        def handle(_transport, request: httpx.Request) -> httpx.Response:
+            status, headers, body = recorder.route(request)
+            sent = {k.lower(): v for k, v in request.headers.items()}
+            if sent.get("content-type", "").startswith("multipart/"):
+                sent["content-type"] = sent["content-type"].split(";")[0]      # the boundary is new every time
+            recorder.calls.append({"method": request.method, "url": str(request.url), "headers": sent,
+                                   "body": body_of(request),
+                                   "answer": {"status": status, "url": str(request.url),
+                                              "headers": [list(h) for h in headers], "body_b64": b64(body)}})
+            return httpx.Response(status, headers=headers, content=body, request=request)
+
+        httpx.HTTPTransport.handle_request = handle  # type: ignore[method-assign]
+        return self
+
+    def __exit__(self, *exc):
+        httpx.HTTPTransport.handle_request = self.real  # type: ignore[method-assign]
+
+
+def result(value: object) -> object:
+    """A step's return value as JSON: bytes as {"b64"}, tuples and generators as lists, dates as text."""
+    if isinstance(value, bytes):
+        return {"b64": b64(value)}
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {str(k): result(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)) or hasattr(value, "__next__"):
+        return [result(v) for v in value]  # type: ignore[union-attr]
+    return value
+
+
+def step(results: list, name: str, fn: Callable[[], object]) -> None:
+    try:
+        results.append({"step": name, "result": result(fn())})
+    except Exception as exc:                     # the error is the answer: Rust must fail the same way
+        results.append({"step": name, "error": str(exc)})
+
+
+def save(name: str, calls: list, results: list, settings: dict) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{name}.json").write_text(json.dumps({"settings": settings, "calls": calls, "results": results},
+                                                 ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                                      encoding="utf-8")
+
+
+def answer(status: int = 200, body: object = b"", headers: list[tuple[str, str]] | None = None):
+    """(status, headers, bytes): a dict or list as JSON."""
+    head = list(headers or [])
+    if isinstance(body, (dict, list)):
+        body = json.dumps(body).encode()
+        head.append(("content-type", "application/json"))
+    elif isinstance(body, str):
+        body = body.encode()
+        head.append(("content-type", "text/html; charset=utf-8"))
+    return status, head, body
+
+
+XLSX = b"PK\x03\x04made-up workbook"
+SHEET = [("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+
+# ------------------------------------------------------------------------------------------------------ AJIO
+
+AJIO_SETTINGS = {"AJIO_POB_IDS": "POB1,POB2", "AJIO_STORE_NAMES": "POB1=Made Up Store,POB2=Second Store",
+                 "AJIO_SAP_ID": "SAP9", "AJIO_CONTACT_NO": "9000000000"}
+
+LOGIN_PAGE = """<html><body><form id="loginForm" method="post" action="/login.do?state=st1">
+<input type="hidden" name="csrf" value="tok 1/+"> <input type="hidden" name="state" value="st1">
+<input type="text" name="username"></form></body></html>"""
+
+
+def ajio_route() -> Route:
+    seen: dict[str, int] = {}
+
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        key = f"{r.method} {u.netloc}{u.path}"
+        q = dict(parse_qsl(u.query))
+        n = seen[key] = seen.get(key, 0) + 1
+        if u.netloc == "sellers.relianceretail.com":
+            if r.method == "GET":
+                return answer(200, LOGIN_PAGE, [("set-cookie", "JSESSIONID=r1; Path=/; HttpOnly")])
+            return answer(302, "", [("location", "https://seller.ajio.com/malekith/auth/callback?code=c1&state=st1"),
+                                    ("set-cookie", "RRSSO=x2; Path=/; Secure")])
+        p = u.path
+        if p == "/vmsui/":
+            return answer(200, "<html>vms</html>", [("set-cookie", "bff_pre=1; Path=/")] if n == 1 else [])
+        if p == "/malekith/auth/login":
+            return answer(302, "", [("location", "https://sellers.relianceretail.com/oauth/authorize?client=ajio&state=st1")])
+        if p == "/malekith/auth/callback":
+            return answer(302, "", [("location", "/vmsui/"), ("set-cookie", "bff_session=s1; Path=/; Secure; HttpOnly")])
+        if p == "/malekith/auth/me":
+            return answer(200, {"authenticated": True, "data": {"id": "SELLER9"}})
+        if p.endswith("/report/download"):
+            kind = p.split("/")[-3]
+            if kind == "credit_note" or (kind == "order" and q["from"] == "2026-12-06"):
+                return answer(404, {"message": "No records found"})
+            if kind == "rtv" and q["from"] == "2026-12-01" and n == 2:
+                return answer(502, "<html>Bad gateway</html>")
+            return answer(200, XLSX + q["from"].encode(), SHEET)
+        if p == "/malekith/api/inventory/AJIO":
+            page = int(q["page"])
+            content = [[{"jioCode": "J1", "ean": "E1"}, {"jioCode": "J2", "ean": "E2"}], [{"jioCode": "J3", "ean": "E3"}]]
+            return answer(200, {"result": {"content": content[page], "totalElements": 3, "last": page == 1}})
+        if p == "/malekith/schmidt/v1/batch":
+            def job(jid, brand, name, status, file=None):
+                return {"id": jid, "status": status, "createdDate": "2099-12-31T00:00:00",
+                        "batchInputs": {"stringInputMap": {"brandId": brand, "brand": name, "ean": "",
+                                                           "catalogueStatus": "", "status": "ACTIVE", "brickId": ""}},
+                        "result": {"success": {"resourceId": file}} if file else None}
+            jobs = [[job("J1", "B1", "Brand One", "PROCESSING"), job("OLD", "B2", "Brand Two", "FAILED")],
+                    [job("J1", "B1", "Brand One", "COMPLETED", "R1"), job("J2", "B2", "Brand Two", "PROCESSING")],
+                    [job("J1", "B1", "Brand One", "COMPLETED", "R1"), job("J2", "B2", "Brand Two", "COMPLETED", "R2")]]
+            return answer(200, {"result": {"content": jobs[min(n, 3) - 1]}})
+        if p == "/malekith/schmidt/v1/batch/create-n-initiate":
+            return answer(201, {"result": {"id": "J2", "status": "INITIALIZED"}})
+        if p.startswith("/malekith/lockjaw/v1/resources/"):
+            return answer(200, XLSX + p[-2:].encode(), SHEET)
+        if p == "/malekith/castellan/api/v1/tickets" and r.method == "GET":
+            rows = [[{"ticketId": "T1", "status": "OPEN", "ticketType": "SPF", "orderId": "O1", "createdDate": "2026-12-02"},
+                     {"ticketId": "T2", "status": "RESOLVED", "ticketType": "GENERAL", "orderId": "O2",
+                      "subCategory": "PICKUP", "createdDate": "2026-12-03"}],
+                    [{"ticketId": "T3", "status": "OPEN", "ticketType": "SPF", "orderId": "O3", "createdDate": "2026-12-04"}]]
+            return answer(200, {"result": rows[int(q["page"])], "page": {"totalPages": 2}})
+        if p == "/malekith/castellan/api/v1/tickets/T1":
+            return answer(200, {"result": {"ticketId": "T1", "status": "OPEN", "ticketType": "SPF", "createdDate": "x",
+                                           "comments": [{"content": "<p>Please&nbsp;CHECK  again</p>"}]}})
+        if p == "/malekith/castellan/api/v1/tickets/T2":
+            return answer(404, {"message": "no"})
+        if p == "/malekith/castellan/api/v1/tickets/T5":
+            return answer(200, {"result": {"ticketId": "T5", "status": "OPEN", "ticketType": "SPF", "createdDate": "x",
+                                           "comments": [], "orderDetails": {"returnItemId": "RI1", "jioCode": "JIO1"}}})
+        if p == "/malekith/castellan/api/v1/tickets/T1/comment":
+            return answer(500, "<html>error</html>")
+        if p.endswith("/comment"):
+            return answer(200, {"result": {"id": "C9"}})
+        if p.endswith("/attachments"):
+            return answer(201, {"result": {"attachments": [{"name": "proof.jpg"}]}})
+        if p == "/malekith/castellan/api/v1/tickets/return-order/RO1":
+            return answer(404, {"message": "none"})
+        if p == "/malekith/castellan/api/v1/tickets/return-order/RO2":
+            return answer(200, {"result": [{"ticketId": "T5"}]})
+        if p == "/malekith/gamora/vms/v1/return-orders/RO2":
+            return answer(200, {"result": RETURN_ORDER})
+        if p == "/malekith/castellan/api/v1/tickets/spf":
+            return answer(200, {"result": {"ticketId": "T9"}}) if n == 1 else answer(504, "<html>timeout</html>")
+        if p == "/malekith/castellan/api/v1/tickets" and r.method == "POST":
+            return answer(201, {"result": {"ticketId": "T10"}})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+RETURN_ORDER = {"returnOrderId": "RO2", "orderId": "O7", "salesOrderId": "SO7", "forwardPONumber": "PO7",
+                "forwardShipmentId": "FS7", "forwardInvoiceNumber": "INV7", "forwardAwbNumber": "AWB7",
+                "trackingNumber": "RAWB7", "returnShipmentId": "RS7", "returnCarrier": "Courier A",
+                "forwardCarrier": "Courier B", "returnType": "CUSTOMER_RETURN", "returnDate": "2026-12-01",
+                "returnOrderItems": [{"returnItemId": "RI1", "returnQuantity": 1, "fwdInvoiceBasePrice": 499.5,
+                                      "product": {"productDescription": "Made up kurta", "itemCode": "JIO1",
+                                                  "eanCode": "EAN1", "sellerSkuId": "SKU-1"}}]}
+
+
+def ajio() -> None:
+    os.environ.update(AJIO_SETTINGS)
+    from ultron.workings.portals import ajio as a
+    a.time.sleep = lambda s: None                # type: ignore[attr-defined]  # retries and polling: no wait
+    results: list = []
+    with Recorder(ajio_route()) as rec:
+        c = a.AjioClient("seller@example.com", "made-up password")
+        step(results, "login", c.login)
+        step(results, "rtv_reports", lambda: list(c.rtv_reports(date(2026, 11, 1), date(2026, 12, 10), days=30)))
+        step(results, "credit_note_reports", lambda: list(c.credit_note_reports(date(2026, 12, 1), date(2026, 12, 9), days=7)))
+        step(results, "order_report", lambda: c.order_report(date(2026, 12, 1), date(2026, 12, 5)))
+        step(results, "order_report_empty", lambda: c.order_report(date(2026, 12, 6), date(2026, 12, 7)))
+        step(results, "listings", lambda: c.listings(size=2))
+        step(results, "inventory_exports", lambda: c.inventory_exports({"B1": "Brand One", "B2": "Brand Two"}))
+        step(results, "ticket_list", lambda: c.ticket_list(date(2026, 12, 1), date(2026, 12, 14), size=2))
+        step(results, "ticket_details", lambda: c.ticket_details(["T1", "T2"], workers=1))
+        step(results, "comment_lost", lambda: c.comment("T1", "please check again"))
+        step(results, "comment", lambda: c.comment("T3", "Hello"))
+        step(results, "attach", lambda: c.attach("T3", "proof.jpg", b"\xff\xd8made-up", "image/jpeg"))
+        step(results, "tickets_for_return", lambda: c.tickets_for_return("RO1"))
+        step(results, "return_order", lambda: c.return_order("RO2", "POB2"))
+        ro = RETURN_ORDER
+        spf = a.spf_payload(ro, ro["returnOrderItems"][0], "SHORT_QUANTITY", "Made up", "POB2", "seller@example.com")
+        step(results, "spf_payload", lambda: spf)
+        step(results, "create_spf", lambda: c.create_spf(spf))
+        step(results, "create_spf_lost", lambda: c.create_spf(spf))
+        pick = a.pickup_payload("O8", "Pickup not done", "Made up", "POB1", "seller@example.com")
+        step(results, "pickup_payload", lambda: pick)
+        step(results, "create_ticket", lambda: c.create_ticket(pick))
+    save("ajio", rec.calls, results, AJIO_SETTINGS)
+
+
+CASES = {"ajio": ajio}
+
+
+def main(names: list[str]) -> int:
+    for name in names or list(CASES):
+        CASES[name]()
+        print(f"wire golden: {name}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

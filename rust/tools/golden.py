@@ -230,6 +230,9 @@ def main() -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from golden_shadow import main as shadow_goldens
     shadow_goldens([])
+    # the portal clients' requests for the Rust clients' dry run (rust/tools/golden_wire.py -> fixtures/golden/wire/)
+    from golden_wire import main as wire_goldens
+    wire_goldens([])
     return 0
 
 

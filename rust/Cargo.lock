@@ -4143,6 +4143,7 @@ dependencies = [
  "dotenvy",
  "jsonwebtoken",
  "md-5",
+ "percent-encoding",
  "polars",
  "regex",
  "reqwest 0.13.5",
