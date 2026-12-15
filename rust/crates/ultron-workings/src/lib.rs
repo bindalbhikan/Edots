@@ -12,6 +12,7 @@ pub mod erp_oms_return;
 pub mod failures;
 pub mod inv_push;
 pub mod inv_retry;
+pub mod labels;
 pub mod listings;
 pub mod login_check;
 pub mod master_files;

@@ -1,0 +1,3772 @@
+{
+ "bot": "labels",
+ "channel_config": {
+  "names": [
+   [
+    "MYNTRA",
+    "Myntra MAIN"
+   ],
+   [
+    "Myntra PPMP",
+    "Myntra PPMP"
+   ],
+   [
+    "Myntra DressBerry CC",
+    "Myntra DBCC"
+   ],
+   [
+    "Myntra Fashfun Murcia CC",
+    "Myntra FMCC"
+   ],
+   [
+    "MYNTRA EXIM",
+    "Myntra EXIM"
+   ],
+   [
+    "Ajio Api",
+    "Ajio"
+   ],
+   [
+    "Ajio",
+    "Ajio"
+   ],
+   [
+    "Nykaa Fashion",
+    "Nykaa"
+   ],
+   [
+    "Amazon",
+    "Amazon"
+   ],
+   [
+    "Amazon SmartConnect WI",
+    "Amazon SC"
+   ]
+  ],
+  "strip_prefix": [
+   "BINDAL EXPORTS LIMITED - ",
+   "BINDAL EXIM - "
+  ]
+ },
+ "counts": {
+  "cancelled": [],
+  "matched": 1,
+  "no_label": [
+   "AWB00001",
+   "AWB00002",
+   "AWB00003",
+   "AWB00004",
+   "AWB00005",
+   "AWB00006",
+   "AWB00007",
+   "AWB00008",
+   "AWB00009",
+   "AWB00010",
+   "AWB00011",
+   "AWB00012",
+   "AWB00013",
+   "AWB00014",
+   "AWB00015",
+   "AWB00016",
+   "AWB00017",
+   "AWB00018",
+   "AWB00019",
+   "AWB00020",
+   "AWB00021",
+   "AWB00022",
+   "AWB00023",
+   "AWB00024",
+   "AWB00025",
+   "AWB00026",
+   "AWB00027",
+   "AWB00028",
+   "AWB00029",
+   "AWB00030",
+   "AWB00031",
+   "AWB00032",
+   "AWB00033",
+   "AWB00034",
+   "AWB00035",
+   "AWB00036",
+   "AWB00037",
+   "AWB00038",
+   "AWB00039",
+   "AWB00040",
+   "AWB00041",
+   "AWB00042",
+   "AWB00043",
+   "AWB00044",
+   "AWB00045",
+   "AWB00046",
+   "AWB00047",
+   "AWB00048",
+   "AWB00049",
+   "AWB00050",
+   "AWB00051",
+   "AWB00052",
+   "AWB00053",
+   "AWB00054",
+   "AWB00055",
+   "AWB00056",
+   "AWB00057",
+   "AWB00058",
+   "AWB00059",
+   "AWB00060",
+   "AWB00061",
+   "AWB00062",
+   "AWB00063",
+   "AWB00064",
+   "AWB00065",
+   "AWB00066",
+   "AWB00067",
+   "AWB00068",
+   "AWB00069",
+   "AWB00070",
+   "AWB00071",
+   "AWB00072",
+   "AWB00073",
+   "AWB00074",
+   "AWB00075",
+   "AWB00076",
+   "AWB00077",
+   "AWB00078",
+   "AWB00079",
+   "AWB00080",
+   "AWB00081",
+   "AWB00082",
+   "AWB00083",
+   "AWB00084",
+   "AWB00085",
+   "AWB00086",
+   "AWB00087",
+   "AWB00088",
+   "AWB00089",
+   "AWB00090",
+   "AWB00091",
+   "AWB00092",
+   "AWB00093",
+   "AWB00094",
+   "AWB00095",
+   "AWB00096",
+   "AWB00097",
+   "AWB00098",
+   "AWB00099",
+   "AWB00100",
+   "AWB00101",
+   "AWB00102",
+   "AWB00103",
+   "AWB00104",
+   "AWB00105",
+   "AWB00106",
+   "AWB00107",
+   "AWB00108",
+   "AWB00109",
+   "AWB00110",
+   "AWB00111",
+   "AWB00112",
+   "AWB00113",
+   "AWB00114",
+   "AWB00115",
+   "AWB00116",
+   "AWB00117",
+   "AWB00118",
+   "AWB00119",
+   "AWB00120",
+   "AWB00121",
+   "AWB00122",
+   "AWB00123",
+   "AWB00124",
+   "AWB00125",
+   "AWB00126",
+   "AWB00127",
+   "AWB00128",
+   "AWB00129",
+   "AWB00130",
+   "AWB00131",
+   "AWB00132",
+   "AWB00133",
+   "AWB00134",
+   "AWB00135",
+   "AWB00136",
+   "AWB00137",
+   "AWB00138",
+   "AWB00139",
+   "AWB00140",
+   "AWB00141",
+   "AWB00142",
+   "AWB00143",
+   "AWB00144",
+   "AWB00145",
+   "AWB00146",
+   "AWB00147",
+   "AWB00148",
+   "AWB00149",
+   "AWB00150",
+   "AWB00151",
+   "AWB00152",
+   "AWB00153",
+   "AWB00154",
+   "AWB00155",
+   "AWB00156",
+   "AWB00157",
+   "AWB00158",
+   "AWB00159",
+   "AWB00160",
+   "AWB00161",
+   "AWB00162",
+   "AWB00163",
+   "AWB00164",
+   "AWB00165",
+   "AWB00166",
+   "AWB00167",
+   "AWB00168",
+   "AWB00169",
+   "AWB00170",
+   "AWB00171",
+   "AWB00172",
+   "AWB00173",
+   "AWB00174",
+   "AWB00175",
+   "AWB00176",
+   "AWB00177",
+   "AWB00178",
+   "AWB00179",
+   "AWB00180",
+   "AWB00181",
+   "AWB00182",
+   "AWB00183",
+   "AWB00184",
+   "AWB00185",
+   "AWB00186",
+   "AWB00187",
+   "AWB00188",
+   "AWB00189",
+   "AWB00190",
+   "AWB00191",
+   "AWB00192",
+   "AWB00193",
+   "AWB00194",
+   "AWB00195",
+   "AWB00196",
+   "AWB00197",
+   "AWB00198",
+   "AWB00199",
+   "AWB00200",
+   "AWB00201",
+   "AWB00202",
+   "AWB00203",
+   "AWB00204",
+   "AWB00205",
+   "AWB00206",
+   "AWB00207",
+   "AWB00208",
+   "AWB00209",
+   "AWB00210",
+   "AWB00211",
+   "AWB00212",
+   "AWB00213",
+   "AWB00214",
+   "AWB00215",
+   "AWB00216",
+   "AWB00217",
+   "AWB00218",
+   "AWB00219",
+   "AWB00220",
+   "AWB00221",
+   "AWB00222",
+   "AWB00223",
+   "AWB00224",
+   "AWB00225",
+   "AWB00226",
+   "AWB00227",
+   "AWB00228",
+   "AWB00229",
+   "AWB00230",
+   "AWB00231",
+   "AWB00232",
+   "AWB00233",
+   "AWB00234",
+   "AWB00235",
+   "AWB00236",
+   "AWB00237",
+   "AWB00238",
+   "AWB00239",
+   "AWB00240",
+   "AWB00241",
+   "AWB00242",
+   "AWB00243",
+   "AWB00244",
+   "AWB00245",
+   "AWB00246",
+   "AWB00247",
+   "AWB00248",
+   "AWB00249",
+   "AWB00250",
+   "AWB00251",
+   "AWB00252",
+   "AWB00253",
+   "AWB00254",
+   "AWB00255",
+   "AWB00256",
+   "AWB00257",
+   "AWB00258",
+   "AWB00259"
+  ],
+  "not_rts": [],
+  "packer_cancel": {},
+  "packers": [
+   [
+    "Ramesh",
+    1
+   ]
+  ],
+  "recent": 1
+ },
+ "erp_rows": [
+  {
+   "Created By": "Ramesh",
+   "Created On": "2026-12-15 09:00:00.000000",
+   "Order ID": "AWB00000"
+  }
+ ],
+ "erp_where": [
+  [
+   "TRANS_DATE",
+   ">=",
+   "2026-12-10T00:00:00"
+  ]
+ ],
+ "first_prints": {
+  "AWB00000": "2026-12-15 09:00:00.000000"
+ },
+ "lines": [
+  {
+   "awb": "AWB00000",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00001",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00002",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00003",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00004",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00005",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00006",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00007",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00008",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00009",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00010",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00011",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00012",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00013",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00014",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00015",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00016",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00017",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00018",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00019",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00020",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00021",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00022",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00023",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00024",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00025",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00026",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00027",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00028",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00029",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00030",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00031",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00032",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00033",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00034",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00035",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00036",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00037",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00038",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00039",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00040",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00041",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00042",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00043",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00044",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00045",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00046",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00047",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00048",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00049",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00050",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00051",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00052",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00053",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00054",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00055",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00056",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00057",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00058",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00059",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00060",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00061",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00062",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00063",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00064",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00065",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00066",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00067",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00068",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00069",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00070",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00071",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00072",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00073",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00074",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00075",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00076",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00077",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00078",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00079",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00080",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00081",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00082",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00083",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00084",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00085",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00086",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00087",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00088",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00089",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00090",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00091",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00092",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00093",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00094",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00095",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00096",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00097",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00098",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00099",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00100",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00101",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00102",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00103",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00104",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00105",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00106",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00107",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00108",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00109",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00110",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00111",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00112",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00113",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00114",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00115",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00116",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00117",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00118",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00119",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00120",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00121",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00122",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00123",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00124",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00125",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00126",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00127",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00128",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00129",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00130",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00131",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00132",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00133",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00134",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00135",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00136",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00137",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00138",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00139",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00140",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00141",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00142",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00143",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00144",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00145",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00146",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00147",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00148",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00149",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00150",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00151",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00152",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00153",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00154",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00155",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00156",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00157",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00158",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00159",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00160",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00161",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00162",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00163",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00164",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00165",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00166",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00167",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00168",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00169",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00170",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00171",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00172",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00173",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00174",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00175",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00176",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00177",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00178",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00179",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00180",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00181",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00182",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00183",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00184",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00185",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00186",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00187",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00188",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00189",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00190",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00191",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00192",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00193",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00194",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00195",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00196",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00197",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00198",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00199",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00200",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00201",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00202",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00203",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00204",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00205",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00206",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00207",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00208",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00209",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00210",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00211",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00212",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00213",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00214",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00215",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00216",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00217",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00218",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00219",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00220",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00221",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00222",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00223",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00224",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00225",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00226",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00227",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00228",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00229",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00230",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00231",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00232",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00233",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00234",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00235",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00236",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00237",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00238",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00239",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00240",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00241",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00242",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00243",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00244",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00245",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00246",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00247",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00248",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00249",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00250",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00251",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00252",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00253",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00254",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00255",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00256",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00257",
+   "channel": "45111",
+   "day": "2026-12-13",
+   "ordered": "2026-12-13 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00258",
+   "channel": "12",
+   "day": "2026-12-15",
+   "ordered": "2026-12-15 10:15:00.000000",
+   "status": "Ready to ship"
+  },
+  {
+   "awb": "AWB00259",
+   "channel": "13",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Ready to ship"
+  }
+ ],
+ "names": [
+  [
+   "45111",
+   "BINDAL EXPORTS LIMITED - Myntra PPMP"
+  ],
+  [
+   "12",
+   "Ajio Api"
+  ],
+  [
+   "13",
+   "Amazon SmartConnect WI"
+  ]
+ ],
+ "now": "2026-12-15 18:00:07.000000",
+ "order_days": [
+  "2026-12-15",
+  "2026-12-14",
+  "2026-12-13",
+  "2026-12-12",
+  "2026-12-11",
+  "2026-12-10",
+  "2026-12-09",
+  "2026-12-08",
+  "2026-12-07",
+  "2026-12-06",
+  "2026-12-05",
+  "2026-12-04"
+ ],
+ "report": [
+  "🏷 <b>Label check · 15 Dec, 06:00 PM</b>",
+  "ERP label prints since 14 Dec: <b>1</b> · found in OMSGuru 1",
+  "",
+  "❓ <b>Ready to ship in OMSGuru, no ERP label: 259</b> (orders since 12 Dec; packed outside the ERP, stock not taken off there)",
+  {
+   "lines": [
+    "• AWB00001 · Amazon SC · ordered 14 Dec",
+    "• AWB00002 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00003 · Ajio · ordered 15 Dec",
+    "• AWB00004 · Amazon SC · ordered 14 Dec",
+    "• AWB00005 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00006 · Ajio · ordered 15 Dec",
+    "• AWB00007 · Amazon SC · ordered 14 Dec",
+    "• AWB00008 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00009 · Ajio · ordered 15 Dec",
+    "• AWB00010 · Amazon SC · ordered 14 Dec",
+    "• AWB00011 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00012 · Ajio · ordered 15 Dec",
+    "• AWB00013 · Amazon SC · ordered 14 Dec",
+    "• AWB00014 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00015 · Ajio · ordered 15 Dec",
+    "• AWB00016 · Amazon SC · ordered 14 Dec",
+    "• AWB00017 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00018 · Ajio · ordered 15 Dec",
+    "• AWB00019 · Amazon SC · ordered 14 Dec",
+    "• AWB00020 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00021 · Ajio · ordered 15 Dec",
+    "• AWB00022 · Amazon SC · ordered 14 Dec",
+    "• AWB00023 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00024 · Ajio · ordered 15 Dec",
+    "• AWB00025 · Amazon SC · ordered 14 Dec",
+    "• AWB00026 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00027 · Ajio · ordered 15 Dec",
+    "• AWB00028 · Amazon SC · ordered 14 Dec",
+    "• AWB00029 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00030 · Ajio · ordered 15 Dec",
+    "• AWB00031 · Amazon SC · ordered 14 Dec",
+    "• AWB00032 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00033 · Ajio · ordered 15 Dec",
+    "• AWB00034 · Amazon SC · ordered 14 Dec",
+    "• AWB00035 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00036 · Ajio · ordered 15 Dec",
+    "• AWB00037 · Amazon SC · ordered 14 Dec",
+    "• AWB00038 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00039 · Ajio · ordered 15 Dec",
+    "• AWB00040 · Amazon SC · ordered 14 Dec",
+    "• AWB00041 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00042 · Ajio · ordered 15 Dec",
+    "• AWB00043 · Amazon SC · ordered 14 Dec",
+    "• AWB00044 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00045 · Ajio · ordered 15 Dec",
+    "• AWB00046 · Amazon SC · ordered 14 Dec",
+    "• AWB00047 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00048 · Ajio · ordered 15 Dec",
+    "• AWB00049 · Amazon SC · ordered 14 Dec",
+    "• AWB00050 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00051 · Ajio · ordered 15 Dec",
+    "• AWB00052 · Amazon SC · ordered 14 Dec",
+    "• AWB00053 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00054 · Ajio · ordered 15 Dec",
+    "• AWB00055 · Amazon SC · ordered 14 Dec",
+    "• AWB00056 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00057 · Ajio · ordered 15 Dec",
+    "• AWB00058 · Amazon SC · ordered 14 Dec",
+    "• AWB00059 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00060 · Ajio · ordered 15 Dec",
+    "• AWB00061 · Amazon SC · ordered 14 Dec",
+    "• AWB00062 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00063 · Ajio · ordered 15 Dec",
+    "• AWB00064 · Amazon SC · ordered 14 Dec",
+    "• AWB00065 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00066 · Ajio · ordered 15 Dec",
+    "• AWB00067 · Amazon SC · ordered 14 Dec",
+    "• AWB00068 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00069 · Ajio · ordered 15 Dec",
+    "• AWB00070 · Amazon SC · ordered 14 Dec",
+    "• AWB00071 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00072 · Ajio · ordered 15 Dec",
+    "• AWB00073 · Amazon SC · ordered 14 Dec",
+    "• AWB00074 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00075 · Ajio · ordered 15 Dec",
+    "• AWB00076 · Amazon SC · ordered 14 Dec",
+    "• AWB00077 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00078 · Ajio · ordered 15 Dec",
+    "• AWB00079 · Amazon SC · ordered 14 Dec",
+    "• AWB00080 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00081 · Ajio · ordered 15 Dec",
+    "• AWB00082 · Amazon SC · ordered 14 Dec",
+    "• AWB00083 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00084 · Ajio · ordered 15 Dec",
+    "• AWB00085 · Amazon SC · ordered 14 Dec",
+    "• AWB00086 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00087 · Ajio · ordered 15 Dec",
+    "• AWB00088 · Amazon SC · ordered 14 Dec",
+    "• AWB00089 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00090 · Ajio · ordered 15 Dec",
+    "• AWB00091 · Amazon SC · ordered 14 Dec",
+    "• AWB00092 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00093 · Ajio · ordered 15 Dec",
+    "• AWB00094 · Amazon SC · ordered 14 Dec",
+    "• AWB00095 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00096 · Ajio · ordered 15 Dec",
+    "• AWB00097 · Amazon SC · ordered 14 Dec",
+    "• AWB00098 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00099 · Ajio · ordered 15 Dec",
+    "• AWB00100 · Amazon SC · ordered 14 Dec",
+    "• AWB00101 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00102 · Ajio · ordered 15 Dec",
+    "• AWB00103 · Amazon SC · ordered 14 Dec",
+    "• AWB00104 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00105 · Ajio · ordered 15 Dec",
+    "• AWB00106 · Amazon SC · ordered 14 Dec",
+    "• AWB00107 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00108 · Ajio · ordered 15 Dec",
+    "• AWB00109 · Amazon SC · ordered 14 Dec",
+    "• AWB00110 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00111 · Ajio · ordered 15 Dec",
+    "• AWB00112 · Amazon SC · ordered 14 Dec",
+    "• AWB00113 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00114 · Ajio · ordered 15 Dec",
+    "• AWB00115 · Amazon SC · ordered 14 Dec",
+    "• AWB00116 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00117 · Ajio · ordered 15 Dec",
+    "• AWB00118 · Amazon SC · ordered 14 Dec",
+    "• AWB00119 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00120 · Ajio · ordered 15 Dec",
+    "• AWB00121 · Amazon SC · ordered 14 Dec",
+    "• AWB00122 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00123 · Ajio · ordered 15 Dec",
+    "• AWB00124 · Amazon SC · ordered 14 Dec",
+    "• AWB00125 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00126 · Ajio · ordered 15 Dec",
+    "• AWB00127 · Amazon SC · ordered 14 Dec",
+    "• AWB00128 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00129 · Ajio · ordered 15 Dec",
+    "• AWB00130 · Amazon SC · ordered 14 Dec",
+    "• AWB00131 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00132 · Ajio · ordered 15 Dec",
+    "• AWB00133 · Amazon SC · ordered 14 Dec",
+    "• AWB00134 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00135 · Ajio · ordered 15 Dec",
+    "• AWB00136 · Amazon SC · ordered 14 Dec",
+    "• AWB00137 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00138 · Ajio · ordered 15 Dec",
+    "• AWB00139 · Amazon SC · ordered 14 Dec",
+    "• AWB00140 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00141 · Ajio · ordered 15 Dec",
+    "• AWB00142 · Amazon SC · ordered 14 Dec",
+    "• AWB00143 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00144 · Ajio · ordered 15 Dec",
+    "• AWB00145 · Amazon SC · ordered 14 Dec",
+    "• AWB00146 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00147 · Ajio · ordered 15 Dec",
+    "• AWB00148 · Amazon SC · ordered 14 Dec",
+    "• AWB00149 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00150 · Ajio · ordered 15 Dec",
+    "• AWB00151 · Amazon SC · ordered 14 Dec",
+    "• AWB00152 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00153 · Ajio · ordered 15 Dec",
+    "• AWB00154 · Amazon SC · ordered 14 Dec",
+    "• AWB00155 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00156 · Ajio · ordered 15 Dec",
+    "• AWB00157 · Amazon SC · ordered 14 Dec",
+    "• AWB00158 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00159 · Ajio · ordered 15 Dec",
+    "• AWB00160 · Amazon SC · ordered 14 Dec",
+    "• AWB00161 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00162 · Ajio · ordered 15 Dec",
+    "• AWB00163 · Amazon SC · ordered 14 Dec",
+    "• AWB00164 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00165 · Ajio · ordered 15 Dec",
+    "• AWB00166 · Amazon SC · ordered 14 Dec",
+    "• AWB00167 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00168 · Ajio · ordered 15 Dec",
+    "• AWB00169 · Amazon SC · ordered 14 Dec",
+    "• AWB00170 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00171 · Ajio · ordered 15 Dec",
+    "• AWB00172 · Amazon SC · ordered 14 Dec",
+    "• AWB00173 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00174 · Ajio · ordered 15 Dec",
+    "• AWB00175 · Amazon SC · ordered 14 Dec",
+    "• AWB00176 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00177 · Ajio · ordered 15 Dec",
+    "• AWB00178 · Amazon SC · ordered 14 Dec",
+    "• AWB00179 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00180 · Ajio · ordered 15 Dec",
+    "• AWB00181 · Amazon SC · ordered 14 Dec",
+    "• AWB00182 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00183 · Ajio · ordered 15 Dec",
+    "• AWB00184 · Amazon SC · ordered 14 Dec",
+    "• AWB00185 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00186 · Ajio · ordered 15 Dec",
+    "• AWB00187 · Amazon SC · ordered 14 Dec",
+    "• AWB00188 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00189 · Ajio · ordered 15 Dec",
+    "• AWB00190 · Amazon SC · ordered 14 Dec",
+    "• AWB00191 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00192 · Ajio · ordered 15 Dec",
+    "• AWB00193 · Amazon SC · ordered 14 Dec",
+    "• AWB00194 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00195 · Ajio · ordered 15 Dec",
+    "• AWB00196 · Amazon SC · ordered 14 Dec",
+    "• AWB00197 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00198 · Ajio · ordered 15 Dec",
+    "• AWB00199 · Amazon SC · ordered 14 Dec",
+    "• AWB00200 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00201 · Ajio · ordered 15 Dec",
+    "• AWB00202 · Amazon SC · ordered 14 Dec",
+    "• AWB00203 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00204 · Ajio · ordered 15 Dec",
+    "• AWB00205 · Amazon SC · ordered 14 Dec",
+    "• AWB00206 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00207 · Ajio · ordered 15 Dec",
+    "• AWB00208 · Amazon SC · ordered 14 Dec",
+    "• AWB00209 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00210 · Ajio · ordered 15 Dec",
+    "• AWB00211 · Amazon SC · ordered 14 Dec",
+    "• AWB00212 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00213 · Ajio · ordered 15 Dec",
+    "• AWB00214 · Amazon SC · ordered 14 Dec",
+    "• AWB00215 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00216 · Ajio · ordered 15 Dec",
+    "• AWB00217 · Amazon SC · ordered 14 Dec",
+    "• AWB00218 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00219 · Ajio · ordered 15 Dec",
+    "• AWB00220 · Amazon SC · ordered 14 Dec",
+    "• AWB00221 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00222 · Ajio · ordered 15 Dec",
+    "• AWB00223 · Amazon SC · ordered 14 Dec",
+    "• AWB00224 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00225 · Ajio · ordered 15 Dec",
+    "• AWB00226 · Amazon SC · ordered 14 Dec",
+    "• AWB00227 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00228 · Ajio · ordered 15 Dec",
+    "• AWB00229 · Amazon SC · ordered 14 Dec",
+    "• AWB00230 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00231 · Ajio · ordered 15 Dec",
+    "• AWB00232 · Amazon SC · ordered 14 Dec",
+    "• AWB00233 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00234 · Ajio · ordered 15 Dec",
+    "• AWB00235 · Amazon SC · ordered 14 Dec",
+    "• AWB00236 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00237 · Ajio · ordered 15 Dec",
+    "• AWB00238 · Amazon SC · ordered 14 Dec",
+    "• AWB00239 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00240 · Ajio · ordered 15 Dec",
+    "• AWB00241 · Amazon SC · ordered 14 Dec",
+    "• AWB00242 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00243 · Ajio · ordered 15 Dec",
+    "• AWB00244 · Amazon SC · ordered 14 Dec",
+    "• AWB00245 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00246 · Ajio · ordered 15 Dec",
+    "• AWB00247 · Amazon SC · ordered 14 Dec",
+    "• AWB00248 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00249 · Ajio · ordered 15 Dec",
+    "• AWB00250 · Amazon SC · ordered 14 Dec",
+    "• AWB00251 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00252 · Ajio · ordered 15 Dec",
+    "• AWB00253 · Amazon SC · ordered 14 Dec",
+    "• AWB00254 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00255 · Ajio · ordered 15 Dec",
+    "• AWB00256 · Amazon SC · ordered 14 Dec",
+    "• AWB00257 · Myntra PPMP · ordered 13 Dec",
+    "• AWB00258 · Ajio · ordered 15 Dec",
+    "• AWB00259 · Amazon SC · ordered 14 Dec"
+   ],
+   "rows": [
+    {
+     "AWB": "AWB00001",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00002",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00003",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00004",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00005",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00006",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00007",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00008",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00009",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00010",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00011",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00012",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00013",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00014",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00015",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00016",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00017",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00018",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00019",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00020",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00021",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00022",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00023",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00024",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00025",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00026",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00027",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00028",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00029",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00030",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00031",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00032",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00033",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00034",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00035",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00036",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00037",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00038",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00039",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00040",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00041",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00042",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00043",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00044",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00045",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00046",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00047",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00048",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00049",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00050",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00051",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00052",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00053",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00054",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00055",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00056",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00057",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00058",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00059",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00060",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00061",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00062",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00063",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00064",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00065",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00066",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00067",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00068",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00069",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00070",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00071",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00072",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00073",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00074",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00075",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00076",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00077",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00078",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00079",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00080",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00081",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00082",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00083",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00084",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00085",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00086",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00087",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00088",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00089",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00090",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00091",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00092",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00093",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00094",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00095",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00096",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00097",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00098",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00099",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00100",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00101",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00102",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00103",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00104",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00105",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00106",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00107",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00108",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00109",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00110",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00111",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00112",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00113",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00114",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00115",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00116",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00117",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00118",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00119",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00120",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00121",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00122",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00123",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00124",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00125",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00126",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00127",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00128",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00129",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00130",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00131",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00132",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00133",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00134",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00135",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00136",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00137",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00138",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00139",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00140",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00141",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00142",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00143",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00144",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00145",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00146",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00147",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00148",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00149",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00150",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00151",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00152",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00153",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00154",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00155",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00156",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00157",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00158",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00159",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00160",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00161",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00162",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00163",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00164",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00165",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00166",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00167",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00168",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00169",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00170",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00171",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00172",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00173",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00174",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00175",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00176",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00177",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00178",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00179",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00180",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00181",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00182",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00183",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00184",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00185",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00186",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00187",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00188",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00189",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00190",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00191",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00192",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00193",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00194",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00195",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00196",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00197",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00198",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00199",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00200",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00201",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00202",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00203",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00204",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00205",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00206",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00207",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00208",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00209",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00210",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00211",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00212",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00213",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00214",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00215",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00216",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00217",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00218",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00219",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00220",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00221",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00222",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00223",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00224",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00225",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00226",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00227",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00228",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00229",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00230",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00231",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00232",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00233",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00234",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00235",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00236",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00237",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00238",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00239",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00240",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00241",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00242",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00243",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00244",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00245",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00246",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00247",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00248",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00249",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00250",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00251",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00252",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00253",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00254",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00255",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00256",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00257",
+     "Channel": "Myntra PPMP",
+     "Ordered": "2026-12-13 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00258",
+     "Channel": "Ajio",
+     "Ordered": "2026-12-15 10:15:00.000000"
+    },
+    {
+     "AWB": "AWB00259",
+     "Channel": "Amazon SC",
+     "Ordered": "2026-12-14 10:15:00.000000"
+    }
+   ],
+   "sheet": "RTS no label",
+   "title": "Amazon SC 87 · Myntra PPMP 86 · Ajio 86"
+  },
+  "",
+  "👷 <b>Packers since 14 Dec</b>",
+  "<pre>Packer         Labels  Cncl\nRamesh              1     0</pre>",
+  "<i>Cncl = labels printed for orders now cancelled</i>"
+ ],
+ "settings": {
+  "LABEL_ERP_DAYS": 5,
+  "LABEL_ORDER_DAYS": 12,
+  "LABEL_RTS_DAYS": 3
+ },
+ "text": "🏷 <b>Label check · 15 Dec, 06:00 PM</b>\nERP label prints since 14 Dec: <b>1</b> · found in OMSGuru 1\n\n❓ <b>Ready to ship in OMSGuru, no ERP label: 259</b> (orders since 12 Dec; packed outside the ERP, stock not taken off there)\nAmazon SC 87 · Myntra PPMP 86 · Ajio 86\n📎 all 259 in the Excel below (sheet RTS no label)\n\n👷 <b>Packers since 14 Dec</b>\n<pre>Packer         Labels  Cncl\nRamesh              1     0</pre>\n<i>Cncl = labels printed for orders now cancelled</i>",
+ "version": 1
+}

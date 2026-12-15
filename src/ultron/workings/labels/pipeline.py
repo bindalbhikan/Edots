@@ -25,7 +25,7 @@ from ..morning.pipeline import channel_line
 from ..portals.erp import DISPATCH_HEADERS, DISPATCH_REPORT, Erp
 from ..sale.oms_sales import order_lines
 from ..sla.pipeline import OPEN
-from ..core import clients
+from ..core import clients, rust_shadow
 
 log = logging.getLogger("bindal.labels")
 
@@ -100,23 +100,74 @@ def message(res: dict, names: dict[str, str], now: datetime, since: datetime, rt
     return out
 
 
+def shadow_put(rec, key: str, make) -> None:
+    """Record `make()` for the Rust shadow (rust/docs/shadows.md); a failure only turns recording off."""
+    if not rec.on:
+        return
+    try:
+        rec.put(key, make())
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: %s not recorded (%s); recording off", key, exc)
+        rec.on = False
+
+
 def run(args) -> int:
+    rec = rust_shadow.start("labels")
+    try:
+        return _run(args, rec)
+    finally:
+        rec.save()
+
+
+def _run(args, rec: rust_shadow.Recorder) -> int:
+    """The run; `rec` keeps what the Rust shadow redoes from the ERP's prints and OMSGuru's order lines: the
+    windows asked, the first print per AWB, the three lists, the packer counts and the report."""
     now = datetime.now()
     today = now.date()
     since = datetime.combine(today - timedelta(days=1), datetime.min.time())   # yesterday and today
     rts_from = today - timedelta(days=int(num("LABEL_RTS_DAYS", 3)))
     window = today - timedelta(days=int(num("LABEL_ERP_DAYS", 5)))
+    shadow_put(rec, "now", lambda: now)
+    shadow_put(rec, "settings", lambda: {k: int(num(k, d)) for k, d in
+                                         (("LABEL_RTS_DAYS", 3), ("LABEL_ERP_DAYS", 5), ("LABEL_ORDER_DAYS", 12))})
     erp = Erp.from_env()
     erp.login()
-    rows = erp.report(DISPATCH_REPORT, DISPATCH_HEADERS, where=[("TRANS_DATE", ">=", f"{window:%Y-%m-%d}T00:00:00")])
+    where = [("TRANS_DATE", ">=", f"{window:%Y-%m-%d}T00:00:00")]
+    rows = erp.report(DISPATCH_REPORT, DISPATCH_HEADERS, where=where)
+    shadow_put(rec, "erp_where", lambda: where)
+    shadow_put(rec, "erp_rows", lambda: [{k: r.get(k) for k in ("Order ID", "Created On", "Created By")} for r in rows])
     prints = first_prints(rows)
+    shadow_put(rec, "first_prints", lambda: {k: r.get("Created On") for k, r in prints.items()})
     client = clients.omsguru()
-    lines, names = order_lines(client, [today - timedelta(days=i) for i in range(int(num("LABEL_ORDER_DAYS", 12)))])
+    days = [today - timedelta(days=i) for i in range(int(num("LABEL_ORDER_DAYS", 12)))]
+    lines, names = order_lines(client, days)
+    shadow_put(rec, "order_days", lambda: days)
+    shadow_put(rec, "lines", lambda: [{k: line.get(k) for k in ("channel", "status", "awb", "day", "ordered")}
+                                      for line in lines])
+    shadow_put(rec, "names", lambda: rust_shadow.pairs(names))
+    shadow_put(rec, "channel_config", _names_config)
     res = check(prints, lines, since, rts_from)
     log.info("Labels: %d prints since %s, %d matched, %d cancelled, %d not RTS, %d RTS without label",
              res["recent"], since, res["matched"], len(res["cancelled"]), len(res["not_rts"]), len(res["no_label"]))
-    telegram.send_report(message(res, names, now, since, rts_from), "Label_check", dry=args.no_telegram)
+    report = message(res, names, now, since, rts_from)
+    shadow_put(rec, "counts", lambda: {"recent": res["recent"], "matched": res["matched"],
+                                       "cancelled": [line["awb"] for _, line in res["cancelled"]],
+                                       "not_rts": [line["awb"] for _, line in res["not_rts"]],
+                                       "no_label": [line["awb"] for line in res["no_label"]],
+                                       "packers": rust_shadow.pairs(dict(res["packers"].most_common())),
+                                       "packer_cancel": dict(res["packer_cancel"])})
+    shadow_put(rec, "report", lambda: [{"title": b.title, "lines": b.lines, "rows": b.rows, "sheet": b.sheet}
+                                       if isinstance(b, telegram.Listing) else b for b in report])
+    shadow_put(rec, "text", lambda: telegram.render(report, inline=telegram.fits(report)))
+    telegram.send_report(report, "Label_check", dry=args.no_telegram)
     return 0
+
+
+def _names_config() -> dict:
+    """How channel_line names a channel ([channels] strip_prefix and names of the seller's config)."""
+    from ultron.core import config
+    cfg = config.get()
+    return {"strip_prefix": list(cfg.channel_prefixes), "names": rust_shadow.pairs(cfg.channel_names)}
 
 
 def main(argv=None) -> int:

@@ -1,0 +1,137 @@
+{
+ "bot": "labels",
+ "channel_config": {
+  "names": [
+   [
+    "MYNTRA",
+    "Myntra MAIN"
+   ],
+   [
+    "Myntra PPMP",
+    "Myntra PPMP"
+   ],
+   [
+    "Myntra DressBerry CC",
+    "Myntra DBCC"
+   ],
+   [
+    "Myntra Fashfun Murcia CC",
+    "Myntra FMCC"
+   ],
+   [
+    "MYNTRA EXIM",
+    "Myntra EXIM"
+   ],
+   [
+    "Ajio Api",
+    "Ajio"
+   ],
+   [
+    "Ajio",
+    "Ajio"
+   ],
+   [
+    "Nykaa Fashion",
+    "Nykaa"
+   ],
+   [
+    "Amazon",
+    "Amazon"
+   ],
+   [
+    "Amazon SmartConnect WI",
+    "Amazon SC"
+   ]
+  ],
+  "strip_prefix": [
+   "BINDAL EXPORTS LIMITED - ",
+   "BINDAL EXIM - "
+  ]
+ },
+ "counts": {
+  "cancelled": [],
+  "matched": 1,
+  "no_label": [],
+  "not_rts": [],
+  "packer_cancel": {},
+  "packers": [
+   [
+    "Ramesh",
+    1
+   ]
+  ],
+  "recent": 1
+ },
+ "erp_rows": [
+  {
+   "Created By": "Ramesh",
+   "Created On": "2026-12-15 09:00:00.000000",
+   "Order ID": "AJ0006"
+  }
+ ],
+ "erp_where": [
+  [
+   "TRANS_DATE",
+   ">=",
+   "2026-12-10T00:00:00"
+  ]
+ ],
+ "first_prints": {
+  "AJ0006": "2026-12-15 09:00:00.000000"
+ },
+ "lines": [
+  {
+   "awb": "AJ0006",
+   "channel": "12",
+   "day": "2026-12-14",
+   "ordered": "2026-12-14 10:15:00.000000",
+   "status": "Shipped"
+  }
+ ],
+ "names": [
+  [
+   "45111",
+   "BINDAL EXPORTS LIMITED - Myntra PPMP"
+  ],
+  [
+   "12",
+   "Ajio Api"
+  ],
+  [
+   "13",
+   "Amazon SmartConnect WI"
+  ]
+ ],
+ "now": "2026-12-15 18:00:07.000000",
+ "order_days": [
+  "2026-12-15",
+  "2026-12-14",
+  "2026-12-13",
+  "2026-12-12",
+  "2026-12-11",
+  "2026-12-10",
+  "2026-12-09",
+  "2026-12-08",
+  "2026-12-07",
+  "2026-12-06",
+  "2026-12-05",
+  "2026-12-04"
+ ],
+ "report": [
+  "🏷 <b>Label check · 15 Dec, 06:00 PM</b>",
+  "ERP label prints since 14 Dec: <b>1</b> · found in OMSGuru 1",
+  "",
+  "✅ No mismatch between ERP label prints and OMSGuru.",
+  "",
+  "👷 <b>Packers since 14 Dec</b>",
+  "<pre>Packer         Labels  Cncl\nRamesh              1     0</pre>",
+  "<i>Cncl = labels printed for orders now cancelled</i>"
+ ],
+ "settings": {
+  "LABEL_ERP_DAYS": 5,
+  "LABEL_ORDER_DAYS": 12,
+  "LABEL_RTS_DAYS": 3
+ },
+ "text": "🏷 <b>Label check · 15 Dec, 06:00 PM</b>\nERP label prints since 14 Dec: <b>1</b> · found in OMSGuru 1\n\n✅ No mismatch between ERP label prints and OMSGuru.\n\n👷 <b>Packers since 14 Dec</b>\n<pre>Packer         Labels  Cncl\nRamesh              1     0</pre>\n<i>Cncl = labels printed for orders now cancelled</i>",
+ "version": 1
+}

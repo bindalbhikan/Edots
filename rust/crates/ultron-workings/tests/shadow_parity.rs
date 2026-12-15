@@ -77,6 +77,13 @@ fn listings() {
 }
 
 #[test]
+fn labels() {
+    for name in ["labels", "labels_clean", "labels_big", "labels_settings"] {
+        all_same("labels", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);

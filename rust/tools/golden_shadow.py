@@ -1132,6 +1132,106 @@ def listings() -> None:
                   [["45111", "Myntra PPMP", "P-S", "L1", "SUIT-5", "2", "", "", "", ""]], [], 0)
 
 
+def labels_case(name: str, now: datetime, prints: list[dict], lines: list[dict], names: dict[str, str],
+                env: dict | None = None) -> None:
+    """One whole label check on a fake ERP (report 62's lines) and OMSGuru (its order lines and channel names)."""
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.labels import pipeline as p
+
+    class Erp:
+        @classmethod
+        def from_env(cls):
+            return cls()
+
+        def login(self):
+            pass
+
+        def report(self, report_id, headers, where=None):
+            assert report_id == p.DISPATCH_REPORT
+            return [{h: r.get(h) for h in headers.values()} for r in prints]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+    clients.omsguru = lambda: object()
+    saved = p.Erp, p.order_lines
+    p.Erp, p.datetime = Erp, Clock
+    p.order_lines = lambda client, days: ([dict(x) for x in lines if x["day"] in days], dict(names))
+    telegram.send = lambda *a, **k: True
+    telegram.send_document = lambda *a, **k: True
+    old = {k: os.environ.get(k) for k in (env or {})}
+    os.environ.update(env or {})
+    try:
+        p.run(Namespace(no_telegram=True))
+    except Exception as exc:  # noqa: BLE001 - the golden keeps the stop
+        print("run stopped:", type(exc).__name__, exc)
+    finally:
+        for k, v in old.items():
+            os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
+        p.Erp, p.order_lines = saved
+        p.datetime = datetime
+    save(rust_shadow.rec(), name)
+
+
+def labels() -> None:
+    """Label check: an AWB printed twice (the earlier print kept), lower case and spaces, a numeric Order ID, no
+    Order ID, no Created On, no packer, a packer name past 14 characters and one with HTML characters, prints before
+    yesterday; OMSGuru lines cancelled three ways, not ready to ship (spaces and capitals), ready to ship with and
+    without a print, older than LABEL_RTS_DAYS, without an AWB, an AWB on two lines (the last one counts), a channel
+    named through the config and one OMSGuru does not name; a clean day; a list too long for one message; other
+    settings at 12:05 AM."""
+    def pr(awb, on, by="Ramesh"):
+        return {"Voucher No.": "V1", "Voucher Date": on, "Order ID": awb, "Created By": by, "Created On": on,
+                "SKU Code": "SKU", "Order Portal Name": "MYNTRA", "Barcode": "B"}
+
+    def ln(awb, status, channel, day, hour=10):
+        return {"day": day, "ordered": datetime(day.year, day.month, day.day, hour, 15), "channel": channel,
+                "order": f"O-{awb}", "qty": 1, "status": status, "awb": awb, "skus": [], "value": 0.0, "sla": None,
+                "packed": None}
+    now = datetime(2026, 12, 15, 18, 0, 7)
+    d = lambda n: date(2026, 12, 15 - n)  # noqa: E731
+    names = {"45111": "BINDAL EXPORTS LIMITED - Myntra PPMP", "12": "Ajio Api", "13": "Amazon SmartConnect WI"}
+    prints = [
+        pr("MYSP0001", datetime(2026, 12, 14, 9, 30), "Ramesh"),
+        pr(" mysp0001 ", datetime(2026, 12, 14, 8, 15), "Suresh Kumar Patel Jr"),
+        pr("MYSP0002", datetime(2026, 12, 15, 11, 0), None),
+        pr("FMPP0003", datetime(2026, 12, 15, 12, 0), "A&B <packer>"),
+        pr(7001234, datetime(2026, 12, 15, 12, 5), "Ramesh"),
+        pr(None, datetime(2026, 12, 15, 12, 6), "Ramesh"),
+        pr("AJ0005", None, "Ramesh"),
+        pr("AJ0006", datetime(2026, 12, 13, 17, 0), "Old Print"),
+        pr("AJ0007", datetime(2026, 12, 15, 13, 0), "Suresh Kumar Patel Jr"),
+        pr("AJ0008", datetime(2026, 12, 14, 0, 0), "Mahesh"),
+        pr("AJ0009", datetime(2026, 12, 15, 14, 0), "Mahesh"),
+    ]
+    lines = [
+        ln("MYSP0001", "Cancel Init", "45111", d(1)),
+        ln("MYSP0002", " cancelled ", "45111", d(2)),
+        ln("FMPP0003", " Packed ", "13", d(0)),
+        ln("7001234", "NEW", "99", d(0)),
+        ln("AJ0006", "Ready to ship", "12", d(2)),
+        ln("AJ0007", "Ready to ship", "12", d(1)),
+        ln("AJ0007", "CANCELLED BEFORE SHIPPING", "12", d(1), 11),
+        ln("AJ0008", "Shipped", "12", d(3)),
+        ln("AJ0010", "Ready To Ship", "12", d(3)),
+        ln("AJ0011", "ready to ship ", "45111", d(0)),
+        ln("AJ0012", "Ready to ship", "13", d(4)),
+        ln("", "Ready to ship", "13", d(0)),
+        ln("AJ0013", "processing", "99", d(1)),
+        ln("AJ0009", "Pending", "45111", d(0)),
+        ln("AJ0014", "Ready to ship", "99", d(13)),
+    ]
+    labels_case("labels", now, prints, lines, names)
+    labels_case("labels_clean", now, [pr("AJ0006", datetime(2026, 12, 15, 9, 0))],
+                [ln("AJ0006", "Shipped", "12", d(1))], names)
+    big = [ln(f"AWB{i:05d}", "Ready to ship", ("12", "13", "45111")[i % 3], d(i % 3)) for i in range(260)]
+    labels_case("labels_big", now, [pr("AWB00000", datetime(2026, 12, 15, 9, 0), "Ramesh")], big, names)
+    labels_case("labels_settings", datetime(2026, 12, 15, 0, 5), prints, lines, names,
+                env={"LABEL_RTS_DAYS": "1", "LABEL_ERP_DAYS": "2", "LABEL_ORDER_DAYS": "3"})
+
+
 def ajio_ads_case(name: str, today: date, items: list[dict]) -> None:
     """One whole AJIO ads run: the SRM statement items (SRM field names); Drive, the dashboard and Telegram faked."""
     import ultron.workings.core.clients as clients
@@ -1831,6 +1931,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "inv-push": inv_push,
          "inv-retry": inv_retry,
          "listings": listings,
+         "labels": labels,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,
