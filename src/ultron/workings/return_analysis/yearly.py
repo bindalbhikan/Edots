@@ -24,7 +24,7 @@ import polars as pl
 from ..core.config import env
 from ..core.drive import DriveFolder
 from . import sources
-from .engine import DATA_COLUMNS, SCHEMA, build_period
+from .engine import DATA_COLUMNS, MYNTRA_ACCOUNTS, SCHEMA, build_period
 from ..core import clients, rust_shadow
 
 log = logging.getLogger(__name__)
@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 YEARLY_TRIES = 3
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-PORTALS = ["MYNTRA MAIN", "MYNTRA DBCC", "MYNTRA FMCC", "AJIO", "FLIPKART"]
+PORTALS = [*(f"MYNTRA {account}" for account in MYNTRA_ACCOUNTS), "AJIO", "FLIPKART"]
 
 
 def tag(month: date) -> str:

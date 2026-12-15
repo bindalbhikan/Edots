@@ -1,5 +1,9 @@
 # Business reporting — `python run.py business-report`
 
+Saved Myntra order, return and payment filenames are matched against the active accounts in
+`portals/myntra.py`, including EXIM. Check the saved date of each following-month return file
+in PORTAL REPORTS when the latest month's final return figures are unavailable.
+
 **When**: after every `portal-reports` run (the 2nd, the fresh run on the 15th, back-fills) and every return analysis run (the
 10th / 15th), as `workflow_run` of `business-report.yml`. By hand: Menu > Reports & MIS > Business report,
 `/businessreport [PORTALS] [FROM [TO]]`, or the workflow (inputs `portals`, `from`, `to`, `no_upload`). A failed run goes to "Agent - AI fix on failure (opens a PR)" (`ci-fix.yml`: Claude Code, else Gemini).

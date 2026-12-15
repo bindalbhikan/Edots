@@ -22,9 +22,10 @@ from datetime import date, datetime
 
 import polars as pl
 
-log = logging.getLogger("bindal.return_analysis")
+from ..core.master_sheet import MYNTRA_ACCOUNT
+from ..portals.myntra import ACCOUNTS as MYNTRA_ACCOUNTS
 
-MYNTRA_ACCOUNTS = ['MAIN', 'DBCC', 'FMCC']
+log = logging.getLogger("bindal.return_analysis")
 COLUMNS = ['MONTH', 'PORTAL', 'BRAND', 'ORDER ID', 'SELLER SKU CODE', 'MY SKU', 'QTY', 'CATEGORY',
            'ORDER STATUS', 'RETURN/EXCHANGE REASON', 'SALE PRICE', 'COST']
 # Columns of a portal's monthly data kept for the yearly report: the template columns plus STATE
@@ -36,7 +37,8 @@ SCHEMA = {'MONTH': pl.Utf8, 'PORTAL': pl.Utf8, 'BRAND': pl.Utf8, 'ORDER ID': pl.
 BRAND_ALIASES = {'fashfun clothing': 'fashfun'}
 # Master "Channel Name" values whose PORTAL LISTING DATE counts as the launch date on each portal
 PORTAL_CHANNELS = {
-    'MYNTRA MAIN': ['MYNTRA', 'MYNTRA PPMP'], 'MYNTRA DBCC': ['MYNTRA DBCC'], 'MYNTRA FMCC': ['MYNTRA FMCC'],
+    **{f'MYNTRA {a}': [channel for channel, account in MYNTRA_ACCOUNT.items() if account == a]
+       for a in MYNTRA_ACCOUNTS},
     'AJIO': ['AJIO', 'AJIO API'], 'FLIPKART': ['FLIPKART'],
 }
 

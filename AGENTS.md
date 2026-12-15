@@ -193,3 +193,5 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   `python scripts/docs/sync_docs.py` before it, and the agent memory note right after (not only at the end).
 
 OMSGuru failed inventory is warehouse-specific. Select a warehouse before reading its Failed queue.
+
+Business reporting and monthly and yearly return analysis share the active Myntra account list, including for saved report filenames.

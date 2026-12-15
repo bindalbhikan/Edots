@@ -37,7 +37,8 @@ FOLDER = "BUSINESS REPORTING"
 # reports, so every figure is the portal's own; earlier months (Sales Report + OMSGuru, returns lost after ~4 months)
 # are kept only in BUSINESS REPORTING/ARCHIVE (FLIPKART ... APR-25 TO OCT-26.xlsx). Each 15th adds the month before.
 START = {"FLIPKART": date(2026, 2, 1), "AJIO": date(2025, 4, 1)}
-NAME = re.compile(r"^(?P<portal>[A-Z]+) (?:(?P<acc>MAIN|DBCC|FMCC) )?(?P<kind>ORDER|RETURN|PAYMENT|SALES|MONTHLY|OMSGURU) REPORT "
+ACCOUNT_NAMES = "|".join(map(re.escape, myntra.MYNTRA_ACCOUNTS))
+NAME = re.compile(rf"^(?P<portal>[A-Z]+) (?:(?P<acc>{ACCOUNT_NAMES}) )?(?P<kind>ORDER|RETURN|PAYMENT|SALES|MONTHLY|OMSGURU) REPORT "
                   r"(?P<mon>[A-Z]{3}-\d\d)(?P<partial> PARTIAL)?\.")
 
 

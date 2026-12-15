@@ -1,6 +1,10 @@
 # Project context
 
-Updated: 14 Dec 2026.
+Updated: 15 Dec 2026.
+
+- November business reporting: the December 15 archive held December 10 return snapshots for
+  Myntra and Flipkart. AJIO had its December 15 snapshot. Corrected EXIM discovery for business
+  and return analysis. Final return figures require coverage through December 14.
 
 - Rust (14 Dec): `rust/` workspace started (README there); no bot runs it, Python stays production. Phase 0 numbers in
   `rust/docs/phase-0.md`; every run's public log now ends with a `measure:` line (CPU, waiting, peak memory).
