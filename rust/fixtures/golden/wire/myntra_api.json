@@ -149,48 +149,6 @@
   },
   {
    "answer": {
-    "body_b64": "PGh0bWw+Z2F0ZXdheTwvaHRtbD4=",
-    "headers": [
-     [
-      "content-type",
-      "text/html; charset=utf-8"
-     ]
-    ],
-    "status": 500,
-    "url": "https://api.example.com/partner/v4/order/S3"
-   },
-   "body": null,
-   "headers": {
-    "access_token": "made-up-token",
-    "content-type": "application/json",
-    "x-partner-store": "C45111W17453"
-   },
-   "method": "GET",
-   "url": "https://api.example.com/partner/v4/order/S3"
-  },
-  {
-   "answer": {
-    "body_b64": "eyJkYXRhIjogeyJvcmRlckxpbmVFbnRyaWVzIjogW3sib3JkZXJMaW5lSWQiOiAzMSwgInN0YXR1c19jb2RlIjogIldQIiwgInNrdSI6ICJTS1UtRCJ9XX19",
-    "headers": [
-     [
-      "content-type",
-      "application/json"
-     ]
-    ],
-    "status": 200,
-    "url": "https://api.example.com/partner/v4/order/S3"
-   },
-   "body": null,
-   "headers": {
-    "access_token": "made-up-token",
-    "content-type": "application/json",
-    "x-partner-store": "C45111W17453"
-   },
-   "method": "GET",
-   "url": "https://api.example.com/partner/v4/order/S3"
-  },
-  {
-   "answer": {
     "body_b64": "eyJvcmRlckxpbmVFbnRyaWVzIjogW3sib3JkZXJMaW5lSWQiOiAyMSwgInN0YXR1c19jb2RlIjogIlNIIiwgInNrdSI6ICJTS1UtQyIsICJjcmVhdGVkT24iOiAiMDUtMTItMjAyNiAwODowMDowMCJ9XX0=",
     "headers": [
      [
@@ -296,15 +254,15 @@
   },
   {
    "answer": {
-    "body_b64": "eyJkYXRhIjogeyJvcmRlckxpbmVFbnRyaWVzIjogW3sib3JkZXJMaW5lSWQiOiAxMSwgInN0YXR1c19jb2RlIjogIlBLIiwgImNyZWF0ZWRPbiI6ICIwMS0xMi0yMDI2IDEwOjE1OjAwIiwgInBhY2tlZE9uIjogIjAyLTEyLTIwMjYgMDk6MDA6MDEiLCAicGFja0J5VGltZSI6ICIiLCAic2hpcEJ5VGltZSI6ICIwMy0xMi0yMDI2IDIzOjU5OjU5IiwgImludm9pY2VEYXRlIjogbnVsbCwgImNhbmNlbGxlZE9uIjogImJhZCIsICJza3UiOiAiU0tVLUEiLCAibXJwIjogMTk5OSwgImxpbmVGaW5hbEFtb3VudCI6IDg5OS41LCAibGluZVNlbGxlckZpbmFsQW1vdW50IjogNzAwLCAicXVhbnRpdHkiOiAxLCAid2FyZWhvdXNlIjogIlcxIiwgImN1c3RvbWVyTmFtZSI6ICJuZXZlciBrZXB0IiwgImFkZHJlc3MiOiAibmV2ZXIga2VwdCJ9LCB7Im9yZGVyTGluZUlkIjogMTIsICJzdGF0dXNfY29kZSI6ICJQSyIsICJza3UiOiAiU0tVLUIiLCAicXVhbnRpdHkiOiAyfV19fQ==",
+    "body_b64": "PGh0bWw+Z2F0ZXdheTwvaHRtbD4=",
     "headers": [
      [
       "content-type",
-      "application/json"
+      "text/html; charset=utf-8"
      ]
     ],
-    "status": 200,
-    "url": "https://api.example.com/partner/v4/order/S1"
+    "status": 500,
+    "url": "https://api.example.com/partner/v4/order/S3"
    },
    "body": null,
    "headers": {
@@ -313,7 +271,7 @@
     "x-partner-store": "C45111W17453"
    },
    "method": "GET",
-   "url": "https://api.example.com/partner/v4/order/S1"
+   "url": "https://api.example.com/partner/v4/order/S3"
   },
   {
    "answer": {
@@ -338,6 +296,27 @@
   },
   {
    "answer": {
+    "body_b64": "eyJkYXRhIjogeyJvcmRlckxpbmVFbnRyaWVzIjogW3sib3JkZXJMaW5lSWQiOiAxMSwgInN0YXR1c19jb2RlIjogIlBLIiwgImNyZWF0ZWRPbiI6ICIwMS0xMi0yMDI2IDEwOjE1OjAwIiwgInBhY2tlZE9uIjogIjAyLTEyLTIwMjYgMDk6MDA6MDEiLCAicGFja0J5VGltZSI6ICIiLCAic2hpcEJ5VGltZSI6ICIwMy0xMi0yMDI2IDIzOjU5OjU5IiwgImludm9pY2VEYXRlIjogbnVsbCwgImNhbmNlbGxlZE9uIjogImJhZCIsICJza3UiOiAiU0tVLUEiLCAibXJwIjogMTk5OSwgImxpbmVGaW5hbEFtb3VudCI6IDg5OS41LCAibGluZVNlbGxlckZpbmFsQW1vdW50IjogNzAwLCAicXVhbnRpdHkiOiAxLCAid2FyZWhvdXNlIjogIlcxIiwgImN1c3RvbWVyTmFtZSI6ICJuZXZlciBrZXB0IiwgImFkZHJlc3MiOiAibmV2ZXIga2VwdCJ9LCB7Im9yZGVyTGluZUlkIjogMTIsICJzdGF0dXNfY29kZSI6ICJQSyIsICJza3UiOiAiU0tVLUIiLCAicXVhbnRpdHkiOiAyfV19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://api.example.com/partner/v4/order/S1"
+   },
+   "body": null,
+   "headers": {
+    "access_token": "made-up-token",
+    "content-type": "application/json",
+    "x-partner-store": "C45111W17453"
+   },
+   "method": "GET",
+   "url": "https://api.example.com/partner/v4/order/S1"
+  },
+  {
+   "answer": {
     "body_b64": "eyJvcmRlckxpbmVFbnRyaWVzIjogW3sib3JkZXJMaW5lSWQiOiAyMSwgInN0YXR1c19jb2RlIjogIlNIIiwgInNrdSI6ICJTS1UtQyIsICJjcmVhdGVkT24iOiAiMDUtMTItMjAyNiAwODowMDowMCJ9XX0=",
     "headers": [
      [
@@ -356,6 +335,27 @@
    },
    "method": "GET",
    "url": "https://api.example.com/partner/v4/order/S2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJvcmRlckxpbmVFbnRyaWVzIjogW3sib3JkZXJMaW5lSWQiOiAzMSwgInN0YXR1c19jb2RlIjogIldQIiwgInNrdSI6ICJTS1UtRCJ9XX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://api.example.com/partner/v4/order/S3"
+   },
+   "body": null,
+   "headers": {
+    "access_token": "made-up-token",
+    "content-type": "application/json",
+    "x-partner-store": "C45111W17453"
+   },
+   "method": "GET",
+   "url": "https://api.example.com/partner/v4/order/S3"
   },
   {
    "answer": {

@@ -1,0 +1,1047 @@
+{
+ "calls": [
+  {
+   "answer": {
+    "body_b64": "eyJtZXNzYWdlIjogIkZvcmJpZGRlbjpVbmF1dGhvcml6ZWQifQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 403,
+    "url": "https://spectrum-advertising-api.myntra.com/api/boot/mintadvantage"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "session=GONE",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-myntra-knuth": "yes",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://spectrum-advertising-api.myntra.com/api/boot/mintadvantage"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb29raWUiOiAiZXJwLmF0PUExOyBvdGhlcj14OyBzZXNzaW9uPVMxOyBlcnAuYXQ9QTI7IGVycC5ydD1SMTsgPWJhZDsgbm92YWwifQ==",
+    "headers": [
+     [
+      "content-type",
+      "text/plain"
+     ]
+    ],
+    "status": 200,
+    "url": "https://worker.example.com/api/portal-token/read?portal=myntra_ads"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "authorization": "Bearer dash-token",
+    "connection": "keep-alive",
+    "content-length": "0",
+    "host": "worker.example.com",
+    "user-agent": "python-httpx/0.28.1"
+   },
+   "method": "POST",
+   "url": "https://worker.example.com/api/portal-token/read?portal=myntra_ads"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJ1c2VyIjogeyJuYW1lIjogInUiLCAidGVhbXMiOiBbeyJ2YWx1ZXMiOiBbeyJ2YWx1ZSI6ICJBQTEyMyJ9LCB7InZhbHVlIjogIkJBOSJ9XX0sIHsidmFsdWVzIjogW3sidmFsdWUiOiAiQUExMjMifSwgeyJ2YWx1ZSI6ICJCQTkifV19LCB7InZhbHVlcyI6IFt7InZhbHVlIjogIkFBNzcifV19LCB7InZhbHVlcyI6IFt7InZhbHVlIjogIkJBNSJ9LCB7InZhbHVlIjogIkFBNSJ9LCAieCIsIHsidmFsdWUiOiBudWxsfV19XX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ],
+     [
+      "set-cookie",
+      "erp.at=A3; Path=/; HttpOnly"
+     ],
+     [
+      "set-cookie",
+      "_xsrf=X1; Path=/"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/boot/mintadvantage"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "erp.at=A2; session=S1; erp.rt=R1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-myntra-knuth": "yes",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://spectrum-advertising-api.myntra.com/api/boot/mintadvantage"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJvayI6IHRydWV9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://worker.example.com/api/portal-token?portal=myntra_ads"
+   },
+   "body": {
+    "json": {
+     "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+     "savedAt": "2026-12-15T08:30:00+05:30",
+     "source": "bot"
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "authorization": "Bearer dash-token",
+    "connection": "keep-alive",
+    "content-length": "113",
+    "content-type": "application/json",
+    "host": "worker.example.com",
+    "user-agent": "python-httpx/0.28.1"
+   },
+   "method": "POST",
+   "url": "https://worker.example.com/api/portal-token?portal=myntra_ads"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJhY2NvdW50TmFtZSI6ICIgQmluZGFsIEFkcyAiLCAiYnJhbmRDb2RlcyI6IFsiQjEiLCAiQjIiXX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/accounts/ad-account/details?adAccountId=AA123&enrichPartnerDetails=false"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/accounts/ad-account/details?adAccountId=AA123&enrichPartnerDetails=false"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzdGF0dXMiOiB7InN0YXR1c1R5cGUiOiAiU1VDQ0VTUyJ9LCAiZGF0YSI6IHsib3ZlcmFsbF9zdW1tYXJ5IjogeyJzcGVuZCI6ICI5MTAyNyJ9fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getSummary"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "date_filter": {
+      "end_date": 1796668199999,
+      "start_date": 1796063400000
+     }
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "93",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getSummary"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJyZXBvcnRfZGF0YSI6ICJsZXZlbCIsICJ0b3RhbF9yZWNvcmRzIjogNTIsICJsZXZlbCI6IHsiZW1wdHkiOiBbXSwgInJvd3MiOiBbeyJpZCI6ICJGSUVELTEtMCIsICJzcGVuZCI6IDB9LCB7ImlkIjogIkZJRUQtMS0xIiwgInNwZW5kIjogMX0sIHsiaWQiOiAiRklFRC0xLTIiLCAic3BlbmQiOiAyfSwgeyJpZCI6ICJGSUVELTEtMyIsICJzcGVuZCI6IDN9LCB7ImlkIjogIkZJRUQtMS00IiwgInNwZW5kIjogNH0sIHsiaWQiOiAiRklFRC0xLTUiLCAic3BlbmQiOiA1fSwgeyJpZCI6ICJGSUVELTEtNiIsICJzcGVuZCI6IDZ9LCB7ImlkIjogIkZJRUQtMS03IiwgInNwZW5kIjogN30sIHsiaWQiOiAiRklFRC0xLTgiLCAic3BlbmQiOiA4fSwgeyJpZCI6ICJGSUVELTEtOSIsICJzcGVuZCI6IDl9LCB7ImlkIjogIkZJRUQtMS0xMCIsICJzcGVuZCI6IDEwfSwgeyJpZCI6ICJGSUVELTEtMTEiLCAic3BlbmQiOiAxMX0sIHsiaWQiOiAiRklFRC0xLTEyIiwgInNwZW5kIjogMTJ9LCB7ImlkIjogIkZJRUQtMS0xMyIsICJzcGVuZCI6IDEzfSwgeyJpZCI6ICJGSUVELTEtMTQiLCAic3BlbmQiOiAxNH0sIHsiaWQiOiAiRklFRC0xLTE1IiwgInNwZW5kIjogMTV9LCB7ImlkIjogIkZJRUQtMS0xNiIsICJzcGVuZCI6IDE2fSwgeyJpZCI6ICJGSUVELTEtMTciLCAic3BlbmQiOiAxN30sIHsiaWQiOiAiRklFRC0xLTE4IiwgInNwZW5kIjogMTh9LCB7ImlkIjogIkZJRUQtMS0xOSIsICJzcGVuZCI6IDE5fSwgeyJpZCI6ICJGSUVELTEtMjAiLCAic3BlbmQiOiAyMH0sIHsiaWQiOiAiRklFRC0xLTIxIiwgInNwZW5kIjogMjF9LCB7ImlkIjogIkZJRUQtMS0yMiIsICJzcGVuZCI6IDIyfSwgeyJpZCI6ICJGSUVELTEtMjMiLCAic3BlbmQiOiAyM30sIHsiaWQiOiAiRklFRC0xLTI0IiwgInNwZW5kIjogMjR9LCB7ImlkIjogIkZJRUQtMS0yNSIsICJzcGVuZCI6IDI1fSwgeyJpZCI6ICJGSUVELTEtMjYiLCAic3BlbmQiOiAyNn0sIHsiaWQiOiAiRklFRC0xLTI3IiwgInNwZW5kIjogMjd9LCB7ImlkIjogIkZJRUQtMS0yOCIsICJzcGVuZCI6IDI4fSwgeyJpZCI6ICJGSUVELTEtMjkiLCAic3BlbmQiOiAyOX0sIHsiaWQiOiAiRklFRC0xLTMwIiwgInNwZW5kIjogMzB9LCB7ImlkIjogIkZJRUQtMS0zMSIsICJzcGVuZCI6IDMxfSwgeyJpZCI6ICJGSUVELTEtMzIiLCAic3BlbmQiOiAzMn0sIHsiaWQiOiAiRklFRC0xLTMzIiwgInNwZW5kIjogMzN9LCB7ImlkIjogIkZJRUQtMS0zNCIsICJzcGVuZCI6IDM0fSwgeyJpZCI6ICJGSUVELTEtMzUiLCAic3BlbmQiOiAzNX0sIHsiaWQiOiAiRklFRC0xLTM2IiwgInNwZW5kIjogMzZ9LCB7ImlkIjogIkZJRUQtMS0zNyIsICJzcGVuZCI6IDM3fSwgeyJpZCI6ICJGSUVELTEtMzgiLCAic3BlbmQiOiAzOH0sIHsiaWQiOiAiRklFRC0xLTM5IiwgInNwZW5kIjogMzl9LCB7ImlkIjogIkZJRUQtMS00MCIsICJzcGVuZCI6IDQwfSwgeyJpZCI6ICJGSUVELTEtNDEiLCAic3BlbmQiOiA0MX0sIHsiaWQiOiAiRklFRC0xLTQyIiwgInNwZW5kIjogNDJ9LCB7ImlkIjogIkZJRUQtMS00MyIsICJzcGVuZCI6IDQzfSwgeyJpZCI6ICJGSUVELTEtNDQiLCAic3BlbmQiOiA0NH0sIHsiaWQiOiAiRklFRC0xLTQ1IiwgInNwZW5kIjogNDV9LCB7ImlkIjogIkZJRUQtMS00NiIsICJzcGVuZCI6IDQ2fSwgeyJpZCI6ICJGSUVELTEtNDciLCAic3BlbmQiOiA0N30sIHsiaWQiOiAiRklFRC0xLTQ4IiwgInNwZW5kIjogNDh9LCB7ImlkIjogIkZJRUQtMS00OSIsICJzcGVuZCI6IDQ5fV0sICJuIjogM319fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "date_filter": {
+      "end_date": 1796668199999,
+      "start_date": 1796063400000
+     },
+     "pagination_context": {
+      "page_number": 1,
+      "page_size": 50
+     },
+     "report_view": "REPORT_VIEW_CAMPAIGN_VIEW_UNSPECIFIED",
+     "sorting": []
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "214",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJyZXBvcnRfZGF0YSI6ICJsZXZlbCIsICJ0b3RhbF9yZWNvcmRzIjogNTIsICJsZXZlbCI6IHsiZW1wdHkiOiBbXSwgInJvd3MiOiBbeyJpZCI6ICJGSUVELTItMCIsICJzcGVuZCI6IDB9LCB7ImlkIjogIkZJRUQtMi0xIiwgInNwZW5kIjogMX1dLCAibiI6IDN9fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "date_filter": {
+      "end_date": 1796668199999,
+      "start_date": 1796063400000
+     },
+     "pagination_context": {
+      "page_number": 2,
+      "page_size": 50
+     },
+     "report_view": "REPORT_VIEW_CAMPAIGN_VIEW_UNSPECIFIED",
+     "sorting": []
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "214",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YmFkIGdhdGV3YXk8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 502,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "ad_group_id": "g7",
+     "campaign_id": 42,
+     "date_filter": {
+      "end_date": 1796668199999,
+      "start_date": 1796063400000
+     },
+     "pagination_context": {
+      "page_number": 1,
+      "page_size": 50
+     },
+     "report_view": "REPORT_VIEW_STYLE_VIEW",
+     "sorting": []
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "235",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJyZXBvcnRfZGF0YSI6ICJsZXZlbCIsICJ0b3RhbF9yZWNvcmRzIjogNTIsICJsZXZlbCI6IHsiZW1wdHkiOiBbXSwgInJvd3MiOiBbeyJpZCI6ICJWSUVXLTEtMCIsICJzcGVuZCI6IDB9LCB7ImlkIjogIlZJRVctMS0xIiwgInNwZW5kIjogMX0sIHsiaWQiOiAiVklFVy0xLTIiLCAic3BlbmQiOiAyfSwgeyJpZCI6ICJWSUVXLTEtMyIsICJzcGVuZCI6IDN9LCB7ImlkIjogIlZJRVctMS00IiwgInNwZW5kIjogNH0sIHsiaWQiOiAiVklFVy0xLTUiLCAic3BlbmQiOiA1fSwgeyJpZCI6ICJWSUVXLTEtNiIsICJzcGVuZCI6IDZ9LCB7ImlkIjogIlZJRVctMS03IiwgInNwZW5kIjogN30sIHsiaWQiOiAiVklFVy0xLTgiLCAic3BlbmQiOiA4fSwgeyJpZCI6ICJWSUVXLTEtOSIsICJzcGVuZCI6IDl9LCB7ImlkIjogIlZJRVctMS0xMCIsICJzcGVuZCI6IDEwfSwgeyJpZCI6ICJWSUVXLTEtMTEiLCAic3BlbmQiOiAxMX0sIHsiaWQiOiAiVklFVy0xLTEyIiwgInNwZW5kIjogMTJ9LCB7ImlkIjogIlZJRVctMS0xMyIsICJzcGVuZCI6IDEzfSwgeyJpZCI6ICJWSUVXLTEtMTQiLCAic3BlbmQiOiAxNH0sIHsiaWQiOiAiVklFVy0xLTE1IiwgInNwZW5kIjogMTV9LCB7ImlkIjogIlZJRVctMS0xNiIsICJzcGVuZCI6IDE2fSwgeyJpZCI6ICJWSUVXLTEtMTciLCAic3BlbmQiOiAxN30sIHsiaWQiOiAiVklFVy0xLTE4IiwgInNwZW5kIjogMTh9LCB7ImlkIjogIlZJRVctMS0xOSIsICJzcGVuZCI6IDE5fSwgeyJpZCI6ICJWSUVXLTEtMjAiLCAic3BlbmQiOiAyMH0sIHsiaWQiOiAiVklFVy0xLTIxIiwgInNwZW5kIjogMjF9LCB7ImlkIjogIlZJRVctMS0yMiIsICJzcGVuZCI6IDIyfSwgeyJpZCI6ICJWSUVXLTEtMjMiLCAic3BlbmQiOiAyM30sIHsiaWQiOiAiVklFVy0xLTI0IiwgInNwZW5kIjogMjR9LCB7ImlkIjogIlZJRVctMS0yNSIsICJzcGVuZCI6IDI1fSwgeyJpZCI6ICJWSUVXLTEtMjYiLCAic3BlbmQiOiAyNn0sIHsiaWQiOiAiVklFVy0xLTI3IiwgInNwZW5kIjogMjd9LCB7ImlkIjogIlZJRVctMS0yOCIsICJzcGVuZCI6IDI4fSwgeyJpZCI6ICJWSUVXLTEtMjkiLCAic3BlbmQiOiAyOX0sIHsiaWQiOiAiVklFVy0xLTMwIiwgInNwZW5kIjogMzB9LCB7ImlkIjogIlZJRVctMS0zMSIsICJzcGVuZCI6IDMxfSwgeyJpZCI6ICJWSUVXLTEtMzIiLCAic3BlbmQiOiAzMn0sIHsiaWQiOiAiVklFVy0xLTMzIiwgInNwZW5kIjogMzN9LCB7ImlkIjogIlZJRVctMS0zNCIsICJzcGVuZCI6IDM0fSwgeyJpZCI6ICJWSUVXLTEtMzUiLCAic3BlbmQiOiAzNX0sIHsiaWQiOiAiVklFVy0xLTM2IiwgInNwZW5kIjogMzZ9LCB7ImlkIjogIlZJRVctMS0zNyIsICJzcGVuZCI6IDM3fSwgeyJpZCI6ICJWSUVXLTEtMzgiLCAic3BlbmQiOiAzOH0sIHsiaWQiOiAiVklFVy0xLTM5IiwgInNwZW5kIjogMzl9LCB7ImlkIjogIlZJRVctMS00MCIsICJzcGVuZCI6IDQwfSwgeyJpZCI6ICJWSUVXLTEtNDEiLCAic3BlbmQiOiA0MX0sIHsiaWQiOiAiVklFVy0xLTQyIiwgInNwZW5kIjogNDJ9LCB7ImlkIjogIlZJRVctMS00MyIsICJzcGVuZCI6IDQzfSwgeyJpZCI6ICJWSUVXLTEtNDQiLCAic3BlbmQiOiA0NH0sIHsiaWQiOiAiVklFVy0xLTQ1IiwgInNwZW5kIjogNDV9LCB7ImlkIjogIlZJRVctMS00NiIsICJzcGVuZCI6IDQ2fSwgeyJpZCI6ICJWSUVXLTEtNDciLCAic3BlbmQiOiA0N30sIHsiaWQiOiAiVklFVy0xLTQ4IiwgInNwZW5kIjogNDh9LCB7ImlkIjogIlZJRVctMS00OSIsICJzcGVuZCI6IDQ5fV0sICJuIjogM319fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "ad_group_id": "g7",
+     "campaign_id": 42,
+     "date_filter": {
+      "end_date": 1796668199999,
+      "start_date": 1796063400000
+     },
+     "pagination_context": {
+      "page_number": 1,
+      "page_size": 50
+     },
+     "report_view": "REPORT_VIEW_STYLE_VIEW",
+     "sorting": []
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "235",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJyZXBvcnRfZGF0YSI6ICJsZXZlbCIsICJ0b3RhbF9yZWNvcmRzIjogNTIsICJsZXZlbCI6IHsiZW1wdHkiOiBbXSwgInJvd3MiOiBbeyJpZCI6ICJWSUVXLTItMCIsICJzcGVuZCI6IDB9LCB7ImlkIjogIlZJRVctMi0xIiwgInNwZW5kIjogMX1dLCAibiI6IDN9fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "ad_group_id": "g7",
+     "campaign_id": 42,
+     "date_filter": {
+      "end_date": 1796668199999,
+      "start_date": 1796063400000
+     },
+     "pagination_context": {
+      "page_number": 2,
+      "page_size": 50
+     },
+     "report_view": "REPORT_VIEW_STYLE_VIEW",
+     "sorting": []
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "235",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/reporting/getReport"
+  },
+  {
+   "answer": {
+    "body_b64": "bm90IGhlcmU=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 404,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/getWalletSummary?ad_account_id=AA123"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/getWalletSummary?ad_account_id=AA123"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzdGF0dXMiOiB7InN0YXR1c1R5cGUiOiAiRVJST1IiLCAic3RhdHVzTWVzc2FnZSI6ICIifX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://spectrum-advertising-api.myntra.com/api/mint/khabri/getActionCards"
+   },
+   "body": {
+    "json": {
+     "ad_account_id": "AA123",
+     "filter": {
+      "insightIds": []
+     },
+     "pagination": {
+      "page": 0,
+      "size": 20
+     }
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "ad-account-id": "AA123",
+    "business-account-id": "BA9",
+    "connection": "keep-alive",
+    "content-length": "86",
+    "content-type": "application/json",
+    "cookie": "erp.at=A3; session=S1; erp.rt=R1; _xsrf=X1",
+    "host": "spectrum-advertising-api.myntra.com",
+    "origin": "https://advertising.myntra.com",
+    "referer": "https://advertising.myntra.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "x-myntra-app-name": "mintadvantage",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://spectrum-advertising-api.myntra.com/api/mint/khabri/getActionCards"
+  }
+ ],
+ "results": [
+  {
+   "result": {
+    "erp.rt": "R",
+    "session": "S"
+   },
+   "step": "parse_curl"
+  },
+  {
+   "result": {
+    "_xsrf": "Q",
+    "erp.at": "T"
+   },
+   "step": "parse_lines"
+  },
+  {
+   "result": {
+    "erp.at": "Y",
+    "session": "Z"
+   },
+   "step": "parse_header"
+  },
+  {
+   "result": [
+    1796063400000,
+    1796149799999
+   ],
+   "step": "ms"
+  },
+  {
+   "result": [
+    "2025-12-01",
+    "2025-12-01"
+   ],
+   "step": "day_of"
+  },
+  {
+   "result": [
+    91027.0,
+    3.0,
+    2.5,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "step": "num"
+  },
+  {
+   "error": "Myntra Ads login ended (HTTP 403 on /boot/mintadvantage): sign in again and run python scripts/myntra/myntra_session.py ADS",
+   "step": "expired"
+  },
+  {
+   "error": "no Myntra Ads login saved (python scripts/myntra/myntra_session.py ADS)",
+   "step": "no_login"
+  },
+  {
+   "result": [
+    [
+     "AA123",
+     "BA9",
+     "",
+     []
+    ],
+    [
+     "AA5",
+     "BA5",
+     "",
+     []
+    ]
+   ],
+   "step": "accounts"
+  },
+  {
+   "result": {
+    "_xsrf": "X1",
+    "erp.at": "A3",
+    "erp.rt": "R1",
+    "session": "S1"
+   },
+   "step": "cookies"
+  },
+  {
+   "result": [
+    "AA123",
+    "BA9",
+    "Bindal Ads",
+    [
+     "B1",
+     "B2"
+    ]
+   ],
+   "step": "details"
+  },
+  {
+   "result": {
+    "overall_summary": {
+     "spend": "91027"
+    }
+   },
+   "step": "summary"
+  },
+  {
+   "result": [
+    {
+     "id": "FIED-1-0",
+     "spend": 0
+    },
+    {
+     "id": "FIED-1-1",
+     "spend": 1
+    },
+    {
+     "id": "FIED-1-2",
+     "spend": 2
+    },
+    {
+     "id": "FIED-1-3",
+     "spend": 3
+    },
+    {
+     "id": "FIED-1-4",
+     "spend": 4
+    },
+    {
+     "id": "FIED-1-5",
+     "spend": 5
+    },
+    {
+     "id": "FIED-1-6",
+     "spend": 6
+    },
+    {
+     "id": "FIED-1-7",
+     "spend": 7
+    },
+    {
+     "id": "FIED-1-8",
+     "spend": 8
+    },
+    {
+     "id": "FIED-1-9",
+     "spend": 9
+    },
+    {
+     "id": "FIED-1-10",
+     "spend": 10
+    },
+    {
+     "id": "FIED-1-11",
+     "spend": 11
+    },
+    {
+     "id": "FIED-1-12",
+     "spend": 12
+    },
+    {
+     "id": "FIED-1-13",
+     "spend": 13
+    },
+    {
+     "id": "FIED-1-14",
+     "spend": 14
+    },
+    {
+     "id": "FIED-1-15",
+     "spend": 15
+    },
+    {
+     "id": "FIED-1-16",
+     "spend": 16
+    },
+    {
+     "id": "FIED-1-17",
+     "spend": 17
+    },
+    {
+     "id": "FIED-1-18",
+     "spend": 18
+    },
+    {
+     "id": "FIED-1-19",
+     "spend": 19
+    },
+    {
+     "id": "FIED-1-20",
+     "spend": 20
+    },
+    {
+     "id": "FIED-1-21",
+     "spend": 21
+    },
+    {
+     "id": "FIED-1-22",
+     "spend": 22
+    },
+    {
+     "id": "FIED-1-23",
+     "spend": 23
+    },
+    {
+     "id": "FIED-1-24",
+     "spend": 24
+    },
+    {
+     "id": "FIED-1-25",
+     "spend": 25
+    },
+    {
+     "id": "FIED-1-26",
+     "spend": 26
+    },
+    {
+     "id": "FIED-1-27",
+     "spend": 27
+    },
+    {
+     "id": "FIED-1-28",
+     "spend": 28
+    },
+    {
+     "id": "FIED-1-29",
+     "spend": 29
+    },
+    {
+     "id": "FIED-1-30",
+     "spend": 30
+    },
+    {
+     "id": "FIED-1-31",
+     "spend": 31
+    },
+    {
+     "id": "FIED-1-32",
+     "spend": 32
+    },
+    {
+     "id": "FIED-1-33",
+     "spend": 33
+    },
+    {
+     "id": "FIED-1-34",
+     "spend": 34
+    },
+    {
+     "id": "FIED-1-35",
+     "spend": 35
+    },
+    {
+     "id": "FIED-1-36",
+     "spend": 36
+    },
+    {
+     "id": "FIED-1-37",
+     "spend": 37
+    },
+    {
+     "id": "FIED-1-38",
+     "spend": 38
+    },
+    {
+     "id": "FIED-1-39",
+     "spend": 39
+    },
+    {
+     "id": "FIED-1-40",
+     "spend": 40
+    },
+    {
+     "id": "FIED-1-41",
+     "spend": 41
+    },
+    {
+     "id": "FIED-1-42",
+     "spend": 42
+    },
+    {
+     "id": "FIED-1-43",
+     "spend": 43
+    },
+    {
+     "id": "FIED-1-44",
+     "spend": 44
+    },
+    {
+     "id": "FIED-1-45",
+     "spend": 45
+    },
+    {
+     "id": "FIED-1-46",
+     "spend": 46
+    },
+    {
+     "id": "FIED-1-47",
+     "spend": 47
+    },
+    {
+     "id": "FIED-1-48",
+     "spend": 48
+    },
+    {
+     "id": "FIED-1-49",
+     "spend": 49
+    },
+    {
+     "id": "FIED-2-0",
+     "spend": 0
+    },
+    {
+     "id": "FIED-2-1",
+     "spend": 1
+    }
+   ],
+   "step": "campaigns"
+  },
+  {
+   "result": [
+    {
+     "id": "VIEW-1-0",
+     "spend": 0
+    },
+    {
+     "id": "VIEW-1-1",
+     "spend": 1
+    },
+    {
+     "id": "VIEW-1-2",
+     "spend": 2
+    },
+    {
+     "id": "VIEW-1-3",
+     "spend": 3
+    },
+    {
+     "id": "VIEW-1-4",
+     "spend": 4
+    },
+    {
+     "id": "VIEW-1-5",
+     "spend": 5
+    },
+    {
+     "id": "VIEW-1-6",
+     "spend": 6
+    },
+    {
+     "id": "VIEW-1-7",
+     "spend": 7
+    },
+    {
+     "id": "VIEW-1-8",
+     "spend": 8
+    },
+    {
+     "id": "VIEW-1-9",
+     "spend": 9
+    },
+    {
+     "id": "VIEW-1-10",
+     "spend": 10
+    },
+    {
+     "id": "VIEW-1-11",
+     "spend": 11
+    },
+    {
+     "id": "VIEW-1-12",
+     "spend": 12
+    },
+    {
+     "id": "VIEW-1-13",
+     "spend": 13
+    },
+    {
+     "id": "VIEW-1-14",
+     "spend": 14
+    },
+    {
+     "id": "VIEW-1-15",
+     "spend": 15
+    },
+    {
+     "id": "VIEW-1-16",
+     "spend": 16
+    },
+    {
+     "id": "VIEW-1-17",
+     "spend": 17
+    },
+    {
+     "id": "VIEW-1-18",
+     "spend": 18
+    },
+    {
+     "id": "VIEW-1-19",
+     "spend": 19
+    },
+    {
+     "id": "VIEW-1-20",
+     "spend": 20
+    },
+    {
+     "id": "VIEW-1-21",
+     "spend": 21
+    },
+    {
+     "id": "VIEW-1-22",
+     "spend": 22
+    },
+    {
+     "id": "VIEW-1-23",
+     "spend": 23
+    },
+    {
+     "id": "VIEW-1-24",
+     "spend": 24
+    },
+    {
+     "id": "VIEW-1-25",
+     "spend": 25
+    },
+    {
+     "id": "VIEW-1-26",
+     "spend": 26
+    },
+    {
+     "id": "VIEW-1-27",
+     "spend": 27
+    },
+    {
+     "id": "VIEW-1-28",
+     "spend": 28
+    },
+    {
+     "id": "VIEW-1-29",
+     "spend": 29
+    },
+    {
+     "id": "VIEW-1-30",
+     "spend": 30
+    },
+    {
+     "id": "VIEW-1-31",
+     "spend": 31
+    },
+    {
+     "id": "VIEW-1-32",
+     "spend": 32
+    },
+    {
+     "id": "VIEW-1-33",
+     "spend": 33
+    },
+    {
+     "id": "VIEW-1-34",
+     "spend": 34
+    },
+    {
+     "id": "VIEW-1-35",
+     "spend": 35
+    },
+    {
+     "id": "VIEW-1-36",
+     "spend": 36
+    },
+    {
+     "id": "VIEW-1-37",
+     "spend": 37
+    },
+    {
+     "id": "VIEW-1-38",
+     "spend": 38
+    },
+    {
+     "id": "VIEW-1-39",
+     "spend": 39
+    },
+    {
+     "id": "VIEW-1-40",
+     "spend": 40
+    },
+    {
+     "id": "VIEW-1-41",
+     "spend": 41
+    },
+    {
+     "id": "VIEW-1-42",
+     "spend": 42
+    },
+    {
+     "id": "VIEW-1-43",
+     "spend": 43
+    },
+    {
+     "id": "VIEW-1-44",
+     "spend": 44
+    },
+    {
+     "id": "VIEW-1-45",
+     "spend": 45
+    },
+    {
+     "id": "VIEW-1-46",
+     "spend": 46
+    },
+    {
+     "id": "VIEW-1-47",
+     "spend": 47
+    },
+    {
+     "id": "VIEW-1-48",
+     "spend": 48
+    },
+    {
+     "id": "VIEW-1-49",
+     "spend": 49
+    },
+    {
+     "id": "VIEW-2-0",
+     "spend": 0
+    },
+    {
+     "id": "VIEW-2-1",
+     "spend": 1
+    }
+   ],
+   "step": "styles"
+  },
+  {
+   "error": "Client error '404 Not Found' for url 'https://spectrum-advertising-api.myntra.com/api/mint/getWalletSummary?ad_account_id=AA123'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404",
+   "step": "wallet"
+  },
+  {
+   "error": "Myntra Ads /mint/khabri/getActionCards: {'statusType': 'ERROR', 'statusMessage': ''}",
+   "step": "cards"
+  }
+ ],
+ "settings": {
+  "DASHBOARD_TOKEN": "dash-token",
+  "DASHBOARD_URL": "https://worker.example.com",
+  "now": "2026-12-15T08:30:00+05:30"
+ }
+}

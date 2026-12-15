@@ -682,8 +682,92 @@ def myntra_api_steps(m) -> None:
     save("myntra_api", rec.calls, results, {"channel_pages": MAPI_CHANNEL_PAGES})
 
 
+# ------------------------------------------------------------------------------------------------ Myntra Ads
+
+ADS_PASTED = json.dumps({"cookie": "erp.at=A1; other=x; session=S1; erp.at=A2; erp.rt=R1; =bad; noval"})
+
+
+def ads_route() -> Route:
+    seen: dict[str, int] = {}
+
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        n = seen[u.path] = seen.get(u.path, 0) + 1
+        if u.path == "/api/portal-token/read":
+            return answer(200, ADS_PASTED.encode(), [("content-type", "text/plain")])
+        if u.path == "/api/portal-token":
+            return answer(200, {"ok": True})
+        if u.path == "/api/boot/mintadvantage":
+            if "session=GONE" in r.headers.get("cookie", ""):
+                return answer(403, {"message": "Forbidden:Unauthorized"})
+            teams = [{"values": [{"value": "AA123"}, {"value": "BA9"}]}, {"values": [{"value": "AA123"}, {"value": "BA9"}]},
+                     {"values": [{"value": "AA77"}]}, {"values": [{"value": "BA5"}, {"value": "AA5"}, "x", {"value": None}]}]
+            return 200, [("content-type", "application/json"), ("set-cookie", "erp.at=A3; Path=/; HttpOnly"),
+                         ("set-cookie", "_xsrf=X1; Path=/")], json.dumps({"user": {"name": "u", "teams": teams}}).encode()
+        if u.path == "/api/mint/accounts/ad-account/details":
+            return answer(200, {"data": {"accountName": " Bindal Ads ", "brandCodes": ["B1", "B2"]}})
+        if u.path == "/api/mint/reporting/getSummary":
+            return answer(200, {"status": {"statusType": "SUCCESS"}, "data": {"overall_summary": {"spend": "91027"}}})
+        if u.path == "/api/mint/reporting/getReport":
+            body = json.loads(r.content)
+            if body["report_view"] == "REPORT_VIEW_STYLE_VIEW" and n == 3:
+                return answer(502, "<html>bad gateway</html>")
+            page = body["pagination_context"]["page_number"]
+            rows = [{"id": f"{body['report_view'][-4:]}-{page}-{i}", "spend": i} for i in range(50 if page == 1 else 2)]
+            return answer(200, {"data": {"report_data": "level", "total_records": 52,
+                                         "level": {"empty": [], "rows": rows, "n": 3}}})
+        if u.path == "/api/mint/getWalletSummary":
+            return answer(404, "not here")
+        if u.path == "/api/mint/khabri/getActionCards":
+            return answer(200, {"status": {"statusType": "ERROR", "statusMessage": ""}})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+def myntra_ads() -> None:
+    import importlib
+    from datetime import datetime as real_dt
+
+    from ultron.workings.portals import myntra_ads as m
+    m = importlib.reload(m)                            # other goldens patch this module and leave it patched
+    settings = {"DASHBOARD_URL": "https://worker.example.com", "DASHBOARD_TOKEN": "dash-token"}
+    os.environ.update(settings)
+    now = real_dt.fromisoformat("2026-12-15T08:30:00+05:30")
+
+    class Fixed(real_dt):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            return now.astimezone(tz) if tz else now.replace(tzinfo=None)
+
+    m.datetime = Fixed                                 # type: ignore[misc]
+    results: list = []
+    with Recorder(ads_route()) as rec:
+        step(results, "parse_curl", lambda: m.parse_cookies("curl 'x' -b 'erp.rt=R; session=S; x=1' -H 'a: b'"))
+        step(results, "parse_lines", lambda: m.parse_cookies("accept\n*/*\ncookie\n  erp.at=T; _xsrf=Q\nreferer\nx"))
+        step(results, "parse_header", lambda: m.parse_cookies("Cookie: session=Z; erp.at=Y"))
+        step(results, "ms", lambda: [m.ms(date(2026, 12, 1)), m.ms(date(2026, 12, 1), True)])
+        step(results, "day_of", lambda: [m.day_of(1764527400000).isoformat(), m.day_of("1764613799999").isoformat()])
+        step(results, "num", lambda: [m.num("91027"), m.num(3), m.num({"total": "2.5", "direct": 1}), m.num(""), m.num(None),
+                                      m.num({"direct": 1})])
+        step(results, "expired", lambda: m.MyntraAds({"session": "GONE"}).boot())
+        step(results, "no_login", lambda: m.MyntraAds({"erp.rt": "R"}))
+        ads = m.connect()
+        step(results, "accounts", lambda: [[a.ad_account, a.business, a.name, list(a.brands)] for a in ads.accounts])
+        step(results, "cookies", lambda: ads.cookies())
+        acc = ads.accounts[0]
+        step(results, "details", lambda: (lambda d: [d.ad_account, d.business, d.name, list(d.brands)])(ads.details(acc)))
+        step(results, "summary", lambda: ads.summary(acc, date(2026, 12, 1), date(2026, 12, 7)))
+        step(results, "campaigns", lambda: ads.report(acc, m.VIEW_CAMPAIGN, date(2026, 12, 1), date(2026, 12, 7)))
+        step(results, "styles", lambda: ads.report(acc, m.VIEW_STYLE, date(2026, 12, 1), date(2026, 12, 7),
+                                                   campaign_id=42, ad_group_id="g7"))
+        step(results, "wallet", lambda: ads.wallet(acc))
+        step(results, "cards", lambda: ads.action_cards(acc))
+    save("myntra_ads", rec.calls, results, {**settings, "now": now.isoformat()})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
-         "myntra_api": myntra_api}
+         "myntra_api": myntra_api, "myntra_ads": myntra_ads}
 
 
 def main(names: list[str]) -> int:

@@ -393,3 +393,117 @@ fn myntra_api_dry_run() {
     }
     check("myntra_api", &g, &replay, out);
 }
+
+#[test]
+fn myntra_ads_dry_run() {
+    use ultron_core::wire::Wire;
+    use ultron_portals::myntra_ads::{
+        AdsSettings, MyntraAds, VIEW_CAMPAIGN, VIEW_STYLE, connect, day_of, ms, num, parse_cookies,
+    };
+    use ultron_portals::util::Fields;
+    let g = golden("myntra_ads");
+    let st = &g["settings"];
+    let text = |k: &str| st[k].as_str().unwrap_or_default().to_string();
+    let settings = AdsSettings {
+        dashboard_url: text("DASHBOARD_URL"),
+        dashboard_token: text("DASHBOARD_TOKEN"),
+        session_json: String::new(),
+    };
+    let now = chrono::DateTime::parse_from_rfc3339(&text("now")).expect("now");
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let wire: Arc<dyn Wire> = replay.clone();
+    let fields = |f: Fields| Value::Object(f.0.into_iter().map(|(k, v)| (k, json!(v))).collect());
+    let ok = |v: Value| Ok::<_, String>(v);
+    let acc_json = |a: &ultron_portals::myntra_ads::AdAccount| json!([a.ad_account, a.business, a.name, a.brands]);
+    let mut out = vec![
+        step(
+            "parse_curl",
+            ok(fields(parse_cookies(
+                "curl 'x' -b 'erp.rt=R; session=S; x=1' -H 'a: b'",
+            ))),
+            |v| v,
+        ),
+        step(
+            "parse_lines",
+            ok(fields(parse_cookies(
+                "accept\n*/*\ncookie\n  erp.at=T; _xsrf=Q\nreferer\nx",
+            ))),
+            |v| v,
+        ),
+        step(
+            "parse_header",
+            ok(fields(parse_cookies("Cookie: session=Z; erp.at=Y"))),
+            |v| v,
+        ),
+        step(
+            "ms",
+            ok(json!([ms(d(2026, 12, 1), false), ms(d(2026, 12, 1), true)])),
+            |v| v,
+        ),
+        step(
+            "day_of",
+            ok(json!(
+                [day_of(&json!(1764527400000i64)), day_of(&json!("1764613799999"))]
+                    .iter()
+                    .map(|d| d.map(|d| d.to_string()))
+                    .collect::<Vec<_>>()
+            )),
+            |v| v,
+        ),
+        step(
+            "num",
+            ok(json!([
+                num(&json!("91027")),
+                num(&json!(3)),
+                num(&json!({"total": "2.5", "direct": 1})),
+                num(&json!("")),
+                num(&Value::Null),
+                num(&json!({"direct": 1}))
+            ])),
+            |v| v,
+        ),
+        step(
+            "expired",
+            MyntraAds::new(wire.clone(), &Fields(vec![("session".into(), "GONE".into())])).and_then(|mut a| a.boot()),
+            |_| Value::Null,
+        ),
+        step(
+            "no_login",
+            MyntraAds::new(wire.clone(), &Fields(vec![("erp.rt".into(), "R".into())])),
+            |_| Value::Null,
+        ),
+    ];
+    let ads = connect(&wire, &settings, now).expect("connect");
+    let acc = ads.accounts[0].clone();
+    out.push(step(
+        "accounts",
+        ok(json!(ads.accounts.iter().map(acc_json).collect::<Vec<_>>())),
+        |v| v,
+    ));
+    out.push(step("cookies", ok(fields(ads.cookies())), |v| v));
+    out.push(step("details", ads.details(&acc), |a| acc_json(&a)));
+    out.push(step(
+        "summary",
+        ads.summary(&acc, d(2026, 12, 1), d(2026, 12, 7)),
+        |v| v,
+    ));
+    out.push(step(
+        "campaigns",
+        ads.report(&acc, VIEW_CAMPAIGN, d(2026, 12, 1), d(2026, 12, 7), &[]),
+        Value::Array,
+    ));
+    out.push(step(
+        "styles",
+        ads.report(
+            &acc,
+            VIEW_STYLE,
+            d(2026, 12, 1),
+            d(2026, 12, 7),
+            &[("campaign_id", json!(42)), ("ad_group_id", json!("g7"))],
+        ),
+        Value::Array,
+    ));
+    out.push(step("wallet", ads.wallet(&acc), |v| v));
+    out.push(step("cards", ads.action_cards(&acc), Value::Array));
+    check("myntra_ads", &g, &replay, out);
+}

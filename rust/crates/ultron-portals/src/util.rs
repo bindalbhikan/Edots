@@ -92,3 +92,35 @@ impl Fields {
         }
     }
 }
+
+/// httpx's `raise_for_status` for an answer of 400 or more: its message, word for word.
+pub fn status_error(r: &Resp) -> Option<String> {
+    if r.status < 400 {
+        return None;
+    }
+    let reason = match r.status {
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        408 => "Request Timeout",
+        409 => "Conflict",
+        410 => "Gone",
+        413 => "Request Entity Too Large",
+        415 => "Unsupported Media Type",
+        422 => "Unprocessable Entity",
+        429 => "Too Many Requests",
+        500 => "Internal Server Error",
+        501 => "Not Implemented",
+        502 => "Bad Gateway",
+        503 => "Service Unavailable",
+        504 => "Gateway Timeout",
+        _ => "",
+    };
+    let kind = if r.status < 500 { "Client error" } else { "Server error" };
+    Some(format!(
+        "{kind} '{} {reason}' for url '{}'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/{}",
+        r.status, r.url, r.status
+    ))
+}
