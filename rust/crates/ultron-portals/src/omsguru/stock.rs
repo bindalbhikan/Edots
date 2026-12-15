@@ -118,7 +118,7 @@ fn csv_row(fields: &[String]) -> String {
 }
 
 /// Python's csv.reader rows (quotes, doubled quotes, "\r\n" or "\n"); blank lines left out as DictReader does.
-fn csv_rows(text: &str) -> Vec<Vec<String>> {
+pub(crate) fn csv_rows(text: &str) -> Vec<Vec<String>> {
     let mut rows = vec![];
     let (mut row, mut field) = (Vec::<String>::new(), String::new());
     let (mut quoted, mut started) = (false, false);

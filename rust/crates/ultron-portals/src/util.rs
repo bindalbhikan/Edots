@@ -308,6 +308,59 @@ pub enum Kind {
     Int,
     Dict,
     ListOfDict,
+    Float,
+    /// a `date` ("YYYY-MM-DD" text or a number)
+    Date,
+    Bool,
+    /// `str | None`: absent or null passes
+    OptStr,
+    OptInt,
+    OptFloat,
+    OptBool,
+    /// `str | int | None`
+    OptStrInt,
+}
+
+/// pydantic's lax int: why a value is not one, or None when it is.
+fn int_error(v: &Value) -> Option<&'static str> {
+    match v {
+        Value::Bool(_) => None,
+        Value::Number(n) if n.is_i64() || n.is_u64() => None,
+        Value::Number(n) => n.as_f64().filter(|x| x.fract() != 0.0).map(|_| "int_from_float"),
+        Value::String(s) if s.trim().parse::<i64>().is_ok() => None,
+        Value::String(_) => Some("int_parsing"),
+        _ => Some("int_type"),
+    }
+}
+
+fn float_error(v: &Value) -> Option<&'static str> {
+    match v {
+        Value::Bool(_) | Value::Number(_) => None,
+        Value::String(s) if s.trim().parse::<f64>().is_ok() => None,
+        Value::String(_) => Some("float_parsing"),
+        _ => Some("float_type"),
+    }
+}
+
+fn bool_error(v: &Value) -> Option<&'static str> {
+    const WORDS: [&str; 12] = ["0", "off", "f", "false", "n", "no", "1", "on", "t", "true", "y", "yes"];
+    match v {
+        Value::Bool(_) => None,
+        Value::Number(n) if n.as_f64().is_some_and(|x| x == 0.0 || x == 1.0) => None,
+        Value::Number(_) => Some("bool_parsing"),
+        Value::String(s) if WORDS.contains(&s.trim().to_lowercase().as_str()) => None,
+        Value::String(_) => Some("bool_parsing"),
+        _ => Some("bool_type"),
+    }
+}
+
+fn date_error(v: &Value) -> Option<&'static str> {
+    match v {
+        Value::Number(_) => None,
+        Value::String(s) if chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok() && s.len() == 10 => None,
+        Value::String(_) => Some("date_from_datetime_parsing"),
+        _ => Some("date_type"),
+    }
 }
 
 /// Python's `check_rows` for a model of plain fields: the first row in another shape named as pydantic names it.
@@ -315,25 +368,46 @@ pub fn check_shape(rows: &[Value], fields: &[(&str, Kind)], what: &str, key: &st
     for row in rows {
         let mut bad = vec![];
         for (f, kind) in fields {
+            let optional = matches!(
+                kind,
+                Kind::OptStr | Kind::OptInt | Kind::OptFloat | Kind::OptBool | Kind::OptStrInt
+            );
             let Some(v) = row.get(*f) else {
-                bad.push(format!("{f} (missing)"));
+                if !optional {
+                    bad.push(format!("{f} (missing)"));
+                }
                 continue;
             };
             match kind {
                 Kind::Str if !v.is_string() => bad.push(format!("{f} (string_type)")),
                 Kind::Dict if !v.is_object() => bad.push(format!("{f} (dict_type)")),
-                Kind::Int => match v {
-                    Value::Bool(_) => {}
-                    Value::Number(n) if n.is_i64() || n.is_u64() => {}
-                    Value::Number(n) => {
-                        if n.as_f64().is_some_and(|x| x.fract() != 0.0) {
-                            bad.push(format!("{f} (int_from_float)"));
-                        }
+                Kind::Int | Kind::OptInt => {
+                    if let Some(e) = int_error(v).filter(|_| !(v.is_null() && matches!(kind, Kind::OptInt))) {
+                        bad.push(format!("{f} ({e})"));
                     }
-                    Value::String(s) if s.trim().parse::<i64>().is_ok() => {}
-                    Value::String(_) => bad.push(format!("{f} (int_parsing)")),
-                    _ => bad.push(format!("{f} (int_type)")),
-                },
+                }
+                Kind::Float | Kind::OptFloat => {
+                    if let Some(e) = float_error(v).filter(|_| !(v.is_null() && matches!(kind, Kind::OptFloat))) {
+                        bad.push(format!("{f} ({e})"));
+                    }
+                }
+                Kind::Bool | Kind::OptBool => {
+                    if let Some(e) = bool_error(v).filter(|_| !(v.is_null() && matches!(kind, Kind::OptBool))) {
+                        bad.push(format!("{f} ({e})"));
+                    }
+                }
+                Kind::Date => {
+                    if let Some(e) = date_error(v) {
+                        bad.push(format!("{f} ({e})"));
+                    }
+                }
+                Kind::OptStr if !v.is_null() && !v.is_string() => bad.push(format!("{f} (string_type)")),
+                Kind::OptStrInt if !v.is_null() && !v.is_string() => {
+                    if let Some(e) = int_error(v) {
+                        bad.push(format!("{f}.str (string_type)"));
+                        bad.push(format!("{f}.int ({e})"));
+                    }
+                }
                 Kind::ListOfDict => match v {
                     Value::Array(items) => {
                         for (i, item) in items.iter().enumerate() {

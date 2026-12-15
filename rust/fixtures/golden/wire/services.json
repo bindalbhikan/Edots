@@ -2,6 +2,69 @@
  "calls": [
   {
    "answer": {
+    "body_b64": "eyJvayI6IHRydWV9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://worker.example.com/api/push/morning"
+   },
+   "body": {
+    "json": {
+     "label": "Mon ✓",
+     "published_at": "2026-12-15T09:30:00",
+     "units": 12
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "authorization": "Bearer made-up-token",
+    "connection": "keep-alive",
+    "content-length": "72",
+    "content-type": "application/json",
+    "host": "worker.example.com",
+    "user-agent": "python-httpx/0.28.1"
+   },
+   "method": "POST",
+   "url": "https://worker.example.com/api/push/morning"
+  },
+  {
+   "answer": {
+    "body_b64": "d29ya2VyIGRvd24=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://worker.example.com/api/push/broken"
+   },
+   "body": {
+    "json": {
+     "published_at": "2026-12-15T09:30:00",
+     "units": 1
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "authorization": "Bearer made-up-token",
+    "connection": "keep-alive",
+    "content-length": "51",
+    "content-type": "application/json",
+    "host": "worker.example.com",
+    "user-agent": "python-httpx/0.28.1"
+   },
+   "method": "POST",
+   "url": "https://worker.example.com/api/push/broken"
+  },
+  {
+   "answer": {
     "body_b64": "eyJhdCI6IDE3NjU3OTEwMDAwMDAsICJkZXZpY2UiOiAibWFkZS11cCBwaG9uZSJ9",
     "headers": [
      [
@@ -754,6 +817,56 @@
   },
   {
    "answer": {
+    "body_b64": "eyJjb29raWVzIjogW3sibmFtZSI6ICJhdCIsICJ2YWx1ZSI6ICJtYWRlLXVwIiwgImRvbWFpbiI6ICIubXludHJhaW5mby5jb20ifV19",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://worker.example.com/api/myntra-session/read?account=main"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "authorization": "Bearer made-up-token",
+    "connection": "keep-alive",
+    "content-length": "0",
+    "host": "worker.example.com",
+    "user-agent": "python-httpx/0.28.1"
+   },
+   "method": "POST",
+   "url": "https://worker.example.com/api/myntra-session/read?account=main"
+  },
+  {
+   "answer": {
+    "body_b64": "bm9uZQ==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 404,
+    "url": "https://worker.example.com/api/myntra-session/read?account=dbcc"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "authorization": "Bearer made-up-token",
+    "connection": "keep-alive",
+    "content-length": "0",
+    "host": "worker.example.com",
+    "user-agent": "python-httpx/0.28.1"
+   },
+   "method": "POST",
+   "url": "https://worker.example.com/api/myntra-session/read?account=dbcc"
+  },
+  {
+   "answer": {
     "body_b64": "eyJvayI6IHRydWV9",
     "headers": [
      [
@@ -1059,11 +1172,11 @@
  ],
  "results": [
   {
-   "result": null,
+   "result": true,
    "step": "publish"
   },
   {
-   "result": null,
+   "result": false,
    "step": "publish refused"
   },
   {
@@ -1120,11 +1233,11 @@
    "step": "whatsapp refused"
   },
   {
-   "result": "MAIN",
+   "result": "{\"cookies\": [{\"name\": \"at\", \"value\": \"made-up\", \"domain\": \".myntrainfo.com\"}]}",
    "step": "myntra read"
   },
   {
-   "result": "DBCC",
+   "result": "",
    "step": "myntra read none"
   },
   {

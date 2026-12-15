@@ -765,3 +765,242 @@ fn services_dry_run() {
     out.push(step("rerun refused", gh.rerun_failed(78), |()| Value::Null));
     check("services", &g, &replay, out);
 }
+
+#[test]
+#[allow(clippy::too_many_lines)]
+fn myntra_portal_dry_run() {
+    use chrono::{NaiveDateTime, TimeZone};
+    use ultron_core::wire::{Wire, unbase64};
+    use ultron_portals::myntra_portal::{
+        MyntraPortal, SavedSession, covering_job, data_stamp, data_through, exact_job, expiry_warning, ist, job_range,
+        last_page, parse_session, plan, query_for,
+    };
+    let g = golden("myntra_portal");
+    let st = &g["settings"];
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let wire: Arc<dyn Wire> = replay.clone();
+    let tz = ist();
+    let now = NaiveDateTime::parse_from_str(st["now"].as_str().expect("now"), "%Y-%m-%dT%H:%M:%S").expect("now");
+    let start = tz.from_local_datetime(&now).single().expect("start");
+    let today = now.date();
+    let iso = |t: Option<NaiveDateTime>| t.map_or(Value::Null, |t| json!(t.format("%Y-%m-%dT%H:%M:%S").to_string()));
+    let at = |y, m, day, h, min| d(y, m, day).and_hms_opt(h, min, 0).expect("time");
+    let jobs: Vec<Value> = st["jobs"].as_array().expect("jobs").clone();
+    let csv = |k: &str| st["csv"][k].as_str().expect("csv").to_string();
+    let claim = st["claim"].clone();
+    let saved = st["saved"].as_str().expect("saved");
+    let sess = |s: SavedSession| json!([s.cookies, iso(s.saved_at), iso(s.expires(tz))]);
+    let view = |l: Vec<Value>| json!(l.iter().map(|j| json!([j["id"], j["status"]])).collect::<Vec<_>>());
+    let file = |f: (String, Vec<u8>)| json!([f.0, b(&f.1)]);
+    let dates = |l: Vec<NaiveDate>| json!(l.iter().map(ToString::to_string).collect::<Vec<_>>());
+    let mut out = vec![
+        step("parse json", parse_session(saved, tz), sess),
+        step("parse header", parse_session("Cookie: at=A; rt=B=C", tz), sess),
+        step(
+            "parse curl",
+            parse_session("curl 'https://x' -b 'at=X; rt=Y' -H 'a: b'", tz),
+            sess,
+        ),
+        step("parse cookie json", parse_session(r#"{"cookie": "at=Q"}"#, tz), sess),
+        step("parse empty", parse_session("  ", tz), sess),
+        step("parse junk", parse_session("nothing here", tz), sess),
+    ];
+    let s = parse_session(saved, tz).expect("session");
+    let bare = |saved_at| SavedSession {
+        cookies: vec![json!({"name": "at", "value": "x"})],
+        saved_at,
+    };
+    out.push(json!({"step": "expiry warning", "result": [
+        expiry_warning(&s, 3, now, 15, tz), expiry_warning(&s, 10, now, 15, tz),
+        expiry_warning(&bare(Some(at(2026, 12, 3, 9, 0))), 3, now, 15, tz),
+        expiry_warning(&bare(Some(at(2026, 12, 1, 9, 0))), 3, now, 15, tz),
+        expiry_warning(&bare(None), 3, now, 15, tz)]}));
+    let ranges: Vec<Value> = jobs
+        .iter()
+        .map(|j| {
+            job_range(j, j["reportId"].as_i64().expect("report"), tz)
+                .map_or(Value::Null, |(a, z)| json!([a.to_string(), z.to_string()]))
+        })
+        .collect();
+    out.push(json!({"step": "job_range", "result": ranges}));
+    let (done, running, missing) = plan(&jobs, &[8, 9, 10, 13, 14, 15].map(|x| d(2026, 12, x)), tz);
+    out.push(json!({"step": "plan", "result": [view(done), view(running), dates(missing)]}));
+    let id = |j: Option<Value>| j.map_or(Value::Null, |j| j["id"].clone());
+    out.push(json!({"step": "exact covering", "result": [
+        id(exact_job(&jobs, 4, d(2026, 12, 13), d(2026, 12, 14), tz)),
+        id(exact_job(&jobs, 4, d(2026, 12, 13), d(2026, 12, 13), tz)),
+        id(covering_job(&jobs, 4, d(2026, 12, 2), d(2026, 12, 4), tz)),
+        id(covering_job(&jobs, 12, d(2026, 12, 2), d(2026, 12, 14), tz)),
+        id(covering_job(&jobs, 70, d(2026, 12, 13), d(2026, 12, 13), tz))]}));
+    let stamp = |t: Option<NaiveDateTime>| t.map_or(Value::Null, |t| json!(t.format("%Y-%m-%d %H:%M:%S").to_string()));
+    out.push(json!({"step": "data stamp", "result": [
+        stamp(data_stamp(&csv("501"))), stamp(data_stamp(&csv("500"))), stamp(data_stamp("a,b\n1,2\n"))]}));
+    let through = |t| data_through(Some(t), today).map_or(Value::Null, |x| json!(x.to_string()));
+    out.push(json!({"step": "data through", "result": [
+        through(at(2026, 12, 15, 3, 20)), through(at(2026, 12, 14, 21, 11)), through(at(2026, 12, 15, 9, 0)),
+        through(at(2026, 12, 10, 5, 0)), data_through(None, today).map(|x| x.to_string())]}));
+    out.push(json!({"step": "last page", "result": [
+        last_page(0, 0, &json!(5), 2), last_page(2, 2, &json!(5), 2), last_page(2, 6, &json!("5"), 2),
+        last_page(1, 1, &Value::Null, 2), last_page(2, 2, &Value::Null, 2)]}));
+    out.push(json!({"step": "query_for", "result": [query_for(4), query_for(70)]}));
+
+    let p = MyntraPortal::new(&wire, &s, tz, start);
+    let unit = |()| Value::Null;
+    out.push(step("check", p.check(), unit));
+    p.reset_clock();
+    let r = p.check().map(|()| json!([null, p.elapsed()]));
+    out.push(step("check auth retry", r, |v| v));
+    for name in ["check logged out", "check page", "check down", "check error"] {
+        p.reset_clock();
+        out.push(step(name, p.check(), unit));
+    }
+    p.reset_clock();
+    out.push(step(
+        "dispute unsure",
+        p.spf_dispute(&claim, "Wrong rejection", "Others"),
+        unit,
+    ));
+    p.reset_clock();
+    out.push(step("partner_id", p.partner_id(), |v| json!(v)));
+    out.push(step("otc", p.otc("36", "PICKUP"), |v| json!(v)));
+    out.push(step(
+        "payment_history",
+        p.payment_history(d(2026, 12, 1), d(2026, 12, 14), "TOTAL", 2),
+        |v| json!(v),
+    ));
+    p.reset_clock();
+    out.push(step(
+        "payout shape",
+        p.payment_history(d(2026, 12, 1), d(2026, 12, 14), "TOTAL", 100),
+        |v| json!(v),
+    ));
+    p.reset_clock();
+    out.push(step(
+        "invoices",
+        p.invoices(d(2026, 12, 1), d(2026, 12, 14), 100),
+        |v| json!(v),
+    ));
+    out.push(step("invoice_pdf", p.invoice_pdf("INV1"), |v| b(&v)));
+    out.push(step("invoice_pdf missing", p.invoice_pdf("INV2"), |v| b(&v)));
+    out.push(step("advices", p.payment_advices(), |v| {
+        Value::Object(v.into_iter().map(|(k, ids)| (k, json!(ids))).collect())
+    }));
+    out.push(step("breakup", p.payment_breakup(&json!(11), 2), |v| json!(v)));
+    out.push(step("jobs", p.jobs(50, 0), view));
+    out.push(step("all_jobs", p.all_jobs(3), view));
+    p.reset_clock();
+    let r = p
+        .schedule(Some((d(2026, 12, 13), d(2026, 12, 14))), 12, 16.0)
+        .map(|j| json!([j, p.elapsed()]));
+    out.push(step("schedule cooldown", r, |v| v));
+    p.reset_clock();
+    out.push(step("schedule snapshot", p.schedule(None, 9, 0.0), |v| v));
+    out.push(step(
+        "ensure existing",
+        p.ensure(4, d(2026, 12, 13), d(2026, 12, 14), false),
+        |j| j["id"].clone(),
+    ));
+    out.push(step(
+        "ensure fresh",
+        p.ensure(4, d(2026, 12, 13), d(2026, 12, 14), true),
+        |j| j["id"].clone(),
+    ));
+    p.reset_clock();
+    let queued = json!({"id": 603, "reportId": 4, "status": "QUEUED", "createdOn": 1_797_305_400_000_i64 + 1_800_000,
+                        "queryParams": {"storeId": 2297, "partnerType": "PPMP", "reportStartDate": "2026-12-14",
+                                        "reportEndDate": "2026-12-14"}});
+    let r = p.collect(&queued, 40.0, 30.0).map(|f| json!([file(f), p.elapsed()]));
+    out.push(step("collect", r, |v| v));
+    p.reset_clock();
+    out.push(step(
+        "collect_or_regenerate",
+        p.collect_or_regenerate(&jobs[3], 45.0),
+        file,
+    ));
+    p.reset_clock();
+    out.push(step("request", p.request(&[13, 14, 15].map(|x| d(2026, 12, x))), |v| {
+        json!(v)
+    }));
+    out.push(step(
+        "request nothing",
+        p.request(&[13, 14].map(|x| d(2026, 12, x))),
+        |v| json!(v),
+    ));
+    let reports = |r: (Vec<(String, Vec<u8>)>, std::collections::BTreeSet<NaiveDate>)| {
+        json!([
+            r.0.into_iter().map(file).collect::<Vec<_>>(),
+            dates(r.1.into_iter().collect())
+        ])
+    };
+    out.push(step(
+        "reports",
+        p.reports(
+            &[d(2026, 12, 13), d(2026, 12, 14)],
+            Some(d(2026, 12, 8)),
+            20.0,
+            30.0,
+            true,
+        ),
+        reports,
+    ));
+    p.reset_clock();
+    let r = p.reports(&[d(2026, 12, 16)], None, 1.0, 30.0, false).map(|r| {
+        let mut v = reports(r);
+        v.as_array_mut().expect("list").push(json!(p.elapsed()));
+        v
+    });
+    out.push(step("reports none", r, |v| v));
+    p.reset_clock();
+    out.push(step("style_ratings", p.style_ratings(2, 500), |(l, total)| {
+        json!([Value::Object(l.into_iter().collect()), total])
+    }));
+    let r = p.style_list(10.0).map(|f| json!([b(&f), p.elapsed()]));
+    out.push(step("style_list", r, |v| v));
+    out.push(step(
+        "spf_tickets",
+        p.spf_tickets("PPMP", 2, 3, Some(at(2026, 12, 1, 0, 0))),
+        |v| json!(v),
+    ));
+    out.push(step("spf_claim", p.spf_claim("9001"), |v| v));
+    out.push(step("spf_comments", p.spf_comments("55"), |v| json!(v)));
+    out.push(step(
+        "spf_reply",
+        p.spf_reply(&claim, &"Please check the video ".repeat(20)),
+        unit,
+    ));
+    out.push(step(
+        "spf_dispute",
+        p.spf_dispute(&claim, "Wrong rejection", "Others"),
+        unit,
+    ));
+    out.push(step("spf_sjit_item", p.spf_sjit_item("FC1"), |v| v));
+    let sent = g["calls"]
+        .as_array()
+        .expect("calls")
+        .iter()
+        .find(|c| c["method"] == "PUT" && c["url"].as_str().is_some_and(|u| u.contains("/spf/19170_")))
+        .expect("bulk claim file");
+    let xlsx = unbase64(sent["body"]["raw_b64"].as_str().expect("file")).expect("b64");
+    p.reset_clock();
+    p.pause(1.5);
+    out.push(step(
+        "spf_bulk_claim",
+        p.spf_bulk_claim_file(&xlsx, 2, "Wrong product", "made up", "PPMP", Some(19170)),
+        |v| json!(v),
+    ));
+    out.push(step(
+        "spf_bulk_claim empty",
+        p.spf_bulk_claim(&[], "x", "y", "PPMP", None),
+        |v| json!(v),
+    ));
+    let wb = unbase64(st["xlsx"].as_str().expect("xlsx")).expect("xlsx");
+    out.push(step(
+        "grouping submit",
+        p.style_grouping_submit("grp 1.xlsx", &wb, "Catalog Hygiene"),
+        |v| json!(v),
+    ));
+    out.push(step("grouping jobs", p.style_grouping_jobs(100, 1), |v| json!(v)));
+    out.push(step("grouping report", p.style_grouping_report(31), |v| json!(v)));
+    out.push(json!({"step": "cookies", "result": p.cookies()}));
+    check("myntra_portal", &g, &replay, out);
+}

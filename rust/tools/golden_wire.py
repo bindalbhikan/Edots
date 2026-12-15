@@ -1333,9 +1333,406 @@ def services() -> None:
                                           "time": 1_765_791_600})
 
 
+# ------------------------------------------------------------------------------------------- Myntra partner portal
+
+MP_NOW = "2026-12-15T10:00:00"            # IST
+MP_T0 = 1797309000                        # MP_NOW as epoch seconds
+MP_API = "https://partnersapi.myntrainfo.com/api/partners"
+MP_BASE = "https://partnersapi.myntrainfo.com/api"
+MP_SPF = "https://partnersapi.myntrainfo.com/api/spf"
+MP_BLOB = "https://blob.example.com"
+
+
+def mp_ms(iso: str) -> int:
+    from datetime import datetime, timedelta, timezone
+    return int(datetime.fromisoformat(iso).replace(tzinfo=timezone(timedelta(hours=5, minutes=30))).timestamp() * 1000)
+
+
+def mp_job(jid: int, rid: int, status: str, created: str, start: str | None, end: str | None,
+           part: str = "PPMP", file: str | None = None, msg: str | None = None) -> dict:
+    q = {"storeId": 2297, "partnerType": part}
+    if start:
+        q |= {"reportStartDate": start, "reportEndDate": end}
+    job = {"id": jid, "reportId": rid, "status": status, "createdOn": mp_ms(created), "queryParams": q}
+    if file:
+        job["successFile"] = f"{MP_BLOB}/reports/{file}?sig={jid}"
+    if msg:
+        job["statusMessage"] = msg
+    return job
+
+
+MP_JOBS = [
+    mp_job(501, 4, "COMPLETED", "2026-12-15T07:30:00", "2026-12-13", "2026-12-14", file="Seller_Orders_Report_501.csv"),
+    mp_job(500, 4, "COMPLETED", "2026-12-10T08:00:00", "2026-12-01", "2026-12-09", file="Seller_Orders_Report_500.csv"),
+    mp_job(499, 12, "COMPLETED", "2026-12-15T08:00:00", "2026-12-01", "2026-12-14", file="Seller_Returns_Report_499.csv"),
+    mp_job(498, 4, "FAILED", "2026-12-06T08:00:00", "2026-12-01", "2026-12-05", msg="expired"),
+    mp_job(497, 70, "RUNNING", "2026-12-15T09:00:00", "2026-12-13", "2026-12-14", part="SJIT"),
+]
+MP_CSV = {
+    "501": "Order Id,Created On,Delivered On\nO1,2026-12-13 10:00:00,\nO2,2026-12-14 18:30:00.5,2026-12-15 03:20:00\n",
+    "500": "order id,created on\nO0,2026-12-09 21:00:00\n",
+    "603": "Order Id,Created On\nO3,2026-12-14 12:00:00\n",
+    "604": "Order Id,Created On\nO4,2026-12-05 12:00:00\n",
+}
+
+
+def mp_route(state: dict) -> Route:
+    import gzip
+
+    def ok(data: object = None, **status) -> tuple:
+        body: dict = {"status": {"statusType": "SUCCESS", **status}}
+        if data is not None:
+            body["data"] = data
+        return answer(200, body)
+
+    def route(request: httpx.Request):
+        url = str(request.url)
+        u = urlsplit(url)
+        q = dict(parse_qsl(u.query))
+        path = u.path
+        mode = state.get("mode", "")
+        if u.netloc == "blob.example.com":
+            if request.method == "PUT":
+                return answer(201)
+            if path.endswith(".pdf"):
+                return answer(200, b"%PDF-1.4 made up", [("content-type", "application/pdf")])
+            return answer(404)
+        if path == "/api/partners/report/jobs/getWaitingTime":
+            if mode == "auth" and state.setdefault("n", 0) == 0:
+                state["n"] = 1
+                return answer(200, {"status": {"statusType": "ERROR",
+                                               "statusMessage": "Authorization could not be completed"}})
+            if mode == "out":
+                return answer(401, "<html>login</html>")
+            if mode == "page":
+                return answer(200, "<html><form id='login'></form></html>")
+            if mode == "down":
+                return answer(503, "<html>Service Unavailable</html>")
+            if mode == "error":
+                return answer(200, {"status": {"statusType": "ERROR", "statusMessage": "Bad thing"}})
+            return answer(200, {"data": 5, "status": {"statusType": "SUCCESS"}},
+                          [("set-cookie", "rt=R2; Domain=.myntrainfo.com; Path=/"), ("set-cookie", "hc=H1; Path=/")])
+        if path == "/api/boot/partners":
+            return answer(200, '{"partner": {"sellerId": "19170", "name": "x"}}')
+        if path == "/api/location/otc":
+            return answer(200, {"otcDetails": [
+                {"courierCode": "MYS", "otc": "4321", "status": {"statusMessage": "ok"}},
+                {"courierCode": "MYE", "otc": None, "status": {"statusMessage": "no trip today"}}]})
+        if path == "/api/partners/report/summary/payment-history":
+            page = int(q["pageNo"])
+            if mode == "badpay":
+                return ok({"payments": [{"utrNumber": "U9", "paymentDate": "2026-12-01", "amount": "x",
+                                         "yearMonth": 202612, "paymentMethod": "NEFT"}], "totalElements": 1})
+            rows = [[{"utrNumber": "U1", "paymentDate": "2026-12-01", "amount": 1500.5, "yearMonth": 202612,
+                      "paymentMethod": "NEFT", "utrDetailsLink": f"{MP_BLOB}/utr/U1.csv", "adviceId": 11},
+                     {"utrNumber": "U2", "paymentDate": "2026-12-02", "amount": 20, "yearMonth": 202612,
+                      "paymentMethod": "NEFT", "utrDetailsLink": None, "adviceId": "A-2"}],
+                    [{"utrNumber": "U3", "paymentDate": "2026-12-03", "amount": "7.25", "yearMonth": "202612",
+                      "paymentMethod": "RTGS"}]][page]
+            return ok({"payments": rows, "totalElements": 3, "totalPages": 2})
+        if path == "/api/partners/report/invoicing/getInvoice/":
+            return answer(200, {"results": [
+                {"invoiceNumber": "INV1", "documentType": "INVOICE", "totalAmount": 118.0, "invoiceDate": "2026-12-01",
+                 "serviceType": "COMMISSION", "isInvoicePdfAvailable": True},
+                {"invoiceNumber": "CN1", "documentType": "CREDIT_NOTE", "totalAmount": "-18", "invoiceDate": "2026-12-02",
+                 "originalInvoiceNumber": "INV1"}], "totalCount": 2})
+        if path == "/api/partners/report/invoicing/sellerInvoice/getDownloadableLinkForInvoice":
+            if q["invoiceNumber"] == "INV1":
+                return answer(200, {"statusType": "SUCCESS", "fileDownloadPath": f"{MP_BLOB}/inv/INV1.pdf?sig=2"})
+            return answer(200, {"statusType": "FAILURE", "statusMessage": "not found"})
+        if path == "/api/partners/report/summary/last-payment":
+            return ok([{"prepaid": [{"adviceId": 11, "utrNumber": "U1"}],
+                        "postpaid": [{"adviceId": 12, "utrNumber": "U1"}, {"adviceId": None, "utrNumber": "U2"},
+                                     {"adviceId": 13, "utrNumber": "U3"}]}])
+        if path == "/api/partners/report/summary/last-payment/breakup":
+            page = int(q["page_number"])
+            return ok({"content": [[{"orderId": 1}, {"orderId": 2}], [{"orderId": 3}]][page], "last": page == 1})
+        if path == "/api/partners/report/jobs/search":
+            jobs = list(MP_JOBS)
+            phase = state.get("phase", "")
+            if phase == "collect":
+                state["polls"] = state.get("polls", 0) + 1
+                done = state["polls"] >= 2
+                jobs.insert(0, mp_job(603, 4, "COMPLETED" if done else "RUNNING", "2026-12-15T09:30:00",
+                                      "2026-12-14", "2026-12-14", file="Seller_Orders_Report_603.csv" if done else None))
+            if phase == "regen":
+                jobs.insert(0, mp_job(604, 4, "COMPLETED", "2026-12-15T10:16:00", "2026-12-01", "2026-12-05",
+                                      file="Seller_Orders_Report_604.csv"))
+            if phase == "none":
+                jobs = []
+            start, size = int(q["start"]), int(q["fetchSize"])
+            return ok(jobs[start:start + size])
+        if path == "/api/partners/report/jobs/schedule":
+            body = json.loads(request.read())
+            if mode == "cooldown" and state.setdefault("n", 0) == 0:
+                state["n"] = 1
+                return answer(200, {"status": {"statusType": "ERROR", "statusMessage": "Report cool down period active"}})
+            if body["reportId"] == 9:
+                return ok([])
+            jid = state["next"] = state.get("next", 600) + 1
+            qp = body["queryParams"]
+            return ok([{"id": jid, "reportId": body["reportId"], "status": "QUEUED", "createdOn": mp_ms(MP_NOW),
+                        "queryParams": qp}])
+        if path == "/api/file-manager/getDownloadUrl":
+            name = q["url"].split("?")[0].rsplit("_", 1)[-1].split(".")[0]
+            if name in MP_CSV:
+                return answer(200, MP_CSV[name].encode(), [("content-type", "text/csv")])
+            return answer(404, b"")
+        if path == "/api/partners/seller-performance/style/ratings":
+            body = json.loads(request.read())
+            n = body["pageNo"]
+            rows = [[{"styleId": 11, "styleLifetimeTotalRatings": 4, "styleLifetimeTotalReviews": 1,
+                      "styleLifetimeAvgRating": 4.5},
+                     {"styleId": "12", "styleLifetimeTotalRatings": 0, "styleLifetimeTotalReviews": 0,
+                      "styleLifetimeAvgRating": None}],
+                    [{"styleId": 13, "styleLifetimeTotalRatings": 9}]]
+            return answer(200, {"data": rows[n] if n < 2 else [], "status": {"statusType": "SUCCESS", "totalCount": 3}})
+        if path == "/api/pricing/jobtracker/job/filterjobs":
+            return answer(200, {"data": [{"id": 77, "status": "COMPLETED", "successFileName": "old.csv",
+                                          "createdOn": mp_ms("2026-12-14T11:00:00")}]})
+        if path == "/api/pricing/triggerDownloadStyles/2297/BulkDownloadSeller":
+            return answer(200, {"data": [{"id": 78, "status": "QUEUED"}]})
+        if path == "/api/pricing/jobtracker/job/78":
+            return answer(200, {"data": [{"id": 78, "status": "COMPLETED", "successFileName": "styles.csv"}]})
+        if path == "/api/pricing/jobtracker/download":
+            csv_text = b"brand,article type,ARTICLE NO,COLOR,STYLE ID,MRP\nB,Kurta,A1,Red,11,999\nB,Kurta,A2,Blue,12,899\n"
+            return answer(200, gzip.compress(csv_text, mtime=0), [("content-type", "application/octet-stream")])
+        if path == "/api/spf/v2/getTickets":
+            page = int(q["page"])
+            rows = [[{"ticketId": 1, "orderLineId": 10, "orderId": 100, "issueCategory": "Wrong product",
+                      "status": "OPEN", "createdOn": "2026-12-02T10:00:00Z", "lastModifiedOn": "2026-12-03T10:00:00Z",
+                      "returnId": 7},
+                     {"ticketId": 2, "orderLineId": "20", "orderId": 200, "issueCategory": "Damaged",
+                      "status": "REJECT", "createdOn": "2026-12-04T10:00:00Z", "lastModifiedOn": "2026-12-05T10:00:00Z"}],
+                    [{"ticketId": 3, "orderLineId": 30, "orderId": 300, "issueCategory": "Damaged",
+                      "status": "ACCEPT", "createdOn": "2026-12-06T10:00:00Z", "lastModifiedOn": "2026-12-07T10:00:00Z",
+                      "returnId": None}]]
+            return ok(rows[page], totalCount=3)
+        if path == "/api/spf/v2/fetchClaimByTicketId":
+            return ok([MP_CLAIM])
+        if path == "/api/spf/getComments":
+            return ok([{"comment": "<p>Looked at it</p>", "user": "agent", "createdOn": "12-05-2026 10:00:00"}])
+        if path == "/api/spf/updateClaim":
+            return ok()
+        if path == "/api/spf/createFwTicket":
+            if mode == "gateway":
+                return answer(504, "<html>Gateway Time-out</html>")
+            return ok()
+        if path == "/api/spf/fetchNewClaimSJIT":
+            return ok([{"factCoreId": q["factCoreId"], "itemStatus": "SHIPPED", "ticketId": None}])
+        if path == "/api/file-manager/getUploadToken/spfJob":
+            name = q["fileNames"]
+            return answer(200, {name: {"sasUrl": f"{MP_BLOB}/spf/{name}.xlsx?sv=1", "fileNameWithPath": f"jobs/{name}.xlsx"}})
+        if path == "/api/spf/createRnrBulkTickets":
+            return answer(200, {"jobId": "9", "status": {"statusType": "SUCCESS"}})
+        if path == "/api/file-manager/getUploadToken/cms":
+            name = q["fileNames"]
+            return answer(200, {name: {"sasUrl": f"{MP_BLOB}/diy-assets/sel%2Fgrp%201.xlsx?sv=2"}})
+        if path == "/api/diy-cataloguing/style-grouping/bulk-upload/submit":
+            return answer(200, {"id": 31})
+        if path == "/api/diy-cataloguing/style-grouping/find/entries":
+            return answer(200, {"data": [{"id": 31, "status": "WAITING", "totalRecords": 2}]})
+        if path == "/api/diy-cataloguing/style-grouping/export/report":
+            return answer(200, {"fileDownloadPath": f"{MP_BLOB}/grouping/31.zip"})
+        return answer(404, {"error": f"no route {path}"})
+
+    return route
+
+
+MP_CLAIM = {"ticketId": 9001, "status": "AWAITING_SELLER_RESPONSE", "orderId": 100, "returnId": 7, "trackingId": "T1",
+            "skuId": 5, "styleId": 11, "issueCategory": "Wrong product", "description": "Wrong item came back",
+            "eligibleForTagLoop": True, "returnTrackingId": "RT1", "finalAmount": 450.0, "ocrVerified": "true",
+            "meta": "{\"a\": 1}", "videoProofUrls": "https://v.example/1.mp4, https://v.example/2.mp4",
+            "shippingLabelProofUrl": "https://p.example/l.jpg", "productProofUrls": ["https://p.example/a.jpg", ""],
+            "returnDeliveredDate": "2026-12-01", "styleInfo": {"x": 1}, "sellerId": 19170, "fwTicketId": None}
+
+
+class MpCurl:
+    """curl_cffi's Session for the recorder: the same calls, sent through httpx (so the transport above sees them)."""
+
+    def __init__(self, impersonate=None):
+        self.client = httpx.Client()
+        self.cookies = self.client.cookies
+
+    def request(self, method, url, *, headers=None, timeout=None, params=None, json=None, data=None,
+                allow_redirects=True):
+        return self.client.request(method, url, headers=headers, params=params, json=json, content=data,
+                                   timeout=timeout, follow_redirects=allow_redirects)
+
+    def get(self, url, **kw):
+        return self.request("GET", url, **kw)
+
+    def put(self, url, **kw):
+        return self.request("PUT", url, **kw)
+
+
+def myntra_portal() -> None:
+    import importlib
+    import time as real_time
+    from datetime import date, datetime
+
+    import curl_cffi.requests as cr
+    import xlsxwriter.core as xcore
+
+    from ultron.workings.portals import myntra as m
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(MP_NOW) if tz is None else cls.fromisoformat("2026-12-15T04:30:00+00:00")
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 15)
+
+    clock = {"t": 0.0}
+
+    def sleep(s):
+        clock["t"] += s
+
+    saved = (real_time.sleep, real_time.time, real_time.monotonic, cr.Session, xcore.datetime)
+    keep_tz = os.environ.get("TZ")
+    os.environ["TZ"] = "Asia/Kolkata"
+    real_time.tzset()
+    real_time.sleep, real_time.time, real_time.monotonic = sleep, lambda: MP_T0 + clock["t"], lambda: clock["t"]
+    cr.Session = MpCurl  # type: ignore[assignment,misc]
+    xcore.datetime = Fixed  # type: ignore[misc]
+    m.datetime, m.date = Fixed, Today  # type: ignore[misc]
+    state: dict = {}
+    results: list = []
+
+    def jobs_view(jobs):
+        return [[j["id"], j["status"]] for j in jobs]
+
+    def mode(name: str, **more) -> None:
+        state.clear()
+        state.update(mode=name, **more)
+        clock["t"] = 0.0
+
+    try:
+        saved_json = json.dumps({"savedAt": "2026-12-10T08:00:00Z", "cookies": [
+            {"name": "at", "value": "A1", "domain": ".myntrainfo.com", "expires": 1797913800, "httpOnly": True},
+            {"name": "rt", "value": "R1", "domain": ".myntrainfo.com", "path": "/", "expires": 1797654600,
+             "httpOnly": True},
+            {"name": "_abck", "value": "K", "domain": ".myntrainfo.com", "expires": 1797310000, "httpOnly": True},
+            {"name": "ga", "value": "G", "domain": ".google.com"}]})
+        with Recorder(mp_route(state)) as rec:
+            def sess(s):
+                return [s.cookies, s.saved_at.isoformat() if s.saved_at else None,
+                        s.expires().isoformat() if s.expires() else None]
+            step(results, "parse json", lambda: sess(m.parse_session(saved_json)))
+            step(results, "parse header", lambda: sess(m.parse_session("Cookie: at=A; rt=B=C")))
+            step(results, "parse curl", lambda: sess(m.parse_session("curl 'https://x' -b 'at=X; rt=Y' -H 'a: b'")))
+            step(results, "parse cookie json", lambda: sess(m.parse_session('{"cookie": "at=Q"}')))
+            step(results, "parse empty", lambda: sess(m.parse_session("  ")))
+            step(results, "parse junk", lambda: sess(m.parse_session("nothing here")))
+            s = m.parse_session(saved_json)
+            step(results, "expiry warning", lambda: [
+                m.expiry_warning(s, 3), m.expiry_warning(s, 10),
+                m.expiry_warning(m.Session([{"name": "at", "value": "x"}], Fixed(2026, 12, 3, 9, 0)), 3),
+                m.expiry_warning(m.Session([{"name": "at", "value": "x"}], Fixed(2026, 12, 1, 9, 0)), 3),
+                m.expiry_warning(m.Session([{"name": "at", "value": "x"}]), 3)])
+            step(results, "job_range", lambda: [list(r) if (r := m.job_range(j, j["reportId"])) else None for j in MP_JOBS])
+            step(results, "plan", lambda: (lambda p: [jobs_view(p[0]), jobs_view(p[1]), p[2]])(
+                m.plan(MP_JOBS, [date(2026, 12, d) for d in (8, 9, 10, 13, 14, 15)])))
+            step(results, "exact covering", lambda: [
+                (m.exact_job(MP_JOBS, 4, date(2026, 12, 13), date(2026, 12, 14)) or {}).get("id"),
+                (m.exact_job(MP_JOBS, 4, date(2026, 12, 13), date(2026, 12, 13)) or {}).get("id"),
+                (m.covering_job(MP_JOBS, 4, date(2026, 12, 2), date(2026, 12, 4)) or {}).get("id"),
+                (m.covering_job(MP_JOBS, 12, date(2026, 12, 2), date(2026, 12, 14)) or {}).get("id"),
+                (m.covering_job(MP_JOBS, 70, date(2026, 12, 13), date(2026, 12, 13)) or {}).get("id")])
+            step(results, "data stamp", lambda: [str(m.data_stamp(MP_CSV["501"])), str(m.data_stamp(MP_CSV["500"])),
+                                                  m.data_stamp("a,b\n1,2\n")])
+            step(results, "data through", lambda: [
+                m.data_through(datetime(2026, 12, 15, 3, 20)), m.data_through(datetime(2026, 12, 14, 21, 11)),
+                m.data_through(datetime(2026, 12, 15, 9, 0)), m.data_through(datetime(2026, 12, 10, 5, 0)),
+                m.data_through(None)])
+            step(results, "last page", lambda: [m.last_page([], 0, 5, 2), m.last_page([1, 2], 2, 5, 2),
+                                                 m.last_page([1, 2], 6, "5", 2), m.last_page([1], 1, None, 2),
+                                                 m.last_page([1, 2], 2, None, 2)])
+            step(results, "query_for", lambda: [m.query_for(4), m.query_for(70)])
+
+            p = m.MyntraPortal(s)
+            mode("")
+            step(results, "check", lambda: p.check())
+            mode("auth")
+            step(results, "check auth retry", lambda: [p.check(), clock["t"]])
+            mode("out")
+            step(results, "check logged out", lambda: p.check())
+            mode("page")
+            step(results, "check page", lambda: p.check())
+            mode("down")
+            step(results, "check down", lambda: p.check())
+            mode("error")
+            step(results, "check error", lambda: p.check())
+            mode("gateway")
+            step(results, "dispute unsure", lambda: p.spf_dispute(MP_CLAIM, "Wrong rejection"))
+            mode("")
+            step(results, "partner_id", lambda: p.partner_id())
+            step(results, "otc", lambda: p.otc(36, "PICKUP"))
+            step(results, "payment_history", lambda: p.payment_history(date(2026, 12, 1), date(2026, 12, 14), size=2))
+            mode("badpay")
+            step(results, "payout shape", lambda: p.payment_history(date(2026, 12, 1), date(2026, 12, 14)))
+            mode("")
+            step(results, "invoices", lambda: p.invoices(date(2026, 12, 1), date(2026, 12, 14)))
+            step(results, "invoice_pdf", lambda: p.invoice_pdf("INV1"))
+            step(results, "invoice_pdf missing", lambda: p.invoice_pdf("INV2"))
+            step(results, "advices", lambda: p.payment_advices())
+            step(results, "breakup", lambda: p.payment_breakup(11, size=2))
+            step(results, "jobs", lambda: jobs_view(p.jobs()))
+            step(results, "all_jobs", lambda: jobs_view(p.all_jobs(page=3)))
+            mode("cooldown")
+            step(results, "schedule cooldown", lambda: [p.schedule(date(2026, 12, 13), date(2026, 12, 14), 12), clock["t"]])
+            mode("")
+            step(results, "schedule snapshot", lambda: p.schedule(None, None, 9, cooldown_wait=0))
+            step(results, "ensure existing", lambda: p.ensure(4, date(2026, 12, 13), date(2026, 12, 14))["id"])
+            step(results, "ensure fresh", lambda: p.ensure(4, date(2026, 12, 13), date(2026, 12, 14), fresh=True)["id"])
+            mode("", phase="collect")
+            queued = mp_job(603, 4, "QUEUED", "2026-12-15T09:30:00", "2026-12-14", "2026-12-14")
+            step(results, "collect", lambda: [p.collect(queued), clock["t"]])
+            mode("", phase="regen", next=603)
+            step(results, "collect_or_regenerate", lambda: p.collect_or_regenerate(MP_JOBS[3]))
+            mode("")
+            step(results, "request", lambda: p.request([date(2026, 12, d) for d in (13, 14, 15)]))
+            step(results, "request nothing", lambda: p.request([date(2026, 12, d) for d in (13, 14)]))
+            step(results, "reports", lambda: (lambda r: [r[0], sorted(r[1])])(
+                p.reports([date(2026, 12, 13), date(2026, 12, 14)], extra_from=date(2026, 12, 8))))
+            mode("", phase="none")
+            step(results, "reports none", lambda: (lambda r: [r[0], sorted(r[1]), clock["t"]])(
+                p.reports([date(2026, 12, 16)], wait_minutes=1, ask=False)))
+            mode("")
+            step(results, "style_ratings", lambda: p.style_ratings(page_size=2))
+            step(results, "style_list", lambda: [p.style_list(), clock["t"]])
+            step(results, "spf_tickets", lambda: p.spf_tickets("PPMP", page_size=2, since=datetime(2026, 12, 1)))
+            step(results, "spf_claim", lambda: p.spf_claim(9001))
+            step(results, "spf_comments", lambda: p.spf_comments(55))
+            step(results, "spf_reply", lambda: p.spf_reply(MP_CLAIM, "Please check the video " * 20))
+            step(results, "spf_dispute", lambda: p.spf_dispute(MP_CLAIM, "Wrong rejection"))
+            step(results, "spf_sjit_item", lambda: p.spf_sjit_item("FC1"))
+            clock["t"] = 1.5
+            step(results, "spf_bulk_claim", lambda: p.spf_bulk_claim([111, "A-2"], "Wrong product", "made up", seller=19170))
+            step(results, "spf_bulk_claim empty", lambda: p.spf_bulk_claim([], "x", "y"))
+            step(results, "grouping submit", lambda: p.style_grouping_submit("grp 1.xlsx", XLSX))
+            step(results, "grouping jobs", lambda: p.style_grouping_jobs())
+            step(results, "grouping report", lambda: p.style_grouping_report(31))
+            step(results, "cookies", lambda: p.cookies())
+    finally:
+        real_time.sleep, real_time.time, real_time.monotonic, cr.Session, xcore.datetime = saved
+        if keep_tz is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = keep_tz
+        real_time.tzset()
+        importlib.reload(m)
+    save("myntra_portal", rec.calls, results, {"now": MP_NOW, "time": MP_T0, "jobs": MP_JOBS, "csv": MP_CSV,
+                                               "claim": MP_CLAIM, "saved": saved_json, "xlsx": b64(XLSX)})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
          "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart,
-         "omsguru_stock": omsguru_stock, "services": services}
+         "omsguru_stock": omsguru_stock, "services": services,
+         "myntra_portal": myntra_portal}
 
 
 def main(names: list[str]) -> int:

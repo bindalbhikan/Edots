@@ -162,6 +162,10 @@ pub trait Wire: Send + Sync {
     fn sleep(&self, wait: Duration) {
         std::thread::sleep(wait);
     }
+    /// Whether `sleep` really waits (a replay's clock moves only by the waits asked for).
+    fn waits(&self) -> bool {
+        true
+    }
 }
 
 // ------------------------------------------------------------------------------------------------ live
@@ -406,6 +410,9 @@ impl Wire for Replay {
         Ok(answer)
     }
     fn sleep(&self, _wait: Duration) {}
+    fn waits(&self) -> bool {
+        false
+    }
 }
 
 /// A request body as the golden writes it: {"form": [[k, v]...]}, {"json": ...}, {"raw_b64": ...},
@@ -448,6 +455,19 @@ struct Cookie {
     path: String,
     name: String,
     value: String,
+    /// when it runs out (Unix seconds), as the answer's Max-Age or Expires said; None for a session cookie
+    expires: Option<i64>,
+}
+
+/// One cookie as Python's `http.cookiejar` shows it: `domain` with its leading dot unless only its own host may
+/// have it, `expires` in Unix seconds (None for a session cookie).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JarCookie {
+    pub domain: String,
+    pub path: String,
+    pub name: String,
+    pub value: String,
+    pub expires: Option<i64>,
 }
 
 /// httpx's client: default headers, a cookie jar, redirects followed; every hop goes through the wire.
@@ -492,6 +512,11 @@ impl Session {
         self.wire.sleep(wait);
     }
 
+    /// Whether waits really wait (false for a replay).
+    pub fn waits(&self) -> bool {
+        self.wire.waits()
+    }
+
     pub fn clear_cookies(&self) {
         if let Ok(mut j) = self.jar.lock() {
             j.clear();
@@ -509,8 +534,31 @@ impl Session {
                 path: "/".into(),
                 name: name.into(),
                 value: value.into(),
+                expires: None,
             });
         }
+    }
+
+    /// Every cookie in the jar, in the order they were first set (a renewed cookie keeps its place).
+    pub fn jar(&self) -> Vec<JarCookie> {
+        self.jar
+            .lock()
+            .map(|j| {
+                j.iter()
+                    .map(|c| JarCookie {
+                        domain: if c.host_only {
+                            c.domain.clone()
+                        } else {
+                            format!(".{}", c.domain)
+                        },
+                        path: c.path.clone(),
+                        name: c.name.clone(),
+                        value: c.value.clone(),
+                        expires: c.expires,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Every cookie's (name, value), in the order they were set.
@@ -563,6 +611,7 @@ impl Session {
             let mut host_only = true;
             let mut path = "/".to_string();
             let mut gone = false;
+            let mut expires = None;
             for attr in parts {
                 let (k, v) = attr
                     .split_once('=')
@@ -573,20 +622,41 @@ impl Session {
                         host_only = false;
                     }
                     "path" if v.starts_with('/') => path = v.to_string(),
-                    "max-age" => gone |= v.parse::<i64>().is_ok_and(|n| n <= 0),
-                    "expires" => gone |= expired(v),
+                    "max-age" => {
+                        if let Ok(n) = v.parse::<i64>() {
+                            gone |= n <= 0;
+                            expires = Some(chrono::Utc::now().timestamp() + n);
+                        }
+                    }
+                    "expires" => {
+                        gone |= expired(v);
+                        // Max-Age wins over Expires, as in http.cookiejar
+                        if expires.is_none() {
+                            expires = expiry(v);
+                        }
+                    }
                     _ => {}
                 }
             }
-            jar.retain(|c| !(c.name == name && c.domain == domain && c.path == path));
-            if !gone {
-                jar.push(Cookie {
-                    domain,
-                    host_only,
-                    path,
-                    name,
-                    value,
-                });
+            let at = jar
+                .iter()
+                .position(|c| c.name == name && c.domain == domain && c.path == path);
+            let cookie = Cookie {
+                domain,
+                host_only,
+                path,
+                name,
+                value,
+                expires,
+            };
+            // a renewed cookie keeps its place in the jar, as in http.cookiejar
+            match (at, gone) {
+                (Some(i), true) => {
+                    jar.remove(i);
+                }
+                (Some(i), false) => jar[i] = cookie,
+                (None, false) => jar.push(cookie),
+                (None, true) => {}
             }
         }
     }
@@ -620,7 +690,14 @@ impl Session {
 }
 
 fn expired(v: &str) -> bool {
-    chrono::DateTime::parse_from_rfc2822(&v.replace('-', " ")).is_ok_and(|t| t < chrono::Utc::now())
+    expiry(v).is_some_and(|t| t < chrono::Utc::now().timestamp())
+}
+
+/// An Expires date as Unix seconds.
+fn expiry(v: &str) -> Option<i64> {
+    chrono::DateTime::parse_from_rfc2822(&v.replace('-', " "))
+        .ok()
+        .map(|t| t.timestamp())
 }
 
 /// (host, path) of a URL.
