@@ -98,6 +98,13 @@ fn ticket_followup() {
 }
 
 #[test]
+fn weekly() {
+    for name in ["weekly", "weekly_quiet", "weekly_lakh"] {
+        all_same("weekly", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);

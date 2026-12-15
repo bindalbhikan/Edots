@@ -1,0 +1,1000 @@
+{
+ "bot": "weekly",
+ "channels": [
+  [
+   "Flipkart",
+   48,
+   30,
+   29999.75,
+   18000.0,
+   0
+  ],
+  [
+   "Ajio",
+   33,
+   25,
+   124500.75,
+   98000.0,
+   24
+  ],
+  [
+   "Amazon",
+   17,
+   9,
+   0,
+   4500.0,
+   0
+  ],
+  [
+   "Shop <A&B>",
+   14,
+   15,
+   9100.0,
+   750.0,
+   0
+  ],
+  [
+   "Myntra MAIN",
+   12,
+   40,
+   6000.0,
+   20000.0,
+   0
+  ],
+  [
+   "Snapdeal Marketplace Store",
+   6,
+   0,
+   3200.0,
+   0,
+   0
+  ],
+  [
+   "",
+   2,
+   0,
+   999.0,
+   0,
+   0
+  ],
+  [
+   "Myntra DBCC",
+   0,
+   15,
+   0,
+   7500.0,
+   0
+  ]
+ ],
+ "chans": {
+  "": "",
+  "11": "Flipkart",
+  "12": "Ajio",
+  "13": "Amazon",
+  "45111": "Myntra MAIN",
+  "47460": "Myntra DBCC",
+  "98": "Shop <A&B>",
+  "99": "Snapdeal Marketplace Store"
+ },
+ "erp": [
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:00:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:01:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:02:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:03:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:04:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:05:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:06:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:07:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-08 10:08:00.000000"
+  },
+  {
+   "by": "SURESH",
+   "is_time": true,
+   "on": "2026-12-12 18:00:00.000000"
+  },
+  {
+   "by": "SURESH",
+   "is_time": true,
+   "on": "2026-12-12 18:01:00.000000"
+  },
+  {
+   "by": "SURESH",
+   "is_time": true,
+   "on": "2026-12-12 18:02:00.000000"
+  },
+  {
+   "by": "SURESH",
+   "is_time": true,
+   "on": "2026-12-12 18:03:00.000000"
+  },
+  {
+   "by": "SURESH",
+   "is_time": true,
+   "on": "2026-12-12 18:04:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:00:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:01:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:02:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:03:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:04:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:05:00.000000"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-01 09:06:00.000000"
+  },
+  {
+   "by": "",
+   "is_time": true,
+   "on": "2026-12-09 09:00:00.000000"
+  },
+  {
+   "by": null,
+   "is_time": true,
+   "on": "2026-12-09 09:01:00.000000"
+  },
+  {
+   "by": null,
+   "is_time": true,
+   "on": "2026-12-02 09:01:00.000000"
+  },
+  {
+   "by": "ANIL",
+   "is_time": true,
+   "on": "2026-12-02 09:00:00.000000"
+  },
+  {
+   "by": "ANIL",
+   "is_time": false,
+   "on": "2026-12-09"
+  },
+  {
+   "by": "ANIL",
+   "is_time": false,
+   "on": "2026-12-09 10:00:00"
+  },
+  {
+   "by": "RAMESH",
+   "is_time": true,
+   "on": "2026-12-14 09:00:00.000000"
+  },
+  {
+   "by": "MAHESH & SONS",
+   "is_time": true,
+   "on": "2026-12-13 23:59:00.000000"
+  },
+  {
+   "by": "MAHESH & SONS",
+   "is_time": true,
+   "on": "2026-12-13 22:00:00.000000"
+  },
+  {
+   "by": "MAHESH & SONS",
+   "is_time": true,
+   "on": "2026-12-13 21:00:00.000000"
+  },
+  {
+   "by": "MAHESH & SONS",
+   "is_time": true,
+   "on": "2026-12-13 20:00:00.000000"
+  }
+ ],
+ "erp_since": "2026-11-30T00:00:00",
+ "fell": [
+  [
+   "STY-45111-1",
+   12,
+   40
+  ],
+  [
+   "TOP-12",
+   2,
+   22
+  ],
+  [
+   "TOP-13",
+   3,
+   23
+  ],
+  [
+   "TOP-08",
+   2,
+   18
+  ],
+  [
+   "TOP-09",
+   3,
+   19
+  ],
+  [
+   "TOP-10",
+   4,
+   20
+  ],
+  [
+   "TOP-11",
+   5,
+   21
+  ],
+  [
+   "STY-47460-1",
+   0,
+   15
+  ],
+  [
+   "TOP-04",
+   2,
+   14
+  ],
+  [
+   "TOP-05",
+   3,
+   15
+  ]
+ ],
+ "lines": [
+  {
+   "channel": "11",
+   "day": "2026-12-10",
+   "qty": 40,
+   "skus": [
+    [
+     "STY-11-1-M",
+     40
+    ]
+   ],
+   "status": "Shipped",
+   "value": 25999.5
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-13",
+   "qty": 8,
+   "skus": [
+    [
+     "STY-11-1-M",
+     8
+    ]
+   ],
+   "status": "Shipped",
+   "value": 4000.25
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-03",
+   "qty": 30,
+   "skus": [
+    [
+     "STY-11-1-M",
+     30
+    ]
+   ],
+   "status": "Shipped",
+   "value": 18000.0
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-10",
+   "qty": 25,
+   "skus": [
+    [
+     "STY-12-1-M",
+     25
+    ]
+   ],
+   "status": "Shipped",
+   "value": 120500.75
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-03",
+   "qty": 25,
+   "skus": [
+    [
+     "STY-12-1-M",
+     25
+    ]
+   ],
+   "status": "Shipped",
+   "value": 98000.0
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-10",
+   "qty": 5,
+   "skus": [
+    [
+     "STY-12-1-M",
+     5
+    ]
+   ],
+   "status": " cancelled ",
+   "value": 2500.0
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-07",
+   "qty": 17,
+   "skus": [
+    [
+     "STY-13-1-M",
+     17
+    ]
+   ],
+   "status": "Shipped",
+   "value": null
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-03",
+   "qty": 9,
+   "skus": [
+    [
+     "STY-13-1-M",
+     9
+    ]
+   ],
+   "status": "Removed before shipping",
+   "value": 4500.0
+  },
+  {
+   "channel": "45111",
+   "day": "2026-12-10",
+   "qty": 12,
+   "skus": [
+    [
+     "STY-45111-1-M",
+     12
+    ]
+   ],
+   "status": "Shipped",
+   "value": 6000.0
+  },
+  {
+   "channel": "45111",
+   "day": "2026-11-30",
+   "qty": 40,
+   "skus": [
+    [
+     "STY-45111-1-M",
+     40
+    ]
+   ],
+   "status": "Shipped",
+   "value": 20000.0
+  },
+  {
+   "channel": "47460",
+   "day": "2026-12-03",
+   "qty": 15,
+   "skus": [
+    [
+     "STY-47460-1-M",
+     15
+    ]
+   ],
+   "status": "Shipped",
+   "value": 7500.0
+  },
+  {
+   "channel": "",
+   "day": "2026-12-10",
+   "qty": 2,
+   "skus": [
+    [
+     "STY--1-M",
+     2
+    ]
+   ],
+   "status": "Shipped",
+   "value": 999.0
+  },
+  {
+   "channel": "99",
+   "day": "2026-12-10",
+   "qty": 6,
+   "skus": [
+    [
+     "LONG-STYLE-NAME-2-XL",
+     4
+    ],
+    [
+     "COMBO",
+     2
+    ]
+   ],
+   "status": "Shipped",
+   "value": 3200.0
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-10",
+   "qty": 3,
+   "skus": [
+    [
+     "KU-9-M",
+     3
+    ]
+   ],
+   "status": "Cancelled before shipping",
+   "value": 1500.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-00-S",
+     1
+    ],
+    [
+     "TOP-00-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 0.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-00-M",
+     10
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-01-S",
+     2
+    ],
+    [
+     "TOP-01-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 100.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-01-M",
+     11
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-02-S",
+     3
+    ],
+    [
+     "TOP-02-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 200.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-02-M",
+     12
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-03-S",
+     4
+    ],
+    [
+     "TOP-03-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 300.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-03-M",
+     13
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-04-S",
+     1
+    ],
+    [
+     "TOP-04-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 400.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-04-M",
+     14
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-05-S",
+     2
+    ],
+    [
+     "TOP-05-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 500.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-05-M",
+     15
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-06-S",
+     3
+    ],
+    [
+     "TOP-06-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 600.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-06-M",
+     16
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-07-S",
+     4
+    ],
+    [
+     "TOP-07-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 700.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-07-M",
+     17
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-08-S",
+     1
+    ],
+    [
+     "TOP-08-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 800.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-08-M",
+     18
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-09-S",
+     2
+    ],
+    [
+     "TOP-09-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 900.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-09-M",
+     19
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-10-S",
+     3
+    ],
+    [
+     "TOP-10-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 1000.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-10-M",
+     20
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-11-S",
+     4
+    ],
+    [
+     "TOP-11-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 1100.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-11-M",
+     21
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-12-S",
+     1
+    ],
+    [
+     "TOP-12-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 1200.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-12-M",
+     22
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-10",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-13-S",
+     2
+    ],
+    [
+     "TOP-13-L",
+     1
+    ]
+   ],
+   "status": "Shipped",
+   "value": 1300.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "TOP-13-M",
+     23
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-03",
+   "qty": 1,
+   "skus": [
+    [
+     "GONE-1-XXL",
+     11
+    ]
+   ],
+   "status": "Shipped",
+   "value": 50.0
+  }
+ ],
+ "message": "📊 <b>Weekly review · 07 Dec - 13 Dec</b>\n<i>against 30 Nov - 06 Dec; units and order value by order date</i>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nFlipkart       48  +60%    0\nAjio           33  +32%   24\nAmazon         17  +89%    0\nShop &lt;A&amp;B&gt;     14   -7%    0\nMyntra MAIN    12  -70%    0\nSnapdeal Ma     6   new    0\n                2   new    0\nMyntra DBCC     0 -100%    0\nTotal         132   -1%</pre>\n<b>Order value</b>\n<pre>Channel       Value     ±\nFlipkart        30K  +67%\nAjio          1.25L  +27%\nAmazon           0K -100%\nShop &lt;A&amp;B&gt;       9K+1113%\nMyntra MAIN      6K  -70%\nSnapdeal Ma      3K   new\n                 1K   new\nMyntra DBCC      0K -100%\nTotal         1.74L  +17%</pre>\nOrder value 1.74L (+17% on 1.49L)\n\n<b>Top styles</b> (units, ± last week)\n• STY-11-1 48 (+60%)\n• STY-12-1 25 (+0%)\n• STY-13-1 17 (new)\n• STY-45111-1 12 (-70%)\n• TOP-03 5 (-62%)\n• TOP-07 5 (-71%)\n• TOP-11 5 (-76%)\n• LONG-STYLE-NAME-2 4 (new)\n• TOP-02 4 (-67%)\n• TOP-06 4 (-75%)\n\n<b>Fell most</b> (units now / last week)\n• STY-45111-1 12 / 40\n• TOP-12 2 / 22\n• TOP-13 3 / 23\n• TOP-08 2 / 18\n• TOP-09 3 / 19\n• TOP-10 4 / 20\n• TOP-11 5 / 21\n• STY-47460-1 0 / 15\n• TOP-04 2 / 14\n• TOP-05 3 / 15\n\n<b>Packers</b> (ERP label prints, this week / last)\n• RAMESH 9 / 7\n• SURESH 5 / 0\n• MAHESH &amp; SONS 4 / 0\n• ? 2 / 1\n• ANIL 0 / 1",
+ "note_html": "Ajio grew past a lakh.\n• Check TOP-03 stock &amp; listing\n• Push &lt;Flipkart&gt;",
+ "packers": [
+  [
+   "RAMESH",
+   9,
+   7
+  ],
+  [
+   "SURESH",
+   5,
+   0
+  ],
+  [
+   "MAHESH & SONS",
+   4,
+   0
+  ],
+  [
+   "?",
+   2,
+   1
+  ],
+  [
+   "ANIL",
+   0,
+   1
+  ]
+ ],
+ "plain": "📊 Weekly review · 07 Dec - 13 Dec\nagainst 30 Nov - 06 Dec; units and order value by order date\n\nUnits (Cn% = cancelled)\nChannel     Units     ±  Cn%\nFlipkart       48  +60%    0\nAjio           33  +32%   24\nAmazon         17  +89%    0\nShop &lt;A&amp;B&gt;     14   -7%    0\nMyntra MAIN    12  -70%    0\nSnapdeal Ma     6   new    0\n                2   new    0\nMyntra DBCC     0 -100%    0\nTotal         132   -1%\nOrder value\nChannel       Value     ±\nFlipkart        30K  +67%\nAjio          1.25L  +27%\nAmazon           0K -100%\nShop &lt;A&amp;B&gt;       9K+1113%\nMyntra MAIN      6K  -70%\nSnapdeal Ma      3K   new\n                 1K   new\nMyntra DBCC      0K -100%\nTotal         1.74L  +17%\nOrder value 1.74L (+17% on 1.49L)\n\nTop styles (units, ± last week)\n• STY-11-1 48 (+60%)\n• STY-12-1 25 (+0%)\n• STY-13-1 17 (new)\n• STY-45111-1 12 (-70%)\n• TOP-03 5 (-62%)\n• TOP-07 5 (-71%)\n• TOP-11 5 (-76%)\n• LONG-STYLE-NAME-2 4 (new)\n• TOP-02 4 (-67%)\n• TOP-06 4 (-75%)\n\nFell most (units now / last week)\n• STY-45111-1 12 / 40\n• TOP-12 2 / 22\n• TOP-13 3 / 23\n• TOP-08 2 / 18\n• TOP-09 3 / 19\n• TOP-10 4 / 20\n• TOP-11 5 / 21\n• STY-47460-1 0 / 15\n• TOP-04 2 / 14\n• TOP-05 3 / 15\n\nPackers (ERP label prints, this week / last)\n• RAMESH 9 / 7\n• SURESH 5 / 0\n• MAHESH &amp; SONS 4 / 0\n• ? 2 / 1\n• ANIL 0 / 1",
+ "text": "📊 <b>Weekly review · 07 Dec - 13 Dec</b>\n<i>against 30 Nov - 06 Dec; units and order value by order date</i>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nFlipkart       48  +60%    0\nAjio           33  +32%   24\nAmazon         17  +89%    0\nShop &lt;A&amp;B&gt;     14   -7%    0\nMyntra MAIN    12  -70%    0\nSnapdeal Ma     6   new    0\n                2   new    0\nMyntra DBCC     0 -100%    0\nTotal         132   -1%</pre>\n<b>Order value</b>\n<pre>Channel       Value     ±\nFlipkart        30K  +67%\nAjio          1.25L  +27%\nAmazon           0K -100%\nShop &lt;A&amp;B&gt;       9K+1113%\nMyntra MAIN      6K  -70%\nSnapdeal Ma      3K   new\n                 1K   new\nMyntra DBCC      0K -100%\nTotal         1.74L  +17%</pre>\nOrder value 1.74L (+17% on 1.49L)\n\n<b>Top styles</b> (units, ± last week)\n• STY-11-1 48 (+60%)\n• STY-12-1 25 (+0%)\n• STY-13-1 17 (new)\n• STY-45111-1 12 (-70%)\n• TOP-03 5 (-62%)\n• TOP-07 5 (-71%)\n• TOP-11 5 (-76%)\n• LONG-STYLE-NAME-2 4 (new)\n• TOP-02 4 (-67%)\n• TOP-06 4 (-75%)\n\n<b>Fell most</b> (units now / last week)\n• STY-45111-1 12 / 40\n• TOP-12 2 / 22\n• TOP-13 3 / 23\n• TOP-08 2 / 18\n• TOP-09 3 / 19\n• TOP-10 4 / 20\n• TOP-11 5 / 21\n• STY-47460-1 0 / 15\n• TOP-04 2 / 14\n• TOP-05 3 / 15\n\n<b>Packers</b> (ERP label prints, this week / last)\n• RAMESH 9 / 7\n• SURESH 5 / 0\n• MAHESH &amp; SONS 4 / 0\n• ? 2 / 1\n• ANIL 0 / 1\n\n🧠 <b>Ultron's take</b>\nAjio grew past a lakh.\n• Check TOP-03 stock &amp; listing\n• Push &lt;Flipkart&gt;",
+ "today": "2026-12-14",
+ "top": [
+  [
+   "STY-11-1",
+   48,
+   30
+  ],
+  [
+   "STY-12-1",
+   25,
+   25
+  ],
+  [
+   "STY-13-1",
+   17,
+   0
+  ],
+  [
+   "STY-45111-1",
+   12,
+   40
+  ],
+  [
+   "TOP-03",
+   5,
+   13
+  ],
+  [
+   "TOP-07",
+   5,
+   17
+  ],
+  [
+   "TOP-11",
+   5,
+   21
+  ],
+  [
+   "LONG-STYLE-NAME-2",
+   4,
+   0
+  ],
+  [
+   "TOP-02",
+   4,
+   12
+  ],
+  [
+   "TOP-06",
+   4,
+   16
+  ]
+ ],
+ "version": 1
+}

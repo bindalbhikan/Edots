@@ -22,7 +22,7 @@ from ..morning.pipeline import channel_line, change
 from ..portals.erp import DISPATCH_HEADERS, DISPATCH_REPORT, Erp
 from ..sale.oms_sales import CANCELLED, order_lines
 from ..stock.pipeline import style_size
-from ..core import clients
+from ..core import clients, rust_shadow
 
 log = logging.getLogger("bindal.weekly")
 
@@ -123,7 +123,36 @@ def message(ch: list, top: list, fell: list, pk: list, this: list[date], last: l
     return "\n".join(out)
 
 
+LINE_FIELDS = ("day", "channel", "qty", "value", "status", "skus")
+
+
+def record(rec: rust_shadow.Recorder, today: date, lines: list[dict], names: dict[str, str], ch: list, top: list,
+           fell: list, erp_rows: list[dict] | None, since: str, pk: list, text: str) -> None:
+    """The run's inputs and answers for the Rust shadow (core/rust_shadow.py, rust/docs/shadows.md). The channel
+    names as the seller calls them come from the config, so they are recorded, not recomputed. An ERP time is kept
+    with whether it was a time (only a time counts)."""
+    if not rec.on:
+        return
+    try:
+        rec.put("today", today)
+        rec.put("lines", [{k: r.get(k) for k in LINE_FIELDS} for r in lines])
+        rec.put("chans", {str(r["channel"]): channel_line(names.get(r["channel"], r["channel"])) for r in lines})
+        rec.put("channels", ch)
+        rec.put("top", top)
+        rec.put("fell", fell)
+        rec.put("erp_since", since)
+        rec.put("erp", None if erp_rows is None else
+                [{"by": r.get("Created By"), "on": r.get("Created On"), "is_time": isinstance(r.get("Created On"), datetime)}
+                 for r in erp_rows])
+        rec.put("packers", pk)
+        rec.put("message", text)
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow bundle not recorded: %s", exc)
+        rec.on = False
+
+
 def run(args) -> int:
+    rec = rust_shadow.start("weekly")
     today = date.today()
     this, last = weeks(today)
     client = clients.omsguru()
@@ -131,24 +160,32 @@ def run(args) -> int:
     ch = by_channel(lines, names, this, last)
     top, fell = by_style(lines, this, last)
     pk = []
+    erp_rows = None
+    since = f"{last[-1]:%Y-%m-%d}T00:00:00"
     try:
         erp = Erp.from_env()
         erp.login()
-        pk = packers(erp.report(DISPATCH_REPORT, DISPATCH_HEADERS,
-                                where=[("TRANS_DATE", ">=", f"{last[-1]:%Y-%m-%d}T00:00:00")]), this, last)
+        erp_rows = erp.report(DISPATCH_REPORT, DISPATCH_HEADERS, where=[("TRANS_DATE", ">=", since)])
+        pk = packers(erp_rows, this, last)
     except Exception as exc:  # noqa: BLE001 - the review goes out without the packers
         log.warning("Packers not read: %s", exc)
     text = message(ch, top, fell, pk, this, last)
+    record(rec, today, lines, names, ch, top, fell, erp_rows, since, pk, text)
+    note = ""
     try:
         from ultron.core import llm
         plain = text.replace("<pre>", "").replace("</pre>", "").replace("<b>", "").replace("</b>", "")
         plain = plain.replace("<i>", "").replace("</i>", "")
+        rec.put("plain", plain)
         note = tidy(llm.chat([{"role": "system", "content": COMMENT}, {"role": "user", "content": plain}],
                              max_tokens=2000)["choices"][0]["message"].get("content") or "")
         if note:
             text += "\n\n" + "🧠 <b>Ultron's take</b>\n" + telegram.md(note)
     except Exception as exc:  # noqa: BLE001
         log.warning("No comment: %s", exc)
+    rec.put("note_html", telegram.md(note) if note else "")
+    rec.put("text", text)
+    rec.save()
     log.info("Weekly: %d channels, %d order lines", len(ch), len(lines))
     print(text) if args.no_telegram else telegram.send(text)
     return 0

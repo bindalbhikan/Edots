@@ -1083,6 +1083,99 @@ def ticket_followup() -> None:
                          dry=True)
 
 
+def weekly_case(name: str, today: date, lines: list[dict], names: dict[str, str], erp, note="") -> None:
+    """One whole weekly review: OMSGuru's order lines and channel names, the ERP's report 62 rows (or an error),
+    the model's answer (or an error); the review is printed, nothing sent."""
+    import ultron.core.llm as llm
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.weekly import pipeline as p
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    class Erp:
+        @classmethod
+        def from_env(cls):
+            return cls()
+
+        def login(self):
+            if isinstance(erp, Exception):
+                raise erp
+
+        def report(self, report_id, headers, where=None):
+            return [dict(r) for r in erp]
+
+    def chat(messages, max_tokens=0):
+        if isinstance(note, Exception):
+            raise note
+        return {"choices": [{"message": {"content": note}}]}
+    saved = (p.date, p.Erp, llm.chat, clients.omsguru, p.order_lines, telegram.send)
+    p.date, p.Erp, llm.chat = Today, Erp, chat
+    clients.omsguru = lambda: object()
+    p.order_lines = lambda client, days: ([dict(x) for x in lines if x["day"] in days], dict(names))
+    telegram.send = lambda *a, **k: None
+    try:
+        p.run(Namespace(no_telegram=True))
+    finally:
+        p.date, p.Erp, llm.chat, clients.omsguru, p.order_lines, telegram.send = saved
+    save(rust_shadow.rec(), name)
+
+
+def weekly() -> None:
+    """Weekly review: channels this week and last (values with paise, a missing value, over a lakh, cancels of each
+    wording, a channel only last week, a blank channel, a long name), lines outside the two weeks; more than 10 styles
+    with ties, SKUs without a size, styles that fell (to nothing too) past the 10 shown; packers from ERP times (a
+    blank and a missing name as "?", a date and a text that are no time, rows outside the weeks); a quiet week with the
+    ERP and the model failing; a week of one channel worth exactly a lakh with no ERP rows and an empty answer."""
+    today = date(2026, 12, 14)
+
+    def line(ch, day, qty, value, status="Shipped", skus=None):
+        return {"channel": ch, "day": day, "ordered": datetime.combine(day, datetime.min.time()), "qty": qty,
+                "value": value, "status": status, "skus": skus if skus is not None else [(f"STY-{ch}-1-M", qty)],
+                "order": "O", "awb": "", "sla": None}
+    now, prev = date(2026, 12, 10), date(2026, 12, 3)
+    lines = [
+        line("11", now, 40, 25999.5), line("11", date(2026, 12, 13), 8, 4000.25), line("11", prev, 30, 18000.0),
+        line("12", now, 25, 120500.75), line("12", prev, 25, 98000.0), line("12", now, 5, 2500.0, " cancelled "),
+        line("13", date(2026, 12, 7), 17, None), line("13", prev, 9, 4500.0, "Removed before shipping"),
+        line("45111", now, 12, 6000.0), line("45111", date(2026, 11, 30), 40, 20000.0),
+        line("47460", prev, 15, 7500.0),
+        line("", now, 2, 999.0),
+        line("99", now, 6, 3200.0, skus=[("LONG-STYLE-NAME-2-XL", 4), ("COMBO", 2)]),
+        line("11", today, 50, 9000.0), line("11", date(2026, 11, 29), 50, 9000.0),
+        line("12", now, 3, 1500.0, "Cancelled before shipping", skus=[("KU-9-M", 3)]),
+    ]
+    for i in range(14):                      # styles: more than 10 this week (ties), more than 10 that fell
+        lines.append(line("98", now, 1, 100.0 * i, skus=[(f"TOP-{i:02d}-S", 1 + i % 4), (f"TOP-{i:02d}-L", 1)]))
+        lines.append(line("98", prev, 1, 50.0, skus=[(f"TOP-{i:02d}-M", 10 + i)]))
+    lines.append(line("98", prev, 1, 50.0, skus=[("GONE-1-XXL", 11)]))
+    names = {"11": "BINDAL EXPORTS LIMITED - Flipkart", "12": "Ajio Api", "13": "Amazon", "45111": "MYNTRA",
+             "47460": "Myntra DressBerry CC", "99": "BINDAL EXIM - Snapdeal Marketplace Store", "98": "Shop <A&B>"}
+
+    def erp_row(by, when):
+        return {"Created By": by, "Created On": when, "Order No": "X"}
+    erp = ([erp_row("RAMESH", datetime(2026, 12, 8, 10, i)) for i in range(9)]
+           + [erp_row("SURESH", datetime(2026, 12, 12, 18, i)) for i in range(5)]
+           + [erp_row("RAMESH", datetime(2026, 12, 1, 9, i)) for i in range(7)]
+           + [erp_row("", datetime(2026, 12, 9, 9, 0)), erp_row(None, datetime(2026, 12, 9, 9, 1)),
+              erp_row(None, datetime(2026, 12, 2, 9, 1)),
+              erp_row("ANIL", datetime(2026, 12, 2, 9, 0)), erp_row("ANIL", date(2026, 12, 9)),
+              erp_row("ANIL", "2026-12-09 10:00:00"), erp_row("RAMESH", datetime(2026, 12, 14, 9, 0)),
+              erp_row("MAHESH & SONS", datetime(2026, 12, 13, 23, 59)),
+              erp_row("MAHESH & SONS", datetime(2026, 12, 13, 22, 0)),
+              erp_row("MAHESH & SONS", datetime(2026, 12, 13, 21, 0)),
+              erp_row("MAHESH & SONS", datetime(2026, 12, 13, 20, 0))])
+    note = "**Ajio** grew past a lakh.\n- Check TOP-03 stock & listing\n- Push <Flipkart>"
+    weekly_case("weekly", today, lines, names, erp, note)
+    weekly_case("weekly_quiet", today, [], names, RuntimeError("ERP login now asks for an OTP"), RuntimeError("down"))
+    weekly_case("weekly_lakh", date(2026, 12, 21), [line("11", date(2026, 12, 15), 20, 60000.0),
+                                                   line("11", date(2026, 12, 16), 10, 40000.0),
+                                                   line("11", date(2026, 12, 10), 10, 99999.5)], names, [], "")
+
+
 def inv_push_case(name: str, channels: list[dict], errors: dict[str, str], skip: str = "", dry: bool = False) -> None:
     """One whole inventory push run on a fake OMSGuru: its channel list and the channels whose push fails."""
     import ultron.workings.core.clients as clients
@@ -2217,6 +2310,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "labels": labels,
          "evening": evening,
          "ticket-followup": ticket_followup,
+         "weekly": weekly,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,

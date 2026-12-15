@@ -1,0 +1,74 @@
+{
+ "bot": "weekly",
+ "channels": [
+  [
+   "Flipkart",
+   30,
+   10,
+   100000.0,
+   99999.5,
+   0
+  ]
+ ],
+ "chans": {
+  "11": "Flipkart"
+ },
+ "erp": [],
+ "erp_since": "2026-12-07T00:00:00",
+ "fell": [],
+ "lines": [
+  {
+   "channel": "11",
+   "day": "2026-12-15",
+   "qty": 20,
+   "skus": [
+    [
+     "STY-11-1-M",
+     20
+    ]
+   ],
+   "status": "Shipped",
+   "value": 60000.0
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-16",
+   "qty": 10,
+   "skus": [
+    [
+     "STY-11-1-M",
+     10
+    ]
+   ],
+   "status": "Shipped",
+   "value": 40000.0
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-10",
+   "qty": 10,
+   "skus": [
+    [
+     "STY-11-1-M",
+     10
+    ]
+   ],
+   "status": "Shipped",
+   "value": 99999.5
+  }
+ ],
+ "message": "📊 <b>Weekly review · 14 Dec - 20 Dec</b>\n<i>against 07 Dec - 13 Dec; units and order value by order date</i>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nFlipkart       30 +200%    0\nTotal          30 +200%</pre>\n<b>Order value</b>\n<pre>Channel       Value     ±\nFlipkart      1.00L   +0%\nTotal         1.00L   +0%</pre>\nOrder value 1.00L (+0% on 100K)\n\n<b>Top styles</b> (units, ± last week)\n• STY-11-1 30 (+200%)",
+ "note_html": "",
+ "packers": [],
+ "plain": "📊 Weekly review · 14 Dec - 20 Dec\nagainst 07 Dec - 13 Dec; units and order value by order date\n\nUnits (Cn% = cancelled)\nChannel     Units     ±  Cn%\nFlipkart       30 +200%    0\nTotal          30 +200%\nOrder value\nChannel       Value     ±\nFlipkart      1.00L   +0%\nTotal         1.00L   +0%\nOrder value 1.00L (+0% on 100K)\n\nTop styles (units, ± last week)\n• STY-11-1 30 (+200%)",
+ "text": "📊 <b>Weekly review · 14 Dec - 20 Dec</b>\n<i>against 07 Dec - 13 Dec; units and order value by order date</i>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nFlipkart       30 +200%    0\nTotal          30 +200%</pre>\n<b>Order value</b>\n<pre>Channel       Value     ±\nFlipkart      1.00L   +0%\nTotal         1.00L   +0%</pre>\nOrder value 1.00L (+0% on 100K)\n\n<b>Top styles</b> (units, ± last week)\n• STY-11-1 30 (+200%)",
+ "today": "2026-12-21",
+ "top": [
+  [
+   "STY-11-1",
+   30,
+   10
+  ]
+ ],
+ "version": 1
+}

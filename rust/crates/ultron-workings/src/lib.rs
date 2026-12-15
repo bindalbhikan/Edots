@@ -30,4 +30,5 @@ pub mod stock_out;
 pub mod stock_update;
 pub mod ticket_followup;
 pub mod vms;
+pub mod weekly;
 pub mod xlsx_look;
