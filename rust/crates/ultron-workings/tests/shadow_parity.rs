@@ -621,6 +621,9 @@ fn portal_reports() {
         "portal_reports_flipkart_fail",
     ] {
         all_same("portal-reports", name);
+    }
+}
+
 /// A return-analysis golden: Python's workbooks and templates written out to a temp folder, their paths set to it.
 fn returns_golden(name: &str) {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../fixtures/golden/shadow/{name}.json"));
