@@ -16,6 +16,7 @@ line has the wall time only. Measuring never stops the command from running.
 """
 from __future__ import annotations
 
+import shutil
 import signal
 import subprocess
 import sys
@@ -32,6 +33,9 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     result, cmd = sys.argv[1], sys.argv[2:]
+    # the command PATH names, as the shell finds it: Windows looks beside the running python.exe first, which for a
+    # venv is the base Python, without Ultron
+    cmd[0] = shutil.which(cmd[0]) or cmd[0]
     start = time.monotonic()
     child = subprocess.Popen(cmd)
 
