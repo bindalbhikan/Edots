@@ -137,8 +137,11 @@ def myntra_ratings(notes: list[str]) -> dict[str, dict]:
     for account in ACCOUNTS:
         try:
             portal = clients.myntra(account)
-            got = portal.style_ratings()
-            log.info("Myntra %s: ratings of %d styles", account, len(got))
+            got, total = portal.style_ratings()
+            log.info("Myntra %s: ratings of %d styles (the portal counts %d)", account, len(got), total)
+            if total and len(got) < total:
+                notes.append(f"MYNTRA {account}: {len(got)} of the portal's {total} rated styles came; "
+                             "the others are blank")
             for sid, r in got.items():
                 out.setdefault(sid, r)
             try:

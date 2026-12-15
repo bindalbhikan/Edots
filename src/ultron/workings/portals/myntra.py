@@ -425,55 +425,55 @@ class MyntraPortal:
         """Raises SessionExpired when the saved session no longer works."""
         self._call("GET", "/report/jobs/getWaitingTime")
 
-    def style_ratings(self, page_size: int = 100, max_pages: int = 2000) -> dict[str, dict]:
-        """Every style's lifetime rating of this account (Catalog > Product Rating): styleId -> {"ratings",
-        "reviews", "average"} from styleLifetimeTotalRatings / styleLifetimeTotalReviews / styleLifetimeAvgRating.
-        A read sent as a POST (safe). The page seen on the portal names no page base or sort field, so the
-        first page is tried at 0 and at 1, and the list is read until totalCount styles came or a page is empty;
-        fewer styles than totalCount raise, so a cut list is never taken for the whole."""
+    def style_ratings(self, page_size: int = 100, max_pages: int = 500) -> tuple[dict[str, dict], int]:
+        """(styleId -> {"ratings", "reviews", "average"}, the portal's totalCount or 0) of this account's lifetime
+        ratings (Catalog > Product Rating: styleLifetimeTotalRatings / styleLifetimeTotalReviews /
+        styleLifetimeAvgRating). A read sent as a POST (safe). The portal's pages are not stable (15 Dec 2026: two
+        reads a few minutes apart gave 1,137 and 383 MAIN styles, a page repeating styles of another), so the list
+        is read in two orders, each page by page until a page comes back empty or short (a page of styles already
+        seen does not end it), and the two are joined. The caller compares the count with totalCount."""
         path = "/seller-performance/style/ratings"
+        out: dict[str, dict] = {}
+        total = 0
 
-        def page(n: int, sort: bool) -> tuple[list, int]:
+        def page(n: int, sort: tuple[str, str] | None) -> list:
+            nonlocal total
             body = {"lowerRating": 0, "higherRating": 5, "pageNo": n, "pageSize": page_size}
             if sort:
-                body |= {"sortBy": "styleLifetimeTotalRatings", "sortOrder": "DESC"}
+                body |= {"sortBy": sort[0], "sortOrder": sort[1]}
             data = self._call("POST", path, safe=True, json=body)
-            return list(data.get("data") or []), int((data.get("status") or {}).get("totalCount") or 0)
+            total = max(total, int((data.get("status") or {}).get("totalCount") or 0))
+            return list(data.get("data") or [])
 
-        sort = True
-        try:
-            rows, total = page(0, sort)
-        except SessionExpired:
-            raise
-        except Exception as exc:  # noqa: BLE001 - a sort field the portal does not know: asked without one
-            log.warning("Myntra style ratings with a sort field failed (%s); asking without one", exc)
-            sort = False
-            rows, total = page(0, sort)
-        first = 0
-        if not rows:                    # the pages count from 1
-            first, (rows, total) = 1, page(1, sort)
-        out: dict[str, dict] = {}
+        def read(sort: tuple[str, str] | None) -> None:
+            first = page(0, sort)
+            n0 = 0
+            if not first:                     # the pages count from 1
+                n0, first = 1, page(1, sort)
+            batch, n = first, n0
+            while True:
+                for r in batch:
+                    sid = str(r.get("styleId") or "").strip()
+                    if sid and sid not in out:
+                        out[sid] = {"ratings": r.get("styleLifetimeTotalRatings"),
+                                    "reviews": r.get("styleLifetimeTotalReviews"),
+                                    "average": r.get("styleLifetimeAvgRating")}
+                if len(batch) < page_size or n - n0 >= max_pages or (total and len(out) >= total):
+                    return
+                n += 1
+                batch = page(n, sort)
 
-        def keep(batch: list) -> int:
-            new = 0
-            for r in batch:
-                sid = str(r.get("styleId") or "").strip()
-                if sid and sid not in out:
-                    out[sid] = {"ratings": r.get("styleLifetimeTotalRatings"), "reviews": r.get("styleLifetimeTotalReviews"),
-                                "average": r.get("styleLifetimeAvgRating")}
-                    new += 1
-            return new
-
-        keep(rows)
-        n = first
-        while n - first < max_pages and (len(out) < total if total else len(rows) >= page_size):
-            n += 1
-            batch, _ = page(n, sort)
-            if not batch or not keep(batch):
+        for sort in (("styleId", "ASC"), ("styleLifetimeTotalRatings", "DESC")):
+            if total and len(out) >= total:
                 break
-        if total and len(out) < total:
-            raise PortalDown(f"style ratings: {len(out)} of {total} styles came; the list is cut")
-        return out
+            try:
+                read(sort)
+            except SessionExpired:
+                raise
+            except Exception as exc:  # noqa: BLE001 - an order the portal does not take: read once without one
+                log.warning("Myntra style ratings sorted by %s failed (%s)", sort[0], exc)
+                read(None)
+        return out, total
 
     def otc(self, warehouse_id, trip: str) -> list[dict]:
         """The one-time codes the courier asks for at a warehouse (Orders > OTC page): trip PICKUP

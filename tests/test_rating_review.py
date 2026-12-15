@@ -58,3 +58,24 @@ def test_ajio_page():
     assert rr.ajio_parse(404, "") is None
     with pytest.raises(RuntimeError):
         rr.ajio_parse(403, "Access Denied")
+
+
+def test_myntra_style_ratings_reads_past_a_page_of_repeats():
+    from ultron.workings.portals.myntra import MyntraPortal
+
+    styles = [{"styleId": i, "styleLifetimeTotalRatings": i, "styleLifetimeTotalReviews": 1,
+               "styleLifetimeAvgRating": 4.0} for i in range(1, 251)]
+
+    class Fake(MyntraPortal):
+        def __init__(self):
+            pass
+
+        def _call(self, method, path, *, safe=None, **kw):
+            body = kw["json"]
+            n, size = body["pageNo"], body["pageSize"]
+            if n == 1 and body.get("sortBy") == "styleId":   # one order repeats page 0 as page 1
+                n = 0
+            return {"status": {"totalCount": len(styles)}, "data": styles[n * size:(n + 1) * size]}
+
+    got, total = Fake().style_ratings()
+    assert total == 250 and len(got) == 250 and got["7"]["ratings"] == 7
