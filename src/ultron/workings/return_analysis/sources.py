@@ -107,19 +107,38 @@ def returns_complete(xlsx: bytes, start: date, slack_days: int = 7) -> tuple[boo
     """(complete, why not) for a Flipkart Returns report meant to start at `start`: it must have
     rows, and its earliest return request within slack_days of the start. Flipkart drops returns
     older than about four months, which leaves such a report empty or starting late."""
-    from datetime import datetime
-
-    import polars as pl
-
     from ..core.tables import read_excel_text
     try:
         r = read_excel_text(xlsx, "Returns")
     except Exception as exc:  # noqa: BLE001
         return False, f"Returns sheet not readable ({exc})"
+    cols = [c for c in ("return_approval_date", "return_requested_date") if c in r.columns]
+    got = _returns_complete(r, cols, start, slack_days)
+    _record_complete(r, cols, start, slack_days, got)
+    return got
+
+
+def _record_complete(r, cols: list[str], start: date, slack_days: int, got: tuple[bool, str]) -> None:
+    """The Returns report's date columns and the answer, for the Rust shadow (core/rust_shadow.py)."""
+    from ..core import rust_shadow
+    rec = rust_shadow.rec()
+    if not rec.on:
+        return
+    try:
+        rec.add("flipkart_complete", {"start": start, "slack_days": slack_days, "rows": r.height, "columns": cols,
+                                      "dates": r.select(cols) if cols else None, "answer": list(got)})
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Shadow: Flipkart returns check not recorded (%s)", exc)
+        rec.on = False
+
+
+def _returns_complete(r, cols: list[str], start: date, slack_days: int) -> tuple[bool, str]:
+    from datetime import datetime
+
+    import polars as pl
     if not r.height:
         return False, "Returns report is empty"
     # the date the engine uses: return_requested_date is blank in Flipkart's file
-    cols = [c for c in ("return_approval_date", "return_requested_date") if c in r.columns]
     if not cols:
         return False, "no return dates"
     s = pl.coalesce([pl.col(c) for c in cols]).str.strip_chars()

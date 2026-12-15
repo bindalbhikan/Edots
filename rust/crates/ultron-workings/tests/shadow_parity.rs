@@ -621,5 +621,55 @@ fn portal_reports() {
         "portal_reports_flipkart_fail",
     ] {
         all_same("portal-reports", name);
+/// A return-analysis golden: Python's workbooks and templates written out to a temp folder, their paths set to it.
+fn returns_golden(name: &str) {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../fixtures/golden/shadow/{name}.json"));
+    let mut v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("json");
+    let fixture = std::env::temp_dir().join(format!("ultron-returns-fixture-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&fixture);
+    if v["out"].is_array() {
+        ultron_workings::ajio_engine::write_fixture(&serde_json::json!({"files": v["out"].clone()}), &fixture)
+            .expect("out");
+    }
+    let at = fixture.to_string_lossy().to_string();
+    let set = |list: &mut serde_json::Value| {
+        for r in list.as_array_mut().into_iter().flatten() {
+            for key in ["report", "template"] {
+                if let Some(p) = r[key].as_str() {
+                    r[key] = serde_json::Value::String(p.replace("{fixture}", &at));
+                }
+            }
+        }
+    };
+    if v["results"].is_array() {
+        set(&mut v["results"]);
+    }
+    if v["yearly"].is_object() {
+        set(&mut v["yearly"]["results"]);
+    }
+    let b = Bundle::parse(&v.to_string()).expect("bundle");
+    let report = compare("returns", &b).unwrap_or_else(|e| panic!("{name}: {e:#}"));
+    let _ = std::fs::remove_dir_all(&fixture);
+    let diffs: Vec<_> = report.checks.iter().filter(|c| !c.same).collect();
+    assert!(
+        diffs.is_empty() && !report.checks.is_empty(),
+        "{name}: {}",
+        serde_json::to_string_pretty(&diffs).unwrap_or_default()
+    );
+}
+
+#[test]
+fn returns() {
+    for name in [
+        "returns",
+        "returns_10th",
+        "returns_none",
+        "returns_request",
+        "returns_request_10th",
+        "returns_year_bad",
+        "returns_first_year",
+    ] {
+        returns_golden(name);
     }
 }

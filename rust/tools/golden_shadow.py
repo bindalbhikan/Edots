@@ -2725,6 +2725,296 @@ def ajio_master_build() -> None:
                                                encoding="utf-8")
 
 
+# ------------------------------------------------------------------ return analysis
+
+RA_REASONS = ["Size_Too_Large", "wrong size delivered", "Product is damaged", "Colour not as expected",
+              "Quality not as expected", "Did not like the product", "Better price available", "Ordered by mistake",
+              None, "Fit issue", "Image different from product", "Late delivery", "Something odd",
+              "DOES_NOT_LOOK_GOOD_ON_ME", "=SUM(1)", "100%", "size is small", "Used product received", "blank"]
+RA_STATES = ["MH", "Gujarat", " delhi ", "ORISSA", "KA", None, "Atlantis", "", "TN", "West Bengal"]
+
+
+def ra_lines(portal: str, months: list[tuple[datetime, int]], accounts: list[str], seed: int, *, state: bool = True,
+             brands: list | None = None):
+    """Made-up canonical order lines (business_report RAW DATA columns the return analysis reads) of one portal."""
+    import polars as pl
+    sku_col = {"MYNTRA": "SELLER SKU CODE", "FLIPKART": "SKU", "AJIO": "SELLER SKU"}[portal]
+    id_col = {"MYNTRA": "ORDER LINE ID", "FLIPKART": "ORDER ITEM ID", "AJIO": "CUST ORDER NO"}[portal]
+    value = "FINAL AMOUNT" if portal == "MYNTRA" else "SALE VALUE"
+    brands = brands or ["Fashfun", "FASHFUN CLOTHING", None, "A/B:Brand*?", "Summary",
+                        "An Extremely Long Brand Name Over Thirty One", "fashfun "]
+    cats = ["Kurta", "Dress", None, "Top", "Kurta", "Kurta"]
+    statuses = ["Delivered", "Delivered", "Customer Return", "Delivered", "RTO", "Customer Return", "Cancelled",
+                "Delivered", "Customer Return", "In Transit"]
+    rows = []
+    k = seed
+    for month, count in months:
+        for account in accounts:
+            for _i in range(count):
+                k += 1
+                st = statuses[(k * 3) % len(statuses)]
+                sku = f"ST{(k * 7) % 26:02d}-{['S', 'M', 'L', 'XL'][(k // 3) % 4]}"
+                brand = brands[(k * 5) % len(brands)] if k % 3 else brands[0]
+                qty = 2 if k % 9 == 4 else (None if k % 37 == 11 else (0 if k % 41 == 7 else 1))
+                price = None if k % 11 == 5 else float(499 + (k % 13) * 50)
+                row = {"ORDER MONTH": month, "FINAL STATUS": st, "QTY": qty, "ACCOUNT": account,
+                       "FINAL SKU": None if k % 8 == 3 else sku, "MY SKU": None if k % 16 == 3 else sku.lower(),
+                       "BRAND": brand, "CATEGORY": cats[(k * 5) % len(cats)],
+                       "REASON": RA_REASONS[(k * 11) % len(RA_REASONS)] if st == "Customer Return" else
+                       ("Cancelled by customer" if st == "Cancelled" else None),
+                       sku_col: f"{sku}-SELLER", id_col: (100000 + k // 2) if portal == "FLIPKART" else f"{portal[:2]}{k // 2}",
+                       value: price}
+                if state:
+                    row["STATE"] = RA_STATES[(k * 3 + k // 10) % len(RA_STATES)]
+                rows.append(row)
+    return pl.DataFrame(rows, infer_schema_length=None)
+
+
+def ra_master():
+    import polars as pl
+    rows = []
+    for i in range(26):
+        for size in ("S", "M", "L", "XL"):
+            sku = f"ST{i:02d}-{size}"
+            rows.append({"FINAL SKU": sku, "DESIGN-NO": None if i % 7 == 6 else f"D-{i % 5}{'A' if size == 'L' else ''}",
+                         "PORTAL LISTING DATE": [None, "2026-03-04 00:00:00", "05-06-2025", "07/08/2025", "2026-01-15",
+                                                 "not a date"][i % 6],
+                         "Channel Name": ["MYNTRA", "AJIO", "FLIPKART", "MYNTRA DBCC", "AJIO API", "MYNTRA PPMP",
+                                          "MYNTRA FMCC", None][(i + len(size)) % 8]})
+            rows.append({"FINAL SKU": sku, "DESIGN-NO": f"D-{i % 5}", "PORTAL LISTING DATE": "2025-12-01",
+                         "Channel Name": "MYNTRA"})
+    rows.append({"FINAL SKU": None, "DESIGN-NO": "D-X", "PORTAL LISTING DATE": "2025-01-01", "Channel Name": "AJIO"})
+    rows.append({"FINAL SKU": "OTHER-1", "DESIGN-NO": None, "PORTAL LISTING DATE": None, "Channel Name": "AJIO"})
+    return pl.DataFrame(rows)
+
+
+class RaTree:
+    """The Drive folder RETURN ANALYSIS in memory: subfolders by name, files put by name."""
+
+    def __init__(self, files: dict | None = None, cost: Path | None = None):
+        self.subs: dict[str, RaTree] = {}
+        self.files = dict(files or {})
+        self.cost = cost
+
+    def subfolder(self, name, create=False):
+        if name not in self.subs and (create or name == "Supporting"):
+            self.subs[name] = RaTree(cost=self.cost)
+        return self.subs.get(name)
+
+    def cached(self, name, dest):
+        return self.cost if name == "Cost Sheet.xlsx" else None
+
+    def children(self):
+        return {n: {"id": n} for n in self.files}
+
+    def put(self, path, mime=""):
+        self.files[Path(path).name] = Path(path).read_bytes()
+        return Path(path).name
+
+
+def flipkart_returns(dates: list) -> bytes:
+    from ultron.workings.core.xlsx import write_sheets
+    path = write_sheets(Path(tempfile.mkdtemp(prefix="fk_")) / "returns.xlsx",
+                        [("Returns", ["return_id", "return_approval_date", "return_requested_date"],
+                          [[f"R{i}", a, b] for i, (a, b) in enumerate(dates)])])
+    return path.read_bytes()
+
+
+def ra_case(name: str, day: date, args: dict, reps: dict, *, cost: bool = True, yearly: list | None = None,
+            fetch: dict | None = None, requests: dict | None = None, books: set | None = None) -> None:
+    """One return analysis run (pipeline.run) with Drive, the portals, the master and Telegram faked:
+    fixtures/golden/shadow/<name>.json, the workbooks and templates Python wrote kept in it (base64, under "out");
+    books: only these workbooks kept ("MYNTRA DBCC", "yearly ALL PORTAL"; None: all), the others' paths left out so
+    the shadow skips them (keeps the golden small)."""
+    import base64
+    import contextlib
+    import shutil
+    from ultron.workings.business_report import pipeline as business
+    from ultron.workings.core import dashboard, master_sheet, rust_shadow
+    from ultron.workings.portals import myntra as mp
+    from ultron.workings.return_analysis import pipeline, sources
+    fixed_today(pipeline, day)
+    tmp = Path(tempfile.mkdtemp(prefix="ra_"))
+    master_file = tmp / "MasterSheet.xlsx"
+    master_file.write_bytes(b"x")
+    cost_file = None
+    if cost:
+        from ultron.workings.core.xlsx import write_sheets
+        cost_file = write_sheets(tmp / "cost" / "Cost Sheet.xlsx", [("Sheet1", ["SKU", "FINAL COST"], [
+            ["ST01", "250"], ["st02-m", "₹ 1,310.50"], ["ST03", ""], ["ST04-L", "x"], ["ST05", "120"], ["ST05", "999"],
+            ["ST07-XL", "330"], [" st08 ", "410.25"]])])
+    root = RaTree(cost=cost_file)
+    if yearly is not None:
+        root.subfolder("Yearly", create=True).subfolder(f"{day.year if day.month > 1 else day.year - 1}",
+                                                       create=True).files = {n: b"" for n in yearly}
+    os.environ["RETURN_DRIVE_FOLDER_ID"] = "folder"
+    saved = {}
+    patches = [
+        (pipeline, "DriveFolder", lambda _id: root),
+        (master_sheet, "download", lambda dest: master_file),
+        (master_sheet, "read", lambda path, removed=True: ra_master()),
+        (dashboard, "publish", lambda key, payload: saved.setdefault(key, payload)),
+        (business, "portal_files", lambda portal, first, last, dest=None, kinds=None: []),
+        (business, "category_map", lambda orders, master: {}),
+        (pipeline, "archive_reports", lambda month, got, notes: set(got)),
+    ]
+
+    def builder(portal):
+        def build(*_a, **_k):
+            rep = reps.get(portal)
+            if isinstance(rep, Exception):
+                raise rep
+            return (rep, None) if portal == "MYNTRA" else rep
+        return build
+    patches += [(business, "build_myntra", builder("MYNTRA")), (business, "build_flipkart", builder("FLIPKART")),
+                (business, "build_ajio", builder("AJIO"))]
+    fetch = fetch or {}
+
+    def answer(key, value):
+        if isinstance(value, Exception):
+            raise value
+        return value
+    patches += [(sources, "fetch_myntra", lambda a, *_x: answer(a, fetch.get(a, ["o.csv", "r.csv"]))),
+                (sources, "fetch_ajio", lambda *_x: answer("AJIO", fetch.get("AJIO", ["DropShipOrderReports.xlsx"])))]
+
+    class Flipkart:
+        def __init__(self):
+            self.blobs = list(fetch.get("FLIPKART_RETURNS", []))
+
+        def request_report(self, name, a, b, fresh=False):
+            if requests and isinstance(requests.get("FLIPKART"), Exception):
+                raise requests["FLIPKART"]
+            return f"rid-{name[:3]}-{'fresh' if fresh else 'old'}"
+
+        def report(self, name, a, b, wait):
+            return (f"{name}.xlsx", self.blobs.pop(0) if name == "Returns" else b"sales")
+
+        def _report(self, name, a, b, rid, wait, every):
+            return (f"{name} {rid}.xlsx", self.blobs.pop(0))
+    patches.append((sources, "flipkart_client", Flipkart))
+
+    def request_myntra(account, sale, parts, fresh=False):
+        got = (requests or {}).get(account)
+        if isinstance(got, Exception):
+            raise got
+        return [f"{account} report {rid} {a}..{b}: job {account}-{rid} {'NEW' if fresh else 'DONE'}"
+                for rid, (a, b) in [(mp.RETURNS_REPORT_ID, parts[0]), (mp.REPORT_ID, sale)]]
+    patches.append((sources, "request_myntra", request_myntra))
+    old = [(m, a, getattr(m, a)) for m, a, _ in patches]
+    for m, a, v in patches:
+        setattr(m, a, v)
+    ns = Namespace(**{"month": "", "request": False, "fresh": False, "drive_input": False, "backfill_year": None,
+                      "backfill_portals": "", "no_upload": False, "no_telegram": True, **args})
+    error = None
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            pipeline.run(ns)
+    except Exception as exc:  # noqa: BLE001 - a run that stops is a case too
+        error = str(exc)
+    finally:
+        for m, a, v in old:
+            setattr(m, a, v)
+    data = rust_shadow.rec().data
+    assert data.get("error") == error, (data.get("error"), error)
+    out, seen = [], {}
+
+    def keep(path, label=""):
+        if not path:
+            return path
+        if books is not None and str(path).endswith(".xlsx") and label not in books:
+            return None
+        if path not in seen:
+            src = Path(path)
+            body = _stable_xlsx_deflated(src) if src.suffix == ".xlsx" else src.read_bytes()
+            seen[path] = f"out/{len(seen)}/{src.name}"
+            out.append({"path": seen[path], "b64": base64.b64encode(body).decode()})
+        return "{fixture}/" + seen[path]
+    for r in data.get("results", []):
+        r["report"], r["template"] = keep(r["report"], r["portal"]), keep(r["template"])
+    for r in (data.get("yearly") or {}).get("results", []):
+        r["report"] = keep(r["report"], "yearly " + r["portal"])
+    data["out"] = out
+    (OUT / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                                     encoding="utf-8")
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _stable_xlsx_deflated(path: Path) -> bytes:
+    """xlsxwriter's workbook with only the parts the shadow reads (the sheets, their names, shared strings and styles;
+    no theme or document properties, which hold the time of writing), deflated."""
+    import zipfile
+    src = zipfile.ZipFile(path)
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for item in src.infolist():
+            if not item.filename.startswith("xl/") or item.filename.startswith("xl/theme/"):
+                continue
+            body = src.read(item.filename)
+            info = zipfile.ZipInfo(item.filename, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, body)
+    return out.getvalue()
+
+
+def returns() -> None:
+    """Return analysis (workings/return_analysis): whole Python runs with Drive, the portals, the master, the
+    canonical business builders and Telegram faked. returns: the 15th, every portal (FMCC's session ended, Flipkart's
+    first returns report starting late), brands spelt three ways, a brand named like a sheet and one too long,
+    unknown and coded states, every reason group, a reason that reads as a formula, blank SKUs, brands, categories,
+    quantities and prices, a cost sheet, a year with saved months (one not known, one with no lines);
+    returns_10th: the 10th from saved reports, a test run (a portal not final, units that differ from the business
+    report, a builder that fails, no cost sheet, no states); returns_request / returns_request_10th: the 7 AM request
+    (sessions ended and errors; all fine); returns_none: every portal fails; returns_year_bad / returns_first_year: a
+    saved month's file named by hand (the yearly rebuild fails), a year with only the month just built (--month)."""
+    import polars as pl
+    from ultron.workings.business_report.workbook import Report
+    from ultron.workings.portals import myntra as mp
+    nov, octo, sep, aug, dec = (datetime(2026, m, 1) for m in (11, 10, 9, 8, 12))
+    myn = ra_lines("MYNTRA", [(nov, 24), (octo, 7), (dec, 3)], ["MAIN", "DBCC", "FMCC"], 1)
+    fk = ra_lines("FLIPKART", [(nov, 18), (octo, 5)], [""], 5, state=False)
+    aj = ra_lines("AJIO", [(nov, 22), (octo, 6), (aug, 4)], [""], 9, brands=["FashFun", "Fashfun", "DressBerry"])
+    reps = {"MYNTRA": Report(portal="MYNTRA", raw=myn, raw_cols=myn.columns, value="FINAL AMOUNT",
+                             unknown={"tq": {dec}}, returns_waiting={dec}),
+            "FLIPKART": Report(portal="FLIPKART", raw=fk, raw_cols=fk.columns, value="SALE VALUE",
+                               unknown={"tq": {octo}}),
+            "AJIO": Report(portal="AJIO", raw=aj, raw_cols=aj.columns, value="SALE VALUE")}
+    late = [("2026-11-12 10:00:00", None)] * 3 + [("2026-11-20 09:00:00", "")] * 5
+    good = ([("2026-11-02 10:00:00", None), (" 2026-11-03 11:00:00.250 ", None), ("2026-11-04", None),
+             (None, "2026-11-05T08:30:00.5"), ("not a date", None), ("", "2026-11-06 07:00:00")]
+            + [(f"2026-11-{d:02d} 12:00:00", None) for d in range(7, 31)] + [("2026-12-02 01:00:00", None)])
+    ra_case("returns", date(2026, 12, 15), {}, reps,
+            yearly=["MYNTRA MAIN OCT-26.csv", "MYNTRA DBCC SEP-26.csv", "FLIPKART OCT-26.csv", "AJIO AUG-26.csv",
+                    "AJIO OCT-26.csv", "MYNTRA FMCC OCT-26.csv", "notes.txt", "AJIO NOV-26.csv"],
+            fetch={"FMCC": mp.SessionExpired("cookie ended"),
+                   "FLIPKART_RETURNS": [flipkart_returns(late), flipkart_returns(good)]},
+            books={"MYNTRA DBCC", "AJIO", "ALL PORTAL", "yearly MYNTRA FMCC", "yearly ALL PORTAL"})
+    # a saved month named by hand (the yearly rebuild fails, the month is out); a year of only this month (--month)
+    ra_case("returns_year_bad", date(2026, 12, 15), {}, reps, books=set(),
+            yearly=["AJIO OCT-26.csv", "AJIO NOV-26 (1).csv"], fetch={"FLIPKART_RETURNS": [flipkart_returns(good)]})
+    ra_case("returns_first_year", date(2026, 12, 15), {"month": "2026-11"}, reps, books=set(),
+            fetch={"FLIPKART_RETURNS": [flipkart_returns(good)]})
+    # the 10th, saved reports, a test run
+    myn2 = myn.with_columns(pl.when((pl.col("ACCOUNT") == "DBCC") & (pl.col("FINAL STATUS") == "Delivered"))
+                            .then(pl.col("QTY").cast(pl.Float64) * 1.5).otherwise(pl.col("QTY").cast(pl.Float64))
+                            .alias("QTY")).filter((pl.col("ACCOUNT") != "FMCC") | (pl.col("ORDER MONTH") != nov))
+    reps2 = {"MYNTRA": Report(portal="MYNTRA", raw=myn2, raw_cols=myn2.columns, value="FINAL AMOUNT"),
+             "FLIPKART": Report(portal="FLIPKART", raw=fk, raw_cols=fk.columns, value=None,
+                                unknown={"tq": {nov}}, returns_waiting={nov}),
+             "AJIO": RuntimeError("no AJIO order report in PORTAL REPORTS\nsecond line")}
+    ra_case("returns_10th", date(2026, 12, 10), {"drive_input": True, "no_upload": True}, reps2, cost=False,
+            books={"FLIPKART", "ALL PORTAL"})
+    ra_case("returns_request", date(2026, 12, 15), {"request": True, "fresh": True, "month": "2026-10"}, {},
+            requests={"DBCC": mp.SessionExpired("logged out"), "FMCC": RuntimeError("  "),
+                      "FLIPKART": RuntimeError("Seller Hub answered 502 <html>" + "x" * 200)})
+    ra_case("returns_request_10th", date(2026, 12, 10), {"request": True}, {})
+    few = [("2026-11-01 10:00:00", None), ("2026-11-03 10:00:00", None)] + \
+          [(f"2026-12-{d:02d} 10:00:00", None) for d in range(1, 14) for _ in range(5)]
+    ra_case("returns_none", date(2026, 12, 15), {}, reps,
+            fetch={"MAIN": mp.SessionExpired("gone"), "DBCC": RuntimeError("Myntra answered 500"),
+                   "FMCC": mp.SessionExpired("gone"), "AJIO": RuntimeError(""),
+                   "FLIPKART_RETURNS": [flipkart_returns(few), flipkart_returns(few)]})
+
+
 CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stock-update": stock_update, "ready-stock-orders": ready_stock, "erp-oms-return": erp,
          "reports": reports, "ajio-spf": ajio_spf,
          "deadstock": deadstock,
@@ -2747,7 +3037,8 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "master-rows": master_rows,
          "master-map": master_map,
          "master-sheet": master_sheet,
-         "ajio-master-build": ajio_master_build}
+         "ajio-master-build": ajio_master_build,
+         "returns": returns}
 
 
 def main(names: list[str]) -> int:

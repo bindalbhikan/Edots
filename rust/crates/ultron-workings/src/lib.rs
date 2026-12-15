@@ -26,6 +26,8 @@ pub mod mis;
 pub mod portal_reports;
 pub mod ready_stock;
 pub mod reports_batch;
+pub mod returns;
+pub mod returns_book;
 pub mod shadow_kit;
 pub mod sla;
 pub mod sms_catchup;

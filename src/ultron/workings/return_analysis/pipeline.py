@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from ..core import dashboard, telegram
+from ..core import dashboard, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, num, output_dir
 from ..core.drive import DriveFolder
@@ -217,10 +217,11 @@ def run_backfill(args, root: DriveFolder, work: Path) -> int:
 def publish_year(year: int, results: list[dict], notes: list[str]) -> None:
     from . import dash
     frames = next((r["frames"] for r in results if r.get("frames")), {})
-    dashboard.publish("returns_year", {
-        "year": year, "notes": notes,
-        "portals": [{k: r[k] for k in ("portal", "sold", "returned", "rate")} for r in results],
-        "details": dash.details(frames)})
+    payload = {"year": year, "notes": notes,
+               "portals": [{k: r[k] for k in ("portal", "sold", "returned", "rate")} for r in results],
+               "details": dash.details(frames)}
+    rust_shadow.rec().put("dash_year", payload)
+    dashboard.publish("returns_year", payload)
 
 
 # ------------------------------------------------------------------ runs
@@ -233,10 +234,12 @@ def run_request(args, sale, ret, parts) -> int:
     from ..portals import myntra as mp
     from ..sale.pipeline import session_alert
     problems, alerts = [], []
+    rec = rust_shadow.rec()
     for account in MYNTRA_ACCOUNTS:
         try:
             for line in sources.request_myntra(account, sale, parts, fresh=args.fresh):
                 log.info(line)
+                rec.add("requested", line)
         except mp.SessionExpired as exc:
             alerts.append(f"Myntra {account} session expired ({exc})")
         except Exception as exc:  # noqa: BLE001
@@ -245,6 +248,7 @@ def run_request(args, sale, ret, parts) -> int:
     try:
         for line in sources.request_flipkart(sale, ret, fresh=args.fresh):
             log.info(line)
+            rec.add("requested", line)
     except Exception as exc:  # noqa: BLE001
         log.exception("Flipkart request failed")
         problems.append(f"Flipkart: {_short_error(exc)}")
@@ -252,15 +256,69 @@ def run_request(args, sale, ret, parts) -> int:
     if problems:
         msgs.append("📦 <b>Return Analysis · report request</b>\n<i>the 9:50 AM run will try again</i>\n\n"
                     + "\n".join(f"• {telegram.esc(p)}" for p in problems))
+    rec.put("problems", problems)
+    rec.put("alerts", alerts)
+    rec.put("messages", msgs)
     for m in msgs:
         print(m) if args.no_telegram else telegram.send(m)
     return 0
 
 
 def run(args) -> int:
+    rec = rust_shadow.start("returns")
+    if args.backfill_year:
+        rec.on = False          # the one-time yearly build is not compared (rust/docs/shadows.md)
+    try:
+        return _run(args, rec)
+    except Exception as exc:
+        rec.put("error", str(exc))
+        raise
+    finally:
+        rec.save()
+
+
+def _put(rec, key: str, make) -> None:
+    """rec.put(key, make()) when recording; a failure only turns recording off (the run goes on as before)."""
+    if not rec.on:
+        return
+    try:
+        rec.put(key, make())
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: %s not recorded (%s)", key, exc)
+        rec.on = False
+
+
+def record_reports(rec, reports: dict, months: set) -> None:
+    """The canonical order lines the analysis reads (reconciled.template_source), only the order months the run used
+    and the two statuses it counts, with each portal's months not known yet (rust/docs/shadows.md)."""
+    if not rec.on:
+        return
+    try:
+        from .reconciled import template_source
+        import polars as pl
+        firsts = [datetime(m.year, m.month, 1) for m in months]
+        out = []
+        for portal, rep in reports.items():
+            src = template_source(rep)
+            src = src.filter(pl.col("ORDER MONTH").is_in(firsts)
+                             & pl.col("FINAL STATUS").is_in(["Delivered", "Customer Return"]))
+            out.append({"portal": portal, "value": rep.value, "tq": sorted(rep.unknown.get("tq", set())),
+                        "waiting": sorted(rep.returns_waiting), "source": src})
+        rec.put("reports", out)
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: canonical lines not recorded (%s)", exc)
+        rec.on = False
+
+
+def _run(args, rec) -> int:
     today = date.today()
     month = report_month(args.month, today)
     sale, ret, parts = sources.windows(month, today) if not args.backfill_year else (None, None, None)
+    rec.put("today", today)
+    rec.put("month_arg", args.month)
+    rec.put("mode", "request" if args.request else "report")
+    rec.put("fresh", bool(args.fresh))
+    rec.put("windows", {"sale": sale, "returns": ret, "parts": parts})
     if args.backfill_year:
         log.info("Backfill of the yearly report %s", args.backfill_year)
     else:
@@ -294,12 +352,33 @@ def run(args) -> int:
     else:
         got = fetch_inputs(inputs, sale, ret, parts, notes, alerts)
         allowed = archive_reports(month, got, notes)
+    rec.put("notes_in", list(notes))
+    rec.put("alerts", list(alerts))
+    rec.put("allowed", sorted(allowed) if allowed is not None else None)
+    rec.put("no_upload", bool(args.no_upload))
 
-    from .reconciled import build_month, load_context, load_reports
+    from .reconciled import load_context, load_reports
     context = load_context(work / "Supporting")
+    _put(rec, "cost", lambda: rust_shadow.pairs(context[3]))
     reports, report_skipped = load_reports(month, context[0], work / "canonical", allowed=allowed)
+    rec.put("report_skipped", report_skipped)
+    try:
+        return _report(args, rec, root, work, inputs, month, sale, ret, notes, alerts, allowed, context, reports,
+                       report_skipped)
+    finally:
+        record_reports(rec, reports, {month, *getattr(rec, "months_used", set())})
+
+
+def _report(args, rec, root, work, inputs, month, sale, ret, notes, alerts, allowed, context, reports,
+            report_skipped) -> int:
+    from .reconciled import build_month
     results, skipped = build_month(month, work / "Supporting", work / "out", work / "canonical",
                                    allowed=allowed, context=context, reports_by_portal=reports)
+    _put(rec, "results", lambda: [{"portal": r["portal"], "month": r["month"], "sold": r["sold"],
+                                   "returned": r["returned"], "rate": r["rate"], "stats": r.get("stats", {}),
+                                   "report": str(r["report"]),
+                                   "template": str(r["template"]) if r.get("template") else None} for r in results])
+    rec.put("skipped", skipped)
     skipped = report_skipped + skipped
     notes += [r["stats"]["not_final"] for r in results if r.get("stats", {}).get("not_final")]
     for portal, reason in skipped:
@@ -328,6 +407,10 @@ def run(args) -> int:
     from ..sale.pipeline import session_alert
     text = summary_text(results, sale, ret, notes)
     all_portal = next((r["report"] for r in results if r["portal"] == "ALL PORTAL"), None)
+    rec.put("notes", list(notes))
+    rec.put("text", text)
+    rec.put("alert_text", session_alert(alerts) if alerts else None)
+    _put(rec, "caption", lambda: f"<b>{telegram.esc(Path(all_portal).stem)}</b>" if all_portal else None)
     if args.no_telegram:
         print(text)
     else:
@@ -344,18 +427,23 @@ def run(args) -> int:
                                                context=context, reports_by_portal=reports)
             if year_results:
                 year_notes = year_results[0].get("notes", [])
+                _put(rec, "yearly", lambda: {
+                    "results": [{k: r.get(k) for k in ("portal", "month", "sold", "returned", "rate", "months", "notes")}
+                                | {"report": str(r.get("report"))} for r in year_results],
+                    "text": yearly_text(year_results, month.year, year_notes)})
                 send_yearly(args, year_results, month.year, year_notes)
                 publish_year(month.year, year_results, year_notes)
         except Exception as exc:  # noqa: BLE001 - the monthly report is already out
             log.exception("Yearly report not updated")
             msg = f"⚠️ <b>Yearly return analysis {month.year} not updated</b>\n\n<code>{telegram.esc(str(exc)[:300])}</code>"
+            rec.put("yearly_error", msg)
             print(msg) if args.no_telegram else telegram.send(msg)
     from . import dash
-    dashboard.publish("returns", {"month": tag, "sale": sale, "returns": ret, "notes": notes,
-                                  "portals": [{k: r[k] for k in ("portal", "sold", "returned", "rate")}
-                                              for r in results],
-                                  "details": dash.details({r["portal"]: r["df"] for r in results
-                                                           if r.get("df") is not None})})
+    payload = {"month": tag, "sale": sale, "returns": ret, "notes": notes,
+               "portals": [{k: r[k] for k in ("portal", "sold", "returned", "rate")} for r in results],
+               "details": dash.details({r["portal"]: r["df"] for r in results if r.get("df") is not None})}
+    rec.put("dash", payload)
+    dashboard.publish("returns", payload)
     return 0
 
 

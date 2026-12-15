@@ -25,7 +25,7 @@ from ..core.config import env
 from ..core.drive import DriveFolder
 from . import sources
 from .engine import DATA_COLUMNS, SCHEMA, build_period
-from ..core import clients
+from ..core import clients, rust_shadow
 
 log = logging.getLogger(__name__)
 
@@ -91,15 +91,24 @@ def rebuild_year(root: DriveFolder, year: int, supporting: Path, work: Path, upl
     from .reconciled import load_context, load_reports, template_rows, template_source
     folder = root.subfolder("Yearly")
     folder = folder.subfolder(f"{year}") if folder else None
+    rec = rust_shadow.rec()
     if not folder:
+        rec.put("yearly_names", None)
         log.info("No monthly data for %s yet", year)
         return []
     months = {}
     names = folder.children()
+    if rec.on:
+        try:
+            rec.put("yearly_names", list(names))
+        except Exception as exc:  # noqa: BLE001 - recording never stops the run
+            log.warning("Shadow: yearly names not recorded (%s)", exc)
+            rec.on = False
     for portal in PORTALS:
         months[portal] = sorted({datetime.strptime(n[len(portal) + 1:-4], "%b-%y").date()
                                  for n in names if n.startswith(portal + " ") and n.endswith(".csv")})
     latest = max((m for values in months.values() for m in values), default=None)
+    rec.months_used = {m for values in months.values() for m in values}       # the order months recorded for the shadow
     if latest is None:
         return []
     context = context if context is not None else load_context(supporting)

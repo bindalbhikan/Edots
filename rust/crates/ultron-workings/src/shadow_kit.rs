@@ -433,7 +433,7 @@ pub fn finish(report: &Report, dir: &Path) -> Result<bool> {
 }
 
 /// The bots with a shadow in this crate (`ultron shadow <bot>` tries ultron-sales first, then these).
-pub const BOTS: [&str; 23] = [
+pub const BOTS: [&str; 24] = [
     "ajio-ads",
     "ajio-master",
     "ajio-spf",
@@ -450,6 +450,7 @@ pub const BOTS: [&str; 23] = [
     "portal-reports",
     "ready-stock-orders",
     "reports",
+    "returns",
     "sla",
     "sms-catchup",
     "stock",
@@ -475,6 +476,7 @@ pub fn compare(bot: &str, b: &Bundle) -> Result<Report> {
         "login-check" => crate::login_check::shadow(b),
         "ready-stock-orders" => crate::ready_stock::shadow(b),
         "reports" => crate::reports_batch::shadow(b),
+        "returns" => crate::returns::shadow(b),
         "sla" => crate::sla::shadow(b),
         "sms-catchup" => crate::sms_catchup::shadow(b),
         "stock" => crate::stock_out::shadow(b),
