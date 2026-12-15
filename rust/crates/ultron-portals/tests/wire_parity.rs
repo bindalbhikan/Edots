@@ -345,3 +345,51 @@ fn omsguru_returns_dry_run() {
     let replay = Replay::new(&g["calls"]).expect("replay");
     check("omsguru_returns", &g, &replay, out);
 }
+
+#[test]
+fn myntra_api_dry_run() {
+    use ultron_portals::myntra_api::{MyntraApi, borrowed_token};
+    let g = golden("myntra_api");
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let api = MyntraApi::new(
+        replay.clone(),
+        "made-up-token",
+        "C45111W17453",
+        "https://api.example.com/",
+    )
+    .expect("api");
+    let ids: Vec<String> = ["S1", "S2", "S3", "S4", "S 5/x"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    let mut out = vec![
+        step(
+            "too_wide",
+            api.order_list_page("PK", d(2026, 11, 1), d(2026, 11, 20), 0),
+            |v| v,
+        ),
+        step(
+            "open_lines",
+            api.open_lines(d(2026, 12, 1), d(2026, 12, 10), &["PK", "SH"], 3),
+            Value::Array,
+        ),
+        step("lines_of", api.lines_of(&ids, 3, true), Value::Array),
+        step("packet", api.packet("P/1 2"), |v| v),
+        step("invoice", api.invoice_details("P9"), |v| v),
+        step(
+            "recon",
+            api.return_recon(d(2026, 12, 1), d(2026, 12, 5), "CUSTOMER_RETURN", &[], 0),
+            |v| v,
+        ),
+    ];
+    let pages = &g["settings"]["channel_pages"];
+    let now = chrono::Local::now().naive_local();
+    for account in ["main", "DBCC", "FMCC", "EXIM", "NOPE"] {
+        let got = borrowed_token(account, "", now, |url| {
+            let cid = url.split('/').rev().nth(2).unwrap_or_default();
+            Ok(pages[cid].as_str().unwrap_or_default().to_string())
+        });
+        out.push(step(&format!("token {account}"), got, Value::String));
+    }
+    check("myntra_api", &g, &replay, out);
+}

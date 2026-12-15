@@ -18,7 +18,7 @@ import sys
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 import httpx
 
@@ -77,10 +77,40 @@ class Recorder:
                                               "headers": [list(h) for h in headers], "body_b64": b64(body)}})
             return httpx.Response(status, headers=headers, content=body, request=request)
 
+        def urlopen(req, timeout=None):              # urllib's calls (the Myntra Seller API): recorded the same way
+            import io
+            import urllib.error
+            import urllib.request
+            if not isinstance(req, urllib.request.Request):
+                req = urllib.request.Request(req)
+            sent = {k.lower(): v for k, v in req.header_items()}
+            request = httpx.Request(req.get_method(), req.full_url, headers=sent, content=req.data or b"")
+            status, headers, body = recorder.route(request)
+            recorder.calls.append({"method": request.method, "url": str(request.url), "headers": sent,
+                                   "body": body_of(request),
+                                   "answer": {"status": status, "url": str(request.url),
+                                              "headers": [list(h) for h in headers], "body_b64": b64(body)}})
+            if status >= 400:
+                raise urllib.error.HTTPError(req.full_url, status, "error", dict(headers), io.BytesIO(body))  # type: ignore[arg-type]
+
+            class Answer(io.BytesIO):
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+            return Answer(body)
+
+        import urllib.request
+        self.real_urlopen = urllib.request.urlopen
+        urllib.request.urlopen = urlopen  # type: ignore[assignment]
         httpx.HTTPTransport.handle_request = handle  # type: ignore[method-assign]
         return self
 
     def __exit__(self, *exc):
+        import urllib.request
+        urllib.request.urlopen = self.real_urlopen  # type: ignore[assignment]
         httpx.HTTPTransport.handle_request = self.real  # type: ignore[method-assign]
 
 
@@ -552,7 +582,108 @@ def omsguru_returns() -> None:
                                           "myntra": OMS_MYNTRA})
 
 
-CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns}
+# ----------------------------------------------------------------------------------------- Myntra Seller API
+
+MAPI_DETAIL = {
+    "S1": {"data": {"orderLineEntries": [
+        {"orderLineId": 11, "status_code": "PK", "createdOn": "01-12-2026 10:15:00", "packedOn": "02-12-2026 09:00:01",
+         "packByTime": "", "shipByTime": "03-12-2026 23:59:59", "invoiceDate": None, "cancelledOn": "bad",
+         "sku": "SKU-A", "mrp": 1999, "lineFinalAmount": 899.5, "lineSellerFinalAmount": 700, "quantity": 1,
+         "warehouse": "W1", "customerName": "never kept", "address": "never kept"},
+        {"orderLineId": 12, "status_code": "PK", "sku": "SKU-B", "quantity": 2}]}},
+    "S2": {"orderLineEntries": [{"orderLineId": 21, "status_code": "SH", "sku": "SKU-C", "createdOn": "05-12-2026 08:00:00"}]},
+    "S3": {"data": {"orderLineEntries": [{"orderLineId": 31, "status_code": "WP", "sku": "SKU-D"}]}},
+    "S 5/x": {"data": {"orderLineEntries": []}},
+}
+
+
+def mapi_route() -> Route:
+    seen: dict[str, int] = {}
+
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        q = dict(parse_qsl(u.query))
+        n = seen[str(r.url)] = seen.get(str(r.url), 0) + 1
+        if u.path == "/partner/v4/order/getOrderList":
+            if q["startDate"] == "2026-11-01":
+                return answer(400, {"statusType": "ERROR", "statusMessage": "EndDate cannot be greater than 7 days from startDate"})
+            key = (q["statusCode"], q["startDate"], q["page"])
+            pages = {("PK", "2026-12-01", "0"): ([{"orderId": 1, "orderLines": [{"sellerOrderId": "S1"}, {"sellerOrderId": "S2"}]}], 2),
+                     ("PK", "2026-12-01", "1"): ([{"orderId": 2, "orderLines": [{"sellerOrderId": "S2"}, {"sellerOrderId": "S3"}]}], 2),
+                     ("SH", "2026-12-01", "0"): ([{"orderId": 3, "orderLines": [{"sellerOrderId": "S1"}, {"sellerOrderId": ""},
+                                                                                 {"sellerOrderId": "S4"}]}], 1),
+                     ("SH", "2026-12-08", "0"): ([{"orderId": 5, "orderLines": [{"sellerOrderId": "S 5/x"}]}], None)}
+            rows, total = pages.get(key, ([], 0))
+            return answer(200, {"statusType": "SUCCESS", "data": rows, "pages": total})
+        if u.path.startswith("/partner/v4/order/"):
+            so = unquote(u.path.removeprefix("/partner/v4/order/"))
+            if so == "S3" and n == 1:
+                return answer(500, "<html>gateway</html>")
+            if so == "S4":
+                return answer(500, {"message": "internal error"})
+            return answer(200, MAPI_DETAIL[so])
+        if u.path.endswith("/getInvoiceDetails/"):
+            return answer(200, {"statusType": "SUCCESS", "data": {"invoiceNumber": "INV-9"}})
+        if u.path.startswith("/partner/v4/packet/"):
+            return answer(200, {"statusType": "ERROR", "statusMessage": "bad packet"})
+        if u.path == "/partner/v4/returns/returnRecon":
+            return answer(403, {"message": "This request is not valid"})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+def jwt_exp(exp: int) -> str:
+    part = base64.urlsafe_b64encode(json.dumps({"exp": exp}).encode()).decode().rstrip("=")
+    return f"eyJhbGciOiJIUzI1NiJ9.{part}.sig"
+
+
+MAPI_CHANNEL_PAGES = {
+    "45111": f"<form><input name='data[ChannelCompany][api_token]' value='{json.dumps({'access_token': jwt_exp(4102444800), 'refresh_token': 'r'})}'></form>",
+    "47460": f"<form><textarea name='data[ChannelCompany][api_token]'> {jwt_exp(1577880000)} </textarea></form>",
+    "49234": "<form><input name='data[ChannelCompany][api_token]' value=''></form>",
+    "64106": "<form><input name='data[ChannelCompany][api_token]' value='not-a-jwt'></form>",
+}
+
+
+def myntra_api() -> None:
+    from ultron.core import retry
+    import importlib
+
+    from ultron.workings.portals import myntra_api as m
+    m = importlib.reload(m)                            # other goldens patch this module and leave it patched
+    os.environ.pop("MYNTRA_OMSGURU_CHANNELS", None)
+    real_sleep = retry.time.sleep
+    retry.time.sleep = lambda s: None  # type: ignore[attr-defined]
+    try:
+        myntra_api_steps(m)
+    finally:
+        retry.time.sleep = real_sleep  # type: ignore[attr-defined]
+
+
+def myntra_api_steps(m) -> None:
+    results: list = []
+    with Recorder(mapi_route()) as rec:
+        api = m.MyntraApi("made-up-token", "C45111W17453", "https://api.example.com/")
+        step(results, "too_wide", lambda: api.order_list_page("PK", date(2026, 11, 1), date(2026, 11, 20)))
+        step(results, "open_lines", lambda: api.open_lines(date(2026, 12, 1), date(2026, 12, 10), ("PK", "SH"), 3))
+        step(results, "lines_of", lambda: api.lines_of(["S1", "S2", "S3", "S4", "S 5/x"], 3, skip_failed=True))
+        step(results, "packet", lambda: api.packet("P/1 2"))
+        step(results, "invoice", lambda: api.invoice_details("P9"))
+        step(results, "recon", lambda: api.return_recon(date(2026, 12, 1), date(2026, 12, 5)))
+
+    class Oms:
+        def get(self, url):
+            class Page:
+                text = MAPI_CHANNEL_PAGES[url.split("/")[-3]]
+            return Page()
+    for account in ("main", "DBCC", "FMCC", "EXIM", "NOPE"):
+        step(results, f"token {account}", lambda a=account: m.borrowed_token(a, Oms()))
+    save("myntra_api", rec.calls, results, {"channel_pages": MAPI_CHANNEL_PAGES})
+
+
+CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
+         "myntra_api": myntra_api}
 
 
 def main(names: list[str]) -> int:
