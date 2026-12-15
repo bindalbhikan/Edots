@@ -5,8 +5,8 @@ including EXIM. MasterSheet channel mappings supply each account's launch-date c
 
 **When**: on the 10th: 7:00 AM `--request` (Myntra orders + first returns report per account,
 Flipkart Sales Report + Returns), 9:50 AM the report (owner, 14 Dec 2026; was 2:00 PM). Second try on the 15th with fresh reports:
-7:00 AM `--request --fresh` (new reports even where the 10th's exist for the same dates; the 9:50 AM
-run takes the newest), 9:50 AM the report again (owner's rule, 1 Nov 2026). On demand:
+7:00 AM `--request --fresh` (new reports even where the 10th's exist for the same dates; the 1 PM
+run takes the newest), 1:00 PM the report again (owner, 15 Dec 2026; was 9:50 AM), after the 11 AM fresh portal reports. On demand:
 `/returns [YYYY-MM]`.
 
 **Windows**: order month = 1st to last day; returns = that month's 1st through the next month's 14th.
@@ -55,6 +55,11 @@ left out and named. An unknown return source is excluded, never shown as zero. `
 hand-dropped Input files. `--no-upload` also reads existing saved reports, generates local outputs
 only and does not request fresh portal jobs. A normal scheduled run first archives its fresh returns;
 an archive failure excludes that portal rather than silently using older return data.
+
+**Month-wise return % per SKU** (owner, 15 Dec 2026): in the monthly and yearly workbooks every SKU sheet (All Brands and
+each brand) has LAST 12 MONTHS RETURN % after the reasons: the 12 order months ending with the report's latest one, each
+the SKU's return units / sale units of that month from the business report's order lines (`reconciled.history_rows`).
+`-` = no sale of the SKU that month, or no reports of it (Flipkart before Feb-26), never 0 %.
 
 **Yearly** (`yearly.py`): each monthly run saves every portal's rows (template columns + STATE) to
 `Yearly/<YYYY>/<PORTAL> <MON-YY>.csv` and rebuilds `Output/<YYYY>/` (the same 7 workbooks, January

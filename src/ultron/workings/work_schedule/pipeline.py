@@ -129,8 +129,8 @@ TASKS = [
     Task("Morning report", "morning.yml", _at(10), "DAILY", before=((MOVED_15_DEC, _at(9, 30)),)),
     # owner, 14 Dec 2026; was 2:00 PM
     Task("Return analysis", "returns.yml", _at(9, 50), "MONTHLY (10th)", day=10, before=((MOVED_14_DEC, _at(14)),)),
-    Task("Return analysis second try", "returns.yml", _at(9, 50), "MONTHLY (15th)", day=15,
-         before=((MOVED_14_DEC, _at(14)),)),
+    Task("Return analysis second try", "returns.yml", _at(13), "MONTHLY (15th)", day=15,
+         before=((MOVED_14_DEC, _at(14)), (date(2026, 12, 16), _at(9, 50)))),   # 1 PM (owner, 15 Dec 2026)
     Task("Myntra SPF master", "myntra-spf.yml", _at(10), "DAILY"),
     # Myntra zero TD every 2 hours, 7 AM - 7 PM, Monday to Saturday
     *(Task("Myntra zero TD", "myntra-zero-td.yml", _at(h), "MON-SAT", weekdays=MON_SAT) for h in range(7, 20, 2)),
@@ -215,7 +215,7 @@ WORK = {
     "ERP to OMSGuru returns": "Every return booked in the ERP's GRN accepted in OMSGuru as Good, with the ERP date in the notes and no Putaway; ERP TO OMSGURU RETURN.xlsx updated",
     "Ticket follow-up": "Every portal ticket in TICKET MASTER.xlsx, the open ones in TICKET FOLLOWUP SHEET.xlsx; AJIO tickets no other bot follows get a comment every 24 h",
     "Portal reports": "Last month's order reports (Myntra x3, AJIO, Flipkart) and payment reports (Myntra x3, AJIO), 1st to last day, saved in AGENT WORK/PORTAL REPORTS",
-    "Portal reports fresh": "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows",
+    "Portal reports fresh": "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows the 1 PM return analysis",
     "Portal sale report": "Real sale per order date (each day's orders with their own returns and cancels) in the SALE REPORT layout, with a monthly summary, into PORTAL SALE REPORT.xlsx, Telegram table",
     "Monthly MIS": "Last month vs the month before per channel: order value, units, cancel % (Telegram)",
     "Morning report": "Yesterday's sale in units per channel vs the same day last week, cancels (Telegram)",
@@ -235,7 +235,7 @@ WORK = {
     "OMSGuru inventory push": "Pushes the inventory to every channel with inventory sync on in OMSGuru",
     "Return analysis": "Monthly + yearly return analysis report of all channels",
     "Return analysis report request": "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs",
-    "Return analysis fresh report request": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try",
+    "Return analysis fresh report request": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try",
     "Return analysis second try": "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS",
     "SLA warning": "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)",
     "Stock-out alert": "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)",

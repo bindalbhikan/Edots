@@ -310,7 +310,8 @@ const SCHEDULE = [
   // and one fixed run every day (Sunday too) at 10 AM
   { id: "myntrazerotd-daily", ist: "10:00 AM daily", cron: "30 4 * * *", cmd: "myntrazerotd", label: "Myntra zero TD 10 AM" },
   { id: "returns-10", ist: "9:50 AM on the 10th", cron: "20 4 * * *", day: 10, cmd: "returns" },   // owner, 14 Dec 2026; was 2:00 PM
-  { id: "returns-15", ist: "9:50 AM on the 15th", cron: "20 4 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
+  // 1 PM (owner, 15 Dec 2026; was 9:50 AM), after the 11 AM fresh portal reports; the business report follows this run
+  { id: "returns-15", ist: "1:00 PM on the 15th", cron: "30 7 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
   { id: "sale", ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "sale" },
   { id: "vms", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
   { id: "ajiotat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
@@ -525,7 +526,7 @@ const SCREENS = {
   },
   returns: {
     title: "↩️ <b>Return Analysis</b>\n<i>Myntra x3 + Ajio + Flipkart, Drive + Telegram</i>\n\n" +
-      "Last month: sale 1st-last day, returns up to the 14th. Runs by itself on the 10th, 9:50 AM, with a second try on the 15th.",
+      "Last month: sale 1st-last day, returns up to the 14th. Runs by itself on the 10th, 9:50 AM, with a second try on the 15th, 1 PM.",
     rows: [
       [["Last month", "r:returns"]],
       back("reports"),

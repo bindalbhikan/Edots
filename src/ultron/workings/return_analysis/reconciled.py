@@ -67,6 +67,18 @@ def template_rows(rep, month: date, account: str = "", cost_map=None, *, source=
     return frame
 
 
+def history_rows(rep, months, account: str = "", *, source=None, not_final: bool = False):
+    """The portal's rows of these order months (the SKU sheets' last 12 months). A month whose orders or returns are not
+    known has none, so it shows "-", never 0 %. None when no month has any."""
+    parts = []
+    for m in months:
+        try:
+            parts.append(template_rows(rep, m, account, source=source, not_final=not_final))
+        except ValueError:
+            continue
+    return pl.concat(parts, how="diagonal_relaxed") if parts else None
+
+
 def load_context(supporting: Path):
     """Read the existing mapping/cost resources once for a monthly or yearly rebuild."""
     from ..core import master_sheet as ms
@@ -139,7 +151,8 @@ def build_month(month: date, supporting: Path, out: Path, work: Path, *, files_b
         reports_by_portal, skipped = load_reports(month, master, work, files_by_portal=files_by_portal, allowed=allowed)
     else:
         skipped = []
-    built, results = [], []
+    built, results, hist = [], [], {}
+    months = engine.last_months(month)
     tag = f"{month:%b-%y}".upper()
     for portal, rep in reports_by_portal.items():
         names = [f"MYNTRA {a}" for a in engine.MYNTRA_ACCOUNTS] if portal == "MYNTRA" else [portal]
@@ -166,11 +179,13 @@ def build_month(month: date, supporting: Path, out: Path, work: Path, *, files_b
                                       "(the business report shows these returns as - until then)")
             built.append((name, frame, stats))
             final = engine.write_template(frame, name, tag, str(out))
-            report = engine.write_report(frame, name, tag, str(out), design_map, engine.launch_dates(launch, name))
+            hist[name] = history_rows(rep, months, account, source=source, not_final=True)
+            report = engine.write_report(frame, name, tag, str(out), design_map, engine.launch_dates(launch, name),
+                                         hist[name], months)
             sold = int(final["QTY"].sum())
             returned = int(final.filter(pl.col("ORDER STATUS") == "Return")["QTY"].sum())
             results.append({"portal": name, "month": tag, "sold": sold, "returned": returned,
                             "rate": returned / sold * 100, "report": report,
                             "template": str(out / "Template" / f"{name} {tag} TEMPLATE.csv"), "stats": stats, "df": frame})
-    results += engine.write_combined(built, str(out), design_map, launch, tag)
+    results += engine.write_combined(built, str(out), design_map, launch, tag, hist, months)
     return results, skipped

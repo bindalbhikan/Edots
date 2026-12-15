@@ -629,7 +629,24 @@ def write_reason_mapping(sh: Sheet, df):
     sh.ws.freeze_panes(2, 0)
 
 
-def write_sku_pivot(sh: Sheet, df, design_map: dict, launch_map: dict):
+MONTHS_TITLE = 'LAST 12 MONTHS RETURN %'
+
+
+def last_months(latest, n=12) -> list[datetime]:
+    """The n order months ending with `latest`, oldest first."""
+    at = latest.year * 12 + latest.month - 1
+    return [datetime((at - i) // 12, (at - i) % 12 + 1, 1) for i in range(n - 1, -1, -1)]
+
+
+def month_rates(hist) -> dict:
+    """(MY SKU, month) -> return units / sale units of that order month; a month without a sale of the SKU has no entry."""
+    g = hist.group_by('MY SKU', '_month').agg(pl.col('QTY').sum().alias('s'), pl.col('_ret').sum().alias('r'))
+    return {(k, m): r / s for k, m, s, r in g.iter_rows() if s}
+
+
+def write_sku_pivot(sh: Sheet, df, design_map: dict, launch_map: dict, hist=None, months=()):
+    """Sale, return and reasons per MY SKU, then its return % in each of the last 12 order months ("-" = no sale that
+    month, or no reports of it; owner, 15 Dec 2026). hist = those months' rows, whatever period the report covers."""
     from xlsxwriter.utility import xl_col_to_name
     g = df.group_by('MY SKU').agg(pl.col('QTY').sum().alias('sales'), pl.col('_ret').sum().alias('returns')).sort('MY SKU')
     ret = df.filter((pl.col('ORDER STATUS') == 'Return') & pl.col('RETURN/EXCHANGE REASON').is_not_null())
@@ -642,7 +659,11 @@ def write_sku_pivot(sh: Sheet, df, design_map: dict, launch_map: dict):
     bold = book.fmt(bold=True, border=False)
     day = book.fmt(num='DD-MM-YYYY', border=False)
     two = book.fmt(num='0.00', border=False)
-    for j, h in enumerate(headers):
+    months = list(months) if hist is not None else []
+    rates = month_rates(hist) if months else {}
+    at = len(headers)                                  # the first month's column
+    whole, none = book.fmt(num='0%', border=False), book.fmt(align='right', border=False)
+    for j, h in enumerate([*headers, *(m.strftime('%b-%y') for m in months)]):
         ws.write_string(1, j, h, bold)
     r = 2
     for sku, sales, returns in g.iter_rows():
@@ -660,6 +681,11 @@ def write_sku_pivot(sh: Sheet, df, design_map: dict, launch_map: dict):
         ws.write_number(r, 5, rate, two)
         for j, rs in enumerate(reasons, start=6):
             ws.write_number(r, j, int(by.get((sku, rs), 0)), plain)
+        for j, m in enumerate(months, start=at):
+            if (sku, m) in rates:
+                ws.write_number(r, j, rates[(sku, m)], whole)
+            else:
+                ws.write_string(r, j, '-', none)
         r += 1
 
     # Grand Total on top with SUBTOTAL(9, ...) so it follows the filter on the header row; each with its value (what a
@@ -676,9 +702,11 @@ def write_sku_pivot(sh: Sheet, df, design_map: dict, launch_map: dict):
         letter = xl_col_to_name(col - 1)
         ws.write_formula(0, col - 1, f'=SUBTOTAL(9,{letter}{first}:{letter}{last})', bold, value)
     ws.write_formula(0, 5, '=IFERROR(ROUND(E1/D1*100,2),0)', book.fmt(bold=True, num='0.00', border=False), rate)
+    if months:
+        ws.merge_range(0, at, 0, at + len(months) - 1, MONTHS_TITLE, book.fmt(bold=True, align='center', border=False))
     for col, w in ((1, 13), (2, 12), (3, 12), (6, 9.14)):
         sh.width(col, w)
-    ws.autofilter(1, 0, last - 1, len(headers) - 1)
+    ws.autofilter(1, 0, last - 1, len(headers) + len(months) - 1)
     ws.freeze_panes(2, 1)
 
 
@@ -709,8 +737,10 @@ def prepare(df: pl.DataFrame) -> pl.DataFrame:
         state.replace_strict(STATE_ZONE, default=None).alias('ZONE'))
 
 
-def write_report(df, portal, month_tag, out_root, design_map, launch_map):
+def write_report(df, portal, month_tag, out_root, design_map, launch_map, hist=None, months=()):
+    """hist / months: the rows and the order months of the SKU sheets' LAST 12 MONTHS RETURN %."""
     df = prepare(df)
+    hist = prepare(hist) if hist is not None else None
     folder = os.path.join(out_root, 'Output', month_tag)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f'{portal} SALE RETURN ANALYSIS {month_tag}.xlsx')
@@ -728,9 +758,10 @@ def write_report(df, portal, month_tag, out_root, design_map, launch_map):
         used |= {'zone wise', 'state wise', 'zone mapping'}
     else:
         log.warning('%s report has no customer state, Zone Wise / State Wise sheets skipped', portal)
-    write_sku_pivot(Sheet(book, 'All Brands'), df, design_map, launch_map)
+    write_sku_pivot(Sheet(book, 'All Brands'), df, design_map, launch_map, hist, months)
     for brand in sorted(df['BRAND'].unique().to_list()):
-        write_sku_pivot(Sheet(book, sheet_title(brand, used)), df.filter(pl.col('BRAND') == brand), design_map, launch_map)
+        write_sku_pivot(Sheet(book, sheet_title(brand, used)), df.filter(pl.col('BRAND') == brand), design_map, launch_map,
+                        hist.filter(pl.col('BRAND') == brand) if hist is not None else None, months)
     if has_zone:
         write_zone_mapping(Sheet(book, 'Zone Mapping'), df)
     write_reason_mapping(Sheet(book, sheet_title('Reason Mapping', used)), df)
@@ -751,9 +782,9 @@ def _month_tag(df) -> str:
     return df['MONTH'].drop_nulls().str.to_date('%m-%Y').max().strftime('%b-%y').upper()
 
 
-def write_combined(built, out_root, design_map, launch, tag=None):
+def write_combined(built, out_root, design_map, launch, tag=None, hist=None, months=()):
     """MYNTRA COMBINED (Myntra MAIN + DBCC + FMCC) and ALL PORTAL reports from (portal, df, stats)
-    parts; tag names the file (default: the latest month, MON-YY)."""
+    parts; tag names the file (default: the latest month, MON-YY). hist: each portal's rows of `months`."""
     results = []
     for name, parts in [('MYNTRA COMBINED', [b for b in built if b[0].startswith('MYNTRA')]), ('ALL PORTAL', built)]:
         if len(parts) < 2:
@@ -763,11 +794,16 @@ def write_combined(built, out_root, design_map, launch, tag=None):
         # use the most common spelling
         key = pl.col('BRAND').str.strip_chars().str.to_lowercase().replace(BRAND_ALIASES)
         best = df.select(key.alias('_k'), 'BRAND').group_by('_k').agg(_mode(pl.col('BRAND')).alias('_b'))
-        df = (df.with_columns(key.alias('_k')).join(best, on='_k', how='left', maintain_order='left')
-                .with_columns(pl.col('_b').alias('BRAND')).drop('_k', '_b'))
+
+        def spelled(d):
+            return (d.with_columns(key.alias('_k')).join(best, on='_k', how='left', maintain_order='left')
+                     .with_columns(pl.coalesce('_b', 'BRAND').alias('BRAND')).drop('_k', '_b'))
+        df = spelled(df)
+        old = [hist[p] for p, _, _ in parts if p in (hist or {})]
         month_tag = tag or _month_tag(df)
         launch_map = launch_dates(launch, [p for p, _, _ in parts])
-        report = write_report(df, name, month_tag, out_root, design_map, launch_map)
+        report = write_report(df, name, month_tag, out_root, design_map, launch_map,
+                              spelled(pl.concat(old, how='diagonal_relaxed')) if old else None, months)
         sold = int(df['QTY'].sum())
         returned = int(df.filter(pl.col('ORDER STATUS') == 'Return')['QTY'].sum())
         rate = returned / sold * 100 if sold else 0
@@ -785,14 +821,14 @@ def read_data(path) -> pl.DataFrame:
                            *[pl.col(c).cast(pl.Float64, strict=False) for c in ('SALE PRICE', 'COST') if c in df.columns])
 
 
-def build_period(frames, tag, supporting_dir, out_root):
+def build_period(frames, tag, supporting_dir, out_root, hist=None, months=()):
     """Reports over several months (e.g. a year) from the portals' monthly data:
-    frames = {portal: df}. One report per portal plus the combined ones, all named with tag."""
+    frames = {portal: df}; hist = {portal: the rows of `months`}, the last 12 order months. One report per portal plus the combined ones, all named with tag."""
     design_map, launch = load_master(supporting_dir)
     built = [(portal, df, {}) for portal, df in frames.items()]
     results = []
     for portal, df, _ in built:
-        report = write_report(df, portal, tag, out_root, design_map, launch_dates(launch, portal))
+        report = write_report(df, portal, tag, out_root, design_map, launch_dates(launch, portal), (hist or {}).get(portal), months)
         sold = int(df['QTY'].sum())
         returned = int(df.filter(pl.col('ORDER STATUS') == 'Return')['QTY'].sum())
         rate = returned / sold * 100 if sold else 0
@@ -800,7 +836,7 @@ def build_period(frames, tag, supporting_dir, out_root):
                  sorted(df['MONTH'].drop_nulls().unique().to_list()), sold, returned, rate)
         results.append({'portal': portal, 'month': tag, 'sold': sold, 'returned': returned, 'rate': rate,
                         'report': report, 'template': None, 'stats': {}})
-    return results + write_combined(built, out_root, design_map, launch, tag)
+    return results + write_combined(built, out_root, design_map, launch, tag, hist, months)
 
 
 def month_date(text: str) -> date:

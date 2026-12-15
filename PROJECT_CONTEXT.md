@@ -19,6 +19,14 @@ Updated: 15 Dec 2026.
   live: AJIO TAT (6 PM pickup times), APIs and lists answering at once, monthly reports, back-fills by hand. Takes
   effect once the Telegram worker is redeployed (target worker); the `myntra-reports` 9:30 run is replaced.
 
+- Business report + return analysis (15 Dec, owner): Myntra workbook opens on GMV (the owner's count: only the order
+  month's own returns / RTO off, in transit = Complete); "Routes by All About You" counts as "all about you"; every SKU
+  sheet of the return analysis has LAST 12 MONTHS RETURN % after the reasons; on the 15th the return analysis runs at
+  1 PM and the business report only after it. Nov-26 rebuilt from the PC on 15 Dec and checked against the return files.
+  Open: past months' GMV against MONTH WISE, EXIM payment report (Myntra Nov-26 Net Received "-"), Flipkart's 14 Dec
+  returns, `tail_open` checks a file's saved date and not its last return date, logged-out Myntra / Flipkart logins
+  leave a portal out while the run still ends OK.
+
 - Return analysis (14 Dec): the 10th / 15th report run moved 2:00 PM -> 9:50 AM IST (cron 20 4, owner); the 7:00 AM
   request stays. Takes effect once the Telegram worker is redeployed (Cloudflare deploy, target worker).
 

@@ -4,10 +4,18 @@ Saved Myntra order, return and payment filenames are matched against the active 
 `portals/myntra.py`, including EXIM. Check the saved date of each following-month return file
 in PORTAL REPORTS when the latest month's final return figures are unavailable.
 
-**When**: after every `portal-reports` run (the 2nd, the fresh run on the 15th, back-fills) and every return analysis run (the
-10th / 15th), as `workflow_run` of `business-report.yml`. By hand: Menu > Reports & MIS > Business report,
+**When**: after every `portal-reports` run (the 2nd, back-fills; not on the 15th) and every return analysis run (the
+10th at 9:50 AM, the 15th at 1 PM: owner, 15 Dec 2026), as `workflow_run` of `business-report.yml`. By hand: Menu > Reports & MIS > Business report,
 `/businessreport [PORTALS] [FROM [TO]]`, or the workflow (inputs `portals`, `from`, `to`, `no_upload`). A failed run goes to "Agent - AI fix on failure (opens a PR)" (`ci-fix.yml`: Claude Code, else Gemini).
 
+* **GMV sheet, Myntra** (owner, 15 Dec 2026: "my net must show as in my working"): opens first, the owner's own layout, a
+  block per order month (newest first) by brand, then by account. Only returns / RTO dated in the order's own month are
+  taken off, an order not delivered yet is Complete (RAW DATA `MONTH END STATUS`, `myntra.month_end_status`), so its NET
+  is the position at the month's end. MONTH WISE and every other sheet keep the window below, so their net is lower by the
+  returns of the next month's 1st to 14th. Nov-26 without EXIM against the owner's sheet: the same but for an order line
+  the order report has twice (counted once) and 2 returns the portal added later.
+* **Merged brand** (owner, 15 Dec 2026): "Routes by All About You" counts as "all about you" in every sheet and in the
+  return analysis, which reads the same lines (`myntra.MERGED_BRANDS`).
 * **Windows** (owner, 16 Nov 2026): sale = each month 1st to 30th / 31st; returns = that + the next month's 1st to
   14th: for the last month the next month's PARTIAL return report (kept by the 15th's return analysis) is read
   too (`portal_files`); for older months the next month's whole return report holds them. A PARTIAL report Drive

@@ -25,7 +25,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from ..portals.myntra import ACCOUNTS as MYNTRA_ACCOUNTS  # the one account list
-from .workbook import Report
+from .workbook import MONTH_END, Report
 
 if TYPE_CHECKING:
     import polars as pl
@@ -86,6 +86,26 @@ def payments_pl(p) -> "pl.DataFrame":
                           pids(pl.col("Seller_Id")).replace_strict(ACCOUNT_OF, default=None).alias("ACCOUNT"))
 
 
+# brands shown as one (owner, 15 Dec 2026): the portal's brand, in lower case -> the brand it is counted under
+MERGED_BRANDS = {"routes by all about you": "all about you"}
+
+
+def merged_brand(brand: "pl.Expr") -> "pl.Expr":
+    """The brand a line is counted under (MERGED_BRANDS); every other brand as the portal writes it."""
+    import polars as pl
+    return brand.cast(pl.Utf8).str.strip_chars().str.to_lowercase().replace_strict(MERGED_BRANDS, default=brand, return_dtype=pl.Utf8)
+
+
+def month_end_status(rtype, event, st, month) -> "pl.Expr":
+    """The owner's own working (15 Dec 2026, the GMV sheet): only returns / RTO dated in the order's own month count, an
+    order not delivered yet is Complete. rtype / event = the return sheet's line, st = the order report's status."""
+    import polars as pl
+    own = (event < month.dt.offset_by("1mo")).fill_null(False)
+    return (pl.when((rtype == "Return") & own).then(pl.lit("Return"))
+              .when(((rtype == "RTO") & own) | (st == "RTO")).then(pl.lit("RTO"))
+              .when(st == "F").then(pl.lit("Cancel")).otherwise(pl.lit("Complete")))
+
+
 def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
     import polars as pl
 
@@ -115,7 +135,8 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
     ret = r.select(pl.col("order_line_id").alias("_oli"), pl.col("type").alias("_rtype"),
                    pl.col("return_reason").alias("_rreason"), pl.col("order_rto_date").alias("_rrto"),
                    pl.col("return_created_date").alias("_rcreated"), pl.col("return_id").alias("_rid"),
-                   pl.col("status").alias("_rstatus"), pl.col("refunded_date").alias("_rrefunded"))
+                   pl.col("status").alias("_rstatus"), pl.col("refunded_date").alias("_rrefunded"),
+                   pl.col("EVENT DATE").alias("_revent"))
 
     pay = []
     if p.height:
@@ -140,7 +161,7 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         pids(pl.col("style id")).alias("STYLE ID"),
         pl.col("myntra sku code").alias("MYNTRA SKU CODE"),
         pl.col("seller sku code").alias("SELLER SKU CODE"),
-        pl.col("brand").alias("_brand"), pl.col("article type").alias("_cat"), pl.col("size").alias("_size"),
+        merged_brand(pl.col("brand")).alias("_brand"), pl.col("article type").alias("_cat"), pl.col("size").alias("_size"),
         pl.col("po_type").alias("_po"), pnum(pl.col("total mrp")).alias("_mrp"), pnum(pl.col("discount")).alias("_disc"),
         pnum(pl.col("final amount")).alias("_final"), pnum(pl.col("seller price")).alias("_seller"),
         pl.col("order status").alias("_st"), pl.col("cancellation reason").alias("_canc"),
@@ -162,7 +183,8 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
                .when(rtype == "RTO").then(pl.lit("RTO"))
                .when(st == "F").then(pl.lit("Cancelled"))
                .when(st == "C").then(pl.lit("Delivered")).otherwise(pl.lit("In Transit")))
-    d = d.with_columns(final.alias("FINAL STATUS"))
+    d = d.with_columns(final.alias("FINAL STATUS"),
+                       month_end_status(rtype, pl.col("_revent"), st, pl.col("ORDER MONTH")).alias(MONTH_END))
     fs = pl.col("FINAL STATUS")
     d = d.with_columns(
         *(pl.coalesce(pl.col(f"_c_{c}"), pl.col(f"_s_{c}")).alias(c) for c in MCOLS),
@@ -201,7 +223,7 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         "SELLER SKU CODE", "ORDER MONTH", *MCOLS, pl.col("_brand").alias("BRAND"), pl.col("_cat").alias("CATEGORY"),
         pl.col("_size").alias("SIZE"), "QTY", pl.col("_po").alias("PO TYPE"), pl.col("_mrp").alias("MRP"),
         pl.col("_disc").alias("DISCOUNT"), pl.col("_final").alias(V), pl.col("_seller").alias("SELLER PRICE"),
-        "PORTAL ORDER STATUS", "FINAL STATUS", "SUB STATUS", "IS EXCHANGE REPLACEMENT ORDER", "REASON",
+        "PORTAL ORDER STATUS", "FINAL STATUS", "SUB STATUS", MONTH_END, "IS EXCHANGE REPLACEMENT ORDER", "REASON",
         pl.col("_delivered").alias("DELIVERED DATE"), pl.col("_cancelled").alias("CANCELLED DATE"), "RTO DATE",
         "RETURN CREATED DATE", "RETURN MONTH", pl.col("_rid").alias("RETURN ID"), pl.col("_rstatus").alias("RETURN PORTAL STATUS"),
         "REFUNDED DATE", pl.col("_courier").alias("COURIER"), pl.col("_city").alias("CITY"), pl.col("_state").alias("STATE"),
@@ -215,7 +237,7 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
 RAW_COLS = ["ACCOUNT", "ORDER DATE", "ORDER MONTH", "STORE ORDER ID", "ORDER RELEASE ID", "ORDER LINE ID",
             "STYLE ID", "MYNTRA SKU CODE", "SELLER SKU CODE", "MY SKU", "FINAL SKU", "FINAL MY SKU",
             "DESIGN-NO", "BRAND", "CATEGORY", "SIZE", "QTY", "PO TYPE", "MRP", "DISCOUNT", V, "SELLER PRICE",
-            "PORTAL ORDER STATUS", "FINAL STATUS", "SUB STATUS", "REASON", "IS EXCHANGE REPLACEMENT ORDER",
+            "PORTAL ORDER STATUS", "FINAL STATUS", "SUB STATUS", MONTH_END, "REASON", "IS EXCHANGE REPLACEMENT ORDER",
             "DELIVERED DATE", "CANCELLED DATE", "RTO DATE", "RETURN CREATED DATE", "RETURN MONTH", "RETURN ID",
             "RETURN PORTAL STATUS", "REFUNDED DATE", "COURIER", "CITY", "STATE",
             "FWD SETTLED AMT", "FWD PAYMENT DATE", "FWD UTR", "COMMISSION", "FWD LOGISTICS", "TCS + TDS",

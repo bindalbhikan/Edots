@@ -88,7 +88,8 @@ def rebuild_year(root: DriveFolder, year: int, supporting: Path, work: Path, upl
     Legacy monthly CSVs identify which months to include; their old return classifications
     are never copied into the year's totals.
     """
-    from .reconciled import load_context, load_reports, template_rows, template_source
+    from .engine import last_months
+    from .reconciled import history_rows, load_context, load_reports, template_rows, template_source
     folder = root.subfolder("Yearly")
     folder = folder.subfolder(f"{year}") if folder else None
     rec = rust_shadow.rec()
@@ -114,6 +115,7 @@ def rebuild_year(root: DriveFolder, year: int, supporting: Path, work: Path, upl
     context = context if context is not None else load_context(supporting)
     reports, gaps = (load_reports(latest, context[0], work / "canonical") if reports_by_portal is None
                      else (reports_by_portal, []))
+    last, hist = last_months(latest), {}              # the SKU sheets' last 12 months, into the year before too
     frames, notes = {}, [f"{p} left out: {why}" for p, why in gaps]
     sources = {portal: template_source(rep) for portal, rep in reports.items()}
     for portal, values in months.items():
@@ -131,10 +133,11 @@ def rebuild_year(root: DriveFolder, year: int, supporting: Path, work: Path, upl
                 notes.append(f"{portal} {tag(month)} left out: {exc}")
         if parts:
             frames[portal] = pl.concat(parts, how="diagonal_relaxed")
+            hist[portal] = history_rows(rep, last, account, source=sources[source])
     if not frames:
         return []
     out = work / "yearly_out"
-    results = build_period(frames, f"{year}", str(supporting), str(out))
+    results = build_period(frames, f"{year}", str(supporting), str(out), hist, last)
     if upload:
         target = root.subfolder("Output", create=True).subfolder(f"{year}", create=True)
         for r in results:

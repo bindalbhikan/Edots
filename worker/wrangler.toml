@@ -15,6 +15,7 @@ workers_dev = true
 #            5 -> 11:00 AM  Myntra courier OTP; dead stock (1st), monthly MIS + portal reports (2nd), portal reports fresh (15th)
 #            6 -> 12:00 PM  SLA warning;   9 -> 3:00 PM SLA
 #            1 3 5 7 9 11 13 -> 7 AM - 7 PM every 2 hours  Myntra zero TD (Mon-Sat)
+#            7 -> 1:00 PM   return analysis, then the business report (15th; owner, 15 Dec 2026)
 #           12 -> 6:00 PM   label check, Flipkart TAT, AJIO TAT;  14 -> 8:00 PM evening summary
 #           19 -> 1:00 AM   MasterSheet (the SKU master) rebuilt from OMSGuru
 #           20 -> 2:00 AM   Myntra calculator, every account
@@ -22,7 +23,7 @@ workers_dev = true
 #             6 -> 11:30 AM listings;
 #             7 -> 12:30 PM morning reports batch again, only if the 9 AM run failed;  10 -> 3:30 PM sale;
 #            12 -> 5:30 PM VMS;  13 -> 6:30 PM Myntra courier scorecard
-#   4:20      -> 9:50 AM  return analysis (10th, 15th; owner, 14 Dec 2026; was 2:00 PM)
+#   4:20      -> 9:50 AM  return analysis (10th; owner, 14 Dec 2026; was 2:00 PM)
 #   4:31      -> 10:01 AM ready stock orders
 #   4:45      -> 10:15 AM failed listings retry + weekly review (Mondays only, by SCHEDULE)
 #   6:10      -> 11:40 AM Myntra courier OTP retry

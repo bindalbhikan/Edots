@@ -40,6 +40,7 @@ log = logging.getLogger("bindal.business_report")
 YELLOW, LIGHT, TITLE, EDGE = "#FFC000", "#FFE699", "#FFF2CC", "#BF8F00"
 EXCEL_DAY0 = datetime(1899, 12, 30)
 STANDARD = ["ORDER DATE", "ORDER MONTH", "BRAND", "CATEGORY", "QTY", "FINAL STATUS", "REASON"]
+MONTH_END = "MONTH END STATUS"     # the GMV sheet's status, for the portals that have it (myntra.month_end_status)
 LOG_COLS = ["Input", "Account", "File", "Rows", "Date Used", "From", "To", "Note"]
 
 
@@ -698,10 +699,67 @@ class Writer:
         ws.freeze_panes(3, 1)
         ws.activate()
 
+    def gmv_sheet(self) -> None:
+        """GMV: the owner's own layout and count (15 Dec 2026), a block per order month, the newest first: by brand, then
+        by account. Only returns / RTO dated in the order's own month are taken off (MONTH END STATUS), so its NET is the
+        position at the month's end; MONTH WISE has the returns to the next month's 14th."""
+        ws = self.wb.add_worksheet("GMV")
+        parts = ("Cancel", "Complete", "Return", "RTO")
+        heads = [h for p in (*parts, "Grand Total", "Net") for h in (p.upper(), "QTY")]
+        ws.merge_range(0, 0, 0, len(heads), "GMV: returns and RTO dated in the order's own month only; in transit counted as "
+                       "Complete. MONTH WISE: returns to the next month's 14th.", self.title)
+        # a month whose own return report is missing is not known; one only waiting for the next month's 1st to 14th is
+        gap = (set(self.r.unknown.get("tq", ())) - set(self.r.returns_waiting)) & set(self.months)
+        r = 2
+        for month in reversed(self.months):
+            lines = self.raw.filter(pl.col("ORDER MONTH") == month)
+            for col, name in (("BRAND", "BRAND"), ("ACCOUNT", "ACCOUNT")):
+                ws.write_string(r, 0, f"{month:%b-%y}".upper() + f" - {name}", self.hdr)
+                for j, h in enumerate(heads, start=1):
+                    ws.write_string(r, j, h, self.hdr)
+                groups = sorted(lines[col].cast(pl.Utf8).fill_null("").unique().to_list(), key=str.lower)
+                top, total = r + 1, [0.0] * len(heads)
+                for g in groups:
+                    r += 1
+                    ws.write_string(r, 0, g or "(blank)", self.txt)
+                    if month in gap:
+                        for j in range(1, len(heads) + 1):
+                            ws.write_string(r, j, "-", self.dash)
+                        continue
+                    vals = []
+                    for p in parts:
+                        crit = [self.crit_month(month), self.crit_eq(col, g),
+                                (MONTH_END, self.lit(p), lambda d, p=p: d[MONTH_END] == p)]
+                        for measure in (self.r.value, "QTY"):
+                            fm, v = self.sumifs(measure, crit)
+                            vals.append(v)
+                            ws.write_formula(r, len(vals), fm, self.int, v)
+                    for k in (0, 1):            # grand total = the four parts; net = it less cancel, return and RTO
+                        c = [self.cell(r, j + k) for j in (1, 3, 5, 7)]
+                        gross = sum(vals[k:8:2])
+                        ws.write_formula(r, 9 + k, "=" + "+".join(c), self.int, gross)
+                        ws.write_formula(r, 11 + k, f"={self.cell(r, 9 + k)}-{c[0]}-{c[2]}-{c[3]}", self.int, vals[2 + k])
+                    vals += [sum(vals[0:8:2]), sum(vals[1:8:2]), vals[2], vals[3]]
+                    total = [a + b for a, b in zip(total, vals)]
+                r += 1
+                ws.write_string(r, 0, "Grand Total", self.ttxt)
+                for j, v in enumerate(total, start=1):
+                    if month in gap:
+                        ws.write_string(r, j, "-", self.tdash)
+                    else:
+                        ws.write_formula(r, j, f"=SUM({self.cell(top, j)}:{self.cell(r - 1, j)})", self.tint, v)
+                r += 2
+        ws.set_column(0, 0, 24)
+        ws.set_column(1, len(heads), 12)
+        ws.freeze_panes(1, 1)
+        ws.activate()
+
     def write(self) -> None:
         ws_raw = self.wb.add_worksheet("RAW DATA")          # first in the tab order, written last
         if self.r.earn_more is not None and len(self.r.earn_more):
             self.earn_sheet()
+        if MONTH_END in self.raw.columns and self.r.value:
+            self.gmv_sheet()
         self.month_sheet()
         self.group_sheet("BRAND WISE", ["BRAND"])
         self.group_sheet("CATEGORY WISE", ["CATEGORY"])

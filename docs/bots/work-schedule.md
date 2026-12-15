@@ -58,7 +58,7 @@ When a task's time is changed in `TASKS` (and the worker's `SCHEDULE`), its entr
 time the task really ran at. Without it the month sheet re-checked every earlier day against the new time and
 marked runs that happened as not done (the 13 Dec move of stock-out to 10:30, ready stock to 10:01 and the
 failed listing retry to 10:15 turned Dec 1-13 red for those rows; the return analysis moved from 2 PM to
-9:50 AM the same way). Add a `before` entry with every code time change.
+9:50 AM the same way; its 15th run moved on to 1 PM from 16 Dec 2026). Add a `before` entry with every code time change.
 
 ## Rust shadow (14 Dec 2026)
 
