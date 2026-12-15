@@ -646,3 +646,122 @@ fn omsguru_stock_dry_run() {
     out.push(step("complete again", c.complete_putaway("13"), |()| Value::Null));
     check("omsguru_stock", &g, &replay, out);
 }
+
+#[test]
+fn services_dry_run() {
+    use ultron_core::wire::Wire;
+    use ultron_portals::services::{
+        GitHub, Phone, Worker, myntra_session_read, myntra_session_save, publish, whatsapp,
+    };
+    let g = golden("services");
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let wire: Arc<dyn Wire> = replay.clone();
+    let now = chrono::NaiveDateTime::parse_from_str(g["settings"]["now"].as_str().expect("now"), "%Y-%m-%dT%H:%M:%S")
+        .expect("now");
+    let now_ms = g["settings"]["time"].as_f64().expect("time") * 1000.0;
+    let w = Worker {
+        url: g["settings"]["worker"].as_str().expect("worker").into(),
+        token: "made-up-token".into(),
+    };
+    let flag = |name: &str, x: bool| json!({"step": name, "result": x});
+    let mut out = vec![
+        flag(
+            "publish",
+            publish(
+                &wire,
+                &w,
+                "morning",
+                &json!({"units": 12, "label": "Mon ✓", "published_at": "old"}),
+                now,
+            ),
+        ),
+        flag(
+            "publish refused",
+            publish(&wire, &w, "broken", &json!({"units": 1}), now),
+        ),
+    ];
+    let p = Phone::new(&wire, w.clone());
+    out.push(step("phone status", p.status(), |v| v));
+    out.push(step("phone online", p.online(now_ms, 20.0), |x| json!(x)));
+    let items = json!(["S1", "S2"]);
+    out.push(step(
+        "run_job",
+        p.run_job("myntra_style", &items, 5.0, 20.0, "a1b2c3d4e5", now_ms),
+        |v| v,
+    ));
+    out.push(step(
+        "run_job late",
+        p.run_job("myntra_style", &items, 5.0, 20.0, "f6a7b8c9d0", now_ms),
+        |v| v,
+    ));
+    out.push(step(
+        "run_job gone",
+        p.run_job("gone", &json!([1]), 1.0, 20.0, "0123456789", now_ms),
+        |v| v,
+    ));
+    out.push(step(
+        "run_job slow",
+        p.run_job("slow", &json!([1]), 1.0, 25.0, "9876543210", now_ms),
+        |v| v,
+    ));
+    out.push(step(
+        "run_job offline",
+        p.run_job("never", &json!([1]), 1.0, 25.0, "x", now_ms),
+        |v| v,
+    ));
+    out.push(step(
+        "run_job bad wait",
+        p.run_job("never", &json!([1]), 0.0, 20.0, "x", now_ms),
+        |v| v,
+    ));
+    out.push(flag(
+        "whatsapp",
+        whatsapp(
+            &wire,
+            "+910000000000",
+            "made-up-key",
+            "Morning report: 12 units & 3 returns",
+        ),
+    ));
+    out.push(flag(
+        "whatsapp long",
+        whatsapp(&wire, "+910000000000", "made-up-key", &"line \n".repeat(300)),
+    ));
+    out.push(flag("whatsapp refused", whatsapp(&wire, "+910000000000", "bad", "x")));
+    out.push(json!({"step": "myntra read", "result": myntra_session_read(&wire, &w, "MAIN")}));
+    out.push(json!({"step": "myntra read none", "result": myntra_session_read(&wire, &w, "DBCC")}));
+    let cookies = [json!({"name": "at", "value": "made-up 2", "domain": "partnersapi.myntrainfo.com", "expires": 1})];
+    out.push(flag(
+        "myntra save",
+        myntra_session_save(&wire, &w, &cookies, "MAIN", now),
+    ));
+    out.push(flag(
+        "myntra save refused",
+        myntra_session_save(&wire, &w, &cookies, "FMCC", now),
+    ));
+    out.push(flag(
+        "myntra save nothing",
+        myntra_session_save(&wire, &w, &[], "MAIN", now),
+    ));
+    let ist = chrono::FixedOffset::east_opt(19800).expect("ist");
+    let gh = GitHub::new(&wire, g["settings"]["repo"].as_str().expect("repo"), "made-up-gh", ist);
+    out.push(step("workflows", gh.workflows(), Value::Object));
+    out.push(step("runs", gh.runs("ajio-tat.yml", 150), Value::Array));
+    out.push(step("run", gh.run(77), |v| v));
+    out.push(step("run missing", gh.run(404), |v| v));
+    out.push(step("jobs", gh.jobs(77), |v| v));
+    let inputs = json!({"days": 3, "fresh": true, "note": null});
+    out.push(step(
+        "dispatch",
+        gh.dispatch("ajio-tat.yml", inputs.as_object().expect("inputs"), "main"),
+        |()| Value::Null,
+    ));
+    out.push(step(
+        "dispatch refused",
+        gh.dispatch("missing.yml", &serde_json::Map::new(), "dev"),
+        |()| Value::Null,
+    ));
+    out.push(step("rerun", gh.rerun_failed(77), |()| Value::Null));
+    out.push(step("rerun refused", gh.rerun_failed(78), |()| Value::Null));
+    check("services", &g, &replay, out);
+}

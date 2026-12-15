@@ -1163,9 +1163,179 @@ def omsguru_stock() -> None:
     save("omsguru_stock", rec.calls, results, {"now": OST_NOW})
 
 
+# ------------------------------------------------------------------------------- the small outward calls
+
+SVC_NOW = "2026-12-15T09:30:00"
+SVC_WORKER = "https://worker.example.com/"
+SVC_REPO = "made-up/ultron"
+
+
+def svc_route(state: dict) -> Route:
+    def route(request: httpx.Request):
+        url = str(request.url)
+        path = urlsplit(url).path
+        q = dict(parse_qsl(urlsplit(url).query))
+        if path == "/api/push/morning":
+            return answer(200, {"ok": True})
+        if path == "/api/push/broken":
+            return answer(500, "worker down")
+        if path == "/api/phone/status":
+            state["status"] = state.get("status", 0) + 1
+            if state["phase"] == "offline":
+                return answer(200, {"at": 1})
+            if state["status"] == 1 and state["phase"] == "late":
+                return answer(502, "gateway")
+            if state["status"] == 2 and state["phase"] == "late":
+                return answer(200, b"not json")
+            return answer(200, {"at": 1_765_791_000_000, "device": "made-up phone"})
+        if path == "/api/phone/job":
+            return answer(200, {"queued": True})
+        if path == "/api/phone/collect":
+            state["collect"] = state.get("collect", 0) + 1
+            job = q.get("job", "")
+            if job.startswith("gone-"):
+                return answer(200, {"missing": True})
+            if job.startswith("slow-"):
+                return answer(200, {"taken": state["collect"] > 1})
+            if state["collect"] == 1:
+                return answer(503, "busy")
+            if state["collect"] == 2:
+                return answer(200, {"taken": True})
+            return answer(200, {"done": True, "taken": True, "results": {"S1": "ok", "S2": 4}})
+        if path == "/whatsapp.php":
+            return answer(200, "APIKey is invalid" if q.get("apikey") == "bad" else "Message queued")
+        if path == "/api/myntra-session/read":
+            if q.get("account") == "dbcc":
+                return answer(404, "none")
+            return answer(200, '{"cookies": [{"name": "at", "value": "made-up", "domain": ".myntrainfo.com"}]}')
+        if path == "/api/myntra-session":
+            return answer(200 if q.get("account") == "main" else 403, {"ok": True})
+        gh = f"/repos/{SVC_REPO}"
+        if path == f"{gh}/actions/workflows":
+            return answer(200, {"workflows": [{"path": ".github/workflows/ajio-tat.yml", "name": "AJIO TAT"},
+                                              {"path": ".github/workflows/morning.yml", "name": "Morning"}]})
+        run = {"id": 77, "name": "AJIO TAT", "status": "completed", "conclusion": "failure", "event": "schedule",
+               "run_started_at": "2026-12-15T12:30:05Z", "updated_at": "2026-12-15T12:47:20Z",
+               "head_sha": "abcdef1234567", "html_url": "https://github.com/made-up/ultron/actions/runs/77",
+               "run_attempt": 2, "path": ".github/workflows/ajio-tat.yml@refs/heads/main"}
+        if path == f"{gh}/actions/workflows/ajio-tat.yml/runs":
+            return answer(200, {"workflow_runs": [run, {"id": 78, "name": "AJIO TAT", "status": "queued",
+                                                        "head_sha": None}]})
+        if path == f"{gh}/actions/runs/77":
+            return answer(200, run)
+        if path == f"{gh}/actions/runs/404":
+            return answer(404, {"message": "Not Found"})
+        if path == f"{gh}/actions/runs/77/jobs":
+            return answer(200, {"jobs": [{"id": 1, "name": "run", "conclusion": "failure"}]})
+        if path == f"{gh}/actions/workflows/ajio-tat.yml/dispatches":
+            return answer(204, b"")
+        if path == f"{gh}/actions/workflows/missing.yml/dispatches":
+            return answer(422, {"message": "Workflow does not have 'workflow_dispatch' trigger"})
+        if path == f"{gh}/actions/runs/77/rerun-failed-jobs":
+            return answer(201, b"")
+        if path == f"{gh}/actions/runs/78/rerun-failed-jobs":
+            return answer(403, {"message": "Resource not accessible by integration"})
+        return answer(404, "not made up: " + url)
+    return route
+
+
+def services() -> None:
+    import importlib
+    import time as real_time
+    import types
+    from datetime import datetime
+
+    from ultron.integrations import github, whatsapp
+    from ultron.workings.core import dashboard, phone
+    from ultron.workings.portals import myntra
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(SVC_NOW)
+
+    clock = {"t": 0.0}
+
+    def sleep(s):
+        clock["t"] += s
+
+    fake_time = types.SimpleNamespace(monotonic=lambda: clock["t"], sleep=sleep,
+                                      time=lambda: 1_765_791_600 + clock["t"])
+    keep = {k: os.environ.get(k) for k in ("DASHBOARD_URL", "DASHBOARD_TOKEN", "CALLMEBOT_PHONE", "CALLMEBOT_APIKEY",
+                                           "GITHUB_TOKEN", "GH_TOKEN", "TZ")}
+    os.environ.update({"DASHBOARD_URL": SVC_WORKER, "DASHBOARD_TOKEN": "made-up-token", "CALLMEBOT_PHONE": "+910000000000",
+                       "CALLMEBOT_APIKEY": "made-up-key", "GITHUB_TOKEN": "made-up-gh", "TZ": "Asia/Kolkata"})
+    real_time.tzset()
+    real_api, real_token = github.api, github._token
+    dashboard.datetime = Fixed  # type: ignore[misc]
+    myntra.datetime = Fixed  # type: ignore[misc]
+    phone.time = fake_time  # type: ignore[assignment]
+    suffixes = iter(["a1b2c3d4e5", "f6a7b8c9d0", "0123456789", "9876543210"])
+    phone.uuid = types.SimpleNamespace(uuid4=lambda: types.SimpleNamespace(hex=next(suffixes) + "ffff"))  # type: ignore[assignment]
+    github.api = lambda: f"https://api.github.com/repos/{SVC_REPO}"  # type: ignore[assignment]
+    github._token = None
+    state: dict = {"phase": "ok"}
+    results: list = []
+    try:
+        with Recorder(svc_route(state)) as rec:
+            step(results, "publish", lambda: dashboard.publish("morning", {"units": 12, "label": "Mon ✓",
+                                                                           "published_at": "old"}))
+            step(results, "publish refused", lambda: dashboard.publish("broken", {"units": 1}))
+            step(results, "phone status", lambda: phone.status())
+            step(results, "phone online", lambda: phone.online())
+            clock["t"] = 0.0
+            step(results, "run_job", lambda: phone.run_job("myntra_style", ["S1", "S2"], wait_minutes=5,
+                                                           poll_seconds=20))
+            state.update(phase="late", status=0, collect=0)
+            clock["t"] = 0.0
+            step(results, "run_job late", lambda: phone.run_job("myntra_style", ["S1", "S2"], wait_minutes=5,
+                                                                poll_seconds=20))
+            state.update(phase="ok", status=0, collect=0)
+            clock["t"] = 0.0
+            step(results, "run_job gone", lambda: phone.run_job("gone", [1], wait_minutes=1, poll_seconds=20))
+            state.update(phase="ok", status=0, collect=0)
+            clock["t"] = 0.0
+            step(results, "run_job slow", lambda: phone.run_job("slow", [1], wait_minutes=1, poll_seconds=25))
+            state.update(phase="offline", status=0, collect=0)
+            clock["t"] = 0.0
+            step(results, "run_job offline", lambda: phone.run_job("never", [1], wait_minutes=1, poll_seconds=25))
+            step(results, "run_job bad wait", lambda: phone.run_job("never", [1], wait_minutes=0))
+            step(results, "whatsapp", lambda: whatsapp.send("Morning report: 12 units & 3 returns"))
+            step(results, "whatsapp long", lambda: whatsapp.send("line \n" * 300))
+            os.environ["CALLMEBOT_APIKEY"] = "bad"
+            step(results, "whatsapp refused", lambda: whatsapp.send("x"))
+            step(results, "myntra read", lambda: myntra.from_worker(os.getenv, "MAIN"))
+            step(results, "myntra read none", lambda: myntra.from_worker(os.getenv, "DBCC"))
+            cookies = [{"name": "at", "value": "made-up 2", "domain": "partnersapi.myntrainfo.com", "expires": 1}]
+            step(results, "myntra save", lambda: myntra.save_to_worker(os.getenv, cookies, "MAIN"))
+            step(results, "myntra save refused", lambda: myntra.save_to_worker(os.getenv, cookies, "FMCC"))
+            step(results, "myntra save nothing", lambda: myntra.save_to_worker(os.getenv, [], "MAIN"))
+            step(results, "workflows", lambda: github.workflows())
+            step(results, "runs", lambda: github.runs("ajio-tat.yml", 150))
+            step(results, "run", lambda: github.run(77))
+            step(results, "run missing", lambda: github.run(404))
+            step(results, "jobs", lambda: github.jobs(77))
+            step(results, "dispatch", lambda: github.dispatch("ajio-tat.yml", {"days": 3, "fresh": True, "note": None}))
+            step(results, "dispatch refused", lambda: github.dispatch("missing.yml", {}, ref="dev"))
+            step(results, "rerun", lambda: github.rerun_failed(77))
+            step(results, "rerun refused", lambda: github.rerun_failed(78))
+    finally:
+        for k, v in keep.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        real_time.tzset()
+        github.api, github._token = real_api, real_token  # type: ignore[assignment]
+        for mod in (dashboard, phone, myntra):
+            importlib.reload(mod)
+    save("services", rec.calls, results, {"now": SVC_NOW, "worker": SVC_WORKER, "repo": SVC_REPO,
+                                          "time": 1_765_791_600})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
          "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart,
-         "omsguru_stock": omsguru_stock}
+         "omsguru_stock": omsguru_stock, "services": services}
 
 
 def main(names: list[str]) -> int:

@@ -5,6 +5,7 @@ pub mod flipkart;
 pub mod myntra_ads;
 pub mod myntra_api;
 pub mod omsguru;
+pub mod services;
 pub mod slikk;
 pub mod srm;
 pub mod util;
