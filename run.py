@@ -19,7 +19,7 @@
   evening    8 PM summary of the day        python run.py evening --help
   weekly     Monday business review         python run.py weekly --help
   deadstock  monthly dead / slow stock      python run.py deadstock --help
-  rating-review 9 AM rating / review counts of every portal style  python run.py rating-review --help
+  rating-review 9 AM on the 14th rating / review counts of every portal style  python run.py rating-review --help
   myntra-otp 11 / 11:40 AM Myntra pickup / return OTPs python run.py myntra-otp --help
   listings   11:30 AM listing health        python run.py listings --help
   flipkart-price on request Flipkart settlement to Final TP  python run.py flipkart-price --help

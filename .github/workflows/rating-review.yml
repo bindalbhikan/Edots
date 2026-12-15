@@ -3,10 +3,10 @@ name: Reports - Rating review master
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js, 9:00 AM IST) or by hand.
   workflow_dispatch:
-  # GitHub's own clock as a second start, 9:15 AM IST: it can be late or skipped, and a run that finds today's file
-  # already in Drive does nothing (--skip-if-done), so the two starts never make the file twice.
+  # GitHub's own clock as a second start, 9:15 AM IST on the 14th: it can be late or skipped, and a run that finds
+  # today's file already in Drive does nothing (--skip-if-done), so the two starts never make the file twice.
   schedule:
-    - cron: "45 3 * * *"
+    - cron: "45 3 14 * *"
   # A run asked for by a commit that changes .github/run-requests/rating-review (one line: the day and who asked):
   # how a session that cannot dispatch workflows starts one (owner, 15 Dec 2026: today's file with no step from him).
   push:

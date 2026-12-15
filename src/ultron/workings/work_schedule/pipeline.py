@@ -143,8 +143,9 @@ TASKS = [
     Task("Ready stock orders", "ready-stock-orders.yml", _at(10, 1), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
     Task("Weekly review", "weekly.yml", _at(10, 15), "WEEKLY (MON)", weekdays=(0,)),
     Task("Myntra courier OTP retry", "myntra-otp.yml", _at(11, 40), "DAILY"),
-    # new on 15 Dec 2026 (owner): first scheduled run on the 16th, so the days before are not marked as missed
-    Task("Rating review master", "rating-review.yml", _at(9), "DAILY", before=((date(2026, 12, 16), ()),)),
+    # new on 15 Dec 2026, the 14th of every month (owner); first scheduled run on 14 Jan 2027
+    Task("Rating review master", "rating-review.yml", _at(9), "MONTHLY (14th)", day=14,
+         before=((date(2026, 12, 16), ()),)),
     Task("Dead stock report", "deadstock.yml", _at(11), "MONTHLY (1st)", day=1),
     Task("Monthly MIS", "mis.yml", _at(11), "MONTHLY (2nd)", day=2),
     Task("Portal reports", "portal-reports.yml", _at(11), "MONTHLY (2nd)", day=2),

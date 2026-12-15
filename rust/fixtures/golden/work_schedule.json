@@ -480,9 +480,9 @@
     "slots": [
      540
     ],
-    "every": "DAILY",
+    "every": "MONTHLY (14th)",
     "weekdays": [],
-    "day": 0,
+    "day": 14,
     "days": [],
     "when": "",
     "changes": [],
@@ -2574,9 +2574,7 @@
    ],
    [
     "rating-review.yml",
-    [
-     "2026-12-16 09:07:00.000000"
-    ]
+    []
    ],
    [
     "ready-stock-orders.yml",
@@ -3272,7 +3270,7 @@
     "ALL CHANNELS",
     "Rating review master",
     "9:00 AM",
-    "DAILY",
+    "MONTHLY (14th)",
     ""
    ],
    [
@@ -4462,7 +4460,7 @@
       "ALL CHANNELS",
       "Rating review master",
       "9:00 AM",
-      "DAILY",
+      "MONTHLY (14th)",
       "",
       "",
       "",
@@ -8624,7 +8622,7 @@
       "ALL CHANNELS",
       "Rating review master",
       "9:00 AM",
-      "DAILY",
+      "MONTHLY (14th)",
       "",
       "",
       "",
@@ -8640,22 +8638,22 @@
       "",
       "",
       "",
-      "☑",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
-      "☐",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
       ""
      ],
      [
@@ -10794,22 +10792,22 @@
       "F2F2F2",
       "F2F2F2",
       "F2F2F2",
-      "C6EFCE",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      ""
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2"
      ],
      [
       "F2F2F2",
@@ -11937,8 +11935,8 @@
    }
   ],
   "stats": {
-   "today_due": 55,
-   "today_done": 15
+   "today_due": 54,
+   "today_done": 14
   }
  }
 }

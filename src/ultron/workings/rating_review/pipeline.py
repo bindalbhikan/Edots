@@ -1,4 +1,4 @@
-"""Rating and review master (daily, 9 AM IST): one Excel of every portal style's rating counts.
+"""Rating and review master (the 14th of every month, 9 AM IST): one Excel of every portal style's rating counts.
 
 For each portal style code of the master sheet (Myntra style id per account, AJIO jio colour code, Flipkart FSN):
 MY SKU, MASTER STYLE CODE, PORTAL STYLE CODE, STAR RATING, REVIEW COUNT, RATING COUNT (how many buyers rated it),
@@ -334,7 +334,7 @@ def run(args) -> int:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="run.py rating-review", description="Rating and review master, daily")
+    p = argparse.ArgumentParser(prog="run.py rating-review", description="Rating and review master, the 14th of every month")
     p.add_argument("--no-telegram", action="store_true", help="print the message instead of sending it")
     p.add_argument("--no-upload", action="store_true", help="keep the Excel locally")
     p.add_argument("--skip-ratings", action="store_true", help="sale and stock only")

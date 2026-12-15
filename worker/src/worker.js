@@ -325,8 +325,8 @@ const SCHEDULE = [
   { id: "readystock", ist: "10:01 AM daily", cron: "31 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
   { id: "weekly", ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
   // every portal style's rating / review counts with 30-day sale and stock into AGENT WORK/RATING REVIEW MASTER, ready
-  // before 10 AM (owner, 15 Dec 2026)
-  { id: "ratingreview", ist: "9:00 AM daily", cron: "30 3 * * *", cmd: "ratingreview" },
+  // before 10 AM, on the 14th only (owner, 15 Dec 2026)
+  { id: "ratingreview", ist: "9:00 AM on the 14th", cron: "30 3 * * *", day: 14, cmd: "ratingreview" },
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS

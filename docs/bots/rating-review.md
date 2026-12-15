@@ -1,8 +1,8 @@
 # Rating review master — `python run.py rating-review`
 
-**When**: daily at 9:00 AM IST, so the file is there before 10 AM (`rating-review.yml`, started by the worker's cron,
-`SCHEDULE` in `worker/src/worker.js`; owner, 15 Dec 2026). By hand: `/ratingreview` on Telegram, Reports > Rating
-review, or run the workflow. Also GitHub's own schedule at 9:15 AM (a second start: with `--skip-if-done` it does
+**When**: the 14th of every month at 9:00 AM IST, so the file is there before 10 AM (`rating-review.yml`, started by
+the worker's cron, `SCHEDULE` in `worker/src/worker.js`; owner, 15 Dec 2026). By hand: `/ratingreview` on Telegram, Reports > Rating
+review, or run the workflow. Also GitHub's own schedule at 9:15 AM on the 14th (a second start: with `--skip-if-done` it does
 nothing when today's file is already there), and a commit that changes `.github/run-requests/rating-review` starts a
 run (how a session that cannot dispatch workflows asks for one).
 
