@@ -16,7 +16,7 @@ use crate::sla;
 use crate::stock_out::CANCELLED;
 
 /// Workflow file -> what the summary calls it, in the order they are listed (evening/pipeline.py BOTS).
-pub const BOTS: [(&str, &str); 31] = [
+pub const BOTS: [(&str, &str); 32] = [
     ("morning.yml", "Morning report"),
     ("stock.yml", "Stock-out alert"),
     ("sla.yml", "SLA warning"),
@@ -44,6 +44,7 @@ pub const BOTS: [(&str, &str); 31] = [
     ("business-report.yml", "Business reporting"),
     ("listings.yml", "Listing health"),
     ("deadstock.yml", "Dead stock"),
+    ("rating-review.yml", "Rating review master"),
     ("weekly.yml", "Weekly review"),
     ("mis.yml", "Monthly MIS"),
     ("sms-catchup.yml", "Returns SMS catch-up"),
@@ -221,13 +222,31 @@ pub fn local_day(started: &Value) -> Result<Option<NaiveDate>> {
     }
 }
 
+/// The workflows the summary watches: the run's own list (evening/pipeline.py BOTS, recorded since 15 Dec 2026, kept
+/// in step with the workflows by hand, so a setting, not a rule), else this build's copy.
+pub fn watched_of(b: &Bundle) -> Vec<(String, String)> {
+    b.get("bots")
+        .ok()
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|p| Some((p.get(0)?.as_str()?.to_string(), p.get(1)?.as_str()?.to_string())))
+                .collect()
+        })
+        .unwrap_or_else(|| BOTS.iter().map(|(w, n)| (w.to_string(), n.to_string())).collect())
+}
+
 /// One bot's runs today: (name, runs done, failed, failed run links).
 pub type BotRuns = (String, usize, usize, Vec<String>);
 
 /// `runs_today` on GitHub's recorded answers (`[[workflow, runs or None], ...]`).
-pub fn runs_today(github: &[(String, Option<Vec<Value>>)], today: NaiveDate) -> Vec<BotRuns> {
+pub fn runs_today(
+    bots: &[(String, String)],
+    github: &[(String, Option<Vec<Value>>)],
+    today: NaiveDate,
+) -> Vec<BotRuns> {
     let mut out = Vec::new();
-    for (wf, name) in BOTS {
+    for (wf, name) in bots {
         let Some((_, Some(got))) = github.iter().find(|(w, _)| w == wf) else {
             continue;
         };
@@ -414,12 +433,13 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     );
     let over = risk.iter().filter(|l| l.sla.is_some_and(|s| s < now)).count();
     let github = github_of(b)?;
+    let watched = watched_of(b);
     r.same_value(
         "workflows read",
         &json!(github.iter().map(|(w, _)| w.as_str()).collect::<Vec<_>>()),
-        &json!(BOTS.iter().map(|(w, _)| *w).collect::<Vec<_>>()),
+        &json!(watched.iter().map(|(w, _)| w.as_str()).collect::<Vec<_>>()),
     );
-    let bots = runs_today(&github, today);
+    let bots = runs_today(&watched, &github, today);
     if b.has("facts") {
         r.same_text(
             "model input",

@@ -84,6 +84,7 @@ def record(rec: rust_shadow.Recorder, now: datetime, days: list[date], lines: li
         return
     try:
         rec.settings("SLA_ORDER_DAYS")
+        rec.put("bots", rust_shadow.pairs(BOTS))   # the workflows watched: a list kept in step by hand, not a rule
         rec.put("now", now)
         rec.put("days", days)
         rec.put("lines", [{k: r.get(k) for k in LINE_FIELDS} for r in lines])
