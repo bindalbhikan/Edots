@@ -1,0 +1,415 @@
+{
+ "accounts": [
+  "MAIN",
+  "DBCC",
+  "FMCC",
+  "EXIM"
+ ],
+ "ajio": [
+  {
+   "error": "AJIO login rejected (bad password)"
+  }
+ ],
+ "books": {
+  "ALL": {
+   "rows": [
+    [
+     "PORTAL",
+     "ACCOUNT",
+     "TYPE",
+     "TICKET ID",
+     "PARTICULAR",
+     "ORDER ID",
+     "RAISED ON",
+     "LAST UPDATE",
+     "AGE DAYS",
+     "STATUS",
+     "OPEN",
+     "FOLLOWED UP BY",
+     "LAST FOLLOW-UP",
+     "CHECKED ON"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "SPF",
+     "M-1",
+     "Short payment",
+     "OM1",
+     "2026-12-15",
+     "2026-12-15",
+     0,
+     "OPEN",
+     "YES",
+     "by hand (no reply call known)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "SPF",
+     "M-2",
+     "Lost",
+     null,
+     "2026-11-01",
+     "2026-11-20",
+     44,
+     "REJECT",
+     "NO",
+     "by hand (no reply call known)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "SPF",
+     "9031",
+     null,
+     "77",
+     null,
+     "garbage ti",
+     null,
+     null,
+     "YES",
+     "by hand (no reply call known)",
+     null,
+     "2026-12-15"
+    ]
+   ],
+   "widths": [
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    11.7109375,
+    15.7109375,
+    10.7109375,
+    12.7109375,
+    13.7109375,
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    31.7109375,
+    16.7109375,
+    12.7109375
+   ]
+  },
+  "OPEN": {
+   "rows": [
+    [
+     "PORTAL",
+     "ACCOUNT",
+     "TYPE",
+     "TICKET ID",
+     "PARTICULAR",
+     "ORDER ID",
+     "RAISED ON",
+     "LAST UPDATE",
+     "AGE DAYS",
+     "STATUS",
+     "OPEN",
+     "FOLLOWED UP BY",
+     "LAST FOLLOW-UP",
+     "CHECKED ON"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "SPF",
+     "M-1",
+     "Short payment",
+     "OM1",
+     "2026-12-15",
+     "2026-12-15",
+     0,
+     "OPEN",
+     "YES",
+     "by hand (no reply call known)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "SPF",
+     "9031",
+     null,
+     "77",
+     null,
+     "garbage ti",
+     null,
+     null,
+     "YES",
+     "by hand (no reply call known)",
+     null,
+     "2026-12-15"
+    ]
+   ],
+   "widths": [
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    11.7109375,
+    15.7109375,
+    10.7109375,
+    12.7109375,
+    13.7109375,
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    31.7109375,
+    16.7109375,
+    12.7109375
+   ]
+  },
+  "SUMMARY": {
+   "rows": [
+    [
+     "PORTAL",
+     "ACCOUNT",
+     "TYPE",
+     "FOLLOWED UP BY",
+     "TICKETS",
+     "OPEN",
+     "CHECKED ON"
+    ],
+    [
+     "MYNTRA",
+     "MAIN",
+     "SPF",
+     "by hand (no reply call known)",
+     3,
+     2,
+     "2026-12-15"
+    ]
+   ],
+   "widths": [
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    31.7109375,
+    10.7109375,
+    10.7109375,
+    12.7109375
+   ]
+  },
+  "Sheet1": {
+   "rows": [
+    [
+     "DATE",
+     "PORTAL",
+     "PARTICULAR",
+     "TICKET ID",
+     "STATUS"
+    ],
+    [
+     null,
+     "MYNTRA MAIN",
+     null,
+     "9031",
+     null
+    ],
+    [
+     "2026-12-15",
+     "MYNTRA MAIN",
+     "Short payment",
+     "M-1",
+     "OPEN"
+    ]
+   ],
+   "widths": [
+    12.7109375,
+    13.7109375,
+    15.7109375,
+    11.7109375,
+    10.7109375
+   ]
+  }
+ },
+ "bot": "ticket-followup",
+ "done": [],
+ "dry_run": false,
+ "env": {
+  "TICKET_FOLLOWUP_HOURS": "",
+  "TICKET_OTHER_CAP": "",
+  "TICKET_OTHER_MAX_DAYS": ""
+ },
+ "fresh": [
+  {
+   "ACCOUNT": "MAIN",
+   "AGE DAYS": 0,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "LAST UPDATE": "2026-12-15",
+   "OPEN": "YES",
+   "ORDER ID": "OM1",
+   "PARTICULAR": "Short payment",
+   "PORTAL": "MYNTRA",
+   "RAISED ON": "2026-12-15",
+   "STATUS": "OPEN",
+   "TICKET ID": "M-1",
+   "TYPE": "SPF"
+  },
+  {
+   "ACCOUNT": "MAIN",
+   "AGE DAYS": 44,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "LAST UPDATE": "2026-11-20",
+   "OPEN": "NO",
+   "ORDER ID": "",
+   "PARTICULAR": "Lost",
+   "PORTAL": "MYNTRA",
+   "RAISED ON": "2026-11-01",
+   "STATUS": "REJECT",
+   "TICKET ID": "M-2",
+   "TYPE": "SPF"
+  },
+  {
+   "ACCOUNT": "MAIN",
+   "AGE DAYS": "",
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "LAST UPDATE": "garbage ti",
+   "OPEN": "YES",
+   "ORDER ID": "77",
+   "PARTICULAR": "",
+   "PORTAL": "MYNTRA",
+   "RAISED ON": "",
+   "STATUS": "",
+   "TICKET ID": "9031",
+   "TYPE": "SPF"
+  }
+ ],
+ "hand": [],
+ "hand_open": 0,
+ "master": [
+  {
+   "ACCOUNT": "MAIN",
+   "AGE DAYS": 0,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-15",
+   "OPEN": "YES",
+   "ORDER ID": "OM1",
+   "PARTICULAR": "Short payment",
+   "PORTAL": "MYNTRA",
+   "RAISED ON": "2026-12-15",
+   "STATUS": "OPEN",
+   "TICKET ID": "M-1",
+   "TYPE": "SPF"
+  },
+  {
+   "ACCOUNT": "MAIN",
+   "AGE DAYS": 44,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-11-20",
+   "OPEN": "NO",
+   "ORDER ID": "",
+   "PARTICULAR": "Lost",
+   "PORTAL": "MYNTRA",
+   "RAISED ON": "2026-11-01",
+   "STATUS": "REJECT",
+   "TICKET ID": "M-2",
+   "TYPE": "SPF"
+  },
+  {
+   "ACCOUNT": "MAIN",
+   "AGE DAYS": "",
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "garbage ti",
+   "OPEN": "YES",
+   "ORDER ID": "77",
+   "PARTICULAR": "",
+   "PORTAL": "MYNTRA",
+   "RAISED ON": "",
+   "STATUS": "",
+   "TICKET ID": "9031",
+   "TYPE": "SPF"
+  }
+ ],
+ "myntra": [
+  {
+   "account": "MAIN",
+   "tickets": [
+    {
+     "createdOn": "2026-12-14T19:00:00.000Z",
+     "issueCategory": "Short payment",
+     "lastModifiedOn": "2026-12-15T02:00:00.000Z",
+     "orderId": "OM1",
+     "status": "OPEN",
+     "ticketId": "M-1"
+    },
+    {
+     "createdOn": "2026-11-01T10:00:00.000Z",
+     "issueCategory": "Lost",
+     "lastModifiedOn": "2026-11-20T10:00:00.000Z",
+     "orderId": null,
+     "status": "REJECT",
+     "ticketId": "M-2"
+    },
+    {
+     "createdOn": null,
+     "issueCategory": null,
+     "lastModifiedOn": "garbage time",
+     "orderId": 77,
+     "status": null,
+     "ticketId": 9031
+    }
+   ]
+  },
+  {
+   "account": "DBCC",
+   "tickets": []
+  },
+  {
+   "account": "FMCC",
+   "tickets": []
+  },
+  {
+   "account": "EXIM",
+   "tickets": []
+  }
+ ],
+ "no_upload": true,
+ "old": [],
+ "problems": [
+  "AJIO: not read, last known rows kept (AJIO login rejected (bad password))"
+ ],
+ "sheet": [
+  {
+   "DATE": "",
+   "PARTICULAR": "",
+   "PORTAL": "MYNTRA MAIN",
+   "STATUS": "",
+   "TICKET ID": "9031"
+  },
+  {
+   "DATE": "2026-12-15",
+   "PARTICULAR": "Short payment",
+   "PORTAL": "MYNTRA MAIN",
+   "STATUS": "OPEN",
+   "TICKET ID": "M-1"
+  }
+ ],
+ "summary": [
+  {
+   "ACCOUNT": "MAIN",
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "by hand (no reply call known)",
+   "OPEN": 2,
+   "PORTAL": "MYNTRA",
+   "TICKETS": 3,
+   "TYPE": "SPF"
+  }
+ ],
+ "text": "🎫 <b>Ticket follow-up</b> 2026-12-15\n\n<b>MYNTRA MAIN</b> SPF: 2 open · by hand (no reply call known)\n\nTotal open: <b>2</b>\nFollowed up in this run: <b>0</b> (dry run, nothing posted)\n❌ AJIO: not read, last known rows kept (AJIO login rejected (bad password))\n\n<i>test run: Drive not changed</i>",
+ "today": "2026-12-15",
+ "version": 1
+}

@@ -1,0 +1,1499 @@
+{
+ "accounts": [
+  "MAIN",
+  "DBCC",
+  "FMCC",
+  "EXIM"
+ ],
+ "ajio": [
+  {
+   "tickets": [
+    {
+     "createdDate": "2026-12-01T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-00",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-02T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-01",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-03T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-02",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-04T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-03",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-05T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-04",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-06T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-05",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-07T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-06",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-08T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-07",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-09T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-08",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-10T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-09",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-11T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-10",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-12-12T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "G-11",
+     "ticketType": "GENERAL"
+    },
+    {
+     "createdDate": "2026-06-01T09:00:00",
+     "lastUpdatedOn": "2026-12-13T09:00:00",
+     "orderId": "AO1",
+     "status": "OPEN",
+     "subCategory": "Payment",
+     "subject": "Payment not received",
+     "ticketId": "OLDER",
+     "ticketType": "GENERAL"
+    }
+   ],
+   "window": [
+    "2024-12-15",
+    "2026-12-15"
+   ]
+  }
+ ],
+ "books": {
+  "ALL": {
+   "rows": [
+    [
+     "PORTAL",
+     "ACCOUNT",
+     "TYPE",
+     "TICKET ID",
+     "PARTICULAR",
+     "ORDER ID",
+     "RAISED ON",
+     "LAST UPDATE",
+     "AGE DAYS",
+     "STATUS",
+     "OPEN",
+     "FOLLOWED UP BY",
+     "LAST FOLLOW-UP",
+     "CHECKED ON"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-11",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-12",
+     "2026-12-13",
+     3,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "A-1",
+     "Old: ticket",
+     "OLD1",
+     "2026-12-12",
+     "2026-12-12",
+     "5",
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     "2026-12-13",
+     "2026-12-14"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-10",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-11",
+     "2026-12-13",
+     4,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-09",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-10",
+     "2026-12-13",
+     5,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-08",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-09",
+     "2026-12-13",
+     6,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-07",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-08",
+     "2026-12-13",
+     7,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-06",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-07",
+     "2026-12-13",
+     8,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-05",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-06",
+     "2026-12-13",
+     9,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-04",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-05",
+     "2026-12-13",
+     10,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-03",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-04",
+     "2026-12-13",
+     11,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-02",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-03",
+     "2026-12-13",
+     12,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-01",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-02",
+     "2026-12-13",
+     13,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-00",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-01",
+     "2026-12-13",
+     14,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "OLDER",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-06-01",
+     "2026-12-13",
+     197,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ]
+   ],
+   "widths": [
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    11.7109375,
+    31.7109375,
+    10.7109375,
+    12.7109375,
+    13.7109375,
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    23.7109375,
+    16.7109375,
+    12.7109375
+   ]
+  },
+  "OPEN": {
+   "rows": [
+    [
+     "PORTAL",
+     "ACCOUNT",
+     "TYPE",
+     "TICKET ID",
+     "PARTICULAR",
+     "ORDER ID",
+     "RAISED ON",
+     "LAST UPDATE",
+     "AGE DAYS",
+     "STATUS",
+     "OPEN",
+     "FOLLOWED UP BY",
+     "LAST FOLLOW-UP",
+     "CHECKED ON"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-11",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-12",
+     "2026-12-13",
+     3,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "A-1",
+     "Old: ticket",
+     "OLD1",
+     "2026-12-12",
+     "2026-12-12",
+     "5",
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     "2026-12-13",
+     "2026-12-14"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-10",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-11",
+     "2026-12-13",
+     4,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-09",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-10",
+     "2026-12-13",
+     5,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-08",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-09",
+     "2026-12-13",
+     6,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-07",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-08",
+     "2026-12-13",
+     7,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-06",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-07",
+     "2026-12-13",
+     8,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-05",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-06",
+     "2026-12-13",
+     9,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-04",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-05",
+     "2026-12-13",
+     10,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-03",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-04",
+     "2026-12-13",
+     11,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-02",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-03",
+     "2026-12-13",
+     12,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-01",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-02",
+     "2026-12-13",
+     13,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "G-00",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-12-01",
+     "2026-12-13",
+     14,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "OLDER",
+     "Payment: Payment not received",
+     "AO1",
+     "2026-06-01",
+     "2026-12-13",
+     197,
+     "OPEN",
+     "YES",
+     "this run (every 24 h)",
+     null,
+     "2026-12-15"
+    ]
+   ],
+   "widths": [
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    11.7109375,
+    31.7109375,
+    10.7109375,
+    12.7109375,
+    13.7109375,
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    23.7109375,
+    16.7109375,
+    12.7109375
+   ]
+  },
+  "SUMMARY": {
+   "rows": [
+    [
+     "PORTAL",
+     "ACCOUNT",
+     "TYPE",
+     "FOLLOWED UP BY",
+     "TICKETS",
+     "OPEN",
+     "CHECKED ON"
+    ],
+    [
+     "AJIO",
+     null,
+     "GENERAL",
+     "this run (every 24 h)",
+     14,
+     14,
+     "2026-12-15"
+    ]
+   ],
+   "widths": [
+    10.7109375,
+    10.7109375,
+    10.7109375,
+    23.7109375,
+    10.7109375,
+    10.7109375,
+    12.7109375
+   ]
+  },
+  "Sheet1": {
+   "rows": [
+    [
+     "DATE",
+     "PORTAL",
+     "PARTICULAR",
+     "TICKET ID",
+     "STATUS"
+    ],
+    [
+     "2026-06-01",
+     "AJIO",
+     "Payment: Payment not received",
+     "OLDER",
+     "OPEN"
+    ],
+    [
+     "2026-12-01",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-00",
+     "OPEN"
+    ],
+    [
+     "2026-12-02",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-01",
+     "OPEN"
+    ],
+    [
+     "2026-12-03",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-02",
+     "OPEN"
+    ],
+    [
+     "2026-12-04",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-03",
+     "OPEN"
+    ],
+    [
+     "2026-12-05",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-04",
+     "OPEN"
+    ],
+    [
+     "2026-12-06",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-05",
+     "OPEN"
+    ],
+    [
+     "2026-12-07",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-06",
+     "OPEN"
+    ],
+    [
+     "2026-12-08",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-07",
+     "OPEN"
+    ],
+    [
+     "2026-12-09",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-08",
+     "OPEN"
+    ],
+    [
+     "2026-12-10",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-09",
+     "OPEN"
+    ],
+    [
+     "2026-12-11",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-10",
+     "OPEN"
+    ],
+    [
+     "2026-12-12",
+     "AJIO",
+     "Payment: Payment not received",
+     "G-11",
+     "OPEN"
+    ],
+    [
+     "2026-12-12",
+     "AJIO",
+     "Old: ticket",
+     "A-1",
+     "OPEN"
+    ]
+   ],
+   "widths": [
+    12.7109375,
+    10.7109375,
+    31.7109375,
+    11.7109375,
+    10.7109375
+   ]
+  }
+ },
+ "bot": "ticket-followup",
+ "details": [
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-01T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-00"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-02T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-01"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-03T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-02"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-04T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-03"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-05T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-04"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-06T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-05"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-07T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-06"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-08T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-07"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-09T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-08"
+  },
+  {
+   "ticket": {
+    "comments": [],
+    "createdDate": "2026-12-10T09:00:00",
+    "status": "OPEN"
+   },
+   "tid": "G-09"
+  }
+ ],
+ "done": [
+  "G-00",
+  "G-01",
+  "G-02",
+  "G-03",
+  "G-04",
+  "G-05",
+  "G-06",
+  "G-07",
+  "G-08",
+  "G-09"
+ ],
+ "dry_run": true,
+ "env": {
+  "TICKET_FOLLOWUP_HOURS": "",
+  "TICKET_OTHER_CAP": "",
+  "TICKET_OTHER_MAX_DAYS": "200"
+ },
+ "fresh": [
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 14,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-01",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-00",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 13,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-02",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-01",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 12,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-03",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-02",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 11,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-04",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-03",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 10,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-05",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-04",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 9,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-06",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-05",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 8,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-07",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-06",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 7,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-08",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-07",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 6,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-09",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-08",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 5,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-10",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-09",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 4,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-11",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-10",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 3,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-12",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-11",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 197,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-06-01",
+   "STATUS": "OPEN",
+   "TICKET ID": "OLDER",
+   "TYPE": "GENERAL"
+  }
+ ],
+ "hand": [],
+ "hand_open": 0,
+ "master": [
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 14,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-01",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-00",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 13,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-02",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-01",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 12,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-03",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-02",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 11,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-04",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-03",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 10,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-05",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-04",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 9,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-06",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-05",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 8,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-07",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-06",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 7,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-08",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-07",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 6,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-09",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-08",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 5,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-10",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-09",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 4,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-11",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-10",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 3,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-12",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-11",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": "",
+   "AGE DAYS": 197,
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": null,
+   "LAST UPDATE": "2026-12-13",
+   "OPEN": "YES",
+   "ORDER ID": "AO1",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-06-01",
+   "STATUS": "OPEN",
+   "TICKET ID": "OLDER",
+   "TYPE": "GENERAL"
+  },
+  {
+   "ACCOUNT": null,
+   "AGE DAYS": "5",
+   "CHECKED ON": "2026-12-14",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": "2026-12-13",
+   "LAST UPDATE": "2026-12-12",
+   "OPEN": "YES",
+   "ORDER ID": "OLD1",
+   "PARTICULAR": "Old: ticket",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-12",
+   "STATUS": "OPEN",
+   "TICKET ID": "A-1",
+   "TYPE": "GENERAL"
+  }
+ ],
+ "myntra": [
+  {
+   "account": "MAIN",
+   "tickets": []
+  },
+  {
+   "account": "DBCC",
+   "tickets": []
+  },
+  {
+   "account": "FMCC",
+   "tickets": []
+  },
+  {
+   "account": "EXIM",
+   "tickets": []
+  }
+ ],
+ "no_upload": false,
+ "now": "2026-12-15 13:00:00.000000",
+ "old": [
+  {
+   "ACCOUNT": null,
+   "AGE DAYS": "5",
+   "CHECKED ON": "2026-12-14",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "LAST FOLLOW-UP": "2026-12-13",
+   "LAST UPDATE": "2026-12-12",
+   "OPEN": "YES",
+   "ORDER ID": "OLD1",
+   "PARTICULAR": "Old: ticket",
+   "PORTAL": "AJIO",
+   "RAISED ON": "2026-12-12",
+   "STATUS": "OPEN",
+   "TICKET ID": "A-1",
+   "TYPE": "GENERAL"
+  }
+ ],
+ "problems": [],
+ "seller": [
+  "SELLER9"
+ ],
+ "sheet": [
+  {
+   "DATE": "2026-06-01",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "OLDER"
+  },
+  {
+   "DATE": "2026-12-01",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-00"
+  },
+  {
+   "DATE": "2026-12-02",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-01"
+  },
+  {
+   "DATE": "2026-12-03",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-02"
+  },
+  {
+   "DATE": "2026-12-04",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-03"
+  },
+  {
+   "DATE": "2026-12-05",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-04"
+  },
+  {
+   "DATE": "2026-12-06",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-05"
+  },
+  {
+   "DATE": "2026-12-07",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-06"
+  },
+  {
+   "DATE": "2026-12-08",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-07"
+  },
+  {
+   "DATE": "2026-12-09",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-08"
+  },
+  {
+   "DATE": "2026-12-10",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-09"
+  },
+  {
+   "DATE": "2026-12-11",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-10"
+  },
+  {
+   "DATE": "2026-12-12",
+   "PARTICULAR": "Payment: Payment not received",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "G-11"
+  },
+  {
+   "DATE": "2026-12-12",
+   "PARTICULAR": "Old: ticket",
+   "PORTAL": "AJIO",
+   "STATUS": "OPEN",
+   "TICKET ID": "A-1"
+  }
+ ],
+ "summary": [
+  {
+   "ACCOUNT": "",
+   "CHECKED ON": "2026-12-15",
+   "FOLLOWED UP BY": "this run (every 24 h)",
+   "OPEN": 14,
+   "PORTAL": "AJIO",
+   "TICKETS": 14,
+   "TYPE": "GENERAL"
+  }
+ ],
+ "text": "🎫 <b>Ticket follow-up</b> 2026-12-15\n\n<b>AJIO</b> GENERAL: 14 open · this run (every 24 h)\n\nTotal open: <b>14</b>\nFollowed up in this run: <b>10</b> (dry run, nothing posted)\n\n<i>Drive AGENT WORK: TICKET MASTER.xlsx, TICKET FOLLOWUP SHEET.xlsx</i>",
+ "today": "2026-12-15",
+ "version": 1
+}

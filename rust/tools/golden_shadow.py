@@ -907,6 +907,182 @@ def evening() -> None:
                  "", {"SLA_ORDER_DAYS": "3"})
 
 
+def ticket_followup_case(name: str, today: date, now: datetime, myntra: dict, ajio, details: dict, old: list[dict] | None,
+                         hand: list[dict] | None, comment_errors: dict[str, str], settings: dict | None = None,
+                         dry: bool = False, no_upload: bool = False) -> None:
+    """One whole ticket follow-up run: Myntra's SPF tickets per account (a list; an error; ("save", list) when saving
+    the login fails after the read), AJIO's ticket list (or an error), each AJIO ticket's detail (a dict, None, or an
+    error) and the comments that fail; the last master's ALL rows and the owner's sheet as Drive holds them (written
+    by the run's own writer, read back as the run reads them). Nothing posted, Drive not changed."""
+    import shutil
+    import ultron.workings.core.clients as clients
+    import ultron.workings.portals.myntra as mp
+    import ultron.workings.return_analysis.sources as sources
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.ticket_followup import pipeline as p
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+    tmp = Path(tempfile.mkdtemp(prefix="golden_tickets_"))
+    if old is not None:
+        p._write(tmp / p.MASTER, [("ALL", p.COLS, old)])
+    if hand is not None:
+        p._write(tmp / p.SHEET, [("Sheet1", p.SHEET_COLS, hand)])
+
+    class Folder:
+        def download(self, name, dest):
+            if not (tmp / name).exists():
+                return None
+            shutil.copy(tmp / name, dest)
+            return Path(dest)
+
+        def put(self, path, mime):
+            return None
+
+    class Portal:
+        def __init__(self, account):
+            self.account = account
+
+        def spf_tickets(self):
+            got = myntra[self.account]
+            if isinstance(got, Exception):
+                raise got
+            return [dict(t) for t in (got[1] if isinstance(got, tuple) else got)]
+
+        def cookies(self):
+            return []
+
+    def save_login(env, cookies, account="MAIN"):
+        if isinstance(myntra[account], tuple):
+            raise RuntimeError("worker refused the session")
+        return True
+
+    class Ajio:
+        seller_id = "SELLER9"
+
+        def ticket_list(self, start, end):
+            return [dict(t) for t in ajio]
+
+        def ticket_detail(self, tid):
+            got = details.get(tid)
+            if isinstance(got, Exception):
+                raise got
+            return None if got is None else dict(got)
+
+        def comment(self, tid, text):
+            if tid in comment_errors:
+                raise RuntimeError(comment_errors[tid])
+
+    def make_ajio():
+        if isinstance(ajio, Exception):
+            raise ajio
+        return Ajio()
+    saved = (p.date, p.datetime, p.agent_folder, sources.myntra_portal, mp.save_to_worker, clients.ajio, telegram.send)
+    p.date, p.datetime, p.agent_folder = Today, Now, Folder
+    sources.myntra_portal, mp.save_to_worker, clients.ajio = Portal, save_login, make_ajio
+    telegram.send = lambda *a, **k: None
+    for k, v in (settings or {}).items():
+        os.environ[k] = v
+    cwd = os.getcwd()
+    os.chdir(tmp)
+    try:
+        p.run(Namespace(dry_run=dry, no_upload=no_upload, no_telegram=True))
+    finally:
+        os.chdir(cwd)
+        p.date, p.datetime, p.agent_folder, sources.myntra_portal, mp.save_to_worker, clients.ajio, telegram.send = saved
+        for k in settings or {}:
+            os.environ.pop(k, None)
+        shutil.rmtree(tmp, ignore_errors=True)
+    save(rust_shadow.rec(), name)
+
+
+def ticket_followup() -> None:
+    """Ticket follow-up: Myntra per account (a time in UTC before 5:30 AM, a closed status, no time, a number id, an
+    account that fails, one whose login save fails after the read, none); AJIO (SPF in any case, a pickup ticket, open
+    and closed GENERAL tickets, a long subject, no date) with each detail answer (due, our comment recent, resolved
+    since, unreadable, not read, a comment that fails, past the cap, too old); the last master (a ticket kept with its
+    LAST FOLLOW-UP, a failed account's rows kept, blanks read back); the owner's sheet (a known ticket, open and done
+    hand rows, no id, no date); a test run with AJIO down and nothing on Drive; a dry run past the default cap."""
+    from ultron.workings.ticket_followup.pipeline import BY_THIS
+    today, now = date(2026, 12, 15), datetime(2026, 12, 15, 13, 0)
+    my = {
+        "MAIN": [{"ticketId": "M-1", "issueCategory": "Short payment", "orderId": "OM1", "status": "OPEN",
+                  "createdOn": "2026-12-14T19:00:00.000Z", "lastModifiedOn": "2026-12-15T02:00:00.000Z"},
+                 {"ticketId": "M-2", "issueCategory": "Lost", "orderId": None, "status": "REJECT",
+                  "createdOn": "2026-11-01T10:00:00.000Z", "lastModifiedOn": "2026-11-20T10:00:00.000Z"},
+                 {"ticketId": 9031, "issueCategory": None, "orderId": 77, "status": None, "createdOn": None,
+                  "lastModifiedOn": "garbage time"}],
+        "DBCC": RuntimeError("session expired\nlog in again"),
+        "FMCC": [],
+        "EXIM": ("save", [{"ticketId": "E-1", "issueCategory": "Damaged", "orderId": "OE1", "status": "OPEN",
+                           "createdOn": "2026-12-10T08:00:00.000Z", "lastModifiedOn": None}]),
+    }
+
+    def aj(tid, kind="GENERAL", sub="Payment", subject="Payment not received", status="OPEN",
+           created="2026-12-12T09:00:00", updated="2026-12-13T09:00:00", order="AO1"):
+        return {"ticketId": tid, "ticketType": kind, "subCategory": sub, "subject": subject, "orderId": order,
+                "status": status, "createdDate": created, "lastUpdatedOn": updated}
+    ajio = [aj("S-1", kind=" spf ", sub="Short Pickup"), aj("P-1", sub="Pickup Not Done / Shipment Not Scanning"),
+            aj("A-1"), aj("A-2", created="2026-12-10T09:00:00"), aj("A-3"), aj("A-4"), aj("A-5"),
+            aj("A-6", created="2026-08-01T09:00:00"), aj("A-7", subject=None), aj("A-8", status="Closed"),
+            aj("A-9", created="2026-12-15T10:00:00", subject="x" * 300), aj("A-10", created=None, kind=None),
+            aj("A-11"), aj("A-12"), aj("A-13"), aj("K-1")]
+    det = {
+        "A-1": {"status": "OPEN", "createdDate": "2026-12-12T09:00:00", "comments": [
+            {"authorType": "CUSTOMER_CARE", "authorId": "cc1", "createdAt": "2026-12-15T09:00:00Z"}]},
+        "A-2": {"status": "OPEN", "createdDate": "2026-12-10T09:00:00", "comments": [
+            {"authorType": "seller", "authorId": "x", "createdAt": "2026-12-15T07:00:00.000Z"}]},
+        "A-3": {"status": "Resolved", "createdDate": "2026-12-12T09:00:00", "comments": []},
+        "A-4": RuntimeError("HTTP 502 from AJIO\n<html>"),
+        "A-5": None,
+        "A-7": {"status": "OPEN", "createdDate": "2026-12-12T09:00:00", "comments": [
+            {"authorType": "AGENT", "authorId": "SELLER9", "createdAt": "2026-12-14T15:00:00+05:30"}]},
+        "A-9": {"status": "OPEN", "createdDate": "2026-12-15T10:00:00", "comments": None},
+        "A-11": {"status": "OPEN", "createdDate": "2026-12-12T09:00:00"},
+        "A-12": {"status": "OPEN", "createdDate": "not a time", "comments": []},
+        "A-13": {"status": "OPEN", "createdDate": "2026-12-12T09:00:00", "comments": []},
+        "K-1": {"status": "OPEN", "createdDate": "2026-12-12T09:00:00", "comments": []},
+    }
+
+    def row(portal, account, tid, raised, status="OPEN", is_open="YES", by=None, last=None, checked="2026-12-14",
+            kind="GENERAL", age=5):
+        by = by or BY_THIS
+        return {"PORTAL": portal, "ACCOUNT": account, "TYPE": kind, "TICKET ID": tid, "PARTICULAR": "Old: ticket",
+                "ORDER ID": "OLD1", "RAISED ON": raised, "LAST UPDATE": raised, "AGE DAYS": age, "STATUS": status,
+                "OPEN": is_open, "FOLLOWED UP BY": by, "LAST FOLLOW-UP": last, "CHECKED ON": checked}
+    old = [row("AJIO", "", "A-1", "2026-12-12", last="2026-12-13"),
+           row("AJIO", "", "OLD-1", "2026-11-20", last="2026-12-10"),
+           row("AJIO", "", "OLD-2", "2026-10-01", status="RESOLVED", is_open="NO"),
+           row("MYNTRA", "DBCC", "D-1", "2026-12-01", by="by hand (no reply call known)", kind="SPF"),
+           row("MYNTRA", "DBCC", "D-2", None, status="CLOSED", is_open="NO", by="by hand (no reply call known)",
+               kind="SPF", age=""),
+           row("AJIO", "", "OLD-3", "2026-12-12", checked="2026-12-15")]
+    hand = [{"DATE": "2026-12-01", "PORTAL": "AJIO", "PARTICULAR": "known", "TICKET ID": "A-2", "STATUS": "OPEN"},
+            {"DATE": "2026-12-05", "PORTAL": "NYKAA", "PARTICULAR": "Payment short", "TICKET ID": "NY-1",
+             "STATUS": "pending"},
+            {"DATE": "2026-11-05", "PORTAL": "MEESHO", "PARTICULAR": "Lost parcel", "TICKET ID": "ME-1",
+             "STATUS": " done "},
+            {"DATE": None, "PORTAL": "AMAZON", "PARTICULAR": "call back", "TICKET ID": None, "STATUS": None},
+            {"DATE": "2026-12-02", "PORTAL": "AJIO", "PARTICULAR": "closed one", "TICKET ID": "OLD-2", "STATUS": "x"}]
+    ticket_followup_case("ticket_followup", today, now, my, ajio, det, old, hand, {"A-13": "HTTP 500\nbody"},
+                         {"TICKET_OTHER_CAP": "5"})
+    ticket_followup_case("ticket_followup_test", today, now, {"MAIN": my["MAIN"], "DBCC": [], "FMCC": [], "EXIM": []},
+                         RuntimeError("AJIO login rejected (bad password)"), {}, None, None, {}, no_upload=True)
+    many = [aj(f"G-{i:02d}", created=f"2026-12-{1 + i:02d}T09:00:00") for i in range(12)]
+    many_det = {f"G-{i:02d}": {"status": "OPEN", "createdDate": f"2026-12-{1 + i:02d}T09:00:00", "comments": []}
+                for i in range(12)}
+    ticket_followup_case("ticket_followup_dry", today, now, {"MAIN": [], "DBCC": [], "FMCC": [], "EXIM": []},
+                         many + [aj("OLDER", created="2026-06-01T09:00:00")], many_det, old[:1], None, {}, {"TICKET_OTHER_MAX_DAYS": "200"},
+                         dry=True)
+
+
 def inv_push_case(name: str, channels: list[dict], errors: dict[str, str], skip: str = "", dry: bool = False) -> None:
     """One whole inventory push run on a fake OMSGuru: its channel list and the channels whose push fails."""
     import ultron.workings.core.clients as clients
@@ -2040,6 +2216,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "listings": listings,
          "labels": labels,
          "evening": evening,
+         "ticket-followup": ticket_followup,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,

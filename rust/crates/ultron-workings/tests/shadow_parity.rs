@@ -91,6 +91,13 @@ fn evening() {
 }
 
 #[test]
+fn ticket_followup() {
+    for name in ["ticket_followup", "ticket_followup_test", "ticket_followup_dry"] {
+        all_same("ticket-followup", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);
