@@ -46,7 +46,8 @@ def body_of(request: httpx.Request) -> object:
         boundary = kind.split("boundary=", 1)[1].encode()
         parts = []
         for chunk in data.split(b"--" + boundary)[1:-1]:
-            head, _, payload = chunk.strip(b"\r\n").partition(b"\r\n\r\n")
+            chunk = chunk.removeprefix(b"\r\n").removesuffix(b"\r\n")    # the part's own line breaks, not its data's
+            head, _, payload = chunk.partition(b"\r\n\r\n")
             heads = dict(line.split(": ", 1) for line in head.decode().split("\r\n"))
             disp = dict(p.strip().split("=", 1) for p in heads["Content-Disposition"].split(";")[1:])
             parts.append({"name": disp["name"].strip('"'),
@@ -989,8 +990,182 @@ def flipkart() -> None:
     save("flipkart", rec.calls, results, {"now": FK_NOW})
 
 
+# ------------------------------------------------------------------------------------------- OMSGuru stock
+
+OST_NOW = "2026-12-15T10:00:00"
+OST = "https://client.omsguru.com"
+
+
+def ost_rack(rows: list[list[str]], total: int | None, head: str = "RackSpace") -> str:
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    shown = f"<p>Showing {len(rows)} records out of {total:,} total</p>" if total is not None else ""
+    return (f"<html><body>{shown}<table><thead><tr><th>#</th><th>{head}</th><th>Sku Code</th><th>In Stock</th>"
+            f"<th>Blocked</th><th>Actions</th></tr></thead><tbody>{body}</tbody></table></body></html>")
+
+
+OST_RACK = [[["1", "A1", "sku-1", "1,200", "0", "Edit"], ["2", "a1", "SKU-2", "5", "1", "Edit"]],
+            [["3", "B2", "SKU-1", "7", "0", "Edit"], ["4", "A1", "SKU-1", "3", "0", "Edit"]]]
+
+
+def ost_note(text: str, link: str = "", seen: str = "Unseen") -> str:
+    a = f" <a href='{link}'>Download</a>" if link else ""
+    return f"<tr><td>{text}{a}</td><td>{seen}</td><td><a href='/notifications/dismiss/1'>Dismiss Notification</a></td></tr>"
+
+
+def ost_route(state: dict) -> Route:
+    def route(request: httpx.Request):
+        url, method = str(request.url), request.method
+        path = url[len(OST):]
+        if path == "/login" and method == "GET":
+            return answer(200, "<html><body><form id='ClientIndexForm'></form></body></html>")
+        if path == "/login":
+            if b"bad%40example.com" in request.read():
+                return answer(200, "<html><body><div class='alert'> Invalid   email or password </div>"
+                                   "<form id=\"ClientIndexForm\"></form></body></html>")
+            return answer(302, b"", [("location", f"{OST}/dashboard"), ("set-cookie", "CAKEPHP=s1; path=/")])
+        if path == "/dashboard":
+            return answer(200, "<html><head><meta name='csrf-token' content='tok-1'></head><body>Hi</body></html>")
+        if path.startswith("/rack_spaces/index/page:"):
+            page = int(path.rsplit(":", 1)[1])
+            mode = state["rack"]
+            if mode == "logout":
+                return answer(302, b"", [("location", f"{OST}/login")])
+            if mode == "changed":
+                return answer(200, ost_rack([], 0, head="Rack"))
+            if page == 2 and mode == "ok" and not state.get("rack500"):
+                state["rack500"] = True
+                return answer(500, "busy")
+            if mode == "short":
+                return answer(200, ost_rack(OST_RACK[0] if page == 1 else [], 5))
+            return answer(200, ost_rack(OST_RACK[page - 1] if page <= 2 else [], 4))
+        if path == "/notifications":
+            notes = state["notes"]
+            if state.get("submitted"):
+                state["polls"] = state.get("polls", 0) + 1
+                if state["polls"] >= 2:
+                    notes = [ost_note("Import File - Update InStock Qty finished: 2 rows imported, 1 failed "
+                                      "December 15, 2026 10:01:00 AM", "/notifications/download/77")] + notes
+            return answer(200, "<html><body><table><tbody>" + "".join(notes) + "</tbody></table></body></html>")
+        if path == "/notifications/download/77":
+            return answer(200, "﻿Item SkuCode,Qty,File Import Errors\r\nsku-1,5,\r\n\"sku,9\",1,\" Unknown SKU \"\r\n"
+                               "\r\nSKU-3,2,Rack missing\r\n".encode(), [("content-type", "text/csv")])
+        if path == "/import_data/upload" and method == "GET":
+            return answer(200, state["held"])
+        if path == "/import_data/upload":
+            state["held"] = [{"name": "stock.csv", "size": 10}]
+            return answer(200, {"files": [{"name": "stock.csv"}]})
+        if path == "/file_upload/file_upload/index/import_data":
+            return answer(200, "<html><body><form id='fileupload' action='/import_data/upload'>"
+                               "<input type='hidden' name='data[_Token][key]' value='k1'>"
+                               "<input type='hidden' name='type' value='first'><input type='text' name='visible' value='x'>"
+                               "<input type='hidden' name='type' value='import_data'><input type='file' name='files[]'>"
+                               "</form></body></html>")
+        if path == "/import_data" and method == "GET":
+            return answer(200, "<html><head><meta name=\"csrf-token\" content=\"csrf-9\"></head><body></body></html>")
+        if path == "/import_data":
+            if request.read() == b"id=2":
+                return answer(200, "<form id='ImportDataIndexForm' action='/import_data'>"
+                                   "<input type='hidden' name='_method' value='POST'>"
+                                   "<input type='hidden' name='data[ImportData][id]' value='2'>"
+                                   "<input type='hidden' name='data[_Token][fields]' value='f 1'></form>")
+            state["submitted"] = True
+            return answer(200, "<html><body>Your file is queued</body></html>")
+        if path == "/putaways":
+            done = "Completed" if state.get("completed") else "Pending"
+            return answer(200, "<html><body><table><thead><tr><th>Id</th></tr></thead><tbody>"
+                               f"<tr><td>P1</td><td>bulk_inventory_x</td><td></td><td></td><td>Pending</td></tr>"
+                               f"<tr><td>12</td><td>bulk_inventory_20261215 by bot</td><td>a</td><td>b</td><td>{done}</td></tr>"
+                               "<tr><td>13</td><td>purchase_order 9</td><td>a</td><td>b</td><td>Pending</td></tr>"
+                               "<tr><td>14</td><td>bulk_inventory_2</td><td>a</td><td>b</td><td>Draft</td></tr>"
+                               "<tr><td>15</td><td>bulk_inventory_3</td></tr></tbody></table></body></html>")
+        if path.startswith("/putaways/view/"):
+            pid = path.rsplit("/", 1)[1]
+            if pid == "404":
+                return answer(404, "missing")
+            forms = ""
+            if pid == "12" and not state.get("assigned"):
+                forms += ("<form action='/putaways/assignToSelf/12' method='post'>"
+                          "<input type='hidden' name='_method' value='POST'><input type='hidden' name='t' value='a1'></form>")
+            if pid == "12":
+                forms += (f"<form action='{OST}/putaways/complete/12' method='post'>"
+                          "<input type='hidden' name='_method' value='POST'><input type='hidden' name='t' value='c1'></form>")
+            return answer(200, f"<html><body>{forms}<table><tr><th>Other</th></tr><tbody><tr><td>x</td></tr></tbody></table>"
+                               "<table><thead><tr><th>Sku Id</th><th>Title</th><th>Rack Space</th><th>Good</th><th>Bad</th>"
+                               "</tr></thead><tbody><tr><td>sku-1</td><td>Shirt</td><td>a1</td><td>1,000</td><td>0</td></tr>"
+                               "<tr><td>SKU-2</td><td>Top</td><td>A1</td><td>2</td><td>0</td></tr>"
+                               "<tr><td>SKU-1</td><td>Shirt</td><td>A1</td><td>4</td><td>1</td></tr>"
+                               "<tr><td></td><td>Total</td><td></td><td>1006</td><td></td></tr></tbody></table></body></html>")
+        if path == "/putaways/assignToSelf/12":
+            state["assigned"] = True
+            return answer(200, "ok")
+        if path == "/putaways/complete/12":
+            state["completed"] = True
+            return answer(200, "ok")
+        return answer(404, "not made up: " + url)
+    return route
+
+
+def omsguru_stock() -> None:
+    import importlib
+    from datetime import datetime
+
+    from ultron.portals.omsguru import OmsGuruClient
+    from ultron.workings.stock_update import oms as m
+    m = importlib.reload(m)
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(OST_NOW)
+
+    import time
+    real_sleep = time.sleep
+    time.sleep = lambda s: None  # type: ignore[assignment]
+    m.datetime = Fixed  # type: ignore[misc]
+    processing = ost_note("We are processing your Import File - Update InStock Qty December 15, 2026 09:45:00 AM")
+    old_done = ost_note("Import File - Update InStock Qty finished: 3 rows imported December 14, 2026 06:00:00 PM",
+                        "/notifications/download/70", "Seen")
+    state: dict = {"rack": "ok", "notes": [old_done], "held": []}
+    results: list = []
+    try:
+        with Recorder(ost_route(state)) as rec:
+            step(results, "login refused", lambda: OmsGuruClient("bad@example.com", "made-up password").login())
+            c = OmsGuruClient("bot@example.com", "made-up password")
+            step(results, "login", lambda: c.login())
+            step(results, "rack_stock", lambda: m.rack_stock(c, "a1"))
+            state["rack"] = "changed"
+            step(results, "rack changed", lambda: m.rack_stock(c, "A1"))
+            state["rack"] = "short"
+            step(results, "rack short", lambda: m.rack_stock(c, "A1"))
+            state["rack"] = "logout"
+            step(results, "rack logged out", lambda: m.rack_stock(c, "A1"))
+            step(results, "import_csv", lambda: m.import_csv("W1", "A1", "ADD", {"SKU-1": 5, "SKU,9": 1, "SKU \"3\"": 2}))
+            step(results, "not running", lambda: m.import_running(c))
+            state["notes"] = [processing, old_done]
+            step(results, "running", lambda: m.import_running(c))
+            step(results, "running import", lambda: m.run_import(c, "stock.csv", b"a,b\r\n"))
+            state["notes"] = [ost_note("Import File - Update InStock Qty no time"), old_done]
+            step(results, "no time", lambda: m.import_running(c))
+            state["notes"] = [old_done]
+            state["held"] = [{"name": "someone.csv"}]
+            step(results, "held import", lambda: m.run_import(c, "stock.csv", b"a,b\r\n"))
+            state["held"] = []
+            data = m.import_csv("W1", "A1", "ADD", {"SKU-1": 5, "SKU,9": 1})
+            step(results, "run_import", lambda: m.run_import(c, "stock A1.csv", data))
+            step(results, "putaways", lambda: [vars(p) for p in m.putaways(c)])
+            step(results, "putaway_lines", lambda: m.putaway_lines(c, "12"))
+            step(results, "putaway_lines missing", lambda: m.putaway_lines(c, "404"))
+            step(results, "complete_putaway", lambda: m.complete_putaway(c, "12"))
+            step(results, "complete again", lambda: m.complete_putaway(c, "13"))
+    finally:
+        time.sleep = real_sleep  # type: ignore[assignment]
+        importlib.reload(m)
+    save("omsguru_stock", rec.calls, results, {"now": OST_NOW})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
-         "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart}
+         "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart,
+         "omsguru_stock": omsguru_stock}
 
 
 def main(names: list[str]) -> int:

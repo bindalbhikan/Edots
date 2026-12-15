@@ -1,0 +1,1326 @@
+{
+ "calls": [
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gaWQ9J0NsaWVudEluZGV4Rm9ybSc+PC9mb3JtPjwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/login"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGRpdiBjbGFzcz0nYWxlcnQnPiBJbnZhbGlkICAgZW1haWwgb3IgcGFzc3dvcmQgPC9kaXY+PGZvcm0gaWQ9IkNsaWVudEluZGV4Rm9ybSI+PC9mb3JtPjwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/login"
+   },
+   "body": {
+    "form": [
+     [
+      "_method",
+      "POST"
+     ],
+     [
+      "data[Client][email]",
+      "bad@example.com"
+     ],
+     [
+      "data[Client][password]",
+      "made-up password"
+     ],
+     [
+      "data[Client][otp]",
+      ""
+     ],
+     [
+      "data[Client][remember_me]",
+      "1"
+     ]
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "169",
+    "content-type": "application/x-www-form-urlencoded",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/login",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gaWQ9J0NsaWVudEluZGV4Rm9ybSc+PC9mb3JtPjwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/login"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "",
+    "headers": [
+     [
+      "location",
+      "https://client.omsguru.com/dashboard"
+     ],
+     [
+      "set-cookie",
+      "CAKEPHP=s1; path=/"
+     ]
+    ],
+    "status": 302,
+    "url": "https://client.omsguru.com/login"
+   },
+   "body": {
+    "form": [
+     [
+      "_method",
+      "POST"
+     ],
+     [
+      "data[Client][email]",
+      "bot@example.com"
+     ],
+     [
+      "data[Client][password]",
+      "made-up password"
+     ],
+     [
+      "data[Client][otp]",
+      ""
+     ],
+     [
+      "data[Client][remember_me]",
+      "1"
+     ]
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "169",
+    "content-type": "application/x-www-form-urlencoded",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/login",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGhlYWQ+PG1ldGEgbmFtZT0nY3NyZi10b2tlbicgY29udGVudD0ndG9rLTEnPjwvaGVhZD48Ym9keT5IaTwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/dashboard"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-type": "application/x-www-form-urlencoded",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/login",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/dashboard"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHA+U2hvd2luZyAyIHJlY29yZHMgb3V0IG9mIDQgdG90YWw8L3A+PHRhYmxlPjx0aGVhZD48dHI+PHRoPiM8L3RoPjx0aD5SYWNrU3BhY2U8L3RoPjx0aD5Ta3UgQ29kZTwvdGg+PHRoPkluIFN0b2NrPC90aD48dGg+QmxvY2tlZDwvdGg+PHRoPkFjdGlvbnM8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD4xPC90ZD48dGQ+QTE8L3RkPjx0ZD5za3UtMTwvdGQ+PHRkPjEsMjAwPC90ZD48dGQ+MDwvdGQ+PHRkPkVkaXQ8L3RkPjwvdHI+PHRyPjx0ZD4yPC90ZD48dGQ+YTE8L3RkPjx0ZD5TS1UtMjwvdGQ+PHRkPjU8L3RkPjx0ZD4xPC90ZD48dGQ+RWRpdDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+  },
+  {
+   "answer": {
+    "body_b64": "YnVzeQ==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:2"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHA+U2hvd2luZyAyIHJlY29yZHMgb3V0IG9mIDQgdG90YWw8L3A+PHRhYmxlPjx0aGVhZD48dHI+PHRoPiM8L3RoPjx0aD5SYWNrU3BhY2U8L3RoPjx0aD5Ta3UgQ29kZTwvdGg+PHRoPkluIFN0b2NrPC90aD48dGg+QmxvY2tlZDwvdGg+PHRoPkFjdGlvbnM8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD4zPC90ZD48dGQ+QjI8L3RkPjx0ZD5TS1UtMTwvdGQ+PHRkPjc8L3RkPjx0ZD4wPC90ZD48dGQ+RWRpdDwvdGQ+PC90cj48dHI+PHRkPjQ8L3RkPjx0ZD5BMTwvdGQ+PHRkPlNLVS0xPC90ZD48dGQ+MzwvdGQ+PHRkPjA8L3RkPjx0ZD5FZGl0PC90ZD48L3RyPjwvdGJvZHk+PC90YWJsZT48L2JvZHk+PC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:2"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHA+U2hvd2luZyAwIHJlY29yZHMgb3V0IG9mIDAgdG90YWw8L3A+PHRhYmxlPjx0aGVhZD48dHI+PHRoPiM8L3RoPjx0aD5SYWNrPC90aD48dGg+U2t1IENvZGU8L3RoPjx0aD5JbiBTdG9jazwvdGg+PHRoPkJsb2NrZWQ8L3RoPjx0aD5BY3Rpb25zPC90aD48L3RyPjwvdGhlYWQ+PHRib2R5PjwvdGJvZHk+PC90YWJsZT48L2JvZHk+PC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHA+U2hvd2luZyAyIHJlY29yZHMgb3V0IG9mIDUgdG90YWw8L3A+PHRhYmxlPjx0aGVhZD48dHI+PHRoPiM8L3RoPjx0aD5SYWNrU3BhY2U8L3RoPjx0aD5Ta3UgQ29kZTwvdGg+PHRoPkluIFN0b2NrPC90aD48dGg+QmxvY2tlZDwvdGg+PHRoPkFjdGlvbnM8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD4xPC90ZD48dGQ+QTE8L3RkPjx0ZD5za3UtMTwvdGQ+PHRkPjEsMjAwPC90ZD48dGQ+MDwvdGQ+PHRkPkVkaXQ8L3RkPjwvdHI+PHRyPjx0ZD4yPC90ZD48dGQ+YTE8L3RkPjx0ZD5TS1UtMjwvdGQ+PHRkPjU8L3RkPjx0ZD4xPC90ZD48dGQ+RWRpdDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHA+U2hvd2luZyAwIHJlY29yZHMgb3V0IG9mIDUgdG90YWw8L3A+PHRhYmxlPjx0aGVhZD48dHI+PHRoPiM8L3RoPjx0aD5SYWNrU3BhY2U8L3RoPjx0aD5Ta3UgQ29kZTwvdGg+PHRoPkluIFN0b2NrPC90aD48dGg+QmxvY2tlZDwvdGg+PHRoPkFjdGlvbnM8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PC90Ym9keT48L3RhYmxlPjwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:2"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:2"
+  },
+  {
+   "answer": {
+    "body_b64": "",
+    "headers": [
+     [
+      "location",
+      "https://client.omsguru.com/login"
+     ]
+    ],
+    "status": 302,
+    "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/rack_spaces/index/page:1"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gaWQ9J0NsaWVudEluZGV4Rm9ybSc+PC9mb3JtPjwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/login"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPldlIGFyZSBwcm9jZXNzaW5nIHlvdXIgSW1wb3J0IEZpbGUgLSBVcGRhdGUgSW5TdG9jayBRdHkgRGVjZW1iZXIgMTUsIDIwMjYgMDk6NDU6MDAgQU08L3RkPjx0ZD5VbnNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "W10=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data/upload"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/import_data/upload"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPldlIGFyZSBwcm9jZXNzaW5nIHlvdXIgSW1wb3J0IEZpbGUgLSBVcGRhdGUgSW5TdG9jayBRdHkgRGVjZW1iZXIgMTUsIDIwMjYgMDk6NDU6MDAgQU08L3RkPjx0ZD5VbnNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IG5vIHRpbWU8L3RkPjx0ZD5VbnNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sibmFtZSI6ICJzb21lb25lLmNzdiJ9XQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data/upload"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/import_data/upload"
+  },
+  {
+   "answer": {
+    "body_b64": "W10=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data/upload"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/import_data/upload"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gaWQ9J2ZpbGV1cGxvYWQnIGFjdGlvbj0nL2ltcG9ydF9kYXRhL3VwbG9hZCc+PGlucHV0IHR5cGU9J2hpZGRlbicgbmFtZT0nZGF0YVtfVG9rZW5dW2tleV0nIHZhbHVlPSdrMSc+PGlucHV0IHR5cGU9J2hpZGRlbicgbmFtZT0ndHlwZScgdmFsdWU9J2ZpcnN0Jz48aW5wdXQgdHlwZT0ndGV4dCcgbmFtZT0ndmlzaWJsZScgdmFsdWU9J3gnPjxpbnB1dCB0eXBlPSdoaWRkZW4nIG5hbWU9J3R5cGUnIHZhbHVlPSdpbXBvcnRfZGF0YSc+PGlucHV0IHR5cGU9J2ZpbGUnIG5hbWU9J2ZpbGVzW10nPjwvZm9ybT48L2JvZHk+PC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/file_upload/file_upload/index/import_data"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/file_upload/file_upload/index/import_data"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJmaWxlcyI6IFt7Im5hbWUiOiAic3RvY2suY3N2In1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data/upload"
+   },
+   "body": {
+    "multipart": [
+     {
+      "b64": "azE=",
+      "content_type": null,
+      "filename": null,
+      "name": "data[_Token][key]"
+     },
+     {
+      "b64": "aW1wb3J0X2RhdGE=",
+      "content_type": null,
+      "filename": null,
+      "name": "type"
+     },
+     {
+      "b64": "RHJvcHNoaXBXYXJlaG91c2VJZCxJdGVtIFNrdUNvZGUsSW52ZW50b3J5QWN0aW9uLFF0eUluY2x1ZGVzQmxvY2tlZCxRdHksUmFja1NwYWNlLExhc3QgUHVyY2hhc2UgUHJpY2UsTm90ZXMNClcxLFNLVS0xLEFERCwsNSxBMSwsDQpXMSwiU0tVLDkiLEFERCwsMSxBMSwsDQo=",
+      "content_type": "text/csv",
+      "filename": "stock A1.csv",
+      "name": "files[]"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "526",
+    "content-type": "multipart/form-data",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/file_upload/file_upload/index/import_data",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/import_data/upload"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sibmFtZSI6ICJzdG9jay5jc3YiLCAic2l6ZSI6IDEwfV0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data/upload"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/import_data/upload"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGhlYWQ+PG1ldGEgbmFtZT0iY3NyZi10b2tlbiIgY29udGVudD0iY3NyZi05Ij48L2hlYWQ+PGJvZHk+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/import_data"
+  },
+  {
+   "answer": {
+    "body_b64": "PGZvcm0gaWQ9J0ltcG9ydERhdGFJbmRleEZvcm0nIGFjdGlvbj0nL2ltcG9ydF9kYXRhJz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSdfbWV0aG9kJyB2YWx1ZT0nUE9TVCc+PGlucHV0IHR5cGU9J2hpZGRlbicgbmFtZT0nZGF0YVtJbXBvcnREYXRhXVtpZF0nIHZhbHVlPScyJz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSdkYXRhW19Ub2tlbl1bZmllbGRzXScgdmFsdWU9J2YgMSc+PC9mb3JtPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data"
+   },
+   "body": {
+    "form": [
+     [
+      "id",
+      "2"
+     ]
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "4",
+    "content-type": "application/x-www-form-urlencoded",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/import_data",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-csrf-token": "csrf-9",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/import_data"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+WW91ciBmaWxlIGlzIHF1ZXVlZDwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/import_data"
+   },
+   "body": {
+    "form": [
+     [
+      "_method",
+      "POST"
+     ],
+     [
+      "data[ImportData][id]",
+      "2"
+     ],
+     [
+      "data[_Token][fields]",
+      "f 1"
+     ]
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "76",
+    "content-type": "application/x-www-form-urlencoded",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/import_data",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/import_data"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0Ym9keT48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAyIHJvd3MgaW1wb3J0ZWQsIDEgZmFpbGVkIERlY2VtYmVyIDE1LCAyMDI2IDEwOjAxOjAwIEFNIDxhIGhyZWY9Jy9ub3RpZmljYXRpb25zL2Rvd25sb2FkLzc3Jz5Eb3dubG9hZDwvYT48L3RkPjx0ZD5VbnNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48dHI+PHRkPkltcG9ydCBGaWxlIC0gVXBkYXRlIEluU3RvY2sgUXR5IGZpbmlzaGVkOiAzIHJvd3MgaW1wb3J0ZWQgRGVjZW1iZXIgMTQsIDIwMjYgMDY6MDA6MDAgUE0gPGEgaHJlZj0nL25vdGlmaWNhdGlvbnMvZG93bmxvYWQvNzAnPkRvd25sb2FkPC9hPjwvdGQ+PHRkPlNlZW48L3RkPjx0ZD48YSBocmVmPScvbm90aWZpY2F0aW9ucy9kaXNtaXNzLzEnPkRpc21pc3MgTm90aWZpY2F0aW9uPC9hPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications"
+  },
+  {
+   "answer": {
+    "body_b64": "77u/SXRlbSBTa3VDb2RlLFF0eSxGaWxlIEltcG9ydCBFcnJvcnMNCnNrdS0xLDUsDQoic2t1LDkiLDEsIiBVbmtub3duIFNLVSAiDQoNClNLVS0zLDIsUmFjayBtaXNzaW5nDQo=",
+    "headers": [
+     [
+      "content-type",
+      "text/csv"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/notifications/download/77"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/notifications/download/77"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0aGVhZD48dHI+PHRoPklkPC90aD48L3RyPjwvdGhlYWQ+PHRib2R5Pjx0cj48dGQ+UDE8L3RkPjx0ZD5idWxrX2ludmVudG9yeV94PC90ZD48dGQ+PC90ZD48dGQ+PC90ZD48dGQ+UGVuZGluZzwvdGQ+PC90cj48dHI+PHRkPjEyPC90ZD48dGQ+YnVsa19pbnZlbnRvcnlfMjAyNjEyMTUgYnkgYm90PC90ZD48dGQ+YTwvdGQ+PHRkPmI8L3RkPjx0ZD5QZW5kaW5nPC90ZD48L3RyPjx0cj48dGQ+MTM8L3RkPjx0ZD5wdXJjaGFzZV9vcmRlciA5PC90ZD48dGQ+YTwvdGQ+PHRkPmI8L3RkPjx0ZD5QZW5kaW5nPC90ZD48L3RyPjx0cj48dGQ+MTQ8L3RkPjx0ZD5idWxrX2ludmVudG9yeV8yPC90ZD48dGQ+YTwvdGQ+PHRkPmI8L3RkPjx0ZD5EcmFmdDwvdGQ+PC90cj48dHI+PHRkPjE1PC90ZD48dGQ+YnVsa19pbnZlbnRvcnlfMzwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gYWN0aW9uPScvcHV0YXdheXMvYXNzaWduVG9TZWxmLzEyJyBtZXRob2Q9J3Bvc3QnPjxpbnB1dCB0eXBlPSdoaWRkZW4nIG5hbWU9J19tZXRob2QnIHZhbHVlPSdQT1NUJz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSd0JyB2YWx1ZT0nYTEnPjwvZm9ybT48Zm9ybSBhY3Rpb249J2h0dHBzOi8vY2xpZW50Lm9tc2d1cnUuY29tL3B1dGF3YXlzL2NvbXBsZXRlLzEyJyBtZXRob2Q9J3Bvc3QnPjxpbnB1dCB0eXBlPSdoaWRkZW4nIG5hbWU9J19tZXRob2QnIHZhbHVlPSdQT1NUJz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSd0JyB2YWx1ZT0nYzEnPjwvZm9ybT48dGFibGU+PHRyPjx0aD5PdGhlcjwvdGg+PC90cj48dGJvZHk+PHRyPjx0ZD54PC90ZD48L3RyPjwvdGJvZHk+PC90YWJsZT48dGFibGU+PHRoZWFkPjx0cj48dGg+U2t1IElkPC90aD48dGg+VGl0bGU8L3RoPjx0aD5SYWNrIFNwYWNlPC90aD48dGg+R29vZDwvdGg+PHRoPkJhZDwvdGg+PC90cj48L3RoZWFkPjx0Ym9keT48dHI+PHRkPnNrdS0xPC90ZD48dGQ+U2hpcnQ8L3RkPjx0ZD5hMTwvdGQ+PHRkPjEsMDAwPC90ZD48dGQ+MDwvdGQ+PC90cj48dHI+PHRkPlNLVS0yPC90ZD48dGQ+VG9wPC90ZD48dGQ+QTE8L3RkPjx0ZD4yPC90ZD48dGQ+MDwvdGQ+PC90cj48dHI+PHRkPlNLVS0xPC90ZD48dGQ+U2hpcnQ8L3RkPjx0ZD5BMTwvdGQ+PHRkPjQ8L3RkPjx0ZD4xPC90ZD48L3RyPjx0cj48dGQ+PC90ZD48dGQ+VG90YWw8L3RkPjx0ZD48L3RkPjx0ZD4xMDA2PC90ZD48dGQ+PC90ZD48L3RyPjwvdGJvZHk+PC90YWJsZT48L2JvZHk+PC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/view/12"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/12"
+  },
+  {
+   "answer": {
+    "body_b64": "bWlzc2luZw==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 404,
+    "url": "https://client.omsguru.com/putaways/view/404"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/404"
+  },
+  {
+   "answer": {
+    "body_b64": "bWlzc2luZw==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 404,
+    "url": "https://client.omsguru.com/putaways/view/404"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/404"
+  },
+  {
+   "answer": {
+    "body_b64": "bWlzc2luZw==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 404,
+    "url": "https://client.omsguru.com/putaways/view/404"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/404"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gYWN0aW9uPScvcHV0YXdheXMvYXNzaWduVG9TZWxmLzEyJyBtZXRob2Q9J3Bvc3QnPjxpbnB1dCB0eXBlPSdoaWRkZW4nIG5hbWU9J19tZXRob2QnIHZhbHVlPSdQT1NUJz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSd0JyB2YWx1ZT0nYTEnPjwvZm9ybT48Zm9ybSBhY3Rpb249J2h0dHBzOi8vY2xpZW50Lm9tc2d1cnUuY29tL3B1dGF3YXlzL2NvbXBsZXRlLzEyJyBtZXRob2Q9J3Bvc3QnPjxpbnB1dCB0eXBlPSdoaWRkZW4nIG5hbWU9J19tZXRob2QnIHZhbHVlPSdQT1NUJz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSd0JyB2YWx1ZT0nYzEnPjwvZm9ybT48dGFibGU+PHRyPjx0aD5PdGhlcjwvdGg+PC90cj48dGJvZHk+PHRyPjx0ZD54PC90ZD48L3RyPjwvdGJvZHk+PC90YWJsZT48dGFibGU+PHRoZWFkPjx0cj48dGg+U2t1IElkPC90aD48dGg+VGl0bGU8L3RoPjx0aD5SYWNrIFNwYWNlPC90aD48dGg+R29vZDwvdGg+PHRoPkJhZDwvdGg+PC90cj48L3RoZWFkPjx0Ym9keT48dHI+PHRkPnNrdS0xPC90ZD48dGQ+U2hpcnQ8L3RkPjx0ZD5hMTwvdGQ+PHRkPjEsMDAwPC90ZD48dGQ+MDwvdGQ+PC90cj48dHI+PHRkPlNLVS0yPC90ZD48dGQ+VG9wPC90ZD48dGQ+QTE8L3RkPjx0ZD4yPC90ZD48dGQ+MDwvdGQ+PC90cj48dHI+PHRkPlNLVS0xPC90ZD48dGQ+U2hpcnQ8L3RkPjx0ZD5BMTwvdGQ+PHRkPjQ8L3RkPjx0ZD4xPC90ZD48L3RyPjx0cj48dGQ+PC90ZD48dGQ+VG90YWw8L3RkPjx0ZD48L3RkPjx0ZD4xMDA2PC90ZD48dGQ+PC90ZD48L3RyPjwvdGJvZHk+PC90YWJsZT48L2JvZHk+PC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/view/12"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/12"
+  },
+  {
+   "answer": {
+    "body_b64": "b2s=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/assignToSelf/12"
+   },
+   "body": {
+    "form": [
+     [
+      "_method",
+      "POST"
+     ],
+     [
+      "t",
+      "a1"
+     ]
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "17",
+    "content-type": "application/x-www-form-urlencoded",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/putaways/view/12",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/putaways/assignToSelf/12"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGZvcm0gYWN0aW9uPSdodHRwczovL2NsaWVudC5vbXNndXJ1LmNvbS9wdXRhd2F5cy9jb21wbGV0ZS8xMicgbWV0aG9kPSdwb3N0Jz48aW5wdXQgdHlwZT0naGlkZGVuJyBuYW1lPSdfbWV0aG9kJyB2YWx1ZT0nUE9TVCc+PGlucHV0IHR5cGU9J2hpZGRlbicgbmFtZT0ndCcgdmFsdWU9J2MxJz48L2Zvcm0+PHRhYmxlPjx0cj48dGg+T3RoZXI8L3RoPjwvdHI+PHRib2R5Pjx0cj48dGQ+eDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PHRhYmxlPjx0aGVhZD48dHI+PHRoPlNrdSBJZDwvdGg+PHRoPlRpdGxlPC90aD48dGg+UmFjayBTcGFjZTwvdGg+PHRoPkdvb2Q8L3RoPjx0aD5CYWQ8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD5za3UtMTwvdGQ+PHRkPlNoaXJ0PC90ZD48dGQ+YTE8L3RkPjx0ZD4xLDAwMDwvdGQ+PHRkPjA8L3RkPjwvdHI+PHRyPjx0ZD5TS1UtMjwvdGQ+PHRkPlRvcDwvdGQ+PHRkPkExPC90ZD48dGQ+MjwvdGQ+PHRkPjA8L3RkPjwvdHI+PHRyPjx0ZD5TS1UtMTwvdGQ+PHRkPlNoaXJ0PC90ZD48dGQ+QTE8L3RkPjx0ZD40PC90ZD48dGQ+MTwvdGQ+PC90cj48dHI+PHRkPjwvdGQ+PHRkPlRvdGFsPC90ZD48dGQ+PC90ZD48dGQ+MTAwNjwvdGQ+PHRkPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/view/12"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/12"
+  },
+  {
+   "answer": {
+    "body_b64": "b2s=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/complete/12"
+   },
+   "body": {
+    "form": [
+     [
+      "_method",
+      "POST"
+     ],
+     [
+      "t",
+      "c1"
+     ]
+    ]
+   },
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "17",
+    "content-type": "application/x-www-form-urlencoded",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "origin": "https://client.omsguru.com",
+    "referer": "https://client.omsguru.com/putaways/view/12",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://client.omsguru.com/putaways/complete/12"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0aGVhZD48dHI+PHRoPklkPC90aD48L3RyPjwvdGhlYWQ+PHRib2R5Pjx0cj48dGQ+UDE8L3RkPjx0ZD5idWxrX2ludmVudG9yeV94PC90ZD48dGQ+PC90ZD48dGQ+PC90ZD48dGQ+UGVuZGluZzwvdGQ+PC90cj48dHI+PHRkPjEyPC90ZD48dGQ+YnVsa19pbnZlbnRvcnlfMjAyNjEyMTUgYnkgYm90PC90ZD48dGQ+YTwvdGQ+PHRkPmI8L3RkPjx0ZD5Db21wbGV0ZWQ8L3RkPjwvdHI+PHRyPjx0ZD4xMzwvdGQ+PHRkPnB1cmNoYXNlX29yZGVyIDk8L3RkPjx0ZD5hPC90ZD48dGQ+YjwvdGQ+PHRkPlBlbmRpbmc8L3RkPjwvdHI+PHRyPjx0ZD4xNDwvdGQ+PHRkPmJ1bGtfaW52ZW50b3J5XzI8L3RkPjx0ZD5hPC90ZD48dGQ+YjwvdGQ+PHRkPkRyYWZ0PC90ZD48L3RyPjx0cj48dGQ+MTU8L3RkPjx0ZD5idWxrX2ludmVudG9yeV8zPC90ZD48L3RyPjwvdGJvZHk+PC90YWJsZT48L2JvZHk+PC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0cj48dGg+T3RoZXI8L3RoPjwvdHI+PHRib2R5Pjx0cj48dGQ+eDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PHRhYmxlPjx0aGVhZD48dHI+PHRoPlNrdSBJZDwvdGg+PHRoPlRpdGxlPC90aD48dGg+UmFjayBTcGFjZTwvdGg+PHRoPkdvb2Q8L3RoPjx0aD5CYWQ8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD5za3UtMTwvdGQ+PHRkPlNoaXJ0PC90ZD48dGQ+YTE8L3RkPjx0ZD4xLDAwMDwvdGQ+PHRkPjA8L3RkPjwvdHI+PHRyPjx0ZD5TS1UtMjwvdGQ+PHRkPlRvcDwvdGQ+PHRkPkExPC90ZD48dGQ+MjwvdGQ+PHRkPjA8L3RkPjwvdHI+PHRyPjx0ZD5TS1UtMTwvdGQ+PHRkPlNoaXJ0PC90ZD48dGQ+QTE8L3RkPjx0ZD40PC90ZD48dGQ+MTwvdGQ+PC90cj48dHI+PHRkPjwvdGQ+PHRkPlRvdGFsPC90ZD48dGQ+PC90ZD48dGQ+MTAwNjwvdGQ+PHRkPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/view/13"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/13"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PHRhYmxlPjx0cj48dGg+T3RoZXI8L3RoPjwvdHI+PHRib2R5Pjx0cj48dGQ+eDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PHRhYmxlPjx0aGVhZD48dHI+PHRoPlNrdSBJZDwvdGg+PHRoPlRpdGxlPC90aD48dGg+UmFjayBTcGFjZTwvdGg+PHRoPkdvb2Q8L3RoPjx0aD5CYWQ8L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD5za3UtMTwvdGQ+PHRkPlNoaXJ0PC90ZD48dGQ+YTE8L3RkPjx0ZD4xLDAwMDwvdGQ+PHRkPjA8L3RkPjwvdHI+PHRyPjx0ZD5TS1UtMjwvdGQ+PHRkPlRvcDwvdGQ+PHRkPkExPC90ZD48dGQ+MjwvdGQ+PHRkPjA8L3RkPjwvdHI+PHRyPjx0ZD5TS1UtMTwvdGQ+PHRkPlNoaXJ0PC90ZD48dGQ+QTE8L3RkPjx0ZD40PC90ZD48dGQ+MTwvdGQ+PC90cj48dHI+PHRkPjwvdGQ+PHRkPlRvdGFsPC90ZD48dGQ+PC90ZD48dGQ+MTAwNjwvdGQ+PHRkPjwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://client.omsguru.com/putaways/view/13"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "CAKEPHP=s1",
+    "host": "client.omsguru.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://client.omsguru.com/putaways/view/13"
+  }
+ ],
+ "results": [
+  {
+   "error": "OMSGuru login failed: Invalid email or password",
+   "step": "login refused"
+  },
+  {
+   "result": null,
+   "step": "login"
+  },
+  {
+   "result": {
+    "SKU-1": 1203,
+    "SKU-2": 5
+   },
+   "step": "rack_stock"
+  },
+  {
+   "error": "Rack list columns changed: ['#', 'Rack', 'Sku Code', 'In Stock', 'Blocked', 'Actions']",
+   "step": "rack changed"
+  },
+  {
+   "error": "Rack list: 2 of 5 rows read",
+   "step": "rack short"
+  },
+  {
+   "error": "Session expired / not logged in (redirected to /login)",
+   "step": "rack logged out"
+  },
+  {
+   "result": {
+    "b64": "RHJvcHNoaXBXYXJlaG91c2VJZCxJdGVtIFNrdUNvZGUsSW52ZW50b3J5QWN0aW9uLFF0eUluY2x1ZGVzQmxvY2tlZCxRdHksUmFja1NwYWNlLExhc3QgUHVyY2hhc2UgUHJpY2UsTm90ZXMNClcxLFNLVS0xLEFERCwsNSxBMSwsDQpXMSwiU0tVLDkiLEFERCwsMSxBMSwsDQpXMSwiU0tVICIiMyIiIixBREQsLDIsQTEsLA0K"
+   },
+   "step": "import_csv"
+  },
+  {
+   "result": false,
+   "step": "not running"
+  },
+  {
+   "result": true,
+   "step": "running"
+  },
+  {
+   "error": "OMSGuru is still working on an earlier stock import: nothing sent",
+   "step": "running import"
+  },
+  {
+   "error": "A stock import's notification has no time - layout changed?",
+   "step": "no time"
+  },
+  {
+   "error": "Import Data already holds an uploaded file of someone else: nothing sent",
+   "step": "held import"
+  },
+  {
+   "result": [
+    "Import File - Update InStock Qty finished: 2 rows imported, 1 failed December 15, 2026 10:01:00 AM Download",
+    {
+     "SKU,9": "Unknown SKU",
+     "SKU-3": "Rack missing"
+    }
+   ],
+   "step": "run_import"
+  },
+  {
+   "result": [
+    {
+     "id": "12",
+     "name": "bulk_inventory_20261215",
+     "status": "Pending"
+    },
+    {
+     "id": "14",
+     "name": "bulk_inventory_2",
+     "status": "Draft"
+    }
+   ],
+   "step": "putaways"
+  },
+  {
+   "result": {
+    "('A1', 'SKU-1')": 1004,
+    "('A1', 'SKU-2')": 2
+   },
+   "step": "putaway_lines"
+  },
+  {
+   "error": "GET failed after retries: https://client.omsguru.com/putaways/view/404",
+   "step": "putaway_lines missing"
+  },
+  {
+   "result": null,
+   "step": "complete_putaway"
+  },
+  {
+   "error": "Putaway 13 has no Complete button",
+   "step": "complete again"
+  }
+ ],
+ "settings": {
+  "now": "2026-12-15T10:00:00"
+ }
+}

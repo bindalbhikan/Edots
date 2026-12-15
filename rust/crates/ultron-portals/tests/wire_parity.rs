@@ -593,3 +593,56 @@ fn flipkart_dry_run() {
     out.push(step("seller_name", c.seller_name(), Value::String));
     check("flipkart", &g, &replay, out);
 }
+
+#[test]
+fn omsguru_stock_dry_run() {
+    use ultron_portals::omsguru::stock::{OmsStock, import_csv};
+    use ultron_portals::util::py_quote;
+    let g = golden("omsguru_stock");
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let now = chrono::NaiveDateTime::parse_from_str(g["settings"]["now"].as_str().expect("now"), "%Y-%m-%dT%H:%M:%S")
+        .expect("now");
+    let lines = |v: Vec<((String, String), i64)>| {
+        Value::Object(
+            v.into_iter()
+                .map(|((rack, sku), n)| (format!("({}, {})", py_quote(&rack), py_quote(&sku)), json!(n)))
+                .collect(),
+        )
+    };
+    let bad = OmsStock::new(replay.clone(), "bad@example.com", "made-up password", "");
+    let mut out = vec![step("login refused", bad.login(), |()| Value::Null)];
+    let c = OmsStock::new(replay.clone(), "bot@example.com", "made-up password", "");
+    out.push(step("login", c.login(), |()| Value::Null));
+    out.push(step("rack_stock", c.rack_stock("a1"), |m| json!(m)));
+    out.push(step("rack changed", c.rack_stock("A1"), |m| json!(m)));
+    out.push(step("rack short", c.rack_stock("A1"), |m| json!(m)));
+    out.push(step("rack logged out", c.rack_stock("A1"), |m| json!(m)));
+    let qty = |v: &[(&str, i64)]| v.iter().map(|(k, n)| ((*k).to_string(), *n)).collect::<Vec<_>>();
+    out.push(json!({"step": "import_csv", "result": b(&import_csv("W1", "A1", "ADD",
+        &qty(&[("SKU-1", 5), ("SKU,9", 1), ("SKU \"3\"", 2)])))}));
+    out.push(step("not running", c.import_running(now, 30), |x| json!(x)));
+    out.push(step("running", c.import_running(now, 30), |x| json!(x)));
+    out.push(step(
+        "running import",
+        c.run_import("stock.csv", b"a,b\r\n", 10.0, now),
+        |x| json!(x),
+    ));
+    out.push(step("no time", c.import_running(now, 30), |x| json!(x)));
+    out.push(step(
+        "held import",
+        c.run_import("stock.csv", b"a,b\r\n", 10.0, now),
+        |x| json!(x),
+    ));
+    let data = import_csv("W1", "A1", "ADD", &qty(&[("SKU-1", 5), ("SKU,9", 1)]));
+    out.push(step(
+        "run_import",
+        c.run_import("stock A1.csv", &data, 10.0, now),
+        |x| json!(x),
+    ));
+    out.push(step("putaways", c.putaways(), |x| json!(x)));
+    out.push(step("putaway_lines", c.putaway_lines("12"), lines));
+    out.push(step("putaway_lines missing", c.putaway_lines("404"), lines));
+    out.push(step("complete_putaway", c.complete_putaway("12"), |()| Value::Null));
+    out.push(step("complete again", c.complete_putaway("13"), |()| Value::Null));
+    check("omsguru_stock", &g, &replay, out);
+}
