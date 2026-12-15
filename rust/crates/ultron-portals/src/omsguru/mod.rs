@@ -8,6 +8,7 @@
 pub mod client;
 pub mod html;
 pub mod parse;
+pub mod returns;
 
 pub use client::{Client, OmsGuruError};
 pub use parse::{HistRow, OrderRow};

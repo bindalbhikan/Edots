@@ -1,0 +1,399 @@
+{
+ "calls": [],
+ "results": [
+  {
+   "result": [
+    [
+     {
+      "log": "RT260459",
+      "received_on": "2026-10-05T00:00:00",
+      "sku": "COORD-1-M",
+      "status": "Return Received"
+     },
+     {
+      "log": "",
+      "received_on": null,
+      "sku": "TOP-2-L",
+      "status": "Delivered"
+     }
+    ],
+    {
+     "carrier": "Delhivery Surface",
+     "forward_awb": "FWD123",
+     "latest": "Return Received"
+    }
+   ],
+   "step": "page 101"
+  },
+  {
+   "result": [
+    [
+     {
+      "log": "",
+      "received_on": null,
+      "sku": "DRESS-3-S",
+      "status": "Return Init"
+     }
+    ],
+    {
+     "carrier": "Xpressbees",
+     "forward_awb": "AWB202",
+     "latest": "In Transit"
+    }
+   ],
+   "step": "page 202"
+  },
+  {
+   "result": [
+    [
+     {
+      "log": "",
+      "received_on": null,
+      "sku": "KURTA-4-M",
+      "status": "Cancel Init"
+     },
+     {
+      "log": "",
+      "received_on": null,
+      "sku": "KURTA-5-M",
+      "status": "Return Received - RTV"
+     }
+    ],
+    {
+     "carrier": "",
+     "forward_awb": "",
+     "latest": ""
+    }
+   ],
+   "step": "page 303"
+  },
+  {
+   "result": [
+    [
+     {
+      "log": "",
+      "received_on": null,
+      "sku": "OTHER-9-XL",
+      "status": "Packed"
+     }
+    ],
+    {
+     "carrier": "Ekart",
+     "forward_awb": "AWB999",
+     "latest": "Packed"
+    }
+   ],
+   "step": "page 404"
+  },
+  {
+   "error": "Got the login page instead of the order page",
+   "step": "page 505"
+  },
+  {
+   "result": [
+    [
+     {
+      "log": "RT1",
+      "received_on": "2026-11-30T00:00:00",
+      "sku": "MURX-1-S",
+      "status": "Partial Return Received"
+     }
+    ],
+    {
+     "carrier": "",
+     "forward_awb": "",
+     "latest": ""
+    }
+   ],
+   "step": "page 606"
+  },
+  {
+   "result": {
+    "carrier": "Delhivery Surface",
+    "forward_awb": "FWD123",
+    "received_row": {
+     "Channel Name": "AJIO (order lookup)",
+     "DATE": "2026-10-05T00:00:00",
+     "FWD Tracker": "FWD123",
+     "Invoice Number": "INV1",
+     "Item SkuCode": "COORD-1-M",
+     "Order Number": "O1",
+     "Order Status": "Return Received",
+     "Received On": "2026-10-05T00:00:00",
+     "Return Log ID": "RT260459",
+     "Return Tracker": "RAWB1"
+    },
+    "status": "Return Received"
+   },
+   "step": "lookup 0"
+  },
+  {
+   "result": {
+    "carrier": "Xpressbees",
+    "forward_awb": "AWB202",
+    "received_row": null,
+    "status": "Return Init"
+   },
+   "step": "lookup 1"
+  },
+  {
+   "result": {
+    "carrier": "",
+    "forward_awb": "",
+    "received_row": null,
+    "status": "Cancel Init"
+   },
+   "step": "lookup 2"
+  },
+  {
+   "result": {
+    "carrier": "Ekart",
+    "forward_awb": "AWB999",
+    "received_row": null,
+    "status": ""
+   },
+   "step": "lookup 3"
+  },
+  {
+   "result": null,
+   "step": "lookup 4"
+  },
+  {
+   "error": "search failed",
+   "step": "lookup 5"
+  },
+  {
+   "error": "Got the login page instead of the order page",
+   "step": "lookup 6"
+  },
+  {
+   "result": [
+    [
+     [
+      {
+       "forward_awb": "F1",
+       "invoice": "INV1",
+       "order_id": "O1",
+       "return_awb": "RAWB1",
+       "sku": "LEA-COORD-1-M"
+      },
+      {
+       "carrier": "Delhivery Surface",
+       "forward_awb": "FWD123",
+       "received_row": {
+        "Channel Name": "AJIO (order lookup)",
+        "DATE": "2026-10-05T00:00:00",
+        "FWD Tracker": "FWD123",
+        "Invoice Number": "INV1",
+        "Item SkuCode": "COORD-1-M",
+        "Order Number": "O1",
+        "Order Status": "Return Received",
+        "Received On": "2026-10-05T00:00:00",
+        "Return Log ID": "RT260459",
+        "Return Tracker": "RAWB1"
+       },
+       "status": "Return Received"
+      }
+     ],
+     [
+      {
+       "forward_awb": "FAWB2",
+       "invoice": 123,
+       "order_id": "O2",
+       "return_awb": "",
+       "sku": "dress-3-s"
+      },
+      {
+       "carrier": "Xpressbees",
+       "forward_awb": "AWB202",
+       "received_row": null,
+       "status": "Return Init"
+      }
+     ],
+     [
+      {
+       "forward_awb": null,
+       "invoice": null,
+       "order_id": "ORD3",
+       "return_awb": null,
+       "sku": "FSH-KURTA-4-M"
+      },
+      {
+       "carrier": "",
+       "forward_awb": "",
+       "received_row": null,
+       "status": "Cancel Init"
+      }
+     ],
+     [
+      {
+       "forward_awb": "",
+       "invoice": "INV5",
+       "order_id": "",
+       "return_awb": "RAWB5",
+       "sku": "NOPE-1"
+      },
+      {
+       "carrier": "Ekart",
+       "forward_awb": "AWB999",
+       "received_row": null,
+       "status": ""
+      }
+     ]
+    ],
+    [
+     {
+      "forward_awb": "",
+      "invoice": "",
+      "order_id": "",
+      "return_awb": "BAD",
+      "sku": "X"
+     },
+     {
+      "forward_awb": "",
+      "invoice": "",
+      "order_id": "",
+      "return_awb": "LOGIN",
+      "sku": "X"
+     }
+    ]
+   ],
+   "step": "lookup_many"
+  },
+  {
+   "result": {
+    "k1": "Return Received OMSGuru",
+    "k2": "Cancel Init",
+    "k3": "Packed"
+   },
+   "step": "myntra"
+  },
+  {
+   "result": [
+    "k4"
+   ],
+   "step": "myntra_unread"
+  },
+  {
+   "result": [
+    "OMSGuru: 1 of 5 lookups failed: no SPF claim on those returns today"
+   ],
+   "step": "myntra_notes"
+  }
+ ],
+ "settings": {
+  "myntra": {
+   "k1": {
+    "forward_awb": "MF1",
+    "order_id": "",
+    "return_awb": ""
+   },
+   "k2": {
+    "forward_awb": "",
+    "order_id": "MO2",
+    "return_awb": "NONE"
+   },
+   "k3": {
+    "forward_awb": "MF3",
+    "order_id": "",
+    "return_awb": ""
+   },
+   "k4": {
+    "forward_awb": "BAD",
+    "order_id": "",
+    "return_awb": ""
+   },
+   "k5": {
+    "forward_awb": "",
+    "order_id": "",
+    "return_awb": ""
+   }
+  },
+  "pages": {
+   "101": "<html><body><div id='tab-details'><dl><dt>Shipment Tracker:</dt><dd> FWD123 ( Delhivery Surface ) </dd><dt>Shipping Company:</dt><dd>Bluedart</dd><dt>Shipment Tracker:</dt><dd>SECOND</dd></dl></div><table><tr><th>Item</th><th>Qty</th></tr><tr><td>x</td><td>1</td></tr></table><table><tr><th>Status</th><th>Timestamp</th></tr><tr><td>Return Received</td><td>2026-10-05 11:00</td></tr><tr><td>Delivered</td><td>2026-09-20</td></tr></table><div id='order-items'><div class='item'><b>Qty: 1</b> <span>COORD-1-M - Blue Coord Set</span><p>Delivered</p><div class='ret'>Return Received <i>Return Reason</i> Size issue <br>Return Log  RT260459 ( 2026-10-05)</div></div><div class='item'><b>Qty: 2</b>\n<span>TOP-2-L - Red Top</span> <p>Delivered</p></div></div><script>var x = 'Qty: 9 SCRIPT-SKU - no';</script></body></html>",
+   "202": "<html><body><div id='tab-details'><dl><dt>Shipment Tracker</dt><dd>AWB202</dd><dt>Shipping Company</dt><dd>Xpressbees</dd></dl></div><table><tr><th>Item</th><th>Qty</th></tr><tr><td>x</td><td>1</td></tr></table><table><tr><th>Status</th><th>Timestamp</th></tr><tr><td>In Transit</td><td>2026-12-01</td></tr></table><div id='order-items'><div>Qty: 1 DRESS-3-S - Long Dress Shipped Return Init Return Reason Damaged</div></div><script>var x = 'Qty: 9 SCRIPT-SKU - no';</script></body></html>",
+   "303": "<html><body><div id='tab-details'><dl><dt>Order</dt><dd>ORD3</dd></dl></div><table><tr><th>Item</th><th>Qty</th></tr><tr><td>x</td><td>1</td></tr></table><table><tr><th>Status</th><th>Timestamp</th></tr></table><div id='order-items'><div>Qty: 1 KURTA-4-M - Kurta Cancel Init Return Comments customer asked</div><div>Qty: 1 KURTA-5-M - Kurta Return Received - RTV</div></div><script>var x = 'Qty: 9 SCRIPT-SKU - no';</script></body></html>",
+   "404": "<html><body><div id='tab-details'><dl><dt>Shipment Tracker:</dt><dd>AWB999 ()</dd><dt>Shipping Company:</dt><dd>Ekart</dd></dl></div><table><tr><th>Item</th><th>Qty</th></tr><tr><td>x</td><td>1</td></tr></table><table><tr><th>Status</th><th>Timestamp</th></tr><tr><th>Packed</th><td>2026-11-01</td></tr></table><div id='order-items'><div>Qty: 3 OTHER-9-XL - Other Packed</div></div><script>var x = 'Qty: 9 SCRIPT-SKU - no';</script></body></html>",
+   "505": "<html><body><form id='ClientIndexForm'><input name='email'></form></body></html>",
+   "606": "<html><body><div id='order-items'>Qty: 1 MURX-1-S - Item Partial Return Received Return Reason x Return Log RT1 (2026-11-30 )</div></body></html>"
+  },
+  "returns": [
+   {
+    "forward_awb": "F1",
+    "invoice": "INV1",
+    "order_id": "O1",
+    "return_awb": "RAWB1",
+    "sku": "LEA-COORD-1-M"
+   },
+   {
+    "forward_awb": "FAWB2",
+    "invoice": 123,
+    "order_id": "O2",
+    "return_awb": "",
+    "sku": "dress-3-s"
+   },
+   {
+    "forward_awb": null,
+    "invoice": null,
+    "order_id": "ORD3",
+    "return_awb": null,
+    "sku": "FSH-KURTA-4-M"
+   },
+   {
+    "forward_awb": "",
+    "invoice": "INV5",
+    "order_id": "",
+    "return_awb": "RAWB5",
+    "sku": "NOPE-1"
+   },
+   {
+    "forward_awb": "",
+    "invoice": "",
+    "order_id": "",
+    "return_awb": "NOTHING",
+    "sku": "X"
+   },
+   {
+    "forward_awb": "",
+    "invoice": "",
+    "order_id": "",
+    "return_awb": "BAD",
+    "sku": "X"
+   },
+   {
+    "forward_awb": "",
+    "invoice": "",
+    "order_id": "",
+    "return_awb": "LOGIN",
+    "sku": "X"
+   }
+  ],
+  "search": {
+   "FAWB2|AWB": [
+    "202"
+   ],
+   "LOGIN|AWB": [
+    "505"
+   ],
+   "MF1|AWB": [
+    "606"
+   ],
+   "MF3|AWB": [
+    "404"
+   ],
+   "MO2|order": [
+    "303"
+   ],
+   "ORD3|order": [
+    "303"
+   ],
+   "RAWB1|AWB": [
+    "101"
+   ],
+   "RAWB5|AWB": [
+    "404",
+    "202"
+   ]
+  }
+ }
+}

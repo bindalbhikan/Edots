@@ -458,7 +458,101 @@ def slikk() -> None:
     save("slikk", rec.calls, results, {**SLIKK_SETTINGS, "now": SLIKK_NOW, "first_token": SLIKK_TOKENS[0]})
 
 
-CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk}
+# ------------------------------------------------------------------------------------- OMSGuru return lookups
+
+
+def oms_page(details: str, history: str, items: str) -> str:
+    return (f"<html><body><div id='tab-details'><dl>{details}</dl></div>"
+            f"<table><tr><th>Item</th><th>Qty</th></tr><tr><td>x</td><td>1</td></tr></table>"
+            f"<table><tr><th>Status</th><th>Timestamp</th></tr>{history}</table>"
+            f"<div id='order-items'>{items}</div><script>var x = 'Qty: 9 SCRIPT-SKU - no';</script></body></html>")
+
+
+OMS_PAGES = {
+    "101": oms_page(
+        "<dt>Shipment Tracker:</dt><dd> FWD123 ( Delhivery Surface ) </dd><dt>Shipping Company:</dt><dd>Bluedart</dd>"
+        "<dt>Shipment Tracker:</dt><dd>SECOND</dd>",
+        "<tr><td>Return Received</td><td>2026-10-05 11:00</td></tr><tr><td>Delivered</td><td>2026-09-20</td></tr>",
+        "<div class='item'><b>Qty: 1</b> <span>COORD-1-M - Blue Coord Set</span><p>Delivered</p>"
+        "<div class='ret'>Return Received <i>Return Reason</i> Size issue <br>Return Log  RT260459 ( 2026-10-05)</div></div>"
+        "<div class='item'><b>Qty: 2</b>\n<span>TOP-2-L - Red Top</span> <p>Delivered</p></div>"),
+    "202": oms_page(
+        "<dt>Shipment Tracker</dt><dd>AWB202</dd><dt>Shipping Company</dt><dd>Xpressbees</dd>",
+        "<tr><td>In Transit</td><td>2026-12-01</td></tr>",
+        "<div>Qty: 1 DRESS-3-S - Long Dress Shipped Return Init Return Reason Damaged</div>"),
+    "303": oms_page(
+        "<dt>Order</dt><dd>ORD3</dd>",
+        "",
+        "<div>Qty: 1 KURTA-4-M - Kurta Cancel Init Return Comments customer asked</div>"
+        "<div>Qty: 1 KURTA-5-M - Kurta Return Received - RTV</div>"),
+    "404": oms_page(
+        "<dt>Shipment Tracker:</dt><dd>AWB999 ()</dd><dt>Shipping Company:</dt><dd>Ekart</dd>",
+        "<tr><th>Packed</th><td>2026-11-01</td></tr>",
+        "<div>Qty: 3 OTHER-9-XL - Other Packed</div>"),
+    "505": "<html><body><form id='ClientIndexForm'><input name='email'></form></body></html>",
+    "606": "<html><body><div id='order-items'>Qty: 1 MURX-1-S - Item Partial Return Received Return Reason x "
+           "Return Log RT1 (2026-11-30 )</div></body></html>",
+}
+OMS_SEARCH = {"RAWB1|AWB": ["101"], "FAWB2|AWB": ["202"], "ORD3|order": ["303"], "RAWB5|AWB": ["404", "202"],
+              "LOGIN|AWB": ["505"], "MF1|AWB": ["606"], "MO2|order": ["303"], "MF3|AWB": ["404"]}
+OMS_RETURNS = [
+    {"return_awb": "RAWB1", "forward_awb": "F1", "order_id": "O1", "sku": "LEA-COORD-1-M", "invoice": "INV1"},
+    {"return_awb": "", "forward_awb": "FAWB2", "order_id": "O2", "sku": "dress-3-s", "invoice": 123},
+    {"return_awb": None, "forward_awb": None, "order_id": "ORD3", "sku": "FSH-KURTA-4-M", "invoice": None},
+    {"return_awb": "RAWB5", "forward_awb": "", "order_id": "", "sku": "NOPE-1", "invoice": "INV5"},
+    {"return_awb": "NOTHING", "forward_awb": "", "order_id": "", "sku": "X", "invoice": ""},
+    {"return_awb": "BAD", "forward_awb": "", "order_id": "", "sku": "X", "invoice": ""},
+    {"return_awb": "LOGIN", "forward_awb": "", "order_id": "", "sku": "X", "invoice": ""},
+]
+OMS_MYNTRA = {"k1": {"forward_awb": "MF1", "return_awb": "", "order_id": ""},
+              "k2": {"forward_awb": "", "return_awb": "NONE", "order_id": "MO2"},
+              "k3": {"forward_awb": "MF3", "return_awb": "", "order_id": ""},
+              "k4": {"forward_awb": "BAD", "return_awb": "", "order_id": ""},
+              "k5": {"forward_awb": "", "return_awb": "", "order_id": ""}}
+
+
+class FakeOms:
+    workers = 3
+
+    def search(self, term: str, kind: str = "AWB") -> list[str]:
+        if not term:
+            return []
+        if term == "BAD":
+            raise RuntimeError("search failed")
+        return list(OMS_SEARCH.get(f"{term}|{kind}", []))
+
+    def get(self, url: str, **kw):
+        class Page:
+            text = OMS_PAGES[url.rsplit("/", 1)[-1]]
+        return Page()
+
+
+def omsguru_returns() -> None:
+    from ultron.workings.core import clients
+    from ultron.workings.myntra_spf import pipeline
+    from ultron.workings.portals import omsguru_returns as m
+    results: list = []
+    for oid in sorted(OMS_PAGES):
+        step(results, f"page {oid}", lambda oid=oid: m.parse_order_page(OMS_PAGES[oid]))
+    look = m.ReturnLookup(FakeOms())  # type: ignore[arg-type]
+    for i, ret in enumerate(OMS_RETURNS):
+        step(results, f"lookup {i}", lambda ret=ret: look.lookup(ret))
+    step(results, "lookup_many", lambda: m.ReturnLookup(FakeOms()).lookup_many(OMS_RETURNS))  # type: ignore[arg-type]
+    old = clients.omsguru
+    clients.omsguru = FakeOms  # type: ignore[assignment]
+    try:
+        unread: set = set()
+        notes: list = []
+        step(results, "myntra", lambda: pipeline.oms_statuses(OMS_MYNTRA, notes, unread))
+        step(results, "myntra_unread", lambda: sorted(unread))
+        step(results, "myntra_notes", lambda: notes)
+    finally:
+        clients.omsguru = old  # type: ignore[assignment]
+    save("omsguru_returns", [], results, {"pages": OMS_PAGES, "search": OMS_SEARCH, "returns": OMS_RETURNS,
+                                          "myntra": OMS_MYNTRA})
+
+
+CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns}
 
 
 def main(names: list[str]) -> int:

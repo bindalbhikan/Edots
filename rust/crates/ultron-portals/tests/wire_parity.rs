@@ -287,3 +287,61 @@ fn slikk_dry_run() {
     ];
     check("slikk", &g, &replay, out);
 }
+
+#[test]
+fn omsguru_returns_dry_run() {
+    use ultron_portals::omsguru::OmsGuruError;
+    use ultron_portals::omsguru::returns::{Orders, ReturnLookup, myntra_statuses, parse_order_page};
+    struct Fake<'a>(&'a Value);
+    impl Orders for Fake<'_> {
+        fn search(&self, term: &str, kind: &str) -> Result<Vec<String>, OmsGuruError> {
+            if term == "BAD" {
+                return Err(OmsGuruError::Failed("search failed".into()));
+            }
+            let hits = self.0["search"][format!("{term}|{kind}")]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            Ok(hits.iter().filter_map(|h| h.as_str().map(String::from)).collect())
+        }
+        fn order_page(&self, order_id: &str) -> Result<String, OmsGuruError> {
+            Ok(self.0["pages"][order_id].as_str().unwrap_or_default().to_string())
+        }
+        fn workers(&self) -> usize {
+            3
+        }
+    }
+    let g = golden("omsguru_returns");
+    let st = &g["settings"];
+    let fake = Fake(st);
+    let mut out = Vec::new();
+    let mut ids: Vec<&String> = st["pages"].as_object().expect("pages").keys().collect();
+    ids.sort();
+    for oid in ids {
+        let page = st["pages"][oid].as_str().unwrap_or_default();
+        out.push(step(&format!("page {oid}"), parse_order_page(page), |(i, o)| {
+            json!([i, o])
+        }));
+    }
+    let returns = st["returns"].as_array().cloned().expect("returns");
+    let look = ReturnLookup::new(&fake);
+    for (i, ret) in returns.iter().enumerate() {
+        out.push(step(&format!("lookup {i}"), look.lookup(ret), |f| json!(f)));
+    }
+    let (found, failed) = ReturnLookup::new(&fake).lookup_many(&returns, |l, r| l.lookup(r));
+    out.push(step("lookup_many", Ok::<_, String>(()), |()| {
+        json!([found.iter().map(|(r, f)| json!([r, f])).collect::<Vec<_>>(), failed])
+    }));
+    let wanted: Vec<(String, Value)> = st["myntra"]
+        .as_object()
+        .expect("myntra")
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    let (statuses, unread, notes) = myntra_statuses(&ReturnLookup::new(&fake), &wanted);
+    out.push(step("myntra", Ok::<_, String>(statuses), |s| json!(s)));
+    out.push(step("myntra_unread", Ok::<_, String>(unread), |u| json!(u)));
+    out.push(step("myntra_notes", Ok::<_, String>(notes), |n| json!(n)));
+    let replay = Replay::new(&g["calls"]).expect("replay");
+    check("omsguru_returns", &g, &replay, out);
+}
