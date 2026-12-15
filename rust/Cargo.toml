@@ -34,6 +34,9 @@ zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 jsonwebtoken = { version = "12.0.0", default-features = false, features = ["rust_crypto", "use_pem"] }
 dotenvy = "0.15.7"
 md-5 = "0.11.0"
+# the DigiBizz ERP web app AES-encrypts the password before its login (AES-128-CBC, PKCS7)
+aes = "0.9.4"
+cbc = { version = "0.2.1", features = ["alloc", "block-padding"] }
 calamine = "0.40.0"
 rust_xlsxwriter = "0.106.0"
 # Polars pinned to one exact version and moved up on purpose: its Rust API changes between releases

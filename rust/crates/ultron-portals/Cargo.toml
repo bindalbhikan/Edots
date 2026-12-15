@@ -20,6 +20,8 @@ scraper.workspace = true
 percent-encoding.workspace = true
 zip.workspace = true
 polars.workspace = true
+aes.workspace = true
+cbc.workspace = true
 
 [lints]
 workspace = true

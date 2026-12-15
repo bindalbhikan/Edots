@@ -259,7 +259,114 @@ def ajio() -> None:
     save("ajio", rec.calls, results, AJIO_SETTINGS)
 
 
-CASES = {"ajio": ajio}
+# ------------------------------------------------------------------------------------------------------ ERP
+
+ERP_SETTINGS = {"ERP_API_URL": "https://erp.example.com/api/", "ERP_COMPANY_ID": "11", "ERP_COMPANY_YEAR_ID": "12",
+                "ERP_BRANCH_ID": "13"}
+
+GRN_SQL = ('SELECT * FROM (SELECT ISNULL("VOUCHER_NO",0) AS column_51_1, convert(date, "TRANS_DATE") AS column_51_2, '
+           '"STOCK_TYPE" AS column_51_3, BARCODE AS column_51_4, ISNULL("SKU_CODE", N) AS column_51_5, '
+           '"BRAND_NAME" AS column_51_6, sum("QTY_PIECES") AS column_51_7, "TRANS_REMARK" AS column_51_8, '
+           '"ORDER_PORTAL_NAME" AS column_51_9, "ORDER_TRACKING_ID" AS column_51_10, "ORDER_FIRM_NAME" AS column_51_11, '
+           '"ORDER_ITEM_ID" AS column_51_12, "EXTRA" AS column_51_13) t')
+DISPATCH_SQL = ('SELECT x FROM ("VOUCHER_NO" AS column_62_1, "TRANS_DATE" AS column_62_2, "ORDER_ID" AS column_62_3, '
+                '"CREATED_BY" AS column_62_4, "CREATED_DATE" AS column_62_5, "SKU_CODE" AS column_62_6, '
+                '"ORDER_PORTAL_NAME" AS column_62_7, "BARCODE" AS column_62_8)')
+
+
+def erp_route() -> Route:
+    seen: dict[str, int] = {}
+
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        q = dict(parse_qsl(u.query))
+        key = f"{u.path} {q.get('reportId')} {q.get('filter')}"
+        n = seen[key] = seen.get(key, 0) + 1
+        if u.path.endswith("/Login/Login"):
+            return answer(200, {"IsAuthSuccessful": True, "userId": 7, "Token": "t1", "UserToken": "", "ErrorMessage": None})
+        if u.path.endswith("/Login/RefreshToken"):
+            return answer(200, {"Token": "t2"})
+        if u.path.endswith("/GetSingleReportPreviewBE"):
+            sql = {"58": GRN_SQL, "62": DISPATCH_SQL}.get(q["reportId"], 'SELECT "A" AS column_1')
+            return answer(200, {"objBE": {"sqlQueryData": sql}})
+        if u.path.endswith("/GetReportPreviewDataSource"):
+            if q["reportId"] == "58":
+                row = {f"column_51_{i}": f"v{i}" for i in range(1, 14)}
+                row["column_51_2"] = "2026-12-01T00:00:00.000"
+                row["column_51_7"] = 3
+                rows = [row, dict(row, column_51_1="V2")]
+                return answer(200, {"data": rows[:1] if n == 1 else rows, "totalCount": 2})
+            row = {f"column_62_{i}": f"d{i}" for i in range(1, 9)}
+            row["column_62_5"] = "2026-12-02T10:11:12"
+            if q.get("filter"):
+                return answer(200, {"data": [row], "totalCount": 1})
+            return answer(503 if n > 1 else 200, {"data": [row, row], "totalCount": 2})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+def erp() -> None:
+    os.environ.update(ERP_SETTINGS)
+    from ultron.workings.portals import erp as e
+    e.time.sleep = lambda s: None                # type: ignore[attr-defined]
+    results: list = []
+    with Recorder(erp_route()) as rec:
+        c = e.Erp("erp-user", "made-up pw", "UT-1")
+        step(results, "web_encrypt", lambda: e.web_encrypt("made-up pw 12345"))
+        step(results, "login", c.login)
+        step(results, "grn", c.grn)
+        step(results, "dispatch", c.dispatch)
+        step(results, "packed", lambda: c.packed("myntra", date(2026, 12, 1)))
+        step(results, "missing_fields", lambda: c.report(99, e.GRN_HEADERS))
+    save("erp", rec.calls, results, ERP_SETTINGS)
+
+
+# ------------------------------------------------------------------------------------------------------ SRM
+
+SRM_LOGIN = """<html><form name="login" method="post" action="Dashboard.htm?x=1">
+<input type="hidden" name="sap-login-XSRF" value="ab&#x3d;cd&amp;e"><input type="hidden" name="sap-client" value="421">
+<input type="text" name="sap-user" value=""></form></html>"""
+SRM_DASH = """<html>Welcome Made Up Vendor<form id="myform" method="post">
+<input type="hidden" name="OnInputProcessing" value=""><input type="hidden" name="sap-ticket" value="t&#x3d;1">
+</form></html>"""
+
+
+def srm_route() -> Route:
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        if u.netloc == "retsrm.ril.com" and r.method == "GET":
+            return answer(200, SRM_LOGIN, [("set-cookie", "sap-usercontext=c1; path=/")])
+        if u.netloc == "retsrm.ril.com" and "OnInputProcessing=SoaOpenSrcClick" in r.read().decode():
+            return answer(302, "", [("location", "https://srm-rrscm.ril.com/login?sap-params=QUJD%3D%3D&x=1")])
+        if u.netloc == "retsrm.ril.com":
+            return answer(200, SRM_DASH, [("set-cookie", "MYSAPSSO2=s2; path=/; secure")])
+        if u.path == "/login":
+            return answer(200, "<html>app</html>", [("set-cookie", "waf=w1; Path=/")])
+        if u.path.endswith("/authenticate"):
+            return answer(200, {"token": "tk9", "vendorId": "V77"})
+        if u.path.endswith("/fetch"):
+            item = {"DOC_TYPE": "G4", "REF_DOC_NO_LONG": "R1", "VENDOR": "V77", "DOC_DATE": "01.12.2026",
+                    "DOC_NO": "D1", "EBELN": "PO1", "FISC_YEAR": "2026", "amount": "-120.50", "due_date": "x",
+                    "CLR_DOC_NO": "C1", "CLEAR_DATE": None, "ITEM_TEXT": "made up", "type": "Payment", "INV_REF": "I1"}
+            return answer(200, {"param": {"T_ITEMS": [item, dict(item, DOC_NO="D2", amount="99")]}})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+def srm() -> None:
+    from ultron.workings.portals import srm as m
+    results: list = []
+    with Recorder(srm_route()) as rec:
+        c = m.Srm("vendor-user", "made up pw")
+        step(results, "login", c.login)
+        step(results, "statement", lambda: c.statement(date(2026, 11, 1), date(2026, 12, 14)))
+        step(results, "payment_rows", lambda: m.payment_rows(c.statement(date(2026, 12, 1), date(2026, 12, 2))))
+    save("srm", rec.calls, results, {})
+
+
+CASES = {"ajio": ajio, "erp": erp, "srm": srm}
 
 
 def main(names: list[str]) -> int:

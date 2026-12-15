@@ -351,6 +351,11 @@ impl Client {
 
     /// Related Actions > Push Inventory on a channel's page. Sent once, never again by itself.
     pub fn push_inventory(&self, channel_id: &str) -> Result<String> {
+        if !ultron_core::wire::may_send_to(&self.base) {
+            return Err(OmsGuruError::Failed(
+                ultron_core::wire::SwitchOff(format!("OMSGuru Push Inventory on channel {channel_id}")).to_string(),
+            ));
+        }
         let page = format!("{}/channel_companies/edit/{channel_id}", self.base);
         let before = self.get(&page, &[], false)?.text();
         let css = format!(r#"form[action$="/channel_companies/pushInventory/{channel_id}"]"#);
@@ -378,6 +383,11 @@ impl Client {
         wait: Duration,
         poll: Duration,
     ) -> Result<Vec<u8>> {
+        if !ultron_core::wire::may_send_to(&self.base) {
+            return Err(OmsGuruError::Failed(
+                ultron_core::wire::SwitchOff(format!("OMSGuru {what} export request")).to_string(),
+            ));
+        }
         let page = format!("{}{path}", self.base);
         let html = self.get(&page, &[], false)?.text();
         let (action, data) = parse::form(&html, form_css)

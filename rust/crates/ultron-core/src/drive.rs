@@ -245,6 +245,9 @@ impl<'a> DriveFile<'a> {
 
     /// Replace the file's content. Refuses when someone changed it since [`Self::download`].
     pub fn upload(&mut self, src: &Path) -> Result<()> {
+        if !crate::wire::live_on() {
+            bail!(crate::wire::SwitchOff(format!("Drive upload of {}", self.name())));
+        }
         if self.meta.is_null() {
             bail!(DriveError::Failed(format!(
                 "{}: download() it before upload(), so a change made on Drive during the run is never overwritten",
@@ -348,6 +351,10 @@ impl<'a> DriveFolder<'a> {
         if !create {
             return Ok(None);
         }
+        if !crate::wire::live_on() {
+            bail!(crate::wire::SwitchOff(format!("Drive folder {name} not made")));
+        }
+
         let b = self
             .drive
             .http
@@ -383,6 +390,9 @@ impl<'a> DriveFolder<'a> {
     /// Upload `src` under its own name: the file of that name is replaced (same id), else created. Creating needs
     /// the owner's OAuth token (a service account has no storage in a personal Drive).
     pub fn put(&self, src: &Path, mime: &str) -> Result<String> {
+        if !crate::wire::live_on() {
+            bail!(crate::wire::SwitchOff(format!("Drive upload of {}", src.display())));
+        }
         let name = src
             .file_name()
             .and_then(|n| n.to_str())

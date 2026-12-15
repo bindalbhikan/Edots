@@ -29,6 +29,12 @@ pub fn live_on() -> bool {
     std::env::var(LIVE_SWITCH).is_ok_and(|v| v.trim() == "1")
 }
 
+/// Whether a request to this URL may go out: the switch is on, or it goes to this machine (a test's own server).
+pub fn may_send_to(url: &str) -> bool {
+    live_on()
+        || host_path(url).is_some_and(|(h, _)| matches!(h.split(':').next(), Some("127.0.0.1" | "localhost" | "[::1]")))
+}
+
 /// A send refused because the live switch is off.
 #[derive(Debug, thiserror::Error)]
 #[error("not sent: Rust network calls are off ({LIVE_SWITCH} is not 1); {0}")]
@@ -758,6 +764,7 @@ impl Call<'_> {
                 body: body.clone(),
                 timeout,
             };
+            let sent_type = req.header("content-type").map(String::from);
             let resp = s.wire.exchange(&req)?;
             s.store_cookies(&url, &resp);
             if !(follow && resp.is_redirect()) {
@@ -772,7 +779,11 @@ impl Call<'_> {
                     method = "GET".into();
                 }
                 body = Body::Empty;
+                // httpx drops the body and its length but keeps the Content-Type it was sent with
                 call_headers.retain(|(k, _)| k != "content-type");
+                if let Some(t) = sent_type {
+                    call_headers.push(("content-type".into(), t));
+                }
             }
             url = next;
         }

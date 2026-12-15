@@ -216,6 +216,9 @@ impl Telegram {
     /// Send to every chat; false when a part was not sent. Unconfigured: printed instead.
     pub fn send(&self, text: &str) -> Result<bool> {
         self.report_chat()?;
+        if self.configured() && !crate::wire::live_on() {
+            bail!(crate::wire::SwitchOff("Telegram sendMessage".into()));
+        }
         if !self.configured() {
             eprintln!(
                 "WARNING Telegram not configured (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID) - message printed instead"
@@ -254,6 +257,9 @@ impl Telegram {
     /// Send a file to every chat as a document (a picture of at most 10 MB as a photo).
     pub fn send_file(&self, path: &Path, caption: &str) -> Result<bool> {
         self.report_chat()?;
+        if self.configured() && !crate::wire::live_on() {
+            bail!(crate::wire::SwitchOff("Telegram sendDocument".into()));
+        }
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())

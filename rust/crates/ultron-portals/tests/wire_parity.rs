@@ -158,3 +158,49 @@ fn live_wire_is_off_by_default() {
     let err = c.login().expect_err("must refuse");
     assert!(err.to_string().contains("ULTRON_RUST_LIVE"), "{err}");
 }
+
+#[test]
+fn erp_dry_run() {
+    use ultron_portals::erp::{Erp, ErpIds, GRN_HEADERS, web_encrypt};
+    let g = golden("erp");
+    let st = &g["settings"];
+    let num = |k: &str| st[k].as_str().unwrap_or_default().parse::<i64>().expect("id");
+    let ids = ErpIds {
+        api: st["ERP_API_URL"]
+            .as_str()
+            .unwrap_or_default()
+            .trim_end_matches('/')
+            .to_string(),
+        company_id: num("ERP_COMPANY_ID"),
+        company_year_id: num("ERP_COMPANY_YEAR_ID"),
+        branch_id: num("ERP_BRANCH_ID"),
+    };
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let mut c = Erp::new(replay.clone(), "erp-user", "made-up pw", "UT-1", ids);
+    let rows = |v: Vec<serde_json::Map<String, Value>>| Value::Array(v.into_iter().map(Value::Object).collect());
+    let out = vec![
+        json!({"step": "web_encrypt", "result": web_encrypt("made-up pw 12345")}),
+        step("login", c.login(), |()| Value::Null),
+        step("grn", c.grn(), rows),
+        step("dispatch", c.dispatch(), rows),
+        step("packed", c.packed("myntra", d(2026, 12, 1)), rows),
+        step("missing_fields", c.report(99, &GRN_HEADERS, &[]), rows),
+    ];
+    check("erp", &g, &replay, out);
+}
+
+#[test]
+fn srm_dry_run() {
+    use ultron_portals::srm::{Srm, payment_rows};
+    let g = golden("srm");
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let mut c = Srm::new(replay.clone(), "vendor-user", "made up pw");
+    let out = vec![
+        step("login", c.login(), |()| Value::Null),
+        step("statement", c.statement(d(2026, 11, 1), d(2026, 12, 14)), Value::Array),
+        step("payment_rows", c.statement(d(2026, 12, 1), d(2026, 12, 2)), |v| {
+            Value::Array(payment_rows(&v))
+        }),
+    ];
+    check("srm", &g, &replay, out);
+}
