@@ -16,7 +16,7 @@ pub struct Cause {
 }
 
 /// (pattern, portal, cause, todo, owner, again), as in failures.py KNOWN.
-const KNOWN: [(&str, &str, &str, &str, bool, bool); 15] = [
+const KNOWN: [(&str, &str, &str, &str, bool, bool); 16] = [
     (
         r"Myntra Ads (login ended|boot call has no user)|no Myntra Ads login saved",
         "Myntra Ads",

@@ -455,7 +455,7 @@
     "before": [],
     "until": null,
     "portal": "ALL CHANNELS",
-    "work": "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows"
+    "work": "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows the 1 PM return analysis"
    },
    {
     "name": "Portal sale report",
@@ -535,7 +535,7 @@
     "before": [],
     "until": null,
     "portal": "ALL CHANNELS",
-    "work": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
+    "work": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try"
    },
    {
     "name": "Return analysis report request",
@@ -558,7 +558,7 @@
     "name": "Return analysis second try",
     "workflow": "returns.yml",
     "slots": [
-     590
+     780
     ],
     "every": "MONTHLY (15th)",
     "weekdays": [],
@@ -571,6 +571,12 @@
       "2026-12-14",
       [
        840
+      ]
+     ],
+     [
+      "2026-12-16",
+      [
+       590
       ]
      ]
     ],
@@ -3255,7 +3261,7 @@
     "Portal reports fresh",
     "11:00 AM",
     "MONTHLY (15th)",
-    "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows"
+    "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows the 1 PM return analysis"
    ],
    [
     24,
@@ -3287,7 +3293,7 @@
     "Return analysis fresh report request",
     "7:00 AM",
     "MONTHLY (15th)",
-    "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
+    "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try"
    ],
    [
     28,
@@ -3301,7 +3307,7 @@
     29,
     "ALL CHANNELS",
     "Return analysis second try",
-    "9:50 AM",
+    "1:00 PM",
     "MONTHLY (15th)",
     "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS"
    ],
@@ -4415,7 +4421,7 @@
       "",
       "",
       "",
-      "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows"
+      "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows the 1 PM return analysis"
      ],
      [
       24,
@@ -4567,7 +4573,7 @@
       "",
       "",
       "",
-      "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
+      "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try"
      ],
      [
       28,
@@ -4611,7 +4617,7 @@
       29,
       "ALL CHANNELS",
       "Return analysis second try",
-      "9:50 AM",
+      "1:00 PM",
       "MONTHLY (15th)",
       "",
       "",
@@ -8576,7 +8582,7 @@
       "",
       "",
       "",
-      "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows"
+      "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows the 1 PM return analysis"
      ],
      [
       24,
@@ -8732,7 +8738,7 @@
       "",
       "",
       "",
-      "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
+      "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try"
      ],
      [
       28,
@@ -8777,7 +8783,7 @@
       29,
       "ALL CHANNELS",
       "Return analysis second try",
-      "9:50 AM",
+      "1:00 PM",
       "MONTHLY (15th)",
       "",
       "",

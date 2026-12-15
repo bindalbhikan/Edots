@@ -36,6 +36,8 @@ A line of any other status is still sold (Delivered, In Transit, Flipkart's REJE
   (`core/daily_reports.py`); nothing is asked of Flipkart here (it allows about 20 reports a day). When today's file is
   missing (the batch failed), the newest one saved is read for the days it holds and that is named; with none, Flipkart's
   Orders are left out and named, never 0. Until 14 Dec 2026 this run asked for the report itself and waited up to 30 minutes.
+  A Myntra account with no order at all in an older window (EXIM before its first sale on 20 Nov 2026: a report of the
+  header line only) is read as no sale and named; an empty report of the latest days still leaves Myntra out.
 * Flipkart's latest days: the Orders report runs about two days behind (asked on the evening of 3 Nov 2026
   it stopped at 1 Nov; on the evening of 1 Nov, at 30 Oct). In the daily run the days after its last one come
   from OMSGuru's order list (FLIPKART: GROSS, RETURN, CANCEL) and Seller Hub metrics (FBF: GROSS and CANCEL,

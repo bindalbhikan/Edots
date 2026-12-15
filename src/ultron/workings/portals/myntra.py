@@ -232,6 +232,14 @@ def exact_job(jobs: list[dict], report_id: int, start: date, end: date) -> dict 
     return max(fit, key=lambda j: j.get("createdOn") or 0) if fit else None
 
 
+def no_orders(data: bytes) -> bool:
+    """Whether an orders report is whole but holds no order: its header line and nothing after it. A file without
+    that header is not one (an error text, a cut download)."""
+    lines = [x for x in data.decode("utf-8-sig", "replace").splitlines() if x.strip()]
+    head = {x.strip().strip('"').casefold() for x in lines[0].split(",")} if lines else set()
+    return len(lines) == 1 and {"created on", "order status"} <= head
+
+
 def covering_job(jobs: list[dict], report_id: int, start: date, end: date) -> dict | None:
     """Newest usable job of that report whose dates hold all of start..end (done or still running):
     a longer job (the 9 AM reports batch's 30 days) serves a shorter range, cut to it."""

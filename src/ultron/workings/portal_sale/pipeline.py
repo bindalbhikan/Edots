@@ -123,6 +123,7 @@ def myntra_source(chunks, work: Path, live: bool = True) -> Numbers:
     from ..portals import myntra as mp
     from ..return_analysis.sources import myntra_portal
     wait = int(num("RETURNS_WAIT_MINUTES", 45))
+    empty: list[str] = []
 
     def one_account(account: str) -> list[dict[str, Counter]]:
         dest = work / "myntra" / account
@@ -139,7 +140,12 @@ def myntra_source(chunks, work: Path, live: bool = True) -> Numbers:
                     log.info("Myntra %s %s..%s from job %s %s..%s", account, first, last, job.get("id"), *mp.job_range(job))
                     name, data = portal.collect(job, wait) if live else portal.collect_or_regenerate(job, wait)
                     through = mp.data_through(mp.data_stamp(data.decode("utf-8-sig", "replace")))
-                    if not through or through < last:
+                    if live and last < date.today() - timedelta(days=2) and mp.no_orders(data):
+                        # days long past with no order at all: an account's time before its first sale (EXIM sells since
+                        # 20 Nov 2026; on 15 Dec its empty 16 Oct to 14 Nov report left all of Myntra out)
+                        # (named in the message, so an account that did sell is noticed)
+                        empty.append(f"Myntra {account}: its orders report has no order from {first:%d %b} to {last:%d %b}")
+                    elif not through or through < last:
                         if live:
                             raise RuntimeError(f"{account}: the 9 AM reports batch's orders report holds data only up "
                                                f"to {through or 'nothing'}, not {last:%d %b}")
@@ -167,6 +173,7 @@ def myntra_source(chunks, work: Path, live: bool = True) -> Numbers:
             for counted in got:
                 out.add(counted)
     out.cover(("MYNTRA", "SJIT"), [d for first, last in chunks for d in span(first, last)])
+    out.notes += sorted(empty)
     return out
 
 
