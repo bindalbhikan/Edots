@@ -1,5 +1,8 @@
 # Return analysis (monthly + yearly) — `python run.py returns`
 
+Monthly and yearly Myntra analysis use the same active account list as business reporting,
+including EXIM. MasterSheet channel mappings supply each account's launch-date channels.
+
 **When**: on the 10th: 7:00 AM `--request` (Myntra orders + first returns report per account,
 Flipkart Sales Report + Returns), 9:50 AM the report (owner, 14 Dec 2026; was 2:00 PM). Second try on the 15th with fresh reports:
 7:00 AM `--request --fresh` (new reports even where the 10th's exist for the same dates; the 9:50 AM
