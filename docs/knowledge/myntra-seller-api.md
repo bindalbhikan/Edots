@@ -147,6 +147,7 @@ writer would clash (AGENTS.md). The client exposes **no** write method.
 | 401 | `access_token is invalid` — token missing/expired → re-copy from OMSGuru |
 | 403 | `This request is not valid` — usually a scope the token lacks, or a failed deeper validation |
 | 400 | body/params wrong — the message names the field (e.g. `must be [MYNTRA]`, date pattern, window rules) |
+| HTTP 429 | too many requests in a short time (seen 15 Dec 2026, 6 order reads side by side on a busy day); waited out: 7 tries over about 90 s |
 | 2006 | returns date-window rule broken (≤7 days, within 120 days) |
 
 ## 8. Manual quick start

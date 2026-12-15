@@ -32,6 +32,10 @@ class FlipkartError(RuntimeError):
     pass
 
 
+class FlipkartDown(FlipkartError):
+    """Flipkart's own server error (HTTP 5xx): it says nothing about the login, the same request works again soon."""
+
+
 class FlipkartQuota(FlipkartError):
     """The report centre takes 20 new requests a day; asking again today cannot work."""
 
@@ -45,11 +49,12 @@ class FlipkartClient:
         self.seller_id = ""
 
     def login(self, tries: int = 3) -> None:
-        """Log in; a dropped connection (Flipkart resets some, 18 Oct backfill) is tried again.
-        A refused login is not retried. Waits 20, 40 s (ultron.core.retry)."""
+        """Log in; a dropped connection (Flipkart resets some, 18 Oct backfill) or a server error (15 Dec 2026: every
+        second login answered HTTP 500, the next one worked) is tried again. A refused login is not retried.
+        Waits 20, 40 s, a server error up to 5 tries (20, 40, 60, 80 s)."""
         from ultron.core.retry import retry_call
-        retry_call(self._login, tries=tries, wait=lambda n: 20 * n, on=http.CONNECTION, log=log,
-                   what="Flipkart login (connection dropped)", sleep=lambda s: time.sleep(s))
+        retry_call(self._login, tries=lambda exc: max(tries, 5) if isinstance(exc, FlipkartDown) else tries,
+                   wait=lambda n: 20 * n, on=(*http.CONNECTION, FlipkartDown), log=log, what="Flipkart login", sleep=lambda s: time.sleep(s))
 
     def _login(self) -> None:
         xhr = {"Accept": "application/json, text/javascript, */*; q=0.01", "X-Requested-With": "XMLHttpRequest"}
@@ -61,7 +66,8 @@ class FlipkartClient:
                         timeout=self.timeout)
         body = http.json_of(r) if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code != 200 or body.get("code") != 1000:
-            raise FlipkartError(f"Flipkart login failed: HTTP {r.status_code} {str(body)[:200] or r.text[:200]}")
+            kind = FlipkartDown if r.status_code >= 500 else FlipkartError
+            raise kind(f"Flipkart login failed: HTTP {r.status_code} {str(body)[:200] or r.text[:200]}")
         f = http.json_of(self.s.get(f"{BASE}/getFeaturesForSeller", headers=xhr, timeout=self.timeout))
         self.csrf, self.seller_id = f.get("csrfToken", ""), f.get("sellerId", "")
         if not self.csrf:

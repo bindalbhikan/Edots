@@ -13,7 +13,8 @@
   MAIN, DBCC, FMCC and EXIM come from the API, live, instead of OMSGuru: its WP lines (to pack = OMSGuru's New) with
   Myntra's own pack-by time as the SLA (`myntra_from_api`, `portals/myntra_api.py`, token read live from OMSGuru).
   Checked on 23 Nov 2026: OMSGuru's 285 open Myntra lines were the API's 285 WP lines, every SLA = packByTime, and
-  "Ready to ship" = PK; the run that day gave the same warning both ways. An account whose API call fails keeps
+  "Ready to ship" = PK; the run that day gave the same warning both ways. The API's request limit (HTTP 429) is waited
+  out, about 90 s, before that (15 Dec 2026). An account whose API call fails keeps
   OMSGuru's lines and is named in the message.
 * The message: counts per channel (Over / Today), then the orders by channel (order id, status,
   OVER or the SLA time), at most 40 listed.

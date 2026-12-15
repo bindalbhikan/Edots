@@ -132,6 +132,16 @@ def run(args) -> int:
         _REC.save()
 
 
+def load_parts() -> None:
+    """The parts' code, loaded here before they run side by side: on 15 Dec 2026 the Flipkart and AJIO parts first
+    imported openpyxl at the same moment in two threads, its circular imports broke and neither was saved."""
+    import openpyxl.styles  # noqa: F401
+
+    from ..ajio_spf import pipeline as _ajio  # noqa: F401
+    from ..myntra_reports import pipeline as _myntra  # noqa: F401
+    from ..portal_sale import pipeline as _sale  # noqa: F401
+
+
 def _run(args) -> int:
     today = datetime.strptime(args.date, "%Y-%m-%d").date() + timedelta(days=1) if args.date else date.today()
     parts = [p for p in PARTS if not args.only or p == args.only]
@@ -140,6 +150,7 @@ def _run(args) -> int:
     _REC.settings(*SETTINGS)
     jobs = {"myntra": (myntra_reports, args), "flipkart": (flipkart_orders, today), "ajio": (ajio_reports, today)}
     failed: list[str] = []
+    load_parts()
     with ThreadPoolExecutor(max_workers=len(parts)) as pool:
         running = {p: pool.submit(jobs[p][0], jobs[p][1]) for p in parts}
     for part, future in running.items():

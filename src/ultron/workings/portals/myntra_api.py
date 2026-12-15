@@ -48,6 +48,8 @@ TIMEOUT = 60
 OPEN_STATUSES = ("WP", "PK", "RFR", "SH")
 # getOrderList answers at most 7 days at a time (HTTP 400 "EndDate cannot be greater than 7 days from startDate")
 MAX_WINDOW_DAYS = 7
+# tries of a request the API refuses with 429 (waits 2, 4, 8, 16, 30, 30 s: about 90 s in all)
+BUSY_TRIES = 7
 # x-partner-store: MAIN's seller warehouse; the token decides the seller, so it serves every account (tested 23 Nov 2026)
 DEFAULT_STORE = "C45111W17453"
 # The OMSGuru Myntra channel of each account, whose API token Ultron borrows. PPMP (39078) is MAIN's own data.
@@ -61,6 +63,10 @@ TIME_FIELDS = {"createdOn", "packedOn", "packByTime", "shipByTime", "invoiceDate
 
 class MyntraApiError(RuntimeError):
     """A Myntra Seller API call failed or was refused."""
+
+
+class MyntraApiBusy(MyntraApiError):
+    """HTTP 429: too many requests in a short time; the same request works again after a pause."""
 
 
 class MyntraApi:
@@ -92,13 +98,14 @@ class MyntraApi:
                 payload = json.loads(resp.read().decode())
         except urllib.error.HTTPError as exc:
             text = exc.read().decode(errors="replace")[:300]
+            kind = MyntraApiBusy if exc.code == 429 else MyntraApiError
             try:
                 j = json.loads(text)
-                raise MyntraApiError(
+                raise kind(
                     f"{method} {path}: HTTP {exc.code} "
                     f"{j.get('statusMessage') or j.get('message') or text}") from exc
             except json.JSONDecodeError:
-                raise MyntraApiError(f"{method} {path}: HTTP {exc.code} {text}") from exc
+                raise kind(f"{method} {path}: HTTP {exc.code} {text}") from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise MyntraApiError(f"{method} {path}: {exc}") from exc
         status = payload.get("statusType")
@@ -115,7 +122,9 @@ class MyntraApi:
         `{orderId, orderLines[]}`), `pages`."""
         qs = urllib.parse.urlencode({"page": page, "statusCode": status_code,
                                      "startDate": start.isoformat(), "endDate": end.isoformat()})
-        return self._call("GET", f"/partner/v4/order/getOrderList?{qs}")
+        from ultron.core.retry import backoff, retry_call
+        return retry_call(lambda: self._call("GET", f"/partner/v4/order/getOrderList?{qs}"), tries=BUSY_TRIES,
+                          wait=backoff(2, 30), on=(MyntraApiBusy,), log=log, what=f"Myntra API order list {status_code}")
 
     def order_list(self, status_code: str, start: date, end: date) -> Iterator[dict]:
         """Every order of a status in a date range, across pages. Yields order objects
@@ -212,7 +221,9 @@ class MyntraApi:
 
     def _detail_with_retry(self, seller_order_id: str) -> dict:
         from ultron.core.retry import backoff, retry_call
-        return retry_call(lambda: self.order(seller_order_id), tries=3, wait=backoff(2, 10),
+        # 15 Dec 2026: a busy sale day's orders went over the API's request limit and 3 tries within 6 s all got 429
+        return retry_call(lambda: self.order(seller_order_id), wait=backoff(2, 30),
+                          tries=lambda exc: BUSY_TRIES if isinstance(exc, MyntraApiBusy) else 3,
                           on=(MyntraApiError,), log=log, what=f"Myntra API order {seller_order_id[:8]}...")
 
     @classmethod

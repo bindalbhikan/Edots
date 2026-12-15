@@ -99,3 +99,56 @@ def test_post_4xx_at_once_and_one_try(monkeypatch):
     with pytest.raises(httpx.ConnectError):
         c._post("/napi/x", {}, tries=1)
     assert waits == []
+
+
+class _Answer:
+    headers = {"content-type": "application/json"}
+    text = ""
+
+    def __init__(self, status, body):
+        self.status_code, self._body = status, body
+        self.content = __import__("json").dumps(body).encode()
+
+    def json(self):
+        return self._body
+
+
+def _login_answers(c, answers):
+    asked = []
+
+    class S:
+        def get(self, url, **kw):
+            return _Answer(200, {"csrfToken": "t", "sellerId": "s"})
+
+        def post(self, url, **kw):
+            asked.append(url)
+            return _Answer(*answers[min(len(asked), len(answers)) - 1])
+    c.s = S()
+    return asked
+
+
+DOWN = (500, {"code": 500, "message": "Internal Server Error"})
+
+
+def test_login_server_error_is_tried_again(monkeypatch):
+    """15 Dec 2026: HTTP 500 at 11:01:09, the same login worked at 11:01:23."""
+    c, waits = _client(monkeypatch)
+    asked = _login_answers(c, [DOWN, DOWN, (200, {"code": 1000})])
+    c.login()
+    assert len(asked) == 3 and waits == [20, 40] and c.seller_id == "s"
+
+
+def test_login_server_error_every_time_raises_after_5_tries(monkeypatch):
+    c, waits = _client(monkeypatch)
+    asked = _login_answers(c, [DOWN])
+    with pytest.raises(flipkart.FlipkartError, match="HTTP 500"):
+        c.login()
+    assert len(asked) == 5 and waits == [20, 40, 60, 80]
+
+
+def test_login_wrong_password_answer_is_asked_once(monkeypatch):
+    c, waits = _client(monkeypatch)
+    asked = _login_answers(c, [(401, {"code": 1001, "message": "Invalid credentials"})])
+    with pytest.raises(flipkart.FlipkartError, match="HTTP 401"):
+        c.login()
+    assert len(asked) == 1 and waits == []

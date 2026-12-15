@@ -82,6 +82,14 @@ const KNOWN: [(&str, &str, &str, &str, bool, bool); 15] = [
         true,
     ),
     (
+        r"Flipkart login failed: HTTP 5\d\d",
+        "Flipkart",
+        "Flipkart's sign-in page failed for a moment",
+        "Run it again (report runs are started again once by the watcher by themselves)",
+        false,
+        true,
+    ),
+    (
         r"Flipkart login failed",
         "Flipkart",
         "Flipkart refused the bot's login",

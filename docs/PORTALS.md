@@ -126,7 +126,9 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   [official OAuth API reference](knowledge/flipkart-seller-api.md). Official report endpoints use
   a separate paid partner entitlement; their documented retention is not a verified Seller Hub limit.
 
-* Login: JSON POST `/login` (`FLIPKART_EMAIL/PASSWORD`); CSRF from `/getFeaturesForSeller`.
+* Login: JSON POST `/login` (`FLIPKART_EMAIL/PASSWORD`); CSRF from `/getFeaturesForSeller`. The login
+  answers HTTP 500 now and then and works seconds later (15 Dec 2026): tried again up to 5 times over 200 s; any other
+  refusal is asked once.
 * Report centre, 4 Nov 2026: the same report and dates are refused while the link is active (HTTP 500 around a 400, "has already been requested"). The Oct-26 Orders file had no 31 Oct and fewer lines on some days (27 Oct: 377) than a 10-day range asked the same day (31 Oct: 300; 27 Oct: 414). Cause not known.
 * FBF units: `/napi/metrics/search` filtered on Flipkart's own warehouses (sale bot).
 * Report centre (`/napi/metrics/bizReport/`): at most 20 new report requests a day; over it `submitReport` answers HTTP 500 around a 429 ("daily quota of 20 reports"). Downloading finished requests does not count.

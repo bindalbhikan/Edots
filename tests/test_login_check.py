@@ -86,3 +86,8 @@ def test_a_myntra_login_running_out_soon_is_a_warning(monkeypatch):
     monkeypatch.setattr(myntra, "expiry_warning", lambda session, warn, now: "Myntra portal session expires 16 Dec 10:00 (in 1 day(s))")
     [main] = lc.myntra_accounts(NOW)
     assert main.state == lc.SOON and "myntra_session.py MAIN" in main.todo
+
+
+def test_a_flipkart_server_error_is_not_told_as_a_refused_password():
+    login = lc.judged("Flipkart", RuntimeError("Flipkart login failed: HTTP 500 {'code': 500}"))
+    assert login.state == lc.UNSURE and "FLIPKART_EMAIL" not in login.todo

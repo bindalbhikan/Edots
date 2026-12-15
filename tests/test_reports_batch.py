@@ -259,3 +259,17 @@ def test_portal_sale_leaves_ajio_out_when_the_batch_saved_no_orders(monkeypatch,
     monkeypatch.setattr(clients, "ajio", lambda: (_ for _ in ()).throw(AssertionError("must not ask AJIO")))
     with pytest.raises(RuntimeError, match="no AJIO orders report from the 9 AM reports batch"):
         ps.ajio_source(chunks, today - timedelta(days=1), tmp_path, live=True)
+
+
+def test_the_parts_are_loaded_before_they_run_side_by_side():
+    """15 Dec 2026: openpyxl first imported by two parts at once broke, Flipkart and AJIO were not saved."""
+    import subprocess
+    import sys
+    code = ("import sys\nfrom ultron.workings.reports import pipeline as b\nseen = []\n"
+            "b.flipkart_orders = b.ajio_reports = lambda today: seen.append('openpyxl.styles' in sys.modules"
+            " and 'ultron.workings.ajio_spf.pipeline' in sys.modules) or 'saved'\n"
+            "b.myntra_reports = lambda args: 0\n"
+            "assert b.run(__import__('argparse').Namespace(date=None, only=None, no_telegram=True)) == 0\n"
+            "assert seen == [True, True], seen\n")
+    got = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert got.returncode == 0, got.stderr[-800:]
