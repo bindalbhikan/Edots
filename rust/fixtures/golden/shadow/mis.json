@@ -1,0 +1,302 @@
+{
+ "bot": "mis",
+ "chans": {
+  "": "",
+  "11": "Flipkart",
+  "12": "Ajio",
+  "13": "Amazon",
+  "45111": "Myntra MAIN",
+  "47460": "Myntra DBCC",
+  "97": "Meesho",
+  "98": "Shop <A&B>",
+  "99": "Nykaa"
+ },
+ "env": {
+  "MIS_RATES": "{\"Myntra\": {\"commission\": 20, \"shipping\": 60}, \"Myntra DBCC\": {\"commission\": \"25\", \"shipping\": 70.5}, \"Flipkart\": {\"commission\": 22}, \"Ajio\": {}, \"AMAZON\": {\"shipping\": 45}, \"Shop\": {\"commission\": 10, \"shipping\": 5}, \"shop\": {\"commission\": 50, \"shipping\": 50}}"
+ },
+ "lines": [
+  {
+   "channel": "11",
+   "day": "2026-11-12",
+   "qty": 400,
+   "status": "Delivered",
+   "value": 250999.5
+  },
+  {
+   "channel": "11",
+   "day": "2026-11-30",
+   "qty": 20,
+   "status": "Delivered",
+   "value": 12000.25
+  },
+  {
+   "channel": "11",
+   "day": "2026-10-20",
+   "qty": 380,
+   "status": "Delivered",
+   "value": 230000.0
+  },
+  {
+   "channel": "11",
+   "day": "2026-11-12",
+   "qty": 30,
+   "status": " cancelled ",
+   "value": 18000.0
+  },
+  {
+   "channel": "12",
+   "day": "2026-11-12",
+   "qty": 120,
+   "status": "Delivered",
+   "value": 95500.75
+  },
+  {
+   "channel": "12",
+   "day": "2026-10-20",
+   "qty": 150,
+   "status": "Delivered",
+   "value": 110000.0
+  },
+  {
+   "channel": "12",
+   "day": "2026-10-20",
+   "qty": 9,
+   "status": "Cancelled",
+   "value": 5000.0
+  },
+  {
+   "channel": "13",
+   "day": "2026-11-12",
+   "qty": 30,
+   "status": "Delivered",
+   "value": 1000.0
+  },
+  {
+   "channel": "13",
+   "day": "2026-10-20",
+   "qty": 10,
+   "status": "Delivered",
+   "value": 900.0
+  },
+  {
+   "channel": "45111",
+   "day": "2026-11-12",
+   "qty": 210,
+   "status": "Delivered",
+   "value": 130000.0
+  },
+  {
+   "channel": "45111",
+   "day": "2026-11-12",
+   "qty": 12,
+   "status": "Removed before shipping",
+   "value": 7000.0
+  },
+  {
+   "channel": "47460",
+   "day": "2026-11-12",
+   "qty": 60,
+   "status": "Delivered",
+   "value": 39000.0
+  },
+  {
+   "channel": "47460",
+   "day": "2026-10-20",
+   "qty": 70,
+   "status": "Delivered",
+   "value": 41000.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-11-12",
+   "qty": 15,
+   "status": "Delivered",
+   "value": 9100.0
+  },
+  {
+   "channel": "98",
+   "day": "2026-10-20",
+   "qty": 4,
+   "status": "Delivered",
+   "value": 2000.0
+  },
+  {
+   "channel": "97",
+   "day": "2026-10-20",
+   "qty": 8,
+   "status": "Delivered",
+   "value": 4000.0
+  },
+  {
+   "channel": "",
+   "day": "2026-11-12",
+   "qty": 2,
+   "status": "Delivered",
+   "value": 999.0
+  },
+  {
+   "channel": "99",
+   "day": "2026-11-12",
+   "qty": 5,
+   "status": "Delivered",
+   "value": null
+  },
+  {
+   "channel": "99",
+   "day": "2026-11-12",
+   "qty": 1,
+   "status": "Delivered",
+   "value": 50.0
+  }
+ ],
+ "message": "📑 <b>Monthly MIS · November 2026</b>\n<i>against October; order value by order date (OMSGuru), cancelled included in Value</i>\n\n<b>Order value</b>\n<pre>Channel       Value     ±\nFlipkart      2.81L  +22%\nMyntra MAIN   1.37L   new\nAjio            96K  -17%\nMyntra DBCC     39K   -5%\nShop &lt;A&amp;B&gt;       9K +355%\nAmazon           1K  +11%\n                 1K   new\nNykaa            0K   new\nMeesho           0K -100%\nTotal         5.64L  +43%</pre>\nSale after cancels: <b>5.39L</b>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nFlipkart      450  +18%    7\nMyntra MAIN   222   new    5\nAjio          120  -25%    0\nMyntra DBCC    60  -14%    0\nShop &lt;A&amp;B&gt;     15 +275%    0\nAmazon         30 +200%    0\n                2   new    0\nNykaa           6   new    0\nMeesho          0 -100%    0\nTotal         905  +43%</pre>\n\n<b>After commission and shipping</b> (MIS_RATES)\n<pre>Channel      Sale Comm   Net\nFlipkart     2.6L  58K  2.1L\nMyntra MAIN  1.3L  26K   91K\nMyntra DBCC   39K  10K   25K\nShop &lt;A&amp;B&gt;     9K   1K    8K\nAmazon         1K   0K   -0K</pre>\nShipping: 18K · Net = Sale - Comm - Shipping\n<i>No commission / shipping rate for: Ajio, , Nykaa, Meesho (set the MIS_RATES repo variable)</i>",
+ "note_html": "Plan\n1. Push Flipkart (Rs 2.63L)\n2. Fix Ajio &amp; check stock",
+ "plain": "📑 Monthly MIS · November 2026\nagainst October; order value by order date (OMSGuru), cancelled included in Value\n\nOrder value\nChannel       Value     ±\nFlipkart      2.81L  +22%\nMyntra MAIN   1.37L   new\nAjio            96K  -17%\nMyntra DBCC     39K   -5%\nShop &lt;A&amp;B&gt;       9K +355%\nAmazon           1K  +11%\n                 1K   new\nNykaa            0K   new\nMeesho           0K -100%\nTotal         5.64L  +43%\nSale after cancels: 5.39L\n\nUnits (Cn% = cancelled)\nChannel     Units     ±  Cn%\nFlipkart      450  +18%    7\nMyntra MAIN   222   new    5\nAjio          120  -25%    0\nMyntra DBCC    60  -14%    0\nShop &lt;A&amp;B&gt;     15 +275%    0\nAmazon         30 +200%    0\n                2   new    0\nNykaa           6   new    0\nMeesho          0 -100%    0\nTotal         905  +43%\n\nAfter commission and shipping (MIS_RATES)\nChannel      Sale Comm   Net\nFlipkart     2.6L  58K  2.1L\nMyntra MAIN  1.3L  26K   91K\nMyntra DBCC   39K  10K   25K\nShop &lt;A&amp;B&gt;     9K   1K    8K\nAmazon         1K   0K   -0K\nShipping: 18K · Net = Sale - Comm - Shipping\nNo commission / shipping rate for: Ajio, , Nykaa, Meesho (set the MIS_RATES repo variable)",
+ "rates": [
+  [
+   "Myntra",
+   {
+    "commission": 20,
+    "shipping": 60
+   }
+  ],
+  [
+   "Myntra DBCC",
+   {
+    "commission": "25",
+    "shipping": 70.5
+   }
+  ],
+  [
+   "Flipkart",
+   {
+    "commission": 22
+   }
+  ],
+  [
+   "Ajio",
+   {}
+  ],
+  [
+   "AMAZON",
+   {
+    "shipping": 45
+   }
+  ],
+  [
+   "Shop",
+   {
+    "commission": 10,
+    "shipping": 5
+   }
+  ],
+  [
+   "shop",
+   {
+    "commission": 50,
+    "shipping": 50
+   }
+  ]
+ ],
+ "rows": [
+  {
+   "cancel_pct": 7,
+   "channel": "Flipkart",
+   "commission": 57859.945,
+   "net": 205139.805,
+   "net_sale": 262999.75,
+   "shipping": 0.0,
+   "units": 450,
+   "units_prev": 380,
+   "value": 280999.75,
+   "value_prev": 230000.0
+  },
+  {
+   "cancel_pct": 5,
+   "channel": "Myntra MAIN",
+   "commission": 26000.0,
+   "net": 91400.0,
+   "net_sale": 130000.0,
+   "shipping": 12600.0,
+   "units": 222,
+   "units_prev": 0,
+   "value": 137000.0,
+   "value_prev": 0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "Ajio",
+   "net_sale": 95500.75,
+   "units": 120,
+   "units_prev": 159,
+   "value": 95500.75,
+   "value_prev": 115000.0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "Myntra DBCC",
+   "commission": 9750.0,
+   "net": 25020.0,
+   "net_sale": 39000.0,
+   "shipping": 4230.0,
+   "units": 60,
+   "units_prev": 70,
+   "value": 39000.0,
+   "value_prev": 41000.0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "Shop <A&B>",
+   "commission": 910.0,
+   "net": 8115.0,
+   "net_sale": 9100.0,
+   "shipping": 75.0,
+   "units": 15,
+   "units_prev": 4,
+   "value": 9100.0,
+   "value_prev": 2000.0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "Amazon",
+   "commission": 0.0,
+   "net": -350.0,
+   "net_sale": 1000.0,
+   "shipping": 1350.0,
+   "units": 30,
+   "units_prev": 10,
+   "value": 1000.0,
+   "value_prev": 900.0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "",
+   "net_sale": 999.0,
+   "units": 2,
+   "units_prev": 0,
+   "value": 999.0,
+   "value_prev": 0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "Nykaa",
+   "net_sale": 50.0,
+   "units": 6,
+   "units_prev": 0,
+   "value": 50.0,
+   "value_prev": 0
+  },
+  {
+   "cancel_pct": 0,
+   "channel": "Meesho",
+   "net_sale": 0,
+   "units": 0,
+   "units_prev": 8,
+   "value": 0,
+   "value_prev": 4000.0
+  }
+ ],
+ "text": "📑 <b>Monthly MIS · November 2026</b>\n<i>against October; order value by order date (OMSGuru), cancelled included in Value</i>\n\n<b>Order value</b>\n<pre>Channel       Value     ±\nFlipkart      2.81L  +22%\nMyntra MAIN   1.37L   new\nAjio            96K  -17%\nMyntra DBCC     39K   -5%\nShop &lt;A&amp;B&gt;       9K +355%\nAmazon           1K  +11%\n                 1K   new\nNykaa            0K   new\nMeesho           0K -100%\nTotal         5.64L  +43%</pre>\nSale after cancels: <b>5.39L</b>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nFlipkart      450  +18%    7\nMyntra MAIN   222   new    5\nAjio          120  -25%    0\nMyntra DBCC    60  -14%    0\nShop &lt;A&amp;B&gt;     15 +275%    0\nAmazon         30 +200%    0\n                2   new    0\nNykaa           6   new    0\nMeesho          0 -100%    0\nTotal         905  +43%</pre>\n\n<b>After commission and shipping</b> (MIS_RATES)\n<pre>Channel      Sale Comm   Net\nFlipkart     2.6L  58K  2.1L\nMyntra MAIN  1.3L  26K   91K\nMyntra DBCC   39K  10K   25K\nShop &lt;A&amp;B&gt;     9K   1K    8K\nAmazon         1K   0K   -0K</pre>\nShipping: 18K · Net = Sale - Comm - Shipping\n<i>No commission / shipping rate for: Ajio, , Nykaa, Meesho (set the MIS_RATES repo variable)</i>\n\n🧭 <b>Plan for this month</b>\nPlan\n1. Push Flipkart (Rs 2.63L)\n2. Fix Ajio &amp; check stock",
+ "today": "2026-12-02",
+ "version": 1
+}

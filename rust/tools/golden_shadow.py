@@ -1176,6 +1176,75 @@ def weekly() -> None:
                                                    line("11", date(2026, 12, 10), 10, 99999.5)], names, [], "")
 
 
+def mis_case(name: str, today: date, lines: list[dict], names: dict[str, str], rates: str | None, note="",
+             day: str | None = None) -> None:
+    """One whole monthly MIS: OMSGuru's order lines and channel names, MIS_RATES as the repo variable holds it, the
+    model's answer (or an error); the MIS is printed, nothing sent."""
+    import ultron.core.llm as llm
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.mis import pipeline as p
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    def chat(messages, max_tokens=0):
+        if isinstance(note, Exception):
+            raise note
+        return {"choices": [{"message": {"content": note}}]}
+    saved = (p.date, llm.chat, clients.omsguru, p.order_lines, telegram.send)
+    p.date, llm.chat = Today, chat
+    clients.omsguru = lambda: object()
+    p.order_lines = lambda client, days: ([dict(x) for x in lines if x["day"] in days], dict(names))
+    telegram.send = lambda *a, **k: None
+    os.environ.pop("MIS_RATES", None)
+    if rates is not None:
+        os.environ["MIS_RATES"] = rates
+    try:
+        p.run(Namespace(day=day, no_telegram=True))
+    finally:
+        p.date, llm.chat, clients.omsguru, p.order_lines, telegram.send = saved
+        os.environ.pop("MIS_RATES", None)
+    save(rust_shadow.rec(), name)
+
+
+def mis() -> None:
+    """Monthly MIS: November against October (values with paise, over a lakh, cancels both months, a channel only in
+    October, lines outside the months, a blank channel), MIS_RATES with a longer key winning, two keys of one length
+    (the first wins), a rate as text, a missing rate, an empty one, shipping past the sale (a net below 0); a --day
+    in March with MIS_RATES not JSON and the model down; a month with no lines and no MIS_RATES."""
+    def line(ch, day, qty, value, status="Delivered"):
+        return {"channel": ch, "day": day, "ordered": datetime.combine(day, datetime.min.time()), "qty": qty,
+                "value": value, "status": status, "skus": [], "order": "O", "awb": "", "sla": None}
+    nov, octo = date(2026, 11, 12), date(2026, 10, 20)
+    lines = [
+        line("11", nov, 400, 250999.5), line("11", date(2026, 11, 30), 20, 12000.25), line("11", octo, 380, 230000.0),
+        line("11", nov, 30, 18000.0, " cancelled "),
+        line("12", nov, 120, 95500.75), line("12", octo, 150, 110000.0), line("12", octo, 9, 5000.0, "Cancelled"),
+        line("13", nov, 30, 1000.0), line("13", octo, 10, 900.0),
+        line("45111", nov, 210, 130000.0), line("45111", nov, 12, 7000.0, "Removed before shipping"),
+        line("47460", nov, 60, 39000.0), line("47460", octo, 70, 41000.0),
+        line("98", nov, 15, 9100.0), line("98", octo, 4, 2000.0),
+        line("97", octo, 8, 4000.0),
+        line("", nov, 2, 999.0),
+        line("99", nov, 5, None), line("99", nov, 1, 50.0),
+        line("11", date(2026, 12, 1), 50, 30000.0), line("11", date(2026, 9, 30), 50, 30000.0),
+    ]
+    names = {"11": "BINDAL EXPORTS LIMITED - Flipkart", "12": "Ajio Api", "13": "Amazon", "45111": "MYNTRA",
+             "47460": "Myntra DressBerry CC", "98": "Shop <A&B>", "97": "Meesho", "99": "Nykaa Fashion"}
+    rates = ('{"Myntra": {"commission": 20, "shipping": 60}, "Myntra DBCC": {"commission": "25", "shipping": 70.5}, '
+             '"Flipkart": {"commission": 22}, "Ajio": {}, "AMAZON": {"shipping": 45}, '
+             '"Shop": {"commission": 10, "shipping": 5}, "shop": {"commission": 50, "shipping": 50}}')
+    note = "## Plan\n1. Push **Flipkart** (Rs 2.63L)\n2. Fix Ajio & check stock"
+    mis_case("mis", date(2026, 12, 2), lines, names, rates, note)
+    march = [line("11", date(2026, 2, 28), 10, 5000.0), line("12", date(2026, 1, 31), 7, 3500.0),
+             line("11", date(2026, 3, 1), 99, 99.0)]
+    mis_case("mis_norates", date(2026, 12, 2), march, names, "{bad json", RuntimeError("model down"), day="2026-03-15")
+    mis_case("mis_empty", date(2026, 1, 2), [], names, None, "")
+
+
 def inv_push_case(name: str, channels: list[dict], errors: dict[str, str], skip: str = "", dry: bool = False) -> None:
     """One whole inventory push run on a fake OMSGuru: its channel list and the channels whose push fails."""
     import ultron.workings.core.clients as clients
@@ -2311,6 +2380,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "evening": evening,
          "ticket-followup": ticket_followup,
          "weekly": weekly,
+         "mis": mis,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,

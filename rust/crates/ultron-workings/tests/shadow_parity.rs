@@ -105,6 +105,13 @@ fn weekly() {
 }
 
 #[test]
+fn mis() {
+    for name in ["mis", "mis_norates", "mis_empty"] {
+        all_same("mis", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);

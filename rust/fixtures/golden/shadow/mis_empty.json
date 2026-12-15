@@ -1,0 +1,16 @@
+{
+ "bot": "mis",
+ "chans": {},
+ "env": {
+  "MIS_RATES": ""
+ },
+ "lines": [],
+ "message": "📑 <b>Monthly MIS · December 2025</b>\n<i>against November; order value by order date (OMSGuru), cancelled included in Value</i>\n\n<b>Order value</b>\n<pre>Channel       Value     ±\nTotal            0K     -</pre>\nSale after cancels: <b>0K</b>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nTotal           0     -</pre>",
+ "note_html": "",
+ "plain": "📑 Monthly MIS · December 2025\nagainst November; order value by order date (OMSGuru), cancelled included in Value\n\nOrder value\nChannel       Value     ±\nTotal            0K     -\nSale after cancels: 0K\n\nUnits (Cn% = cancelled)\nChannel     Units     ±  Cn%\nTotal           0     -",
+ "rates": [],
+ "rows": [],
+ "text": "📑 <b>Monthly MIS · December 2025</b>\n<i>against November; order value by order date (OMSGuru), cancelled included in Value</i>\n\n<b>Order value</b>\n<pre>Channel       Value     ±\nTotal            0K     -</pre>\nSale after cancels: <b>0K</b>\n\n<b>Units</b> (Cn% = cancelled)\n<pre>Channel     Units     ±  Cn%\nTotal           0     -</pre>",
+ "today": "2026-01-02",
+ "version": 1
+}
