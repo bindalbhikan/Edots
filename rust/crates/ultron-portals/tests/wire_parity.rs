@@ -507,3 +507,89 @@ fn myntra_ads_dry_run() {
     out.push(step("cards", ads.action_cards(&acc), Value::Array));
     check("myntra_ads", &g, &replay, out);
 }
+
+#[test]
+fn flipkart_dry_run() {
+    use ultron_portals::flipkart::FlipkartClient;
+    let g = golden("flipkart");
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let now = chrono::NaiveDateTime::parse_from_str(g["settings"]["now"].as_str().expect("now"), "%Y-%m-%dT%H:%M:%S")
+        .expect("now");
+    let map = |m: serde_json::Map<String, Value>| Value::Object(m);
+    let days = |m: std::collections::BTreeMap<NaiveDate, i64>| {
+        Value::Object(m.into_iter().map(|(k, v)| (k.to_string(), json!(v))).collect())
+    };
+    let file = |(name, data): (String, Vec<u8>)| json!([name, b(&data)]);
+    let mut bad = FlipkartClient::new(replay.clone(), "bad@example.com", "made-up password");
+    let mut out = vec![step("login refused", bad.login(3), |()| Value::Null)];
+    let mut c = FlipkartClient::new(replay.clone(), "seller@example.com", "made-up password");
+    out.push(step("login", c.login(3), |()| Value::Null));
+    out.push(step("earn_more", c.earn_more(d(2026, 11, 1), d(2026, 11, 30)), |m| {
+        json!(m)
+    }));
+    out.push(step(
+        "fbf_units",
+        c.fbf_units(&[d(2026, 12, 1), d(2026, 12, 2)], &[]),
+        |(g, x)| json!([days(g), days(x)]),
+    ));
+    out.push(step(
+        "sales report",
+        c.report("Sales Report", d(2026, 12, 1), d(2026, 12, 7), 45, 30, None),
+        file,
+    ));
+    out.push(step(
+        "returns report",
+        c.report("Returns", d(2026, 12, 1), d(2026, 12, 7), 45, 30, Some(d(2026, 12, 1))),
+        file,
+    ));
+    out.push(step(
+        "quota",
+        c.report("Tax Invoice", d(2026, 12, 1), d(2026, 12, 7), 45, 30, None),
+        file,
+    ));
+    out.push(step(
+        "not ready",
+        c.report("Stock", d(2026, 12, 1), d(2026, 12, 7), 0, 30, None),
+        file,
+    ));
+    out.push(step("changed", c.report_requests(1, Some("Bad")), Value::Array));
+    c.list_max = 3;
+    out.push(step("listings", c.listings("ACTIVE", 2, true), Value::Array));
+    out.push(json!({"step": "last_count", "result": c.last_count}));
+    out.push(step("listings none", c.listings("INACTIVE", 2, true), Value::Array));
+    out.push(step("listings partial", c.listings("INACTIVE", 2, false), Value::Array));
+    out.push(step(
+        "listings over",
+        c.listings("INACTIVATED_BY_FLIPKART", 2, true),
+        Value::Array,
+    ));
+    let items = [
+        json!({"listing_id": "L1", "service_profile": "FBF"}),
+        json!({"listing_id": "L2", "service_profile": null}),
+        json!({"listing_id": "L3"}),
+    ];
+    out.push(step("stock", c.stock(&items, 2), map));
+    out.push(step("stock refused", c.stock(&[json!({"listing_id": "L9"})], 200), map));
+    out.push(step("tier", c.tier(), Value::String));
+    let calc = [
+        json!({"listing_id": "L1", "selling_price": 999}),
+        json!({"listing_id": "L2", "type": "reverse", "settlement_value": 500}),
+        json!({"listing_id": "L3", "selling_price": 1}),
+    ];
+    out.push(step("calculator", c.calculator(&calc, "silver", 2), map));
+    out.push(step("rate_card", c.rate_card("FSN1", "silver", "NON_FBF", now), map));
+    out.push(step("price_history", c.price_history("L1", "esp"), |v| v));
+    out.push(step("price_history refused", c.price_history("L2", "ssp"), |v| v));
+    out.push(step(
+        "update",
+        c.update_settlement("SKU 1/A", "FSN1", &json!(1299.0), 899, 650, "Made Up Seller"),
+        |v| v,
+    ));
+    out.push(step(
+        "update no answer",
+        c.update_settlement("SKU2", "FSN2", &json!(999), 500, 400, "Made Up Seller"),
+        |v| v,
+    ));
+    out.push(step("seller_name", c.seller_name(), Value::String));
+    check("flipkart", &g, &replay, out);
+}

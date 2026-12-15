@@ -124,3 +124,233 @@ pub fn status_error(r: &Resp) -> Option<String> {
         r.status, r.url, r.status
     ))
 }
+
+/// Python's truth of a JSON value: null, false, 0, "" and empty lists or objects are false.
+pub fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+/// Python's `str()` of a JSON value (a string as is, null as "None", true as "True").
+pub fn py_str(v: &Value) -> String {
+    match v {
+        Value::String(t) => t.clone(),
+        _ => py_repr(v),
+    }
+}
+
+/// Python's `repr()` of a string.
+pub fn py_quote(t: &str) -> String {
+    let q = if t.contains('\'') && !t.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::from(q);
+    for c in t.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == q => {
+                out.push('\\');
+                out.push(c);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push(q);
+    out
+}
+
+/// Python's `repr()` of a JSON value (objects in serde's key order; see [`PyVal`] for the answer's own order).
+pub fn py_repr(v: &Value) -> String {
+    match v {
+        Value::Null => "None".into(),
+        Value::Bool(b) => if *b { "True" } else { "False" }.into(),
+        Value::Number(n) => n.to_string(),
+        Value::String(t) => py_quote(t),
+        Value::Array(a) => format!("[{}]", a.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
+        Value::Object(o) => format!(
+            "{{{}}}",
+            o.iter()
+                .map(|(k, v)| format!("{}: {}", py_quote(k), py_repr(v)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+/// A JSON answer with its objects' keys in the order the answer gave them, as Python's `json.loads` keeps them
+/// (a repeated key keeps its first place and takes the last value).
+#[derive(Clone, Debug, PartialEq)]
+pub enum PyVal {
+    Null,
+    Bool(bool),
+    Num(serde_json::Number),
+    Str(String),
+    List(Vec<PyVal>),
+    Dict(Vec<(String, PyVal)>),
+}
+
+impl<'de> serde::Deserialize<'de> for PyVal {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct Visit;
+        impl<'de> serde::de::Visitor<'de> for Visit {
+            type Value = PyVal;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("JSON")
+            }
+            fn visit_unit<E>(self) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Null)
+            }
+            fn visit_none<E>(self) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Null)
+            }
+            fn visit_bool<E>(self, b: bool) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Bool(b))
+            }
+            fn visit_i64<E>(self, n: i64) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Num(n.into()))
+            }
+            fn visit_u64<E>(self, n: u64) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Num(n.into()))
+            }
+            fn visit_f64<E>(self, n: f64) -> std::result::Result<PyVal, E> {
+                Ok(serde_json::Number::from_f64(n).map_or(PyVal::Null, PyVal::Num))
+            }
+            fn visit_str<E>(self, s: &str) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Str(s.to_string()))
+            }
+            fn visit_string<E>(self, s: String) -> std::result::Result<PyVal, E> {
+                Ok(PyVal::Str(s))
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut a: A) -> std::result::Result<PyVal, A::Error> {
+                let mut out = Vec::new();
+                while let Some(v) = a.next_element::<PyVal>()? {
+                    out.push(v);
+                }
+                Ok(PyVal::List(out))
+            }
+            fn visit_map<M: serde::de::MapAccess<'de>>(self, mut m: M) -> std::result::Result<PyVal, M::Error> {
+                let mut out: Vec<(String, PyVal)> = Vec::new();
+                while let Some((k, v)) = m.next_entry::<String, PyVal>()? {
+                    match out.iter_mut().find(|(n, _)| *n == k) {
+                        Some(p) => p.1 = v,
+                        None => out.push((k, v)),
+                    }
+                }
+                Ok(PyVal::Dict(out))
+            }
+        }
+        d.deserialize_any(Visit)
+    }
+}
+
+impl PyVal {
+    /// The answer's JSON in its own order (None when it is not JSON).
+    pub fn parse(data: &[u8]) -> Option<Self> {
+        serde_json::from_slice(data).ok()
+    }
+    pub fn get(&self, key: &str) -> Option<&PyVal> {
+        match self {
+            PyVal::Dict(d) => d.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+    pub fn truthy(&self) -> bool {
+        match self {
+            PyVal::Null => false,
+            PyVal::Bool(b) => *b,
+            PyVal::Num(n) => n.as_f64().is_some_and(|f| f != 0.0),
+            PyVal::Str(s) => !s.is_empty(),
+            PyVal::List(a) => !a.is_empty(),
+            PyVal::Dict(d) => !d.is_empty(),
+        }
+    }
+    /// Python's `repr()`.
+    pub fn repr(&self) -> String {
+        match self {
+            PyVal::Null => "None".into(),
+            PyVal::Bool(b) => if *b { "True" } else { "False" }.into(),
+            PyVal::Num(n) => n.to_string(),
+            PyVal::Str(t) => py_quote(t),
+            PyVal::List(a) => format!("[{}]", a.iter().map(PyVal::repr).collect::<Vec<_>>().join(", ")),
+            PyVal::Dict(d) => format!(
+                "{{{}}}",
+                d.iter()
+                    .map(|(k, v)| format!("{}: {}", py_quote(k), v.repr()))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+    /// Python's `str()`.
+    pub fn str(&self) -> String {
+        match self {
+            PyVal::Str(t) => t.clone(),
+            other => other.repr(),
+        }
+    }
+}
+
+/// A field's type in a shape check (pydantic's lax mode, as `check_rows` validates).
+#[derive(Clone, Copy, Debug)]
+pub enum Kind {
+    Str,
+    Int,
+    Dict,
+    ListOfDict,
+}
+
+/// Python's `check_rows` for a model of plain fields: the first row in another shape named as pydantic names it.
+pub fn check_shape(rows: &[Value], fields: &[(&str, Kind)], what: &str, key: &str) -> Result<(), String> {
+    for row in rows {
+        let mut bad = vec![];
+        for (f, kind) in fields {
+            let Some(v) = row.get(*f) else {
+                bad.push(format!("{f} (missing)"));
+                continue;
+            };
+            match kind {
+                Kind::Str if !v.is_string() => bad.push(format!("{f} (string_type)")),
+                Kind::Dict if !v.is_object() => bad.push(format!("{f} (dict_type)")),
+                Kind::Int => match v {
+                    Value::Bool(_) => {}
+                    Value::Number(n) if n.is_i64() || n.is_u64() => {}
+                    Value::Number(n) => {
+                        if n.as_f64().is_some_and(|x| x.fract() != 0.0) {
+                            bad.push(format!("{f} (int_from_float)"));
+                        }
+                    }
+                    Value::String(s) if s.trim().parse::<i64>().is_ok() => {}
+                    Value::String(_) => bad.push(format!("{f} (int_parsing)")),
+                    _ => bad.push(format!("{f} (int_type)")),
+                },
+                Kind::ListOfDict => match v {
+                    Value::Array(items) => {
+                        for (i, item) in items.iter().enumerate() {
+                            if !item.is_object() {
+                                bad.push(format!("{f}.{i} (dict_type)"));
+                            }
+                        }
+                    }
+                    _ => bad.push(format!("{f} (list_type)")),
+                },
+                _ => {}
+            }
+        }
+        if !bad.is_empty() {
+            let name: String = py_str(row.get(key).unwrap_or(&Value::Null)).chars().take(30).collect();
+            return Err(format!("{what} {name} came in another shape: {}", bad.join(", ")));
+        }
+    }
+    Ok(())
+}

@@ -593,11 +593,14 @@ MAPI_DETAIL = {
         {"orderLineId": 12, "status_code": "PK", "sku": "SKU-B", "quantity": 2}]}},
     "S2": {"orderLineEntries": [{"orderLineId": 21, "status_code": "SH", "sku": "SKU-C", "createdOn": "05-12-2026 08:00:00"}]},
     "S3": {"data": {"orderLineEntries": [{"orderLineId": 31, "status_code": "WP", "sku": "SKU-D"}]}},
+    "S4": {"data": {"orderLineEntries": [{"orderLineId": 41, "status_code": "SH", "sku": "SKU-E"}]}},
     "S 5/x": {"data": {"orderLineEntries": []}},
 }
 
 
-def mapi_route() -> Route:
+def mapi_route(failing: set) -> Route:
+    """S4 fails once `failing` holds anything: open_lines reads every order (a failure there would cancel the
+    orders not yet asked, a race), lines_of then meets the failure."""
     seen: dict[str, int] = {}
 
     def route(r: httpx.Request):
@@ -619,7 +622,7 @@ def mapi_route() -> Route:
             so = unquote(u.path.removeprefix("/partner/v4/order/"))
             if so == "S3" and n == 1:
                 return answer(500, "<html>gateway</html>")
-            if so == "S4":
+            if so == "S4" and failing:
                 return answer(500, {"message": "internal error"})
             return answer(200, MAPI_DETAIL[so])
         if u.path.endswith("/getInvoiceDetails/"):
@@ -663,11 +666,18 @@ def myntra_api() -> None:
 
 def myntra_api_steps(m) -> None:
     results: list = []
-    with Recorder(mapi_route()) as rec:
+    failing: set = set()
+    with Recorder(mapi_route(failing)) as rec:
         api = m.MyntraApi("made-up-token", "C45111W17453", "https://api.example.com/")
         step(results, "too_wide", lambda: api.order_list_page("PK", date(2026, 11, 1), date(2026, 11, 20)))
+        open_at = len(rec.calls)
         step(results, "open_lines", lambda: api.open_lines(date(2026, 12, 1), date(2026, 12, 10), ("PK", "SH"), 3))
+        failing.add("S4")
+        first = len(rec.calls)
         step(results, "lines_of", lambda: api.lines_of(["S1", "S2", "S3", "S4", "S 5/x"], 3, skip_failed=True))
+        # the workers' calls come in any order: kept by URL (a stable sort keeps each order's own tries in order)
+        rec.calls[first:] = sorted(rec.calls[first:], key=lambda c: c["url"])
+        rec.calls[open_at:first] = sorted(rec.calls[open_at:first], key=lambda c: c["url"])
         step(results, "packet", lambda: api.packet("P/1 2"))
         step(results, "invoice", lambda: api.invoice_details("P9"))
         step(results, "recon", lambda: api.return_recon(date(2026, 12, 1), date(2026, 12, 5)))
@@ -766,8 +776,221 @@ def myntra_ads() -> None:
     save("myntra_ads", rec.calls, results, {**settings, "now": now.isoformat()})
 
 
+# ------------------------------------------------------------------------------------------------ Flipkart
+
+FK_NOW = "2026-12-15T09:30:00"
+
+
+def fk_request(rid: str, name: str, start: str, end: str, status: str, created: int) -> dict:
+    return {"request_id": rid, "report_name": name, "created_at": created, "status": status,
+            "filters": [{"name": "other", "value": ["x"]}, {"name": "date", "value": [start, end]}]}
+
+
+DEC1 = 1764550000000          # 1 Dec 2026, made-up request times (far from any day's edge in any time zone)
+NOV20 = 1763600000000
+
+
+def fk_report_rows(name: str, n: int) -> tuple[list, list]:
+    """(page 1, page 2) of the Fulfilment group's list for a report name, on the n-th read of that list."""
+    if name == "Sales Report":
+        status = "FILE_STORED" if n >= 3 else "IN_PROGRESS"
+        return [fk_request("R1", name, "2026-12-01", "2026-12-07", status, DEC1),
+                fk_request("R0", name, "2026-11-01", "2026-11-07", "FILE_STORED", NOV20)], []
+        # R0: other dates, never picked
+    if name == "Returns":
+        old = fk_request("RT1", name, "2026-12-01", "2026-12-07", "FILE_STORED", NOV20)     # before made_from
+        rows2 = [fk_request("R9", name, "2026-12-01", "2026-12-07", "FAILED", DEC1 + 5)] if n >= 2 else []
+        rows1 = [old] + ([fk_request("R10", name, "2026-12-01", "2026-12-07", "FILE_STORED", DEC1 + 9)]
+                         if n >= 4 else [])
+        return rows1, rows2
+    if name == "Stock":
+        rows = [fk_request("ST1", name, "2026-12-01", "2026-12-07", "RUNNING", DEC1)]
+        if n >= 3:
+            rows.append(fk_request("ST2", name, "2026-12-01", "2026-12-07", "RUNNING", DEC1 + 1))
+        return rows, []
+    if name == "Bad":
+        return [{"request_id": "BAD1", "report_name": "Bad", "created_at": "abc", "status": "DONE"}], []
+    return [], []
+
+
+FK_LISTINGS = {
+    (("internal_state", "ACTIVE"),): (5, ["L1", "L2"]),
+    (("internal_state", "ACTIVE"), ("vertical", "kurta")): (2, ["L1", "L3"]),
+    (("internal_state", "ACTIVE"), ("vertical", "7")): (0, []),
+    (("internal_state", "ACTIVE"), ("vertical", "saree")): (4, ["L4"]),
+    (("internal_state", "ACTIVE"), ("vertical", "saree"), ("brand", "B1")): (1, ["L4"]),
+    (("internal_state", "ACTIVE"), ("vertical", "saree"), ("brand", "B2")): (1, []),
+    (("internal_state", "ACTIVE"), ("brand", "B1")): (1, ["L4"]),
+    (("internal_state", "ACTIVE"), ("brand", "B2")): (2, ["L5", "L2"]),
+    (("internal_state", "INACTIVATED_BY_FLIPKART"),): (9, ["X1"]),
+    (("internal_state", "INACTIVATED_BY_FLIPKART"), ("vertical", "v1")): (9, ["X2"]),
+    (("internal_state", "INACTIVATED_BY_FLIPKART"), ("vertical", "v1"), ("brand", "b1")): (9, ["X3"]),
+}
+
+
+def fk_route() -> Route:
+    lists: dict[str, int] = {}
+    seen: dict[str, int] = {}
+
+    def route(r: httpx.Request):
+        u = urlsplit(str(r.url))
+        body = json.loads(r.read() or b"null")
+        key = f"{r.method} {r.url} {json.dumps(body, sort_keys=True)}"
+        n = seen[key] = seen.get(key, 0) + 1
+        if u.path == "/" and r.method == "GET":
+            return answer(200, "<html>Seller Hub</html>", [("set-cookie", "T=made-up-visitor; Path=/")])
+        if u.path == "/login":
+            if body["username"] == "bad@example.com":
+                return answer(401, {"code": 1001, "message": "Invalid credentials", "data": None, "ok": False})
+            return answer(200, {"code": 1000}, [("set-cookie", "SN=made-up-session; Path=/")])
+        if u.path == "/getFeaturesForSeller":
+            return answer(200, {"csrfToken": "csrf-1", "sellerId": "seller9",
+                                "sellerDetails": {"displayName": "Made Up Seller"}})
+        if u.path == "/napi/metrics/search":
+            if body["interval"] == "MONTHLY":
+                if body["page_number"] == 0:
+                    return answer(200, {"total_pages": 2, "data": [
+                        {"gross_units": 10, "gross_amount": 5000.5, "cancellation_units": 2, "return_units": None},
+                        {"gross_units": "3", "return_amount": 120.25}]})
+                return answer(200, {"total_pages": 2, "data": [{"gross_units": 1, "cancellation_amount": 99}]})
+            day = body["filters"][0]["range_from"]
+            if day == "2026-12-01":
+                return answer(200, {"total_pages": None, "data": [{"gross_units": 4, "cancellation_units": 1},
+                                                                  {"gross_units": 2.0}]})
+            return answer(200, {"data": []})
+        if u.path == "/napi/metrics/bizReport/report/getReportsV2":
+            group, page, name = body["reportGroup"], body["starting_page"], body["reportName"]
+            if group == "Tax Reports":
+                return answer(500, "<html>server busy</html>")
+            if group == "Analytics Report" and name == "Sales Report":
+                return answer(200, {"report_requests": [fk_request("R0", name, "2026-11-01", "2026-11-07",
+                                                                   "EXPIRED", NOV20)], "has_more": False})
+            if group != "Fulfilment Reports":
+                return answer(200, {"report_requests": [], "has_more": False})
+            if page == 1:
+                lists[name] = lists.get(name, 0) + 1
+            rows1, rows2 = fk_report_rows(name, lists[name])
+            return answer(200, {"report_requests": rows1 if page == 1 else rows2,
+                                "has_more": page == 1 and bool(rows2)})
+        if u.path == "/napi/metrics/bizReport/submitReport":
+            name = dict(parse_qsl(u.query))["reportName"]
+            if name == "Tax Invoice":
+                return answer(500, {"message": "429: daily quota exceeded"})
+            rid = {"Returns": ["R9", "R10"], "Stock": ["ST2", "ST3"]}[name][n - 1]
+            return answer(200, {"request_id": {"request_id": rid}})
+        if u.path.startswith("/napi/metrics/bizReport/downloadReport/"):
+            return answer(200, XLSX, SHEET)
+        if u.path == "/napi/listing/listingsDataForStates":
+            f = body["search_filters"]
+            k = tuple((k, v if isinstance(v, str) else v[0]) for k, v in f.items())
+            if f["internal_state"] == "INACTIVE":
+                return answer(200, {"listing_data_response": []})
+            count, ids = FK_LISTINGS[k]
+            return answer(200, {"count": count, "listing_data_response": [
+                {"listing_id": i, "sku_id": f"SKU-{i}", "seen": len(k)} for i in ids]})
+        if u.path == "/napi/listing/listingsFilterValues":
+            field = body["requested_filter"]
+            if body["internal_state"] == "INACTIVATED_BY_FLIPKART":
+                return answer(200, {"search_filter_value": {field: [f"{field[0]}1"]}})
+            tree = {"vertical": {"z_first": [{"id": "kurta", "display_name": "Kurta"}], "a_then": {"children": {"id": 7}},
+                                 "m": ["kurta", "saree"]},
+                    "brand": ["B1", "B2", "B1"]}[field]
+            return answer(200, {"search_filter_value": {field: tree}})
+        if u.path == "/napi/listing/listingsStockCount":
+            if any(x["listing_id"] == "L9" for x in body):
+                return answer(503, "<html>unavailable</html>")
+            return answer(200, {x["listing_id"]: {"FBF": [], "NON_FBF": [{"quantity": 3, "locationId": "W1"}],
+                                                  "asked": x["service_profile"]} for x in body})
+        if u.path == "/napi/darwin/finalTier":
+            return answer(200, {"tier": "silver"})
+        if u.path == "/napi/graphql":
+            ls = body["variables"]["listings"]
+            if ls[0]["listing_id"] == "L3":
+                return answer(200, {"data": None})
+            return answer(200, {"data": {"getAverageSettlementPrice": {
+                x["listing_id"]: {"selling_price": x.get("selling_price"), "settlement_value": 500} for x in ls}}})
+        if u.path == "/orchestrator/graphql":
+            op = body["operationName"]
+            if op == "GetClosingFeeOrchestrator" and n == 1:
+                return answer(502, "<html>bad gateway</html>")
+            if op == "GetCollectionFeeOrchestrator":
+                return answer(200, {"data": {"settlement": None}})
+            field = {"GetPlatformFeeOrchestrator": "platformFee", "GetClosingFeeOrchestrator": "closingFee",
+                     "GetReverseShippingFeeOrchestrator": "reverseShippingFee"}[op]
+            return answer(200, {"data": {"settlement": {field: {"displayName": op, "slabs": [{"asp": {"start": 0}}]}}}})
+        if u.path == "/napi/listing/priceUpdateHistory":
+            if dict(parse_qsl(u.query))["id"] == "L2":
+                return answer(404, "<html>no</html>")
+            return answer(200, [{"channel": "SELLER_HUB", "timestamp": 1765000000000, "old_value": 600, "new_value": 650}])
+        if u.path == "/napi/listing/updateSellingPrice":
+            sku = next(iter(body["listingUpdate"]))
+            if sku == "SKU2":
+                return answer(200, {})
+            return answer(200, {sku: {"status": "SUCCESS"}})
+        return answer(599, f"no made-up answer for {r.method} {r.url}")
+
+    return route
+
+
+def flipkart() -> None:
+    import importlib
+    from datetime import datetime
+
+    from ultron.workings.portals import flipkart as m
+    m = importlib.reload(m)
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(FK_NOW)
+
+    real_sleep = m.time.sleep
+    m.time.sleep = lambda s: None  # type: ignore[attr-defined]
+    m.datetime = Fixed  # type: ignore[misc]
+    results: list = []
+    try:
+        with Recorder(fk_route()) as rec:
+            bad = m.FlipkartClient("bad@example.com", "made-up password")
+            step(results, "login refused", lambda: bad.login())
+            c = m.FlipkartClient("seller@example.com", "made-up password")
+            step(results, "login", lambda: c.login())
+            step(results, "earn_more", lambda: c.earn_more(date(2026, 11, 1), date(2026, 11, 30)))
+            step(results, "fbf_units", lambda: c.fbf_units([date(2026, 12, 1), date(2026, 12, 2)]))
+            step(results, "sales report", lambda: c.report("Sales Report", date(2026, 12, 1), date(2026, 12, 7)))
+            step(results, "returns report", lambda: c.report("Returns", date(2026, 12, 1), date(2026, 12, 7),
+                                                             made_from=date(2026, 12, 1)))
+            step(results, "quota", lambda: c.report("Tax Invoice", date(2026, 12, 1), date(2026, 12, 7)))
+            step(results, "not ready", lambda: c.report("Stock", date(2026, 12, 1), date(2026, 12, 7), wait_minutes=0))
+            step(results, "changed", lambda: c.report_requests(1, name="Bad"))
+            c.LIST_MAX = 3
+            step(results, "listings", lambda: c.listings("ACTIVE", page_size=2))
+            step(results, "last_count", lambda: c.last_count)
+            step(results, "listings none", lambda: c.listings("INACTIVE", page_size=2))
+            step(results, "listings partial", lambda: c.listings("INACTIVE", page_size=2, complete=False))
+            step(results, "listings over", lambda: c.listings("INACTIVATED_BY_FLIPKART", page_size=2))
+            items = [{"listing_id": "L1", "service_profile": "FBF"}, {"listing_id": "L2", "service_profile": None},
+                     {"listing_id": "L3"}]
+            step(results, "stock", lambda: c.stock(items, chunk=2))
+            step(results, "stock refused", lambda: c.stock([{"listing_id": "L9"}]))
+            step(results, "tier", lambda: c.tier())
+            calc = [{"listing_id": "L1", "selling_price": 999}, {"listing_id": "L2", "type": "reverse",
+                                                                  "settlement_value": 500},
+                    {"listing_id": "L3", "selling_price": 1}]
+            step(results, "calculator", lambda: c.calculator(calc, "silver", chunk=2))
+            step(results, "rate_card", lambda: c.rate_card("FSN1", "silver"))
+            step(results, "price_history", lambda: c.price_history("L1"))
+            step(results, "price_history refused", lambda: c.price_history("L2", "ssp"))
+            step(results, "update", lambda: c.update_settlement("SKU 1/A", "FSN1", 1299.0, 899, 650, "Made Up Seller"))
+            step(results, "update no answer", lambda: c.update_settlement("SKU2", "FSN2", 999, 500, 400, "Made Up Seller"))
+            step(results, "seller_name", lambda: c.seller_name())
+    finally:
+        m.time.sleep = real_sleep  # type: ignore[attr-defined]
+        importlib.reload(m)
+    save("flipkart", rec.calls, results, {"now": FK_NOW})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
-         "myntra_api": myntra_api, "myntra_ads": myntra_ads}
+         "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart}
 
 
 def main(names: list[str]) -> int:

@@ -1,0 +1,4975 @@
+{
+ "calls": [
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+U2VsbGVyIEh1YjwvaHRtbD4=",
+    "headers": [
+     [
+      "set-cookie",
+      "T=made-up-visitor; Path=/"
+     ],
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "seller.flipkart.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb2RlIjogMTAwMSwgIm1lc3NhZ2UiOiAiSW52YWxpZCBjcmVkZW50aWFscyIsICJkYXRhIjogbnVsbCwgIm9rIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 401,
+    "url": "https://seller.flipkart.com/login"
+   },
+   "body": {
+    "json": {
+     "authName": "flipkart",
+     "password": "made-up password",
+     "userNameType": "email",
+     "username": "bad@example.com"
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/javascript, */*; q=0.01",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "105",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+U2VsbGVyIEh1YjwvaHRtbD4=",
+    "headers": [
+     [
+      "set-cookie",
+      "T=made-up-visitor; Path=/"
+     ],
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "seller.flipkart.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb2RlIjogMTAwMH0=",
+    "headers": [
+     [
+      "set-cookie",
+      "SN=made-up-session; Path=/"
+     ],
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/login"
+   },
+   "body": {
+    "json": {
+     "authName": "flipkart",
+     "password": "made-up password",
+     "userNameType": "email",
+     "username": "seller@example.com"
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/javascript, */*; q=0.01",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "108",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/login"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjc3JmVG9rZW4iOiAiY3NyZi0xIiwgInNlbGxlcklkIjogInNlbGxlcjkiLCAic2VsbGVyRGV0YWlscyI6IHsiZGlzcGxheU5hbWUiOiAiTWFkZSBVcCBTZWxsZXIifX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/getFeaturesForSeller"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/javascript, */*; q=0.01",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "host": "seller.flipkart.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/getFeaturesForSeller"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJ0b3RhbF9wYWdlcyI6IDIsICJkYXRhIjogW3siZ3Jvc3NfdW5pdHMiOiAxMCwgImdyb3NzX2Ftb3VudCI6IDUwMDAuNSwgImNhbmNlbGxhdGlvbl91bml0cyI6IDIsICJyZXR1cm5fdW5pdHMiOiBudWxsfSwgeyJncm9zc191bml0cyI6ICIzIiwgInJldHVybl9hbW91bnQiOiAxMjAuMjV9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/search"
+   },
+   "body": {
+    "json": {
+     "aggregate_by": "all",
+     "derived_metrics": [],
+     "filters": [
+      {
+       "field_name": "date",
+       "filter_type": "RANGE_MATCH",
+       "range_from": "2026-11-01",
+       "range_to": "2026-11-30"
+      }
+     ],
+     "interval": "MONTHLY",
+     "metrics": [
+      {
+       "metric_field": "gross_units",
+       "metric_name": "gross_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "gross_amount",
+       "metric_name": "gross_amount",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "cancellation_units",
+       "metric_name": "cancellation_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "cancellation_amount",
+       "metric_name": "cancellation_amount",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "return_units",
+       "metric_name": "return_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "return_amount",
+       "metric_name": "return_amount",
+       "metric_type": "longSum"
+      }
+     ],
+     "page_number": 0,
+     "page_size": 500,
+     "pivot": [
+      "address_state_code"
+     ],
+     "sort": []
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "797",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-view-name": "sell_more_aggregated_groupby_view"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/search"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJ0b3RhbF9wYWdlcyI6IDIsICJkYXRhIjogW3siZ3Jvc3NfdW5pdHMiOiAxLCAiY2FuY2VsbGF0aW9uX2Ftb3VudCI6IDk5fV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/search"
+   },
+   "body": {
+    "json": {
+     "aggregate_by": "all",
+     "derived_metrics": [],
+     "filters": [
+      {
+       "field_name": "date",
+       "filter_type": "RANGE_MATCH",
+       "range_from": "2026-11-01",
+       "range_to": "2026-11-30"
+      }
+     ],
+     "interval": "MONTHLY",
+     "metrics": [
+      {
+       "metric_field": "gross_units",
+       "metric_name": "gross_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "gross_amount",
+       "metric_name": "gross_amount",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "cancellation_units",
+       "metric_name": "cancellation_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "cancellation_amount",
+       "metric_name": "cancellation_amount",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "return_units",
+       "metric_name": "return_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "return_amount",
+       "metric_name": "return_amount",
+       "metric_type": "longSum"
+      }
+     ],
+     "page_number": 1,
+     "page_size": 500,
+     "pivot": [
+      "address_state_code"
+     ],
+     "sort": []
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "797",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-view-name": "sell_more_aggregated_groupby_view"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/search"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJ0b3RhbF9wYWdlcyI6IG51bGwsICJkYXRhIjogW3siZ3Jvc3NfdW5pdHMiOiA0LCAiY2FuY2VsbGF0aW9uX3VuaXRzIjogMX0sIHsiZ3Jvc3NfdW5pdHMiOiAyLjB9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/search"
+   },
+   "body": {
+    "json": {
+     "aggregate_by": "all",
+     "derived_metrics": [],
+     "filters": [
+      {
+       "field_name": "date",
+       "filter_type": "RANGE_MATCH",
+       "range_from": "2026-12-01",
+       "range_to": "2026-12-01"
+      },
+      {
+       "field_name": "location_id",
+       "filter_type": "FULL_TEXT_MATCH",
+       "text_match_filter_values": [
+        "bhi_vas_wh_nl_01nl",
+        "frk_bts",
+        "gur_san_wh_nl_01nl",
+        "malur_bts",
+        "ulub_bts"
+       ]
+      }
+     ],
+     "interval": "DAILY",
+     "metrics": [
+      {
+       "metric_field": "gross_units",
+       "metric_name": "gross_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "cancellation_units",
+       "metric_name": "cancellation_units",
+       "metric_type": "longSum"
+      }
+     ],
+     "page_number": 0,
+     "page_size": 500,
+     "pivot": [
+      "address_state_code"
+     ],
+     "sort": []
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "604",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-view-name": "sell_more_aggregated_groupby_view"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/search"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW119",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/search"
+   },
+   "body": {
+    "json": {
+     "aggregate_by": "all",
+     "derived_metrics": [],
+     "filters": [
+      {
+       "field_name": "date",
+       "filter_type": "RANGE_MATCH",
+       "range_from": "2026-12-02",
+       "range_to": "2026-12-02"
+      },
+      {
+       "field_name": "location_id",
+       "filter_type": "FULL_TEXT_MATCH",
+       "text_match_filter_values": [
+        "bhi_vas_wh_nl_01nl",
+        "frk_bts",
+        "gur_san_wh_nl_01nl",
+        "malur_bts",
+        "ulub_bts"
+       ]
+      }
+     ],
+     "interval": "DAILY",
+     "metrics": [
+      {
+       "metric_field": "gross_units",
+       "metric_name": "gross_units",
+       "metric_type": "longSum"
+      },
+      {
+       "metric_field": "cancellation_units",
+       "metric_name": "cancellation_units",
+       "metric_type": "longSum"
+      }
+     ],
+     "page_number": 0,
+     "page_size": 500,
+     "pivot": [
+      "address_state_code"
+     ],
+     "sort": []
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "604",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-view-name": "sell_more_aggregated_groupby_view"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/search"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlIxIiwgInJlcG9ydF9uYW1lIjogIlNhbGVzIFJlcG9ydCIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwMCwgInN0YXR1cyI6ICJJTl9QUk9HUkVTUyIsICJmaWx0ZXJzIjogW3sibmFtZSI6ICJvdGhlciIsICJ2YWx1ZSI6IFsieCJdfSwgeyJuYW1lIjogImRhdGUiLCAidmFsdWUiOiBbIjIwMjYtMTItMDEiLCAiMjAyNi0xMi0wNyJdfV19LCB7InJlcXVlc3RfaWQiOiAiUjAiLCAicmVwb3J0X25hbWUiOiAiU2FsZXMgUmVwb3J0IiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMS0wMSIsICIyMDI2LTExLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "125",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "122",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "115",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlIwIiwgInJlcG9ydF9uYW1lIjogIlNhbGVzIFJlcG9ydCIsICJjcmVhdGVkX2F0IjogMTc2MzYwMDAwMDAwMCwgInN0YXR1cyI6ICJFWFBJUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMS0wMSIsICIyMDI2LTExLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "123",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlIxIiwgInJlcG9ydF9uYW1lIjogIlNhbGVzIFJlcG9ydCIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwMCwgInN0YXR1cyI6ICJJTl9QUk9HUkVTUyIsICJmaWx0ZXJzIjogW3sibmFtZSI6ICJvdGhlciIsICJ2YWx1ZSI6IFsieCJdfSwgeyJuYW1lIjogImRhdGUiLCAidmFsdWUiOiBbIjIwMjYtMTItMDEiLCAiMjAyNi0xMi0wNyJdfV19LCB7InJlcXVlc3RfaWQiOiAiUjAiLCAicmVwb3J0X25hbWUiOiAiU2FsZXMgUmVwb3J0IiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMS0wMSIsICIyMDI2LTExLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "125",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "122",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "115",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlIwIiwgInJlcG9ydF9uYW1lIjogIlNhbGVzIFJlcG9ydCIsICJjcmVhdGVkX2F0IjogMTc2MzYwMDAwMDAwMCwgInN0YXR1cyI6ICJFWFBJUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMS0wMSIsICIyMDI2LTExLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "123",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlIxIiwgInJlcG9ydF9uYW1lIjogIlNhbGVzIFJlcG9ydCIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwMCwgInN0YXR1cyI6ICJGSUxFX1NUT1JFRCIsICJmaWx0ZXJzIjogW3sibmFtZSI6ICJvdGhlciIsICJ2YWx1ZSI6IFsieCJdfSwgeyJuYW1lIjogImRhdGUiLCAidmFsdWUiOiBbIjIwMjYtMTItMDEiLCAiMjAyNi0xMi0wNyJdfV19LCB7InJlcXVlc3RfaWQiOiAiUjAiLCAicmVwb3J0X25hbWUiOiAiU2FsZXMgUmVwb3J0IiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMS0wMSIsICIyMDI2LTExLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "125",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "122",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "115",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlIwIiwgInJlcG9ydF9uYW1lIjogIlNhbGVzIFJlcG9ydCIsICJjcmVhdGVkX2F0IjogMTc2MzYwMDAwMDAwMCwgInN0YXR1cyI6ICJFWFBJUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMS0wMSIsICIyMDI2LTExLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Sales Report",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "123",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "UEsDBG1hZGUtdXAgd29ya2Jvb2s=",
+    "headers": [
+     [
+      "content-type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/downloadReport/R1_1764550000000.xlsx?token=R1&sellerId=seller9"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/downloadReport/R1_1764550000000.xlsx?token=R1&sellerId=seller9"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlJUMSIsICJyZXBvcnRfbmFtZSI6ICJSZXR1cm5zIiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "120",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "113",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "110",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXF1ZXN0X2lkIjogeyJyZXF1ZXN0X2lkIjogIlI5In19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Returns"
+   },
+   "body": {
+    "json": {
+     "file_format": "EXCEL",
+     "filters": [
+      {
+       "name": "date",
+       "operator": "RANGE",
+       "values": [
+        "2026-12-01",
+        "2026-12-07"
+       ]
+      }
+     ],
+     "from_date": "2026-12-01",
+     "to_date": "2026-12-07",
+     "type": "ONETIME"
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "172",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Returns"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlJUMSIsICJyZXBvcnRfbmFtZSI6ICJSZXR1cm5zIiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX1dLCAiaGFzX21vcmUiOiB0cnVlfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "120",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "113",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "110",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlJUMSIsICJyZXBvcnRfbmFtZSI6ICJSZXR1cm5zIiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX1dLCAiaGFzX21vcmUiOiB0cnVlfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "120",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlI5IiwgInJlcG9ydF9uYW1lIjogIlJldHVybnMiLCAiY3JlYXRlZF9hdCI6IDE3NjQ1NTAwMDAwMDUsICJzdGF0dXMiOiAiRkFJTEVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Returns",
+     "starting_page": 2,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "120",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "113",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "110",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXF1ZXN0X2lkIjogeyJyZXF1ZXN0X2lkIjogIlIxMCJ9fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Returns"
+   },
+   "body": {
+    "json": {
+     "file_format": "EXCEL",
+     "filters": [
+      {
+       "name": "date",
+       "operator": "RANGE",
+       "values": [
+        "2026-12-01",
+        "2026-12-07"
+       ]
+      }
+     ],
+     "from_date": "2026-12-01",
+     "to_date": "2026-12-07",
+     "type": "ONETIME"
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "172",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Returns"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlJUMSIsICJyZXBvcnRfbmFtZSI6ICJSZXR1cm5zIiwgImNyZWF0ZWRfYXQiOiAxNzYzNjAwMDAwMDAwLCAic3RhdHVzIjogIkZJTEVfU1RPUkVEIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX0sIHsicmVxdWVzdF9pZCI6ICJSMTAiLCAicmVwb3J0X25hbWUiOiAiUmV0dXJucyIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwOSwgInN0YXR1cyI6ICJGSUxFX1NUT1JFRCIsICJmaWx0ZXJzIjogW3sibmFtZSI6ICJvdGhlciIsICJ2YWx1ZSI6IFsieCJdfSwgeyJuYW1lIjogImRhdGUiLCAidmFsdWUiOiBbIjIwMjYtMTItMDEiLCAiMjAyNi0xMi0wNyJdfV19XSwgImhhc19tb3JlIjogdHJ1ZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "120",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "113",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "110",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Returns",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "UEsDBG1hZGUtdXAgd29ya2Jvb2s=",
+    "headers": [
+     [
+      "content-type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/downloadReport/R10_1764550000009.xlsx?token=R10&sellerId=seller9"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/downloadReport/R10_1764550000009.xlsx?token=R10&sellerId=seller9"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Tax Invoice",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "124",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Tax Invoice",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Tax Invoice",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "121",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Tax Invoice",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "114",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Tax Invoice",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "122",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJtZXNzYWdlIjogIjQyOTogZGFpbHkgcXVvdGEgZXhjZWVkZWQifQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Tax%20Invoice"
+   },
+   "body": {
+    "json": {
+     "file_format": "EXCEL",
+     "filters": [
+      {
+       "name": "date",
+       "operator": "RANGE",
+       "values": [
+        "2026-12-01",
+        "2026-12-07"
+       ]
+      }
+     ],
+     "from_date": "2026-12-01",
+     "to_date": "2026-12-07",
+     "type": "ONETIME"
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "172",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Tax%20Invoice"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlNUMSIsICJyZXBvcnRfbmFtZSI6ICJTdG9jayIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwMCwgInN0YXR1cyI6ICJSVU5OSU5HIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "111",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "115",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "108",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "116",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlNUMSIsICJyZXBvcnRfbmFtZSI6ICJTdG9jayIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwMCwgInN0YXR1cyI6ICJSVU5OSU5HIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "111",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "115",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "108",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "116",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXF1ZXN0X2lkIjogeyJyZXF1ZXN0X2lkIjogIlNUMiJ9fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Stock"
+   },
+   "body": {
+    "json": {
+     "file_format": "EXCEL",
+     "filters": [
+      {
+       "name": "date",
+       "operator": "RANGE",
+       "values": [
+        "2026-12-01",
+        "2026-12-07"
+       ]
+      }
+     ],
+     "from_date": "2026-12-01",
+     "to_date": "2026-12-07",
+     "type": "ONETIME"
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "172",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/submitReport?reportName=Stock"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIlNUMSIsICJyZXBvcnRfbmFtZSI6ICJTdG9jayIsICJjcmVhdGVkX2F0IjogMTc2NDU1MDAwMDAwMCwgInN0YXR1cyI6ICJSVU5OSU5HIiwgImZpbHRlcnMiOiBbeyJuYW1lIjogIm90aGVyIiwgInZhbHVlIjogWyJ4Il19LCB7Im5hbWUiOiAiZGF0ZSIsICJ2YWx1ZSI6IFsiMjAyNi0xMi0wMSIsICIyMDI2LTEyLTA3Il19XX0sIHsicmVxdWVzdF9pZCI6ICJTVDIiLCAicmVwb3J0X25hbWUiOiAiU3RvY2siLCAiY3JlYXRlZF9hdCI6IDE3NjQ1NTAwMDAwMDEsICJzdGF0dXMiOiAiUlVOTklORyIsICJmaWx0ZXJzIjogW3sibmFtZSI6ICJvdGhlciIsICJ2YWx1ZSI6IFsieCJdfSwgeyJuYW1lIjogImRhdGUiLCAidmFsdWUiOiBbIjIwMjYtMTItMDEiLCAiMjAyNi0xMi0wNyJdfV19XSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "118",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+c2VydmVyIGJ1c3k8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Tax Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "111",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Payment Reports",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "115",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Invoices",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "108",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbXSwgImhhc19tb3JlIjogZmFsc2V9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Analytics Report",
+     "reportName": "Stock",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "116",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXBvcnRfcmVxdWVzdHMiOiBbeyJyZXF1ZXN0X2lkIjogIkJBRDEiLCAicmVwb3J0X25hbWUiOiAiQmFkIiwgImNyZWF0ZWRfYXQiOiAiYWJjIiwgInN0YXR1cyI6ICJET05FIn1dLCAiaGFzX21vcmUiOiBmYWxzZX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+   },
+   "body": {
+    "json": {
+     "enable": true,
+     "page_size": 50,
+     "reportGroup": "Fulfilment Reports",
+     "reportName": "Bad",
+     "starting_page": 1,
+     "status": null
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "116",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/metrics/bizReport/report/getReportsV2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDUsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkwxIiwgInNrdV9pZCI6ICJTS1UtTDEiLCAic2VlbiI6IDF9LCB7Imxpc3RpbmdfaWQiOiAiTDIiLCAic2t1X2lkIjogIlNLVS1MMiIsICJzZWVuIjogMX1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "ACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzZWFyY2hfZmlsdGVyX3ZhbHVlIjogeyJ2ZXJ0aWNhbCI6IHsiel9maXJzdCI6IFt7ImlkIjogImt1cnRhIiwgImRpc3BsYXlfbmFtZSI6ICJLdXJ0YSJ9XSwgImFfdGhlbiI6IHsiY2hpbGRyZW4iOiB7ImlkIjogN319LCAibSI6IFsia3VydGEiLCAic2FyZWUiXX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+   },
+   "body": {
+    "json": {
+     "internal_state": "ACTIVE",
+     "requested_filter": "vertical",
+     "search_filters": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "77",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDIsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkwxIiwgInNrdV9pZCI6ICJTS1UtTDEiLCAic2VlbiI6IDJ9LCB7Imxpc3RpbmdfaWQiOiAiTDMiLCAic2t1X2lkIjogIlNLVS1MMyIsICJzZWVuIjogMn1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "ACTIVE",
+      "vertical": [
+       "kurta"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "138",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDAsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "ACTIVE",
+      "vertical": [
+       "7"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "134",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDQsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkw0IiwgInNrdV9pZCI6ICJTS1UtTDQiLCAic2VlbiI6IDJ9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "ACTIVE",
+      "vertical": [
+       "saree"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "138",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzZWFyY2hfZmlsdGVyX3ZhbHVlIjogeyJicmFuZCI6IFsiQjEiLCAiQjIiLCAiQjEiXX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+   },
+   "body": {
+    "json": {
+     "internal_state": "ACTIVE",
+     "requested_filter": "brand",
+     "search_filters": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "74",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDEsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkw0IiwgInNrdV9pZCI6ICJTS1UtTDQiLCAic2VlbiI6IDN9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "brand": [
+       "B1"
+      ],
+      "internal_state": "ACTIVE",
+      "vertical": [
+       "saree"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "153",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDEsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "brand": [
+       "B2"
+      ],
+      "internal_state": "ACTIVE",
+      "vertical": [
+       "saree"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "153",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDUsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkwxIiwgInNrdV9pZCI6ICJTS1UtTDEiLCAic2VlbiI6IDF9LCB7Imxpc3RpbmdfaWQiOiAiTDIiLCAic2t1X2lkIjogIlNLVS1MMiIsICJzZWVuIjogMX1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "ACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "117",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzZWFyY2hfZmlsdGVyX3ZhbHVlIjogeyJicmFuZCI6IFsiQjEiLCAiQjIiLCAiQjEiXX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+   },
+   "body": {
+    "json": {
+     "internal_state": "ACTIVE",
+     "requested_filter": "brand",
+     "search_filters": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "74",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDEsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkw0IiwgInNrdV9pZCI6ICJTS1UtTDQiLCAic2VlbiI6IDJ9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "brand": [
+       "B1"
+      ],
+      "internal_state": "ACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "132",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDIsICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIkw1IiwgInNrdV9pZCI6ICJTS1UtTDUiLCAic2VlbiI6IDJ9LCB7Imxpc3RpbmdfaWQiOiAiTDIiLCAic2t1X2lkIjogIlNLVS1MMiIsICJzZWVuIjogMn1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "brand": [
+       "B2"
+      ],
+      "internal_state": "ACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "132",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVE"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "119",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDksICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIlgxIiwgInNrdV9pZCI6ICJTS1UtWDEiLCAic2VlbiI6IDF9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVATED_BY_FLIPKART"
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "134",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzZWFyY2hfZmlsdGVyX3ZhbHVlIjogeyJ2ZXJ0aWNhbCI6IFsidjEiXX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+   },
+   "body": {
+    "json": {
+     "internal_state": "INACTIVATED_BY_FLIPKART",
+     "requested_filter": "vertical",
+     "search_filters": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "94",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDksICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIlgyIiwgInNrdV9pZCI6ICJTS1UtWDIiLCAic2VlbiI6IDJ9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "internal_state": "INACTIVATED_BY_FLIPKART",
+      "vertical": [
+       "v1"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "152",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzZWFyY2hfZmlsdGVyX3ZhbHVlIjogeyJicmFuZCI6IFsiYjEiXX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+   },
+   "body": {
+    "json": {
+     "internal_state": "INACTIVATED_BY_FLIPKART",
+     "requested_filter": "brand",
+     "search_filters": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "91",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsFilterValues"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjb3VudCI6IDksICJsaXN0aW5nX2RhdGFfcmVzcG9uc2UiOiBbeyJsaXN0aW5nX2lkIjogIlgzIiwgInNrdV9pZCI6ICJTS1UtWDMiLCAic2VlbiI6IDN9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+   },
+   "body": {
+    "json": {
+     "column": {
+      "pagination": {
+       "batch_no": 0,
+       "batch_size": 2
+      }
+     },
+     "search_filters": {
+      "brand": [
+       "b1"
+      ],
+      "internal_state": "INACTIVATED_BY_FLIPKART",
+      "vertical": [
+       "v1"
+      ]
+     },
+     "search_text": ""
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "167",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsDataForStates"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJMMSI6IHsiRkJGIjogW10sICJOT05fRkJGIjogW3sicXVhbnRpdHkiOiAzLCAibG9jYXRpb25JZCI6ICJXMSJ9XSwgImFza2VkIjogIkZCRiJ9LCAiTDIiOiB7IkZCRiI6IFtdLCAiTk9OX0ZCRiI6IFt7InF1YW50aXR5IjogMywgImxvY2F0aW9uSWQiOiAiVzEifV0sICJhc2tlZCI6ICJOT05fRkJGIn19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+   },
+   "body": {
+    "json": [
+     {
+      "listing_id": "L1",
+      "service_profile": "FBF"
+     },
+     {
+      "listing_id": "L2",
+      "service_profile": "NON_FBF"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "93",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJMMyI6IHsiRkJGIjogW10sICJOT05fRkJGIjogW3sicXVhbnRpdHkiOiAzLCAibG9jYXRpb25JZCI6ICJXMSJ9XSwgImFza2VkIjogIk5PTl9GQkYifX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+   },
+   "body": {
+    "json": [
+     {
+      "listing_id": "L3",
+      "service_profile": "NON_FBF"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "49",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+dW5hdmFpbGFibGU8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+   },
+   "body": {
+    "json": [
+     {
+      "listing_id": "L9",
+      "service_profile": "NON_FBF"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "49",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+dW5hdmFpbGFibGU8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+   },
+   "body": {
+    "json": [
+     {
+      "listing_id": "L9",
+      "service_profile": "NON_FBF"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "49",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+dW5hdmFpbGFibGU8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+   },
+   "body": {
+    "json": [
+     {
+      "listing_id": "L9",
+      "service_profile": "NON_FBF"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "49",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/listingsStockCount"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJ0aWVyIjogInNpbHZlciJ9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/darwin/finalTier"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/napi/darwin/finalTier"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJnZXRBdmVyYWdlU2V0dGxlbWVudFByaWNlIjogeyJMMSI6IHsic2VsbGluZ19wcmljZSI6IDk5OSwgInNldHRsZW1lbnRfdmFsdWUiOiA1MDB9LCAiTDIiOiB7InNlbGxpbmdfcHJpY2UiOiBudWxsLCAic2V0dGxlbWVudF92YWx1ZSI6IDUwMH19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/graphql"
+   },
+   "body": {
+    "json": {
+     "operationName": "settlements_calculator_web_getAverageSettlementPrice",
+     "query": "query settlements_calculator_web_getAverageSettlementPrice($darwin_tier: String, $listings: [OptionalInputParams], $reward_params: IRewardParams, $page_name: String, $include_returns: Boolean, $new_reverse_api: Boolean) {\n  getAverageSettlementPrice: getAverageSettlementPrice(\n    darwin_tier: $darwin_tier\n    listings: $listings\n    reward_params: $reward_params\n    page_name: $page_name\n    include_returns: $include_returns\n    new_reverse_api: $new_reverse_api\n  )\n}",
+     "variables": {
+      "darwin_tier": "silver",
+      "include_returns": false,
+      "listings": [
+       {
+        "listing_id": "L1",
+        "selling_price": 999
+       },
+       {
+        "listing_id": "L2",
+        "settlement_value": 500,
+        "type": "reverse"
+       }
+      ],
+      "new_reverse_api": true,
+      "page_name": "",
+      "reward_params": {}
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "796",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/graphql"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogbnVsbH0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/graphql"
+   },
+   "body": {
+    "json": {
+     "operationName": "settlements_calculator_web_getAverageSettlementPrice",
+     "query": "query settlements_calculator_web_getAverageSettlementPrice($darwin_tier: String, $listings: [OptionalInputParams], $reward_params: IRewardParams, $page_name: String, $include_returns: Boolean, $new_reverse_api: Boolean) {\n  getAverageSettlementPrice: getAverageSettlementPrice(\n    darwin_tier: $darwin_tier\n    listings: $listings\n    reward_params: $reward_params\n    page_name: $page_name\n    include_returns: $include_returns\n    new_reverse_api: $new_reverse_api\n  )\n}",
+     "variables": {
+      "darwin_tier": "silver",
+      "include_returns": false,
+      "listings": [
+       {
+        "listing_id": "L3",
+        "selling_price": 1
+       }
+      ],
+      "new_reverse_api": true,
+      "page_name": "",
+      "reward_params": {}
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "734",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/graphql"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJzZXR0bGVtZW50IjogeyJwbGF0Zm9ybUZlZSI6IHsiZGlzcGxheU5hbWUiOiAiR2V0UGxhdGZvcm1GZWVPcmNoZXN0cmF0b3IiLCAic2xhYnMiOiBbeyJhc3AiOiB7InN0YXJ0IjogMH19XX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/orchestrator/graphql?"
+   },
+   "body": {
+    "json": {
+     "operationName": "GetPlatformFeeOrchestrator",
+     "query": "query GetPlatformFeeOrchestrator($input: SettlementInput!) { settlement(input: $input) { platformFee { displayName namespace agreementIds serviceProfile slabs { asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } shippingSlab { start end asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } agreementParameters { localFee zonalFee nationalFee startSlab incrementalSlab } } } } } }",
+     "variables": {
+      "input": {
+       "darwinTier": "silver",
+       "date": "2026-12-15 09:30:00",
+       "fsn": "FSN1",
+       "partnerContext": "flipkart",
+       "serviceProfile": "NON_FBF"
+      }
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "869",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/orchestrator/graphql?"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YmFkIGdhdGV3YXk8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 502,
+    "url": "https://seller.flipkart.com/orchestrator/graphql?"
+   },
+   "body": {
+    "json": {
+     "operationName": "GetClosingFeeOrchestrator",
+     "query": "query GetClosingFeeOrchestrator($input: SettlementInput!) { settlement(input: $input) { closingFee { displayName namespace agreementIds serviceProfile slabs { asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } shippingSlab { start end asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } agreementParameters { localFee zonalFee nationalFee startSlab incrementalSlab } } } } } }",
+     "variables": {
+      "input": {
+       "darwinTier": "silver",
+       "date": "2026-12-15 09:30:00",
+       "fsn": "FSN1",
+       "partnerContext": "flipkart",
+       "serviceProfile": "NON_FBF"
+      }
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "866",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/orchestrator/graphql?"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJzZXR0bGVtZW50IjogeyJjbG9zaW5nRmVlIjogeyJkaXNwbGF5TmFtZSI6ICJHZXRDbG9zaW5nRmVlT3JjaGVzdHJhdG9yIiwgInNsYWJzIjogW3siYXNwIjogeyJzdGFydCI6IDB9fV19fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/orchestrator/graphql?"
+   },
+   "body": {
+    "json": {
+     "operationName": "GetClosingFeeOrchestrator",
+     "query": "query GetClosingFeeOrchestrator($input: SettlementInput!) { settlement(input: $input) { closingFee { displayName namespace agreementIds serviceProfile slabs { asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } shippingSlab { start end asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } agreementParameters { localFee zonalFee nationalFee startSlab incrementalSlab } } } } } }",
+     "variables": {
+      "input": {
+       "darwinTier": "silver",
+       "date": "2026-12-15 09:30:00",
+       "fsn": "FSN1",
+       "partnerContext": "flipkart",
+       "serviceProfile": "NON_FBF"
+      }
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "866",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/orchestrator/graphql?"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJzZXR0bGVtZW50IjogbnVsbH19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/orchestrator/graphql?"
+   },
+   "body": {
+    "json": {
+     "operationName": "GetCollectionFeeOrchestrator",
+     "query": "query GetCollectionFeeOrchestrator($input: SettlementInput!) { settlement(input: $input) { collectionFee { displayName namespace agreementIds serviceProfile slabs { asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } shippingSlab { start end asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } agreementParameters { localFee zonalFee nationalFee startSlab incrementalSlab } } } } } }",
+     "variables": {
+      "input": {
+       "darwinTier": "silver",
+       "date": "2026-12-15 09:30:00",
+       "fsn": "FSN1",
+       "partnerContext": "flipkart",
+       "serviceProfile": "NON_FBF"
+      }
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "875",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/orchestrator/graphql?"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogeyJzZXR0bGVtZW50IjogeyJyZXZlcnNlU2hpcHBpbmdGZWUiOiB7ImRpc3BsYXlOYW1lIjogIkdldFJldmVyc2VTaGlwcGluZ0ZlZU9yY2hlc3RyYXRvciIsICJzbGFicyI6IFt7ImFzcCI6IHsic3RhcnQiOiAwfX1dfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/orchestrator/graphql?"
+   },
+   "body": {
+    "json": {
+     "operationName": "GetReverseShippingFeeOrchestrator",
+     "query": "query GetReverseShippingFeeOrchestrator($input: SettlementInput!) { settlement(input: $input) { reverseShippingFee { displayName namespace agreementIds serviceProfile slabs { asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } shippingSlab { start end asp { start end agreementParameters { fixedRate prepaid postpaid localFee zonalFee nationalFee localAdditionalCharges zonalAdditionalCharges nationalAdditionalCharges startSlab incrementalSlab } } agreementParameters { localFee zonalFee nationalFee startSlab incrementalSlab } } } } } }",
+     "variables": {
+      "input": {
+       "darwinTier": "silver",
+       "date": "2026-12-15 09:30:00",
+       "fsn": "FSN1",
+       "partnerContext": "flipkart",
+       "serviceProfile": "NON_FBF"
+      }
+     }
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "890",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/orchestrator/graphql?"
+  },
+  {
+   "answer": {
+    "body_b64": "W3siY2hhbm5lbCI6ICJTRUxMRVJfSFVCIiwgInRpbWVzdGFtcCI6IDE3NjUwMDAwMDAwMDAsICJvbGRfdmFsdWUiOiA2MDAsICJuZXdfdmFsdWUiOiA2NTB9XQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/priceUpdateHistory?id=L1&attribute=esp"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/napi/listing/priceUpdateHistory?id=L1&attribute=esp"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bm88L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 404,
+    "url": "https://seller.flipkart.com/napi/listing/priceUpdateHistory?id=L2&attribute=ssp"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/napi/listing/priceUpdateHistory?id=L2&attribute=ssp"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJTS1UgMS9BIjogeyJzdGF0dXMiOiAiU1VDQ0VTUyJ9fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/updateSellingPrice?userName=Made%20Up%20Seller"
+   },
+   "body": {
+    "json": {
+     "listingUpdate": {
+      "SKU 1/A": {
+       "price": {
+        "currency": "INR",
+        "esp": 650,
+        "mrp": 1299.0,
+        "selling_price": 899
+       },
+       "product_id": "FSN1"
+      }
+     },
+     "priceRecoUpdate": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "142",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/updateSellingPrice?userName=Made%20Up%20Seller"
+  },
+  {
+   "answer": {
+    "body_b64": "e30=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/napi/listing/updateSellingPrice?userName=Made%20Up%20Seller"
+   },
+   "body": {
+    "json": {
+     "listingUpdate": {
+      "SKU2": {
+       "price": {
+        "currency": "INR",
+        "esp": 400,
+        "mrp": 999,
+        "selling_price": 500
+       },
+       "product_id": "FSN2"
+      }
+     },
+     "priceRecoUpdate": {}
+    }
+   },
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "136",
+    "content-type": "application/json",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "fk-csrf-token": "csrf-1",
+    "host": "seller.flipkart.com",
+    "origin": "https://seller.flipkart.com",
+    "referer": "https://seller.flipkart.com/index.html",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://seller.flipkart.com/napi/listing/updateSellingPrice?userName=Made%20Up%20Seller"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJjc3JmVG9rZW4iOiAiY3NyZi0xIiwgInNlbGxlcklkIjogInNlbGxlcjkiLCAic2VsbGVyRGV0YWlscyI6IHsiZGlzcGxheU5hbWUiOiAiTWFkZSBVcCBTZWxsZXIifX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://seller.flipkart.com/getFeaturesForSeller"
+   },
+   "body": null,
+   "headers": {
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "cookie": "T=made-up-visitor; SN=made-up-session",
+    "host": "seller.flipkart.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://seller.flipkart.com/getFeaturesForSeller"
+  }
+ ],
+ "results": [
+  {
+   "error": "Flipkart login failed: HTTP 401 {'code': 1001, 'message': 'Invalid credentials', 'data': None, 'ok': False}",
+   "step": "login refused"
+  },
+  {
+   "result": null,
+   "step": "login"
+  },
+  {
+   "result": {
+    "cancellation_amount": 99.0,
+    "cancellation_units": 2.0,
+    "gross_amount": 5000.5,
+    "gross_units": 14.0,
+    "return_amount": 120.25,
+    "return_units": 0.0
+   },
+   "step": "earn_more"
+  },
+  {
+   "result": [
+    {
+     "2026-12-01": 6
+    },
+    {
+     "2026-12-01": 1
+    }
+   ],
+   "step": "fbf_units"
+  },
+  {
+   "result": [
+    "Flipkart Sales Report 2026-12-01 to 2026-12-07.xlsx",
+    {
+     "b64": "UEsDBG1hZGUtdXAgd29ya2Jvb2s="
+    }
+   ],
+   "step": "sales report"
+  },
+  {
+   "result": [
+    "Flipkart Returns 2026-12-01 to 2026-12-07.xlsx",
+    {
+     "b64": "UEsDBG1hZGUtdXAgd29ya2Jvb2s="
+    }
+   ],
+   "step": "returns report"
+  },
+  {
+   "error": "Flipkart's daily quota of 20 reports is used up: run it again tomorrow",
+   "step": "quota"
+  },
+  {
+   "error": "Flipkart Stock report not ready after 0 min (RUNNING)",
+   "step": "not ready"
+  },
+  {
+   "error": "Flipkart report request BAD1 came in another shape: created_at (int_parsing), filters (missing)",
+   "step": "changed"
+  },
+  {
+   "result": [
+    {
+     "listing_id": "L1",
+     "seen": 1,
+     "sku_id": "SKU-L1"
+    },
+    {
+     "listing_id": "L2",
+     "seen": 2,
+     "sku_id": "SKU-L2"
+    },
+    {
+     "listing_id": "L3",
+     "seen": 2,
+     "sku_id": "SKU-L3"
+    },
+    {
+     "listing_id": "L4",
+     "seen": 2,
+     "sku_id": "SKU-L4"
+    },
+    {
+     "listing_id": "L5",
+     "seen": 2,
+     "sku_id": "SKU-L5"
+    }
+   ],
+   "step": "listings"
+  },
+  {
+   "result": 5,
+   "step": "last_count"
+  },
+  {
+   "error": "Flipkart listings: read 0 of None",
+   "step": "listings none"
+  },
+  {
+   "result": [],
+   "step": "listings partial"
+  },
+  {
+   "error": "Flipkart listings: 9 in {'internal_state': 'INACTIVATED_BY_FLIPKART', 'vertical': ['v1'], 'brand': ['b1']}, over the 3 it gives",
+   "step": "listings over"
+  },
+  {
+   "result": {
+    "L1": {
+     "FBF": [],
+     "NON_FBF": [
+      {
+       "locationId": "W1",
+       "quantity": 3
+      }
+     ],
+     "asked": "FBF"
+    },
+    "L2": {
+     "FBF": [],
+     "NON_FBF": [
+      {
+       "locationId": "W1",
+       "quantity": 3
+      }
+     ],
+     "asked": "NON_FBF"
+    },
+    "L3": {
+     "FBF": [],
+     "NON_FBF": [
+      {
+       "locationId": "W1",
+       "quantity": 3
+      }
+     ],
+     "asked": "NON_FBF"
+    }
+   },
+   "step": "stock"
+  },
+  {
+   "error": "Flipkart /napi/listing/listingsStockCount: HTTP 503 <html>unavailable</html>",
+   "step": "stock refused"
+  },
+  {
+   "result": "silver",
+   "step": "tier"
+  },
+  {
+   "result": {
+    "L1": {
+     "selling_price": 999,
+     "settlement_value": 500
+    },
+    "L2": {
+     "selling_price": null,
+     "settlement_value": 500
+    }
+   },
+   "step": "calculator"
+  },
+  {
+   "result": {
+    "closingFee": {
+     "displayName": "GetClosingFeeOrchestrator",
+     "slabs": [
+      {
+       "asp": {
+        "start": 0
+       }
+      }
+     ]
+    },
+    "collectionFee": null,
+    "platformFee": {
+     "displayName": "GetPlatformFeeOrchestrator",
+     "slabs": [
+      {
+       "asp": {
+        "start": 0
+       }
+      }
+     ]
+    },
+    "reverseShippingFee": {
+     "displayName": "GetReverseShippingFeeOrchestrator",
+     "slabs": [
+      {
+       "asp": {
+        "start": 0
+       }
+      }
+     ]
+    }
+   },
+   "step": "rate_card"
+  },
+  {
+   "result": [
+    {
+     "channel": "SELLER_HUB",
+     "new_value": 650,
+     "old_value": 600,
+     "timestamp": 1765000000000
+    }
+   ],
+   "step": "price_history"
+  },
+  {
+   "error": "Flipkart price history: HTTP 404",
+   "step": "price_history refused"
+  },
+  {
+   "result": {
+    "status": "SUCCESS"
+   },
+   "step": "update"
+  },
+  {
+   "result": {
+    "errors": [
+     {
+      "description": "no answer for SKU2"
+     }
+    ],
+    "status": "FAILURE"
+   },
+   "step": "update no answer"
+  },
+  {
+   "result": "Made Up Seller",
+   "step": "seller_name"
+  }
+ ],
+ "settings": {
+  "now": "2026-12-15T09:30:00"
+ }
+}
