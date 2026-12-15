@@ -84,6 +84,13 @@ fn labels() {
 }
 
 #[test]
+fn evening() {
+    for name in ["evening", "evening_quiet", "evening_midnight"] {
+        all_same("evening", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);

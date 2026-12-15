@@ -9,6 +9,7 @@ pub mod ajio_tat;
 pub mod awb;
 pub mod deadstock;
 pub mod erp_oms_return;
+pub mod evening;
 pub mod failures;
 pub mod inv_push;
 pub mod inv_retry;

@@ -1,0 +1,508 @@
+{
+ "bot": "evening",
+ "cancel": 8,
+ "chans": {
+  "": "",
+  "11": "Flipkart",
+  "12": "Ajio",
+  "13": "Amazon",
+  "45111": "Myntra PPMP",
+  "47460": "Myntra DBCC",
+  "98": "Shop <A&B>",
+  "99": "Snapdeal Marketplace Store"
+ },
+ "days": [
+  "2026-12-08",
+  "2026-12-09",
+  "2026-12-10",
+  "2026-12-11",
+  "2026-12-12",
+  "2026-12-13",
+  "2026-12-14",
+  "2026-12-15"
+ ],
+ "env": {
+  "SLA_ORDER_DAYS": ""
+ },
+ "facts": "Sale so far today vs last week same time:\nChannel     15Dec 08Dec    ±\nAjio          199    20  10x\nFlipkart       42    37 +14%\nSnapdeal Ma     8     0  new\nAmazon          7     9 -22%\nShop <A&B>      6     0  new\nMyntra PPMP     2    25 -92%\n                1     0  new\nMyntra DBCC     0    12 0.0x\nTotal         265   103 2.6x\nCancelled today 8\nDue today not ready to ship 4, SLA passed 2\nBots: 6 bots, 12 runs in all, 5 failed\nMorning report: 1 runs, 0 failed\nStock-out alert: 3 runs, 1 failed\nSale report: 1 runs, 1 failed\nInventory push: 5 runs, 2 failed\nTicket follow-up: 1 runs, 1 failed\nAgent checks: 1 runs, 0 failed",
+ "github": [
+  [
+   "morning.yml",
+   [
+    {
+     "conclusion": "success",
+     "started": "2026-12-15T04:30:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    },
+    {
+     "conclusion": "failure",
+     "started": "2026-12-14T18:29:59Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    }
+   ]
+  ],
+  [
+   "stock.yml",
+   [
+    {
+     "conclusion": "failure",
+     "started": "2026-12-14T18:30:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/2"
+    },
+    {
+     "conclusion": "skipped",
+     "started": "2026-12-15T05:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    },
+    {
+     "conclusion": "cancelled",
+     "started": "2026-12-15T06:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    }
+   ]
+  ],
+  [
+   "sla.yml",
+   [
+    {
+     "conclusion": null,
+     "started": "2026-12-15T06:30:00Z",
+     "status": "in_progress",
+     "url": "https://github.com/x/actions/runs/1"
+    }
+   ]
+  ],
+  [
+   "sale.yml",
+   [
+    {
+     "conclusion": null,
+     "started": "2026-12-15T07:00:00Z",
+     "status": "completed",
+     "url": null
+    },
+    {
+     "conclusion": "success",
+     "started": null,
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    }
+   ]
+  ],
+  [
+   "vms.yml",
+   null
+  ],
+  [
+   "ajio-tat.yml",
+   [
+    {
+     "conclusion": "success",
+     "started": "2026-12-15T07:30:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    },
+    {
+     "conclusion": "success",
+     "started": "not a time",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    }
+   ]
+  ],
+  [
+   "labels.yml",
+   []
+  ],
+  [
+   "ajio-spf.yml",
+   []
+  ],
+  [
+   "myntra-spf.yml",
+   []
+  ],
+  [
+   "returns.yml",
+   []
+  ],
+  [
+   "ajio-ads.yml",
+   []
+  ],
+  [
+   "inv-push.yml",
+   [
+    {
+     "conclusion": "success",
+     "started": "2026-12-15T00:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/100"
+    },
+    {
+     "conclusion": "failure",
+     "started": "2026-12-15T03:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/103"
+    },
+    {
+     "conclusion": "success",
+     "started": "2026-12-15T06:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/106"
+    },
+    {
+     "conclusion": "failure",
+     "started": "2026-12-15T09:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/109"
+    },
+    {
+     "conclusion": "success",
+     "started": "2026-12-15T12:00:00Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/112"
+    }
+   ]
+  ],
+  [
+   "stock-update.yml",
+   []
+  ],
+  [
+   "myntra-reports.yml",
+   []
+  ],
+  [
+   "reports.yml",
+   []
+  ],
+  [
+   "flipkart-tat.yml",
+   []
+  ],
+  [
+   "myntra-tat.yml",
+   []
+  ],
+  [
+   "myntra-otp.yml",
+   []
+  ],
+  [
+   "myntra-zero-td.yml",
+   []
+  ],
+  [
+   "myntra-grouping.yml",
+   []
+  ],
+  [
+   "ticket-followup.yml",
+   [
+    {
+     "conclusion": "timed_out",
+     "started": "2026-12-15T14:00:00+05:30",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/7"
+    }
+   ]
+  ],
+  [
+   "erp-oms-return.yml",
+   []
+  ],
+  [
+   "portal-sale.yml",
+   []
+  ],
+  [
+   "portal-reports.yml",
+   []
+  ],
+  [
+   "business-report.yml",
+   []
+  ],
+  [
+   "listings.yml",
+   []
+  ],
+  [
+   "deadstock.yml",
+   []
+  ],
+  [
+   "weekly.yml",
+   []
+  ],
+  [
+   "mis.yml",
+   []
+  ],
+  [
+   "sms-catchup.yml",
+   []
+  ],
+  [
+   "agent-watch.yml",
+   [
+    {
+     "conclusion": "success",
+     "started": "2026-12-15T10:00:00.123456Z",
+     "status": "completed",
+     "url": "https://github.com/x/actions/runs/1"
+    }
+   ]
+  ]
+ ],
+ "lines": [
+  {
+   "channel": "11",
+   "day": "2026-12-15",
+   "order": "FK-1",
+   "ordered": "2026-12-15 09:00:00.000000",
+   "qty": 40,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-08",
+   "order": "FK-2",
+   "ordered": "2026-12-08 09:00:00.000000",
+   "qty": 30,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-15",
+   "order": "FK-3",
+   "ordered": "2026-12-15 20:06:00.000000",
+   "qty": 50,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-08",
+   "order": "FK-4",
+   "ordered": "2026-12-08 20:05:00.000000",
+   "qty": 7,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-15",
+   "order": "AJ-1",
+   "ordered": "2026-12-15 10:00:00.000000",
+   "qty": 195,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-08",
+   "order": "AJ-2",
+   "ordered": "2026-12-08 11:00:00.000000",
+   "qty": 20,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-15",
+   "order": "AJ-3",
+   "ordered": "2026-12-15 12:00:00.000000",
+   "qty": 3,
+   "sla": null,
+   "status": " cancelled "
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-15",
+   "order": "AM-1",
+   "ordered": "2026-12-15 13:00:00.000000",
+   "qty": 5,
+   "sla": null,
+   "status": "Cancelled before shipping"
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-08",
+   "order": "AM-2",
+   "ordered": "2026-12-08 13:00:00.000000",
+   "qty": 9,
+   "sla": null,
+   "status": "Removed Before Shipping"
+  },
+  {
+   "channel": "45111",
+   "day": "2026-12-15",
+   "order": "MY-1",
+   "ordered": "2026-12-15 08:00:00.000000",
+   "qty": 2,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "45111",
+   "day": "2026-12-08",
+   "order": "MY-2",
+   "ordered": "2026-12-08 08:00:00.000000",
+   "qty": 25,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "47460",
+   "day": "2026-12-08",
+   "order": "DB-1",
+   "ordered": "2026-12-08 15:00:00.000000",
+   "qty": 12,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "",
+   "day": "2026-12-15",
+   "order": "NC-1",
+   "ordered": "2026-12-15 16:00:00.000000",
+   "qty": 1,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "99",
+   "day": "2026-12-15",
+   "order": "LONG-1",
+   "ordered": "2026-12-15 17:00:00.000000",
+   "qty": 8,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "98",
+   "day": "2026-12-15",
+   "order": "AMP-1",
+   "ordered": "2026-12-15 18:00:00.000000",
+   "qty": 6,
+   "sla": null,
+   "status": "Shipped"
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-13",
+   "order": "FK-OLD",
+   "ordered": "2026-12-13 09:00:00.000000",
+   "qty": 4,
+   "sla": "2026-12-14 18:00:00.000000",
+   "status": "New"
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-14",
+   "order": "AJ-OD",
+   "ordered": "2026-12-14 09:00:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 09:30:00.000000",
+   "status": " pending "
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-15",
+   "order": "AM-LT",
+   "ordered": "2026-12-15 09:30:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 23:00:00.000000",
+   "status": "Processing"
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-15",
+   "order": "AM-NOW",
+   "ordered": "2026-12-15 09:40:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 20:05:30.250000",
+   "status": "Packed"
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-15",
+   "order": "FK-TM",
+   "ordered": "2026-12-15 10:30:00.000000",
+   "qty": 1,
+   "sla": "2026-12-16 09:00:00.000000",
+   "status": "New"
+  },
+  {
+   "channel": "11",
+   "day": "2026-12-15",
+   "order": "FK-NO",
+   "ordered": "2026-12-15 10:40:00.000000",
+   "qty": 1,
+   "sla": null,
+   "status": "New"
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-15",
+   "order": "AJ-SH",
+   "ordered": "2026-12-15 10:50:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 08:00:00.000000",
+   "status": "Shipped"
+  }
+ ],
+ "note_html": "Flipkart fell &amp; Ajio rose sharply.\n\n• Check the &lt;Myntra PPMP&gt; listing\nWatch\nInventory push failed twice: look at it <code>tomorrow</code>.",
+ "now": "2026-12-15 20:05:30.250000",
+ "risk": [
+  {
+   "channel": "11",
+   "day": "2026-12-13",
+   "order": "FK-OLD",
+   "ordered": "2026-12-13 09:00:00.000000",
+   "qty": 4,
+   "sla": "2026-12-14 18:00:00.000000",
+   "status": "New"
+  },
+  {
+   "channel": "12",
+   "day": "2026-12-14",
+   "order": "AJ-OD",
+   "ordered": "2026-12-14 09:00:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 09:30:00.000000",
+   "status": " pending "
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-15",
+   "order": "AM-NOW",
+   "ordered": "2026-12-15 09:40:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 20:05:30.250000",
+   "status": "Packed"
+  },
+  {
+   "channel": "13",
+   "day": "2026-12-15",
+   "order": "AM-LT",
+   "ordered": "2026-12-15 09:30:00.000000",
+   "qty": 1,
+   "sla": "2026-12-15 23:00:00.000000",
+   "status": "Processing"
+  }
+ ],
+ "table": "Channel     15Dec 08Dec    ±\nAjio          199    20  10x\nFlipkart       42    37 +14%\nSnapdeal Ma     8     0  new\nAmazon          7     9 -22%\nShop <A&B>      6     0  new\nMyntra PPMP     2    25 -92%\n                1     0  new\nMyntra DBCC     0    12 0.0x\nTotal         265   103 2.6x",
+ "text": "🌙 <b>Evening summary · Tue 15 Dec</b>\n\n<b>Sale so far</b> (units by 08:05 PM, against last Tue at the same time)\n<pre>Channel     15Dec 08Dec    ±\nAjio          199    20  10x\nFlipkart       42    37 +14%\nSnapdeal Ma     8     0  new\nAmazon          7     9 -22%\nShop &lt;A&amp;B&gt;      6     0  new\nMyntra PPMP     2    25 -92%\n                1     0  new\nMyntra DBCC     0    12 0.0x\nTotal         265   103 2.6x</pre>\nCancelled today: 8 (3%)\n\n<b>Due today, not ready to ship:</b> 4 (SLA passed 2)\n\n<b>Bots today</b>\n✅ Morning report: 1 run\n❌ Stock-out alert: 3 runs, 1 failed\n❌ Sale report: 1 run, 1 failed\n❌ Inventory push: 5 runs, 2 failed\n❌ Ticket follow-up: 1 run, 1 failed\n✅ Agent checks: 1 run\n<a href=\"https://github.com/x/actions/runs/2\">failed run</a>\n<a href=\"None\">failed run</a>\n<a href=\"https://github.com/x/actions/runs/103\">failed run</a>\n<a href=\"https://github.com/x/actions/runs/109\">failed run</a>\n<a href=\"https://github.com/x/actions/runs/7\">failed run</a>\n\n🧠 <b>Ultron's take</b>\nFlipkart fell &amp; Ajio rose sharply.\n\n• Check the &lt;Myntra PPMP&gt; listing\nWatch\nInventory push failed twice: look at it <code>tomorrow</code>.",
+ "total": 265,
+ "version": 1
+}

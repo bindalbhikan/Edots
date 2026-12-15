@@ -800,6 +800,113 @@ def sla() -> None:
     sla_case("sla_big", now, big, {"MAIN": ("45111", [])}, names)
 
 
+def evening_case(name: str, now: datetime, lines: list[dict], names: dict[str, str], runs: dict,
+                 note: str | Exception = "", settings: dict | None = None) -> None:
+    """One whole evening summary: OMSGuru's order lines and channel names, GitHub's runs per workflow (a list, or an
+    error), the model's answer (or an error); the summary is printed, nothing sent."""
+    import ultron.core.llm as llm
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.evening import pipeline as p
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    def gh_runs(wf, count=10):
+        got = runs.get(wf, [])
+        if isinstance(got, Exception):
+            raise got
+        return [dict(r) for r in got]
+
+    def chat(messages, max_tokens=0):
+        if isinstance(note, Exception):
+            raise note
+        return {"choices": [{"message": {"content": note}}]}
+    saved = (p.datetime, p.github.runs, llm.chat, clients.omsguru, p.order_lines, telegram.send)
+    p.datetime, p.github.runs, llm.chat = Now, gh_runs, chat
+    clients.omsguru = lambda: object()
+    p.order_lines = lambda client, days: ([dict(x) for x in lines if x["day"] in days], dict(names))
+    telegram.send = lambda *a, **k: None
+    for k, v in (settings or {}).items():
+        os.environ[k] = v
+    try:
+        p.run(Namespace(no_telegram=True))
+    finally:
+        p.datetime, p.github.runs, llm.chat, clients.omsguru, p.order_lines, telegram.send = saved
+        for k in settings or {}:
+            os.environ.pop(k, None)
+    save(rust_shadow.rec(), name)
+
+
+def evening() -> None:
+    """Evening summary: a busy day (lines after the cut and on other days left out of the table, cancels of each
+    wording, a rise past 9.95x, a channel down to 0, a blank channel, a long name, HTML characters; overdue, later
+    today, tomorrow's, shipped and no-SLA lines; runs in IST, a run from yesterday, one still running, failed, skipped
+    and cancelled runs, a run with no link, a workflow GitHub does not know, a run whose time is broken, more than 5
+    failed links); a quiet night with the model failing; a short SLA_ORDER_DAYS after midnight, the model empty."""
+    now = datetime(2026, 12, 15, 20, 5, 30, 250000)
+    today, before = date(2026, 12, 15), date(2026, 12, 8)
+
+    def line(ch, order, day, hm, qty=1, status="Shipped", sla=None):
+        h, m = hm
+        return {"channel": ch, "order": order, "day": day, "ordered": datetime.combine(day, datetime.min.time()).replace(
+            hour=h, minute=m), "qty": qty, "status": status, "sla": sla, "awb": "", "skus": [(f"SKU-{order}", qty)],
+            "value": 499.0, "packed": None}
+    lines = [
+        line("11", "FK-1", today, (9, 0), 40), line("11", "FK-2", before, (9, 0), 30),
+        line("11", "FK-3", today, (20, 6), 50), line("11", "FK-4", before, (20, 5), 7),
+        line("12", "AJ-1", today, (10, 0), 195), line("12", "AJ-2", before, (11, 0), 20),
+        line("12", "AJ-3", today, (12, 0), 3, " cancelled "),
+        line("13", "AM-1", today, (13, 0), 5, "Cancelled before shipping"),
+        line("13", "AM-2", before, (13, 0), 9, "Removed Before Shipping"),
+        line("45111", "MY-1", today, (8, 0), 2), line("45111", "MY-2", before, (8, 0), 25),
+        line("47460", "DB-1", before, (15, 0), 12),
+        line("", "NC-1", today, (16, 0), 1),
+        line("99", "LONG-1", today, (17, 0), 8),
+        line("98", "AMP-1", today, (18, 0), 6),
+        line("11", "FK-OLD", date(2026, 12, 13), (9, 0), 4, "New", datetime(2026, 12, 14, 18, 0)),
+        line("12", "AJ-OD", date(2026, 12, 14), (9, 0), 1, " pending ", datetime(2026, 12, 15, 9, 30)),
+        line("13", "AM-LT", today, (9, 30), 1, "Processing", datetime(2026, 12, 15, 23, 0)),
+        line("13", "AM-NOW", today, (9, 40), 1, "Packed", datetime(2026, 12, 15, 20, 5, 30, 250000)),
+        line("11", "FK-TM", today, (10, 30), 1, "New", datetime(2026, 12, 16, 9, 0)),
+        line("11", "FK-NO", today, (10, 40), 1, "New"),
+        line("12", "AJ-SH", today, (10, 50), 1, "Shipped", datetime(2026, 12, 15, 8, 0)),
+    ]
+    names = {"11": "BINDAL EXPORTS LIMITED - Flipkart", "12": "Ajio Api", "13": "Amazon", "45111": "Myntra PPMP",
+             "47460": "Myntra DressBerry CC", "99": "BINDAL EXIM - Snapdeal Marketplace Store",
+             "98": "Shop <A&B>"}
+
+    def run(started, status="completed", conclusion="success", url="https://github.com/x/actions/runs/1"):
+        return {"id": 1, "workflow": "w", "status": status, "conclusion": conclusion, "event": "workflow_dispatch",
+                "started": started, "started_local": "", "minutes": 1, "commit": "abc1234", "url": url, "attempt": 1}
+    runs = {
+        "morning.yml": [run("2026-12-15T04:30:00Z"), run("2026-12-14T18:29:59Z", conclusion="failure")],
+        "stock.yml": [run("2026-12-14T18:30:00Z", conclusion="failure", url="https://github.com/x/actions/runs/2"),
+                      run("2026-12-15T05:00:00Z", conclusion="skipped"), run("2026-12-15T06:00:00Z", conclusion="cancelled")],
+        "sla.yml": [run("2026-12-15T06:30:00Z", status="in_progress", conclusion=None)],
+        "sale.yml": [run("2026-12-15T07:00:00Z", conclusion=None, url=None), run(None)],
+        "vms.yml": RuntimeError("HTTP 404: workflow not found"),
+        "ajio-tat.yml": [run("2026-12-15T07:30:00Z"), run("not a time")],
+        "inv-push.yml": [run(f"2026-12-15T{h:02d}:00:00Z", conclusion="failure" if h % 2 else "success",
+                             url=f"https://github.com/x/actions/runs/{100 + h}") for h in range(0, 15, 3)],
+        "ticket-followup.yml": [run("2026-12-15T14:00:00+05:30", conclusion="timed_out",
+                                    url="https://github.com/x/actions/runs/7")],
+        "agent-watch.yml": [run("2026-12-15T10:00:00.123456Z")],
+    }
+    note = ("**Flipkart** fell & Ajio rose sharply.\n\n- Check the <Myntra PPMP> listing\n# Watch\nInventory push "
+            "failed twice: look at it `tomorrow`.")
+    evening_case("evening", now, lines, names, runs, note)
+    evening_case("evening_quiet", datetime(2026, 12, 16, 20, 0), [], names, {}, RuntimeError("model down"))
+    late = datetime(2026, 12, 16, 0, 10)
+    quiet_lines = [line("11", "FK-5", date(2026, 12, 16), (0, 5), 2), line("11", "FK-6", date(2026, 12, 9), (0, 9), 2),
+                   line("12", "AJ-5", date(2026, 12, 9), (0, 30), 4),
+                   line("13", "AM-9", date(2026, 12, 14), (9, 0), 1, "New", datetime(2026, 12, 15, 12, 0))]
+    evening_case("evening_midnight", late, quiet_lines, names, {"weekly.yml": [run("2026-12-15T18:35:00Z", conclusion="failure")]},
+                 "", {"SLA_ORDER_DAYS": "3"})
+
+
 def inv_push_case(name: str, channels: list[dict], errors: dict[str, str], skip: str = "", dry: bool = False) -> None:
     """One whole inventory push run on a fake OMSGuru: its channel list and the channels whose push fails."""
     import ultron.workings.core.clients as clients
@@ -1932,6 +2039,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "inv-retry": inv_retry,
          "listings": listings,
          "labels": labels,
+         "evening": evening,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,

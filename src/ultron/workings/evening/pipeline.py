@@ -18,7 +18,7 @@ from ..core.config import num
 from ..morning.pipeline import channel_line, change_cell
 from ..sale.oms_sales import CANCELLED, order_lines
 from ..sla.pipeline import at_risk
-from ..core import clients
+from ..core import clients, rust_shadow
 
 log = logging.getLogger("bindal.evening")
 
@@ -41,20 +41,60 @@ lines: what went well or badly today and the one or two things to watch tomorrow
 data shows.""" + MOBILE
 
 
-def runs_today(today: date) -> list[tuple[str, int, int, list[str]]]:
+def runs_today(today: date, rec: rust_shadow.Recorder | None = None) -> list[tuple[str, int, int, list[str]]]:
     """(bot, runs today, failed, failed run links) for every bot that ran today."""
     out = []
     for wf, name in BOTS.items():
+        got = None
         try:
-            runs = [r for r in github.runs(wf, 30) if _local_day(r["started"]) == today]
+            got = github.runs(wf, 30)
+            runs = [r for r in got if _local_day(r["started"]) == today]
         except Exception as exc:  # noqa: BLE001 - a workflow not there yet
             log.warning("%s: runs not read (%s)", wf, exc)
             continue
+        finally:
+            _record_runs(rec, wf, got)
         done = [r for r in runs if r["status"] == "completed"]
         failed = [r for r in done if r["conclusion"] not in ("success", "skipped", "cancelled")]
         if done:
             out.append((name, len(done), len(failed), [r["url"] for r in failed]))
     return out
+
+
+RUN_FIELDS = ("started", "status", "conclusion", "url")
+LINE_FIELDS = ("day", "ordered", "channel", "order", "qty", "status", "sla")
+
+
+def _record_runs(rec: rust_shadow.Recorder | None, wf: str, got) -> None:
+    """GitHub's answer for one workflow as the summary read it (None: not read), for the Rust shadow."""
+    if rec is None or not rec.on:
+        return
+    try:
+        rec.add("github", [wf, None if got is None else [{k: r.get(k) for k in RUN_FIELDS} for r in got]])
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow bundle: runs of %s not recorded (%s)", wf, exc)
+
+
+def record(rec: rust_shadow.Recorder, now: datetime, days: list[date], lines: list[dict], names: dict[str, str],
+           table: str, total: int, cancel: int, risk: list[dict]) -> None:
+    """The run's inputs and answers for the Rust shadow (core/rust_shadow.py, rust/docs/shadows.md). The channel
+    names as the seller calls them come from the config, so they are recorded, not recomputed; so is the order of
+    channels with equal units (a Python set's order)."""
+    if not rec.on:
+        return
+    try:
+        rec.settings("SLA_ORDER_DAYS")
+        rec.put("now", now)
+        rec.put("days", days)
+        rec.put("lines", [{k: r.get(k) for k in LINE_FIELDS} for r in lines])
+        rec.put("chans", {str(r["channel"]): channel_line(names.get(r["channel"], r["channel"])) for r in lines})
+        rec.put("table", table)
+        rec.put("total", total)
+        rec.put("cancel", cancel)
+        rec.put("risk", [{k: r.get(k) for k in LINE_FIELDS} for r in risk])
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow bundle not recorded: %s", exc)
+        rec.on = False
 
 
 def _local_day(started: str | None) -> date | None:
@@ -87,6 +127,7 @@ def sale_table(lines: list[dict], names: dict[str, str], today: date, before: da
 
 
 def run(args) -> int:
+    rec = rust_shadow.start("evening")
     now = datetime.now()
     today, before = now.date(), now.date() - timedelta(days=7)
     client = clients.omsguru()
@@ -95,8 +136,9 @@ def run(args) -> int:
     table, total, cancel = sale_table(lines, names, today, before, now)
     risk = at_risk(lines, now)
     over = sum(1 for r in risk if r["sla"] < now)
+    record(rec, now, days, lines, names, table, total, cancel, risk)
 
-    bots = runs_today(today)
+    bots = runs_today(today, rec)
     bot_lines = [f"{'❌' if f else '✅'} {telegram.esc(n)}: {k} run{'s' if k != 1 else ''}"
                  + (f", {f} failed" if f else "") for n, k, f, _ in bots]
     failed_links = [u for _, _, f, urls in bots for u in urls]
@@ -108,6 +150,7 @@ def run(args) -> int:
            f"<b>Due today, not ready to ship:</b> {len(risk)} (SLA passed {over})", "",
            "<b>Bots today</b>", *(bot_lines or ["no runs found"]),
            *([f'<a href="{u}">failed run</a>' for u in failed_links[:5]])]
+    note = ""
     try:
         from ultron.core import llm
         facts = (f"Sale so far today vs last week same time:\n{table}\nCancelled today {cancel}\n"
@@ -115,6 +158,7 @@ def run(args) -> int:
                  f"Bots: {len(bots)} bots, {sum(k for _, k, _, _ in bots)} runs in all, "
                  f"{sum(f for _, _, f, _ in bots)} failed\n"
                  + "\n".join(f"{n}: {k} runs, {f} failed" for n, k, f, _ in bots))
+        rec.put("facts", facts)
         note = tidy(llm.chat([{"role": "system", "content": COMMENT}, {"role": "user", "content": facts}],
                              max_tokens=1500)["choices"][0]["message"].get("content") or "")
         if note:
@@ -122,6 +166,9 @@ def run(args) -> int:
     except Exception as exc:  # noqa: BLE001 - the summary goes out without the lines
         log.warning("No comment: %s", exc)
     text = "\n".join(out)
+    rec.put("note_html", telegram.md(note) if note else "")
+    rec.put("text", text)
+    rec.save()
     log.info("Evening: %d units today, %d due not RTS, %d bots, %d failed runs", total, len(risk), len(bots), len(failed_links))
     print(text) if args.no_telegram else telegram.send(text)
     return 0
