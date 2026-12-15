@@ -1008,6 +1008,130 @@ def inv_retry() -> None:
     inv_retry_case("inv_retry_refused", FailedTab({"1": ids[:4], "2": ids[4:]}, size=3, refuse_from=3))
     inv_retry_case("inv_retry_http", FailedTab({"1": ids[:5]}, size=3, sticky=set(ids[:3]), page_status={2: 500}))
 
+def csv_bytes(head: list[str], rows: list[list]) -> bytes:
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(head)
+    w.writerows(rows)
+    return buf.getvalue().encode("utf-8")
+
+
+LISTING_HEAD = ["Channel ID", "Channel Name", "Channel Listing SKU Code", "Channel Listing Id", "Product SkuCode",
+                "Channel Listed Qty", "Channel Max Listed Qty", "Failure Reason", "Selling Price", "Sync Mode"]
+
+
+def listings_case(name: str, now: datetime, channels: list[dict], inventories: dict, listing_rows: list[list],
+                  failed_tab: list[dict], unmanaged: int, env: dict | None = None) -> None:
+    """One whole listing health run on a fake OMSGuru: its channels, each warehouse's inventory export (rows of
+    Item SkuCode, Qty), the mapped listings export (rows of LISTING_HEAD), the Failed tab and the UnManaged count."""
+    import ultron.workings.core.clients as clients
+    from ultron.workings.core import rust_shadow, telegram
+    from ultron.workings.listings import pipeline as p
+
+    class Oms:
+        wh = None
+
+        def channels(self):
+            return [dict(c) for c in channels]
+
+        def warehouses(self):
+            return {w: f"Warehouse {w}" for w in inventories if w}
+
+        def set_warehouse(self, w):
+            self.wh = w
+
+        def export_inventory(self, wait_minutes=12):
+            return csv_bytes(["Item SkuCode", "Item Name", "Qty"], inventories[self.wh])
+
+        def export_listings(self, wait_minutes=15):
+            return csv_bytes(LISTING_HEAD, listing_rows)
+
+        def failed_listings(self):
+            return [dict(f) for f in failed_tab]
+
+        def unmanaged_count(self):
+            return unmanaged
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+    clients.omsguru = Oms
+    p.datetime = Clock
+    telegram.send = lambda *a, **k: True
+    telegram.send_document = lambda *a, **k: True
+    old = {k: os.environ.get(k) for k in (env or {})}
+    os.environ.update(env or {})
+    try:
+        p.run(Namespace(no_telegram=True))
+    except Exception as exc:  # noqa: BLE001 - the golden keeps the stop
+        print("run stopped:", type(exc).__name__, exc)
+    finally:
+        for k, v in old.items():
+            os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
+        p.datetime = datetime
+    save(rust_shadow.rec(), name)
+
+
+def listings() -> None:
+    """Listing health: stock over two warehouses (a SKU in both, lower case and spaces, "1,200", "2.7", negative,
+    NA and blank cells, an "NA" SKU); listings on sync-on and sync-off channels (prefixes to strip, a renamed channel,
+    an id with spaces, no listing SKU code, neither code nor id, blank and rupee quantities, a fraction, capped at 0,
+    no max), one channel + SKU listed three times out of order, failures recent and old, an abbreviated month, an
+    hour past 12, an "N/A" failure, more than five reasons and a long one; the Failed tab and the UnManaged count;
+    a report too long for one message (the Excel); an export with no listing; a clean run with no warehouse."""
+    now = datetime(2026, 12, 15, 11, 30, 5)
+    chans = [{"id": "45111", "name": "Myntra PPMP", "channel": "Myntra", "inventory_sync": True},
+             {"id": "47460", "name": "", "channel": "Myntra", "inventory_sync": True},
+             {"id": "11", "name": "Flipkart", "channel": "Flipkart", "inventory_sync": False},
+             {"id": "12", "name": "Ajio", "channel": "Ajio", "inventory_sync": True}]
+    inv = {"1": [["KURTA-AB-1-M", "Kurta", "4"], [" kurta-ab-1-l ", "Kurta", "1,200"], ["DRESS-RED", "Dress", "2.7"],
+                 ["SET-9-FS", "Set", "-3"], ["TOP-7-XXL", "Top", "NA"], ["", "No SKU", "5"], ["nan", "x", "7"],
+                 [" NA ", "x", "2"], ["COORD-1", "Coord", "₹ 6"]],
+           "2": [["KURTA-AB-1-M", "Kurta", "3"], ["DRESS-BLUE", "Dress", "0"], ["SAREE-9", "Saree", "abc"],
+                 ["DUPATTA-2", "Dupatta", "9"], ["SUIT-5", "Suit", "12"], ["COORD-2", "Coord", "6"]]}
+    t = "December 14, 2026 10:05:00 PM"
+    rows = [
+        ["45111", "BINDAL EXPORTS LIMITED - Myntra PPMP", "PPMP-KURTA-M", "L1", "kurta-ab-1-m", "0", "", "", "999", "Auto"],
+        [" 45111 ", "Myntra PPMP", "", "L2", "KURTA-AB-1-L", "1300", "-1", f"{t}: qty above stock", "999", "Auto"],
+        ["47460", "Myntra DressBerry CC", "DB-DRESS", "L3", "DRESS-RED", "", "0", "", "", ""],
+        ["47460", "Myntra DressBerry CC", "", "", "SET-9-FS", "₹ 4", "", "December 8, 2026 11:30:05 AM: Price missing",
+         "", ""],
+        ["47460", "Myntra DressBerry CC", "DB-COORD-A", "L5", "COORD-1", "0", "5", "N/A", "", ""],
+        ["12", "BINDAL EXIM - Ajio", "AJ-COORD-B", "L6", "COORD-1", "2.5", "", "December 8, 2026 11:30:04 AM: too old",
+         "", ""],
+        ["12", "Ajio", "AJ-COORD-C", "L7", "COORD-1", "0", "", "Dec 14, 2026 1:00:00 PM: short month", "", ""],
+        ["12", "Ajio", "AJ-SUIT", "L8", "SUIT-5", "0", "", "December 14, 2026 13:00:00 PM: hour past 12", "", ""],
+        ["11", "Flipkart", "FK-SUIT", "L9", "SUIT-5", "0", "", f"{t}: not synced", "", ""],
+        ["45111", "Myntra PPMP", "PPMP-DUP", "L10", "DUPATTA-2", "0", "", f"{t}:Channel token expired", "", ""],
+        ["12", "Ajio", "AJ-COORD-D", "L11", "COORD-1", "0", "0", "December 15, 2026 9:00:00 AM:  Channel token expired",
+         "", ""],
+        ["45111", "Myntra PPMP", "PPMP-SAREE", "L12", "SAREE-9", "3", "", "December 15, 2026 1:15:00 AM: " + "x" * 90,
+         "", ""],
+        ["45111", "Myntra PPMP", "PPMP-TOP", "L13", "TOP-7-XXL", "1", "", "December 13, 2026 2:00:00 AM: style <b>",
+         "", ""],
+        ["45111", "Myntra PPMP", "PPMP-NEW", "L14", "NEW-1", "0", "", "December 12, 2026 2:00:00 PM: SKU not found",
+         "", ""],
+        ["12", "Ajio", "AJ-DRESS", "L15", "DRESS-BLUE", "1", "", "December 11, 2026 2:00:00 PM: Inactive listing", "", ""],
+        ["47460", "Myntra DressBerry CC", "DB-SUIT", "L16", "SUIT-5", "0", "", "", "", ""],
+        ["12", "Ajio", "AJ-COORD2", "L18", "COORD-2", "0", "", "", "", ""],
+        ["12", "Ajio", "AJ-COORD-E", "L19", "coord-1", "0", "", "", "", ""],
+        ["12", "Ajio", "AJ-COORD-F", "L20", "COORD-1 ", "0", "", "", "", ""],
+    ]
+    failed = [{"channel": "BINDAL EXPORTS LIMITED - Myntra PPMP", "listing": "L2", "listing_sku": "PPMP-K",
+               "sku": "KURTA-AB-1-L", "qty": "1300", "failure": f"{t}: qty above stock & <more>"},
+              {"channel": "Ajio Api", "listing": "L6", "listing_sku": "AJ", "sku": "COORD-1", "qty": "2",
+               "failure": "Price missing " + "y" * 100}]
+    listings_case("listings", now, chans, inv, rows, failed, 1234)
+    big_inv = {"1": [[f"STYLE-{i:03d}-{s}", "x", str(i % 4)] for i in range(150) for s in ("S", "M")]}
+    big_rows = [["45111", "Myntra PPMP", f"P-{i}-{s}", f"L{i}{s}", f"STYLE-{i:03d}-{s}", str((i * 7) % 5), "", "", "", ""]
+                for i in range(150) for s in ("S", "M")]
+    listings_case("listings_big", now, chans, big_inv, big_rows, [], 0, env={"LISTING_FAIL_DAYS": "3"})
+    listings_case("listings_empty", now, chans, {"1": inv["1"]}, [], [], 0)
+    listings_case("listings_clean", now, chans, {None: [["SUIT-5", "x", "2"]]},
+                  [["45111", "Myntra PPMP", "P-S", "L1", "SUIT-5", "2", "", "", "", ""]], [], 0)
+
+
 def ajio_ads_case(name: str, today: date, items: list[dict]) -> None:
     """One whole AJIO ads run: the SRM statement items (SRM field names); Drive, the dashboard and Telegram faked."""
     import ultron.workings.core.clients as clients
@@ -1706,6 +1830,7 @@ CASES = {"failures": failures, "login-check": login_check, "stock": stock, "stoc
          "sla": sla,
          "inv-push": inv_push,
          "inv-retry": inv_retry,
+         "listings": listings,
          "ajio-ads": ajio_ads,
          "awb": awb,
          "vms": vms,

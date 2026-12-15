@@ -1,0 +1,584 @@
+{
+ "bot": "listings",
+ "channels": [
+  {
+   "id": "45111",
+   "inventory_sync": true
+  },
+  {
+   "id": "47460",
+   "inventory_sync": true
+  },
+  {
+   "id": "11",
+   "inventory_sync": false
+  },
+  {
+   "id": "12",
+   "inventory_sync": true
+  }
+ ],
+ "counts": {
+  "capped": 2,
+  "failed": 8,
+  "listings": 18,
+  "not_listed": 9,
+  "over": 5
+ },
+ "days": 7,
+ "failed_tab": [
+  {
+   "channel": "BINDAL EXPORTS LIMITED - Myntra PPMP",
+   "failure": "December 14, 2026 10:05:00 PM: qty above stock & <more>",
+   "sku": "KURTA-AB-1-L"
+  },
+  {
+   "channel": "Ajio Api",
+   "failure": "Price missing yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "sku": "COORD-1"
+  }
+ ],
+ "inventories": [
+  {
+   "columns": [
+    "Item SkuCode",
+    "Qty"
+   ],
+   "dtypes": [
+    "String",
+    "String"
+   ],
+   "rows": [
+    [
+     "KURTA-AB-1-M",
+     "4"
+    ],
+    [
+     " kurta-ab-1-l ",
+     "1,200"
+    ],
+    [
+     "DRESS-RED",
+     "2.7"
+    ],
+    [
+     "SET-9-FS",
+     "-3"
+    ],
+    [
+     "TOP-7-XXL",
+     "NA"
+    ],
+    [
+     null,
+     "5"
+    ],
+    [
+     "nan",
+     "7"
+    ],
+    [
+     " NA ",
+     "2"
+    ],
+    [
+     "COORD-1",
+     "₹ 6"
+    ]
+   ]
+  },
+  {
+   "columns": [
+    "Item SkuCode",
+    "Qty"
+   ],
+   "dtypes": [
+    "String",
+    "String"
+   ],
+   "rows": [
+    [
+     "KURTA-AB-1-M",
+     "3"
+    ],
+    [
+     "DRESS-BLUE",
+     "0"
+    ],
+    [
+     "SAREE-9",
+     "abc"
+    ],
+    [
+     "DUPATTA-2",
+     "9"
+    ],
+    [
+     "SUIT-5",
+     "12"
+    ],
+    [
+     "COORD-2",
+     "6"
+    ]
+   ]
+  }
+ ],
+ "listing_export": {
+  "columns": [
+   "Channel ID",
+   "Channel Name",
+   "Channel Listing SKU Code",
+   "Channel Listing Id",
+   "Product SkuCode",
+   "Channel Listed Qty",
+   "Channel Max Listed Qty",
+   "Failure Reason"
+  ],
+  "dtypes": [
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String"
+  ],
+  "rows": [
+   [
+    "45111",
+    "BINDAL EXPORTS LIMITED - Myntra PPMP",
+    "PPMP-KURTA-M",
+    "L1",
+    "kurta-ab-1-m",
+    "0",
+    null,
+    null
+   ],
+   [
+    " 45111 ",
+    "Myntra PPMP",
+    null,
+    "L2",
+    "KURTA-AB-1-L",
+    "1300",
+    "-1",
+    "December 14, 2026 10:05:00 PM: qty above stock"
+   ],
+   [
+    "47460",
+    "Myntra DressBerry CC",
+    "DB-DRESS",
+    "L3",
+    "DRESS-RED",
+    null,
+    "0",
+    null
+   ],
+   [
+    "47460",
+    "Myntra DressBerry CC",
+    null,
+    null,
+    "SET-9-FS",
+    "₹ 4",
+    null,
+    "December 8, 2026 11:30:05 AM: Price missing"
+   ],
+   [
+    "47460",
+    "Myntra DressBerry CC",
+    "DB-COORD-A",
+    "L5",
+    "COORD-1",
+    "0",
+    "5",
+    "N/A"
+   ],
+   [
+    "12",
+    "BINDAL EXIM - Ajio",
+    "AJ-COORD-B",
+    "L6",
+    "COORD-1",
+    "2.5",
+    null,
+    "December 8, 2026 11:30:04 AM: too old"
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-COORD-C",
+    "L7",
+    "COORD-1",
+    "0",
+    null,
+    "Dec 14, 2026 1:00:00 PM: short month"
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-SUIT",
+    "L8",
+    "SUIT-5",
+    "0",
+    null,
+    "December 14, 2026 13:00:00 PM: hour past 12"
+   ],
+   [
+    "11",
+    "Flipkart",
+    "FK-SUIT",
+    "L9",
+    "SUIT-5",
+    "0",
+    null,
+    "December 14, 2026 10:05:00 PM: not synced"
+   ],
+   [
+    "45111",
+    "Myntra PPMP",
+    "PPMP-DUP",
+    "L10",
+    "DUPATTA-2",
+    "0",
+    null,
+    "December 14, 2026 10:05:00 PM:Channel token expired"
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-COORD-D",
+    "L11",
+    "COORD-1",
+    "0",
+    "0",
+    "December 15, 2026 9:00:00 AM:  Channel token expired"
+   ],
+   [
+    "45111",
+    "Myntra PPMP",
+    "PPMP-SAREE",
+    "L12",
+    "SAREE-9",
+    "3",
+    null,
+    "December 15, 2026 1:15:00 AM: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   [
+    "45111",
+    "Myntra PPMP",
+    "PPMP-TOP",
+    "L13",
+    "TOP-7-XXL",
+    "1",
+    null,
+    "December 13, 2026 2:00:00 AM: style <b>"
+   ],
+   [
+    "45111",
+    "Myntra PPMP",
+    "PPMP-NEW",
+    "L14",
+    "NEW-1",
+    "0",
+    null,
+    "December 12, 2026 2:00:00 PM: SKU not found"
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-DRESS",
+    "L15",
+    "DRESS-BLUE",
+    "1",
+    null,
+    "December 11, 2026 2:00:00 PM: Inactive listing"
+   ],
+   [
+    "47460",
+    "Myntra DressBerry CC",
+    "DB-SUIT",
+    "L16",
+    "SUIT-5",
+    "0",
+    null,
+    null
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-COORD2",
+    "L18",
+    "COORD-2",
+    "0",
+    null,
+    null
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-COORD-E",
+    "L19",
+    "coord-1",
+    "0",
+    null,
+    null
+   ],
+   [
+    "12",
+    "Ajio",
+    "AJ-COORD-F",
+    "L20",
+    "COORD-1 ",
+    "0",
+    null,
+    null
+   ]
+  ]
+ },
+ "names": {
+  "names": [
+   [
+    "MYNTRA",
+    "Myntra MAIN"
+   ],
+   [
+    "Myntra PPMP",
+    "Myntra PPMP"
+   ],
+   [
+    "Myntra DressBerry CC",
+    "Myntra DBCC"
+   ],
+   [
+    "Myntra Fashfun Murcia CC",
+    "Myntra FMCC"
+   ],
+   [
+    "MYNTRA EXIM",
+    "Myntra EXIM"
+   ],
+   [
+    "Ajio Api",
+    "Ajio"
+   ],
+   [
+    "Ajio",
+    "Ajio"
+   ],
+   [
+    "Nykaa Fashion",
+    "Nykaa"
+   ],
+   [
+    "Amazon",
+    "Amazon"
+   ],
+   [
+    "Amazon SmartConnect WI",
+    "Amazon SC"
+   ]
+  ],
+  "strip_prefix": [
+   "BINDAL EXPORTS LIMITED - ",
+   "BINDAL EXIM - "
+  ]
+ },
+ "now": "2026-12-15 11:30:05.000000",
+ "report": [
+  "🏪 <b>Listing health · 15 Dec</b>",
+  "<i>18 listings on channels with inventory sync on, against OMSGuru stock</i>",
+  "",
+  {
+   "lines": [
+    "• Ajio · SUIT-5 · stock 12",
+    "• Myntra DBCC · SUIT-5 · stock 12",
+    "• Myntra PPMP · DUPATTA-2 · stock 9",
+    "• Myntra PPMP · KURTA-AB-1-M · stock 7",
+    "• Myntra DBCC · COORD-1 · stock 6",
+    "• Ajio · COORD-2 · stock 6",
+    "• Ajio · COORD-1 · stock 6 · 3 listings"
+   ],
+   "rows": [
+    {
+     "Channel": "Ajio",
+     "Listed": 0,
+     "Listing": "AJ-SUIT",
+     "Max listed": null,
+     "SKU": "SUIT-5",
+     "Stock": 12
+    },
+    {
+     "Channel": "Myntra DBCC",
+     "Listed": 0,
+     "Listing": "DB-SUIT",
+     "Max listed": null,
+     "SKU": "SUIT-5",
+     "Stock": 12
+    },
+    {
+     "Channel": "Myntra PPMP",
+     "Listed": 0,
+     "Listing": "PPMP-DUP",
+     "Max listed": null,
+     "SKU": "DUPATTA-2",
+     "Stock": 9
+    },
+    {
+     "Channel": "Myntra PPMP",
+     "Listed": 0,
+     "Listing": "PPMP-KURTA-M",
+     "Max listed": null,
+     "SKU": "KURTA-AB-1-M",
+     "Stock": 7
+    },
+    {
+     "Channel": "Myntra DBCC",
+     "Listed": 0,
+     "Listing": "DB-COORD-A",
+     "Max listed": 5,
+     "SKU": "COORD-1",
+     "Stock": 6
+    },
+    {
+     "Channel": "Ajio",
+     "Listed": 0,
+     "Listing": "AJ-COORD-C",
+     "Max listed": null,
+     "SKU": "COORD-1",
+     "Stock": 6
+    },
+    {
+     "Channel": "Ajio",
+     "Listed": 0,
+     "Listing": "AJ-COORD2",
+     "Max listed": null,
+     "SKU": "COORD-2",
+     "Stock": 6
+    },
+    {
+     "Channel": "Ajio",
+     "Listed": 0,
+     "Listing": "AJ-COORD-E",
+     "Max listed": null,
+     "SKU": "COORD-1",
+     "Stock": 6
+    },
+    {
+     "Channel": "Ajio",
+     "Listed": 0,
+     "Listing": "AJ-COORD-F",
+     "Max listed": null,
+     "SKU": "COORD-1",
+     "Stock": 6
+    }
+   ],
+   "sheet": "In stock not listed",
+   "title": "📭 <b>In stock, 0 on the channel: 9</b> (Ajio 5 · Myntra DBCC 2 · Myntra PPMP 2)"
+  },
+  "",
+  {
+   "lines": [
+    "• Myntra PPMP · KURTA-AB-1-L · listed 1300, stock 1200",
+    "• Myntra DBCC · SET-9-FS · listed 4, stock 0",
+    "• Myntra PPMP · SAREE-9 · listed 3, stock 0",
+    "• Myntra PPMP · TOP-7-XXL · listed 1, stock 0",
+    "• Ajio · DRESS-BLUE · listed 1, stock 0"
+   ],
+   "rows": [
+    {
+     "Channel": "Myntra PPMP",
+     "Listed": 1300,
+     "Listing": "L2",
+     "Max listed": null,
+     "SKU": "KURTA-AB-1-L",
+     "Stock": 1200
+    },
+    {
+     "Channel": "Myntra DBCC",
+     "Listed": 4,
+     "Listing": "nan",
+     "Max listed": null,
+     "SKU": "SET-9-FS",
+     "Stock": 0
+    },
+    {
+     "Channel": "Myntra PPMP",
+     "Listed": 3,
+     "Listing": "PPMP-SAREE",
+     "Max listed": null,
+     "SKU": "SAREE-9",
+     "Stock": 0
+    },
+    {
+     "Channel": "Myntra PPMP",
+     "Listed": 1,
+     "Listing": "PPMP-TOP",
+     "Max listed": null,
+     "SKU": "TOP-7-XXL",
+     "Stock": 0
+    },
+    {
+     "Channel": "Ajio",
+     "Listed": 1,
+     "Listing": "AJ-DRESS",
+     "Max listed": null,
+     "SKU": "DRESS-BLUE",
+     "Stock": 0
+    }
+   ],
+   "sheet": "Listed over stock",
+   "title": "⚠️ <b>Listed more than in stock: 5</b> (Myntra PPMP 3 · Myntra DBCC 1 · Ajio 1)"
+  },
+  "",
+  "❌ <b>Sync failures in the last 7 days: 8</b> (Myntra PPMP 5 · Ajio 2 · Myntra DBCC 1)",
+  "• Channel token expired: 2",
+  "• qty above stock: 1",
+  "• Price missing: 1",
+  "• xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: 1",
+  "• style &lt;b&gt;: 1",
+  "",
+  {
+   "lines": [
+    "• Myntra PPMP · KURTA-AB-1-L ·  qty above stock &amp; &lt;more&gt;",
+    "• Ajio · COORD-1 · Price missing yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+   ],
+   "rows": [
+    {
+     "Channel": "Myntra PPMP",
+     "Failure": "qty above stock & <more>",
+     "SKU": "KURTA-AB-1-L"
+    },
+    {
+     "Channel": "Ajio",
+     "Failure": "Price missing yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "SKU": "COORD-1"
+    }
+   ],
+   "sheet": "Failed tab",
+   "title": "🚫 <b>Failed listings tab: 2</b>"
+  },
+  "",
+  "🔒 Capped at 0 while in stock: 2 (Myntra DBCC 1 · Ajio 1)",
+  "🔗 Not mapped to an OMSGuru SKU (UnManaged): 1,234",
+  "",
+  "<i>Fix: push inventory / check the mapping for 📭, re-sync or lower the listed qty for ⚠️.</i>"
+ ],
+ "stock": {
+  "COORD-1": 6,
+  "COORD-2": 6,
+  "DRESS-BLUE": 0,
+  "DRESS-RED": 2,
+  "DUPATTA-2": 9,
+  "KURTA-AB-1-L": 1200,
+  "KURTA-AB-1-M": 7,
+  "NA": 2,
+  "SET-9-FS": -3,
+  "SUIT-5": 12
+ },
+ "text": "🏪 <b>Listing health · 15 Dec</b>\n<i>18 listings on channels with inventory sync on, against OMSGuru stock</i>\n\n📭 <b>In stock, 0 on the channel: 9</b> (Ajio 5 · Myntra DBCC 2 · Myntra PPMP 2)\n• Ajio · SUIT-5 · stock 12\n• Myntra DBCC · SUIT-5 · stock 12\n• Myntra PPMP · DUPATTA-2 · stock 9\n• Myntra PPMP · KURTA-AB-1-M · stock 7\n• Myntra DBCC · COORD-1 · stock 6\n• Ajio · COORD-2 · stock 6\n• Ajio · COORD-1 · stock 6 · 3 listings\n\n⚠️ <b>Listed more than in stock: 5</b> (Myntra PPMP 3 · Myntra DBCC 1 · Ajio 1)\n• Myntra PPMP · KURTA-AB-1-L · listed 1300, stock 1200\n• Myntra DBCC · SET-9-FS · listed 4, stock 0\n• Myntra PPMP · SAREE-9 · listed 3, stock 0\n• Myntra PPMP · TOP-7-XXL · listed 1, stock 0\n• Ajio · DRESS-BLUE · listed 1, stock 0\n\n❌ <b>Sync failures in the last 7 days: 8</b> (Myntra PPMP 5 · Ajio 2 · Myntra DBCC 1)\n• Channel token expired: 2\n• qty above stock: 1\n• Price missing: 1\n• xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: 1\n• style &lt;b&gt;: 1\n\n🚫 <b>Failed listings tab: 2</b>\n• Myntra PPMP · KURTA-AB-1-L ·  qty above stock &amp; &lt;more&gt;\n• Ajio · COORD-1 · Price missing yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n\n🔒 Capped at 0 while in stock: 2 (Myntra DBCC 1 · Ajio 1)\n🔗 Not mapped to an OMSGuru SKU (UnManaged): 1,234\n\n<i>Fix: push inventory / check the mapping for 📭, re-sync or lower the listed qty for ⚠️.</i>",
+ "unmanaged": 1234,
+ "version": 1
+}

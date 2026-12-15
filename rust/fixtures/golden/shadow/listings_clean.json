@@ -1,0 +1,162 @@
+{
+ "bot": "listings",
+ "channels": [
+  {
+   "id": "45111",
+   "inventory_sync": true
+  },
+  {
+   "id": "47460",
+   "inventory_sync": true
+  },
+  {
+   "id": "11",
+   "inventory_sync": false
+  },
+  {
+   "id": "12",
+   "inventory_sync": true
+  }
+ ],
+ "counts": {
+  "capped": 0,
+  "failed": 0,
+  "listings": 1,
+  "not_listed": 0,
+  "over": 0
+ },
+ "days": 7,
+ "failed_tab": [],
+ "inventories": [
+  {
+   "columns": [
+    "Item SkuCode",
+    "Qty"
+   ],
+   "dtypes": [
+    "String",
+    "String"
+   ],
+   "rows": [
+    [
+     "SUIT-5",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "listing_export": {
+  "columns": [
+   "Channel ID",
+   "Channel Name",
+   "Channel Listing SKU Code",
+   "Channel Listing Id",
+   "Product SkuCode",
+   "Channel Listed Qty",
+   "Channel Max Listed Qty",
+   "Failure Reason"
+  ],
+  "dtypes": [
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String",
+   "String"
+  ],
+  "rows": [
+   [
+    "45111",
+    "Myntra PPMP",
+    "P-S",
+    "L1",
+    "SUIT-5",
+    "2",
+    null,
+    null
+   ]
+  ]
+ },
+ "names": {
+  "names": [
+   [
+    "MYNTRA",
+    "Myntra MAIN"
+   ],
+   [
+    "Myntra PPMP",
+    "Myntra PPMP"
+   ],
+   [
+    "Myntra DressBerry CC",
+    "Myntra DBCC"
+   ],
+   [
+    "Myntra Fashfun Murcia CC",
+    "Myntra FMCC"
+   ],
+   [
+    "MYNTRA EXIM",
+    "Myntra EXIM"
+   ],
+   [
+    "Ajio Api",
+    "Ajio"
+   ],
+   [
+    "Ajio",
+    "Ajio"
+   ],
+   [
+    "Nykaa Fashion",
+    "Nykaa"
+   ],
+   [
+    "Amazon",
+    "Amazon"
+   ],
+   [
+    "Amazon SmartConnect WI",
+    "Amazon SC"
+   ]
+  ],
+  "strip_prefix": [
+   "BINDAL EXPORTS LIMITED - ",
+   "BINDAL EXIM - "
+  ]
+ },
+ "now": "2026-12-15 11:30:05.000000",
+ "report": [
+  "🏪 <b>Listing health · 15 Dec</b>",
+  "<i>1 listings on channels with inventory sync on, against OMSGuru stock</i>",
+  "",
+  {
+   "lines": [],
+   "rows": [],
+   "sheet": "In stock not listed",
+   "title": "📭 <b>In stock, 0 on the channel: 0</b>"
+  },
+  "",
+  {
+   "lines": [],
+   "rows": [],
+   "sheet": "Listed over stock",
+   "title": "⚠️ <b>Listed more than in stock: 0</b>"
+  },
+  "",
+  "❌ <b>Sync failures in the last 7 days: 0</b>",
+  "",
+  "🔒 Capped at 0 while in stock: 0",
+  "🔗 Not mapped to an OMSGuru SKU (UnManaged): 0",
+  "",
+  "<i>Fix: push inventory / check the mapping for 📭, re-sync or lower the listed qty for ⚠️.</i>"
+ ],
+ "stock": {
+  "SUIT-5": 2
+ },
+ "text": "🏪 <b>Listing health · 15 Dec</b>\n<i>1 listings on channels with inventory sync on, against OMSGuru stock</i>\n\n📭 <b>In stock, 0 on the channel: 0</b>\n\n⚠️ <b>Listed more than in stock: 0</b>\n\n❌ <b>Sync failures in the last 7 days: 0</b>\n\n🔒 Capped at 0 while in stock: 0\n🔗 Not mapped to an OMSGuru SKU (UnManaged): 0\n\n<i>Fix: push inventory / check the mapping for 📭, re-sync or lower the listed qty for ⚠️.</i>",
+ "unmanaged": 0,
+ "version": 1
+}

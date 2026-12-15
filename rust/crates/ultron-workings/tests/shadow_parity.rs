@@ -70,6 +70,13 @@ fn inv_retry() {
 }
 
 #[test]
+fn listings() {
+    for name in ["listings", "listings_big", "listings_empty", "listings_clean"] {
+        all_same("listings", name);
+    }
+}
+
+#[test]
 fn sla() {
     for name in ["sla", "sla_none", "sla_big"] {
         all_same("sla", name);
