@@ -33,7 +33,13 @@ permissions:
 
 jobs:
   run:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # On the 15th only the 1 PM return analysis starts it, not the 11 AM portal reports (owner, 15 Dec 2026): before that
+    # run the return reports of the 1st to the 14th are not saved and the last month would show "-".
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      !(github.event.workflow_run.name == 'Reports - Portal reports (monthly)' &&
+      contains(github.event.workflow_run.created_at, '-15T')))
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
