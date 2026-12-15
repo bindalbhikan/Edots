@@ -1,9 +1,17 @@
 name: Reports - Rating review master
 
 on:
-  # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's
-  # own schedule started runs late or not at all.
+  # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js, 9:00 AM IST) or by hand.
   workflow_dispatch:
+  # GitHub's own clock as a second start, 9:15 AM IST: it can be late or skipped, and a run that finds today's file
+  # already in Drive does nothing (--skip-if-done), so the two starts never make the file twice.
+  schedule:
+    - cron: "45 3 * * *"
+  # A run asked for by a commit that changes .github/run-requests/rating-review (one line: the day and who asked):
+  # how a session that cannot dispatch workflows starts one (owner, 15 Dec 2026: today's file with no step from him).
+  push:
+    branches: [main]
+    paths: [".github/run-requests/rating-review"]
 
 concurrency:
   group: rating-review
@@ -50,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - name: Run report
-        run: bash scripts/github/ci_run.sh rating-review
+        run: bash scripts/github/ci_run.sh rating-review ${{ github.event_name == 'schedule' && '--skip-if-done' || '' }}
       - name: Upload run output (encrypted)
         if: always()
         uses: actions/upload-artifact@v4

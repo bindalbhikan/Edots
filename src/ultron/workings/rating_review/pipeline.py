@@ -261,6 +261,12 @@ def sold_by_portal(lines: list[dict], names: dict[str, str]) -> Counter:
 
 def run(args) -> int:
     today = date.today()
+    name = f"RATING REVIEW MASTER {today:%d-%m-%Y}.xlsx"
+    if args.skip_if_done:
+        folder = agent_folder(FOLDER)
+        if folder and name in folder.children():
+            log.info("%s is already in Drive: nothing to do", name)
+            return 0
     notes: list[str] = []
     work = Path(tempfile.mkdtemp(prefix="rating_review_"))
     styles = styles_of(master_rows(work / "MasterSheet.xlsx"))
@@ -304,7 +310,7 @@ def run(args) -> int:
     summary = [[p, len(rows), sum(1 for row in rows if row[7] is not None)] for p, (_, rows) in sheets.items()]
     sheets["SUMMARY"] = (["PORTAL", "CODES", "WITH RATING COUNT"], summary)
     sheets["NOTES"] = (["NOTE"], [[n] for n in notes])
-    path = write_sheets(work / f"RATING REVIEW MASTER {today:%d-%m-%Y}.xlsx", sheets, bold_header=True, freeze=True,
+    path = write_sheets(work / name, sheets, bold_header=True, freeze=True,
                         autofilter=True, auto_width=True)
     where = f"AGENT WORK/{FOLDER}/{path.name}"
     if args.no_upload:
@@ -331,4 +337,5 @@ def main(argv=None) -> int:
     p.add_argument("--skip-ratings", action="store_true", help="sale and stock only")
     p.add_argument("--all-ajio", action="store_true", help="read the AJIO pages of permanent inactive codes too")
     p.add_argument("--limit", type=int, default=0, help="read only the first N AJIO pages (a test)")
+    p.add_argument("--skip-if-done", action="store_true", help="do nothing when today's file is already in Drive")
     return run_bot("Rating review master", p, run, argv)
