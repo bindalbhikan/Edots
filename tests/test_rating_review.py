@@ -20,9 +20,10 @@ def test_styles_one_row_per_code_and_account():
     st = rr.styles_of(ROWS)
     assert {p: len(v) for p, v in st.items()} == {"MYNTRA": 3, "AJIO": 1, "FLIPKART": 1}
     main = next(r for r in st["MYNTRA"] if r["code"] == "111")
-    assert main["account"] == "MAIN" and main["skus"] == {"A-1-S", "A-1-M"} and main["own"] == main["skus"]
+    assert main["account"] == "MAIN" and main["skus"] == {"A-1-S", "A-1-M"} and main["shared"] == 1
     old = next(r for r in st["MYNTRA"] if r["code"] == "333")
-    assert old["status"] == "PERMANENT INACTIVE" and old["own"] == set()   # its SKU counts on the active code
+    assert old["status"] == "PERMANENT INACTIVE" and old["shared"] == 1   # A-1-S is on 111 too
+    assert next(r for r in st["MYNTRA"] if r["code"] == "222")["shared"] == 0   # another account
 
 
 def test_missing_values_stay_blank_never_zero():
@@ -33,7 +34,7 @@ def test_missing_values_stay_blank_never_zero():
     by = {row[4]: row for row in sheets["MYNTRA"][1]}
     assert by["111"][5:10] == [4.3, 7, 40, 4, 5]
     assert by["222"][5:8] == [None, None, None] and by["222"][8:10] == [2, 5]
-    assert by["333"][8:10] == [None, None]
+    assert by["333"][8:10] == [3, 5] and "shared with 1 other" in by["333"][11]
     fk = sheets["FLIPKART"][1][0]
     assert fk[5:8] == [None, None, None]
     # sale and stock not read: blank, not 0

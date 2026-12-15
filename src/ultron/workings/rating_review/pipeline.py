@@ -79,10 +79,10 @@ def clean_code(value) -> str:
 
 
 def styles_of(rows) -> dict[str, list[dict]]:
-    """portal -> [{"account", "code", "my_sku", "style", "skus", "own", "status"}], one per portal style code (and
+    """portal -> [{"account", "code", "my_sku", "style", "skus", "shared", "status"}], one per portal style code (and
     Myntra account), from MASTER DATA rows (Channel Name, MY SKU, MASTER SKU, MASTER STYLE CODE, STATUS,
-    MYNTRA STYLE ID, AJIO JIOCODE, FLIPKART FSN). A SKU listed under two codes of one portal (and account) counts its
-    sale and stock on one of them only (`own`): an ACTIVE code first."""
+    MYNTRA STYLE ID, AJIO JIOCODE, FLIPKART FSN). shared: how many other codes of the portal (and account) list one
+    of its SKUs (OMSGuru's sale and stock are by SKU, so those codes show the same SKUs' totals)."""
     found: dict[tuple, dict] = {}
     for channel, my_sku, sku, style, status, myntra_id, jio, fsn in rows:
         channel = str(channel or "").strip().upper()
@@ -110,9 +110,12 @@ def styles_of(rows) -> dict[str, list[dict]]:
         out[r["portal"]].append(r)
     for items in out.values():
         items.sort(key=lambda r: (r["account"], r["status"] != "ACTIVE", ", ".join(sorted(r["style"])), r["code"]))
-        owner: dict[tuple, dict] = {}
+        codes: dict[tuple, set] = defaultdict(set)
         for r in items:
-            r["own"] = {s for s in r["skus"] if owner.setdefault((r["account"], s), r) is r}
+            for s in r["skus"]:
+                codes[(r["account"], s)].add(r["code"])
+        for r in items:
+            r["shared"] = len(set().union(*(codes[(r["account"], s)] for s in r["skus"])) - {r["code"]}) if r["skus"] else 0
     return out
 
 
@@ -237,11 +240,11 @@ def build(styles: dict[str, list[dict]], ratings: dict[str, dict], sold: Counter
                 remark.append("permanent inactive: not read")
             elif read.get(portal):
                 remark.append("not in the portal's rating list" if portal == "MYNTRA" else "rating not read")
-            own = r["own"]
-            if r["skus"] and not own:
-                remark.append("its SKUs are counted on the active code")
-            sale = sum(sold.get((portal, r["account"], s), 0) for s in own) if sold is not None and own else None
-            inv = sum(stock.get(s, 0) for s in own) if stock is not None and own else None
+            skus = r["skus"]
+            if r["shared"]:
+                remark.append(f"sale and stock are its SKUs' totals, shared with {r['shared']} other code(s)")
+            sale = sum(sold.get((portal, r["account"], s), 0) for s in skus) if sold is not None and skus else None
+            inv = sum(stock.get(s, 0) for s in skus) if stock is not None and skus else None
             rows.append([portal, r["account"], ", ".join(sorted(r["my_sku"])), ", ".join(sorted(r["style"])),
                          r["code"], star, reviews, count, sale, inv, r["status"], "; ".join(remark)])
         sheets[portal] = (HEADERS, rows)

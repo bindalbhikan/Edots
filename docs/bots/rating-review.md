@@ -21,8 +21,8 @@ Sheets MYNTRA, AJIO, FLIPKART (one row per portal style code; Myntra per account
 | TOTAL INVENTORY | OMSGuru inventory export of every warehouse, summed over the code's SKUs |
 | STATUS, REMARK | MASTER DATA STATUS (ACTIVE when any row is); why a cell is blank |
 
-* A SKU under two codes of one portal (and account) counts its sale and stock on one code only, an ACTIVE one first;
-  the other code says so in REMARK.
+* OMSGuru's sale and stock are by SKU: a code whose SKUs are also listed under another code of the same portal (and
+  account) shows those SKUs' totals, and REMARK says how many codes share them (so do not add such rows up).
 * A source that fails (a Myntra account logged out, AJIO refusing the runner, OMSGuru down) leaves its cells blank
   and is named on NOTES and in the message, never 0. AJIO: when the first `AJIO_BLOCK_STOP` (25) pages all fail the
   rest is not asked. `AJIO_RATING_WORKERS` (6) pages at a time.
