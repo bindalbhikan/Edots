@@ -1,6 +1,6 @@
 # Project context — BINDAL EXPORTS report bots
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-14.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-15.<!-- /AUTO:synced -->
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
@@ -51,6 +51,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra - Zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
 | portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Reports - Portal reports (monthly) | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
 | portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
+| rating-review | `python run.py rating-review` | Rating review master | `rating-review.yml` Reports - Rating review master | 9:00 AM daily | `docs/bots/rating-review.md` |
 | ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ops - Ready stock orders | 10:01 AM daily | `docs/bots/ready-stock-orders.md` |
 | reports | `python run.py reports` | Morning reports batch | `reports.yml` Reports - Morning reports batch | 9:00 AM daily | `docs/bots/reports.md` |
 | returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 9:50 AM monthly (10th); 9:50 AM monthly (15th) | `docs/bots/returns.md` |

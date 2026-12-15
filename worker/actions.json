@@ -266,6 +266,14 @@
     "chat": false,
     "fields": {}
   },
+  "ratingreview": {
+    "workflow": "rating-review.yml",
+    "inputs": [],
+    "about": "Rating review master now: every portal style's star rating, review and rating counts with 30-day sale and stock, saved in Drive. no inputs",
+    "auto": true,
+    "chat": false,
+    "fields": {}
+  },
   "listings": {
     "workflow": "listings.yml",
     "inputs": [],

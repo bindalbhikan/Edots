@@ -475,6 +475,28 @@
     "work": "Real sale per order date (each day's orders with their own returns and cancels) in the SALE REPORT layout, with a monthly summary, into PORTAL SALE REPORT.xlsx, Telegram table"
    },
    {
+    "name": "Rating review master",
+    "workflow": "rating-review.yml",
+    "slots": [
+     540
+    ],
+    "every": "DAILY",
+    "weekdays": [],
+    "day": 0,
+    "days": [],
+    "when": "",
+    "changes": [],
+    "before": [
+     [
+      "2026-12-16",
+      []
+     ]
+    ],
+    "until": null,
+    "portal": "ALL CHANNELS",
+    "work": ""
+   },
+   {
     "name": "Return analysis",
     "workflow": "returns.yml",
     "slots": [
@@ -2551,6 +2573,12 @@
     ]
    ],
    [
+    "rating-review.yml",
+    [
+     "2026-12-16 09:07:00.000000"
+    ]
+   ],
+   [
     "ready-stock-orders.yml",
     [
      "2026-10-29 10:07:00.000000",
@@ -3242,13 +3270,21 @@
    [
     25,
     "ALL CHANNELS",
+    "Rating review master",
+    "9:00 AM",
+    "DAILY",
+    ""
+   ],
+   [
+    26,
+    "ALL CHANNELS",
     "Return analysis",
     "9:50 AM",
     "MONTHLY (10th)",
     "Monthly + yearly return analysis report of all channels"
    ],
    [
-    26,
+    27,
     "ALL CHANNELS",
     "Return analysis fresh report request",
     "7:00 AM",
@@ -3256,7 +3292,7 @@
     "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
    ],
    [
-    27,
+    28,
     "ALL CHANNELS",
     "Return analysis report request",
     "7:00 AM",
@@ -3264,7 +3300,7 @@
     "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs"
    ],
    [
-    28,
+    29,
     "ALL CHANNELS",
     "Return analysis second try",
     "9:50 AM",
@@ -3272,7 +3308,7 @@
     "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS"
    ],
    [
-    29,
+    30,
     "ALL CHANNELS",
     "Returns SMS catch-up",
     "every 3 hours, 9 AM - 9 PM",
@@ -3280,7 +3316,7 @@
     "Courier SMS of the last 2 days the sheet's script missed or failed on, worked again; Telegram hears only of any still failing"
    ],
    [
-    30,
+    31,
     "ALL CHANNELS",
     "SLA warning",
     "12:00 PM",
@@ -3288,7 +3324,7 @@
     "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)"
    ],
    [
-    31,
+    32,
     "ALL CHANNELS",
     "SLA warning",
     "3:00 PM",
@@ -3296,7 +3332,7 @@
     "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)"
    ],
    [
-    32,
+    33,
     "ALL CHANNELS",
     "Stock-out alert",
     "10:30 AM",
@@ -3304,7 +3340,7 @@
     "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)"
    ],
    [
-    33,
+    34,
     "ALL CHANNELS",
     "Ticket follow-up",
     "8:00 PM",
@@ -3312,7 +3348,7 @@
     "Every portal ticket in TICKET MASTER.xlsx, the open ones in TICKET FOLLOWUP SHEET.xlsx; AJIO tickets no other bot follows get a comment every 24 h"
    ],
    [
-    34,
+    35,
     "ALL CHANNELS",
     "Weekly review",
     "10:15 AM",
@@ -3320,7 +3356,7 @@
     "This week vs last week per channel, top / falling styles, packers' label prints (Telegram)"
    ],
    [
-    35,
+    36,
     "FLIPKART",
     "Flipkart TAT daily update",
     "6:00 PM",
@@ -3328,7 +3364,7 @@
     "Flipkart dispatch TAT master (processing / Ekart pickup vs the SLA) in AGENT WORK/FLIPKART, sheet only: no ticket, no form"
    ],
    [
-    36,
+    37,
     "MYNTRA",
     "Myntra Ads report",
     "11:00 AM",
@@ -3336,7 +3372,7 @@
     ""
    ],
    [
-    37,
+    38,
     "MYNTRA",
     "Myntra colour grouping",
     "12:00 PM",
@@ -3344,7 +3380,7 @@
     "Colour groups of the GROUPING SHEET checked on myntra.com in every account; MYNTRA GROUPING MASTER.xlsx and the pending groups' upload files in AGENT WORK/MYNTRA/LISTING GROUPING"
    ],
    [
-    38,
+    39,
     "MYNTRA",
     "Myntra courier OTP",
     "11:00 AM",
@@ -3352,7 +3388,7 @@
     "Today's Myntra courier pickup / return OTPs of the warehouses (Telegram)"
    ],
    [
-    39,
+    40,
     "MYNTRA",
     "Myntra courier OTP retry",
     "11:40 AM",
@@ -3360,7 +3396,7 @@
     "OTPs again for couriers that had no trip at 11 AM (sent only when a new code came)"
    ],
    [
-    40,
+    41,
     "MYNTRA",
     "Myntra courier scorecard",
     "6:30 PM",
@@ -3368,7 +3404,7 @@
     "Myntra pickups on time per account and courier, last 7 days (Telegram)"
    ],
    [
-    41,
+    42,
     "MYNTRA",
     "Myntra grouping status",
     "8:00 PM",
@@ -3376,7 +3412,7 @@
     "Status of the grouping jobs uploaded by hand, on the sheets of the MYNTRA GROUPING MASTER"
    ],
    [
-    42,
+    43,
     "MYNTRA",
     "Myntra monthly expense",
     "9:00 AM",
@@ -3384,7 +3420,7 @@
     ""
    ],
    [
-    43,
+    44,
     "MYNTRA",
     "Myntra monthly payment",
     "9:00 AM",
@@ -3392,7 +3428,7 @@
     ""
    ],
    [
-    44,
+    45,
     "MYNTRA",
     "Myntra SPF master",
     "10:00 AM",
@@ -3400,7 +3436,7 @@
     "Myntra SPF master (MAIN / DBCC / FMCC returns, claims) updated from the portal reports the 9 AM reports batch asked for"
    ],
    [
-    45,
+    46,
     "MYNTRA",
     "Myntra VMS report",
     "5:30 PM",
@@ -3408,7 +3444,7 @@
     "Myntra orders vs VMS packing scans per SLA date, ERP vs VMS sheets in the VMS workbook"
    ],
    [
-    46,
+    47,
     "MYNTRA",
     "Myntra zero TD",
     "7:00 AM",
@@ -3416,7 +3452,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    47,
+    48,
     "MYNTRA",
     "Myntra zero TD",
     "9:00 AM",
@@ -3424,7 +3460,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    48,
+    49,
     "MYNTRA",
     "Myntra zero TD",
     "11:00 AM",
@@ -3432,7 +3468,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    49,
+    50,
     "MYNTRA",
     "Myntra zero TD",
     "1:00 PM",
@@ -3440,7 +3476,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    50,
+    51,
     "MYNTRA",
     "Myntra zero TD",
     "3:00 PM",
@@ -3448,7 +3484,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    51,
+    52,
     "MYNTRA",
     "Myntra zero TD",
     "5:00 PM",
@@ -3456,7 +3492,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    52,
+    53,
     "MYNTRA",
     "Myntra zero TD",
     "7:00 PM",
@@ -3464,7 +3500,7 @@
     "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
    ],
    [
-    53,
+    54,
     "MYNTRA",
     "Myntra zero TD 10 AM",
     "10:00 AM",
@@ -3472,7 +3508,7 @@
     "The fixed daily (Sunday too) Myntra zero TD run: styles of the ZERO TD sheet live on myntra.com at MRP"
    ],
    [
-    54,
+    55,
     "OMSGURU",
     "OMSGuru failed listing retry",
     "10:15 AM and 3:00 PM",
@@ -3480,7 +3516,7 @@
     "Retry failed inventory listings in each warehouse"
    ],
    [
-    55,
+    56,
     "OMSGURU",
     "OMSGuru inventory push",
     "every 3 hours, 6 AM - 3 AM",
@@ -3488,7 +3524,7 @@
     "Pushes the inventory to every channel with inventory sync on in OMSGuru"
    ],
    [
-    56,
+    57,
     "OMSGURU",
     "Ready stock orders",
     "10:01 AM",
@@ -3496,7 +3532,7 @@
     ""
    ],
    [
-    57,
+    58,
     "OMSGURU",
     "Stock update",
     "Changed (app schedule)",
@@ -4424,6 +4460,44 @@
      [
       25,
       "ALL CHANNELS",
+      "Rating review master",
+      "9:00 AM",
+      "DAILY",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      26,
+      "ALL CHANNELS",
       "Return analysis",
       "9:50 AM",
       "MONTHLY (10th)",
@@ -4460,7 +4534,7 @@
       "Monthly + yearly return analysis report of all channels"
      ],
      [
-      26,
+      27,
       "ALL CHANNELS",
       "Return analysis fresh report request",
       "7:00 AM",
@@ -4498,7 +4572,7 @@
       "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
      ],
      [
-      27,
+      28,
       "ALL CHANNELS",
       "Return analysis report request",
       "7:00 AM",
@@ -4536,7 +4610,7 @@
       "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs"
      ],
      [
-      28,
+      29,
       "ALL CHANNELS",
       "Return analysis second try",
       "9:50 AM",
@@ -4574,7 +4648,7 @@
       "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS"
      ],
      [
-      29,
+      30,
       "ALL CHANNELS",
       "Returns SMS catch-up",
       "every 3 hours, 9 AM - 9 PM",
@@ -4612,7 +4686,7 @@
       "Courier SMS of the last 2 days the sheet's script missed or failed on, worked again; Telegram hears only of any still failing"
      ],
      [
-      30,
+      31,
       "ALL CHANNELS",
       "SLA warning",
       "12:00 PM",
@@ -4650,7 +4724,7 @@
       "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)"
      ],
      [
-      31,
+      32,
       "ALL CHANNELS",
       "SLA warning",
       "3:00 PM",
@@ -4688,7 +4762,7 @@
       "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)"
      ],
      [
-      32,
+      33,
       "ALL CHANNELS",
       "Stock-out alert",
       "10:30 AM",
@@ -4726,7 +4800,7 @@
       "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)"
      ],
      [
-      33,
+      34,
       "ALL CHANNELS",
       "Ticket follow-up",
       "8:00 PM",
@@ -4764,7 +4838,7 @@
       "Every portal ticket in TICKET MASTER.xlsx, the open ones in TICKET FOLLOWUP SHEET.xlsx; AJIO tickets no other bot follows get a comment every 24 h"
      ],
      [
-      34,
+      35,
       "ALL CHANNELS",
       "Weekly review",
       "10:15 AM",
@@ -4802,7 +4876,7 @@
       "This week vs last week per channel, top / falling styles, packers' label prints (Telegram)"
      ],
      [
-      35,
+      36,
       "FLIPKART",
       "Flipkart TAT daily update",
       "6:00 PM",
@@ -4840,7 +4914,7 @@
       "Flipkart dispatch TAT master (processing / Ekart pickup vs the SLA) in AGENT WORK/FLIPKART, sheet only: no ticket, no form"
      ],
      [
-      36,
+      37,
       "MYNTRA",
       "Myntra Ads report",
       "11:00 AM",
@@ -4878,7 +4952,7 @@
       ""
      ],
      [
-      37,
+      38,
       "MYNTRA",
       "Myntra colour grouping",
       "12:00 PM",
@@ -4916,7 +4990,7 @@
       "Colour groups of the GROUPING SHEET checked on myntra.com in every account; MYNTRA GROUPING MASTER.xlsx and the pending groups' upload files in AGENT WORK/MYNTRA/LISTING GROUPING"
      ],
      [
-      38,
+      39,
       "MYNTRA",
       "Myntra courier OTP",
       "11:00 AM",
@@ -4954,7 +5028,7 @@
       "Today's Myntra courier pickup / return OTPs of the warehouses (Telegram)"
      ],
      [
-      39,
+      40,
       "MYNTRA",
       "Myntra courier OTP retry",
       "11:40 AM",
@@ -4992,7 +5066,7 @@
       "OTPs again for couriers that had no trip at 11 AM (sent only when a new code came)"
      ],
      [
-      40,
+      41,
       "MYNTRA",
       "Myntra courier scorecard",
       "6:30 PM",
@@ -5030,7 +5104,7 @@
       "Myntra pickups on time per account and courier, last 7 days (Telegram)"
      ],
      [
-      41,
+      42,
       "MYNTRA",
       "Myntra daily reports",
       "9:30 AM",
@@ -5068,7 +5142,7 @@
       "The day's Myntra reports made on the portal (orders, returns, return delivery, listings, inventory), used by the other workings, no file saved; the 30 days of MYNTRA DAILY RETURN DELIVERY REPORT.xlsx written again (blank where Myntra has no data yet)"
      ],
      [
-      42,
+      43,
       "MYNTRA",
       "Myntra grouping status",
       "8:00 PM",
@@ -5106,7 +5180,7 @@
       "Status of the grouping jobs uploaded by hand, on the sheets of the MYNTRA GROUPING MASTER"
      ],
      [
-      43,
+      44,
       "MYNTRA",
       "Myntra monthly expense",
       "9:00 AM",
@@ -5144,7 +5218,7 @@
       ""
      ],
      [
-      44,
+      45,
       "MYNTRA",
       "Myntra monthly payment",
       "9:00 AM",
@@ -5182,7 +5256,7 @@
       ""
      ],
      [
-      45,
+      46,
       "MYNTRA",
       "Myntra SPF master",
       "10:00 AM",
@@ -5220,7 +5294,7 @@
       "Myntra SPF master (MAIN / DBCC / FMCC returns, claims) updated from the portal reports the 9 AM reports batch asked for"
      ],
      [
-      46,
+      47,
       "MYNTRA",
       "Myntra VMS report",
       "5:30 PM",
@@ -5258,7 +5332,7 @@
       "Myntra orders vs VMS packing scans per SLA date, ERP vs VMS sheets in the VMS workbook"
      ],
      [
-      47,
+      48,
       "MYNTRA",
       "Myntra zero TD",
       "7:00 AM",
@@ -5296,7 +5370,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      48,
+      49,
       "MYNTRA",
       "Myntra zero TD",
       "9:00 AM",
@@ -5334,7 +5408,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      49,
+      50,
       "MYNTRA",
       "Myntra zero TD",
       "11:00 AM",
@@ -5372,7 +5446,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      50,
+      51,
       "MYNTRA",
       "Myntra zero TD",
       "1:00 PM",
@@ -5410,7 +5484,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      51,
+      52,
       "MYNTRA",
       "Myntra zero TD",
       "3:00 PM",
@@ -5448,7 +5522,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      52,
+      53,
       "MYNTRA",
       "Myntra zero TD",
       "5:00 PM",
@@ -5486,7 +5560,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      53,
+      54,
       "MYNTRA",
       "Myntra zero TD",
       "7:00 PM",
@@ -5524,7 +5598,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      54,
+      55,
       "MYNTRA",
       "Myntra zero TD 10 AM",
       "10:00 AM",
@@ -5562,7 +5636,7 @@
       "The fixed daily (Sunday too) Myntra zero TD run: styles of the ZERO TD sheet live on myntra.com at MRP"
      ],
      [
-      55,
+      56,
       "OMSGURU",
       "OMSGuru failed listing retry",
       "10:15 AM and 3:00 PM",
@@ -5600,7 +5674,7 @@
       "Retry failed inventory listings in each warehouse"
      ],
      [
-      56,
+      57,
       "OMSGURU",
       "OMSGuru inventory push",
       "every 3 hours, 6 AM - 3 AM",
@@ -5638,7 +5712,7 @@
       "Pushes the inventory to every channel with inventory sync on in OMSGuru"
      ],
      [
-      57,
+      58,
       "OMSGURU",
       "Ready stock orders",
       "10:01 AM",
@@ -5676,7 +5750,7 @@
       ""
      ],
      [
-      58,
+      59,
       "OMSGURU",
       "Stock update",
       "Changed (app schedule)",
@@ -6482,6 +6556,38 @@
       "C6EFCE",
       "C6EFCE",
       "C6EFCE"
+     ],
+     [
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2"
      ],
      [
       "F2F2F2",
@@ -8516,6 +8622,45 @@
      [
       25,
       "ALL CHANNELS",
+      "Rating review master",
+      "9:00 AM",
+      "DAILY",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "☑",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      "☐",
+      ""
+     ],
+     [
+      26,
+      "ALL CHANNELS",
       "Return analysis",
       "9:50 AM",
       "MONTHLY (10th)",
@@ -8553,7 +8698,7 @@
       "Monthly + yearly return analysis report of all channels"
      ],
      [
-      26,
+      27,
       "ALL CHANNELS",
       "Return analysis fresh report request",
       "7:00 AM",
@@ -8592,7 +8737,7 @@
       "Asks Myntra and Flipkart for new reports (not the 10th's) for the 9:50 AM second try"
      ],
      [
-      27,
+      28,
       "ALL CHANNELS",
       "Return analysis report request",
       "7:00 AM",
@@ -8631,7 +8776,7 @@
       "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs"
      ],
      [
-      28,
+      29,
       "ALL CHANNELS",
       "Return analysis second try",
       "9:50 AM",
@@ -8670,7 +8815,7 @@
       "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS"
      ],
      [
-      29,
+      30,
       "ALL CHANNELS",
       "Returns SMS catch-up",
       "every 3 hours, 9 AM - 9 PM",
@@ -8709,7 +8854,7 @@
       "Courier SMS of the last 2 days the sheet's script missed or failed on, worked again; Telegram hears only of any still failing"
      ],
      [
-      30,
+      31,
       "ALL CHANNELS",
       "SLA warning",
       "12:00 PM",
@@ -8748,7 +8893,7 @@
       "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)"
      ],
      [
-      31,
+      32,
       "ALL CHANNELS",
       "SLA warning",
       "3:00 PM",
@@ -8787,7 +8932,7 @@
       "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)"
      ],
      [
-      32,
+      33,
       "ALL CHANNELS",
       "Stock-out alert",
       "10:30 AM",
@@ -8826,7 +8971,7 @@
       "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)"
      ],
      [
-      33,
+      34,
       "ALL CHANNELS",
       "Ticket follow-up",
       "8:00 PM",
@@ -8865,7 +9010,7 @@
       "Every portal ticket in TICKET MASTER.xlsx, the open ones in TICKET FOLLOWUP SHEET.xlsx; AJIO tickets no other bot follows get a comment every 24 h"
      ],
      [
-      34,
+      35,
       "ALL CHANNELS",
       "Weekly review",
       "10:15 AM",
@@ -8904,7 +9049,7 @@
       "This week vs last week per channel, top / falling styles, packers' label prints (Telegram)"
      ],
      [
-      35,
+      36,
       "FLIPKART",
       "Flipkart TAT daily update",
       "6:00 PM",
@@ -8943,7 +9088,7 @@
       "Flipkart dispatch TAT master (processing / Ekart pickup vs the SLA) in AGENT WORK/FLIPKART, sheet only: no ticket, no form"
      ],
      [
-      36,
+      37,
       "MYNTRA",
       "Myntra Ads report",
       "11:00 AM",
@@ -8982,7 +9127,7 @@
       ""
      ],
      [
-      37,
+      38,
       "MYNTRA",
       "Myntra colour grouping",
       "12:00 PM",
@@ -9021,7 +9166,7 @@
       "Colour groups of the GROUPING SHEET checked on myntra.com in every account; MYNTRA GROUPING MASTER.xlsx and the pending groups' upload files in AGENT WORK/MYNTRA/LISTING GROUPING"
      ],
      [
-      38,
+      39,
       "MYNTRA",
       "Myntra courier OTP",
       "11:00 AM",
@@ -9060,7 +9205,7 @@
       "Today's Myntra courier pickup / return OTPs of the warehouses (Telegram)"
      ],
      [
-      39,
+      40,
       "MYNTRA",
       "Myntra courier OTP retry",
       "11:40 AM",
@@ -9099,7 +9244,7 @@
       "OTPs again for couriers that had no trip at 11 AM (sent only when a new code came)"
      ],
      [
-      40,
+      41,
       "MYNTRA",
       "Myntra courier scorecard",
       "6:30 PM",
@@ -9138,7 +9283,7 @@
       "Myntra pickups on time per account and courier, last 7 days (Telegram)"
      ],
      [
-      41,
+      42,
       "MYNTRA",
       "Myntra daily reports",
       "9:30 AM",
@@ -9177,7 +9322,7 @@
       "The day's Myntra reports made on the portal (orders, returns, return delivery, listings, inventory), used by the other workings, no file saved; the 30 days of MYNTRA DAILY RETURN DELIVERY REPORT.xlsx written again (blank where Myntra has no data yet)"
      ],
      [
-      42,
+      43,
       "MYNTRA",
       "Myntra grouping status",
       "8:00 PM",
@@ -9216,7 +9361,7 @@
       "Status of the grouping jobs uploaded by hand, on the sheets of the MYNTRA GROUPING MASTER"
      ],
      [
-      43,
+      44,
       "MYNTRA",
       "Myntra monthly expense",
       "9:00 AM",
@@ -9255,7 +9400,7 @@
       ""
      ],
      [
-      44,
+      45,
       "MYNTRA",
       "Myntra monthly payment",
       "9:00 AM",
@@ -9294,7 +9439,7 @@
       ""
      ],
      [
-      45,
+      46,
       "MYNTRA",
       "Myntra SPF master",
       "10:00 AM",
@@ -9333,7 +9478,7 @@
       "Myntra SPF master (MAIN / DBCC / FMCC returns, claims) updated from the portal reports the 9 AM reports batch asked for"
      ],
      [
-      46,
+      47,
       "MYNTRA",
       "Myntra VMS report",
       "5:30 PM",
@@ -9372,7 +9517,7 @@
       "Myntra orders vs VMS packing scans per SLA date, ERP vs VMS sheets in the VMS workbook"
      ],
      [
-      47,
+      48,
       "MYNTRA",
       "Myntra zero TD",
       "7:00 AM",
@@ -9411,7 +9556,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      48,
+      49,
       "MYNTRA",
       "Myntra zero TD",
       "9:00 AM",
@@ -9450,7 +9595,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      49,
+      50,
       "MYNTRA",
       "Myntra zero TD",
       "11:00 AM",
@@ -9489,7 +9634,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      50,
+      51,
       "MYNTRA",
       "Myntra zero TD",
       "1:00 PM",
@@ -9528,7 +9673,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      51,
+      52,
       "MYNTRA",
       "Myntra zero TD",
       "3:00 PM",
@@ -9567,7 +9712,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      52,
+      53,
       "MYNTRA",
       "Myntra zero TD",
       "5:00 PM",
@@ -9606,7 +9751,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      53,
+      54,
       "MYNTRA",
       "Myntra zero TD",
       "7:00 PM",
@@ -9645,7 +9790,7 @@
       "Styles of the ZERO TD sheet live on myntra.com with stock and selling at MRP; sheet on Telegram and in MYNTRA ZERO TD SHEETS"
      ],
      [
-      54,
+      55,
       "MYNTRA",
       "Myntra zero TD 10 AM",
       "10:00 AM",
@@ -9684,7 +9829,7 @@
       "The fixed daily (Sunday too) Myntra zero TD run: styles of the ZERO TD sheet live on myntra.com at MRP"
      ],
      [
-      55,
+      56,
       "OMSGURU",
       "OMSGuru failed listing retry",
       "10:15 AM and 3:00 PM",
@@ -9723,7 +9868,7 @@
       "Retry failed inventory listings in each warehouse"
      ],
      [
-      56,
+      57,
       "OMSGURU",
       "OMSGuru inventory push",
       "every 3 hours, 6 AM - 3 AM",
@@ -9762,7 +9907,7 @@
       "Pushes the inventory to every channel with inventory sync on in OMSGuru"
      ],
      [
-      57,
+      58,
       "OMSGURU",
       "Ready stock orders",
       "10:01 AM",
@@ -9801,7 +9946,7 @@
       ""
      ],
      [
-      58,
+      59,
       "OMSGURU",
       "Stock update",
       "Changed (app schedule)",
@@ -10617,6 +10762,39 @@
       "C6EFCE",
       "C6EFCE",
       "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "F2F2F2",
+      "C6EFCE",
       "",
       "",
       "",
@@ -11759,8 +11937,8 @@
    }
   ],
   "stats": {
-   "today_due": 54,
-   "today_done": 14
+   "today_due": 55,
+   "today_done": 15
   }
  }
 }

@@ -425,6 +425,56 @@ class MyntraPortal:
         """Raises SessionExpired when the saved session no longer works."""
         self._call("GET", "/report/jobs/getWaitingTime")
 
+    def style_ratings(self, page_size: int = 100, max_pages: int = 2000) -> dict[str, dict]:
+        """Every style's lifetime rating of this account (Catalog > Product Rating): styleId -> {"ratings",
+        "reviews", "average"} from styleLifetimeTotalRatings / styleLifetimeTotalReviews / styleLifetimeAvgRating.
+        A read sent as a POST (safe). The page seen on the portal names no page base or sort field, so the
+        first page is tried at 0 and at 1, and the list is read until totalCount styles came or a page is empty;
+        fewer styles than totalCount raise, so a cut list is never taken for the whole."""
+        path = "/seller-performance/style/ratings"
+
+        def page(n: int, sort: bool) -> tuple[list, int]:
+            body = {"lowerRating": 0, "higherRating": 5, "pageNo": n, "pageSize": page_size}
+            if sort:
+                body |= {"sortBy": "styleLifetimeTotalRatings", "sortOrder": "DESC"}
+            data = self._call("POST", path, safe=True, json=body)
+            return list(data.get("data") or []), int((data.get("status") or {}).get("totalCount") or 0)
+
+        sort = True
+        try:
+            rows, total = page(0, sort)
+        except SessionExpired:
+            raise
+        except Exception as exc:  # noqa: BLE001 - a sort field the portal does not know: asked without one
+            log.warning("Myntra style ratings with a sort field failed (%s); asking without one", exc)
+            sort = False
+            rows, total = page(0, sort)
+        first = 0
+        if not rows:                    # the pages count from 1
+            first, (rows, total) = 1, page(1, sort)
+        out: dict[str, dict] = {}
+
+        def keep(batch: list) -> int:
+            new = 0
+            for r in batch:
+                sid = str(r.get("styleId") or "").strip()
+                if sid and sid not in out:
+                    out[sid] = {"ratings": r.get("styleLifetimeTotalRatings"), "reviews": r.get("styleLifetimeTotalReviews"),
+                                "average": r.get("styleLifetimeAvgRating")}
+                    new += 1
+            return new
+
+        keep(rows)
+        n = first
+        while n - first < max_pages and (len(out) < total if total else len(rows) >= page_size):
+            n += 1
+            batch, _ = page(n, sort)
+            if not batch or not keep(batch):
+                break
+        if total and len(out) < total:
+            raise PortalDown(f"style ratings: {len(out)} of {total} styles came; the list is cut")
+        return out
+
     def otc(self, warehouse_id, trip: str) -> list[dict]:
         """The one-time codes the courier asks for at a warehouse (Orders > OTC page): trip PICKUP
         (forward pickup) or RETURN (return handover). One entry per courier: courierCode (MYS / MYE),

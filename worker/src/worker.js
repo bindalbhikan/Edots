@@ -234,6 +234,8 @@ const COMMANDS = {
          examples: ["/mis", "/mis 2026-10-02"], inputs: oneDate("day", "/mis or /mis YYYY-MM-DD") },
   deadstock: { workflow: "deadstock.yml", icon: "🪦", name: "Dead stock", portal: "reports", minutes: 6,
                examples: ["/deadstock"], inputs: none("/deadstock") },
+  ratingreview: { workflow: "rating-review.yml", icon: "⭐", name: "Rating review master", portal: "reports", minutes: 30,
+                  examples: ["/ratingreview"], inputs: none("/ratingreview") },
 };
 
 export { COMMANDS, SCHEDULE };
@@ -322,6 +324,9 @@ const SCHEDULE = [
   { id: "stock", ist: "10:30 AM daily", cron: "0 5 * * *", cmd: "stock" },
   { id: "readystock", ist: "10:01 AM daily", cron: "31 4 * * *", cmd: "readystock" },   // owner, 8 Dec 2026
   { id: "weekly", ist: "10:15 AM Monday", cron: "45 4 * * *", weekdays: [1], cmd: "weekly" },
+  // every portal style's rating / review counts with 30-day sale and stock into AGENT WORK/RATING REVIEW MASTER, ready
+  // before 10 AM (owner, 15 Dec 2026)
+  { id: "ratingreview", ist: "9:00 AM daily", cron: "30 3 * * *", cmd: "ratingreview" },
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
@@ -506,7 +511,7 @@ const SCREENS = {
       [["📑 Business report", "m:business"], ["🗂 Portal reports", "c:portalreports"]],
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
-      [["🗃 Morning reports batch", "c:reports"]],
+      [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
       back(),
     ],
   },
