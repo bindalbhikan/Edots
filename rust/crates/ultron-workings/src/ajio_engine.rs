@@ -3523,8 +3523,15 @@ fn shadow_build(r: &mut Report, n: usize, build: &Value) -> Result<()> {
         json!({"python": python_error, "rust": rust_error}),
     );
     let py_work = s("work").unwrap_or_default();
-    let py_log = s("log").unwrap_or_default().replace(&py_work, "<work>");
-    let rs_log = engine.log.replace(&work.display().to_string(), "<work>");
+    // paths are compared with "/" (on Windows the work folder's paths print with "\\")
+    let py_log = s("log")
+        .unwrap_or_default()
+        .replace(&py_work, "<work>")
+        .replace('\\', "/");
+    let rs_log = engine
+        .log
+        .replace(&work.display().to_string(), "<work>")
+        .replace('\\', "/");
     if python_error.is_none() && rust_error.is_none() {
         r.same_text(&format!("{tag}: printed log"), &py_log, &rs_log);
     } else {
