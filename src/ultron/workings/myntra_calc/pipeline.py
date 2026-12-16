@@ -258,7 +258,9 @@ def _record(account: str, seen: dict, rows: list, live: list, scan_rows: list, g
         codes = {""} | {ms_rows[i][0] for i in ids if i in ms_rows}
         codes |= {str(row[4]).strip() for row in seen["before"] + seen["after"] if row[4]}
         r.add("accounts", {
-            "account": account, "portal": portal, "rows": rows, "live": live, "styles": scan_rows,
+            "account": account, "portal": portal, "rows": rows, "live": live,
+            # only the picked keys: scan.look_up adds view / status / error / scanId to these dicts in place
+            "styles": [{k: x[k] for k in ("brand", "category", "styleId")} for x in scan_rows],
             "genders": [[b, c, g] for (b, c), g in genders.items()], "head": seen["head"], "before": seen["before"], "after": seen["after"],
             "counts": counts, "master": [[i, *ms_rows[i]] for i in sorted(ids) if i in ms_rows],
             "sheet": None if sheet is None else [[c, sheet[c]] for c in sorted(codes) if c in sheet]})
