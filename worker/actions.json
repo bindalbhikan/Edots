@@ -558,7 +558,7 @@
     "inputs": [
       "dry_run"
     ],
-    "about": "Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added (once a day). inputs: dry_run=1 to only show what would change",
+    "about": "Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added; again the same day only what changed in the list since. inputs: dry_run=1 to only show what would change",
     "chat": false,
     "fields": {
       "dry_run": {

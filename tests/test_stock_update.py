@@ -146,3 +146,76 @@ def test_a_stock_taken_out_by_a_later_day_is_not_taken_out_again(tmp_path):
     # a record that cannot be read stops the run
     with pytest.raises(RuntimeError, match="not read"):
         P.removed_since([(date(2026, 12, 2), _Day({P.REMOVED: None})), *days[1:]], last[0], tmp_path)
+
+
+class _Drive(_Day):
+    """A day folder whose files can be rewritten."""
+    def __init__(self, folder, files=()):
+        super().__init__(dict(files))
+        self.folder = folder
+
+    def put(self, path, _type):
+        self.files[path.name] = (self.folder / path.name)
+        self.files[path.name].write_bytes(path.read_bytes())
+
+
+def _again(monkeypatch, tmp_path, o, day, wanted, dry=False):
+    monkeypatch.setattr(P.clients, "omsguru", lambda: SimpleNamespace(set_warehouse=lambda w: None))
+    work = tmp_path / "work"
+    work.mkdir(exist_ok=True)
+    args = SimpleNamespace(dry_run=dry, no_telegram=True)
+    return P.change_today(args, P.rust_shadow.rec(), day, P.CHANGED in day.files, wanted, "1", "READY-STOCK", TODAY, work)
+
+
+def _drive(tmp_path, added):
+    folder = tmp_path / "drive"
+    folder.mkdir()
+    return _Drive(folder, {P.ADDED: P.write_added(folder / P.ADDED, added, {}, {})})
+
+
+def test_a_list_changed_after_the_run_moves_only_the_difference(monkeypatch, tmp_path, capsys):
+    """18 Dec 2026: SKUs set to 0 after the 10 AM run stayed at 100 on the portals."""
+    o = Oms({"ZERO": 97, "LESS": 100, "SAME": 60, "GONE": 100, "MORE": 100, "BYHAND": 50, "OTHER": 7}).install(monkeypatch)
+    day = _drive(tmp_path, {"ZERO": 100, "LESS": 100, "SAME": 100, "GONE": 100, "MORE": 100})
+    wanted = {"ZERO": 0, "LESS": 30, "SAME": 100, "MORE": 120, "FRESH": 10, "BYHAND": 50}
+    before = dict(o.rack)
+    _again(monkeypatch, tmp_path, o, day, wanted, dry=True)
+    assert o.rack == before and not o.sent and P.CHANGED not in day.files
+    _again(monkeypatch, tmp_path, o, day, wanted)
+    assert o.rack == {"ZERO": 0, "LESS": 30, "SAME": 60, "GONE": 0, "MORE": 120, "BYHAND": 50, "OTHER": 7, "FRESH": 10}
+    assert P.read_list(day.files[P.ADDED]) == {"LESS": 30, "SAME": 100, "MORE": 120, "FRESH": 10, "BYHAND": 50}
+    sent = len(o.sent)
+    capsys.readouterr()
+    _again(monkeypatch, tmp_path, o, day, wanted)
+    assert len(o.sent) == sent and "Already done today" in capsys.readouterr().out
+
+
+def test_a_change_broken_off_goes_on_without_removing_twice(monkeypatch, tmp_path):
+    o = Oms({"A": 130, "B": 100}).install(monkeypatch)       # 30 of A are not the bot's
+    day = _drive(tmp_path, {"A": 100, "B": 100})
+    real, calls = P.remove, []
+
+    def breaks(*a):
+        real(*a)
+        calls.append(1)
+        raise RuntimeError("connection lost")
+    monkeypatch.setattr(P, "remove", breaks)
+    with pytest.raises(RuntimeError, match="lost"):
+        _again(monkeypatch, tmp_path, o, day, {"A": 0, "B": 100})
+    assert o.rack == {"A": 30, "B": 100} and P.read_list(day.files[P.ADDED])["A"] == 100
+    monkeypatch.setattr(P, "remove", real)
+    _again(monkeypatch, tmp_path, o, day, {"A": 0, "B": 100})
+    assert o.rack == {"A": 30, "B": 100} and P.read_list(day.files[P.ADDED]) == {"B": 100} and len(o.sent) == 1
+
+
+def test_a_list_replaced_whole_whose_add_failed_is_added_by_the_next_run(monkeypatch, tmp_path):
+    o = Oms({"A": 100}).install(monkeypatch)
+    day = _drive(tmp_path, {"A": 100})
+    real = P.put_away
+    monkeypatch.setattr(P, "put_away", lambda *a: (_ for _ in ()).throw(RuntimeError("no putaway")))
+    with pytest.raises(RuntimeError, match="no putaway"):
+        _again(monkeypatch, tmp_path, o, day, {"B": 100})
+    assert P.read_list(day.files[P.ADDED], empty=True) == {} and o.rack == {"A": 0}
+    monkeypatch.setattr(P, "put_away", real)
+    _again(monkeypatch, tmp_path, o, day, {"B": 100})
+    assert o.rack == {"A": 0, "B": 100} and P.read_list(day.files[P.ADDED]) == {"B": 100}

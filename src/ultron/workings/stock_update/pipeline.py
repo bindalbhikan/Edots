@@ -5,6 +5,7 @@
 
 REMOVE: of every SKU in the last STOCK ADD.xlsx, what is still in the rack; pieces sold or blocked since are not touched, and no
 other SKU or rack is. ADD: up to the list's QTY (the rack is empty after the removal), so a second run never doubles it.
+A second run the same day moves only what changed in the list since (STOCK CHANGED.xlsx); an unchanged list changes nothing.
 The list is checked before anything is removed; a removal that did not work stops the run before the ADD.
 """
 from __future__ import annotations
@@ -31,25 +32,26 @@ log = logging.getLogger("bindal.stock_update")
 
 FOLDER = "STOCK UPDATE"
 LIST = "MASTER-SKU.xlsx"
-ADDED, REMOVED = "STOCK ADD.xlsx", "STOCK REMOVED.xlsx"
+ADDED, REMOVED, CHANGED = "STOCK ADD.xlsx", "STOCK REMOVED.xlsx", "STOCK CHANGED.xlsx"
 PLANNED, DONE = "PLANNED", "DONE"
 
 
-def read_list(path: Path) -> dict[str, int]:
+def read_list(path: Path, empty: bool = False) -> dict[str, int]:
     """SKU -> QTY of the first sheet. Raises on a missing column, a QTY that is no whole number or a SKU listed twice: the
-    run stops before it changes anything."""
+    run stops before it changes anything. empty: a list without any piece is fine (a STOCK ADD.xlsx whose stock went out)."""
     with CalamineWorkbook.from_path(str(path)) as wb:
         rows = wb.get_sheet_by_index(0).to_python(skip_empty_area=False)
     try:
-        out = list_of(rows, path.name)
+        out = list_of(rows, path.name, empty)
     except ValueError as exc:
         rust_shadow.rec().add("lists", {"name": path.name, "rows": rows, "error": str(exc)})
         raise
-    rust_shadow.rec().add("lists", {"name": path.name, "rows": rows, "out": out})
+    if any(out.values()):
+        rust_shadow.rec().add("lists", {"name": path.name, "rows": rows, "out": out})
     return out
 
 
-def list_of(rows: list[list], name: str) -> dict[str, int]:
+def list_of(rows: list[list], name: str, empty: bool = False) -> dict[str, int]:
     """read_list on a sheet's rows (`name` for the errors)."""
     head = [str(v).strip().upper() for v in rows[0]] if rows else []
     if "SKU" not in head or "QTY" not in head:
@@ -76,7 +78,7 @@ def list_of(rows: list[list], name: str) -> dict[str, int]:
         raise ValueError(f"{name}: " + "; ".join(
             ([f"QTY not a whole number: {', '.join(bad[:8])}"] if bad else [])
             + ([f"listed twice: {', '.join(twice[:8])}"] if twice else [])))
-    if not any(out.values()):
+    if not empty and not any(out.values()):
         raise ValueError(f"{name} has no SKU with a QTY")
     return out
 
@@ -141,6 +143,14 @@ def to_add(wanted: dict[str, int], rack: dict[str, int]) -> dict[str, int]:
     return {sku: n for sku, qty in wanted.items() if (n := qty - max(rack.get(sku, 0), 0)) > 0}
 
 
+def change_plan(was: dict[str, int], wanted: dict[str, int], rack: dict[str, int]) -> tuple[dict[str, int], dict[str, int]]:
+    """(to remove, to add) for the SKUs whose QTY in the list is not what went in today: the rack goes to the new QTY.
+    Never more out than was put in; a SKU whose QTY is the same is left alone (pieces sold are not topped up)."""
+    out = {sku: n for sku, qty in was.items()
+           if wanted.get(sku, 0) < qty and (n := min(qty, rack.get(sku, 0) - wanted.get(sku, 0))) > 0}
+    return out, to_add({sku: qty for sku, qty in wanted.items() if qty > was.get(sku, 0)}, rack)
+
+
 def _not_gone(plan: dict[str, int], start: dict[str, int], now: dict[str, int]) -> dict[str, int]:
     left = not_gone(plan, start, now)
     rust_shadow.rec().add("not_gone", {"plan": plan, "start": start, "now": now, "left": left})
@@ -186,8 +196,14 @@ def add(client: OmsGuruClient, warehouse: str, rack: str, wanted: dict[str, int]
     rust_shadow.rec().put("add", {"wanted": wanted, "rack": rack_now, "plan": plan})
     if not plan:
         return dict(wanted), {}
+    failed = put_away(client, warehouse, rack, plan, [p for p, _ in mine], today)
+    return {sku: qty for sku, qty in wanted.items() if sku not in failed}, failed
+
+
+def put_away(client: OmsGuruClient, warehouse: str, rack: str, plan: dict[str, int], waiting: list[oms.Putaway],
+             today: date) -> dict[str, str]:
+    """Import the plan and complete its putaway (waiting: an earlier try's open one, used instead); SKU -> why it did not go in."""
     errors: dict[str, str] = {}
-    waiting = [p for p, _ in mine]
     if not waiting:
         known = {p.id for p in oms.putaways(client)}
         text, errors = oms.run_import(client, f"stock_add_{today:%Y%m%d}.csv", oms.import_csv(warehouse, rack, "ADD", plan))
@@ -206,8 +222,7 @@ def add(client: OmsGuruClient, warehouse: str, rack: str, wanted: dict[str, int]
     if wrong or not lines:
         raise RuntimeError(f"Putaway {waiting[0].id} is not today's stock ({', '.join(wrong[:4]) or 'empty'}): not completed")
     oms.complete_putaway(client, waiting[0].id)
-    failed = {sku: errors.get(sku) or "not on the putaway" for sku in plan if (rack.upper(), sku) not in lines}
-    return {sku: qty for sku, qty in wanted.items() if sku not in failed}, failed
+    return {sku: errors.get(sku) or "not on the putaway" for sku in plan if (rack.upper(), sku) not in lines}
 
 
 def run(args) -> int:
@@ -235,15 +250,11 @@ def _run(args, rec) -> int:
     names = day_names(today)
     done = agent_folder(FOLDER, *names)
     have = done.children() if done else {}
-    if ADDED in have and not args.dry_run:
-        log.info("Today's stock is in already (%s has %s)", "/".join(names), ADDED)
-        telegram_text = f"📦 <b>Stock update · {today:%d %b %Y}</b>\n\nAlready done today, nothing changed."
-        rec.put("already", telegram_text)
-        print(telegram_text) if args.no_telegram else telegram.send(telegram_text)
-        return 0
+    if ADDED in have:
+        return change_today(args, rec, done, CHANGED in have, wanted, warehouse, rack, today, work)
     days = stock_days(root, today)
     last = last_added(days)
-    added = read_list(p) if last and (p := last[1].download(ADDED, work / "last" / ADDED)) else {}
+    added = read_list(p, empty=True) if last and (p := last[1].download(ADDED, work / "last" / ADDED)) else {}
     earlier = removed_since(days, last[0], work) if last else None      # a later day took this stock out already
     if earlier and read_removed(earlier[1])[3]:
         log.info("The stock of %s was taken out on %s already", last[0], earlier[0])
@@ -291,9 +302,7 @@ def _run(args, rec) -> int:
         day.put(write_removed(work / REMOVED, added, start, removed, on, DONE), XLSX)
     put_in, failed = add(client, warehouse, rack, {k: v for k, v in wanted.items() if v}, today)
     now = oms.rack_stock(client, rack)
-    day.put(write_sheets(work / ADDED, [("STOCK ADD", ["SKU", "QTY"], list(put_in.items())),
-                                        *([("NOT ADDED", ["SKU", "QTY", "REASON"], [[k, wanted[k], v] for k, v in failed.items()])]
-                                          if failed else [])]), XLSX)
+    day.put(write_added(work / ADDED, put_in, wanted, failed), XLSX)
     missing = [sku for sku in put_in if now.get(sku, 0) <= 0]
     if missing:
         notes.append(f"0 in {rack} after the update (sold at once, or not live yet): {', '.join(missing[:8])}")
@@ -304,6 +313,105 @@ def _run(args, rec) -> int:
                        "rack_after": now, "missing": missing, "text": text})
     print(text) if args.no_telegram else telegram.send(text)
     return 0
+
+
+def change_today(args, rec, day: DriveFolder, has_record: bool, wanted: dict[str, int], warehouse: str, rack: str,
+                 today: date, work: Path) -> int:
+    """Today's stock is in already: only what changed in the list since goes out or in (18 Dec 2026: SKUs set to 0 after the
+    10 AM run stayed at 100 on the portals, the second run only said "already done")."""
+    path = day.download(ADDED, work / "today" / ADDED)
+    if path is None:
+        raise RuntimeError(f"Today's {ADDED} not read: nothing changed")
+    was = read_list(path, empty=True)
+    broken = None
+    if has_record:
+        record = day.download(CHANGED, work / "today" / CHANGED)
+        if record is None:
+            raise RuntimeError(f"Today's {CHANGED} not read: nothing changed")
+        broken = read_changed(record)
+    goal = {sku: n for sku, n in wanted.items() if n}
+    if not broken and goal == {sku: n for sku, n in was.items() if n}:
+        log.info("Today's stock is in already and the list is the same")
+        text = f"📦 <b>Stock update · {today:%d %b %Y}</b>\n\nAlready done today, nothing changed."
+        rec.put("already", text)
+        print(text) if args.no_telegram else telegram.send(text)
+        return 0
+
+    client = clients.omsguru()
+    client.set_warehouse(warehouse)
+    if args.dry_run:
+        out, plus = change_plan(was, goal, oms.rack_stock(client, rack))
+        print(f"DRY RUN {rack}: today's stock is in; the list changed since: {sum(out.values()):,} to remove ({len(out)} SKUs), "
+              f"{sum(plus.values()):,} to add ({len(plus)} SKUs). Nothing changed.")
+        return 0
+
+    notes: list[str] = []
+    removed: dict[str, int] = {}
+
+    def take_out(old: dict[str, int], new: dict[str, int], start: dict[str, int], plan: dict[str, int]) -> dict[str, int]:
+        """Remove the plan, then put what today's stock now is on Drive: the next run removes by it."""
+        gone = remove(client, warehouse, rack, plan, start, notes) if plan else {}
+        for sku, n in gone.items():
+            removed[sku] = removed.get(sku, 0) + n
+        now_in = {sku: n for sku, qty in old.items()
+                  if (n := min(qty, new.get(sku, 0) + plan.get(sku, 0) - gone.get(sku, 0))) > 0}
+        day.put(write_added(work / ADDED, now_in, {}, {}), XLSX)
+        day.put(write_changed(work / CHANGED, old, new, start, plan, DONE), XLSX)
+        return now_in
+
+    if broken:      # an earlier try's removal goes on with its own plan, never a new one
+        was = take_out(*broken)
+    start = oms.rack_stock(client, rack)
+    out, _ = change_plan(was, goal, start)
+    # the plan is on Drive before anything is sent
+    day.put(write_changed(work / CHANGED, was, goal, start, out, PLANNED), XLSX)
+    was = take_out(was, goal, start, out)
+    _, plus = change_plan(was, goal, oms.rack_stock(client, rack))
+    failed: dict[str, str] = {}
+    if plus:
+        waiting = [p for p in oms.putaways(client) if p.name.startswith(f"{today:%Y-%m-%d}-") and p.status != "Completed"
+                   and any(r == rack.upper() for r, _ in oms.putaway_lines(client, p.id))]
+        failed = put_away(client, warehouse, rack, plus, waiting, today)
+    put_in = {**was, **{sku: n for sku, n in goal.items() if n > was.get(sku, 0) and sku not in failed}}
+    day.put(write_added(work / ADDED, put_in, goal, failed), XLSX)
+    added = {sku: n for sku, n in plus.items() if sku not in failed}
+    if failed:
+        notes.append(f"Not added: {len(failed)} SKUs, " + "; ".join(f"{k}: {v[:60]}" for k, v in list(failed.items())[:5]))
+    text = change_message(today, removed, added, notes)
+    rec.put("change", {"was": was, "goal": goal, "removed": removed, "added": added, "failed": failed, "text": text})
+    print(text) if args.no_telegram else telegram.send(text)
+    return 0
+
+
+def write_added(path: Path, put_in: dict, wanted: dict, failed: dict) -> Path:
+    return write_sheets(path, [("STOCK ADD", ["SKU", "QTY"], list(put_in.items())),
+                               *([("NOT ADDED", ["SKU", "QTY", "REASON"], [[k, wanted[k], v] for k, v in failed.items()])]
+                                 if failed else [])])
+
+
+def write_changed(path: Path, was: dict, goal: dict, start: dict, out: dict, status: str) -> Path:
+    """One row per SKU of today's stock or the list; TO REMOVE is the plan a broken off run goes on with."""
+    return write_sheets(path, [("STOCK CHANGED", ["SKU", "PUT IN", "NEW QTY", "IN RACK", "TO REMOVE", "STATUS"], [
+        [sku, was.get(sku, 0), goal.get(sku, 0), start.get(sku, 0), out.get(sku, 0), status] for sku in {**was, **goal}])])
+
+
+def read_changed(path: Path) -> tuple[dict[str, int], dict[str, int], dict[str, int], dict[str, int]] | None:
+    """(put in, new QTY, in the rack before, to remove) of a change whose removal broke off; None when it was finished."""
+    with CalamineWorkbook.from_path(str(path)) as wb:
+        rows = [r for r in wb.get_sheet_by_index(0).to_python(skip_empty_area=False)[1:] if r and r[0]]
+    if all(r[5] == DONE for r in rows):
+        return None
+    was, goal, start, out = ({str(r[0]): int(r[i]) for r in rows} for i in (1, 2, 3, 4))
+    return was, goal, start, {sku: n for sku, n in out.items() if n}
+
+
+def change_message(today: date, removed: dict, added: dict, notes: list[str]) -> str:
+    lines = [f"📦 <b>Stock update · {today:%d %b %Y}</b>", "", "MASTER-SKU.xlsx changed since today's run, the rack now follows it:",
+             f"➖ Removed: <b>{sum(removed.values()):,}</b> pieces, {len(removed)} SKUs",
+             f"➕ Added: <b>{sum(added.values()):,}</b> pieces, {len(added)} SKUs"]
+    if notes:
+        lines += ["", "⚠️ <b>Notes</b>", *(f"• {telegram.esc(n)}" for n in notes)]
+    return "\n".join([*lines, "", f"📁 Drive: AGENT WORK / {FOLDER} / {' / '.join(day_names(today))}"])
 
 
 def write_removed(path: Path, added: dict, start: dict, removed: dict, on: str, status: str) -> Path:
