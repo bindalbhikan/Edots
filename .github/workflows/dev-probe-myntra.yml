@@ -1,0 +1,35 @@
+name: Dev - Rust Myntra probe
+
+# Whether the Rust client reaches the Myntra partner portal (rust/docs/production.md): one call with no login through
+# Chrome's TLS and one through a plain client, and each saved login's dates. The saved logins go to the portal only
+# when sessions=1. Sends nothing to Telegram; the log shows verdicts and dates only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: "1 = also check each saved login on the portal"
+        default: ""
+
+concurrency:
+  group: dev-probe-myntra
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Kolkata
+      RUN_MODE: github-actions
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+      PROBE_SESSIONS: ${{ inputs.sessions }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-shadow
+      - name: Probe the Myntra partner portal
+        run: ULTRON_RUST_LIVE=1 timeout 300 "$ULTRON_RUST" probe-myntra

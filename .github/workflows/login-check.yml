@@ -76,10 +76,6 @@ jobs:
           set --
           if [ -n "$IN_ONLY" ]; then set -- --only "$IN_ONLY"; fi
           bash scripts/github/ci_run.sh login-check "$@"
-      - name: Rust reaches the Myntra partner portal (Chrome TLS against a plain client; verdicts only)
-        if: always() && env.ULTRON_RUST != ''
-        continue-on-error: true
-        run: ULTRON_RUST_LIVE=1 timeout 120 "$ULTRON_RUST" probe-myntra
       - name: Upload run output (encrypted)
         if: always()
         uses: actions/upload-artifact@v4

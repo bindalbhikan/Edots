@@ -1435,14 +1435,17 @@ pub fn upload_log(title: &str, ok: bool, file: &Path, started: chrono::NaiveDate
     ExitCode::SUCCESS
 }
 
-/// `ultron probe-myntra`: each account's saved portal login from the worker, checked once through Chrome's TLS
-/// (`wire::chrome`, what the Rust runs use) and once through the plain client, so the log shows whether Akamai lets
-/// Rust in. Counts and verdicts only: no cookie, address or answer text.
+/// `ultron probe-myntra`: whether Rust reaches the Myntra partner portal, without using a saved login. One call with no
+/// cookies through Chrome's TLS (`wire::chrome`, what the Rust runs use) and one through the plain client: Myntra's own
+/// JSON answer means the site let us in; an HTML refusal page means its bot manager turned the client away. For each
+/// account it then shows when its saved login was saved and when its cookies run out (dates only). The saved logins
+/// are sent to the portal only with PROBE_SESSIONS=1. No cookie, address or answer text in the log.
 pub fn probe_myntra() -> ExitCode {
+    use ultron_core::wire::{Body, Req, Wire};
     use ultron_portals::myntra_portal::{self as mp, MyntraPortal, PortalError};
     let root = ultron_core::config::project_root();
     ultron_core::config::load_dotenv(&root);
-    let plain: std::sync::Arc<dyn ultron_core::wire::Wire> = match ultron_core::wire::Live::new() {
+    let plain: std::sync::Arc<dyn Wire> = match ultron_core::wire::Live::new() {
         Ok(w) => std::sync::Arc::new(w),
         Err(e) => {
             println!("probe myntra: no network ({e})");
@@ -1456,25 +1459,71 @@ pub fn probe_myntra() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let worker = ultron_portals::services::Worker::from_env();
-    let tz = mp::ist();
-    let verdict = |r: std::result::Result<(), PortalError>| match r {
-        Ok(()) => "reachable".to_string(),
-        Err(PortalError::SessionExpired(_)) => "logged out (the portal answered)".to_string(),
-        Err(PortalError::PortalDown(_)) => "portal down".to_string(),
-        Err(e) => {
-            let t = e.to_string();
-            let code = regex::Regex::new(r"HTTP (\d{3})")
-                .ok()
-                .and_then(|re| re.captures(&t).map(|c| c[1].to_string()));
-            match code {
-                Some(c) => format!("refused (HTTP {c})"),
-                None if t.contains("Access Denied") => "refused (Access Denied)".to_string(),
-                None => "failed".to_string(),
+    let bare = |wire: &std::sync::Arc<dyn Wire>| -> String {
+        let req = Req {
+            method: "GET".into(),
+            url: format!("{}/report/jobs/getWaitingTime", mp::API),
+            headers: vec![
+                ("user-agent".into(), mp::UA.into()),
+                ("accept".into(), "application/json".into()),
+                ("origin".into(), mp::PORTAL.into()),
+            ],
+            body: Body::Empty,
+            timeout: std::time::Duration::from_secs(30),
+        };
+        match wire.exchange(&req) {
+            Ok(r) => {
+                let json = serde_json::from_slice::<Value>(&r.body).is_ok();
+                let text = String::from_utf8_lossy(&r.body).to_ascii_lowercase();
+                let denied = text.contains("access denied") || text.contains("errors.edgesuite.net");
+                format!(
+                    "HTTP {} {}{}",
+                    r.status,
+                    if json {
+                        "Myntra JSON (site reached)"
+                    } else {
+                        "page, not JSON"
+                    },
+                    if denied { ", bot manager refusal page" } else { "" }
+                )
+            }
+            Err(e) => {
+                let t = format!("{e:#}");
+                if t.contains("timed out") {
+                    "no answer (timed out)".to_string()
+                } else {
+                    "connection failed".to_string()
+                }
             }
         }
     };
-    let mut reached = 0;
+    println!(
+        "probe myntra, no login: chrome {}; plain {}",
+        bare(&chrome),
+        bare(&plain)
+    );
+
+    let worker = ultron_portals::services::Worker::from_env();
+    let tz = mp::ist();
+    let use_sessions = ultron_core::config::env("PROBE_SESSIONS", "") == "1";
+    let verdict = |r: std::result::Result<(), PortalError>| match r {
+        Ok(()) => "reachable".to_string(),
+        Err(PortalError::SessionExpired(m)) => {
+            let how = if m.contains("HTTP 401") {
+                "HTTP 401"
+            } else if m.contains("HTTP 403") {
+                "HTTP 403"
+            } else if m.contains("page, not data") {
+                "a page, not data"
+            } else {
+                "the portal's message"
+            };
+            format!("logged out ({how})")
+        }
+        Err(PortalError::PortalDown(_)) => "portal down".to_string(),
+        Err(_) => "failed".to_string(),
+    };
+    let now = chrono::Utc::now().with_timezone(&tz);
     for (account, _) in mp::SELLERS {
         let text = ultron_portals::services::myntra_session_read(&plain, &worker, account);
         if text.trim().is_empty() {
@@ -1488,15 +1537,24 @@ pub fn probe_myntra() -> ExitCode {
                 continue;
             }
         };
-        let now = chrono::Utc::now().with_timezone(&tz);
-        let c = verdict(MyntraPortal::new(&chrome, &session, tz, now).check());
-        let p = verdict(MyntraPortal::new(&plain, &session, tz, now).check());
-        if c == "reachable" {
-            reached += 1;
+        let day =
+            |t: Option<chrono::NaiveDateTime>| t.map_or("unknown".to_string(), |t| t.format("%d %b %H:%M").to_string());
+        let expires = session.expires(tz);
+        let gone = expires.is_some_and(|e| e < now.naive_local());
+        let mut line = format!(
+            "probe myntra {account}: saved {}, cookies run out {}{}",
+            day(session.saved_at),
+            day(expires),
+            if gone { " (already passed)" } else { "" }
+        );
+        if use_sessions {
+            line += &format!(
+                "; chrome {}",
+                verdict(MyntraPortal::new(&chrome, &session, tz, now).check())
+            );
         }
-        println!("probe myntra {account}: chrome {c}; plain {p}");
+        println!("{line}");
     }
-    println!("probe myntra: {reached} accounts reachable through Chrome's TLS");
     ExitCode::SUCCESS
 }
 
