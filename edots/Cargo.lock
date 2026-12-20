@@ -1154,6 +1154,7 @@ dependencies = [
  "edots-agent",
  "edots-analyst",
  "edots-browser",
+ "edots-connectors",
  "edots-core",
  "edots-docsearch",
  "edots-gmail",
@@ -1171,6 +1172,27 @@ dependencies = [
  "tower",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "edots-connectors"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "edots-core",
+ "edots-tools",
+ "reqwest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]
