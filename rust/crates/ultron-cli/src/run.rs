@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 15] = [
+pub const BOTS: [(&str, &str); 16] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -40,13 +40,15 @@ pub const BOTS: [(&str, &str); 15] = [
     ("ajio-ads", "AJIO ads / TOT gap"),
     ("flipkart-calc", "Flipkart calculator"),
     ("morning", "Morning report"),
+    ("myntra-payment", "Myntra monthly payment"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 3] = [
+const DASHBOARD_KEYS: [(&str, &str); 4] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
     ("ajio-ads", "ajio_ads"),
+    ("myntra-payment", "myntra_payment"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -65,6 +67,8 @@ pub struct Ctx {
     pub if_missing: bool,
     /// `--file PATH` (flipkart-calc): the Final TP workbook instead of the newest one on Drive.
     pub file: Option<String>,
+    /// `--today YYYY-MM-DD` (myntra-payment): report the month before this day.
+    pub today: Option<String>,
     pub dir: PathBuf,
     outward: AtomicBool,
     held: Mutex<Vec<Value>>,
@@ -86,6 +90,7 @@ impl Ctx {
             limit: 0,
             if_missing: false,
             file: None,
+            today: None,
             dir: out.join("rust-run").join(bot),
             outward: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
@@ -203,6 +208,53 @@ impl Ctx {
     }
 }
 
+impl Ctx {
+    /// Saves the cookies the Myntra partner portal renewed on the worker (Python `mp.save_to_worker` /
+    /// `clients.myntra_done`), so the login stays alive for the next run; held back in a rehearsal (the Python run
+    /// has saved its own). Not an outward step: a run that fails after it still hands over to Python.
+    pub fn keep_myntra_session(&self, portal: &ultron_portals::myntra_portal::MyntraPortal, account: &str) -> bool {
+        let cookies = portal.cookies();
+        if self.rehearse {
+            self.hold(json!({"kind": "myntra-session", "account": account, "cookies": cookies.len()}));
+            return false;
+        }
+        let wire: std::sync::Arc<dyn ultron_core::wire::Wire> = match ultron_core::wire::Live::new() {
+            Ok(w) => std::sync::Arc::new(w),
+            Err(e) => {
+                eprintln!("WARNING Renewed Myntra session not saved: {e:#}");
+                return false;
+            }
+        };
+        ultron_portals::services::myntra_session_save(
+            &wire,
+            &ultron_portals::services::Worker::from_env(),
+            &cookies,
+            account,
+            Local::now().naive_local(),
+        )
+    }
+}
+
+/// workings/core/clients.py `myntra`: the account's partner portal on the login saved on the worker (read with the
+/// dashboard token), checked; SessionExpired when there is none or it no longer works. The portal goes through
+/// Chrome's TLS (`MyntraPortal::live`), the worker through the plain wire.
+pub(crate) fn myntra_portal(
+    account: &str,
+) -> std::result::Result<ultron_portals::myntra_portal::MyntraPortal, ultron_portals::myntra_portal::PortalError> {
+    use ultron_portals::myntra_portal::{self as mp, MyntraPortal, PortalError};
+    let plain: std::sync::Arc<dyn ultron_core::wire::Wire> = std::sync::Arc::new(ultron_core::wire::Live::new()?);
+    let text =
+        ultron_portals::services::myntra_session_read(&plain, &ultron_portals::services::Worker::from_env(), account);
+    if text.is_empty() {
+        return Err(PortalError::SessionExpired(format!(
+            "no {account} session saved (python scripts/myntra/myntra_session.py {account})"
+        )));
+    }
+    let portal = MyntraPortal::live(&mp::parse_session(&text, mp::ist())?)?;
+    portal.check()?;
+    Ok(portal)
+}
+
 /// Python's `failure_message`: which work failed, the known cause and what to do, then the error.
 fn failure_message(title: &str, error: &str) -> String {
     let mut lines = vec![
@@ -236,6 +288,7 @@ pub fn main(args: &[String]) -> ExitCode {
     // --day: mis and morning
     let mut mis_day: Option<String> = None;
     let mut no_comment = false;
+    let mut today: Option<String> = None;
     let (mut no_upload, mut since, mut limit, mut if_missing, mut file) =
         (false, None::<String>, 0usize, false, None::<String>);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
@@ -256,6 +309,7 @@ pub fn main(args: &[String]) -> ExitCode {
                 no_upload = true
             }
             "--file" if *bot == "flipkart-calc" => file = rest.next().cloned(),
+            "--today" if *bot == "myntra-payment" => today = rest.next().cloned(),
             "--if-missing" if *bot == "ajio-ads" => if_missing = true,
             "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
                 Some(Ok(n)) => limit = n,
@@ -279,6 +333,7 @@ pub fn main(args: &[String]) -> ExitCode {
     ctx.no_upload = no_upload;
     ctx.if_missing = if_missing;
     ctx.file = file.filter(|f| !f.trim().is_empty());
+    ctx.today = today.filter(|t| !t.trim().is_empty());
     ctx.since = since.filter(|s| !s.trim().is_empty());
     ctx.limit = limit;
     let started = Local::now().naive_local();
@@ -303,6 +358,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "ajio-ads" => crate::run_ajio_ads::run(&ctx),
         "flipkart-calc" => crate::run_flipkart_calc::run(&ctx),
         "morning" => crate::run_morning::run(&ctx, mis_day.as_deref(), no_comment),
+        "myntra-payment" => crate::run_myntra_payment::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
