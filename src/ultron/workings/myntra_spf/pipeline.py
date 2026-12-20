@@ -507,6 +507,7 @@ def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms
         return []
     live = post.claims
     lines: list[str] = []
+    _record("due", due)
     for account in ACCOUNTS:
         if account not in ticketed:
             continue
@@ -561,6 +562,8 @@ def raise_due_claims(work: Path, today: date, ticketed: dict[str, set[str]], oms
             lines.append(f"{account} SJIT SPF claims failed: {str(exc)[:80]}")
     if not lines:
         lines = ["SPF claims: none due today"]
+    _record("claim_lines", lines)
+    _record("sjit_out", sjit_out)
     for line in lines:
         log.info(line)
     notes[:0] = lines
@@ -588,6 +591,7 @@ def dispute_rejected(work: Path, today: date, oms: dict, notes: list[str], detai
         notes.append(f"SPF disputes not worked out: {str(exc)[:100]}")
         return False
     marked = False
+    _record("disputes", {"due": due, "pick": {a: [d.get("TICKET ID") for d in rows] for a, rows in pick.items()}})
     for account in dict.fromkeys([*due, *pick]):
         try:
             # the pickup check reads the claim (its AWB) even when disputes are off
@@ -737,6 +741,32 @@ def upload_data(folder, work: Path, notes: list[str]) -> None:
 
 # ------------------------------------------------------------------ run
 
+def _record(key: str, value) -> None:
+    """One more value for the Rust run's rehearsal (rust/docs/production.md), when the shadow records."""
+    rec = myntra_shadow.rec(BOT)
+    if rec.on:
+        rec.put(key, value)
+
+
+def _snapshot(src: Path, name: str) -> None:
+    """A copy of what this run read (the master and data file as downloaded, input/ as fetched, the SJIT reports,
+    the previous SJIT master, the ticket files of the claims raised) for the Rust run's rehearsal, which builds on
+    exactly these inputs: output/shadow/myntra-spf/work (inside the run's encrypted output)."""
+    rec = myntra_shadow.rec(BOT)
+    if not rec.on or not src.exists():
+        return
+    try:
+        from ...core.paths import output_root
+        dest = output_root() / "shadow" / BOT / "work" / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dest, dirs_exist_ok=True)
+        else:
+            shutil.copy2(src, dest)
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Rehearsal snapshot %s not saved: %s", name, exc)
+
+
 def run(args) -> int:
     if args.request:
         return _run(args)
@@ -763,6 +793,8 @@ def _run(args) -> int:
     data_folder = agent_folder(SPF_CLAIMS)
     if data_folder and not data_folder.download(DATA_NAME, work / DATA_NAME):
         log.info("%s not on Drive yet: TICKETS / INPUT LOG read from the master once", DATA_NAME)
+    _snapshot(work / MASTER_NAME, MASTER_NAME)
+    _snapshot(work / DATA_NAME, DATA_NAME)
     log.info("Hand inputs from Drive: %s", hand_inputs(folder, inp))
     try:
         pod_ok = pod_sheet(inp)
@@ -820,6 +852,12 @@ def _run(args) -> int:
     # the engine deletes the inputs it has used: kept as fetched, for a rebuild on a newer master
     inp.mkdir(parents=True, exist_ok=True)
     shutil.copytree(inp, work / "input_fetched")
+    _snapshot(inp, "input")
+    _record("fetch_notes", list(notes))
+    _record("paused", list(paused))
+    _record("ticketed", {a: sorted(v) for a, v in ticketed.items()})
+    _record("sjit_tickets", sjit)
+    _record("details_read", {a: [dict(d) for d in rows] for a, rows in details.items()})
     # 1) ERP (GRN) and the manual sheet: the engine's own run, in the work folder
     run_engine(work, details=details)
     after_engine = _files(inp)
@@ -829,7 +867,10 @@ def _run(args) -> int:
         since = today - timedelta(days=num("MYNTRA_SPF_OMS_DAYS", 180))
         wanted = open_returns(work / MASTER_NAME, since)
         log.info("OMSGuru: %d returns with a blank final status since %s", len(wanted), since)
+        _record("wanted", sorted([list(k) for k in wanted]))
         oms = oms_statuses(wanted, notes, unread)
+        _record("oms", sorted([[k[0], k[1], v] for k, v in oms.items()]))
+        _record("unread", sorted([list(k) for k in unread]))
         received = sum(1 for v in oms.values() if "RECEIVED" in v.upper())
         log.info("OMSGuru: %d statuses, %d received", len(oms), received)
         notes.insert(0, f"OMSGuru checked {len(wanted)} open returns: {received} received")
@@ -841,10 +882,16 @@ def _run(args) -> int:
     # 3) SPF claims due today (policy timelines), raised on the portal; shown in the master at once
     sjit_out: dict[str, dict] = {}
     claims = raise_due_claims(work, today, ticketed, oms, notes, details, paused, unread, sjit, sjit_out, post)
+    before_disputes = len(notes)
     marked = dispute_rejected(work, today, oms, notes, details, paused, unread, post)
+    _record("dispute_lines", notes[:len(notes) - before_disputes])
     for p in _files(inp) - after_engine:          # ticket files of these claims, for a rebuild
         (work / "claim_files" / p).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(inp / p, work / "claim_files" / p)
+    _snapshot(work / "claim_files", "claim_files")
+    _snapshot(work / "sjit", "sjit")
+    _record("details_after", {a: [dict(d) for d in rows] for a, rows in details.items()})
+    _record("marked", bool(marked))
     if oms or claims or marked:
         run_engine(work, oms, details)
     # the SJIT / FBM returns and claims: their own file, laid out like the PPMP master (owner, 25 Nov 2026), from
@@ -852,6 +899,7 @@ def _run(args) -> int:
     from . import sjit_master
     sjit_master.publish(work, today, sjit, sjit_out, notes, upload=not args.no_upload,
                         why_not=f"{', '.join(paused)} not read" if paused else "", ppmp=work / MASTER_NAME)
+    _snapshot(work / "previous_sjit", "previous_sjit")
     waiting = {a: sum(d.get("NEEDS OUR REPLY") == "YES" for d in rows) for a, rows in details.items()}
     if any(waiting.values()):
         notes.insert(0, "SPF claims awaiting our response (TICKETS in MYNTRA SPF BOT DATA): "
@@ -866,12 +914,15 @@ def _run(args) -> int:
         upload_master(master, work, oms, details, notes)
         upload_data(data_folder, work, notes)
     text = summary_text(work / MASTER_NAME, notes)
+    _record("notes", list(notes))
+    _record("text", text)
     print(text) if args.no_telegram else telegram.send(text)
     try:
         accounts = master_stats(work / MASTER_NAME, today)
     except Exception:  # noqa: BLE001 - the master is out; the dashboard only misses details
         log.exception("Master numbers for the dashboard failed")
         accounts = {}
+    _record("dashboard", accounts)
     dashboard.publish("myntra_spf", {"day": today, "notes": notes, "accounts": accounts})
     return 0
 

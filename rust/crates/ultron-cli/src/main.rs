@@ -13,6 +13,7 @@ mod run_evening;
 mod run_flipkart_calc;
 mod run_morning;
 mod run_myntra_payment;
+mod run_myntra_spf;
 mod run_myntra_tat;
 mod run_ready_stock;
 mod run_stock_update;

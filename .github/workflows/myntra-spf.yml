@@ -31,6 +31,8 @@ jobs:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       RUN_TIMEOUT: 140m   # below timeout-minutes, so a run too long still uploads its log
+      # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. stock=python)
+      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       # hyper log (core/hyperlog.py): the run's detailed log into Drive AGENT WORK/AGENT LOGS
@@ -57,6 +59,8 @@ jobs:
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       OMSGURU_WORKERS: ${{ vars.OMSGURU_WORKERS }}
+      # the courier tracking of "not picked by Myntra" rejections (awb_tracker / Rust couriers)
+      SHADOWFAX_TOKEN: ${{ secrets.SHADOWFAX_TOKEN }}
       # 1 = raise the SPF claims due today on the portal; anything else only counts them
       MYNTRA_SPF_TICKETS: ${{ vars.MYNTRA_SPF_TICKETS }}
       # the same for the SJIT / FBM in-transit claims (Myntra's SJIT tool); the category: MYNTRA_SPF_SJIT_CATEGORY

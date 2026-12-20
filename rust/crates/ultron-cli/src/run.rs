@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 17] = [
+pub const BOTS: [(&str, &str); 18] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -42,14 +42,16 @@ pub const BOTS: [(&str, &str); 17] = [
     ("morning", "Morning report"),
     ("myntra-payment", "Myntra monthly payment"),
     ("myntra-tat", "Myntra courier scorecard"),
+    ("myntra-spf", "Myntra SPF master"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 4] = [
+const DASHBOARD_KEYS: [(&str, &str); 5] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
     ("ajio-ads", "ajio_ads"),
     ("myntra-payment", "myntra_payment"),
+    ("myntra-spf", "myntra_spf"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -294,7 +296,7 @@ pub fn main(args: &[String]) -> ExitCode {
         (false, None::<String>, 0usize, false, None::<String>);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
     // every outward step with it, so Python runs it
-    let writer = ["stock-update", "erp-oms-return"].contains(&bot.as_str());
+    let writer = ["stock-update", "erp-oms-return", "myntra-spf"].contains(&bot.as_str());
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
         match a.as_str() {
@@ -304,7 +306,7 @@ pub fn main(args: &[String]) -> ExitCode {
             "--no-upload"
                 if matches!(
                     bot.as_str(),
-                    "ready-stock-orders" | "erp-oms-return" | "ajio-ads" | "flipkart-calc"
+                    "ready-stock-orders" | "erp-oms-return" | "ajio-ads" | "flipkart-calc" | "myntra-spf"
                 ) =>
             {
                 no_upload = true
@@ -361,6 +363,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "morning" => crate::run_morning::run(&ctx, mis_day.as_deref(), no_comment),
         "myntra-payment" => crate::run_myntra_payment::run(&ctx),
         "myntra-tat" => crate::run_myntra_tat::run(&ctx),
+        "myntra-spf" => crate::run_myntra_spf::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
