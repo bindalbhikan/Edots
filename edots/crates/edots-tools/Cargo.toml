@@ -21,6 +21,7 @@ tracing.workspace = true
 regex.workspace = true
 calamine.workspace = true
 rust_xlsxwriter.workspace = true
+pdf-extract = "0.12.1"
 
 [dev-dependencies]
 tempfile.workspace = true

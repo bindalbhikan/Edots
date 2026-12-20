@@ -96,6 +96,7 @@ eDots reads it as a runner's output file (DuckDB later).
 `edots-gmail`, coordinator only:
 
 - `gmail_search` {query, limit}: id, date, sender, subject and a short preview per match (Gmail search words).
+- `read_file` also reads a PDF's text (text PDFs only, pure Rust `pdf-extract`).
 - `gmail_read` {id}: sender, recipients, date, subject, thread id and the plain text (HTML with tags taken out),
   at most 8000 characters.
 - `gmail_draft` {to, subject, body, thread_id?}: saves a draft in the owner's Gmail. eDots never sends mail; the
