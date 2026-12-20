@@ -403,6 +403,7 @@
    "NOV-26",
    "DEC-26"
   ],
+  "removed": 1,
   "sheets": [
    [
     "NOV-26",
@@ -422,16 +423,6 @@
    [
     "DEC-26",
     [
-     [
-      "2026-12-02 08:00:00.000000",
-      "",
-      "AJIO",
-      "B-2",
-      "OTHER-SKU",
-      1.0,
-      "Shipped",
-      "not ours now"
-     ],
      [
       "2026-12-03 09:15:00.000000",
       "2026-12-04 11:20:00.000000",
@@ -525,8 +516,8 @@
     ]
    ]
   ],
-  "text": "📦 <b>Ready stock orders · 14 Dec 2026</b>\n\nOrders read: 01 Dec - 14 Dec (8 order lines of ready stock)\n➕ New: <b>6</b> orders, 13 pieces, 6 SKUs\n🔄 Status changed: <b>1</b>\n📋 In the sheet: 11\n\n<b>New orders by SKU</b>\n• DRESS-YC-B40-S: 4\n• TOP-ZZ-1: 4\n• KURTA-Q9: 2\n• KURTA-Q9-M: 1\n• KURTA-Q9-S: 1\n• KURTA-Q9-XL: 1\n\n📁 Drive: AGENT WORK / READY STOCK ORDER TRACKING / ORDER SHEET.xlsx",
-  "total": 11,
+  "text": "📦 <b>Ready stock orders · 14 Dec 2026</b>\n\nOrders read: 01 Dec - 14 Dec (8 order lines of ready stock)\n➕ New: <b>6</b> orders, 13 pieces, 6 SKUs\n🔄 Status changed: <b>1</b>\n📋 In the sheet: 10\n🗑 Removed: <b>1</b> rows of SKUs no longer in READY STOCK MASTER SHEET.xlsx\n\n<b>New orders by SKU</b>\n• DRESS-YC-B40-S: 4\n• TOP-ZZ-1: 4\n• KURTA-Q9: 2\n• KURTA-Q9-M: 1\n• KURTA-Q9-S: 1\n• KURTA-Q9-XL: 1\n\n📁 Drive: AGENT WORK / READY STOCK ORDER TRACKING / ORDER SHEET.xlsx",
+  "total": 10,
   "units": [
    [
     "DRESS-YC-B40-S",

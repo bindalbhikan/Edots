@@ -6,7 +6,9 @@
 
 One row per order and SKU, never twice. Each run reads OMSGuru's order list (every warehouse, every channel) from
 READY_STOCK_DAYS days back (never before 1 Dec 2026), adds the new orders and sets the status of the ones it read
-again; a row it did not read keeps what it had, and REMARK (the team's column) is never changed.
+again; a row it did not read keeps what it had, and REMARK (the team's column) is never changed. The master is the
+only list (owner, 20 Dec 2026: "jo sku excel me hoge vahi hona chahiye"): a row whose SKU the master no longer lists
+(removed or renamed there) leaves the sheet on the next run.
 """
 from __future__ import annotations
 
@@ -127,16 +129,22 @@ def ready_lines(lines: list[dict], skus: dict[str, str], portals: dict[str, str]
     return out
 
 
-def merge(names: list[str], sheets: dict[str, list[list]], found: dict[tuple[str, str], list]
-          ) -> tuple[list[str], dict[str, list[list]], list[list], int]:
-    """The sheets with the orders found: (names, sheets, the new rows, statuses changed). A row already there gets the new
-    status (and QTY); REMARK stays. Rows never move between sheets; each sheet is sorted by DATE, then ORDER ID."""
+def merge(names: list[str], sheets: dict[str, list[list]], found: dict[tuple[str, str], list], skus: dict[str, str]
+          ) -> tuple[list[str], dict[str, list[list]], list[list], int, int]:
+    """The sheets with the orders found: (names, sheets, the new rows, statuses changed, rows removed). A row already there
+    gets the new status (and QTY); REMARK stays. A row whose SKU the master no longer lists is removed: the master is the
+    only list of ready stock SKUs (owner, 20 Dec 2026). Rows never move between sheets; each sheet is sorted by DATE,
+    then ORDER ID."""
     # an order and SKU already there twice (on any sheet) keeps its first row only (owner: never an order twice)
     where: dict[tuple[str, str], list] = {}
+    removed = 0
     for name in names:
         keep = []
         for row in sheets[name]:
             key = (norm(row[3]), norm(row[4]))
+            if not is_ready(key[1], skus):
+                removed += 1
+                continue
             if key not in where:
                 where[key] = row
                 keep.append(row)
@@ -158,7 +166,7 @@ def merge(names: list[str], sheets: dict[str, list[list]], found: dict[tuple[str
         added.append(new)
     for name in sheets:
         sheets[name].sort(key=lambda r: (r[0] if isinstance(r[0], datetime) else datetime.max, str(r[3])))
-    return names, sheets, added, changed
+    return names, sheets, added, changed, removed
 
 
 def run(args) -> int:
@@ -181,7 +189,7 @@ def run(args) -> int:
     log.info("%d OMSGuru order lines %s..%s, %d of ready stock SKUs", len(lines), first, today, len(found))
     rec = rust_shadow.start("ready-stock-orders")
     record_inputs(rec, today, first, skus, names, sheets, lines, portals, found)
-    names, sheets, added, changed = merge(names, sheets, found)
+    names, sheets, added, changed, removed = merge(names, sheets, found, skus)
 
     out = write_sheets(work / ORDERS, [(n, HEAD, sheets[n]) for n in names], bold_header=True, freeze=True,
                        autofilter=True, auto_width=True, datetime_format="dd-mm-yyyy hh:mm AM/PM")
@@ -195,6 +203,8 @@ def run(args) -> int:
             f"Orders read: {first:%d %b} - {today:%d %b} ({len(found)} order lines of ready stock)\n"
             f"➕ New: <b>{len(added)}</b> orders, {sum(units.values())} pieces, {len(units)} SKUs\n"
             f"🔄 Status changed: <b>{changed}</b>\n📋 In the sheet: {total}")
+    if removed:
+        text += f"\n🗑 Removed: <b>{removed}</b> rows of SKUs no longer in {MASTER}"
     # the new orders' SKUs (owner, 8 Dec 2026): in the message up to SHOW_SKUS, more as a sheet
     listed = bool(units) and len(units) <= SHOW_SKUS
     if listed:
@@ -203,7 +213,7 @@ def run(args) -> int:
         text += f"\n\n{len(units)} SKUs: see the sheet below"
     text += f"\n\n📁 Drive: AGENT WORK / {FOLDER} / {ORDERS}"
     rec.put("out", {"names": names, "sheets": rust_shadow.pairs(sheets), "added": added, "changed": changed,
-                    "total": total, "units": rust_shadow.pairs(units), "text": text})
+                    "removed": removed, "total": total, "units": rust_shadow.pairs(units), "text": text})
     rec.save()
     print(text) if args.no_telegram else telegram.send(text)
     if units and not listed:

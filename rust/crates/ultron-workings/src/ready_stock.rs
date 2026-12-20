@@ -14,6 +14,7 @@ use crate::shadow_kit::{Bundle, Report, parse_date, parse_time, py_str};
 
 pub const FOLDER: &str = "READY STOCK ORDER TRACKING";
 pub const ORDERS: &str = "ORDER SHEET.xlsx";
+pub const MASTER: &str = "READY STOCK MASTER SHEET.xlsx";
 /// More new-order SKUs than this go to Telegram as a sheet.
 pub const SHOW_SKUS: usize = 10;
 
@@ -119,19 +120,27 @@ pub fn month_sheet(when: &Value) -> Result<String> {
     Ok(t.format("%b-%y").to_string().to_uppercase())
 }
 
-/// What `merge` gives: (sheet names, sheet -> rows, the new rows, statuses changed).
+/// What `merge` gives: (sheet names, sheet -> rows, the new rows, statuses changed, rows removed).
 pub struct Merged {
     pub names: Vec<String>,
     pub sheets: Vec<(String, Vec<Row>)>,
     pub added: Vec<Row>,
     pub changed: i64,
+    pub removed: i64,
 }
 
 /// `merge`: the orders found into the sheets. A row already there gets the new DATE, PACKLOG DATE, QTY and STATUS
-/// (REMARK stays); a new one goes to its month's sheet; an order and SKU twice keeps its first row; each sheet is
-/// sorted by DATE (a cell that is not a time last), then ORDER ID.
-pub fn merge(mut names: Vec<String>, mut sheets: Vec<(String, Vec<Row>)>, found: &Found) -> Result<Merged> {
+/// (REMARK stays); a new one goes to its month's sheet; an order and SKU twice keeps its first row; a row whose SKU
+/// the master no longer lists is removed (the master is the only list, owner 20 Dec 2026); each sheet is sorted by
+/// DATE (a cell that is not a time last), then ORDER ID.
+pub fn merge(
+    mut names: Vec<String>,
+    mut sheets: Vec<(String, Vec<Row>)>,
+    found: &Found,
+    skus: &[String],
+) -> Result<Merged> {
     let mut where_: HashMap<(String, String), (usize, usize)> = HashMap::new();
+    let mut removed = 0i64;
     for name in &names {
         let Some(s) = sheets.iter().position(|(n, _)| n == name) else {
             continue;
@@ -140,6 +149,10 @@ pub fn merge(mut names: Vec<String>, mut sheets: Vec<(String, Vec<Row>)>, found:
         let mut keep = Vec::new();
         for row in rows {
             let key = (norm(&row[3]), norm(&row[4]));
+            if !is_ready(&key.1, skus) {
+                removed += 1;
+                continue;
+            }
             if let std::collections::hash_map::Entry::Vacant(e) = where_.entry(key) {
                 e.insert((s, keep.len()));
                 keep.push(row);
@@ -194,6 +207,7 @@ pub fn merge(mut names: Vec<String>, mut sheets: Vec<(String, Vec<Row>)>, found:
         sheets,
         added,
         changed,
+        removed,
     })
 }
 
@@ -230,6 +244,9 @@ pub fn message(today: NaiveDate, first: NaiveDate, found: usize, m: &Merged, uni
         units.len(),
         m.changed,
     );
+    if m.removed > 0 {
+        text += &format!("\n🗑 Removed: <b>{}</b> rows of SKUs no longer in {MASTER}", m.removed);
+    }
     if !units.is_empty() && units.len() <= SHOW_SKUS {
         text += "\n\n<b>New orders by SKU</b>\n";
         text += &units
@@ -284,7 +301,7 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     r.same_value("ready stock order lines", b.value("found"), &found_json);
 
     let inp = b.get("in")?;
-    let merged = match merge(strings(&inp["names"]), sheets_of(&inp["sheets"]), &found) {
+    let merged = match merge(strings(&inp["names"]), sheets_of(&inp["sheets"]), &found, &skus) {
         Ok(m) => m,
         Err(e) => {
             r.failed("order sheet", &e);
@@ -296,6 +313,9 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     r.same_value("order sheet", &out["sheets"], &sheets_json(&merged.sheets));
     r.same_value("new orders", &out["added"], &json!(merged.added));
     r.same_value("statuses changed", &out["changed"], &json!(merged.changed));
+    if !out["removed"].is_null() {
+        r.same_value("rows removed", &out["removed"], &json!(merged.removed));
+    }
     let units = new_units(&merged.added);
     let units_json = Value::Array(units.iter().map(|(k, v)| json!([k, v])).collect());
     r.same_value("new orders by SKU", &out["units"], &units_json);
