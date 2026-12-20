@@ -9,7 +9,9 @@ product GST), now and then a payout Rs 1 off the formula and an answer for anoth
 by Rs 1 at times and missing for one listing. The Final TP file has a lower-case FSN, a half-rupee TP, a repeat and an
 FSN not listed. Prices are read from 100 to 600 only (the real run reads to 3,000) to keep the fixture small. Nothing
 goes on the network and the clock is fixed. The Rust test (crates/ultron-sales/tests/parity.rs) reruns the rules on
-the bundle and must find no difference.
+the bundle and must find no difference. `run(book=...)` also keeps the workbook the run wrote
+(base64 in rust/fixtures/golden/flipkart_calc_book.json), with its creation time fixed: the Rust workbook
+(crates/ultron-sales/src/flipkart_calc_book.rs) is compared with it cell by cell, styles included.
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -117,7 +120,8 @@ def targets(path: Path) -> None:
                   "Final TP": [300.0, 250.5, 330.0, 330.0, 410.0, 280.0, 9999.0, 400.0, 300.0, 0.0, 260.0, None]}).write_excel(path)
 
 
-def run() -> dict:
+def run(book: Path | None = None) -> dict:
+    import xlsxwriter.core
     from ultron.workings.core import rust_shadow
     from ultron.workings.flipkart_price import calculator as c
 
@@ -128,7 +132,7 @@ def run() -> dict:
 
     saved = os.environ.get("RUST_SHADOW")
     undo = {name: getattr(c, name) for name in ("datetime", "output_dir", "LOW", "HIGH")}
-    undo_client, undo_out = c.clients.flipkart, rust_shadow.output_dir
+    undo_client, undo_out, undo_core = c.clients.flipkart, rust_shadow.output_dir, xlsxwriter.core.datetime
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         targets(out / "Final TP.xlsx")
@@ -137,14 +141,18 @@ def run() -> dict:
         c.output_dir = lambda bot: (out / bot).mkdir(parents=True, exist_ok=True) or out / bot
         c.datetime, c.LOW, c.HIGH = FixedNow, 100, 600
         c.clients.flipkart = Client
+        xlsxwriter.core.datetime = FixedNow          # the workbook's creation time
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 c.run(argparse.Namespace(file=str(out / "Final TP.xlsx"), no_upload=True, no_telegram=True))
+            if book is not None:
+                shutil.copyfile(out / "flipkart-calc" / c.NAME, book)
             return json.loads((out / "shadow" / "flipkart-calc" / "bundle.json").read_text(encoding="utf-8"))
         finally:
             for name, value in undo.items():
                 setattr(c, name, value)
             c.clients.flipkart, rust_shadow.output_dir = undo_client, undo_out
+            xlsxwriter.core.datetime = undo_core
             if saved is None:
                 os.environ.pop("RUST_SHADOW", None)
             else:

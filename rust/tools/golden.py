@@ -185,11 +185,20 @@ def flipkart_listing_file() -> dict:
 
 
 def flipkart_calc() -> dict:
-    """The Flipkart calculator's slabs, tables and message on a made-up calculator: its shadow bundle
-    (rust/tools/golden_flipkart_calc.py)."""
+    """The Flipkart calculator's slabs, tables and message on a made-up calculator: its shadow bundle, and the workbook
+    the run wrote (rust/tools/golden_flipkart_calc.py)."""
+    import base64
+    import tempfile
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from golden_flipkart_calc import run
-    return run()
+    OUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        book = Path(tmp) / "Flipkart Calculator.xlsx"
+        bundle = run(book=book)
+        # the workbook as a fixture file of the Rust tests (an .xlsx is never committed: base64 in JSON)
+        spec = {"files": [{"path": book.name, "b64": base64.b64encode(book.read_bytes()).decode("ascii")}]}
+        (OUT / "flipkart_calc_book.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
+    return bundle
 
 
 def flipkart_price() -> dict:

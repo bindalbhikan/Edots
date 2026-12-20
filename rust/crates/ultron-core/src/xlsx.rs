@@ -12,6 +12,8 @@ use anyhow::{Context, Result, anyhow};
 use calamine::{Data, Reader, open_workbook_auto};
 use chrono::{Datelike, NaiveDate, NaiveDateTime, Timelike};
 use polars::prelude::{Column, DataFrame};
+/// The writer itself, for a working whose workbook needs more than [`write_sheets`] (formulas, tables, names).
+pub use rust_xlsxwriter;
 use rust_xlsxwriter::{ExcelDateTime, Format, Workbook};
 
 const BAD: [char; 7] = ['\\', '/', '*', '?', ':', '[', ']'];

@@ -6,6 +6,7 @@
 pub mod business;
 pub mod compare;
 pub mod flipkart_calc;
+pub mod flipkart_calc_book;
 pub mod flipkart_listing;
 pub mod flipkart_price;
 pub mod flipkart_tat;

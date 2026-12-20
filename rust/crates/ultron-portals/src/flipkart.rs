@@ -115,6 +115,24 @@ fn list_of(v: Option<&Value>) -> Vec<Value> {
     v.and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
+/// The key of each listing's first package in the answer's own order (Python's `next(iter(packages.values()))`): a
+/// JSON object here does not keep its order. Listing id -> package key.
+fn first_packages(body: &[u8], got: &[Value], into: &std::sync::Mutex<HashMap<String, String>>) {
+    let Some(answer) = PyVal::parse(body) else { return };
+    let Some(PyVal::List(rows)) = answer.get("listing_data_response") else {
+        return;
+    };
+    let mut map = into.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    for (x, raw) in got.iter().zip(rows) {
+        if let Some(PyVal::Dict(packs)) = raw.get("packages")
+            && let Some((key, _)) = packs.first()
+            && let Some(id) = x.get("listing_id")
+        {
+            map.insert(py_str(id), key.clone());
+        }
+    }
+}
+
 /// Listings by id in the order first read (Python's dict: a listing read again keeps its place, takes the new row).
 #[derive(Default)]
 struct Rows {
@@ -169,6 +187,8 @@ pub struct FlipkartClient {
     pub last_count: Option<i64>,
     /// the table's last row (a test lowers it to read in parts)
     pub list_max: i64,
+    /// listing id -> the key of its first package, in the answer's order (`listings`)
+    pub first_package: std::sync::Mutex<HashMap<String, String>>,
 }
 
 impl FlipkartClient {
@@ -184,6 +204,7 @@ impl FlipkartClient {
             seller_id: String::new(),
             last_count: None,
             list_max: LIST_MAX,
+            first_package: std::sync::Mutex::default(),
         }
     }
 
@@ -699,13 +720,15 @@ impl FlipkartClient {
     fn read_listings(&self, rows: &mut Rows, filters: &Filters, page_size: i64, split: &[&str]) -> Result<Option<i64>> {
         let (mut page, mut count) = (0i64, None);
         loop {
-            let data = self.post_json(
+            let r = self.post(
                 "/napi/listing/listingsDataForStates",
                 &json!({"search_text": "", "search_filters": filters.json(),
                         "column": {"pagination": {"batch_no": page, "batch_size": page_size}}}),
                 3,
             )?;
+            let data = json_of(&r);
             let got = list_of(data.get("listing_data_response"));
+            first_packages(&r.body, &got, &self.first_package);
             if let Some(c) = data.get("count") {
                 count = c.as_i64();
             }

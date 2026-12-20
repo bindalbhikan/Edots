@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 13] = [
+pub const BOTS: [(&str, &str); 14] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -38,6 +38,7 @@ pub const BOTS: [(&str, &str); 13] = [
     ("stock-update", "Stock update"),
     ("erp-oms-return", "ERP to OMSGuru returns"),
     ("ajio-ads", "AJIO ads / TOT gap"),
+    ("flipkart-calc", "Flipkart calculator"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
@@ -61,6 +62,8 @@ pub struct Ctx {
     pub limit: usize,
     /// `--if-missing` (ajio-ads): nothing to do when this month's report is already on Drive.
     pub if_missing: bool,
+    /// `--file PATH` (flipkart-calc): the Final TP workbook instead of the newest one on Drive.
+    pub file: Option<String>,
     pub dir: PathBuf,
     outward: AtomicBool,
     held: Mutex<Vec<Value>>,
@@ -81,6 +84,7 @@ impl Ctx {
             since: None,
             limit: 0,
             if_missing: false,
+            file: None,
             dir: out.join("rust-run").join(bot),
             outward: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
@@ -155,23 +159,22 @@ impl Ctx {
     }
 
     /// Put a file on Drive under its own name (Python `DriveFolder.put`); held back like [`Ctx::send`], and with
-    /// --no-upload. `shown` names the folder in the log (a path, never an id).
+    /// --no-upload. `shown` names the folder in the log (a path, never an id). The file's Drive id when it was put.
     pub fn put_drive(
         &self,
         folder: &ultron_core::drive::DriveFolder<'_>,
         path: &Path,
         mime: &str,
         shown: &str,
-    ) -> Result<bool> {
+    ) -> Result<Option<String>> {
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
         if self.holding() || self.no_upload {
             println!("Not uploaded: {} (Drive: {shown})", path.display());
             self.hold(json!({"kind": "drive", "name": name, "folder": shown}));
-            return Ok(true);
+            return Ok(None);
         }
         self.outward();
-        folder.put(path, mime)?;
-        Ok(true)
+        Ok(Some(folder.put(path, mime)?))
     }
 
     /// Post a bot's numbers to the dashboard (Python `dashboard.publish`); held back in a rehearsal only (Python
@@ -230,7 +233,8 @@ pub fn main(args: &[String]) -> ExitCode {
     };
     let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
     let mut mis_day: Option<String> = None;
-    let (mut no_upload, mut since, mut limit, mut if_missing) = (false, None::<String>, 0usize, false);
+    let (mut no_upload, mut since, mut limit, mut if_missing, mut file) =
+        (false, None::<String>, 0usize, false, None::<String>);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
     // every outward step with it, so Python runs it
     let writer = ["stock-update", "erp-oms-return"].contains(&bot.as_str());
@@ -239,9 +243,15 @@ pub fn main(args: &[String]) -> ExitCode {
         match a.as_str() {
             "--day" if *bot == "mis" => mis_day = rest.next().cloned(),
             "--since" if *bot == "ready-stock-orders" => since = rest.next().cloned(),
-            "--no-upload" if matches!(bot.as_str(), "ready-stock-orders" | "erp-oms-return" | "ajio-ads") => {
+            "--no-upload"
+                if matches!(
+                    bot.as_str(),
+                    "ready-stock-orders" | "erp-oms-return" | "ajio-ads" | "flipkart-calc"
+                ) =>
+            {
                 no_upload = true
             }
+            "--file" if *bot == "flipkart-calc" => file = rest.next().cloned(),
             "--if-missing" if *bot == "ajio-ads" => if_missing = true,
             "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
                 Some(Ok(n)) => limit = n,
@@ -264,6 +274,7 @@ pub fn main(args: &[String]) -> ExitCode {
     let mut ctx = Ctx::new(bot, rehearse, no_telegram, dry_run);
     ctx.no_upload = no_upload;
     ctx.if_missing = if_missing;
+    ctx.file = file.filter(|f| !f.trim().is_empty());
     ctx.since = since.filter(|s| !s.trim().is_empty());
     ctx.limit = limit;
     let started = Local::now().naive_local();
@@ -286,6 +297,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "stock-update" => crate::run_stock_update::run(&ctx),
         "erp-oms-return" => crate::run_erp_oms_return::run(&ctx),
         "ajio-ads" => crate::run_ajio_ads::run(&ctx),
+        "flipkart-calc" => crate::run_flipkart_calc::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
@@ -377,8 +389,17 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
     let mut differ = 0;
     if let Some(b) = &bundle {
         for (key, mine) in &facts {
-            let Some(theirs) = recorded(b, key) else { continue };
-            let same = theirs == mine;
+            // a key starting with "/" is a part of one recorded value (a JSON pointer), compared by value: a number
+            // the same whether Python held it as an int or a float
+            let pointer = key.starts_with('/');
+            let Some(theirs) = (if pointer { b.pointer(key) } else { recorded(b, key) }) else {
+                continue;
+            };
+            let same = if pointer {
+                same_by_value(theirs, mine)
+            } else {
+                theirs == mine
+            };
             if !same {
                 differ += 1;
             }
@@ -428,6 +449,18 @@ fn count_detail(python: &Value, rust: &Value) -> String {
     match (size(python), size(rust)) {
         (Some(a), Some(b)) => format!(" (python {a} items, rust {b} items)"),
         _ => String::new(),
+    }
+}
+
+/// Two values the same, a number by its value (Python's 0 and 0.0 alike).
+fn same_by_value(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same_by_value(p, q)),
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, p)| y.get(k).is_some_and(|q| same_by_value(p, q)))
+        }
+        _ => a == b,
     }
 }
 
@@ -1343,6 +1376,43 @@ pub fn upload_log(title: &str, ok: bool, file: &Path, started: chrono::NaiveDate
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_part_of_a_recorded_value_compares_by_value() {
+        let dir = std::env::temp_dir().join(format!("ultron-rehearsal-pointer-{}", std::process::id()));
+        let shadow = dir.join("shadow").join("flipkart-calc");
+        std::fs::create_dir_all(&shadow).expect("dir");
+        std::fs::write(
+            shadow.join("bundle.json"),
+            r#"{"calc": {"checks": [["k", [3, 0]]], "text": "a", "fee": 0}, "top": 1}"#,
+        )
+        .expect("bundle");
+        let mut ctx = Ctx::new("flipkart-calc", true, false, false);
+        ctx.dir = dir.join("rust-run").join("flipkart-calc");
+        ctx.fact("/calc/checks", json!([["k", [3.0, 0.0]]]));
+        ctx.fact("/calc/text", json!("b"));
+        ctx.fact("/calc/none", json!(1));
+        ctx.fact("top", json!(1.0));
+        rehearsal_report(&ctx).expect("report");
+        let out: Value = serde_json::from_str(&std::fs::read_to_string(ctx.dir.join("rehearsal.json")).expect("read"))
+            .expect("json");
+        let same: Vec<(String, bool)> = out["checks"]
+            .as_array()
+            .expect("checks")
+            .iter()
+            .map(|c| (c["check"].as_str().unwrap_or("").to_string(), c["same"] == true))
+            .collect();
+        // a pointer compares 3 and 3.0 alike; a top-level key stays exact; a part Python did not record is left out
+        assert_eq!(
+            same,
+            vec![
+                ("/calc/checks".to_string(), true),
+                ("/calc/text".to_string(), false),
+                ("top".to_string(), false)
+            ]
+        );
+        std::fs::remove_dir_all(dir).ok();
+    }
 
     #[test]
     fn csv_cells_as_polars_reads_them() {
