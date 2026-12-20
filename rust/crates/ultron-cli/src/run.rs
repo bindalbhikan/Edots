@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 10] = [
+pub const BOTS: [(&str, &str); 11] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -35,6 +35,13 @@ pub const BOTS: [(&str, &str); 10] = [
     ("deadstock", "Dead stock report"),
     ("evening", "Evening summary"),
     ("ready-stock-orders", "Ready stock orders"),
+    ("stock-update", "Stock update"),
+];
+
+/// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
+const DASHBOARD_KEYS: [(&str, &str); 2] = [
+    ("stock-update", "stock-update"),
+    ("ready-stock-orders", "ready-stock-orders"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -47,10 +54,14 @@ pub struct Ctx {
     pub no_upload: bool,
     /// `--since YYYY-MM-DD` (ready-stock-orders): read orders from this day.
     pub since: Option<String>,
+    /// `--limit N` (erp-oms-return): at most this many AWBs tried (0: all).
+    pub limit: usize,
     pub dir: PathBuf,
     outward: AtomicBool,
     held: Mutex<Vec<Value>>,
     facts: Mutex<Map<String, Value>>,
+    /// facts whose values name SKUs, orders or stock: the public log shows only their item counts
+    private: Mutex<std::collections::HashSet<String>>,
 }
 
 impl Ctx {
@@ -63,10 +74,12 @@ impl Ctx {
             dry_run,
             no_upload: false,
             since: None,
+            limit: 0,
             dir: out.join("rust-run").join(bot),
             outward: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
             facts: Mutex::new(Map::new()),
+            private: Mutex::new(std::collections::HashSet::new()),
         }
     }
 
@@ -85,8 +98,30 @@ impl Ctx {
         self.facts.lock().expect("facts").insert(key.into(), value);
     }
 
-    fn hold(&self, v: Value) {
+    /// [`Ctx::fact`] whose values name SKUs, orders or stock (a SKU -> pieces table): when it differs, the public
+    /// log shows only how many items each side has.
+    pub fn fact_private(&self, key: &str, value: Value) {
+        self.private.lock().expect("private").insert(key.into());
+        self.fact(key, value);
+    }
+
+    /// Notes an outward step held back (what a rehearsal would have sent).
+    pub(crate) fn hold(&self, v: Value) {
         self.held.lock().expect("held").push(v);
+    }
+
+    /// A rehearsal's context for a unit test (its output under the temp folder).
+    #[cfg(test)]
+    pub(crate) fn for_test(bot: &str, rehearse: bool) -> Self {
+        let mut c = Self::new(bot, rehearse, false, false);
+        c.dir = std::env::temp_dir().join(format!("ultron-run-test-{}-{bot}", std::process::id()));
+        c
+    }
+
+    /// The facts noted so far (unit tests).
+    #[cfg(test)]
+    pub(crate) fn facts_for_test(&self) -> Map<String, Value> {
+        self.facts.lock().expect("facts").clone()
     }
 
     /// Send a Telegram message (Python `telegram.send`); held back in a rehearsal or with --no-telegram.
@@ -165,16 +200,26 @@ pub fn main(args: &[String]) -> ExitCode {
     };
     let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
     let mut mis_day: Option<String> = None;
-    let (mut no_upload, mut since) = (false, None::<String>);
+    let (mut no_upload, mut since, mut limit) = (false, None::<String>, 0usize);
+    // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
+    // every outward step with it, so Python runs it
+    let writer = ["stock-update", "erp-oms-return"].contains(&bot.as_str());
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
         match a.as_str() {
             "--day" if *bot == "mis" => mis_day = rest.next().cloned(),
             "--since" if *bot == "ready-stock-orders" => since = rest.next().cloned(),
-            "--no-upload" if *bot == "ready-stock-orders" => no_upload = true,
+            "--no-upload" if *bot == "ready-stock-orders" || *bot == "erp-oms-return" => no_upload = true,
+            "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
+                Some(Ok(n)) => limit = n,
+                _ => {
+                    println!("rust run {bot}: --limit needs a whole number (Python runs it)");
+                    return ExitCode::from(2);
+                }
+            },
             "--rehearse" => rehearse = true,
-            "--no-telegram" => no_telegram = true,
-            "--dry-run" if *bot == "inv-push" => dry_run = true,
+            "--no-telegram" if !writer => no_telegram = true,
+            "--dry-run" if ["inv-push", "stock-update", "erp-oms-return"].contains(&bot.as_str()) => dry_run = true,
             other => {
                 println!("rust run {bot}: argument {other} has no Rust run yet (Python runs it)");
                 return ExitCode::from(2);
@@ -186,6 +231,8 @@ pub fn main(args: &[String]) -> ExitCode {
     let mut ctx = Ctx::new(bot, rehearse, no_telegram, dry_run);
     ctx.no_upload = no_upload;
     ctx.since = since.filter(|s| !s.trim().is_empty());
+    ctx.limit = limit;
+    let started = Local::now().naive_local();
     println!(
         "rust run {bot}{}: started {}",
         if rehearse { " (rehearsal: nothing sent)" } else { "" },
@@ -202,8 +249,10 @@ pub fn main(args: &[String]) -> ExitCode {
         "deadstock" => run_deadstock(&ctx),
         "evening" => crate::run_evening::run(&ctx),
         "ready-stock-orders" => crate::run_ready_stock::run(&ctx),
+        "stock-update" => crate::run_stock_update::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
+    let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
     let code = match result {
         Ok(code) => code,
         Err(e) => {
@@ -230,8 +279,47 @@ pub fn main(args: &[String]) -> ExitCode {
     {
         eprintln!("WARNING rehearsal compare not made: {e:#}");
     }
+    if !ctx.rehearse
+        && code != 3
+        && let Some((_, key)) = DASHBOARD_KEYS.iter().find(|(b, _)| b == bot)
+    {
+        publish_run(key, code, &error, started, &args[1..]);
+    }
     println!("rust run {bot} finished with exit code {code}");
     ExitCode::from(code)
+}
+
+/// run_bot's dashboard push of a keyed bot (Python `dashboard.publish(f"run_{key}", ...)`): whether it went, the
+/// error, the mode, when it started, how long it took and its arguments. Never fails the run.
+fn publish_run(key: &str, code: u8, error: &str, started: chrono::NaiveDateTime, args: &[String]) {
+    let wire: std::sync::Arc<dyn ultron_core::wire::Wire> = match ultron_core::wire::Live::new() {
+        Ok(w) => std::sync::Arc::new(w),
+        Err(e) => {
+            eprintln!("WARNING Dashboard push run_{key} not made: {e:#}");
+            return;
+        }
+    };
+    let now = Local::now().naive_local();
+    let minutes = ((now - started).num_milliseconds() as f64 / 60_000.0 * 10.0).round() / 10.0;
+    let data = json!({
+        "ok": code == 0 && error.is_empty(),
+        "error": error.chars().take(500).collect::<String>(),
+        "mode": env("RUN_MODE", "local"),
+        "started_at": started.format("%Y-%m-%dT%H:%M:%S").to_string(),
+        "minutes": minutes,
+        "args": args.join(" "),
+    });
+    let worker = ultron_portals::services::Worker::from_env();
+    ultron_portals::services::publish(&wire, &worker, &format!("run_{key}"), &data, now);
+}
+
+/// A recorded value by its key; a key with dots reaches into the value (`result.text`: the bundle's
+/// `result` -> `text`), for a run that compares the parts of a value one by one.
+fn recorded<'a>(bundle: &'a Value, key: &str) -> Option<&'a Value> {
+    if let Some(v) = bundle.get(key) {
+        return Some(v);
+    }
+    key.split('.').try_fold(bundle, |v, k| v.get(k))
 }
 
 /// Writes what the rehearsal held back and compares its facts with the Python run's bundle; counts only on stdout.
@@ -239,6 +327,7 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
     std::fs::create_dir_all(&ctx.dir)?;
     let facts = ctx.facts.lock().expect("facts").clone();
     let held = ctx.held.lock().expect("held").clone();
+    let private = ctx.private.lock().expect("private").clone();
     let bundle_path = ctx
         .dir
         .parent()
@@ -252,7 +341,7 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
     let mut differ = 0;
     if let Some(b) = &bundle {
         for (key, mine) in &facts {
-            let Some(theirs) = b.get(key) else { continue };
+            let Some(theirs) = recorded(b, key) else { continue };
             let same = theirs == mine;
             if !same {
                 differ += 1;
@@ -267,8 +356,11 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
     } else {
         for c in &checks {
             let same = c["same"] == true;
+            let key = c["check"].as_str().unwrap_or("");
             let detail = if same {
                 String::new()
+            } else if private.contains(key) {
+                count_detail(&c["python"], &c["rust"])
             } else {
                 public_detail(&c["python"], &c["rust"])
             };
@@ -287,6 +379,20 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// What the public log says about a private fact that differs: how many items (or lines) each side has.
+fn count_detail(python: &Value, rust: &Value) -> String {
+    let size = |v: &Value| match v {
+        Value::Array(a) => Some(a.len()),
+        Value::Object(o) => Some(o.len()),
+        Value::String(s) => Some(s.lines().count()),
+        _ => None,
+    };
+    match (size(python), size(rust)) {
+        (Some(a), Some(b)) => format!(" (python {a} items, rust {b} items)"),
+        _ => String::new(),
+    }
 }
 
 /// What the public log may say about a difference: counts and numbers only, never a cell, order or error text.
@@ -1210,6 +1316,19 @@ mod tests {
             t["rows"],
             json!([["A-1", "5", "x, y"], ["b-2", null, "say \"hi\""], ["C-3", "7", null]])
         );
+    }
+
+    #[test]
+    fn private_facts_show_item_counts_only() {
+        assert_eq!(
+            count_detail(&json!({"SKU-A": 1, "SKU-B": 2}), &json!({"SKU-A": 1})),
+            " (python 2 items, rust 1 items)"
+        );
+        assert_eq!(
+            count_detail(&json!(["A-1"]), &json!([])),
+            " (python 1 items, rust 0 items)"
+        );
+        assert_eq!(count_detail(&json!(1), &json!(2)), "");
     }
 
     #[test]

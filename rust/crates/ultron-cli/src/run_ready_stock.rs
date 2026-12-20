@@ -48,7 +48,7 @@ const DAY_FORMATS: [&str; 4] = ["%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%b-%Y"];
 
 /// A cell as python-calamine hands it to Python, in the recorder's encoding: empty as "", a number as int or float, a
 /// day as "YYYY-MM-DD", a time as "YYYY-MM-DD HH:MM:SS.ffffff".
-fn py_value(c: &Cell) -> Value {
+pub(crate) fn py_value(c: &Cell) -> Value {
     match c {
         Cell::Empty => json!(""),
         Cell::Bool(b) => json!(b),

@@ -195,6 +195,8 @@ pub struct OmsStock {
     password: String,
     otp: String,
     pub timeout: Duration,
+    /// the page's csrf token after the login (the search box's AJAX calls send it, as Python's `client.ajax`)
+    csrf: std::sync::Mutex<String>,
 }
 
 impl OmsStock {
@@ -214,6 +216,7 @@ impl OmsStock {
             password: password.into(),
             otp: otp.into(),
             timeout,
+            csrf: std::sync::Mutex::new(String::new()),
         }
     }
 
@@ -237,10 +240,22 @@ impl OmsStock {
 
     /// GET with retries (see the module notes). A page that lands on /login is a lost session, not retried.
     pub fn get(&self, url: &str) -> Result<Resp> {
+        self.get_with(url, &[], &[])
+    }
+
+    /// [`OmsStock::get`] with a query and extra headers.
+    pub fn get_with(&self, url: &str, query: &[(&str, &str)], headers: &[(&str, &str)]) -> Result<Resp> {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let limit = match self.s.get(url).timeout(self.timeout).send() {
+            let limit = match self
+                .s
+                .get(url)
+                .query(query)
+                .headers(headers)
+                .timeout(self.timeout)
+                .send()
+            {
                 Ok(r) if r.status == 200 => {
                     if r.url.contains("/login") && !url.contains("/login") {
                         return fail("Session expired / not logged in (redirected to /login)");
@@ -304,7 +319,49 @@ impl OmsStock {
             };
             return fail(format!("OMSGuru login failed: {msg}"));
         }
+        if let (Some(t), Ok(mut slot)) = (super::parse::csrf_token(&body), self.csrf.lock()) {
+            *slot = t;
+        }
         eprintln!("INFO Logged in to OMSGuru");
+        Ok(())
+    }
+
+    /// One form POST, sent once, with no headers of its own (Python `client.s.post(url, data=...)`).
+    pub fn post(&self, url: &str, form: Vec<(String, String)>) -> Result<Resp> {
+        self.post_form(url, form, &[])
+    }
+
+    /// Internal order ids whose identifier of this kind matches (the search box autocomplete, Python
+    /// `OmsGuruClient.search`).
+    pub fn search(&self, term: &str, kind: &str) -> Result<Vec<String>> {
+        if term.is_empty() {
+            return Ok(vec![]);
+        }
+        let token = self.csrf.lock().map(|t| t.clone()).unwrap_or_default();
+        let mut headers = vec![
+            ("x-requested-with", "XMLHttpRequest"),
+            ("accept", "application/json, text/javascript, */*"),
+        ];
+        if !token.is_empty() {
+            headers.push(("x-csrf-token", token.as_str()));
+        }
+        let r = self.get_with(
+            &self.url("/orders/general_search"),
+            &[("f", kind), ("term", term)],
+            &headers,
+        )?;
+        super::parse::search_hits(&r.text(), term, kind)
+            .or_else(|_| fail(format!("OMSGuru search answered no JSON (HTTP {})", r.status)))
+    }
+
+    /// The warehouses (id, name) in the picker's order (Python `list(client.warehouses().items())`).
+    pub fn warehouse_list(&self) -> Result<Vec<(String, String)>> {
+        Ok(super::parse::warehouse_list(&self.page("/orders")?))
+    }
+
+    /// Picks the warehouse the next pages show.
+    pub fn set_warehouse(&self, warehouse_id: &str) -> Result<()> {
+        self.page(&format!("/orders/setCurWarehouse/{warehouse_id}"))?;
         Ok(())
     }
 

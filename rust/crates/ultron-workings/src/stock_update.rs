@@ -17,12 +17,19 @@ pub const FOLDER: &str = "STOCK UPDATE";
 /// SKU -> pieces, in the order the sheet lists them.
 pub type Qty = Vec<(String, i64)>;
 
-fn get(q: &Qty, sku: &str) -> i64 {
+/// The pieces of a SKU (0 when not listed).
+pub fn get(q: &Qty, sku: &str) -> i64 {
     q.iter().find(|(s, _)| s == sku).map_or(0, |(_, n)| *n)
 }
 
 /// `list_of` (read_list on a sheet's rows): SKU -> QTY, or the error that stops the run before anything changes.
 pub fn list_of(rows: &[Vec<Value>], name: &str) -> std::result::Result<Qty, String> {
+    list_of_any(rows, name, false)
+}
+
+/// `list_of(rows, name, empty)`: with `empty`, a list without any piece is fine (a STOCK ADD.xlsx whose stock went
+/// out).
+pub fn list_of_any(rows: &[Vec<Value>], name: &str, empty: bool) -> std::result::Result<Qty, String> {
     let head: Vec<String> = rows
         .first()
         .map(|r| r.iter().map(|v| py_str(v).trim().to_uppercase()).collect())
@@ -72,7 +79,7 @@ pub fn list_of(rows: &[Vec<Value>], name: &str) -> std::result::Result<Qty, Stri
         }
         return Err(format!("{name}: {}", parts.join("; ")));
     }
-    if !out.iter().any(|(_, n)| *n != 0) {
+    if !empty && !out.iter().any(|(_, n)| *n != 0) {
         return Err(format!("{name} has no SKU with a QTY"));
     }
     Ok(out)
@@ -107,6 +114,64 @@ pub fn to_add(wanted: &Qty, rack: &Qty) -> Qty {
             (n > 0).then(|| (sku.clone(), n))
         })
         .collect()
+}
+
+/// `change_plan`: (to remove, to add) for the SKUs whose QTY in the list is not what went in today: the rack goes to
+/// the new QTY. Never more out than was put in; a SKU whose QTY is the same is left alone (pieces sold are not topped
+/// up).
+pub fn change_plan(was: &Qty, wanted: &Qty, rack: &Qty) -> (Qty, Qty) {
+    let out = was
+        .iter()
+        .filter_map(|(sku, qty)| {
+            let w = get(wanted, sku);
+            if w >= *qty {
+                return None;
+            }
+            let n = (*qty).min(get(rack, sku) - w);
+            (n > 0).then(|| (sku.clone(), n))
+        })
+        .collect();
+    let grown: Qty = wanted
+        .iter()
+        .filter(|(sku, qty)| *qty > get(was, sku))
+        .cloned()
+        .collect();
+    (out, to_add(&grown, rack))
+}
+
+/// The text of a second run the same day with the list unchanged.
+pub fn already_message(today: NaiveDate) -> String {
+    format!(
+        "📦 <b>Stock update · {}</b>\n\nAlready done today, nothing changed.",
+        today.format("%d %b %Y")
+    )
+}
+
+/// The Telegram message of a second run that moved what changed in the list (pipeline.py `change_message`).
+pub fn change_message(today: NaiveDate, removed: &Qty, added: &Qty, notes: &[String]) -> String {
+    let sum = |q: &Qty| q.iter().map(|(_, n)| n).sum::<i64>();
+    let mut lines = vec![
+        format!("📦 <b>Stock update · {}</b>", today.format("%d %b %Y")),
+        String::new(),
+        "MASTER-SKU.xlsx changed since today's run, the rack now follows it:".to_string(),
+        format!(
+            "➖ Removed: <b>{}</b> pieces, {} SKUs",
+            commas(sum(removed)),
+            removed.len()
+        ),
+        format!("➕ Added: <b>{}</b> pieces, {} SKUs", commas(sum(added)), added.len()),
+    ];
+    if !notes.is_empty() {
+        lines.push(String::new());
+        lines.push("⚠️ <b>Notes</b>".into());
+        lines.extend(notes.iter().map(|n| format!("• {}", esc(n))));
+    }
+    lines.push(String::new());
+    lines.push(format!(
+        "📁 Drive: AGENT WORK / {FOLDER} / {}",
+        day_names(today).join(" / ")
+    ));
+    lines.join("\n")
 }
 
 pub fn day_names(day: NaiveDate) -> [String; 3] {
@@ -162,7 +227,7 @@ pub fn message(
     lines.join("\n")
 }
 
-fn qty_of(v: &Value) -> Result<Qty> {
+pub fn qty_of(v: &Value) -> Result<Qty> {
     match v {
         Value::Null => Ok(Vec::new()),
         Value::Object(o) => o
@@ -173,7 +238,7 @@ fn qty_of(v: &Value) -> Result<Qty> {
     }
 }
 
-fn qty_json(q: &Qty) -> Value {
+pub fn qty_json(q: &Qty) -> Value {
     let m: BTreeMap<&str, i64> = q.iter().map(|(k, n)| (k.as_str(), *n)).collect();
     json!(m)
 }
@@ -281,11 +346,7 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     }
     if let Some(text) = b.value("already").as_str() {
         let today = b.date("today")?;
-        let rust = format!(
-            "📦 <b>Stock update · {}</b>\n\nAlready done today, nothing changed.",
-            today.format("%d %b %Y")
-        );
-        r.same_text("already done today", text, &rust);
+        r.same_text("already done today", text, &already_message(today));
     }
     if r.checks.is_empty() {
         r.add(

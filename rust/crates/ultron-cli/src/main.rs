@@ -9,6 +9,7 @@ mod prompts;
 mod run;
 mod run_evening;
 mod run_ready_stock;
+mod run_stock_update;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
