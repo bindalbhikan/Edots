@@ -17,6 +17,9 @@ changes a run's exit code. The owner decides when a bot moves to Rust, once its 
 3. After the run, `scripts/github/ci_run.sh` runs `ultron shadow <bot> --dir output/shadow/<bot>` for every bundle
    (Myntra bundles go to `ultron myntra`, AJIO TAT has its own step). The public log shows only check names and
    counts; every difference, with the values, is in `output/shadow/<bot>/diff.json` inside the encrypted output.
+   A workbook sheet that differs also names the kind of difference (value, formula, style, width, column format,
+   pane, filter) and the columns with their row-1 headers, never a cell's content
+   (`master RETURN IN TRANSIT: 4 difference(s): style 4; columns AO (COURIER UPDATED)`).
    Exit 0 = same as Python, 1 = differences, 2 = no shadow in this build.
 
 ## Workings

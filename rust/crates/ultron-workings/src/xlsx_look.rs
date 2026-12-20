@@ -786,8 +786,15 @@ pub fn compare_sheet(r: &mut Report, label: &str, py: (&Look, &Sheet), rs: (&Loo
     let (rl, rsh) = rs;
     let mut diffs: Vec<Value> = vec![];
     let mut count = 0usize;
-    let mut note = |d: Value| {
+    // what kind of difference and in which columns: no cell content, so the public log can carry it
+    let mut kinds: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut where_: BTreeSet<u32> = BTreeSet::new();
+    let mut note = |kind: &'static str, column: Option<u32>, d: Value| {
         count += 1;
+        *kinds.entry(kind).or_default() += 1;
+        if let Some(c) = column {
+            where_.insert(c);
+        }
         if diffs.len() < 12 {
             diffs.push(d);
         }
@@ -805,15 +812,27 @@ pub fn compare_sheet(r: &mut Report, label: &str, py: (&Look, &Sheet), rs: (&Loo
         // a formula's saved result is whatever the writer put there (openpyxl writes none): Excel works it out again
         let both_formulas = a.formula.is_some() && b.formula.is_some();
         if !both_formulas && !a.kind.same(&b.kind) {
-            note(json!({"cell": name, "python": a.kind.shown(), "rust": b.kind.shown()}));
+            note(
+                "value",
+                Some(at.1),
+                json!({"cell": name, "python": a.kind.shown(), "rust": b.kind.shown()}),
+            );
         }
         if a.formula != b.formula {
-            note(json!({"cell": name, "python formula": a.formula, "rust formula": b.formula}));
+            note(
+                "formula",
+                Some(at.1),
+                json!({"cell": name, "python formula": a.formula, "rust formula": b.formula}),
+            );
         }
         if depth == Depth::Full {
             let (x, y) = (pl.xf(a.style).shown(), rl.xf(b.style).shown());
             if x != y {
-                note(json!({"cell": name, "python style": x, "rust style": y}));
+                note(
+                    "style",
+                    Some(at.1),
+                    json!({"cell": name, "python style": x, "rust style": y}),
+                );
             }
         }
     }
@@ -824,30 +843,76 @@ pub fn compare_sheet(r: &mut Report, label: &str, py: (&Look, &Sheet), rs: (&Loo
             let px = |x: Option<&Col>| x.and_then(|x| x.width).map(pixels);
             let fmt = |l: &Look, x: Option<&Col>| x.and_then(|x| x.style).map(|s| l.xf(s).numfmt);
             if px(a) != px(b) {
-                note(json!({"column": letter(c), "python width (pixels)": px(a), "rust width (pixels)": px(b)}));
+                note(
+                    "width",
+                    Some(c),
+                    json!({"column": letter(c), "python width (pixels)": px(a), "rust width (pixels)": px(b)}),
+                );
             }
             let (fa, fb) = (fmt(pl, a), fmt(rl, b));
             let general = |f: &Option<String>| f.as_deref().is_none_or(|f| f == "General");
             if fa != fb && !(general(&fa) && general(&fb)) {
-                note(json!({"column": letter(c), "python format": fa, "rust format": fb}));
+                note(
+                    "column format",
+                    Some(c),
+                    json!({"column": letter(c), "python format": fa, "rust format": fb}),
+                );
             }
         }
         let frozen = |p: &Option<Pane>| p.as_ref().map(|p| (p.x, p.y, p.state.clone()));
         if frozen(&ps.pane) != frozen(&rsh.pane) {
-            note(json!({"pane": "frozen", "python": frozen(&ps.pane), "rust": frozen(&rsh.pane)}));
+            note(
+                "pane",
+                None,
+                json!({"pane": "frozen", "python": frozen(&ps.pane), "rust": frozen(&rsh.pane)}),
+            );
         }
         if ps.filter != rsh.filter {
-            note(json!({"filter": "range", "python": ps.filter, "rust": rsh.filter}));
+            note(
+                "filter",
+                None,
+                json!({"filter": "range", "python": ps.filter, "rust": rsh.filter}),
+            );
         }
     }
     let same = count == 0;
     let summary = if same {
         format!("{} cells the same", ps.cells.len())
     } else {
-        format!("{count} difference(s)")
+        let kinds = kinds
+            .iter()
+            .map(|(k, n)| format!("{k} {n}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut columns = where_.iter().take(8).map(|&c| letter(c)).collect::<Vec<_>>();
+        if where_.len() > 8 {
+            columns.push(format!("{} more", where_.len() - 8));
+        }
+        let headers = header_names(ps, &where_);
+        let columns = if columns.is_empty() {
+            String::new()
+        } else if headers.is_empty() {
+            format!("; columns {}", columns.join(" "))
+        } else {
+            format!("; columns {} ({headers})", columns.join(" "))
+        };
+        format!("{count} difference(s): {kinds}{columns}")
     };
     r.add(label, same, summary, Value::Array(diffs));
     same
+}
+
+/// The row-1 headers of `columns` in a sheet (Python's), up to 8, joined: column names only, never cell content.
+fn header_names(sheet: &Sheet, columns: &BTreeSet<u32>) -> String {
+    columns
+        .iter()
+        .take(8)
+        .filter_map(|&c| match sheet.cells.get(&(1, c)).map(|cell| &cell.kind) {
+            Some(Kind::Str(t)) => Some(t.clone()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// openpyxl saves a text cell that reads exactly like an Excel error ("#N/A", "#REF!", ...) as that error, not as
