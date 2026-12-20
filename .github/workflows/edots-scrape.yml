@@ -1,4 +1,4 @@
-name: eDots - Scrape public pages
+name: Agent - eDots scrape public pages
 
 # eDots's `scrape` tool (docs/edots/tools.md): reads public web pages with Scrapling's plain HTTP fetcher
 # (edots/scrape/scrape.py) and returns the recipe's fields as JSON, as an artifact of this run. Obeys robots.txt,

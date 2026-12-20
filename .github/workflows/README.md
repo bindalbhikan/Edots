@@ -101,13 +101,7 @@ the AI agent: Telegram chat, checking every bot run, code changes and fixes (the
 | Watch runs + work schedule | `agent-watch.yml` |
 | AI fix on failure (opens a PR) | `ci-fix.yml` |
 | Code change (opens a PR) | `code-change.yml` |
-
-## eDots
-the eDots agent's own jobs (docs/edots/).
-
-| Workflow | File |
-|---|---|
-| Scrape public pages (Scrapling, by recipe; started by eDots's `scrape` tool or by hand) | `edots-scrape.yml` |
+| eDots scrape public pages (Scrapling, by recipe; eDots's `scrape` tool or by hand, docs/edots/tools.md) | `edots-scrape.yml` |
 
 ## Dev
 code checks, docs, the app build, Cloudflare deploy and branch cleanup (not bots).
