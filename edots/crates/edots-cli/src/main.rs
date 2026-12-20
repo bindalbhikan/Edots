@@ -90,6 +90,12 @@ pub fn registry() -> Arc<Registry> {
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
     r.add(Arc::new(edots_registry::ApiSearch));
     r.add(Arc::new(edots_analyst::RunQuery));
+    if let Some(b) = edots_browser::BrowserRead::from_env() {
+        r.add(Arc::new(b));
+    }
+    for t in edots_gmail::tools() {
+        r.add(t);
+    }
     #[cfg(feature = "docs")]
     r.add(Arc::new(edots_docsearch::DocsSearch::new()));
     edots_tools::recipes::with_recipes(r)

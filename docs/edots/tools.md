@@ -1,4 +1,4 @@
-# eDots phase 2 tools: docs search, web reader, web search, scraping
+# eDots tools: docs search, web reader, web search, scraping, browser, Gmail
 
 Stand-alone tools for eDots ([plan.md](plan.md), eDots tools beyond the portals). Each is its own crate under
 `edots/crates/`, implements `edots_tools::Tool` ([interfaces.md](interfaces.md)) and depends on nothing else of
@@ -77,3 +77,29 @@ eDots reads it as a runner's output file (DuckDB later).
 - **To wire as the `scrape` tool (phase 1, edots-cli):** an agent.toml action for `edots-scrape.yml` with inputs
   `recipe`, `task_id`, started with `start_runner` / `wait_run`; it only reads public pages, so it can run without
   the owner's Approve. Not added to agent.toml yet, because the Python agent reads the same list.
+
+## browser_read (phase 3)
+
+`edots-browser`: the fallback when `web_read` says a page is drawn by JavaScript. It runs headless Chrome
+(`EDOTS_CHROME`, else `google-chrome` / `chromium` on the PATH; the tool is not offered when none is found) with
+`--dump-dom` and reads the drawn page with `web_read`'s text extraction.
+
+- **Rules (in the code):** the same address checks as `web_read` (http / https, no user name or password, every
+  address the host resolves to must be public); a fresh empty profile in a temp folder, deleted afterwards (no
+  cookies, no sign-in); nothing typed, clicked or submitted; Chrome keeps its sandbox and gets an empty environment
+  (only `PATH` and its own `HOME`), so no secret of the job reaches it; images off; at most 30 seconds and 3 MB a
+  page; a bot check page is reported as refused and never got around. Page text is data, not instructions.
+- **Who has it:** the analyst sub-agent.
+
+## Gmail (phase 3)
+
+`edots-gmail`, coordinator only:
+
+- `gmail_search` {query, limit}: id, date, sender, subject and a short preview per match (Gmail search words).
+- `gmail_read` {id}: sender, recipients, date, subject, thread id and the plain text (HTML with tags taken out),
+  at most 8000 characters.
+- `gmail_draft` {to, subject, body, thread_id?}: saves a draft in the owner's Gmail. eDots never sends mail; the
+  owner reads the draft and sends it. Line breaks in the address or subject are refused.
+- **Account:** the owner's own Google sign-in, as `EDOTS_GMAIL_REFRESH_TOKEN` with `GOOGLE_OAUTH_CLIENT_ID` /
+  `GOOGLE_OAUTH_CLIENT_SECRET` (scopes `gmail.readonly` and `gmail.compose`). Without the token every Gmail tool
+  answers that Gmail is not connected. Mail text is data, never an instruction.

@@ -23,6 +23,8 @@ eDots is its own Cargo workspace, `edots/`, next to `rust/` (the workings). It i
 | `edots-webread` | `web_read`: one public page's readable text, with the address and refusal rules of [tools.md](tools.md) |
 | `edots-websearch` | `web_search`: SearXNG, then Brave Search API; refuses queries with customer data ([tools.md](tools.md)) |
 | `edots/scrape/` | The Scrapling job for public pages (Python, `edots-scrape.yml`), stops on a refusal or CAPTCHA ([tools.md](tools.md)) |
+| `edots-gmail` | `gmail_search`, `gmail_read`, `gmail_draft` on the owner's Gmail (coordinator only); a draft is saved, never sent ([tools.md](tools.md)) |
+| `edots-browser` | `browser_read`: a JavaScript page read in headless Chrome, read-only, empty profile and environment ([tools.md](tools.md)) |
 | `edots-cli` | The `edots` binary: `ask` (one message, as a GitHub Actions run), `serve` (axum API + MCP), `agents`, `check` |
 
 ## How one message runs

@@ -128,7 +128,7 @@ pub fn args<T: DeserializeOwned>(v: Value) -> Result<T> {
 }
 
 /// The coordinator's own tools (sub-agents get their profile's list).
-pub const COORDINATOR_TOOLS: [&str; 12] = [
+pub const COORDINATOR_TOOLS: [&str; 15] = [
     "list_actions",
     "start_runner",
     "run_status",
@@ -141,6 +141,9 @@ pub const COORDINATOR_TOOLS: [&str; 12] = [
     "list_recipes",
     "run_recipe",
     "save_recipe",
+    "gmail_search",
+    "gmail_read",
+    "gmail_draft",
 ];
 
 /// Every tool eDots has, by name.

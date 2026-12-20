@@ -43,6 +43,9 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      EDOTS_GMAIL_REFRESH_TOKEN: ${{ secrets.EDOTS_GMAIL_REFRESH_TOKEN }}
       # the message reaches the shell only as variables, never pasted into the script
       IN_TEXT: ${{ inputs.text }}
       IN_CHAT: ${{ inputs.chat_id }}
