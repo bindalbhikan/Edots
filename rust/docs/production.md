@@ -31,8 +31,8 @@ rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) 
 |---|---|---|---|
 | `inv-push` (OMSGuru inventory push) | ✅ login, channels, Push Inventory, summary | rust (20 Dec: rehearsal picked the same channels) | `--dry-run` too; `--retry-failed` (inv-retry) stays Python |
 | `stock` (Stock-out alert) | ✅ login, inventory exports per warehouse, order list lines (`omsguru::lines`, golden `order_lines.json`), rules, report inline or with the Excel | rust (20 Dec: rehearsal sent the same text) | |
-| `sla` (SLA warning, 12 PM and 3 PM) | ✅ login, order list lines, each Myntra account's WP lines from the Seller API (token read from OMSGuru's channel page; a failed account keeps OMSGuru's lines), channel names from agent.toml, report inline or with the Excel | rehearse | a rehearsal uses the Python run's clock (same over / today) |
-| `listings` (Listing health, 11:30 AM) | ✅ login, inventory exports, listing export (from the first warehouse), checks, Failed tab, UnManaged count, report | rehearse | |
+| `sla` (SLA warning, 12 PM and 3 PM) | ✅ login, order list lines, each Myntra account's WP lines from the Seller API (token read from OMSGuru's channel page; a failed account keeps OMSGuru's lines), channel names from agent.toml, report inline or with the Excel | rehearse | a rehearsal uses the Python run's clock (same over / today); 20 Dec: order list the same, MAIN's Seller API read hit HTTP 429 in Rust (Python's 15 Dec 429 wait was not ported: now it is) |
+| `listings` (Listing health, 11:30 AM) | ✅ login, inventory exports, listing export (from the first warehouse), checks, Failed tab, UnManaged count, report | rust (20 Dec: second rehearsal same counts and text; the first differed by a few minutes of live stock) | |
 | `labels` (Label check, 6 PM) | ✅ ERP login and report 62 from LABEL_ERP_DAYS back, order list lines, checks, packer table, report | rehearse | |
 | every other bot | not yet | python | the shadow keeps comparing the rules |
 

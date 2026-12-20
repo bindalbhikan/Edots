@@ -58,6 +58,21 @@ const TIME_FIELDS: [&str; 6] = [
 #[error("{0}")]
 pub struct MyntraApiError(pub String);
 
+impl MyntraApiError {
+    /// HTTP 429 (Python `MyntraApiBusy`): too many requests in a short time; the same request works after a pause.
+    pub fn busy(&self) -> bool {
+        self.0.contains(": HTTP 429 ")
+    }
+}
+
+/// Tries of a request the API refuses with 429 (waits 2, 4, 8, 16, 30, 30 s: about 90 s in all).
+pub const BUSY_TRIES: u32 = 7;
+
+/// `backoff(2, 30)`: the wait after try n.
+fn busy_wait(n: u32) -> Duration {
+    Duration::from_secs_f64((2.0 * 2f64.powi(n as i32 - 1)).min(30.0))
+}
+
 type Result<T> = std::result::Result<T, MyntraApiError>;
 
 fn fail<T>(msg: impl Into<String>) -> Result<T> {
@@ -159,7 +174,18 @@ impl MyntraApi {
             ("startDate".into(), start.to_string()),
             ("endDate".into(), end.to_string()),
         ]);
-        self.call("GET", &format!("/partner/v4/order/getOrderList?{qs}"), None, None)
+        let path = format!("/partner/v4/order/getOrderList?{qs}");
+        let mut n = 1u32;
+        loop {
+            match self.call("GET", &path, None, None) {
+                Err(e) if e.busy() && n < BUSY_TRIES => {
+                    eprintln!("Myntra API order list {status} failed: {e} (attempt {n})");
+                    self.session.sleep(busy_wait(n));
+                    n += 1;
+                }
+                other => return other,
+            }
+        }
     }
 
     /// Every order of a status in a date range, across pages.
@@ -258,13 +284,13 @@ impl MyntraApi {
         loop {
             match self.order(so) {
                 Ok(v) => return Ok(v),
-                Err(e) if n < 3 => {
+                // 15 Dec 2026 (Python): a busy day's orders went over the request limit; 429 is waited out
+                Err(e) if n < if e.busy() { BUSY_TRIES } else { 3 } => {
                     eprintln!(
                         "Myntra API order {}... failed: {e} (attempt {n})",
                         so.chars().take(8).collect::<String>()
                     );
-                    self.session
-                        .sleep(Duration::from_secs_f64((2.0 * 2f64.powi(n as i32 - 1)).min(10.0)));
+                    self.session.sleep(busy_wait(n));
                     n += 1;
                 }
                 Err(e) => return Err(e),
