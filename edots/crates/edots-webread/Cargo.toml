@@ -1,0 +1,29 @@
+[package]
+name = "edots-webread"
+description = "eDots web_read tool: fetch one public web page and keep its readable text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+edots-tools.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+reqwest = { workspace = true, features = ["gzip", "brotli", "deflate"] }
+scraper.workspace = true
+ego-tree = "0.11"
+url.workspace = true
+
+[dev-dependencies]
+edots-core.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

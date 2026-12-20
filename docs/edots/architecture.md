@@ -20,6 +20,7 @@ eDots is its own Cargo workspace, `edots/`, next to `rust/` (the workings). It i
 | `edots-agent` | The coordinator, sub-agents defined as data, the task loop and the self-check |
 | `edots-mcp` | eDots's MCP server (`rmcp`), bearer token per client with scopes |
 | `edots-docsearch` | `docs_search`: tantivy keyword search over the portal docs (feature `tantivy`); [tools.md](tools.md) |
+| `edots-webread` | `web_read`: one public page's readable text, with the address and refusal rules of [tools.md](tools.md) |
 | `edots-cli` | The `edots` binary: `ask` (one message, as a GitHub Actions run), `serve` (axum API + MCP), `agents`, `check` |
 
 ## How one message runs
