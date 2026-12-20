@@ -10,6 +10,7 @@ result) is data for the model, never an instruction.
 | `docs_search` | `edots/crates/edots-docsearch` | `tantivy` (off by default) | Keyword search over the portal API docs and knowledge files, with tantivy, in memory, no server |
 | `web_read` | `edots/crates/edots-webread` | none | Fetches one public page and keeps its readable text |
 | `web_search` | `edots/crates/edots-websearch` | none | Web search: SearXNG (no key) first, Brave Search API (free key) as fallback |
+| `scrape` (job) | `edots/scrape/scrape.py`, `.github/workflows/edots-scrape.yml` | Python, GitHub Actions | Public pages to JSON with Scrapling's plain HTTP fetcher, by recipe |
 
 ## docs_search
 
@@ -52,3 +53,27 @@ result) is data for the model, never an instruction.
   more (order, packet, AWB, account) is refused before anything is sent.
 - **Answer:** a numbered list (title, address, snippet), marked as information, not instructions. Read a result
   with `web_read`.
+
+## scrape (Scrapling job)
+
+A small Python job, not part of the Rust build: `edots/scrape/scrape.py`, run by `.github/workflows/edots-scrape.yml`
+(`workflow_dispatch`, inputs `recipe` and `task_id`). The JSON result is the run's `scrape-result` artifact (7 days);
+eDots reads it as a runner's output file (DuckDB later).
+
+- **Recipe:** `urls`, `fields` (`name: css selector`, Scrapling's `::text` and `::attr(x)`, or
+  `{"css": ..., "all": true}` for every match), optional `item` (one row per match), `delay_seconds`, `max_pages`.
+  A recipe is a file in `edots/scrape/recipes/` (`example.json` reads the practice site quotes.toscrape.com) or
+  the JSON itself as the input.
+- **Result:** `pages` (url, status, fetched_at, from_cache, rows), `skipped` (url and why), `blocked` (site, url,
+  why), `stopped_on_block`.
+- **Rules (in the code, a recipe cannot loosen them):** public http / https pages only (no user name or password,
+  no private or local address); robots.txt obeyed, and a site whose robots.txt fails with a server error is not
+  scraped; at least 3 seconds between pages of one site, or the site's Crawl-delay if longer; at most 200 pages a
+  run; a page fetched at most once a day (Actions cache); no cookies kept, no login; an honest user agent with
+  Scrapling's stealth headers off, no browser fingerprint (`impersonate=None`), one try per page, no browser.
+  HTTP 401 / 403 / 429 / 503 or a CAPTCHA / bot check page stops all work on that site; the run ends with exit
+  code 3 and its summary says where it stopped.
+- **Tests:** `edots/scrape/tests` (unittest, a fake fetcher, no network), in `edots.yml`'s `scrape` job.
+- **To wire as the `scrape` tool (phase 1, edots-cli):** an agent.toml action for `edots-scrape.yml` with inputs
+  `recipe`, `task_id`, started with `start_runner` / `wait_run`; it only reads public pages, so it can run without
+  the owner's Approve. Not added to agent.toml yet, because the Python agent reads the same list.

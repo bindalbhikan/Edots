@@ -1,0 +1,13 @@
+{
+  "name": "example-quotes",
+  "urls": ["https://quotes.toscrape.com/page/1/", "https://quotes.toscrape.com/page/2/"],
+  "item": ".quote",
+  "fields": {
+    "text": ".text::text",
+    "author": ".author::text",
+    "tags": {"css": ".tag::text", "all": true},
+    "author_page": "a::attr(href)"
+  },
+  "delay_seconds": 5,
+  "max_pages": 5
+}

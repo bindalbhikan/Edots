@@ -22,6 +22,7 @@ eDots is its own Cargo workspace, `edots/`, next to `rust/` (the workings). It i
 | `edots-docsearch` | `docs_search`: tantivy keyword search over the portal docs (feature `tantivy`); [tools.md](tools.md) |
 | `edots-webread` | `web_read`: one public page's readable text, with the address and refusal rules of [tools.md](tools.md) |
 | `edots-websearch` | `web_search`: SearXNG, then Brave Search API; refuses queries with customer data ([tools.md](tools.md)) |
+| `edots/scrape/` | The Scrapling job for public pages (Python, `edots-scrape.yml`), stops on a refusal or CAPTCHA ([tools.md](tools.md)) |
 | `edots-cli` | The `edots` binary: `ask` (one message, as a GitHub Actions run), `serve` (axum API + MCP), `agents`, `check` |
 
 ## How one message runs

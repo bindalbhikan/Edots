@@ -1,0 +1,3 @@
+# eDots scrape job (edots/scrape/scrape.py, .github/workflows/edots-scrape.yml): Scrapling's plain HTTP fetcher only.
+# No browser download (`scrapling install` is never run) and none of its stealth / anti-bot features are used.
+scrapling[fetchers]==0.5.4

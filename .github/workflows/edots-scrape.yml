@@ -1,0 +1,74 @@
+name: eDots - Scrape public pages
+
+# eDots's `scrape` tool (docs/edots/tools.md): reads public web pages with Scrapling's plain HTTP fetcher
+# (edots/scrape/scrape.py) and returns the recipe's fields as JSON, as an artifact of this run. Obeys robots.txt,
+# waits at least 3 seconds between pages of one site, fetches a page at most once a day, never logs in and uses none
+# of Scrapling's stealth or anti-bot features: a refusal or CAPTCHA stops work on that site and the run ends with
+# exit code 3 (reported, not retried). No secret is used.
+on:
+  workflow_dispatch:
+    inputs:
+      recipe:
+        description: "Recipe: a file under edots/scrape/recipes/ (for example example.json) or the recipe JSON itself"
+        required: true
+        default: "example.json"
+      task_id:
+        description: "eDots task this run belongs to (optional, shown in the summary)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  # one scrape at a time, so the per-site waits hold across runs
+  group: edots-scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r edots/scrape/requirements.txt
+      - name: Day cache (a page is fetched at most once a day)
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .scrape-cache
+          key: edots-scrape-${{ steps.day.outputs.day }}-${{ github.run_id }}
+          restore-keys: edots-scrape-${{ steps.day.outputs.day }}-
+      - name: Scrape
+        env:
+          RECIPE: ${{ inputs.recipe }}
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          set +e
+          case "$RECIPE" in
+            \{*) arg="$RECIPE" ;;
+            *)
+              name="$(basename -- "$RECIPE")"
+              arg="edots/scrape/recipes/$name"
+              if [ ! -f "$arg" ]; then echo "no recipe edots/scrape/recipes/$name"; exit 2; fi
+              ;;
+          esac
+          python edots/scrape/scrape.py --recipe "$arg" --out scrape-result.json --cache .scrape-cache | tee scrape-log.txt
+          code=${PIPESTATUS[0]}
+          {
+            echo "### eDots scrape${TASK_ID:+ (task $TASK_ID)}"
+            echo
+            sed 's/^/    /' scrape-log.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scrape-result
+          path: scrape-result.json
+          if-no-files-found: ignore
+          retention-days: 7
