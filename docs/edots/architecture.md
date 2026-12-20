@@ -72,6 +72,28 @@ free providers only. Every call is a row of `agent_llm_call`.
 | Switch | Where | Values |
 |---|---|---|
 | `EDOTS_MODE` | worker var and repo variable | `off` (default), `shadow` (eDots answers next to the Python agent; only the Python agent replies), `live` (eDots replies) |
-| `EDOTS_TOKEN` hashes | D1 `agent_mcp_token` | One per MCP client, with scopes; revocable |
+| MCP token hashes | D1 `edots_mcp_token` | One per MCP client, with scopes; revocable |
+| `daily_budget_usd` | agent.toml [edots.limits] | 0 (default): paid providers are never used; above 0 they are, until the day's spend reaches it |
+| Known commands | agent.toml [[edots.commands]] | Words that go straight to an action, no model |
 
 Production is not touched while `EDOTS_MODE` is `off` or `shadow`.
+
+## Workflows
+
+| Workflow | What |
+|---|---|
+| `edots.yml` | fmt, clippy, tests on every change to `edots/` |
+| `edots-release.yml` | Builds `edots` (every feature) on a push to main and publishes the pre-release `edots-<sha>` |
+| `edots-chat.yml` | One message: downloads the newest `edots` and runs `edots ask --mode shadow|live`; only the task id and status reach the public log |
+
+## Trying it on a PC
+
+```
+cd edots
+cargo run --bin edots -- agents          # the sub-agents in use
+GROQ_API_KEY=... cargo run --bin edots -- ask --text "which reports can you make?"   # offline: memory only, acts on nothing
+cargo run --bin edots -- check           # providers with a key, whether the worker answers
+```
+
+`--mode shadow` and `--mode live` need `DASHBOARD_URL` and `DASHBOARD_TOKEN` (as the Python agent);
+`edots serve` needs `EDOTS_API_TOKEN` (at least 24 characters).

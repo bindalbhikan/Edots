@@ -1,5 +1,6 @@
 [package]
 name = "edots-cli"
+description = "The edots binary: ask (one message, as a GitHub Actions run), serve (axum API), agents, check"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,6 +10,31 @@ rust-version.workspace = true
 [[bin]]
 name = "edots"
 path = "src/main.rs"
+
+[features]
+# docs: the tantivy docs_search tool (edots-docsearch). The release build turns on every feature.
+docs = ["dep:edots-docsearch", "edots-docsearch/tantivy"]
+full = ["docs"]
+
+[dependencies]
+edots-core.workspace = true
+edots-router.workspace = true
+edots-tools.workspace = true
+edots-agent.workspace = true
+edots-docsearch = { path = "../edots-docsearch", optional = true }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+axum.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tower = { version = "0.5", features = ["util"] }
 
 [lints]
 workspace = true

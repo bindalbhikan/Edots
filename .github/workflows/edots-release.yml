@@ -1,0 +1,66 @@
+name: Dev - eDots release
+
+# The prebuilt `edots` binary (docs/edots/architecture.md), built only when edots/ changes: a push to main that
+# touches edots/, or by hand. Linux x86_64 with every feature, published as a pre-release `edots-<short sha>` that
+# edots-chat.yml downloads (the newest one).
+on:
+  push:
+    branches: [main]
+    paths: ["edots/**", ".github/workflows/edots-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edots-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: edots
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            edots/target
+          key: edots-release-${{ hashFiles('edots/Cargo.lock', 'edots/rust-toolchain.toml') }}
+          restore-keys: edots-release-
+      - run: cargo build --locked --release --features full --bin edots
+      - run: cd target/release && zip -q ../../edots-x86_64-unknown-linux-gnu.zip edots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edots-linux
+          path: edots/edots-x86_64-unknown-linux-gnu.zip
+          retention-days: 30
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: edots-linux
+          path: dist
+      - name: Publish the release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          tag="edots-${SHA::7}"
+          gh release create "$tag" dist/*.zip --repo "$GITHUB_REPOSITORY" --target "$SHA" --prerelease \
+            --title "edots ${SHA::7}" \
+            --notes "Prebuilt edots from edots/ at ${SHA::7} (docs/edots/). Used by edots-chat.yml."

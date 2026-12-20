@@ -1,0 +1,72 @@
+name: Agent - eDots chat
+
+# eDots answers one message (docs/edots/architecture.md). Started by the Telegram worker when its EDOTS_MODE var is
+# "shadow" (next to agent-chat.yml, which still answers; eDots saves its task but starts, proposes and sends
+# nothing) or "live" (eDots answers instead). Runs the newest prebuilt edots (edots-release.yml); no build here.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "The owner's message"
+        required: true
+      chat_id:
+        description: "Telegram chat to answer in"
+        required: true
+      mode:
+        description: "shadow or live"
+        default: "shadow"
+      task:
+        description: "Task to continue (optional)"
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Kolkata
+      EDOTS_ROOT: ${{ github.workspace }}
+      EDOTS_WORK: ${{ runner.temp }}/edots
+      GITHUB_TOKEN: ${{ github.token }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # the message reaches the shell only as variables, never pasted into the script
+      IN_TEXT: ${{ inputs.text }}
+      IN_CHAT: ${{ inputs.chat_id }}
+      IN_MODE: ${{ inputs.mode }}
+      IN_TASK: ${{ inputs.task }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            agent.toml
+            docs
+      - name: Get the newest edots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '[.[] | select(.tagName | startswith("edots-"))][0].tagName')
+          [ -n "$tag" ] || { echo "no edots release yet (edots-release.yml)"; exit 1; }
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'edots-x86_64-unknown-linux-gnu.zip' --dir "$RUNNER_TEMP"
+          unzip -o -q "$RUNNER_TEMP/edots-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/bin"
+          echo "edots $tag"
+      - name: Answer
+        run: |
+          case "$IN_MODE" in shadow|live) ;; *) echo "mode must be shadow or live"; exit 1;; esac
+          args=(ask --text "$IN_TEXT" --chat "$IN_CHAT" --mode "$IN_MODE")
+          [ -n "$IN_TASK" ] && args+=(--task "$IN_TASK")
+          # the answer goes to D1 (and Telegram when live); only the task id and status reach this public log
+          "$RUNNER_TEMP/bin/edots" "${args[@]}" | jq -c '{task, status}'

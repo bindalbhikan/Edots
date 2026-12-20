@@ -99,6 +99,32 @@ tools = ["runs", "omsguru", "business", "memory", "knowledge", "browser", "files
 app_tools = ["runs", "omsguru", "business", "knowledge", "files", "adhoc", "ultron.workings.agent_tools",
              "ultron.workings.agent_data"]
 
+# eDots, the multi-agent harness (docs/edots/): coordinator + sub-agents in Rust (edots/). The 7 built-in sub-agents
+# and the default model order (free first: groq, google, openrouter, cloudflare) are in edots-core when this section
+# leaves them out; the owner's own order and agents in the app are saved in D1 and win.
+[edots]
+name = "eDots"
+
+[edots.limits]
+parallel_per_task = 4   # sub-agents at once in one task
+total = 8               # sub-agents in one task
+steps_per_agent = 25    # tool calls before a sub-agent must report
+daily_budget_usd = 0.0  # paid providers (deepseek, openai, anthropic) are used only above 0
+
+# Known commands: the whole message is one of these words, so no model is asked.
+[[edots.commands]]
+words = ["sale today", "aaj ka sale"]
+action = "sale"
+inputs = { today = "1" }
+
+[[edots.commands]]
+words = ["logins", "check logins"]
+action = "logins"
+
+[[edots.commands]]
+words = ["stock alert", "stock out"]
+action = "stock"
+
 # The shared action registry for Python, Telegram and the app.
 # scripts/docs/sync_controls.py generates worker/actions.json from this section and workflow inputs.
 [actions]

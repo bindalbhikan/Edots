@@ -38,6 +38,9 @@ crons = ["30 0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,18,19,20,21 * * *", "0 4,5,6,7,1
 BOT_USERNAME = "bindal_exports_bot"
 # Dashboard address for /dashboard sign-in links (SESSION_KEY secret signs them).
 DASHBOARD_PAGE = "https://bindal-dashboard.bhikan-serein.workers.dev"
+# eDots (docs/edots/): "off" = the Python agent answers as today; "shadow" = eDots also answers each message in
+# edots-chat.yml but only saves its task (starts, proposes and sends nothing); "live" = eDots answers instead.
+EDOTS_MODE = "off"
 
 # What Ultron may start after an Approve tap (ultron/worker/agent.js): the same workflows
 # and inputs as [actions] in ../agent.toml (keep the two lists the same).

@@ -177,10 +177,19 @@ export function makeAgent({
     return control.execute(env, { source: "telegram", chatId }, operation, args, { preview, confirmed });
   }
 
+  // eDots (docs/edots/): EDOTS_MODE (worker var) "shadow" starts edots-chat.yml next to the Python agent, which
+  // still answers; "live" lets eDots answer instead; unset or "off" changes nothing.
   async function ask(env, chatId, messageId, text) {
+    const edotsMode = String(env.EDOTS_MODE || "off");
+    const inputs = { text: text.slice(0, 1500), chat_id: String(chatId), reply_to: messageId ? String(messageId) : "" };
+    if (edotsMode === "shadow") {
+      await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "shadow" })
+        .catch((e) => console.log(`edots shadow run not started: ${e}`));
+    }
     try {
-      const res = await dispatch(env, chatWorkflow, { text: text.slice(0, 1500), chat_id: String(chatId),
-                                                      reply_to: messageId ? String(messageId) : "" });
+      const res = edotsMode === "live"
+        ? await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "live" })
+        : await dispatch(env, chatWorkflow, inputs);
       if (res.status !== 204) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
       await send(env, chatId, "🤖 On it… (about 1-2 minutes)", messageId);
     } catch (e) {
