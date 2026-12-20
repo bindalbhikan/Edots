@@ -46,7 +46,7 @@ pub const BOTS: [(&str, &str); 18] = [
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 7] = [
+const DASHBOARD_KEYS: [(&str, &str); 9] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
     ("ajio-ads", "ajio_ads"),
@@ -55,6 +55,10 @@ const DASHBOARD_KEYS: [(&str, &str); 7] = [
     ("ajio-tat", "AJIO Dispatch TAT report"),
 
 const DASHBOARD_KEYS: [(&str, &str); 4] = [
+    ("returns", "Return analysis"),
+
+const DASHBOARD_KEYS: [(&str, &str); 5] = [
+    ("returns", "returns"),
     ("ajio-tat", "ajio_tat"),
 ];
 
@@ -78,6 +82,8 @@ pub struct Ctx {
     pub today: Option<String>,
     /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry): the value, or "1" for a
     /// flag.
+    /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry; returns: month, request,
+    /// fresh): the value, or "1" for a flag.
     pub opts: std::collections::BTreeMap<String, String>,
     pub dir: PathBuf,
     outward: AtomicBool,
@@ -306,6 +312,7 @@ pub fn main(args: &[String]) -> ExitCode {
     // every outward step with it, so Python runs it
     let writer = ["stock-update", "erp-oms-return", "myntra-spf"].contains(&bot.as_str());
     let writer = ["stock-update", "erp-oms-return", "ajio-tat"].contains(&bot.as_str());
+    let writer = ["stock-update", "erp-oms-return", "ajio-tat", "returns"].contains(&bot.as_str());
     let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
@@ -334,6 +341,18 @@ pub fn main(args: &[String]) -> ExitCode {
                 }
             },
             "--no-sheet" | "--tickets" | "--tickets-dry" if *bot == "ajio-tat" => {
+                opts.insert(a.trim_start_matches('-').to_string(), "1".into());
+            }
+            "--month" if *bot == "returns" => match rest.next() {
+                Some(v) => {
+                    opts.insert("month".into(), v.clone());
+                }
+                None => {
+                    println!("rust run {bot}: --month needs a value (Python runs it)");
+                    return ExitCode::from(2);
+                }
+            },
+            "--request" | "--fresh" if *bot == "returns" => {
                 opts.insert(a.trim_start_matches('-').to_string(), "1".into());
             }
             "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
@@ -388,6 +407,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "myntra-tat" => crate::run_myntra_tat::run(&ctx),
         "myntra-spf" => crate::run_myntra_spf::run(&ctx),
         "ajio-tat" => crate::run_ajio_tat::run(&ctx),
+        "returns" => crate::run_returns::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();

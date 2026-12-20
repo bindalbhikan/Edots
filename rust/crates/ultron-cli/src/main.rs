@@ -17,6 +17,7 @@ mod run_myntra_payment;
 mod run_myntra_spf;
 mod run_myntra_tat;
 mod run_ready_stock;
+mod run_returns;
 mod run_stock_update;
 
 use anyhow::{Context, Result};
