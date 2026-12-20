@@ -177,8 +177,11 @@ pub struct Live {
 
 impl Live {
     pub fn new() -> Result<Self> {
+        // httpx always sends its own name; reqwest sends none, and some APIs refuse a request without one (GitHub's
+        // REST API answers 403). A request that sets its own User-Agent keeps it.
         let client = reqwest::blocking::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
+            .user_agent(concat!("ultron-rust/", env!("CARGO_PKG_VERSION")))
             .build()?;
         Ok(Self { client })
     }
