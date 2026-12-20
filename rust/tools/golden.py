@@ -261,10 +261,8 @@ def order_lines() -> dict:
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat), ("morning", morning),
-                       ("morning_run", morning_run),
     for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat),
-                       ("ajio_tat_outputs", ajio_tat_outputs), ("morning", morning),
+                       ("ajio_tat_outputs", ajio_tat_outputs), ("morning", morning), ("morning_run", morning_run),
                        ("flipkart_tat", flipkart_tat), ("business_report", business_report),
                        ("portal_sale", portal_sale), ("sale", sale),
                        ("work_schedule", work_schedule), ("flipkart_listing_file", flipkart_listing_file),

@@ -15,6 +15,5 @@ PROMPTS = Path(__file__).resolve().parents[1] / "rust" / "crates" / "ultron-cli"
 def test_prompts_match_python():
     text = PROMPTS.read_text(encoding="utf-8")
     for name, prompt in (("WEEKLY", WEEKLY), ("MIS", MIS), ("DEADSTOCK", DEADSTOCK), ("EVENING", EVENING),
-                         ("MORNING", MORNING)):
-                         ("AJIO_SCORE", AJIO_SCORE)):
+                         ("MORNING", MORNING), ("AJIO_SCORE", AJIO_SCORE)):
         assert f"pub const {name}: &str = {json.dumps(prompt, ensure_ascii=False)};" in text, name

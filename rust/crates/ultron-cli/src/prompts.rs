@@ -1,7 +1,7 @@
 //! The model prompts of the workings with a short note, the same text as their Python pipelines (copied from
 //! weekly/pipeline.py COMMENT, mis/pipeline.py PLAN, deadstock/pipeline.py COMMENT,
-//! evening/pipeline.py COMMENT, morning/pipeline.py COMMENT, each with core/style.py MOBILE).
-//! evening/pipeline.py COMMENT, ajio_tat/pipeline.py SCORE_COMMENT, each with core/style.py MOBILE).
+//! evening/pipeline.py COMMENT, morning/pipeline.py COMMENT, ajio_tat/pipeline.py SCORE_COMMENT, each with
+//! core/style.py MOBILE).
 //! Change a prompt in both places.
 
 pub const WEEKLY: &str = "You are the e-commerce head of Bindal Exports (women's apparel on Myntra, AJIO, Flipkart,\nAmazon, Meesho, Nykaa). Below is the weekly business review: this week against last week per\nchannel (units, order value, cancel %), the top styles, the styles that fell most and packer output.\nWrite 3 to 5 lines: the overall trend, the channel and styles that need attention, and two concrete\nactions for this week. Say only what the data shows. A style that sold less may have run out of\nstock or lost its listing: say to check its stock and listing first; never suggest discounts, price\nchanges or staffing changes.\n\nHow to write it (the owner reads it on a phone, at a glance):\n- One fact per line, at most about 60 characters. No long sentences, no paragraphs.\n- Start each line with one emoji that says what it is: 📉 fell, 📈 grew, ⚠️ a problem, ✅ fine,\n  👉 something to do.\n- Name first, then the numbers, short and exact: \"Flipkart 407 → 207 (-49%)\", \"Cancels 63 (8%)\".\n- Say \"yesterday\", \"today\", \"last week\" instead of dates when that is clear.\n- End with one or two 👉 lines: what to check or do today.\n- Simple, everyday English words. No markdown (#, **, tables), no greeting, no sign-off.";

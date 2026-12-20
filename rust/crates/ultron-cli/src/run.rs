@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 18] = [
+pub const BOTS: [(&str, &str); 20] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -43,23 +43,19 @@ pub const BOTS: [(&str, &str); 18] = [
     ("myntra-payment", "Myntra monthly payment"),
     ("myntra-tat", "Myntra courier scorecard"),
     ("myntra-spf", "Myntra SPF master"),
+    ("ajio-tat", "AJIO Dispatch TAT report"),
+    ("returns", "Return analysis"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 9] = [
+const DASHBOARD_KEYS: [(&str, &str); 7] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
     ("ajio-ads", "ajio_ads"),
     ("myntra-payment", "myntra_payment"),
     ("myntra-spf", "myntra_spf"),
-    ("ajio-tat", "AJIO Dispatch TAT report"),
-
-const DASHBOARD_KEYS: [(&str, &str); 4] = [
-    ("returns", "Return analysis"),
-
-const DASHBOARD_KEYS: [(&str, &str); 5] = [
-    ("returns", "returns"),
     ("ajio-tat", "ajio_tat"),
+    ("returns", "returns"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -310,9 +306,7 @@ pub fn main(args: &[String]) -> ExitCode {
         (false, None::<String>, 0usize, false, None::<String>);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
     // every outward step with it, so Python runs it
-    let writer = ["stock-update", "erp-oms-return", "myntra-spf"].contains(&bot.as_str());
-    let writer = ["stock-update", "erp-oms-return", "ajio-tat"].contains(&bot.as_str());
-    let writer = ["stock-update", "erp-oms-return", "ajio-tat", "returns"].contains(&bot.as_str());
+    let writer = ["stock-update", "erp-oms-return", "myntra-spf", "ajio-tat", "returns"].contains(&bot.as_str());
     let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
