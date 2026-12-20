@@ -33,6 +33,7 @@ rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) 
 | `stock` (Stock-out alert) | ✅ login, inventory exports per warehouse, order list lines (`omsguru::lines`, golden `order_lines.json`), rules, report inline or with the Excel | rehearse | |
 | `sla` (SLA warning, 12 PM and 3 PM) | ✅ login, order list lines, each Myntra account's WP lines from the Seller API (token read from OMSGuru's channel page; a failed account keeps OMSGuru's lines), channel names from agent.toml, report inline or with the Excel | rehearse | a rehearsal uses the Python run's clock (same over / today) |
 | `listings` (Listing health, 11:30 AM) | ✅ login, inventory exports, listing export (from the first warehouse), checks, Failed tab, UnManaged count, report | rehearse | |
+| `labels` (Label check, 6 PM) | ✅ ERP login and report 62 from LABEL_ERP_DAYS back, order list lines, checks, packer table, report | rehearse | |
 | every other bot | not yet | python | the shadow keeps comparing the rules |
 
 Not possible in Rust yet: the Myntra partner portal, Myntra pricing and the courier sites need a Chrome-like TLS

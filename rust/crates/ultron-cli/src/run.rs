@@ -21,14 +21,15 @@ use ultron_core::config::{csv_list, env, num};
 use ultron_core::telegram::{Telegram, esc};
 use ultron_core::xlsx::{Cell, Options, Sheet, write_sheets};
 use ultron_portals::omsguru::Client;
-use ultron_workings::{failures, inv_push, listings, sla, stock_out};
+use ultron_workings::{failures, inv_push, labels, listings, sla, stock_out};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 4] = [
+pub const BOTS: [(&str, &str); 5] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
     ("listings", "Listing health"),
+    ("labels", "Label check"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -156,6 +157,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "stock" => run_stock(&ctx),
         "sla" => run_sla(&ctx),
         "listings" => run_listings(&ctx),
+        "labels" => run_labels(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let code = match result {
@@ -522,6 +524,78 @@ fn run_sla(ctx: &Ctx) -> Result<u8> {
     }
     let report = sla::message(&risk, &chans, now, &notes);
     let text = send_report(ctx, &report, "SLA_orders")?;
+    ctx.fact("text", json!(text));
+    Ok(0)
+}
+
+/// workings/labels/pipeline.py: ERP label prints (report 62) against OMSGuru, matched on AWB.
+fn run_labels(ctx: &Ctx) -> Result<u8> {
+    use ultron_portals::erp::{DISPATCH_HEADERS, DISPATCH_REPORT, Erp};
+    let now = run_clock(ctx);
+    let today = now.date();
+    let since = (today - TimeDelta::days(1)).and_hms_opt(0, 0, 0).context("midnight")?;
+    let rts_from = today - TimeDelta::days(num("LABEL_RTS_DAYS", 3));
+    let window = today - TimeDelta::days(num("LABEL_ERP_DAYS", 5));
+    let mut erp = Erp::live()?;
+    erp.login().context("ERP login")?;
+    let from = format!("{}T00:00:00", window.format("%Y-%m-%d"));
+    let rows = erp.report(
+        DISPATCH_REPORT,
+        &DISPATCH_HEADERS,
+        &[("TRANS_DATE", ">=", from.as_str())],
+    )?;
+    let rows: Vec<labels::Print> = rows
+        .iter()
+        .map(|r| labels::Print {
+            order_id: r.get("Order ID").cloned().unwrap_or(Value::Null),
+            // Python reads an ISO text as a datetime (its first 19 characters)
+            created_on: r.get("Created On").and_then(Value::as_str).and_then(|t| {
+                chrono::NaiveDateTime::parse_from_str(&t.chars().take(19).collect::<String>(), "%Y-%m-%dT%H:%M:%S").ok()
+            }),
+            created_by: r.get("Created By").cloned().unwrap_or(Value::Null),
+        })
+        .collect();
+    let prints = labels::first_prints(&rows);
+    let client = omsguru()?;
+    let days: Vec<NaiveDate> = (0..num("LABEL_ORDER_DAYS", 12))
+        .map(|i| today - TimeDelta::days(i))
+        .collect();
+    let (lines, names) = client.order_lines(&days, 80)?;
+    let lines: Vec<labels::Line> = lines
+        .into_iter()
+        .map(|l| labels::Line {
+            channel: l.channel,
+            status: l.status,
+            awb: l.awb,
+            day: l.day,
+            ordered: l.ordered,
+        })
+        .collect();
+    let res = labels::check(&prints, &lines, since, rts_from)?;
+    println!(
+        "Labels: {} prints since {since}, {} matched, {} cancelled, {} not RTS, {} RTS without label",
+        res.recent,
+        res.matched,
+        res.cancelled.len(),
+        res.not_rts.len(),
+        res.no_label.len()
+    );
+    let awbs = |items: &[(labels::Print, labels::Line)]| items.iter().map(|(_, l)| l.awb.clone()).collect::<Vec<_>>();
+    ctx.fact(
+        "counts",
+        json!({
+            "recent": res.recent,
+            "matched": res.matched,
+            "cancelled": awbs(&res.cancelled),
+            "not_rts": awbs(&res.not_rts),
+            "no_label": res.no_label.iter().map(|l| l.awb.clone()).collect::<Vec<_>>(),
+            "packers": res.packers.iter().map(|(p, n)| json!([p, n])).collect::<Vec<_>>(),
+            "packer_cancel": res.packer_cancel,
+        }),
+    );
+    let ids: std::collections::HashMap<String, String> = names.into_iter().collect();
+    let report = labels::message(&res, &ids, &channel_names()?, now, since, rts_from);
+    let text = send_report(ctx, &report, "Label_check")?;
     ctx.fact("text", json!(text));
     Ok(0)
 }
