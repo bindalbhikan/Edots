@@ -164,7 +164,11 @@ impl Engine {
 
         // 2. plan
         let agents = self.agents().await;
-        let turns = self.store.turns(&msg.chat, 6).await.unwrap_or_default();
+        let turns = self
+            .store
+            .turns(&edots_tools::conversation(&msg.chat), 6)
+            .await
+            .unwrap_or_default();
         let rules = self.store.rules().await.unwrap_or_default();
         let plan = match self.plan(&task, &msg, &agents, &turns, &rules).await {
             Ok(p) => p,
@@ -206,6 +210,19 @@ impl Engine {
         for r in &reports {
             task.tokens += r.tokens;
             task.cost_usd += r.cost_usd;
+        }
+        // the owner pressed Stop: cancel what it started and say so, nothing more
+        if edots_tools::stopped(&ctx).await {
+            let n =
+                edots_tools::cancel_runs(self.store.as_ref(), self.ops.as_ref(), &task.id).await;
+            let text = if n == 0 {
+                "Stopped, as you asked.".to_string()
+            } else {
+                format!("Stopped, as you asked. I cancelled {n} run(s) it had started.")
+            };
+            return self
+                .finish(&mut task, &msg, text, TaskStatus::Stopped, Vec::new())
+                .await;
         }
 
         // answer and check
@@ -422,6 +439,11 @@ impl Engine {
         }
         let steps = self.cfg.limits.steps_per_agent.max(1);
         for i in 0..=steps {
+            if edots_tools::stopped(&ctx).await {
+                report.stopped = Some("the owner stopped the task".into());
+                ctx.step(StepKind::Thought, "stopped by the owner").await;
+                break;
+            }
             let last = i == steps || report.tokens >= self.cfg.limits.tokens_per_agent;
             match self.store.claim_quota(&quota_key, daily).await {
                 Ok(true) => {}
@@ -612,7 +634,11 @@ impl Engine {
             q: msg.text.chars().take(1500).collect(),
             a: text.chars().take(2500).collect(),
         };
-        if let Err(e) = self.store.add_turn(&msg.chat, &turn).await {
+        if let Err(e) = self
+            .store
+            .add_turn(&edots_tools::conversation(&msg.chat), &turn)
+            .await
+        {
             warn!("turn not saved: {e}");
         }
         Ok(Answer {

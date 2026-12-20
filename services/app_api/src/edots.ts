@@ -140,13 +140,16 @@ type Job = { id: string; question: string; answer?: string | null; status: strin
 async function chat(env: Env, user: Identity, url: URL, deps: EdotsDeps) {
   const history = await deps.worker(env, '/api/app/chat/history', { method: 'POST', body: JSON.stringify({ userId: user.id }) });
   const jobs = (Array.isArray(history.messages) ? history.messages : []) as Job[];
-  // a task eDots made for one of these chat requests carries its chat id `app:<request id>`
+  // a task eDots made for one of these chat requests carries its chat id `app:<user>:<request id>` (worker/agent.js)
   const byChat = new Map<string, Row>();
   const pending = new Map<string, Row[]>();
   try {
     const [tasks, approvals] = await Promise.all([
       deps.worker(env, '/api/edots/tasks?limit=200'), deps.worker(env, '/api/edots/approvals?status=pending')]);
-    for (const t of (tasks.tasks || []) as Row[]) if (String(t.chat || '').startsWith('app:')) byChat.set(String(t.chat), t);
+    for (const t of (tasks.tasks || []) as Row[]) {
+      const c = String(t.chat || '');
+      if (c.startsWith('app:')) byChat.set(c.slice(c.lastIndexOf(':') + 1), t);
+    }
     for (const a of (approvals.approvals || []) as Row[]) {
       const list = pending.get(String(a.task_id)) || [];
       list.push(a);
@@ -156,7 +159,7 @@ async function chat(env: Env, user: Identity, url: URL, deps: EdotsDeps) {
   const messages: Row[] = [];
   const shown: Row[] = [];
   for (const job of jobs) {
-    const linked = byChat.get(`app:${job.id}`);
+    const linked = byChat.get(String(job.id));
     const taskId = linked ? String(linked.id) : null;
     const approvals = taskId ? pending.get(taskId) || [] : [];
     shown.push(...approvals);
@@ -210,7 +213,8 @@ async function taskDetail(env: Env, id: string, deps: EdotsDeps) {
   return json({ task: task(page.task as Row, stepAgents(steps)), steps, runs: ((page.runs || []) as Row[]).map(run),
     approvals: ((page.approvals || []) as Row[]).map((a) => approval(a)) });
 }
-// The board shows the task stopped. The agent does not read it back yet: a run already started keeps going.
+// The board shows the task stopped. eDots reads the board before every model step and while it waits on a run:
+// its agents stop there and it cancels the GitHub runs the task started (edots-agent, edots_tools::cancel_runs).
 async function stopTask(env: Env, user: Identity, id: string, deps: EdotsDeps) {
   const page = await taskPage(env, id, deps);
   const current = page.task as Row;

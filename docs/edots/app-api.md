@@ -100,15 +100,17 @@ The app uses the real routes by default. The in-memory sample client
   `202` with the user's message (id `<request id>:q`); `GET` reads `/api/app/chat/history` and turns each request
   into a `user` message and, once answered, an `edots` message (id `<request id>:a`, with the answer's `files` as an
   extra the screens do not show yet). A message's `task_id` and `approval_ids` are filled when eDots made a task for
-  that request (task `chat` = `app:<request id>`) and its pending approvals. `after` returns the messages after that
-  id (all when the id is unknown). Today the worker sends app chat to the Python agent (`agent-chat.yml`), so
-  answers come from it and no task is linked until app chat is routed to eDots. `task_id` in the `POST` body is
+  that request (task `chat` = `app:<user>:<request id>`) and its pending approvals. `after` returns the messages after that
+  id (all when the id is unknown). The worker follows `EDOTS_MODE`: in shadow the Python agent (`agent-chat.yml`)
+  answers and eDots's shadow task is not linked (its chat starts `edots-shadow:`); in live eDots answers and its task
+  is linked. `task_id` in the `POST` body is
   accepted but not passed on (the app chat has no task thread yet).
 - **Tasks**: `GET tasks` lists up to 100 (worker `GET tasks?status=&limit=100`); the task page adds `agents` (the
   sub-agents that wrote steps, without `coordinator`), `files: []` on each run and `decided_by: null` on each approval.
 - **Stop** puts the task to `stopped` (worker `PUT tasks/<id>`) with a step "Stopped in the ULTRON app by <name>"
-  and answers the task; a task that is not open is answered as it is. The agent does not read the status back yet,
-  so a runner already started keeps going.
+  and answers the task; a task that is not open is answered as it is. eDots reads the board before every model step
+  and while it waits on a run: its agents stop there, it cancels the GitHub runs the task started, and the task ends
+  `stopped` with "Stopped, as you asked."
 - **Approvals**: the list is the worker's `GET approvals?status=`. A decision reuses the app's own approval flow
   (worker `/api/app/decide`, the same as Approvals in the app, which starts the run and tells the Telegram chat) and
   then marks the board's copy `approved` or `rejected` (or `expired` when the worker says so). `410` when it is not

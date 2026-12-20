@@ -25,7 +25,7 @@ use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-pub use ops::{Done, FakeOps, LiveOps, Ops, RunInfo, ShadowOps};
+pub use ops::{Done, FakeOps, LiveOps, Ops, RunInfo, ShadowOps, app_request, conversation};
 
 /// What a tool gave back: text for the model (and for the self-check's numbers), and any files it made.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -88,6 +88,37 @@ impl ToolCtx {
 }
 
 /// One tool. Implement it in any crate and add it to the [`Registry`] with [`Registry::add`].
+/// Whether the owner stopped the task on the board (the app's Stop, `stopped` in D1).
+pub async fn stopped(ctx: &ToolCtx) -> bool {
+    ctx.store
+        .task(&ctx.task_id)
+        .await
+        .is_ok_and(|p| p.task.status == edots_core::TaskStatus::Stopped)
+}
+
+/// Cancels the GitHub runs a stopped task started and still has going; returns how many were asked to stop.
+pub async fn cancel_runs(store: &dyn edots_core::Store, ops: &dyn Ops, task_id: &str) -> usize {
+    let Ok(page) = store.task(task_id).await else {
+        return 0;
+    };
+    let mut n = 0;
+    for r in page.runs {
+        if matches!(
+            r.status.as_str(),
+            "queued" | "in_progress" | "waiting" | "pending"
+        ) && let Some(id) = r.github_run_id
+            && ops.cancel_run(id).await.is_ok()
+        {
+            n += 1;
+            let mut done = r.clone();
+            done.status = "cancelled".into();
+            done.finished = Some(edots_core::now());
+            let _ = store.put_run(&done).await;
+        }
+    }
+    n
+}
+
 /// Where a Google access token comes from: the connector store (one-tap Google sign-in, `edots-connectors`) or the
 /// `EDOTS_GMAIL_REFRESH_TOKEN` fallback. The Gmail tools only ever see a short-lived access token.
 #[async_trait]

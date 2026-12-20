@@ -274,3 +274,31 @@ fn plans_are_read_from_fenced_json_and_text_is_tidied() {
         "Sale\n\n1,234 orders - done"
     );
 }
+
+#[tokio::test]
+async fn a_stopped_task_stops_its_agents_and_says_so() {
+    let r = rig(
+        "",
+        vec![say(
+            r#"{"title":"Sale report today","subtasks":[{"agent":"reports","brief":"Make today's sale report","result":"run id"}]}"#,
+        )],
+    );
+    // the owner pressed Stop on the board while the task was being planned
+    let mut task = r
+        .engine
+        .new_task(&msg("aaj ka sale report bana do"), edots_core::now());
+    task.status = TaskStatus::Stopped;
+    r.store.create_task(&task).await.expect("create");
+    let id = task.id.clone();
+    let a = r
+        .engine
+        .handle(Incoming {
+            task_id: Some(id.clone()),
+            ..msg("aaj ka sale report bana do")
+        })
+        .await
+        .expect("answer");
+    assert_eq!(a.status, TaskStatus::Stopped);
+    assert!(a.text.starts_with("Stopped"));
+    assert!(r.ops.done().is_empty());
+}

@@ -22,6 +22,7 @@ regex.workspace = true
 calamine.workspace = true
 rust_xlsxwriter.workspace = true
 pdf-extract = "0.12.1"
+base64 = "0.22"
 
 [dev-dependencies]
 tempfile.workspace = true

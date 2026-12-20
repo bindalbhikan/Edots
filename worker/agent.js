@@ -797,16 +797,27 @@ export function makeAgent({
     }
     if (typeof input.text !== "string" || !input.text.trim() || input.text.trim().length > 2000) return bad("Enter a message of 1 to 2000 characters.");
     const requestId = crypto.randomUUID();
+    // eDots (EDOTS_MODE, as for Telegram): "live" answers the app itself, so the request starts as running (eDots
+    // saves its answer with PUT /api/app/chat/job/<id>); "shadow" runs eDots next to the Python agent, which answers
+    const edotsMode = String(env.EDOTS_MODE || "off");
+    const edotsChat = `app:${userId}:${requestId}`;
     try {
       await database.prepare(`INSERT INTO app_chat_job(id,user_id,question,status,created_at,updated_at)
-        VALUES(?,?,?,'queued',?,?)`).bind(requestId, userId, input.text.trim(), now, now).run();
+        VALUES(?,?,?,?,?,?)`).bind(requestId, userId, input.text.trim(), edotsMode === "live" ? "running" : "queued", now, now).run();
     } catch (e) {
       if (String(e).includes("UNIQUE")) return bad("The agent is still answering your previous message.", 409);
       throw e;
     }
+    if (edotsMode === "shadow") {
+      await dispatch(env, "edots-chat.yml", { text: input.text.trim().slice(0, 1500), chat_id: edotsChat, mode: "shadow" })
+        .catch((e) => console.log(`edots shadow run not started: ${e}`));
+    }
     let started = false;
-    try { started = (await dispatch(env, chatWorkflow, { app_request: requestId, chat_id: `app:${requestId}` })).status === 204; }
-    catch { /* mark the request failed below */ }
+    try {
+      started = (edotsMode === "live"
+        ? await dispatch(env, "edots-chat.yml", { text: input.text.trim().slice(0, 1500), chat_id: edotsChat, mode: "live" })
+        : await dispatch(env, chatWorkflow, { app_request: requestId, chat_id: `app:${requestId}` })).status === 204;
+    } catch { /* mark the request failed below */ }
     if (!started) {
       await database.prepare("UPDATE app_chat_job SET status='failed',answer='The agent could not start. Please try again.',updated_at=? WHERE id=?")
         .bind(Date.now(), requestId).run();

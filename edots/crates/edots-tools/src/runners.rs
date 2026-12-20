@@ -338,6 +338,9 @@ impl Tool for WaitRun {
             {
                 return Ok(ToolOutput::text(format!("finished: {}", show(r))));
             }
+            if crate::stopped(ctx).await {
+                return Ok(ToolOutput::text("the owner stopped the task: stop waiting"));
+            }
             if tokio::time::Instant::now() >= deadline {
                 return Ok(ToolOutput::text(match run {
                     Some(r) => format!("still not finished: {}", show(&r)),

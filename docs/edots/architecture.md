@@ -118,6 +118,17 @@ Make a token: `edots mcp-token --client ravan --scopes read,run_auto` (shown onc
 `EDOTS_MCP_HOSTS` the host names the server is reached at (loopback is always allowed). Until the core is hosted,
 the MCP server runs where `edots serve` runs (the laptop, for example).
 
+## App chat and Stop
+
+- **App chat** (worker `/api/app/chat`) follows `EDOTS_MODE` like Telegram. Shadow: the Python agent answers and
+  `edots-chat.yml` runs next to it with chat `app:<user>:<request>` (eDots saves its task, sends nothing). Live:
+  the request is saved as running and only eDots runs; `LiveOps` saves the answer with
+  `PUT /api/app/chat/job/<request>` (files first, `PUT .../file`), or a failed answer when eDots errors. One
+  conversation per person (`app:<user>`).
+- **Stop** (app API `POST /api/edots/tasks/<id>/stop`) sets the task `stopped` on the board. eDots reads it before
+  every model step of every agent and while `wait_run` waits; the agents stop, `cancel_runs` cancels the GitHub
+  runs the task started and still has going, and the task ends `stopped`.
+
 ## Approvals tied to tasks
 
 `propose` saves the approval on its task (`edots_approval`); the owner's Approve / Reject tap in Telegram or the app

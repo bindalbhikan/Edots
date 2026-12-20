@@ -44,6 +44,10 @@ pub trait Ops: Send + Sync {
     /// The newest runs of a workflow (newest first).
     async fn runs(&self, workflow: &str, limit: usize) -> Result<Vec<RunInfo>>;
     async fn run(&self, id: u64) -> Result<RunInfo>;
+    /// Cancels a GitHub run (the owner stopped its task). Nothing happens in shadow or tests.
+    async fn cancel_run(&self, _id: u64) -> Result<()> {
+        Ok(())
+    }
     /// A message to the chat.
     async fn send_message(&self, chat: &str, text: &str) -> Result<()>;
     /// A file to the chat.
@@ -141,6 +145,28 @@ fn run_info(v: &Value) -> RunInfo {
 
 #[async_trait]
 impl Ops for LiveOps {
+    async fn cancel_run(&self, id: u64) -> Result<()> {
+        if self.github_token.is_empty() {
+            return Err(anyhow!("GITHUB_TOKEN is not set"));
+        }
+        let res = self
+            .http
+            .post(format!(
+                "https://api.github.com/repos/{}/actions/runs/{id}/cancel",
+                self.repo
+            ))
+            .bearer_auth(&self.github_token)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+            .context("GitHub")?;
+        // 409: the run already finished
+        if !(res.status().is_success() || res.status().as_u16() == 409) {
+            return Err(anyhow!("GitHub did not cancel run {id}: {}", res.status()));
+        }
+        Ok(())
+    }
+
     async fn dispatch(&self, workflow: &str, inputs: &Value) -> Result<String> {
         if self.github_token.is_empty() {
             return Err(anyhow!(
@@ -224,6 +250,23 @@ impl Ops for LiveOps {
     }
 
     async fn send_message(&self, chat: &str, text: &str) -> Result<()> {
+        if let Some(id) = app_request(chat) {
+            // the app's answer: the worker saves it on the request (once; files go first)
+            let failed = text.starts_with("FAILED: ");
+            let answer: String = text
+                .trim_start_matches("FAILED: ")
+                .chars()
+                .take(12_000)
+                .collect();
+            self.worker
+                .send(
+                    Method::PUT,
+                    &format!("/api/app/chat/job/{id}"),
+                    &json!({"status": if failed { "failed" } else { "completed" }, "answer": answer}),
+                )
+                .await?;
+            return Ok(());
+        }
         // Telegram takes 4,096 characters a message
         for part in split_text(text, 4000) {
             let form = reqwest::multipart::Form::new()
@@ -244,6 +287,18 @@ impl Ops for LiveOps {
             .and_then(|n| n.to_str())
             .unwrap_or("file")
             .to_string();
+        if let Some(id) = app_request(chat) {
+            use base64::Engine as _;
+            let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
+            self.worker
+                .send(
+                    Method::PUT,
+                    &format!("/api/app/chat/job/{id}/file"),
+                    &json!({"name": name, "data": data, "caption": caption.chars().take(200).collect::<String>()}),
+                )
+                .await?;
+            return Ok(());
+        }
         let form = reqwest::multipart::Form::new()
             .text("chat_id", chat.to_string())
             .text("caption", caption.chars().take(1000).collect::<String>())
@@ -252,6 +307,30 @@ impl Ops for LiveOps {
                 reqwest::multipart::Part::bytes(bytes).file_name(name),
             );
         self.telegram("sendDocument", form).await
+    }
+}
+
+/// The app chat request an "app:<user>:<request>" chat answers (worker/agent.js /api/app/chat), or None for a
+/// Telegram chat.
+pub fn app_request(chat: &str) -> Option<&str> {
+    let rest = chat.strip_prefix("app:")?;
+    let (_, id) = rest.rsplit_once(':')?;
+    (id.len() == 36 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')).then_some(id)
+}
+
+/// The conversation a chat's memory belongs to: an app chat's is "app:<user>" (one per person, not per message),
+/// with a shadow run's "edots-shadow:" kept in front; any other chat is its own.
+pub fn conversation(chat: &str) -> String {
+    let (front, rest) = match chat.strip_prefix("edots-shadow:") {
+        Some(r) => ("edots-shadow:", r),
+        None => ("", chat),
+    };
+    match (rest.strip_prefix("app:"), app_request(rest)) {
+        (Some(inner), Some(id)) => format!(
+            "{front}app:{}",
+            inner.trim_end_matches(id).trim_end_matches(':')
+        ),
+        _ => chat.to_string(),
     }
 }
 

@@ -252,3 +252,20 @@ async fn a_recipe_is_saved_and_runs_its_steps_again() {
         vec![Done::Run("sale".into(), json!({"today": "1"}))]
     );
 }
+
+#[test]
+fn app_chats_name_their_request_and_person() {
+    let chat = "app:user_1:0f8fad5b-d9cb-469f-a165-70867728950e";
+    assert_eq!(
+        crate::app_request(chat),
+        Some("0f8fad5b-d9cb-469f-a165-70867728950e")
+    );
+    assert_eq!(crate::conversation(chat), "app:user_1");
+    assert_eq!(
+        crate::conversation(&format!("edots-shadow:{chat}")),
+        "edots-shadow:app:user_1"
+    );
+    assert_eq!(crate::app_request("123456"), None);
+    assert_eq!(crate::conversation("123456"), "123456");
+    assert_eq!(crate::app_request("app:user_1:short"), None);
+}

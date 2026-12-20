@@ -215,28 +215,56 @@ async fn main() -> Result<()> {
             task,
         } => {
             let e = engine(mode).await?;
-            // a shadow run keeps its own conversation, so the Python agent's chat memory is not touched
+            // a shadow run keeps its own conversation, so the Python agent's chat memory is not touched; an app
+            // chat ("app:<user>:<request>") keeps its request in the task and one memory per person (the engine)
             let chat_key = if mode == Mode::Shadow {
                 format!("edots-shadow:{chat}")
             } else {
                 chat.clone()
             };
-            let answer = e
+            let app = edots_tools::app_request(&chat).is_some();
+            let answer = match e
                 .handle(Incoming {
                     text,
                     source: source(&src),
                     chat: chat_key,
                     task_id: task,
                 })
-                .await?;
+                .await
+            {
+                Ok(a) => a,
+                Err(err) => {
+                    // the app waits on its request: tell it, so it does not wait 30 minutes
+                    if mode == Mode::Live && app {
+                        let _ = e
+                            .ops
+                            .send_message(
+                                &chat,
+                                "FAILED: eDots could not answer this time. Please send it again.",
+                            )
+                            .await;
+                    }
+                    return Err(err);
+                }
+            };
             if mode == Mode::Live {
+                // the app takes files only before the answer; Telegram shows the answer first
+                if app {
+                    for f in &answer.files {
+                        if let Err(err) = e.ops.send_file(&chat, f, "").await {
+                            tracing::warn!("file {} not sent: {err}", f.display());
+                        }
+                    }
+                }
                 e.ops
                     .send_message(&chat, &answer.text)
                     .await
                     .context("send the answer")?;
-                for f in &answer.files {
-                    if let Err(err) = e.ops.send_file(&chat, f, "").await {
-                        tracing::warn!("file {} not sent: {err}", f.display());
+                if !app {
+                    for f in &answer.files {
+                        if let Err(err) = e.ops.send_file(&chat, f, "").await {
+                            tracing::warn!("file {} not sent: {err}", f.display());
+                        }
                     }
                 }
             }
