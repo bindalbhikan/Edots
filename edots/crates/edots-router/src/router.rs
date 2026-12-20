@@ -242,9 +242,17 @@ pub struct Router {
     keys: Keys,
     health: Mutex<Health>,
     priority: Mutex<HashMap<Tier, (Instant, Vec<String>)>>,
+    /// Providers never used by this process (shadow runs leave the Python agent's free quota alone).
+    skip: Vec<String>,
 }
 
 impl Router {
+    /// Never use these providers in this process.
+    pub fn skipping(mut self, providers: &[String]) -> Self {
+        self.skip = providers.to_vec();
+        self
+    }
+
     pub fn new(
         cfg: Arc<EdotsConfig>,
         store: Arc<dyn Store>,
@@ -258,6 +266,7 @@ impl Router {
             keys,
             health: Mutex::new(Health::default()),
             priority: Mutex::new(HashMap::new()),
+            skip: Vec::new(),
         }
     }
 
@@ -359,7 +368,7 @@ impl Router {
                 tried.push(format!("{name} (unknown provider)"));
                 continue;
             };
-            if req.avoid.as_deref() == Some(p.name) {
+            if req.avoid.as_deref() == Some(p.name) || self.skip.iter().any(|s| s == p.name) {
                 continue;
             }
             if !p.free && !paid_allowed {
@@ -413,8 +422,17 @@ impl Router {
         req: &ChatRequest,
     ) -> Outcome {
         let url = format!("{}/chat/completions", base.trim_end_matches('/'));
-        let mut body =
-            json!({"model": model, "messages": req.messages, "max_tokens": req.max_tokens});
+        // every message carries a text content, "" with tool calls (Workers AI refuses a missing one)
+        let messages: Vec<Message> = req
+            .messages
+            .iter()
+            .map(|m| {
+                let mut m = m.clone();
+                m.content.get_or_insert_with(String::new);
+                m
+            })
+            .collect();
+        let mut body = json!({"model": model, "messages": messages, "max_tokens": req.max_tokens});
         if !req.tools.is_empty() {
             body["tools"] = Value::Array(req.tools.iter().map(|t| t.to_openai()).collect());
         }

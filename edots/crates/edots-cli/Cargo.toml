@@ -14,7 +14,8 @@ path = "src/main.rs"
 [features]
 # docs: the tantivy docs_search tool (edots-docsearch). The release build turns on every feature.
 docs = ["dep:edots-docsearch", "edots-docsearch/tantivy"]
-full = ["docs"]
+analyst = ["edots-analyst/duckdb"]
+full = ["docs", "analyst"]
 
 [dependencies]
 edots-core.workspace = true
@@ -25,6 +26,7 @@ edots-docsearch = { path = "../edots-docsearch", optional = true }
 edots-webread = { path = "../edots-webread" }
 edots-websearch = { path = "../edots-websearch" }
 edots-registry = { path = "../edots-registry" }
+edots-analyst = { path = "../edots-analyst" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

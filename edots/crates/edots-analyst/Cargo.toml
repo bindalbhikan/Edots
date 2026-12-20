@@ -1,0 +1,30 @@
+[package]
+name = "edots-analyst"
+description = "eDots run_query tool: DuckDB SQL over the task's saved files (CSV, Excel, Parquet), locked down after loading"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+# DuckDB, bundled (a long first build): off by default so the workspace's plain `cargo test` stays quick; the
+# release build turns it on (edots-cli feature `analyst`).
+duckdb = ["dep:duckdb"]
+
+[dependencies]
+edots-tools.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+tokio.workspace = true
+duckdb = { version = "1.20001.0", features = ["bundled"], optional = true }
+
+[dev-dependencies]
+edots-core.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

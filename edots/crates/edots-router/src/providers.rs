@@ -81,8 +81,9 @@ pub const PROVIDERS: [ProviderDef; 9] = [
         base_url: "https://integrate.api.nvidia.com/v1",
         key_envs: &["NVIDIA_API_KEY"],
         free: true,
-        tiny: Some("openai/gpt-oss-20b"),
-        fast: Some("openai/gpt-oss-20b"),
+        // gpt-oss-20b ended there on 18 Nov 2026
+        tiny: Some("openai/gpt-oss-120b"),
+        fast: Some("openai/gpt-oss-120b"),
         smart: Some("openai/gpt-oss-120b"),
         strong: None,
         max_request_tokens: 100_000,

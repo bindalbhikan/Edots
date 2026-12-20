@@ -6,16 +6,22 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 |---|---|---|
 | 0 | Plan, tech stack and architecture docs in the repo | Done (20 Dec 2026) |
 | 1 | Agent core (coordinator, task loop, self-check), AI router, task board (D1), Telegram, files | Built (20 Dec 2026): coordinator + 7 sub-agents as data (`edots-agent`, golden tests), AI router (9 providers, owner order, fallbacks, budget), tools (runners, approvals, files, knowledge, memory), D1 migration `0016_edots.sql` + worker `/api/edots/*`, the `edots` binary (`ask`, `serve`, `agents`, `check`), Telegram replies in live mode, `edots-chat.yml` and `edots-release.yml`, the worker switch `EDOTS_MODE` (off / shadow / live). Off until the owner deploys and switches it |
-| 2 | Sub-agents as data, API registry and recipes, docs search, web search and reader, Scrapling job, DuckDB analyst | In progress: `docs_search`, `web_read`, `web_search` and the Scrapling job (`edots-scrape.yml`) built ([tools.md](tools.md)) |
+| 2 | Sub-agents as data, API registry and recipes, docs search, web search and reader, Scrapling job, DuckDB analyst | In progress: `docs_search`, `web_read`, `web_search`, the Scrapling job (`edots-scrape.yml`, eDots's own `scrape` action), the API registry (`api_search`, `edots-registry`) and `run_query` (DuckDB, `edots-analyst`) built; `portal_call` and recipes next |
 | 3 | Approvals tied to tasks, browser, Gmail, eDots MCP server | Not started |
 | 4 | Flutter app screens: chat, tasks, task page, approvals, AI priority, agents | Screens built; the app API serves `/api/edots/*` ([app-api.md](app-api.md), `services/app_api/src/edots.ts`) over the worker's eDots, app chat and approval routes. The app uses the live client by default once the app API and the Telegram worker are deployed (the sample client only with `--dart-define=EDOTS_API=mock`). Not served yet: the agent test (needs the hosted core); app chat is still answered by the Python agent until it is routed to eDots |
 
 ## Live state
 
-- 20 Dec 2026: the owner said deploy; the worker runs `EDOTS_MODE = "shadow"`: eDots answers each Telegram message in
-  `edots-chat.yml` next to the Python agent and only saves its task; the Python agent still replies.
+- 20 Dec 2026, 17:03 UTC: deployed (owner said deploy): D1 migration 0016, the Telegram worker and the app API; the
+  worker runs `EDOTS_MODE = "shadow"`: eDots answers each Telegram message in `edots-chat.yml` next to the Python
+  agent and only saves its task; the Python agent still replies.
+- A shadow run never uses Gemini or Workers AI (`EDOTS_SHADOW_SKIP`, default `google,cloudflare`): those are the free
+  models the Python agent answers with, and a second agent must not use up their daily quota. So shadow runs need
+  a Groq or OpenRouter key.
 
 ## Needs the owner
 
-- Optional, free: add `OPENROUTER_API_KEY` (and `BRAVE_SEARCH_API_KEY` for a search fallback) as GitHub secrets.
+- Add the free keys as GitHub secrets: `GROQ_API_KEY` (console.groq.com) and `OPENROUTER_API_KEY` (openrouter.ai).
+  Without one of them the shadow runs have no model and every shadow task ends failed (the Python agent is not
+  affected). Optional: `BRAVE_SEARCH_API_KEY` as a web search fallback.
 - After the shadow week: say when eDots may answer instead (`EDOTS_MODE = "live"`).

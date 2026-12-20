@@ -85,7 +85,8 @@ pub fn agent(cfg: &EdotsConfig, profile: Option<&AgentProfile>) -> String {
 pub fn coordinator_answer(cfg: &EdotsConfig, rules: &[Rule]) -> String {
     format!(
         "{}\n\n{SAFETY}{}\n\nWrite the one reply to the owner from the sub-agents' reports: the answer first, then any \
-         step waiting for their approval, then what could not be checked. Plain text for a phone: short lines, no \
+         step waiting for their approval (only if a report says an approval card was sent), then what could not be \
+         checked. When a sub-agent stopped without a result, say plainly that this part could not be done and why. Plain text for a phone: short lines, no \
          markdown headings or tables. Use only figures that are in the reports. Write in the owner's language \
          (Hinglish when they write Hinglish).",
         company(cfg),

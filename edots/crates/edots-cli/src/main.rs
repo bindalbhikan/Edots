@@ -79,6 +79,7 @@ pub fn registry() -> Registry {
     r.add(Arc::new(edots_webread::WebRead::new()));
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
     r.add(Arc::new(edots_registry::ApiSearch));
+    r.add(Arc::new(edots_analyst::RunQuery));
     #[cfg(feature = "docs")]
     r.add(Arc::new(edots_docsearch::DocsSearch::new()));
     r
@@ -101,12 +102,27 @@ pub async fn engine(mode: Mode) -> Result<Engine> {
     if let (false, Some(w)) = (mode == Mode::Offline, &worker) {
         keys.add_app_keys(w).await;
     }
-    let router = Arc::new(Router::new(
-        cfg.clone(),
-        store.clone(),
-        Arc::new(HttpTransport::new()?),
-        keys,
-    ));
+    // a shadow run leaves alone the free providers the Python agent answers with (EDOTS_SHADOW_SKIP, default
+    // google and cloudflare), so a second agent never uses up the first one's daily quota
+    let skip: Vec<String> = if mode == Mode::Shadow {
+        std::env::var("EDOTS_SHADOW_SKIP")
+            .unwrap_or_else(|_| "google,cloudflare".into())
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let router = Arc::new(
+        Router::new(
+            cfg.clone(),
+            store.clone(),
+            Arc::new(HttpTransport::new()?),
+            keys,
+        )
+        .skipping(&skip),
+    );
     let live = |w: &WorkerClient| -> Result<LiveOps> {
         LiveOps::new(
             w.clone(),

@@ -202,6 +202,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_tool_call_message_is_sent_with_an_empty_text() {
+        let script = Arc::new(Scripted::new(vec![ok("done")]));
+        let r = Router::new(
+            cfg(""),
+            Arc::new(MemStore::new()),
+            script.clone(),
+            keys(&["groq"]),
+        );
+        let mut m = Message::assistant("");
+        m.content = None;
+        m.tool_calls = vec![ToolCall {
+            id: "c".into(),
+            kind: "function".into(),
+            function: FunctionCall {
+                name: "x".into(),
+                arguments: "{}".into(),
+            },
+        }];
+        let req = ChatRequest::new(
+            Tier::Fast,
+            vec![Message::user("hi"), m, Message::tool("c", "r")],
+        );
+        r.complete(&req).await.expect("answer");
+        assert_eq!(script.bodies()[0]["messages"][1]["content"], "");
+    }
+
+    #[tokio::test]
     async fn too_long_for_groq_goes_elsewhere() {
         let script = Arc::new(Scripted::new(vec![ok("long ok")]));
         let r = Router::new(
