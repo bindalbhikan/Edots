@@ -29,8 +29,22 @@ FILES = {
 
 
 def publish(folder_path: Path) -> None:
-    found = {f.name: f for f in folder_path.rglob("*") if f.is_file()}
+    found = {f.name: f for f in folder_path.rglob("*") if f.is_file()} if folder_path.is_dir() else {}
+    found = {name: f for name, f in found.items() if name in FILES}
     missing = [name for name in FILES if name not in found]
+    version = env("APP_VERSION", "?")
+    if not found:                        # nothing built: say so, never "built"
+        run = ""
+        if env("GITHUB_RUN_ID"):
+            run = (f"{env('GITHUB_SERVER_URL', 'https://github.com')}/{env('GITHUB_REPOSITORY')}"
+                   f"/actions/runs/{env('GITHUB_RUN_ID')}")
+        print("not built: every platform")
+        if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
+            from ultron.workings.core import telegram
+            telegram.send(f"⚠️ <b>ULTRON app {version} build failed</b>\nNo platform was built"
+                          + " (the app checks or every build failed)."
+                          + (f"\n{run}" if run else ""))
+        sys.exit(1)
     drive = DriveFolder(agent_work_id()).subfolder(FOLDER, create=True)
     lines = []
     for name, (label, mime) in FILES.items():
@@ -41,7 +55,6 @@ def publish(folder_path: Path) -> None:
             lines.append(f"• <b>{label}</b>\n{link}")
     for name in missing:                 # a build that failed is named, never silently left out
         lines.append(f"• {FILES[name][0]}: <i>not built this time</i>")
-    version = env("APP_VERSION", "?")
     if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
         from ultron.workings.core import telegram
         telegram.send(f"📲 <b>ULTRON app {version} built</b>\n<i>AGENT WORK/{FOLDER}</i>\n\n" + "\n\n".join(lines)

@@ -193,9 +193,11 @@ jobs:
           retention-days: 7
 
   publish:
-    # what was built goes to Drive and Telegram, even when one platform failed (it is named "not built")
-    needs: [android, windows, macos, linux]
-    if: always() && needs.android.result != 'skipped' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # what was built goes to Drive and Telegram, even when one platform failed (it is named "not built");
+    # when nothing built (checks failed, every build failed) Telegram says the build failed. A run cancelled
+    # by a newer push says nothing: the newer run reports.
+    needs: [frontend, android, windows, macos, linux]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
