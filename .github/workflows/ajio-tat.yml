@@ -21,6 +21,7 @@ concurrency:
 # read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
 permissions:
   contents: read
+  actions: read
 
 jobs:
   run:
@@ -100,28 +101,15 @@ jobs:
       AJIO_TAT_SHADOW: ${{ vars.AJIO_TAT_SHADOW || '1' }}
       AJIO_TAT_SHADOW_LIVE: ${{ vars.AJIO_TAT_SHADOW_LIVE }}
       # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. ajio-tat=python).
-      # The whole Rust run (rust/docs/production.md) uses the binary the step below downloads; its rehearsal compares
+      # The whole Rust run (rust/docs/production.md) uses the binary the rust-shadow step downloads; its rehearsal compares
       # with the shadow bundle above, so it needs AJIO_TAT_SHADOW on.
       RUST_ENGINE: ${{ vars.RUST_ENGINE }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Get the Rust shadow binary
+      - uses: ./.github/actions/rust-shadow
         if: env.AJIO_TAT_SHADOW == '1'
         continue-on-error: true   # no binary = no shadow compare; the Python run goes on as before
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            --jq '[.[] | select(.tag_name | startswith("rust-"))] | sort_by(.created_at) | last | .tag_name // empty')
-          [ -n "$tag" ] || { echo "no rust-* release yet"; exit 0; }
-          dir="$RUNNER_TEMP/ultron-rust"
-          mkdir -p "$dir"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'ultron-x86_64-unknown-linux-gnu.zip' --dir "$dir"
-          unzip -o -q "$dir/ultron-x86_64-unknown-linux-gnu.zip" -d "$dir"
-          chmod +x "$dir/ultron"
-          echo "ULTRON_RUST=$dir/ultron" >> "$GITHUB_ENV"
-          echo "Rust shadow: $tag"
       - name: Run report
         run: |
           set --
