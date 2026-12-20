@@ -8,3 +8,4 @@ underneath (workings, runners, worker, app). eDots and RAVAN are separate agents
 - [tech-stack.md](tech-stack.md): the final tech stack
 - [architecture.md](architecture.md): what the code does and where it lives
 - [status.md](status.md): what is built, per phase
+- [interfaces.md](interfaces.md): the tool trait, task types and worker routes other parts plug into

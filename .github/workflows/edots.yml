@@ -1,0 +1,41 @@
+name: Dev - eDots checks
+
+# eDots (edots/, docs/edots/): format, clippy and tests on a push or pull request that touches edots/ or this file.
+# Not a bot run; no secret is used. Heavy optional parts (DuckDB, headless Chrome, tantivy) build behind their Cargo
+# features, so this check stays quick.
+on:
+  push:
+    paths: ["edots/**", "agent.toml", ".github/workflows/edots.yml"]
+  pull_request:
+    paths: ["edots/**", ".github/workflows/edots.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edots-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: edots
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            edots/target
+          key: edots-check-${{ runner.os }}-${{ hashFiles('edots/Cargo.lock', 'edots/rust-toolchain.toml') }}
+          restore-keys: edots-check-${{ runner.os }}-
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked

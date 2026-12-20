@@ -59,9 +59,9 @@ free providers only. Every call is a row of `agent_llm_call`.
 
 ## D1 tables (migration `0016_edots.sql`)
 
-`agent_task`, `agent_step`, `agent_run`, `agent_approval`, `agent_rule`, `agent_quota`, `agent_profile`,
-`agent_ai_priority`, `agent_ai_priority_history`, `agent_llm_call`, `agent_mcp_token`, `agent_recipe`,
-`agent_reminder`. The existing `agent_note`, `agent_turn`, `agent_setting` and `agent_control_event` stay as they are.
+`edots_task`, `edots_step`, `edots_run`, `edots_approval`, `edots_rule`, `edots_quota`, `edots_profile`,
+`edots_ai_priority`, `edots_ai_priority_history`, `edots_llm_call`, `edots_mcp_token`, `edots_recipe`,
+`edots_reminder` (prefixed `edots_` because D1 already has an `agent_approval` table). The existing `agent_note`, `agent_turn`, `agent_setting` and `agent_control_event` stay as they are.
 
 ## Switches
 

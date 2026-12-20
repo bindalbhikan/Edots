@@ -1,0 +1,194 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use edots_core::{EdotsConfig, MemStore, Store};
+use serde_json::json;
+
+use super::*;
+
+fn ctx(agent: Option<&str>, ops: Arc<dyn Ops>, store: Arc<MemStore>, dir: &Path) -> ToolCtx {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let cfg = Arc::new(EdotsConfig::load(&root).expect("agent.toml"));
+    let profile = agent.and_then(|a| cfg.agent(a).cloned());
+    ToolCtx {
+        cfg,
+        store,
+        ops,
+        task_id: "t1".into(),
+        agent: agent.unwrap_or("coordinator").into(),
+        profile,
+        chat: "42".into(),
+        workdir: dir.to_path_buf(),
+    }
+}
+
+#[tokio::test]
+async fn start_runner_runs_only_auto_actions_of_the_agents_own_list() {
+    let dir = tempfile::tempdir().expect("dir");
+    let ops = Arc::new(FakeOps::default());
+    let store = Arc::new(MemStore::new());
+    let c = ctx(Some("reports"), ops.clone(), store.clone(), dir.path());
+    let r = Registry::builtin();
+    let out = r
+        .call(
+            &c,
+            "start_runner",
+            r#"{"action":"sale","inputs":{"today":"1"}}"#,
+        )
+        .await;
+    assert!(out.text.starts_with("started sale"), "{}", out.text);
+    assert_eq!(
+        ops.done(),
+        vec![Done::Run("sale".into(), json!({"today": "1"}))]
+    );
+    assert!(store.task("t1").await.is_err());
+    // not its action
+    let out = r.call(&c, "start_runner", r#"{"action":"ajiospf"}"#).await;
+    assert!(out.text.contains("not one of yours"), "{}", out.text);
+    // an input the action does not take
+    let out = r
+        .call(
+            &c,
+            "start_runner",
+            r#"{"action":"sale","inputs":{"rm":"-rf"}}"#,
+        )
+        .await;
+    assert!(out.text.contains("not allowed"), "{}", out.text);
+    // a tool the profile does not have
+    let out = r
+        .call(&c, "remember", r#"{"kind":"fact","text":"x"}"#)
+        .await;
+    assert!(out.text.contains("not one of yours"), "{}", out.text);
+}
+
+#[tokio::test]
+async fn outward_actions_only_go_through_propose() {
+    let dir = tempfile::tempdir().expect("dir");
+    let ops = Arc::new(FakeOps::default());
+    let store = Arc::new(MemStore::new());
+    let c = ctx(Some("ajio"), ops.clone(), store.clone(), dir.path());
+    let r = Registry::builtin();
+    let out = r.call(&c, "start_runner", r#"{"action":"ajiospf"}"#).await;
+    assert!(out.text.contains("use propose"), "{}", out.text);
+    assert!(ops.done().is_empty());
+    let out = r
+        .call(
+            &c,
+            "propose",
+            r#"{"action":"ajiospf","inputs":{"dry_run":"1"},"summary":"AJIO SPF test run"}"#,
+        )
+        .await;
+    assert!(
+        out.text
+            .contains("nothing runs until the owner taps Approve"),
+        "{}",
+        out.text
+    );
+    assert_eq!(store.approvals("pending").await.expect("list").len(), 1);
+}
+
+#[tokio::test]
+async fn shadow_ops_start_nothing() {
+    let dir = tempfile::tempdir().expect("dir");
+    let ops = Arc::new(ShadowOps::new(None));
+    let c = ctx(None, ops.clone(), Arc::new(MemStore::new()), dir.path());
+    let out = Registry::builtin()
+        .call(&c, "start_runner", r#"{"action":"vms"}"#)
+        .await;
+    assert!(out.text.contains("was not started"), "{}", out.text);
+    assert_eq!(ops.done().len(), 1);
+}
+
+#[tokio::test]
+async fn wait_run_returns_when_the_run_finishes() {
+    let dir = tempfile::tempdir().expect("dir");
+    let ops = Arc::new(FakeOps::with_runs(vec![RunInfo {
+        id: 7,
+        workflow: "sale.yml".into(),
+        status: "completed".into(),
+        conclusion: Some("success".into()),
+        created_at: "2099-01-01T00:00:00Z".into(),
+        event: "workflow_dispatch".into(),
+    }]));
+    let c = ctx(Some("reports"), ops, Arc::new(MemStore::new()), dir.path());
+    let out = Registry::builtin()
+        .call(&c, "wait_run", r#"{"workflow":"sale"}"#)
+        .await;
+    assert!(
+        out.text
+            .starts_with("finished: run 7 of sale.yml: completed, success"),
+        "{}",
+        out.text
+    );
+    assert_eq!(runners::iso_to_unix("1970-01-02T00:00:00Z"), Some(86_400));
+}
+
+#[tokio::test]
+async fn files_stay_inside_the_task_folder_and_round_trip() {
+    let dir = tempfile::tempdir().expect("dir");
+    let c = ctx(
+        Some("reports"),
+        Arc::new(FakeOps::default()),
+        Arc::new(MemStore::new()),
+        dir.path(),
+    );
+    let r = Registry::builtin();
+    let out = r
+        .call(
+            &c,
+            "write_xlsx",
+            r#"{"name":"r.xlsx","sheets":[{"name":"S","rows":[["style","orders"],["A1",12],["B2",3.5]]}]}"#,
+        )
+        .await;
+    assert_eq!(out.text, "wrote r.xlsx (2 rows)");
+    let out = r.call(&c, "read_file", r#"{"path":"r.xlsx"}"#).await;
+    assert!(out.text.contains("2 rows after the header"), "{}", out.text);
+    assert!(out.text.contains("A1 | 12"), "{}", out.text);
+    let out = r.call(&c, "read_file", r#"{"path":"../etc/passwd"}"#).await;
+    assert!(
+        out.text
+            .starts_with("error: only files of this task's folder"),
+        "{}",
+        out.text
+    );
+    assert_eq!(
+        files::split_csv(r#"a,"b,c","d""e""#),
+        vec!["a", "b,c", "d\"e"]
+    );
+}
+
+#[tokio::test]
+async fn knowledge_search_finds_portal_docs_and_memory_is_coordinator_only() {
+    let dir = tempfile::tempdir().expect("dir");
+    let store = Arc::new(MemStore::new());
+    let c = ctx(
+        None,
+        Arc::new(FakeOps::default()),
+        store.clone(),
+        dir.path(),
+    );
+    let r = Registry::builtin();
+    let out = r
+        .call(&c, "knowledge_search", r#"{"query":"myntra seller api"}"#)
+        .await;
+    assert!(out.text.starts_with('['), "{}", out.text);
+    let out = r
+        .call(
+            &c,
+            "remember",
+            r#"{"kind":"fact","text":"MAIN account ships from Surat"}"#,
+        )
+        .await;
+    assert!(out.text.starts_with("noted"), "{}", out.text);
+    let out = r.call(&c, "recall", r#"{"query":"surat"}"#).await;
+    assert_eq!(out.text, "(fact) MAIN account ships from Surat");
+}
+
+#[test]
+fn every_schema_is_an_object() {
+    for t in Registry::builtin().names() {
+        let s = Registry::builtin().get(t).expect("tool").parameters();
+        assert_eq!(s["type"], "object", "{t}: {s}");
+        assert!(s.get("properties").is_some(), "{t}: {s}");
+    }
+}
