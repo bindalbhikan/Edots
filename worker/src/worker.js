@@ -17,6 +17,7 @@ import { effectiveSchedule } from "../control.js";
 import { phoneJobs } from "../phone.js";
 import { makeAgent } from "../agent.js";   // Ultron's worker routes (the same for every seller)
 import { makeEdots } from "../edots.js";   // eDots's task board, router settings and logs (D1 edots_*)
+import { makeConnectors } from "../connectors.js";   // eDots connectors: sign-ins, encrypted tokens, approved calls
 import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
@@ -622,6 +623,8 @@ export default {
     const path = new URL(request.url).pathname;
     const agentApi = agent.route(request, env, path);       // its own methods (GET / PUT memory too)
     if (agentApi) return agentApi;
+    const connectorsApi = connectors.route(request, env, path);   // before edots: /api/edots/connectors*, GET /oauth/callback
+    if (connectorsApi) return connectorsApi;
     const edotsApi = edots.route(request, env, path);       // GET / PUT / DELETE too
     if (edotsApi) return edotsApi;
     if (request.method !== "POST") return new Response("ok");
@@ -1128,6 +1131,10 @@ const agent = makeAgent({ prepareInputs: async (env, workflow, inputs) => {
 // eDots (docs/edots/): the Rust agent's task board, provider order, model call log, quotas and MCP tokens in D1,
 // with the same bearer token as the routes above.
 const edots = makeEdots({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB" });
+// eDots connectors (docs/edots/connectors.md); "Check again" starts the login check like a scheduled run.
+const connectors = makeConnectors({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB",
+  dispatch: (env, workflow, inputs) => agent.control.execute(env, { source: "system" }, "workflow.run",
+    { action: Object.entries(ACTIONS).find(([, a]) => a.workflow === workflow)?.[0], inputs }, { confirmed: true }) });
 
 // Dashboard sign-in: a link carrying a token signed with SESSION_KEY (shared with the dashboard
 // worker), valid 10 minutes and usable once. Only allowed chats ever reach this.

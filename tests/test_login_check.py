@@ -91,3 +91,46 @@ def test_a_myntra_login_running_out_soon_is_a_warning(monkeypatch):
 def test_a_flipkart_server_error_is_not_told_as_a_refused_password():
     login = lc.judged("Flipkart", RuntimeError("Flipkart login failed: HTTP 500 {'code': 500}"))
     assert login.state == lc.UNSURE and "FLIPKART_EMAIL" not in login.todo
+
+
+def test_the_results_go_to_the_connectors_screen_and_never_fail_the_run(monkeypatch):
+    from ultron.core import http
+
+    sent = []
+
+    class _Answer:
+        status_code = 200
+
+    def fake_request(method, url, **kw):
+        sent.append((method, url, kw["json"], kw["headers"]))
+        return _Answer()
+
+    settings = {"DASHBOARD_URL": "https://worker.example/", "DASHBOARD_TOKEN": "tok"}
+    monkeypatch.setattr(lc, "env", lambda name, default="": settings.get(name, default))
+    monkeypatch.setattr(http, "request", fake_request)
+    logins = [lc.Login("Myntra DBCC", lc.ENDED, "logged out", "run myntra_session.py DBCC"), lc.Login("AJIO", lc.OK)]
+    assert lc.send_portal_status(logins) is True
+    method, url, body, headers = sent[0]
+    assert (method, url) == ("PUT", "https://worker.example/api/edots/connectors/portal-status")
+    assert body == {"logins": [{"name": "Myntra DBCC", "state": "ended", "detail": "logged out", "todo": "run myntra_session.py DBCC"},
+                               {"name": "AJIO", "state": "ok", "detail": "", "todo": ""}]}
+    assert headers == {"Authorization": "Bearer tok"}
+
+    def down(*_a, **_k):
+        raise ConnectionError("worker down")
+    monkeypatch.setattr(http, "request", down)
+    assert lc.send_portal_status(logins) is False
+    settings.clear()
+    assert lc.send_portal_status(logins) is False
+
+
+def test_run_sends_the_results_even_when_every_login_works(monkeypatch):
+    _fake_checks(monkeypatch)
+    got = []
+    monkeypatch.setattr(lc, "send_portal_status", lambda logins: got.append(len(logins)) or True)
+
+    class _Args:
+        only = "ajio"
+        no_telegram = True
+    assert lc.run(_Args()) == 0
+    assert got == [1]

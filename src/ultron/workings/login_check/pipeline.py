@@ -23,6 +23,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Callable
 
+from ultron.core import http
+
 from ..core import clients, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, num
@@ -187,11 +189,33 @@ def message(logins: list[Login], now: datetime) -> str:
     return "\n".join(lines).rstrip()
 
 
+def send_portal_status(logins: list[Login]) -> bool:
+    """Best effort: the results go to eDots's Connectors screen (worker/connectors.js, PUT
+    /api/edots/connectors/portal-status), which shows each Myntra account, AJIO and Flipkart as connected, ended
+    or not checked. Never fails the run: without the settings, or on any error, it only logs."""
+    url, token = env("DASHBOARD_URL"), env("DASHBOARD_TOKEN")
+    if not url or not token:
+        log.info("Dashboard not configured (DASHBOARD_URL / DASHBOARD_TOKEN) - connector status not sent")
+        return False
+    try:
+        r = http.request("PUT", f"{url.rstrip('/')}/api/edots/connectors/portal-status", timeout=30,
+                         json={"logins": [asdict(x) for x in logins]},
+                         headers={"Authorization": f"Bearer {token}"})
+        if not http.ok(r):
+            log.warning("Connector status not sent: HTTP %s", r.status_code)
+            return False
+        return True
+    except Exception as exc:  # noqa: BLE001 - the login check's own result never depends on this
+        log.warning("Connector status not sent: %s", type(exc).__name__)
+        return False
+
+
 def run(args) -> int:
     now = datetime.now()
     only = {p.strip().lower() for p in args.only.split(",") if p.strip()} if args.only else None
     rec = rust_shadow.start("login-check")
     logins = check_all(now, only)
+    send_portal_status(logins)
     text = message(logins, now)
     rec.put("now", now)
     rec.put("logins", [asdict(x) for x in logins])
