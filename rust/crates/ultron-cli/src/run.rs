@@ -340,7 +340,7 @@ pub fn main(args: &[String]) -> ExitCode {
                         | "myntra-spf"
                         | "flipkart-price"
                         | "flipkart-listing-file"
-                    "ready-stock-orders" | "erp-oms-return" | "ajio-ads" | "flipkart-calc" | "myntra-spf" | "ajio-spf"
+                        | "ajio-spf"
                 ) =>
             {
                 no_upload = true
