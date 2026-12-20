@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 11] = [
+pub const BOTS: [(&str, &str); 12] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -36,6 +36,7 @@ pub const BOTS: [(&str, &str); 11] = [
     ("evening", "Evening summary"),
     ("ready-stock-orders", "Ready stock orders"),
     ("stock-update", "Stock update"),
+    ("erp-oms-return", "ERP to OMSGuru returns"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
@@ -250,6 +251,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "evening" => crate::run_evening::run(&ctx),
         "ready-stock-orders" => crate::run_ready_stock::run(&ctx),
         "stock-update" => crate::run_stock_update::run(&ctx),
+        "erp-oms-return" => crate::run_erp_oms_return::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();

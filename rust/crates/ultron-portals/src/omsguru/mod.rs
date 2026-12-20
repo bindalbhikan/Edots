@@ -5,6 +5,7 @@
 //! [`client`] logs in and fetches them, with Python's retries for reads and **no** retry for a POST that changes
 //! something (Push Inventory, an export request).
 
+pub mod accept;
 pub mod client;
 pub mod html;
 pub mod lines;

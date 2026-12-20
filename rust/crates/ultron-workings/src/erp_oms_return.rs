@@ -607,3 +607,276 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     );
     Ok(r)
 }
+
+/// The GRN lines as the recorder writes the sheet's table (`lines`, `out`): the columns, one row per line.
+pub fn table_of(lines: &[Line]) -> Value {
+    table_json(lines)
+}
+
+/// `summary_of` as the Python run records it: the months, the portals, and [month, portal, accepted, qty] sorted as
+/// Python sorts them (months in order, no month last, then portal, then not accepted before accepted).
+pub fn summary_json(lines: &[Line]) -> Value {
+    let (months, portals, sums) = summary_of(lines);
+    let mut rows: Vec<_> = sums.iter().collect();
+    rows.sort_by(|a, b| {
+        let key =
+            |k: &(Option<String>, String, bool)| (k.0.is_none(), k.0.clone().unwrap_or_default(), k.1.clone(), k.2);
+        key(a.0).cmp(&key(b.0))
+    });
+    json!({
+        "months": months,
+        "portals": portals,
+        "sums": rows.into_iter().map(|((m, p, a), q)| json!([m, p, a, q])).collect::<Vec<_>>(),
+    })
+}
+
+/// A cell's A1 name (`xl_rowcol_to_cell`), `$` before the row and / or the column when asked.
+fn rc(row: u32, col: u16, row_abs: bool, col_abs: bool) -> String {
+    let mut name = String::new();
+    let mut n = u32::from(col) + 1;
+    while n > 0 {
+        let r = (n - 1) % 26;
+        name.insert(0, char::from(b'A' + r as u8));
+        n = (n - 1) / 26;
+    }
+    format!(
+        "{}{name}{}{}",
+        if col_abs { "$" } else { "" },
+        if row_abs { "$" } else { "" },
+        row + 1
+    )
+}
+
+fn excel_time(t: &chrono::NaiveDateTime) -> Result<rust_xlsxwriter::ExcelDateTime> {
+    use chrono::{Datelike, Timelike};
+    Ok(
+        rust_xlsxwriter::ExcelDateTime::from_ymd(t.year() as u16, t.month() as u8, t.day() as u8)?.and_hms(
+            t.hour() as u16,
+            t.minute() as u8,
+            f64::from(t.second()) + f64::from(t.nanosecond()) / 1e9,
+        )?,
+    )
+}
+
+fn result_text(v: f64) -> String {
+    if v.fract() == 0.0 && v.abs() < 1e15 {
+        format!("{v:.0}")
+    } else {
+        format!("{v}")
+    }
+}
+
+/// pipeline.py `write`: sheet 2026 (every GRN line) and a SUMMARY of formulas on it, with their values: month, then
+/// portal and month: ERP Return, OMS Accepted, Pending (qty, by GRN date). The same cells, formats and formulas as
+/// Python's xlsxwriter workbook.
+pub fn write_book(lines: &[Line], path: &std::path::Path) -> Result<()> {
+    use rust_xlsxwriter::{Color, Format, FormatAlign, FormatBorder, Formula, Workbook};
+    let sheet = "2026";
+    let letter = |c: &str| {
+        let i = COLUMNS.iter().position(|x| *x == c).unwrap_or(0);
+        char::from(b'A' + i as u8)
+    };
+    let rng = |c: &str| format!("'{sheet}'!${0}:${0}", letter(c));
+    let (months, portals, sums) = summary_of(lines);
+    let value = |m: Option<&String>, p: Option<&String>, accepted: bool| -> f64 {
+        sums.iter()
+            .filter(|((mm, pp, aa), _)| {
+                m.is_none_or(|m| mm.as_ref() == Some(m)) && p.is_none_or(|p| pp == p) && (*aa || !accepted)
+            })
+            .map(|(_, q)| q)
+            .sum()
+    };
+    let formula = |m: Option<&str>, p: Option<&str>, accepted: bool| -> String {
+        let mut crit = vec![];
+        if let Some(m) = m {
+            crit.push(format!("{},\">=\"&{m}", rng("GRN DATE")));
+            crit.push(format!("{},\"<\"&EDATE({m},1)", rng("GRN DATE")));
+        }
+        if let Some(p) = p {
+            crit.push(format!("{},{p}", rng("PORTAL")));
+        }
+        if accepted {
+            crit.push(format!("{},\"{DONE}\"", rng("ACTION")));
+        }
+        format!("=SUMIFS({},{})", rng("QTY"), crit.join(","))
+    };
+    let f = |v: f64, text: String| Formula::new(text).set_result(result_text(v));
+
+    let base = Format::new()
+        .set_font_name("Calibri")
+        .set_font_size(10)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Thin)
+        .set_border_color(Color::RGB(0xBFBFBF));
+    let hdr = base
+        .clone()
+        .set_bold()
+        .set_background_color(Color::RGB(0xFFC000))
+        .set_align(FormatAlign::Center);
+    let sub = base
+        .clone()
+        .set_bold()
+        .set_background_color(Color::RGB(0xFFE699))
+        .set_align(FormatAlign::Center);
+    let ttl = base
+        .clone()
+        .set_bold()
+        .set_font_size(12)
+        .set_background_color(Color::RGB(0xFFF2CC));
+    let txt = base.clone();
+    let n = base.clone().set_num_format("#,##0");
+    let mon = base.clone().set_num_format("mmm-yy").set_align(FormatAlign::Left);
+    let tt = base.clone().set_bold().set_background_color(Color::RGB(0xFFE699));
+    let tn = tt.clone().set_num_format("#,##0");
+    let mh = hdr.clone().set_num_format("mmm-yy");
+    let day = Format::new().set_num_format("dd-mmm-yy");
+
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    ws.set_name(sheet)?;
+    for (j, c) in COLUMNS.iter().enumerate() {
+        let j = j as u16;
+        ws.write_string_with_format(0, j, *c, &hdr)?;
+        let narrow = if c.contains("AWB") || c.contains("ID") { 14 } else { 11 };
+        ws.set_column_width(j, (c.len() + 3).max(narrow) as f64)?;
+    }
+    for (i, l) in lines.iter().enumerate() {
+        let r = i as u32 + 1;
+        for (j, v) in l.to_json().into_iter().enumerate() {
+            let j = j as u16;
+            let col = COLUMNS[j as usize];
+            match v {
+                Value::Null => {}
+                Value::String(s) if s.is_empty() => {}
+                Value::String(s) if col == "GRN DATE" || col == "SHIPPING LABEL PRINT DATE" => {
+                    match parse_time(&s) {
+                        Some(t) => ws.write_datetime_with_format(r, j, excel_time(&t)?, &day)?,
+                        None => ws.write_string(r, j, &s)?,
+                    };
+                }
+                Value::String(s) => {
+                    ws.write_string(r, j, &s)?;
+                }
+                Value::Number(x) => {
+                    let x = x.as_f64().unwrap_or(f64::NAN);
+                    if !x.is_nan() {
+                        ws.write_number(r, j, x)?;
+                    }
+                }
+                other => {
+                    ws.write_string(r, j, other.to_string())?;
+                }
+            }
+        }
+    }
+    ws.set_freeze_panes(1, 0)?;
+    ws.autofilter(0, 0, lines.len() as u32, COLUMNS.len() as u16 - 1)?;
+
+    let s = wb.add_worksheet();
+    s.set_name("SUMMARY")?;
+    s.merge_range(0, 0, 0, 3, "RETURNS BY MONTH (QTY, BY GRN DATE)", &ttl)?;
+    for (j, h) in ["Month", "ERP Return", "OMS Accepted", "Pending"].iter().enumerate() {
+        s.write_string_with_format(1, j as u16, *h, &hdr)?;
+    }
+    let month_time = |m: &String| parse_time(m).context("a month that is no time");
+    let mut r: u32 = 2;
+    for m in &months {
+        s.write_datetime_with_format(r, 0, excel_time(&month_time(m)?)?, &mon)?;
+        let (e, a) = (value(Some(m), None, false), value(Some(m), None, true));
+        let at = rc(r, 0, false, false);
+        s.write_formula_with_format(r, 1, f(e, formula(Some(&at), None, false)), &n)?;
+        s.write_formula_with_format(r, 2, f(a, formula(Some(&at), None, true)), &n)?;
+        s.write_formula_with_format(
+            r,
+            3,
+            f(e - a, format!("={}-{}", rc(r, 1, false, false), rc(r, 2, false, false))),
+            &n,
+        )?;
+        r += 1;
+    }
+    s.write_string_with_format(r, 0, "Total", &tt)?;
+    let (all, acc) = (value(None, None, false), value(None, None, true));
+    for (j, v) in [(1u16, all), (2, acc), (3, all - acc)] {
+        let text = format!(
+            "=SUM({}:{})",
+            rc(2, j, false, false),
+            rc(r.saturating_sub(1), j, false, false)
+        );
+        s.write_formula_with_format(r, j, f(v, text), &tn)?;
+    }
+    r += 3;
+    let width = 1 + 3 * (months.len() as u16 + 1);
+    s.merge_range(
+        r,
+        0,
+        r,
+        width - 1,
+        "RETURNS BY PORTAL AND MONTH (QTY, BY GRN DATE)",
+        &ttl,
+    )?;
+    r += 1;
+    s.merge_range(r, 0, r + 1, 0, "Portal", &hdr)?;
+    for (i, m) in months.iter().enumerate() {
+        let c = 1 + 3 * i as u16;
+        s.merge_range(r, c, r, c + 2, "", &mh)?;
+        s.write_datetime_with_format(r, c, excel_time(&month_time(m)?)?, &mh)?;
+    }
+    let c = 1 + 3 * months.len() as u16;
+    s.merge_range(r, c, r, c + 2, "Total", &hdr)?;
+    for i in 0..=months.len() as u16 {
+        for (j, h) in ["ERP Return", "OMS Accepted", "Pending"].iter().enumerate() {
+            s.write_string_with_format(r + 1, 1 + 3 * i + j as u16, *h, &sub)?;
+        }
+    }
+    let (head, top) = (r, r + 2);
+    r = top;
+    for p in &portals {
+        s.write_string_with_format(r, 0, p, &txt)?;
+        for (i, m) in months.iter().enumerate() {
+            let c = 1 + 3 * i as u16;
+            let (e, a) = (value(Some(m), Some(p), false), value(Some(m), Some(p), true));
+            let (mc, pc) = (rc(head, c, true, true), rc(r, 0, false, true));
+            s.write_formula_with_format(r, c, f(e, formula(Some(&mc), Some(&pc), false)), &n)?;
+            s.write_formula_with_format(r, c + 1, f(a, formula(Some(&mc), Some(&pc), true)), &n)?;
+            s.write_formula_with_format(
+                r,
+                c + 2,
+                f(
+                    e - a,
+                    format!("={}-{}", rc(r, c, false, false), rc(r, c + 1, false, false)),
+                ),
+                &n,
+            )?;
+        }
+        let c = 1 + 3 * months.len() as u16;
+        let (e, a) = (value(None, Some(p), false), value(None, Some(p), true));
+        for (k, v) in [e, a, e - a].into_iter().enumerate() {
+            let cells: Vec<String> = (0..months.len() as u16)
+                .map(|i| rc(r, 1 + 3 * i + k as u16, false, false))
+                .collect();
+            s.write_formula_with_format(r, c + k as u16, f(v, format!("={}", cells.join("+"))), &n)?;
+        }
+        r += 1;
+    }
+    s.write_string_with_format(r, 0, "Total", &tt)?;
+    for c in 1..width {
+        let (i, k) = ((c - 1) / 3, (c - 1) % 3);
+        let m = months.get(i as usize);
+        let (e, a) = (value(m, None, false), value(m, None, true));
+        let v = [e, a, e - a][k as usize];
+        let text = format!(
+            "=SUM({}:{})",
+            rc(top, c, false, false),
+            rc(r.saturating_sub(1), c, false, false)
+        );
+        s.write_formula_with_format(r, c, f(v, text), &tn)?;
+    }
+    s.set_column_width(0, 14)?;
+    for c in 1..width {
+        s.set_column_width(c, 12)?;
+    }
+    s.set_freeze_panes(0, 1)?;
+    s.set_active(true);
+    wb.save(path).with_context(|| format!("writing {}", path.display()))?;
+    Ok(())
+}
