@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use rust_xlsxwriter::{Color, Format, FormatAlign, FormatBorder, FormatPattern, Formula, Workbook, Worksheet};
 
 use crate::returns::{STATE_ALIASES, STATE_ZONE, ZONES};
@@ -1106,12 +1106,47 @@ fn letter(col: u16) -> String {
     crate::xlsx_look::letter(u32::from(col) + 1)
 }
 
+/// engine.MONTHS_TITLE: the heading over the SKU sheets' monthly return % columns.
+pub const MONTHS_TITLE: &str = "LAST 12 MONTHS RETURN %";
+
+/// engine.last_months: the `n` order months ending with `latest`, oldest first.
+pub fn last_months(latest: NaiveDate, n: i32) -> Vec<NaiveDate> {
+    let at = latest.year() * 12 + latest.month0() as i32;
+    (0..n)
+        .rev()
+        .filter_map(|i| NaiveDate::from_ymd_opt((at - i).div_euclid(12), (at - i).rem_euclid(12) as u32 + 1, 1))
+        .collect()
+}
+
+/// engine.month_rates: (MY SKU, month) -> return units / sale units of that order month; no sale, no entry.
+fn month_rates(hist: &[&Prep]) -> HashMap<(String, NaiveDate), f64> {
+    let mut g: HashMap<(String, NaiveDate), (i64, i64)> = HashMap::new();
+    for p in hist {
+        let e = g.entry((p.my_sku.clone(), p.month)).or_default();
+        e.0 += p.qty.unwrap_or(0);
+        e.1 += p.ret.unwrap_or(0);
+    }
+    g.into_iter()
+        .filter(|(_, (s, _))| *s != 0)
+        .map(|(k, (s, r))| (k, r as f64 / s as f64))
+        .collect()
+}
+
+/// engine.write_sku_pivot: sale, return and reasons per MY SKU, then its return % in each of the last 12 order
+/// months ("-" = no sale that month). `hist`: those months' rows (None: no monthly columns).
 fn write_sku_pivot(
     ws: &mut Worksheet,
     df: &[&Prep],
     design: &HashMap<String, String>,
     launch: &HashMap<String, NaiveDateTime>,
+    hist: Option<&[&Prep]>,
+    months: &[NaiveDate],
 ) -> Result<()> {
+    let months: &[NaiveDate] = if hist.is_some() { months } else { &[] };
+    let rates = match hist {
+        Some(h) if !months.is_empty() => month_rates(h),
+        _ => HashMap::new(),
+    };
     let g = agg(df, |p| Some(p.my_sku.clone()));
     let reasons: Vec<String> = df
         .iter()
@@ -1156,7 +1191,22 @@ fn write_sku_pivot(
         ..Fmt::default()
     }
     .format();
-    for (j, h) in headers.iter().enumerate() {
+    let at = headers.len() as u16; // the first month's column
+    let whole = Fmt {
+        num: Some("0%"),
+        no_border: true,
+        ..Fmt::default()
+    }
+    .format();
+    let none = Fmt {
+        align: Some("right"),
+        no_border: true,
+        ..Fmt::default()
+    }
+    .format();
+    let mut titles = headers.clone();
+    titles.extend(months.iter().map(|m| m.format("%b-%y").to_string()));
+    for (j, h) in titles.iter().enumerate() {
         if h.is_empty() {
             ws.write_blank(1, j as u16, &bold)?;
         } else {
@@ -1192,6 +1242,13 @@ fn write_sku_pivot(
         for (j, reason) in reasons.iter().enumerate() {
             let q = by.get(&(sku.clone(), reason.clone())).copied().unwrap_or(0);
             ws.write_number(r, 6 + j as u16, q as f64)?;
+        }
+        for (j, m) in months.iter().enumerate() {
+            let col = at + j as u16;
+            match rates.get(&(sku.clone(), *m)) {
+                Some(x) => ws.write_number_with_format(r, col, *x, &whole)?,
+                None => ws.write_string_with_format(r, col, "-", &none)?,
+            };
         }
         r += 1;
     }
@@ -1233,10 +1290,20 @@ fn write_sku_pivot(
         Formula::new("=IFERROR(ROUND(E1/D1*100,2),0)").set_result(rate.to_string()),
         &bold_two,
     )?;
+    if !months.is_empty() {
+        let center = Fmt {
+            bold: true,
+            align: Some("center"),
+            no_border: true,
+            ..Fmt::default()
+        }
+        .format();
+        ws.merge_range(0, at, 0, at + months.len() as u16 - 1, MONTHS_TITLE, &center)?;
+    }
     for (c, w) in [(1u16, 13.0), (2, 12.0), (3, 12.0), (6, 9.14)] {
         ws.set_column_width(c - 1, w)?;
     }
-    ws.autofilter(1, 0, last - 1, headers.len() as u16 - 1)?;
+    ws.autofilter(1, 0, last - 1, at + months.len() as u16 - 1)?;
     ws.set_freeze_panes(2, 1)?;
     Ok(())
 }
@@ -1259,13 +1326,17 @@ pub fn sheet_title(name: &str, used: &mut BTreeSet<String>) -> String {
     out
 }
 
-/// engine.write_report on prepared lines: the workbook saved at `path`.
+/// engine.write_report on prepared lines: the workbook saved at `path`. `hist` / `months`: the rows and the order
+/// months of the SKU sheets' LAST 12 MONTHS RETURN %.
 pub fn write_report(
     path: &Path,
     df: &[Prep],
     design: &HashMap<String, String>,
     launch: &HashMap<String, NaiveDateTime>,
+    hist: Option<&[Prep]>,
+    months: &[NaiveDate],
 ) -> Result<()> {
+    let hist_all: Option<Vec<&Prep>> = hist.map(|h| h.iter().collect());
     let all: Vec<&Prep> = df.iter().collect();
     let mut wb = Workbook::new();
     write_summary(
@@ -1325,12 +1396,29 @@ pub fn write_report(
                 .map(|x| x.to_string()),
         );
     }
-    write_sku_pivot(wb.add_worksheet().set_name("All Brands")?, &all, design, launch)?;
+    write_sku_pivot(
+        wb.add_worksheet().set_name("All Brands")?,
+        &all,
+        design,
+        launch,
+        hist_all.as_deref(),
+        months,
+    )?;
     let brands: BTreeSet<&String> = df.iter().map(|p| &p.brand).collect();
     for brand in brands {
         let name = sheet_title(brand, &mut used);
         let part: Vec<&Prep> = all.iter().copied().filter(|p| &p.brand == brand).collect();
-        write_sku_pivot(wb.add_worksheet().set_name(name)?, &part, design, launch)?;
+        let part_hist: Option<Vec<&Prep>> = hist_all
+            .as_ref()
+            .map(|h| h.iter().copied().filter(|p| &p.brand == brand).collect());
+        write_sku_pivot(
+            wb.add_worksheet().set_name(name)?,
+            &part,
+            design,
+            launch,
+            part_hist.as_deref(),
+            months,
+        )?;
     }
     if has_zone {
         write_zone_mapping(

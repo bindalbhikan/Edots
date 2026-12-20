@@ -1249,6 +1249,10 @@ def services() -> None:
     from ultron.workings.core import dashboard, phone
     from ultron.workings.portals import myntra
 
+    # other golden cases stub these modules' functions and never put them back: start from the real modules
+    for mod in (dashboard, phone, myntra):
+        importlib.reload(mod)
+
     class Fixed(datetime):
         @classmethod
         def now(cls, tz=None):

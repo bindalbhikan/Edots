@@ -110,6 +110,8 @@ def rebuild_year(root: DriveFolder, year: int, supporting: Path, work: Path, upl
                                  for n in names if n.startswith(portal + " ") and n.endswith(".csv")})
     latest = max((m for values in months.values() for m in values), default=None)
     rec.months_used = {m for values in months.values() for m in values}       # the order months recorded for the shadow
+    if latest is not None:                                                       # and the SKU sheets' last 12 months
+        rec.months_used |= {m.date() for m in last_months(latest)}
     if latest is None:
         return []
     context = context if context is not None else load_context(supporting)

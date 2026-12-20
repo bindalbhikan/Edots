@@ -366,7 +366,10 @@ def _run(args, rec) -> int:
         return _report(args, rec, root, work, inputs, month, sale, ret, notes, alerts, allowed, context, reports,
                        report_skipped)
     finally:
-        record_reports(rec, reports, {month, *getattr(rec, "months_used", set())})
+        # the SKU sheets' last 12 months read these order months too
+        from .engine import last_months
+        last = {m.date() for m in last_months(month)}
+        record_reports(rec, reports, {month, *last, *getattr(rec, "months_used", set())})
 
 
 def _report(args, rec, root, work, inputs, month, sale, ret, notes, alerts, allowed, context, reports,

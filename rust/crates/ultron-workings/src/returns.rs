@@ -19,14 +19,21 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 use ultron_core::telegram::esc;
 
-use crate::returns_book::{Prep, write_report};
+use crate::returns_book::{Prep, last_months, write_report};
 use crate::shadow_kit::{Bundle, Report, as_text, parse_date, py_float_of, py_round};
 use crate::xlsx_look::{Depth, Kind, Look, compare_sheet};
 
-pub const MYNTRA_ACCOUNTS: [&str; 3] = ["MAIN", "DBCC", "FMCC"];
-/// portals/myntra.ACCOUNTS: the accounts the 7 AM run asks (and the 9:50 AM run reads; EXIM is not analysed).
+pub const MYNTRA_ACCOUNTS: [&str; 4] = ["MAIN", "DBCC", "FMCC", "EXIM"];
+/// portals/myntra.ACCOUNTS: the accounts the 7 AM run asks (all of them are analysed too).
 pub const REQUEST_ACCOUNTS: [&str; 4] = ["MAIN", "DBCC", "FMCC", "EXIM"];
-pub const PORTALS: [&str; 5] = ["MYNTRA MAIN", "MYNTRA DBCC", "MYNTRA FMCC", "AJIO", "FLIPKART"];
+pub const PORTALS: [&str; 6] = [
+    "MYNTRA MAIN",
+    "MYNTRA DBCC",
+    "MYNTRA FMCC",
+    "MYNTRA EXIM",
+    "AJIO",
+    "FLIPKART",
+];
 pub const ZONES: [&str; 4] = ["NORTH", "WEST", "EAST", "SOUTH"];
 
 /// engine.STATE_ZONE, in its order.
@@ -165,6 +172,7 @@ fn portal_channels(portal: &str) -> &'static [&'static str] {
         "MYNTRA MAIN" => &["MYNTRA", "MYNTRA PPMP"],
         "MYNTRA DBCC" => &["MYNTRA DBCC"],
         "MYNTRA FMCC" => &["MYNTRA FMCC"],
+        "MYNTRA EXIM" => &["MYNTRA EXIM"],
         "AJIO" => &["AJIO", "AJIO API"],
         "FLIPKART" => &["FLIPKART"],
         _ => &[],
@@ -493,6 +501,21 @@ pub fn template_rows(
         .collect())
 }
 
+/// reconciled.history_rows: the portal's lines of these order months (the SKU sheets' last 12 months). A month whose
+/// orders or returns are not known has none, so it shows "-", never 0 %. None when no month has any.
+pub fn history_rows(rep: &Rep, months: &[NaiveDate], account: &str, not_final: bool) -> Option<Vec<Line>> {
+    let none = HashMap::new();
+    let mut out = vec![];
+    let mut any = false;
+    for m in months {
+        if let Ok(l) = template_rows(rep, *m, account, &none, not_final) {
+            any = true;
+            out.extend(l);
+        }
+    }
+    any.then_some(out)
+}
+
 /// reconciled.business_figures: (sold, returned) of an order month as the business report counts them.
 pub fn business_figures(rep: &Rep, month: NaiveDate, account: &str) -> (f64, f64) {
     let t = &rep.source;
@@ -779,6 +802,10 @@ impl Drop for Out {
     }
 }
 
+/// A report's last 12 months: the rows of those order months and the months themselves.
+pub type Hist<'a> = (Option<&'a [Line]>, &'a [NaiveDate]);
+
+#[allow(clippy::too_many_arguments)]
 fn report_of(
     out: &mut Out,
     lines: &[Line],
@@ -786,9 +813,18 @@ fn report_of(
     tag: &str,
     master: &Master,
     launch_for: &[&str],
+    hist: Hist,
 ) -> Result<PathBuf> {
     let path = out.path(&format!("{name} SALE RETURN ANALYSIS {tag}.xlsx"));
-    write_report(&path, &prepare(lines), &master.design, &master.launch_dates(launch_for))?;
+    let old = hist.0.map(prepare);
+    write_report(
+        &path,
+        &prepare(lines),
+        &master.design,
+        &master.launch_dates(launch_for),
+        old.as_deref(),
+        hist.1,
+    )?;
     Ok(path)
 }
 
@@ -801,7 +837,15 @@ fn rate_of(sold: i64, returned: i64) -> f64 {
 }
 
 /// engine.write_combined: MYNTRA COMBINED and ALL PORTAL from the portals' lines, one spelling per brand.
-pub fn write_combined(out: &mut Out, built: &[(String, Vec<Line>)], master: &Master, tag: &str) -> Result<Vec<Built>> {
+/// `hist`: each portal's lines of `months` (the SKU sheets' last 12 months).
+pub fn write_combined(
+    out: &mut Out,
+    built: &[(String, Vec<Line>)],
+    master: &Master,
+    tag: &str,
+    hist: &HashMap<String, Option<Vec<Line>>>,
+    months: &[NaiveDate],
+) -> Result<Vec<Built>> {
     let mut results = vec![];
     let myntra: Vec<&(String, Vec<Line>)> = built.iter().filter(|b| b.0.starts_with("MYNTRA")).collect();
     let all: Vec<&(String, Vec<Line>)> = built.iter().collect();
@@ -827,8 +871,26 @@ pub fn write_combined(out: &mut Out, built: &[(String, Vec<Line>)], master: &Mas
         for l in &mut lines {
             l.brand = l.brand.as_deref().and_then(|b| best.get(&key(b)).cloned());
         }
+        // the older months keep a spelling the report's own month does not have
+        let old: Vec<&Vec<Line>> = parts
+            .iter()
+            .filter_map(|p| hist.get(&p.0).and_then(Option::as_ref))
+            .collect();
+        let old: Option<Vec<Line>> = (!old.is_empty()).then(|| {
+            old.into_iter()
+                .flatten()
+                .cloned()
+                .map(|mut l| {
+                    l.brand = l
+                        .brand
+                        .as_deref()
+                        .map(|b| best.get(&key(b)).cloned().unwrap_or_else(|| b.to_string()));
+                    l
+                })
+                .collect()
+        });
         let portals: Vec<&str> = parts.iter().map(|p| p.0.as_str()).collect();
-        let report = report_of(out, &lines, name, tag, master, &portals)?;
+        let report = report_of(out, &lines, name, tag, master, &portals, (old.as_deref(), months))?;
         let (sold, returned) = units(&lines);
         results.push(Built {
             portal: name.into(),
@@ -858,6 +920,8 @@ pub fn build_month(
 ) -> Result<Month> {
     let tag = month.format("%b-%y").to_string().to_uppercase();
     let (mut built, mut results, mut skipped) = (vec![], vec![], vec![]);
+    let months = last_months(month, 12);
+    let mut hist: HashMap<String, Option<Vec<Line>>> = HashMap::new();
     for rep in reps {
         let names: Vec<String> = if rep.portal == "MYNTRA" {
             MYNTRA_ACCOUNTS.iter().map(|a| format!("MYNTRA {a}")).collect()
@@ -895,7 +959,17 @@ pub fn build_month(
                     )),
                 );
             }
-            let report = report_of(out, &lines, &name, &tag, master, &[name.as_str()])?;
+            let old = history_rows(rep, &months, account, true);
+            let report = report_of(
+                out,
+                &lines,
+                &name,
+                &tag,
+                master,
+                &[name.as_str()],
+                (old.as_deref(), &months),
+            )?;
+            hist.insert(name.clone(), old);
             let (sold, returned) = units(&lines);
             results.push(Built {
                 portal: name.clone(),
@@ -910,15 +984,24 @@ pub fn build_month(
             built.push((name, lines));
         }
     }
-    results.extend(write_combined(out, &built, master, &tag)?);
+    results.extend(write_combined(out, &built, master, &tag, &hist, &months)?);
     Ok((results, skipped))
 }
 
 /// engine.build_period: a report per portal over several months plus the combined ones, all named `tag`.
-pub fn build_period(out: &mut Out, frames: &[(String, Vec<Line>)], tag: &str, master: &Master) -> Result<Vec<Built>> {
+/// `hist`: each portal's lines of `months`, the last 12 order months.
+pub fn build_period(
+    out: &mut Out,
+    frames: &[(String, Vec<Line>)],
+    tag: &str,
+    master: &Master,
+    hist: &HashMap<String, Option<Vec<Line>>>,
+    months: &[NaiveDate],
+) -> Result<Vec<Built>> {
     let mut results = vec![];
     for (portal, lines) in frames {
-        let report = report_of(out, lines, portal, tag, master, &[portal.as_str()])?;
+        let old = hist.get(portal).and_then(Option::as_deref);
+        let report = report_of(out, lines, portal, tag, master, &[portal.as_str()], (old, months))?;
         let (sold, returned) = units(lines);
         results.push(Built {
             portal: portal.clone(),
@@ -931,7 +1014,7 @@ pub fn build_period(out: &mut Out, frames: &[(String, Vec<Line>)], tag: &str, ma
             report,
         });
     }
-    results.extend(write_combined(out, frames, master, tag)?);
+    results.extend(write_combined(out, frames, master, tag, hist, months)?);
     Ok(results)
 }
 
@@ -997,6 +1080,9 @@ pub fn rebuild_year(
     if months.iter().all(|(_, m)| m.is_empty()) {
         return Ok(None);
     }
+    let latest = months.iter().flat_map(|(_, m)| m.iter().copied()).max();
+    let last = latest.map(|l| last_months(l, 12)).unwrap_or_default();
+    let mut hist: HashMap<String, Option<Vec<Line>>> = HashMap::new();
     let mut notes = vec![];
     let mut frames: Vec<(String, Vec<Line>)> = vec![];
     for (portal, values) in &months {
@@ -1019,12 +1105,13 @@ pub fn rebuild_year(
         }
         if !lines.is_empty() {
             frames.push((portal.to_string(), lines));
+            hist.insert(portal.to_string(), history_rows(rep, &last, account, false));
         }
     }
     if frames.is_empty() {
         return Ok(None);
     }
-    let results = build_period(out, &frames, &year.to_string(), master).map_err(|e| format!("{e:#}"))?;
+    let results = build_period(out, &frames, &year.to_string(), master, &hist, &last).map_err(|e| format!("{e:#}"))?;
     let months: Vec<String> = frames
         .iter()
         .flat_map(|(_, l)| l.iter().map(|x| x.month.clone()))
@@ -1136,7 +1223,7 @@ pub fn request_messages(problems: &[String], alerts: &[String]) -> Vec<String> {
     }
     if !problems.is_empty() {
         msgs.push(format!(
-            "📦 <b>Return Analysis · report request</b>\n<i>the 9:50 AM run will try again</i>\n\n{}",
+            "📦 <b>Return Analysis · report request</b>\n<i>the report run will try again</i>\n\n{}",
             problems
                 .iter()
                 .map(|p| format!("• {}", esc(p)))
