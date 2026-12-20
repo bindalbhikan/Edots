@@ -1004,3 +1004,72 @@ fn myntra_portal_dry_run() {
     out.push(json!({"step": "cookies", "result": p.cookies()}));
     check("myntra_portal", &g, &replay, out);
 }
+
+#[test]
+fn github_output_dry_run() {
+    use std::path::Path;
+    use ultron_core::wire::Wire;
+    use ultron_portals::services::GitHub;
+    let g = golden("github_output");
+    let st = &g["settings"];
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let wire: Arc<dyn Wire> = replay.clone();
+    let tz = chrono::FixedOffset::east_opt(5 * 3600 + 1800).expect("tz");
+    let gh = GitHub::new(&wire, st["repo"].as_str().expect("repo"), "made-up-gh", tz);
+    let key = st["key"].as_str().expect("key");
+    let tmp = std::env::temp_dir().join(format!("ultron-github-output-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let runs = tmp.join("agent").join("run-output");
+    let listing = |got: Option<PathBuf>| -> Value {
+        let Some(got) = got else { return Value::Null };
+        fn walk(dir: &Path, root: &Path, out: &mut serde_json::Map<String, Value>) {
+            let mut items: Vec<_> = std::fs::read_dir(dir).expect("dir").filter_map(Result::ok).collect();
+            items.sort_by_key(|e| e.path());
+            for e in items {
+                let p = e.path();
+                if p.is_dir() {
+                    walk(&p, root, out);
+                } else {
+                    let rel = p.strip_prefix(root).expect("rel").to_string_lossy().replace('\\', "/");
+                    out.insert(rel, json!(std::fs::read_to_string(&p).expect("text")));
+                }
+            }
+        }
+        let mut files = serde_json::Map::new();
+        walk(&got, &got, &mut files);
+        let at = got
+            .strip_prefix(&runs)
+            .expect("at")
+            .to_string_lossy()
+            .replace('\\', "/");
+        json!({"at": at, "files": files})
+    };
+    let mut out = vec![];
+    for (name, run, k) in [
+        ("output", 91, key),
+        ("output cached", 91, key),
+        ("output running", 92, key),
+        ("output running again", 92, key),
+        ("output none", 93, key),
+        ("output broken", 95, key),
+        ("output no key", 94, ""),
+    ] {
+        out.push(step(name, gh.output(run, &runs, k), listing));
+    }
+    let mut done = serde_json::Map::new();
+    let mut names: Vec<_> = std::fs::read_dir(&runs)
+        .expect("runs")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .collect();
+    names.sort();
+    for p in names.iter().filter(|p| p.extension().is_some_and(|x| x == "done")) {
+        done.insert(
+            p.file_name().expect("name").to_string_lossy().into_owned(),
+            json!(std::fs::read_to_string(p).expect("done")),
+        );
+    }
+    out.push(json!({"step": "done files", "result": done}));
+    let _ = std::fs::remove_dir_all(&tmp);
+    check("github_output", &g, &replay, out);
+}

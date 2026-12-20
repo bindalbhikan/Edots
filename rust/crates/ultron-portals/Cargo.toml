@@ -22,6 +22,8 @@ zip.workspace = true
 polars.workspace = true
 aes.workspace = true
 cbc.workspace = true
+hmac.workspace = true
+sha2.workspace = true
 rust_xlsxwriter.workspace = true
 flate2.workspace = true
 

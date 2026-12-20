@@ -12,9 +12,12 @@ call and miss none, and each step must return what Python returned.
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
+import re
 import sys
+import zipfile
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -1733,10 +1736,139 @@ def myntra_portal() -> None:
                                                "claim": MP_CLAIM, "saved": saved_json, "xlsx": b64(XLSX)})
 
 
+# ------------------------------------------------------------------------------------------- GitHub run output
+
+GHO_REPO = "made-up/ultron"
+GHO_KEY = "made-up-artifact-key"
+GHO_BLOB = "https://blob.example.com"
+
+
+def gho_targz(files: dict[str, str]) -> bytes:
+    """A tar.gz of `files` that is the same on every run (no times, no owners)."""
+    import gzip
+    import tarfile
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        for name, text in files.items():
+            data = text.encode()
+            info = tarfile.TarInfo(name)
+            info.size, info.mtime, info.mode = len(data), 0, 0o644
+            tar.addfile(info, io.BytesIO(data))
+    return gzip.compress(raw.getvalue(), mtime=0)
+
+
+def gho_encrypt(data: bytes, salt: bytes) -> bytes:
+    """openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt, with a made-up fixed salt."""
+    from cryptography.hazmat.primitives import hashes, padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    key_iv = PBKDF2HMAC(hashes.SHA256(), 48, salt, 200000).derive(GHO_KEY.encode())
+    pad = padding.PKCS7(128).padder()
+    enc = Cipher(algorithms.AES(key_iv[:32]), modes.CBC(key_iv[32:])).encryptor()
+    return b"Salted__" + salt + enc.update(pad.update(data) + pad.finalize()) + enc.finalize()
+
+
+def gho_zip(members: dict[str, bytes]) -> bytes:
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in members.items():
+            z.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), data)
+    return raw.getvalue()
+
+
+def gho_route() -> Route:
+    gh = f"/repos/{GHO_REPO}"
+    long_name = "output/files/" + "a-long-folder-name-for-the-pax-header/" * 3 + "sheet.csv"
+    zips = {
+        "1": gho_zip({"output.tar.gz.enc": gho_encrypt(gho_targz(
+            {"output/run.log": "run 91 started\nall done\n", "output/files/a.csv": "sku,units\nS1,4\n",
+             long_name: "x,y\n", "other/skipped.txt": "not under output\n"}), b"made-up1")}),
+        "2": gho_zip({"x/output.tar.gz.enc": gho_encrypt(gho_targz({"run.log": "second artifact\n"}), b"made-up2")}),
+        "3": gho_zip({"readme.txt": b"no encrypted output here"}),
+        "4": gho_zip({"output.tar.gz.enc": gho_encrypt(gho_targz({"output/run.log": "run 92 so far\n"}),
+                                                        b"made-up3")}),
+        "5": gho_zip({"output.tar.gz.enc": b"Salted__made-up4" + b"\x00" * 32}),
+    }
+    arts = {
+        "91": [{"name": "run-output", "archive_download_url": f"https://api.github.com{gh}/actions/artifacts/1/zip"},
+               {"name": "bad name!", "archive_download_url": f"https://api.github.com{gh}/actions/artifacts/2/zip"},
+               {"name": "notes", "archive_download_url": f"https://api.github.com{gh}/actions/artifacts/3/zip"}],
+        "92": [{"name": "agent-watch", "archive_download_url": f"https://api.github.com{gh}/actions/artifacts/4/zip"}],
+        "93": [],
+        "94": [{"name": "run-output", "archive_download_url": f"https://api.github.com{gh}/actions/artifacts/1/zip"}],
+        "95": [{"name": "broken", "archive_download_url": f"https://api.github.com{gh}/actions/artifacts/5/zip"}],
+    }
+    status = {"91": "completed", "92": "in_progress", "93": "completed", "94": "completed", "95": "completed"}
+
+    def route(request: httpx.Request):
+        u = urlsplit(str(request.url))
+        if u.netloc == "blob.example.com":
+            return answer(200, zips[u.path.rsplit("/", 1)[-1]], [("content-type", "application/zip")])
+        m = re.fullmatch(rf"{gh}/actions/runs/(\d+)/artifacts", u.path)
+        if m:
+            return answer(200, {"total_count": len(arts[m[1]]), "artifacts": arts[m[1]]})
+        m = re.fullmatch(rf"{gh}/actions/artifacts/(\d+)/zip", u.path)
+        if m:
+            return answer(302, b"", [("location", f"{GHO_BLOB}/artifacts/{m[1]}")])
+        m = re.fullmatch(rf"{gh}/actions/runs/(\d+)", u.path)
+        if m:
+            return answer(200, {"id": int(m[1]), "name": "Agent", "status": status[m[1]], "conclusion": None,
+                                "path": ".github/workflows/agent.yml", "run_started_at": "2026-12-15T04:00:00Z",
+                                "updated_at": "2026-12-15T04:06:30Z", "head_sha": "abcdef1234567",
+                                "html_url": f"https://github.com{gh}/actions/runs/{m[1]}", "run_attempt": 1})
+        return answer(404, {"message": "Not Found"})
+    return route
+
+
+def gho_listing(base: Path, got: Path | None) -> object:
+    if got is None:
+        return None
+    files = {str(p.relative_to(got)).replace("\\", "/"): p.read_text(encoding="utf-8")
+             for p in sorted(got.rglob("*")) if p.is_file()}
+    return {"at": str(got.relative_to(base)).replace("\\", "/"), "files": files}
+
+
+def github_output() -> None:
+    import tempfile
+    import types
+
+    from ultron.integrations import github
+
+    real_api, real_token, real_config = github.api, github._token, github.config
+    keep = os.environ.get("ARTIFACT_KEY")
+    results: list = []
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        github.api = lambda: f"https://api.github.com/repos/{GHO_REPO}"  # type: ignore[assignment]
+        github._token = "made-up-gh"
+        github.config = types.SimpleNamespace(get=lambda: types.SimpleNamespace(output=base, repo=GHO_REPO))
+        os.environ["ARTIFACT_KEY"] = GHO_KEY
+        runs = base / "agent" / "run-output"
+        try:
+            with Recorder(gho_route()) as rec:
+                step(results, "output", lambda: gho_listing(runs, github.output(91)))
+                step(results, "output cached", lambda: gho_listing(runs, github.output(91)))
+                step(results, "output running", lambda: gho_listing(runs, github.output(92)))
+                step(results, "output running again", lambda: gho_listing(runs, github.output(92)))
+                step(results, "output none", lambda: gho_listing(runs, github.output(93)))
+                step(results, "output broken", lambda: gho_listing(runs, github.output(95)))
+                del os.environ["ARTIFACT_KEY"]
+                step(results, "output no key", lambda: gho_listing(runs, github.output(94)))
+                step(results, "done files", lambda: {p.name: p.read_text(encoding="utf-8")
+                                                     for p in sorted(runs.glob("*.done"))})
+        finally:
+            github.api, github._token, github.config = real_api, real_token, real_config  # type: ignore[assignment]
+            if keep is None:
+                os.environ.pop("ARTIFACT_KEY", None)
+            else:
+                os.environ["ARTIFACT_KEY"] = keep
+    save("github_output", rec.calls, results, {"repo": GHO_REPO, "key": GHO_KEY})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
          "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart,
          "omsguru_stock": omsguru_stock, "services": services,
-         "myntra_portal": myntra_portal}
+         "myntra_portal": myntra_portal, "github_output": github_output}
 
 
 def main(names: list[str]) -> int:

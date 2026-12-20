@@ -4,17 +4,19 @@
 //! * the ULTRON app's Agent mode phone jobs through the Telegram worker (`workings/core/phone.py`)
 //! * the WhatsApp alert through CallMeBot (`integrations/whatsapp.py`)
 //! * the Myntra portal login kept on the Telegram worker (`portals/myntra.py` `from_worker` / `save_to_worker`)
-//! * GitHub Actions runs: lists, one run, its jobs, starting a workflow, running failed jobs again
-//!   (`integrations/github.py`; the run's encrypted output download is not here)
+//! * GitHub Actions runs: lists, one run, its jobs, starting a workflow, running failed jobs again, and a run's
+//!   encrypted output downloaded and unpacked (`integrations/github.py`, `integrations/crypto.py`)
 //!
 //! Each call says what Python says and returns what Python returns; a failure that never stops a Python run
 //! (the dashboard, WhatsApp, the worker's login copy) is a `false` or an empty answer here too.
 
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
 use chrono::{DateTime, FixedOffset, NaiveDateTime};
+use regex::Regex;
 use serde_json::{Map, Value, json};
 use ultron_core::config::env;
 use ultron_core::wire::{self, Session, Wire};
@@ -527,6 +529,81 @@ impl GitHub {
         Ok(())
     }
 
+    fn get_bytes(&self, url: &str) -> Result<Vec<u8>> {
+        let h = self.headers();
+        let pairs: Vec<(&str, &str)> = h.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let r = self.s.get(url).headers(&pairs).send()?;
+        if let Some(msg) = status_error(&r) {
+            bail!(msg);
+        }
+        Ok(r.body)
+    }
+
+    /// The run's decrypted output (run.log + files) under `base`/<run id> (Python: output/agent/run-output); None
+    /// when the run kept no encrypted output. One artifact: that artifact's output folder; several: a folder with one
+    /// subfolder per artifact, named as the artifact. Each artifact is downloaded once; a finished run is kept whole
+    /// (`<run id>.done`). `key`: ARTIFACT_KEY.
+    pub fn output(&self, run_id: i64, base: &Path, key: &str) -> Result<Option<PathBuf>> {
+        let dest = base.join(run_id.to_string());
+        let done = base.join(format!("{run_id}.done"));
+        let pick = |names: &[String]| -> Option<PathBuf> {
+            match names {
+                [] => None,
+                [one] => Some(dest.join(one)),
+                _ => Some(dest.clone()),
+            }
+        };
+        if done.is_file() {
+            let text = std::fs::read_to_string(&done)?;
+            let names: Vec<String> = text.split('\n').filter(|n| !n.is_empty()).map(String::from).collect();
+            return Ok(pick(&names));
+        }
+        let d = self.get(&format!("/actions/runs/{run_id}/artifacts"), &[("per_page", "100")])?;
+        let arts = d
+            .get("artifacts")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut names: Vec<String> = vec![];
+        for (index, art) in arts.iter().enumerate() {
+            let name = artifact_dir(art.get("name").and_then(Value::as_str).unwrap_or(""), index);
+            if !dest.join(&name).is_dir() {
+                if key.is_empty() {
+                    bail!("ARTIFACT_KEY not set: the run's output cannot be read");
+                }
+                let url = art
+                    .get("archive_download_url")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let blob = self.get_bytes(url)?;
+                let mut z = zip::ZipArchive::new(std::io::Cursor::new(blob))?;
+                let member = z
+                    .file_names()
+                    .filter_map(|n| n.ok().map(|n| n.into_owned()))
+                    .find(|n| n.ends_with("output.tar.gz.enc"));
+                let Some(member) = member else {
+                    continue; // an artifact that is not a run's encrypted output
+                };
+                let mut enc = vec![];
+                std::io::Read::read_to_end(&mut z.by_name(&member)?, &mut enc)?;
+                let data = crate::artifact::decrypt(&enc, key)?;
+                let tmp = dest.join(format!(".{name}.part"));
+                let _ = std::fs::remove_dir_all(&tmp);
+                std::fs::create_dir_all(&tmp)?;
+                crate::artifact::untar_gz(&data, &tmp)?;
+                let inner = tmp.join("output");
+                let from = if inner.is_dir() { inner } else { tmp.clone() };
+                std::fs::rename(&from, dest.join(&name))?;
+                let _ = std::fs::remove_dir_all(&tmp);
+            }
+            names.push(name);
+        }
+        if !names.is_empty() && self.run(run_id)?.get("status").and_then(Value::as_str) == Some("completed") {
+            std::fs::write(&done, names.join("\n"))?;
+        }
+        Ok(pick(&names))
+    }
+
     /// Runs the failed jobs of a finished run again (same run id, next attempt).
     pub fn rerun_failed(&self, run_id: i64) -> Result<()> {
         if self.token.is_empty() {
@@ -547,5 +624,17 @@ impl GitHub {
             );
         }
         Ok(())
+    }
+}
+
+static PLAIN_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$").expect("artifact name regex"));
+
+/// A folder name for an artifact: its own name when it is a plain one, else its place in the list.
+pub fn artifact_dir(name: &str, index: usize) -> String {
+    if PLAIN_NAME.is_match(name) {
+        name.to_string()
+    } else {
+        format!("artifact-{}", index + 1)
     }
 }
