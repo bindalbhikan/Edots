@@ -62,6 +62,33 @@ async fn start_runner_runs_only_auto_actions_of_the_agents_own_list() {
 }
 
 #[tokio::test]
+async fn edots_own_actions_start_their_workflow_directly() {
+    let dir = tempfile::tempdir().expect("dir");
+    let ops = Arc::new(FakeOps::default());
+    let c = ctx(
+        Some("analyst"),
+        ops.clone(),
+        Arc::new(MemStore::new()),
+        dir.path(),
+    );
+    let out = Registry::builtin()
+        .call(
+            &c,
+            "start_runner",
+            r#"{"action":"scrape","inputs":{"recipe":"example.json"}}"#,
+        )
+        .await;
+    assert!(out.text.starts_with("started scrape"), "{}", out.text);
+    assert_eq!(
+        ops.done(),
+        vec![Done::Run(
+            "edots-scrape.yml".into(),
+            json!({"recipe": "example.json"})
+        )]
+    );
+}
+
+#[tokio::test]
 async fn outward_actions_only_go_through_propose() {
     let dir = tempfile::tempdir().expect("dir");
     let ops = Arc::new(FakeOps::default());

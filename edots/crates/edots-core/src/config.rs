@@ -20,6 +20,10 @@ pub struct Action {
     /// Only makes a report: runs at once when asked. Every other action waits for the owner's Approve.
     #[serde(default)]
     pub auto: bool,
+    /// eDots's own action (agent.toml [edots.actions]): eDots starts its workflow itself; the worker and the Python
+    /// agent do not know it. Only `auto` ones are allowed.
+    #[serde(default, skip)]
+    pub own: bool,
 }
 
 /// A known command: words that go straight to an action, no model.
@@ -116,6 +120,8 @@ struct RawEdots {
     limits: Option<Limits>,
     #[serde(default)]
     commands: Vec<Command>,
+    #[serde(default)]
+    actions: BTreeMap<String, Action>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -239,6 +245,15 @@ impl EdotsConfig {
         if agents.is_empty() {
             agents = builtin_agents();
         }
+        let mut actions = raw.actions;
+        for (name, mut a) in raw.edots.actions {
+            // eDots's own actions only read (they run without the owner's tap) and never shadow a shared one
+            if !a.auto || actions.contains_key(&name) {
+                continue;
+            }
+            a.own = true;
+            actions.insert(name, a);
+        }
         Ok(Self {
             root: root.to_path_buf(),
             name: raw.edots.name.unwrap_or_else(|| "eDots".into()),
@@ -256,7 +271,7 @@ impl EdotsConfig {
             } else {
                 raw.knowledge.paths
             },
-            actions: raw.actions,
+            actions,
             agents,
             priority,
             models: raw.edots.model.models,
@@ -400,7 +415,8 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
         ),
         agent(
             "analyst",
-            "Analyst: answers a question no working covers from saved files, with a table or an Excel file.",
+            "Analyst: answers a question no working covers from saved files, public web pages and searches, with a \
+             table or an Excel file.",
             &[
                 "read_file",
                 "write_xlsx",
@@ -408,9 +424,12 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
                 "docs_search",
                 "web_search",
                 "web_read",
+                "start_runner",
+                "wait_run",
+                "run_status",
                 "recall",
             ],
-            &[],
+            &["scrape"],
             &[],
         ),
     ]
@@ -440,6 +459,8 @@ mod tests {
         }
         assert_eq!(cfg.priority[&Tier::Fast][0], "groq");
         assert_eq!(cfg.priority[&Tier::Tiny][0], "local");
+        assert!(cfg.actions["scrape"].own && cfg.actions["scrape"].auto);
+        assert!(!cfg.actions["sale"].own);
     }
 
     #[test]

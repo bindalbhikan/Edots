@@ -20,7 +20,8 @@ on:
         default: ""
 
 permissions:
-  actions: read
+  # write: eDots starts its own read-only workflows (agent.toml [edots.actions], e.g. edots-scrape.yml) itself
+  actions: write
   contents: read
 
 jobs:
@@ -41,6 +42,7 @@ jobs:
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
       # the message reaches the shell only as variables, never pasted into the script
       IN_TEXT: ${{ inputs.text }}
       IN_CHAT: ${{ inputs.chat_id }}
@@ -53,6 +55,13 @@ jobs:
           sparse-checkout: |
             agent.toml
             docs
+            edots/searxng
+      - name: Start SearXNG for web_search (in the background; no key)
+        run: |
+          docker run -d --name searxng -p 8080:8080 \
+            -v "$GITHUB_WORKSPACE/edots/searxng/settings.yml:/etc/searxng/settings.yml:ro" \
+            -e SEARXNG_SECRET="$(openssl rand -hex 32)" searxng/searxng > /dev/null || echo "SearXNG not started"
+          echo "EDOTS_SEARXNG_URL=http://localhost:8080" >> "$GITHUB_ENV"
       - name: Get the newest edots
         env:
           GH_TOKEN: ${{ github.token }}

@@ -31,6 +31,8 @@ pub struct RunInfo {
 pub trait Ops: Send + Sync {
     /// Starts an `auto` action (only makes a report) at once. Returns what the worker said.
     async fn run_action(&self, action: &str, inputs: &Value, chat: &str) -> Result<String>;
+    /// Starts one of eDots's own workflows (agent.toml [edots.actions], read-only) on main.
+    async fn dispatch(&self, workflow: &str, inputs: &Value) -> Result<String>;
     /// Sends the owner an Approve / Reject card for an action; returns the approval id.
     async fn propose(
         &self,
@@ -139,6 +141,34 @@ fn run_info(v: &Value) -> RunInfo {
 
 #[async_trait]
 impl Ops for LiveOps {
+    async fn dispatch(&self, workflow: &str, inputs: &Value) -> Result<String> {
+        if self.github_token.is_empty() {
+            return Err(anyhow!(
+                "GITHUB_TOKEN is not set: {workflow} cannot be started"
+            ));
+        }
+        let res = self
+            .http
+            .post(format!(
+                "https://api.github.com/repos/{}/actions/workflows/{workflow}/dispatches",
+                self.repo
+            ))
+            .bearer_auth(&self.github_token)
+            .header("Accept", "application/vnd.github+json")
+            .json(&json!({"ref": "main", "inputs": inputs}))
+            .send()
+            .await
+            .context("GitHub")?;
+        if res.status().as_u16() != 204 {
+            let body = res.text().await.unwrap_or_default();
+            return Err(anyhow!(
+                "GitHub did not start {workflow}: {}",
+                body.chars().take(200).collect::<String>()
+            ));
+        }
+        Ok(format!("{workflow} started"))
+    }
+
     async fn run_action(&self, action: &str, inputs: &Value, chat: &str) -> Result<String> {
         let v = self
             .worker
@@ -282,6 +312,11 @@ impl ShadowOps {
 
 #[async_trait]
 impl Ops for ShadowOps {
+    async fn dispatch(&self, workflow: &str, inputs: &Value) -> Result<String> {
+        self.push(Done::Run(workflow.into(), inputs.clone()));
+        Ok(format!("shadow run: {workflow} was not started"))
+    }
+
     async fn run_action(&self, action: &str, inputs: &Value, _chat: &str) -> Result<String> {
         self.push(Done::Run(action.into(), inputs.clone()));
         Ok(format!(
@@ -355,6 +390,14 @@ impl FakeOps {
 
 #[async_trait]
 impl Ops for FakeOps {
+    async fn dispatch(&self, workflow: &str, inputs: &Value) -> Result<String> {
+        self.done
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(Done::Run(workflow.into(), inputs.clone()));
+        Ok(format!("{workflow} started"))
+    }
+
     async fn run_action(&self, action: &str, inputs: &Value, _chat: &str) -> Result<String> {
         self.done
             .lock()

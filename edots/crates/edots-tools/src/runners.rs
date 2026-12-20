@@ -111,8 +111,13 @@ impl Tool for StartRunner {
             );
         }
         let inputs = json!(a.inputs);
-        let workflow = ctx.cfg.actions[&a.action].workflow.clone();
-        let said = ctx.ops.run_action(&a.action, &inputs, &ctx.chat).await?;
+        let def = &ctx.cfg.actions[&a.action];
+        let workflow = def.workflow.clone();
+        let said = if def.own {
+            ctx.ops.dispatch(&workflow, &inputs).await?
+        } else {
+            ctx.ops.run_action(&a.action, &inputs, &ctx.chat).await?
+        };
         let run = RunRecord {
             id: edots_core::new_id(),
             task_id: ctx.task_id.clone(),
