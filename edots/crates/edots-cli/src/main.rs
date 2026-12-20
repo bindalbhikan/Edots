@@ -74,7 +74,7 @@ fn source(s: &str) -> Source {
 }
 
 /// Every tool, the optional crates' ones included.
-pub fn registry() -> Registry {
+pub fn registry() -> Arc<Registry> {
     let mut r = Registry::builtin();
     r.add(Arc::new(edots_webread::WebRead::new()));
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
@@ -82,7 +82,7 @@ pub fn registry() -> Registry {
     r.add(Arc::new(edots_analyst::RunQuery));
     #[cfg(feature = "docs")]
     r.add(Arc::new(edots_docsearch::DocsSearch::new()));
-    r
+    edots_tools::recipes::with_recipes(r)
 }
 
 /// Builds the engine for a mode.
@@ -143,7 +143,7 @@ pub async fn engine(mode: Mode) -> Result<Engine> {
         cfg,
         store,
         router,
-        tools: Arc::new(registry()),
+        tools: registry(),
         ops,
         workroot,
     })

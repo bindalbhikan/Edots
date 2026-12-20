@@ -9,6 +9,7 @@
 pub mod files;
 pub mod knowledge;
 pub mod ops;
+pub mod recipes;
 pub mod runners;
 
 use std::collections::BTreeMap;
@@ -127,7 +128,7 @@ pub fn args<T: DeserializeOwned>(v: Value) -> Result<T> {
 }
 
 /// The coordinator's own tools (sub-agents get their profile's list).
-pub const COORDINATOR_TOOLS: [&str; 9] = [
+pub const COORDINATOR_TOOLS: [&str; 12] = [
     "list_actions",
     "start_runner",
     "run_status",
@@ -137,6 +138,9 @@ pub const COORDINATOR_TOOLS: [&str; 9] = [
     "remember",
     "send_file",
     "read_file",
+    "list_recipes",
+    "run_recipe",
+    "save_recipe",
 ];
 
 /// Every tool eDots has, by name.

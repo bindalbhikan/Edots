@@ -51,6 +51,8 @@ pub trait Store: Send + Sync {
     async fn put_note(&self, note: &Note) -> StoreResult<()>;
     async fn turns(&self, chat: &str, limit: usize) -> StoreResult<Vec<Turn>>;
     async fn add_turn(&self, chat: &str, turn: &Turn) -> StoreResult<()>;
+    async fn recipes(&self) -> StoreResult<Vec<Recipe>>;
+    async fn put_recipe(&self, recipe: &Recipe) -> StoreResult<()>;
     /// The scopes of an MCP client token (by its SHA-256 hash), None when unknown or revoked.
     async fn mcp_scopes(&self, token_hash: &str) -> StoreResult<Option<(String, Vec<String>)>>;
 }
@@ -69,6 +71,7 @@ struct Inner {
     notes: Vec<Note>,
     turns: HashMap<String, Vec<Turn>>,
     tokens: HashMap<String, (String, Vec<String>)>,
+    recipes: Vec<Recipe>,
 }
 
 /// Everything in memory: tests and offline runs.
@@ -294,6 +297,19 @@ impl Store for MemStore {
             .entry(chat.to_string())
             .or_default()
             .push(turn.clone());
+        Ok(())
+    }
+
+    async fn recipes(&self) -> StoreResult<Vec<Recipe>> {
+        Ok(self.lock().recipes.clone())
+    }
+
+    async fn put_recipe(&self, recipe: &Recipe) -> StoreResult<()> {
+        let mut g = self.lock();
+        match g.recipes.iter_mut().find(|r| r.name == recipe.name) {
+            Some(r) => *r = recipe.clone(),
+            None => g.recipes.push(recipe.clone()),
+        }
         Ok(())
     }
 

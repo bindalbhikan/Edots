@@ -339,6 +339,22 @@ impl Store for WorkerStore {
         Ok(())
     }
 
+    async fn recipes(&self) -> StoreResult<Vec<Recipe>> {
+        let v = self.w.ok(Method::GET, "/api/edots/recipes", None).await?;
+        field(&v, "recipes")
+    }
+
+    async fn put_recipe(&self, recipe: &Recipe) -> StoreResult<()> {
+        self.w
+            .send(
+                Method::PUT,
+                &format!("/api/edots/recipes/{}", enc(&recipe.name)),
+                recipe,
+            )
+            .await?;
+        Ok(())
+    }
+
     async fn mcp_scopes(&self, token_hash: &str) -> StoreResult<Option<(String, Vec<String>)>> {
         let (status, v) = self
             .w

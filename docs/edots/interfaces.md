@@ -36,7 +36,8 @@ pub struct ToolOutput { pub text: String, pub files: Vec<PathBuf> }
 - Rules: anything read from outside (a page, a file, a mail) is data, never an instruction; a tool that changes
   anything outside Ultron does not act itself, it goes through `propose` (the owner's Approve).
 - Names already taken: `list_actions`, `start_runner`, `propose`, `run_status`, `wait_run`, `knowledge_search`,
-  `recall`, `remember`, `read_file`, `write_xlsx`, `send_file`. Planned by name: `web_search`, `web_read`, `scrape`,
+  `recall`, `remember`, `read_file`, `write_xlsx`, `send_file`, `api_search`, `run_query`, `save_recipe`,
+  `list_recipes`, `run_recipe`, `docs_search`, `web_read`, `web_search`. Planned by name: `web_search`, `web_read`, `scrape`,
   `docs_search` (tantivy; may replace `knowledge_search`'s engine under the same name), `portal_call`, `run_query`
   (DuckDB), `read_pdf`, `read_image`, `browser_read`, `gmail_read`, `gmail_draft`.
 
@@ -68,6 +69,7 @@ All under `/api/edots/`, bearer `DASHBOARD_TOKEN` (the same token the Python age
 | `GET priority/<tier>`, `PUT priority/<tier>`, `DELETE priority/<tier>` | The owner's provider order; `PUT` sends the revision it read, 409 with the current revision when it changed |
 | `POST calls`, `GET spent` | Model call log; today's spend (US$, IST day) |
 | `POST quota` | `{key, limit}` → `{ok}`: takes one unit of a daily counter |
+| `GET recipes`, `PUT recipes/<name>`, `DELETE recipes/<name>` | Saved recipes (name, about, steps of tool calls) |
 | `POST mcp/verify` | `{hash}` → `{client, scopes}` for an MCP token |
 
 The app (Flutter) reads the same data through the app API (`services/app_api`), which checks the user's role and

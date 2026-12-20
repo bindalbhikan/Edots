@@ -16,6 +16,9 @@
 //   PUT    /api/edots/profiles/<name>    one agent profile; with `revision` saved only over that revision
 //                                        (0: none saved) -> {ok, revision}; else 409 {error, revision: current}
 //   DELETE /api/edots/profiles/<name>    an agent profile the owner added                        -> {ok} | 404
+//   GET    /api/edots/recipes            saved recipes (name, about, steps)                       -> {recipes}
+//   PUT    /api/edots/recipes/<name>     one recipe (a job that worked, saved by name)            -> {ok}
+//   DELETE /api/edots/recipes/<name>     one recipe                                              -> {ok} | 404
 //   GET    /api/edots/priority/<tier>    the owner's provider order        -> {priority: {tier, providers, revision} | null}
 //   PUT    /api/edots/priority/<tier>    {tier, providers, revision}: saved only when revision is the saved one
 //                                        (0 when none is saved) -> {revision}; else 409 {error, revision: current}
@@ -282,6 +285,36 @@ export function makeEdots({
     return row ? ok() : bad("not found", 404);
   }
 
+  // ---- recipes: a job that worked, saved by name (calls of read tools, the SQL, the output) ----
+
+  async function listRecipes(env) {
+    const { results } = await env[db].prepare("SELECT name,body,created,updated FROM edots_recipe ORDER BY name").all();
+    return Response.json({ recipes: results.map((r) => ({ ...parse(r.body, {}), name: r.name, created: r.created, updated: r.updated })) });
+  }
+
+  async function putRecipe(env, name, r) {
+    if (!PROFILE_NAME.test(name)) return bad("bad recipe name");
+    if (!Array.isArray(r.steps) || r.steps.length < 1 || r.steps.length > 30) return bad("a recipe has 1 to 30 steps");
+    const steps = [];
+    for (const st of r.steps) {
+      if (!st || typeof st !== "object" || typeof st.tool !== "string" || !/^[a-z_]{2,40}$/.test(st.tool)) return bad("bad step");
+      const args = st.args && typeof st.args === "object" && !Array.isArray(st.args) ? st.args : {};
+      if (JSON.stringify(args).length > 8000) return bad("a step's arguments are too long");
+      steps.push({ tool: st.tool, args });
+    }
+    const body = { about: str(r.about, 500), steps, task_id: str(r.task_id, 64) };
+    const now = nowSec();
+    await env[db].prepare(`INSERT INTO edots_recipe(name,body,created,updated) VALUES(?,?,?,?)
+      ON CONFLICT(name) DO UPDATE SET body=excluded.body,updated=excluded.updated`).bind(name, JSON.stringify(body), now, now).run();
+    return ok();
+  }
+
+  async function deleteRecipe(env, name) {
+    if (!PROFILE_NAME.test(name)) return bad("bad recipe name");
+    const row = await env[db].prepare("DELETE FROM edots_recipe WHERE name=? RETURNING name").bind(name).first();
+    return row ? ok() : bad("not found", 404);
+  }
+
   // ---- provider order ----
 
   async function getPriority(env, tier) {
@@ -422,6 +455,11 @@ export function makeEdots({
           if (id === undefined && m === "GET") return await listProfiles(env);
           if (id !== undefined && m === "PUT") return await putProfile(env, id, await jsonBody(request));
           if (id !== undefined && m === "DELETE") return await deleteProfile(env, id);
+          break;
+        case "recipes":
+          if (id === undefined && m === "GET") return await listRecipes(env);
+          if (id !== undefined && m === "PUT") return await putRecipe(env, id, await jsonBody(request));
+          if (id !== undefined && m === "DELETE") return await deleteRecipe(env, id);
           break;
         case "priority":
           if (id === undefined || !TIERS.has(id)) break;

@@ -268,3 +268,23 @@ pub struct TaskPage {
     pub runs: Vec<RunRecord>,
     pub approvals: Vec<Approval>,
 }
+
+/// One call of a recipe: a tool and its arguments.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RecipeStep {
+    pub tool: String,
+    #[serde(default)]
+    pub args: serde_json::Value,
+}
+
+/// A job that worked, saved by name (docs/edots/plan.md, Recipes): its tool calls in order, re-run by name.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Recipe {
+    pub name: String,
+    #[serde(default)]
+    pub about: String,
+    pub steps: Vec<RecipeStep>,
+    /// The task it was saved from.
+    #[serde(default)]
+    pub task_id: String,
+}

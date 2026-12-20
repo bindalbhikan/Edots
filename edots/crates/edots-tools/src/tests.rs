@@ -219,3 +219,36 @@ fn every_schema_is_an_object() {
         assert!(s.get("properties").is_some(), "{t}: {s}");
     }
 }
+
+#[tokio::test]
+async fn a_recipe_is_saved_and_runs_its_steps_again() {
+    let dir = tempfile::tempdir().expect("dir");
+    let ops = Arc::new(FakeOps::default());
+    let store = Arc::new(MemStore::new());
+    let c = ctx(None, ops.clone(), store.clone(), dir.path());
+    let r = recipes::with_recipes(Registry::builtin());
+    let out = r
+        .call(&c, "save_recipe", r#"{"name":"sale_now","about":"today's sale report","steps":[{"tool":"start_runner","args":{"action":"sale","inputs":{"today":"1"}}}]}"#)
+        .await;
+    assert_eq!(out.text, "saved recipe sale_now (1 steps)");
+    let out = r
+        .call(
+            &c,
+            "save_recipe",
+            r#"{"name":"bad","about":"x","steps":[{"tool":"remember","args":{}}]}"#,
+        )
+        .await;
+    assert!(out.text.contains("cannot be in a recipe"), "{}", out.text);
+    let out = r.call(&c, "list_recipes", "{}").await;
+    assert_eq!(out.text, "sale_now: today's sale report (start_runner)");
+    let out = r.call(&c, "run_recipe", r#"{"name":"sale_now"}"#).await;
+    assert!(
+        out.text.contains("step 1 (start_runner): started sale"),
+        "{}",
+        out.text
+    );
+    assert_eq!(
+        ops.done(),
+        vec![Done::Run("sale".into(), json!({"today": "1"}))]
+    );
+}

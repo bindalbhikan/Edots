@@ -140,3 +140,17 @@ test('model calls add up to today\'s spend; profiles, rules and MCP tokens', asy
   await db.prepare('UPDATE edots_mcp_token SET revoked=2 WHERE hash=?').bind(hash).run();
   assert.equal((await call('/api/edots/mcp/verify', 'POST', { hash })).status, 404);
 });
+
+test('recipes are saved by name, listed and deleted', async () => {
+  const recipe = { about: 'AJIO late pickups', steps: [{ tool: 'start_runner', args: { action: 'ajiotat' } },
+    { tool: 'run_query', args: { files: ['tat.csv'], sql: 'select 1' } }] };
+  assert.equal((await call('/api/edots/recipes/ajio_late', 'PUT', recipe)).status, 200);
+  assert.equal((await call('/api/edots/recipes/Bad Name', 'PUT', recipe)).status, 400);
+  assert.equal((await call('/api/edots/recipes/empty', 'PUT', { steps: [] })).status, 400);
+  const list = await (await call('/api/edots/recipes')).json() as any;
+  assert.equal(list.recipes.length, 1);
+  assert.equal(list.recipes[0].name, 'ajio_late');
+  assert.deepEqual(list.recipes[0].steps, recipe.steps);
+  assert.equal((await call('/api/edots/recipes/ajio_late', 'DELETE')).status, 200);
+  assert.equal((await call('/api/edots/recipes/ajio_late', 'DELETE')).status, 404);
+});
