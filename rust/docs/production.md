@@ -9,7 +9,7 @@ A bot moves to Rust in three steps:
 
 1. **Whole run written**: `ultron run <bot>` exists (`crates/ultron-cli/src/run.rs`), each part checked against
    Python on goldens (rules: the shadow goldens; page reading: `fixtures/golden/*.json`).
-2. **Rehearsal** (`rehearse` in `rust/engine.conf`): every scheduled run, Python runs the bot as before, then the Rust
+2. **Rehearsal** (`rehearse` in `scripts/github/engine.conf`): every scheduled run, Python runs the bot as before, then the Rust
    run does the same job with every outward step held back (no push, no Telegram, no upload). It compares what it
    would have sent with what the Python run recorded (`output/shadow/<bot>/bundle.json`); the public log shows
    `rehearsal <bot> <check>: same | differs`, the values stay in the encrypted output (`rust-run/<bot>/rehearsal.json`).
@@ -20,7 +20,7 @@ A bot moves to Rust in three steps:
 
 ## The switch
 
-`rust/engine.conf` holds one line per bot (`stock = rust`); a bot not listed runs on Python. The repo variable
+`scripts/github/engine.conf` holds one line per bot (`stock = rust`); a bot not listed runs on Python. The repo variable
 `RUST_ENGINE` overrides a line without a commit (`stock=python,inv-push=rust`): that is the way back for one bot.
 Rust's own network calls are on only inside `ultron run` steps (`ULTRON_RUST_LIVE=1`, set by `ci_run.sh`); a
 rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) but sends nothing.
@@ -29,8 +29,8 @@ rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) 
 
 | Bot | Whole Rust run | Engine | Notes |
 |---|---|---|---|
-| `inv-push` (OMSGuru inventory push) | ✅ login, channels, Push Inventory, summary | rehearse | `--dry-run` too; `--retry-failed` (inv-retry) stays Python |
-| `stock` (Stock-out alert) | ✅ login, inventory exports per warehouse, order list lines (`omsguru::lines`, golden `order_lines.json`), rules, report inline or with the Excel | rehearse | |
+| `inv-push` (OMSGuru inventory push) | ✅ login, channels, Push Inventory, summary | rust (20 Dec: rehearsal picked the same channels) | `--dry-run` too; `--retry-failed` (inv-retry) stays Python |
+| `stock` (Stock-out alert) | ✅ login, inventory exports per warehouse, order list lines (`omsguru::lines`, golden `order_lines.json`), rules, report inline or with the Excel | rust (20 Dec: rehearsal sent the same text) | |
 | `sla` (SLA warning, 12 PM and 3 PM) | ✅ login, order list lines, each Myntra account's WP lines from the Seller API (token read from OMSGuru's channel page; a failed account keeps OMSGuru's lines), channel names from agent.toml, report inline or with the Excel | rehearse | a rehearsal uses the Python run's clock (same over / today) |
 | `listings` (Listing health, 11:30 AM) | ✅ login, inventory exports, listing export (from the first warehouse), checks, Failed tab, UnManaged count, report | rehearse | |
 | `labels` (Label check, 6 PM) | ✅ ERP login and report 62 from LABEL_ERP_DAYS back, order list lines, checks, packer table, report | rehearse | |

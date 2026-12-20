@@ -1,7 +1,7 @@
 # Ultron in Rust
 
 Ultron's move from Python to Rust (owner, 14 Dec 2026; production from 20 Dec 2026). A bot runs on Rust when
-`rust/engine.conf` says so and its whole Rust run (`ultron run <bot>`) has matched Python in rehearsals on real runs;
+`scripts/github/engine.conf` says so and its whole Rust run (`ultron run <bot>`) has matched Python in rehearsals on real runs;
 every other bot still runs `python run.py <bot>`. How a bot moves, the switch and the way back:
 [docs/production.md](docs/production.md).
 

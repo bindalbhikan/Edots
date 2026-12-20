@@ -15,19 +15,19 @@ export ULTRON_OUTPUT="$PWD/output"     # the bots write here; it is packed and e
 # printed in the public log by scripts/github/measure_run.py
 MEASURE="${RUNNER_TEMP:-/tmp}/ultron-measure.txt"
 rm -f "$MEASURE"
-# Which engine runs this bot (rust/docs/production.md): rust/engine.conf, a line overridden by the repo variable
+# Which engine runs this bot (rust/docs/production.md): scripts/github/engine.conf, a line overridden by the repo variable
 # RUST_ENGINE ("stock=python,inv-push=rust"). python = Python only; rehearse = Python runs it, then the Rust run does the
 # same with nothing sent and compares; rust = the Rust run is production, Python runs only when Rust stops before
 # sending anything (exit 3) or has no Rust run for these arguments (exit 2).
 engine_of() {
   local bot=$1 mode=python line k v pair
-  if [ -f rust/engine.conf ]; then
+  if [ -f scripts/github/engine.conf ]; then
     while IFS= read -r line || [ -n "$line" ]; do
       line=${line%%#*}
       case "$line" in *=*) ;; *) continue ;; esac
       k=$(echo "${line%%=*}" | xargs); v=$(echo "${line#*=}" | xargs)
       [ "$k" = "$bot" ] && mode=$v
-    done < rust/engine.conf
+    done < scripts/github/engine.conf
   fi
   local IFS=,
   for pair in ${RUST_ENGINE:-}; do

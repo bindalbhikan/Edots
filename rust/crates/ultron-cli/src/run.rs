@@ -1,5 +1,5 @@
 //! `ultron run <bot>`: a working run whole in Rust (login, read, rules, Telegram), the production path of the bots
-//! that rust/engine.conf (or the repo variable RUST_ENGINE) puts on Rust (rust/docs/production.md).
+//! that scripts/github/engine.conf (or the repo variable RUST_ENGINE) puts on Rust (rust/docs/production.md).
 //!
 //! Exit codes: 0 done, 1 failed (Telegram told, like Python's run_bot), 2 this bot or these arguments have no Rust
 //! run (nothing done), 3 failed before anything left for a portal or Telegram (nothing told: scripts/github/ci_run.sh
