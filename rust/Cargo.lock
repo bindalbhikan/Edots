@@ -4173,6 +4173,7 @@ dependencies = [
  "anyhow",
  "chrono",
  "clap",
+ "regex",
  "serde_json",
  "ultron-agent",
  "ultron-core",

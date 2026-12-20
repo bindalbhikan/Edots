@@ -215,6 +215,22 @@ def work_schedule() -> dict:
     return run()
 
 
+def order_lines() -> dict:
+    """The order list lines (ultron.portals.omsguru_orders._read_window, one page) of a made-up page, and the pages
+    that stop the read (a channel link without an id, no SLA Date column)."""
+    from ultron.portals import omsguru_orders as oo
+    from ultron.portals.omsguru import BASE_URL
+    start, end = datetime(2026, 12, 4), datetime(2026, 12, 6)
+
+    def window(name: str):
+        def one():
+            lines, rows = oo._read_window(client({f"{BASE_URL}/orders": page(name)}), start, end, 1)
+            return {"lines": lines, "rows": rows}
+        return error_of(one)
+    return {"page": window("order_lines.html"), "bad_channel": window("order_lines_bad_channel.html"),
+            "no_sla": window("order_lines_no_sla.html")}
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat), ("morning", morning),
@@ -222,7 +238,7 @@ def main() -> int:
                        ("portal_sale", portal_sale), ("sale", sale),
                        ("work_schedule", work_schedule), ("flipkart_listing_file", flipkart_listing_file),
                        ("flipkart_calc", flipkart_calc), ("flipkart_price", flipkart_price),
-                       ("flipkart_price_part", flipkart_price_part)]:
+                       ("flipkart_price_part", flipkart_price_part), ("order_lines", order_lines)]:
         text = json.dumps(make(), ensure_ascii=False, indent=1, default=str) + "\n"
         (OUT / f"{name}.json").write_text(text, encoding="utf-8")
         print(f"wrote {OUT / name}.json")

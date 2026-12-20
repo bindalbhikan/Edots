@@ -192,6 +192,10 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 - **Every edit updates the docs and the memory** (owner, 23 Nov 2026): this file and the pages in the same commit,
   `python scripts/docs/sync_docs.py` before it, and the agent memory note right after (not only at the end).
 
+- **Rust in production** (owner, 20 Dec 2026): `rust/engine.conf` picks each bot's engine (python / rehearse / rust;
+  the repo variable `RUST_ENGINE` overrides a line, the way back for one bot); `ultron run <bot>` is the whole Rust run,
+  Python runs when it stops before sending anything (`rust/docs/production.md`). Last Python-only state: ae8c605.
+
 OMSGuru failed inventory is warehouse-specific. Select a warehouse before reading its Failed queue.
 
 Business reporting and monthly and yearly return analysis share the active Myntra account list, including for saved report filenames.

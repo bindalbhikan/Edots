@@ -5,6 +5,8 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod run;
+
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
@@ -74,6 +76,27 @@ enum Command {
         #[arg(long)]
         dir: PathBuf,
     },
+    /// A bot run whole in Rust (rust/docs/production.md): `ultron run <bot> [--rehearse] [--no-telegram] [--dry-run]`.
+    /// Exit 0 done, 1 failed (told on Telegram), 2 no Rust run for it, 3 failed before anything was sent (run Python)
+    Run {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+    /// The run's log, masked, into Drive AGENT WORK/AGENT LOGS (core/hyperlog.py), for a Rust run
+    Hyperlog {
+        /// the bot's title, as run_bot names it
+        #[arg(long)]
+        title: String,
+        /// the run's exit code
+        #[arg(long)]
+        code: i32,
+        /// when the run started, YYYY-MM-DD HH:MM:SS (local time)
+        #[arg(long)]
+        started: String,
+        file: PathBuf,
+    },
+    /// The title of a bot with a whole Rust run (exit 2 when it has none)
+    RunTitle { bot: String },
     /// A bot of run.py: not ported yet
     #[command(external_subcommand)]
     Bot(Vec<String>),
@@ -129,6 +152,21 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::AjioTat { shadow, live, workers } => return ajio_tat_shadow(&shadow, live, workers),
         Command::Myntra { shadow } => return myntra_shadow(&shadow),
         Command::Shadow { bot, dir } => return bot_shadow(&bot, &dir),
+        Command::Run { args } => return Ok(run::main(&args)),
+        Command::Hyperlog {
+            title,
+            code,
+            started,
+            file,
+        } => {
+            let when = chrono::NaiveDateTime::parse_from_str(&started, "%Y-%m-%d %H:%M:%S")
+                .unwrap_or_else(|_| chrono::Local::now().naive_local());
+            return Ok(run::upload_log(&title, code == 0, &file, when));
+        }
+        Command::RunTitle { bot } => match run::BOTS.iter().find(|(b, _)| *b == bot) {
+            Some((_, title)) => println!("{title}"),
+            None => return Ok(ExitCode::from(2)),
+        },
         Command::Bot(args) => {
             let bot = args.first().map(String::as_str).unwrap_or("");
             eprintln!(

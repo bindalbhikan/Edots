@@ -15,15 +15,73 @@ export ULTRON_OUTPUT="$PWD/output"     # the bots write here; it is packed and e
 # printed in the public log by scripts/github/measure_run.py
 MEASURE="${RUNNER_TEMP:-/tmp}/ultron-measure.txt"
 rm -f "$MEASURE"
-if [ -n "${RUN_TIMEOUT:-}" ]; then
-  python scripts/github/measure_run.py "$MEASURE" timeout -k 60 "$RUN_TIMEOUT" python run.py "$@" > output/run.log 2>&1
-else
-  python scripts/github/measure_run.py "$MEASURE" python run.py "$@" > output/run.log 2>&1
+# Which engine runs this bot (rust/docs/production.md): rust/engine.conf, a line overridden by the repo variable
+# RUST_ENGINE ("stock=python,inv-push=rust"). python = Python only; rehearse = Python runs it, then the Rust run does the
+# same with nothing sent and compares; rust = the Rust run is production, Python runs only when Rust stops before
+# sending anything (exit 3) or has no Rust run for these arguments (exit 2).
+engine_of() {
+  local bot=$1 mode=python line k v pair
+  if [ -f rust/engine.conf ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      line=${line%%#*}
+      case "$line" in *=*) ;; *) continue ;; esac
+      k=$(echo "${line%%=*}" | xargs); v=$(echo "${line#*=}" | xargs)
+      [ "$k" = "$bot" ] && mode=$v
+    done < rust/engine.conf
+  fi
+  local IFS=,
+  for pair in ${RUST_ENGINE:-}; do
+    case "$pair" in *=*) ;; *) continue ;; esac
+    k=$(echo "${pair%%=*}" | xargs); v=$(echo "${pair#*=}" | xargs)
+    [ "$k" = "$1" ] && mode=$v
+  done
+  echo "$mode"
+}
+engine=$(engine_of "$1")
+rust_title=""
+if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
+  rust_title=$("$ULTRON_RUST" run-title "$1" 2>/dev/null) || rust_title=""
 fi
-status=$?
-[ -s "$MEASURE" ] && cat "$MEASURE"
-[ "$status" = 124 ] && echo "run.py $1 stopped after RUN_TIMEOUT=$RUN_TIMEOUT" | tee -a output/run.log
-echo "run.py $1 finished with exit code $status (log and output: encrypted artifact)"
+[ "$engine" != python ] && [ -z "$rust_title" ] && echo "engine $engine for $1, but no Rust run in this binary: Python runs it"
+status=""
+if [ "$engine" = rust ] && [ -n "$rust_title" ]; then
+  started=$(date '+%Y-%m-%d %H:%M:%S')
+  if [ -n "${RUN_TIMEOUT:-}" ]; then
+    ULTRON_RUST_LIVE=1 python scripts/github/measure_run.py "$MEASURE" timeout -k 60 "$RUN_TIMEOUT" "$ULTRON_RUST" run "$@" > output/run.log 2>&1
+  else
+    ULTRON_RUST_LIVE=1 python scripts/github/measure_run.py "$MEASURE" "$ULTRON_RUST" run "$@" > output/run.log 2>&1
+  fi
+  status=$?
+  [ -s "$MEASURE" ] && cat "$MEASURE"
+  echo "rust run $1 finished with exit code $status (engine rust; log and output: encrypted artifact)"
+  if [ "$status" = 2 ] || [ "$status" = 3 ]; then
+    echo "rust run $1 sent nothing (exit $status): the Python bot runs it"
+    mv output/run.log output/rust-run.log
+    status=""
+  elif [ "${RUN_MODE:-}" = github-actions ] && [ "${HYPERLOG:-1}" != 0 ]; then
+    ULTRON_RUST_LIVE=1 "$ULTRON_RUST" hyperlog --title "$rust_title" --code "$status" --started "$started" output/run.log
+  fi
+fi
+if [ -z "$status" ]; then
+  rm -f "$MEASURE"
+  if [ -n "${RUN_TIMEOUT:-}" ]; then
+    python scripts/github/measure_run.py "$MEASURE" timeout -k 60 "$RUN_TIMEOUT" python run.py "$@" > output/run.log 2>&1
+  else
+    python scripts/github/measure_run.py "$MEASURE" python run.py "$@" > output/run.log 2>&1
+  fi
+  status=$?
+  [ -s "$MEASURE" ] && cat "$MEASURE"
+  [ "$status" = 124 ] && echo "run.py $1 stopped after RUN_TIMEOUT=$RUN_TIMEOUT" | tee -a output/run.log
+  echo "run.py $1 finished with exit code $status (log and output: encrypted artifact)"
+fi
+# Rehearsal: the Rust run of the same job right after Python's, every outward step held back (no push, no Telegram,
+# no upload); it compares what it would have sent with what this Python run recorded. Never changes the exit code;
+# the public log gets only check names and same / differs.
+if [ "$engine" = rehearse ] && [ -n "$rust_title" ]; then
+  ULTRON_RUST_LIVE=1 timeout -k 30 "${REHEARSAL_TIMEOUT:-25m}" "$ULTRON_RUST" run "$@" --rehearse > output/rust-rehearsal.log 2>&1
+  echo "rust rehearsal $1 finished with exit code $? (0 = ran, other = failed or stopped; details encrypted)"
+  grep -E '^rehearsal ' output/rust-rehearsal.log || true
+fi
 # Rust shadow (rust/docs/ajio-tat.md): the prebuilt `ultron` (ULTRON_RUST, downloaded by the workflow) reruns the
 # bot's rules on what this Python run recorded and compares the answers. It sends nothing and never changes the
 # run's exit code; the public log gets counts only, the details stay in the encrypted output (shadow/diff.json).

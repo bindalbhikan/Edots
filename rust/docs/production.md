@@ -1,0 +1,37 @@
+# Rust in production: `ultron run`, rehearsals and the engine switch
+
+The owner's call of 20 Dec 2026: Ultron moves to Rust, working by working, with the Python code kept as the way back
+(the last Python-only production state is commit ae8c605, and its source zip is on the owner's project folder).
+
+A shadow (shadows.md) only reruns a working's rules on what the Python run read. A **whole Rust run**
+(`ultron run <bot>`) does the job itself: it logs in, reads the portal, applies the rules and sends the report.
+A bot moves to Rust in three steps:
+
+1. **Whole run written**: `ultron run <bot>` exists (`crates/ultron-cli/src/run.rs`), each part checked against
+   Python on goldens (rules: the shadow goldens; page reading: `fixtures/golden/*.json`).
+2. **Rehearsal** (`rehearse` in `rust/engine.conf`): every scheduled run, Python runs the bot as before, then the Rust
+   run does the same job with every outward step held back (no push, no Telegram, no upload). It compares what it
+   would have sent with what the Python run recorded (`output/shadow/<bot>/bundle.json`); the public log shows
+   `rehearsal <bot> <check>: same | differs`, the values stay in the encrypted output (`rust-run/<bot>/rehearsal.json`).
+3. **Production** (`rust`): the Rust run is the bot. Python runs only when Rust stops before sending anything
+   (exit 3) or has no Rust run for those arguments (exit 2), so a Rust fault never costs a run. A failure after
+   something was sent is told on Telegram as Python tells it (the cause from `failures.rs`, marked "Rust"), and the
+   run's log goes to Drive AGENT LOGS (`ultron hyperlog`, masked like core/hyperlog.py).
+
+## The switch
+
+`rust/engine.conf` holds one line per bot (`stock = rust`); a bot not listed runs on Python. The repo variable
+`RUST_ENGINE` overrides a line without a commit (`stock=python,inv-push=rust`): that is the way back for one bot.
+Rust's own network calls are on only inside `ultron run` steps (`ULTRON_RUST_LIVE=1`, set by `ci_run.sh`); a
+rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) but sends nothing.
+
+## Bots
+
+| Bot | Whole Rust run | Engine | Notes |
+|---|---|---|---|
+| `inv-push` (OMSGuru inventory push) | ✅ login, channels, Push Inventory, summary | rehearse | `--dry-run` too; `--retry-failed` (inv-retry) stays Python |
+| `stock` (Stock-out alert) | ✅ login, inventory exports per warehouse, order list lines (`omsguru::lines`, golden `order_lines.json`), rules, report inline or with the Excel | rehearse | warehouses read in id order (Python: page order; same lines) |
+| every other bot | not yet | python | the shadow keeps comparing the rules |
+
+Not possible in Rust yet: the Myntra partner portal, Myntra pricing and the courier sites need a Chrome-like TLS
+client (wire.md), so the workings that use them stay on Python whatever the switch says.

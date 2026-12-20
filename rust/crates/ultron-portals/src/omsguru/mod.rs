@@ -7,6 +7,7 @@
 
 pub mod client;
 pub mod html;
+pub mod lines;
 pub mod parse;
 pub mod returns;
 pub mod stock;

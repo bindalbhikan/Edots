@@ -1,8 +1,9 @@
 # Ultron in Rust
 
-The start of Ultron's move from Python to Rust (owner, 14 Dec 2026). **Python stays production**: every
-scheduled bot still runs `python run.py <bot>`. Nothing here is wired to a schedule. A bot moves only when its
-Rust port gives the same answers as the Python one on saved pages and on a live dry run.
+Ultron's move from Python to Rust (owner, 14 Dec 2026; production from 20 Dec 2026). A bot runs on Rust when
+`rust/engine.conf` says so and its whole Rust run (`ultron run <bot>`) has matched Python in rehearsals on real runs;
+every other bot still runs `python run.py <bot>`. How a bot moves, the switch and the way back:
+[docs/production.md](docs/production.md).
 
 Why Rust: the owner's rewrite tech decision of 12 Dec 2026 (Rust over Go, one workspace, Polars). What the bots spend their time on
 today: [docs/phase-0.md](docs/phase-0.md).
@@ -19,7 +20,7 @@ One Cargo workspace (`rust/Cargo.toml`), Rust 1.97.0 pinned in `rust-toolchain.t
 | `ultron-workings` | the workings, one by one: `ajio_tat` rules (status, TAT, merge, tickets, reports); `shadow_kit` and the stock, ERP, AJIO and batch workings in shadow | 🔧 AJIO TAT in shadow next to Python ([docs/ajio-tat.md](docs/ajio-tat.md)); the others per bot in [docs/shadows.md](docs/shadows.md) |
 | `ultron-myntra` | the Myntra workings in shadow next to Python: bundle reader, cell-by-cell compare, Python number formats, one module per working | 🔧 per working in [docs/myntra.md](docs/myntra.md) |
 | `ultron-sales` | the Flipkart, sale and business report workings in shadow next to Python: generic bundle compare, Python number formats, one module per bot | 🔧 morning, Flipkart TAT, business report (payment recon, P&L), portal sale, daily sale, work schedule, Flipkart listing file, Flipkart calculator, Flipkart Final TP update; per bot in [docs/shadows.md](docs/shadows.md) |
-| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; a bot not ported yet exits 2 and says to use Python | 🔧 tools (`check-sql`, `omsguru-page`, `read-xlsx`) `ajio-tat --shadow`, `myntra --shadow`, `shadow <bot>` |
+| `ultron-cli` | the `ultron` binary: same bot names as `run.py`; `ultron run <bot>` runs a bot whole (docs/production.md); a bot not ported yet exits 2 and says to use Python | 🔧 tools (`check-sql`, `omsguru-page`, `read-xlsx`) `ajio-tat --shadow`, `myntra --shadow`, `shadow <bot>` |
 
 ## Rules carried over (bug report 12 Dec 2026)
 

@@ -29,6 +29,8 @@ jobs:
       # the prebuilt Rust `ultron` reruns the rules and compares; it sends nothing and never fails the run. Off when
       # the repo variable RUST_SHADOW is 0. The recording holds the SMS: kept only encrypted (ARTIFACT_KEY).
       RUST_SHADOW: ${{ vars.RUST_SHADOW || '1' }}
+      # which engine runs the bot (rust/engine.conf; this repo variable overrides a line, e.g. stock=python)
+      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       # the SMS sheet (shared with the service account) and the web app that files the SMS
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}

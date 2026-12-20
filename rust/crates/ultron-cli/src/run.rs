@@ -1,0 +1,607 @@
+//! `ultron run <bot>`: a working run whole in Rust (login, read, rules, Telegram), the production path of the bots
+//! that rust/engine.conf (or the repo variable RUST_ENGINE) puts on Rust (rust/docs/production.md).
+//!
+//! Exit codes: 0 done, 1 failed (Telegram told, like Python's run_bot), 2 this bot or these arguments have no Rust
+//! run (nothing done), 3 failed before anything left for a portal or Telegram (nothing told: scripts/github/ci_run.sh
+//! then runs the Python bot instead, so a Rust fault never costs a run).
+//!
+//! `--rehearse` runs the same steps with every outward step held back (no push, no Telegram, no upload): what it
+//! would have sent goes to `<output>/rust-run/<bot>/rehearsal.json` and is compared with what the Python run of the
+//! same job recorded (`<output>/shadow/<bot>/bundle.json`). That is how a bot proves itself before it moves.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use anyhow::{Context, Result, anyhow, bail};
+use chrono::{Local, NaiveDate, TimeDelta};
+use serde_json::{Map, Value, json};
+use ultron_core::config::{csv_list, env, num};
+use ultron_core::telegram::{Telegram, esc};
+use ultron_core::xlsx::{Cell, Options, Sheet, write_sheets};
+use ultron_portals::omsguru::Client;
+use ultron_workings::{failures, inv_push, listings, stock_out};
+
+/// The bots with a whole Rust run, with the title Python's run_bot gives them.
+pub const BOTS: [(&str, &str); 2] = [("inv-push", "OMSGuru inventory push"), ("stock", "Stock-out alert")];
+
+/// One run: what it may send, what it sent, what a rehearsal compares.
+pub struct Ctx {
+    pub bot: String,
+    pub rehearse: bool,
+    pub no_telegram: bool,
+    pub dry_run: bool,
+    pub dir: PathBuf,
+    outward: AtomicBool,
+    held: Mutex<Vec<Value>>,
+    facts: Mutex<Map<String, Value>>,
+}
+
+impl Ctx {
+    fn new(bot: &str, rehearse: bool, no_telegram: bool, dry_run: bool) -> Self {
+        let out = std::env::var("ULTRON_OUTPUT").map_or_else(|_| PathBuf::from("output"), PathBuf::from);
+        Self {
+            bot: bot.into(),
+            rehearse,
+            no_telegram,
+            dry_run,
+            dir: out.join("rust-run").join(bot),
+            outward: AtomicBool::new(false),
+            held: Mutex::new(Vec::new()),
+            facts: Mutex::new(Map::new()),
+        }
+    }
+
+    /// Whether outward steps are held back (a rehearsal or --no-telegram).
+    pub fn holding(&self) -> bool {
+        self.rehearse || self.no_telegram
+    }
+
+    /// Mark that something is about to leave for a portal or a chat: from here a failure is told, not handed to Python.
+    pub fn outward(&self) {
+        self.outward.store(true, Ordering::SeqCst);
+    }
+
+    /// A value a rehearsal compares with the Python run's bundle (same key).
+    pub fn fact(&self, key: &str, value: Value) {
+        self.facts.lock().expect("facts").insert(key.into(), value);
+    }
+
+    fn hold(&self, v: Value) {
+        self.held.lock().expect("held").push(v);
+    }
+
+    /// Send a Telegram message (Python `telegram.send`); held back in a rehearsal or with --no-telegram.
+    pub fn send(&self, text: &str) -> Result<bool> {
+        if self.holding() {
+            println!("{text}");
+            self.hold(json!({"kind": "message", "text": text}));
+            return Ok(true);
+        }
+        self.outward();
+        Telegram::from_env()?.send(text)
+    }
+
+    /// Send a file (Python `telegram.send_document`); held back like [`Ctx::send`].
+    pub fn send_file(&self, path: &Path, caption: &str) -> Result<bool> {
+        if self.holding() {
+            println!("[Excel: {}]", path.display());
+            self.hold(
+                json!({"kind": "file", "name": path.file_name().map(|n| n.to_string_lossy()), "caption": caption}),
+            );
+            return Ok(true);
+        }
+        self.outward();
+        Telegram::from_env()?.send_file(path, caption)
+    }
+}
+
+/// Python's `failure_message`: which work failed, the known cause and what to do, then the error.
+fn failure_message(title: &str, error: &str) -> String {
+    let mut lines = vec![
+        format!("❌ <b>{} failed</b>", esc(title)),
+        format!("<i>{} · Rust</i>", esc(&env("RUN_MODE", "local"))),
+        String::new(),
+    ];
+    if let Some(c) = failures::explain(error) {
+        lines.push(format!("🔍 Cause: {}", esc(&c.cause)));
+        lines.push(format!("👉 Do: {}", esc(&c.todo)));
+        lines.push(String::new());
+    }
+    lines.push(format!(
+        "<code>{}</code>",
+        esc(&error.chars().take(1500).collect::<String>())
+    ));
+    lines.join("\n")
+}
+
+/// `ultron run <bot> [--rehearse] [--no-telegram] [--dry-run]`.
+pub fn main(args: &[String]) -> ExitCode {
+    let Some(bot) = args.first() else {
+        eprintln!("usage: ultron run <bot> [--rehearse] [--no-telegram] [--dry-run]");
+        return ExitCode::from(2);
+    };
+    let Some((_, title)) = BOTS.iter().find(|(b, _)| b == bot) else {
+        println!("rust run {bot}: no whole Rust run for this bot yet (Python runs it)");
+        return ExitCode::from(2);
+    };
+    let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
+    for a in &args[1..] {
+        match a.as_str() {
+            "--rehearse" => rehearse = true,
+            "--no-telegram" => no_telegram = true,
+            "--dry-run" if *bot == "inv-push" => dry_run = true,
+            other => {
+                println!("rust run {bot}: argument {other} has no Rust run yet (Python runs it)");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let root = ultron_core::config::project_root();
+    ultron_core::config::load_dotenv(&root);
+    let ctx = Ctx::new(bot, rehearse, no_telegram, dry_run);
+    println!(
+        "rust run {bot}{}: started {}",
+        if rehearse { " (rehearsal: nothing sent)" } else { "" },
+        Local::now().format("%Y-%m-%d %H:%M:%S")
+    );
+    let result = match bot.as_str() {
+        "inv-push" => run_inv_push(&ctx),
+        "stock" => run_stock(&ctx),
+        _ => Err(anyhow!("no Rust run for {bot}")),
+    };
+    let code = match result {
+        Ok(code) => code,
+        Err(e) => {
+            let error = format!("{e:#}");
+            eprintln!("ERROR {title} failed: {error}");
+            if ctx.rehearse {
+                1
+            } else if !ctx.outward.load(Ordering::SeqCst) {
+                println!("rust run {bot}: stopped before anything was sent; the Python bot runs instead");
+                3
+            } else {
+                let msg = failure_message(title, &error);
+                if ctx.no_telegram {
+                    println!("{msg}");
+                } else if let Err(e) = Telegram::from_env().and_then(|t| t.send(&msg)) {
+                    eprintln!("ERROR the failure message was not sent: {e:#}");
+                }
+                1
+            }
+        }
+    };
+    if ctx.rehearse
+        && let Err(e) = rehearsal_report(&ctx)
+    {
+        eprintln!("WARNING rehearsal compare not made: {e:#}");
+    }
+    println!("rust run {bot} finished with exit code {code}");
+    ExitCode::from(code)
+}
+
+/// Writes what the rehearsal held back and compares its facts with the Python run's bundle; counts only on stdout.
+fn rehearsal_report(ctx: &Ctx) -> Result<()> {
+    std::fs::create_dir_all(&ctx.dir)?;
+    let facts = ctx.facts.lock().expect("facts").clone();
+    let held = ctx.held.lock().expect("held").clone();
+    let bundle_path = ctx
+        .dir
+        .parent()
+        .and_then(Path::parent)
+        .map(|o| o.join("shadow").join(&ctx.bot).join("bundle.json"))
+        .context("output folder")?;
+    let bundle: Option<Value> = std::fs::read_to_string(&bundle_path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok());
+    let mut checks = Vec::new();
+    let mut differ = 0;
+    if let Some(b) = &bundle {
+        for (key, mine) in &facts {
+            let Some(theirs) = b.get(key) else { continue };
+            let same = theirs == mine;
+            if !same {
+                differ += 1;
+            }
+            checks.push(json!({"check": key, "same": same, "python": theirs, "rust": mine}));
+        }
+    }
+    let out = json!({"bot": ctx.bot, "held": held, "facts": facts, "checks": checks});
+    std::fs::write(ctx.dir.join("rehearsal.json"), serde_json::to_string_pretty(&out)?)?;
+    if bundle.is_none() {
+        println!("rehearsal {}: no Python bundle to compare with", ctx.bot);
+    } else {
+        for c in &checks {
+            println!(
+                "rehearsal {} {}: {}",
+                ctx.bot,
+                c["check"].as_str().unwrap_or(""),
+                if c["same"] == true { "same" } else { "differs" }
+            );
+        }
+        println!(
+            "rehearsal {}: {} checks, {differ} differ (details in the run's encrypted output, rust-run/{}/rehearsal.json)",
+            ctx.bot,
+            checks.len(),
+            ctx.bot
+        );
+    }
+    Ok(())
+}
+
+fn omsguru() -> Result<Client> {
+    let client = Client::from_env().context("OMSGuru")?;
+    client.login().context("OMSGuru login")?;
+    Ok(client)
+}
+
+/// workings/inv_push/pipeline.py: Push Inventory on every channel with inventory sync on, then one summary.
+fn run_inv_push(ctx: &Ctx) -> Result<u8> {
+    let client = omsguru()?;
+    let skip = csv_list("INV_PUSH_SKIP", "");
+    let every: Vec<inv_push::Channel> = client
+        .channels(false)?
+        .into_iter()
+        .map(|c| inv_push::Channel {
+            id: c.id,
+            channel: c.channel,
+            name: c.name,
+            sync: c.inventory_sync,
+        })
+        .collect();
+    let picked = inv_push::picked(&every, &skip);
+    ctx.fact(
+        "picked",
+        json!(picked.iter().map(|c| c.id.as_str()).collect::<Vec<_>>()),
+    );
+    if picked.is_empty() {
+        bail!("No OMSGuru channel with inventory sync on found (Channel > List Channels)");
+    }
+    println!(
+        "Pushing inventory on {} channels: {}",
+        picked.len(),
+        picked
+            .iter()
+            .map(|c| format!("{} ({})", c.channel, c.id))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    if ctx.dry_run {
+        println!("dry run: nothing pushed");
+        return Ok(0);
+    }
+    if ctx.rehearse {
+        println!("rehearsal: nothing pushed");
+        return Ok(0);
+    }
+    let mut outcomes = Vec::new();
+    for c in &picked {
+        ctx.outward();
+        let label = format!("{} ({})", c.channel, if c.name.is_empty() { &c.id } else { &c.name });
+        match client.push_inventory(&c.id) {
+            Ok(m) => {
+                println!("{label}: {}", if m.is_empty() { "pushed" } else { m.as_str() });
+                outcomes.push(None);
+            }
+            Err(e) => {
+                eprintln!("ERROR {label}: push failed: {e}");
+                outcomes.push(Some(e.to_string()));
+            }
+        }
+    }
+    let failed = outcomes.iter().filter(|o| o.is_some()).count();
+    let text = inv_push::summary(&picked, &outcomes);
+    ctx.fact("text", json!(text));
+    ctx.send(&text)?;
+    Ok(u8::from(failed > 0))
+}
+
+/// A CSV export as {"columns", "rows"}, every cell text (Polars `read_csv(infer_schema=False)`: the first line is the
+/// header, an empty field is missing, a short row is filled with missing cells).
+pub fn csv_table(data: &[u8]) -> Value {
+    let text = String::from_utf8_lossy(data);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let mut records: Vec<Vec<Option<String>>> = Vec::new();
+    let (mut row, mut field, mut quoted_field) = (Vec::new(), String::new(), false);
+    let mut chars = text.chars().peekable();
+    let mut in_quotes = false;
+    let mut any = false;
+    while let Some(c) = chars.next() {
+        any = true;
+        if in_quotes {
+            if c == '"' {
+                if chars.peek() == Some(&'"') {
+                    field.push('"');
+                    chars.next();
+                } else {
+                    in_quotes = false;
+                }
+            } else {
+                field.push(c);
+            }
+            continue;
+        }
+        match c {
+            '"' if field.is_empty() => {
+                in_quotes = true;
+                quoted_field = true;
+            }
+            ',' => {
+                row.push(if field.is_empty() && !quoted_field {
+                    None
+                } else {
+                    Some(std::mem::take(&mut field))
+                });
+                field.clear();
+                quoted_field = false;
+            }
+            '\r' if chars.peek() == Some(&'\n') => {}
+            '\n' | '\r' => {
+                row.push(if field.is_empty() && !quoted_field {
+                    None
+                } else {
+                    Some(std::mem::take(&mut field))
+                });
+                field.clear();
+                quoted_field = false;
+                if !(row.len() == 1 && row[0].is_none()) {
+                    records.push(std::mem::take(&mut row));
+                }
+                row.clear();
+                any = false;
+            }
+            _ => field.push(c),
+        }
+    }
+    if any {
+        row.push(if field.is_empty() && !quoted_field {
+            None
+        } else {
+            Some(field)
+        });
+        if !(row.len() == 1 && row[0].is_none()) {
+            records.push(row);
+        }
+    }
+    let mut records = records.into_iter();
+    let header: Vec<String> = records
+        .next()
+        .map(|h| h.into_iter().map(|c| c.unwrap_or_default()).collect())
+        .unwrap_or_default();
+    let width = header.len();
+    let rows: Vec<Value> = records
+        .map(|mut r| {
+            r.resize(width, None);
+            Value::Array(
+                r.into_iter()
+                    .take(width)
+                    .map(|c| c.map_or(Value::Null, Value::String))
+                    .collect(),
+            )
+        })
+        .collect();
+    json!({"columns": header, "rows": rows})
+}
+
+fn cell(v: &Value) -> Cell {
+    match v {
+        Value::Null => Cell::Empty,
+        Value::Bool(b) => Cell::Bool(*b),
+        Value::Number(n) => n
+            .as_i64()
+            .map_or_else(|| Cell::Float(n.as_f64().unwrap_or(f64::NAN)), Cell::Int),
+        Value::String(s) => Cell::Text(s.clone()),
+        other => Cell::Text(other.to_string()),
+    }
+}
+
+/// Python `telegram.send_report`: the report inline when it fits one message, else the lists' titles and an Excel of
+/// every row (`<name>_YYYY-MM-DD_HHMM.xlsx`). Returns the text sent.
+fn send_report(ctx: &Ctx, report: &[stock_out::Block], name: &str) -> Result<String> {
+    let inline = stock_out::fits(report);
+    let text = stock_out::render(report, inline);
+    if inline {
+        ctx.send(&text)?;
+        return Ok(text);
+    }
+    let lists: Vec<(&String, &Vec<Map<String, Value>>)> = report
+        .iter()
+        .filter_map(|b| match b {
+            stock_out::Block::Listing { rows, sheet, .. } if !rows.is_empty() => Some((sheet, rows)),
+            _ => None,
+        })
+        .collect();
+    let sheets: Vec<Sheet> = lists
+        .iter()
+        .map(|(sheet, rows)| {
+            let mut headers: Vec<String> = Vec::new();
+            for r in rows.iter() {
+                for k in r.keys() {
+                    if !headers.contains(k) {
+                        headers.push(k.clone());
+                    }
+                }
+            }
+            let cells = rows
+                .iter()
+                .map(|r| headers.iter().map(|h| r.get(h).map_or(Cell::Empty, cell)).collect())
+                .collect();
+            Sheet {
+                name: if sheet.is_empty() {
+                    "List".into()
+                } else {
+                    (*sheet).clone()
+                },
+                headers,
+                rows: cells,
+            }
+        })
+        .collect();
+    let path = ctx
+        .dir
+        .join(format!("{name}_{}.xlsx", Local::now().format("%Y-%m-%d_%H%M")));
+    let opts = Options {
+        bold_header: true,
+        freeze: true,
+        auto_width: true,
+        ..Options::default()
+    };
+    let ok_text = ctx.send(&text)?;
+    if !sheets.is_empty() {
+        write_sheets(&path, &sheets, &opts)?;
+        let caption = format!(
+            "📎 <b>{}</b> · {}",
+            esc(&name.replace('_', " ")),
+            lists
+                .iter()
+                .map(|(s, r)| format!("{} {}", esc(s), r.len()))
+                .collect::<Vec<_>>()
+                .join(" · ")
+        );
+        ctx.send_file(&path, &caption)?;
+    }
+    let _ = ok_text;
+    Ok(text)
+}
+
+/// workings/stock/pipeline.py: SKUs that sell and are out of stock or about to be.
+fn run_stock(ctx: &Ctx) -> Result<u8> {
+    let today: NaiveDate = Local::now().date_naive();
+    let days = num("STOCK_SALE_DAYS", 14);
+    let (min_sold, cover) = (num("STOCK_MIN_SOLD", 7), num("STOCK_DAYS", 3) as f64);
+    let client = omsguru()?;
+    let mut tables = Vec::new();
+    let warehouses: Vec<String> = client.warehouses()?.into_keys().collect();
+    if warehouses.is_empty() {
+        tables.push(csv_table(&client.export_inventory()?));
+    }
+    for wh in &warehouses {
+        client.set_warehouse(wh)?;
+        tables.push(csv_table(&client.export_inventory()?));
+    }
+    let csvs = tables.iter().map(listings::Csv::of).collect::<Result<Vec<_>>>()?;
+    let stock = listings::stock_of(&csvs)?;
+    let wanted: Vec<NaiveDate> = (1..=days).map(|i| today - TimeDelta::days(i)).collect();
+    let (lines, _) = client.order_lines(&wanted, 80)?;
+    let lines: Vec<stock_out::Line> = lines
+        .into_iter()
+        .map(|l| stock_out::Line {
+            status: l.status,
+            skus: l.skus,
+        })
+        .collect();
+    let sold = stock_out::sold_of(&lines);
+    let risk = stock_out::at_risk(&sold, &stock, days, min_sold, cover);
+    println!(
+        "Stock: {} SKUs in the inventory, {} sold in {days} days, {} at risk ({} out of stock)",
+        stock.len(),
+        sold.len(),
+        risk.len(),
+        risk.iter().filter(|r| r.stock == 0).count()
+    );
+    if risk.is_empty() {
+        ctx.fact("text", json!(""));
+        println!("Nothing at risk: nothing sent");
+        return Ok(0);
+    }
+    let report = stock_out::message(&risk, days, cover, today);
+    let text = send_report(ctx, &report, "Stock_out")?;
+    ctx.fact("text", json!(text));
+    Ok(0)
+}
+
+static SECRETS: std::sync::LazyLock<[regex::Regex; 4]> = std::sync::LazyLock::new(|| {
+    [
+        regex::Regex::new(
+            r#"(?i)\b(password|passwd|pwd|token|secret|authorization|cookie|set-cookie|api[_-]?key|session|refresh_token|access_token|client_secret|otp)("?'?\s*[:=]\s*"?'?)([^\s"',;&]+)"#,
+        )
+        .expect("secret pattern"),
+        regex::Regex::new(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+").expect("bearer"),
+        regex::Regex::new(r"\b[A-Za-z0-9_\-]{40,}\b").expect("long key"),
+        regex::Regex::new(r"bot\d+:[A-Za-z0-9_-]+").expect("bot token"),
+    ]
+});
+
+/// core/hyperlog.py `mask`: passwords, tokens, cookies and long keys out of a log before it leaves the runner.
+pub fn mask(text: &str) -> String {
+    let s = &*SECRETS;
+    let t = s[3].replace_all(text, "bot***");
+    let t = s[1].replace_all(&t, "Bearer ***");
+    let t = s[0].replace_all(&t, "${1}${2}***");
+    s[2].replace_all(&t, |c: &regex::Captures| {
+        format!("{}***", c[0].chars().take(6).collect::<String>())
+    })
+    .into_owned()
+}
+
+/// core/hyperlog.py `upload`: the run's log, masked, into AGENT WORK/AGENT LOGS/<MON-YY>/<dd-mm-yy>/ as
+/// `<TITLE> <hh.mm AM> <OK|FAIL> #<run id>.log`. Never fails the run: a problem is printed.
+pub fn upload_log(title: &str, ok: bool, file: &Path, started: chrono::NaiveDateTime) -> ExitCode {
+    let go = || -> Result<()> {
+        let text = mask(&String::from_utf8_lossy(&std::fs::read(file)?));
+        let clean: String = title
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '+' | '-'))
+            .collect::<String>()
+            .to_uppercase();
+        let run = std::env::var("GITHUB_RUN_ID").unwrap_or_default();
+        let name = format!(
+            "{clean} {} {}{}.log",
+            started.format("%I.%M %p"),
+            if ok { "OK" } else { "FAIL" },
+            if run.is_empty() {
+                String::new()
+            } else {
+                format!(" #{run}")
+            }
+        );
+        let dir = std::env::temp_dir().join(format!("ultron-hyperlog-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let dest = dir.join(&name);
+        std::fs::write(&dest, text)?;
+        let drive = ultron_core::drive::Drive::connect()?;
+        let month = started.format("%b-%y").to_string().to_uppercase();
+        let day = started.format("%d-%m-%y").to_string();
+        let folder = ultron_core::drive::agent_folder(&drive, &["AGENT LOGS", &month, &day], true)?
+            .context("AGENT LOGS folder")?;
+        folder.put(&dest, "text/plain")?;
+        Ok(())
+    };
+    if let Err(e) = go() {
+        println!(
+            "hyperlog: not uploaded ({})",
+            format!("{e:#}").chars().take(200).collect::<String>()
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn csv_cells_as_polars_reads_them() {
+        let t = csv_table(b"\xef\xbb\xbfItem SkuCode,Qty,Note\r\nA-1,5,\"x, y\"\r\nb-2,,\"say \"\"hi\"\"\"\nC-3,7\n\n");
+        assert_eq!(t["columns"], json!(["Item SkuCode", "Qty", "Note"]));
+        assert_eq!(
+            t["rows"],
+            json!([["A-1", "5", "x, y"], ["b-2", null, "say \"hi\""], ["C-3", "7", null]])
+        );
+    }
+
+    #[test]
+    fn masks_like_hyperlog() {
+        assert_eq!(mask("password=abc123 ok"), "password=*** ok");
+        assert_eq!(mask("Authorization: Bearer xyz.abc"), "Authorization: *** ***"); // as Python masks it
+        assert_eq!(mask("bot123:ABCdef"), "bot***");
+    }
+
+    #[test]
+    fn failure_message_names_the_cause() {
+        let m = failure_message("Stock-out alert", "boom <x>");
+        assert!(m.starts_with("❌ <b>Stock-out alert failed</b>\n<i>"));
+        assert!(m.ends_with("<code>boom &lt;x&gt;</code>"));
+    }
+}

@@ -27,6 +27,8 @@ jobs:
       # prebuilt Rust `ultron` reruns the rules and compares; it sends nothing and never fails the run. Off when the
       # repo variable RUST_SHADOW is 0.
       RUST_SHADOW: ${{ vars.RUST_SHADOW || '1' }}
+      # which engine runs the bot (rust/engine.conf; this repo variable overrides a line, e.g. stock=python)
+      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
