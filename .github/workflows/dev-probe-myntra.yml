@@ -17,6 +17,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   probe:
@@ -30,6 +31,16 @@ jobs:
       PROBE_SESSIONS: ${{ inputs.sessions }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/rust-shadow
+      - name: The newest built ultron (from Dev - Rust release's build artifact: its release upload can be refused)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/rust-release.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].id')
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n ultron-x86_64-unknown-linux-gnu -D "$RUNNER_TEMP/ultron"
+          unzip -o -q "$RUNNER_TEMP/ultron/ultron-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/ultron"
+          chmod +x "$RUNNER_TEMP/ultron/ultron"
+          echo "ULTRON_RUST=$RUNNER_TEMP/ultron/ultron" >> "$GITHUB_ENV"
+          echo "binary from run $run_id"
       - name: Probe the Myntra partner portal
         run: ULTRON_RUST_LIVE=1 timeout 300 "$ULTRON_RUST" probe-myntra
