@@ -110,11 +110,11 @@ class _EdotsAiPriorityScreenState extends ConsumerState<EdotsAiPriorityScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   buildDefaultDragHandles: false,
                   itemCount: order.length,
-                  onReorder: canManage
+                  onReorderItem: canManage
                       ? (from, to) => setState(() {
                           final next = [...order];
                           final item = next.removeAt(from);
-                          next.insert(to > from ? to - 1 : to, item);
+                          next.insert(to, item);
                           _order = next;
                           _off ??= {...off};
                         })
@@ -233,10 +233,7 @@ class _ProviderTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Switch(
-              value: on,
-              onChanged: enabled ? onChanged : null,
-            ),
+            Switch(value: on, onChanged: enabled ? onChanged : null),
             if (enabled)
               ReorderableDragStartListener(
                 index: index,

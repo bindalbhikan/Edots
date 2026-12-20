@@ -101,8 +101,7 @@ class _EdotsChatScreenState extends ConsumerState<EdotsChatScreen> {
                   return _Bubble(
                     message: message,
                     approvals: [
-                      for (final id in message.approvalIds)
-                        ?data.approvals[id],
+                      for (final id in message.approvalIds) ?data.approvals[id],
                     ],
                     onFollowUp: message.taskId == null || message.fromUser
                         ? null
@@ -200,7 +199,9 @@ class _Bubble extends StatelessWidget {
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth.clamp(240.0, 640.0).toDouble()),
+        constraints: BoxConstraints(
+          maxWidth: maxWidth.clamp(240.0, 640.0).toDouble(),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(

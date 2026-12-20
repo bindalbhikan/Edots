@@ -13,11 +13,11 @@ class HttpEdotsClient implements EdotsClient {
     required String? Function() token,
     http.Client? client,
   }) : _base = baseUrl,
-       _token = token,
+       _readToken = token,
        _client = client ?? http.Client();
 
   final Uri _base;
-  final String? Function() _token;
+  final String? Function() _readToken;
   final http.Client _client;
 
   void close() => _client.close();
@@ -30,7 +30,7 @@ class HttpEdotsClient implements EdotsClient {
     String path, {
     Map<String, Object?>? body,
   }) async {
-    final token = _token();
+    final token = _readToken();
     if (token == null) throw const EdotsException('Sign in to continue.');
     final request = http.Request(method, _base.resolve(path))
       ..followRedirects = false
@@ -56,7 +56,9 @@ class HttpEdotsClient implements EdotsClient {
     } on FormatException {
       decoded = null;
     }
-    final data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    final data = decoded is Map<String, dynamic>
+        ? decoded
+        : <String, dynamic>{};
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = data['error'] ?? data['message'];
       throw EdotsException(

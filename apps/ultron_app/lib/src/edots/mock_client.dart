@@ -329,7 +329,8 @@ class MockEdotsClient implements EdotsClient {
       EdotsMessage(
         id: 'm_4',
         fromUser: false,
-        text: '12 orders are past their pickup date. Raising tickets needs '
+        text:
+            '12 orders are past their pickup date. Raising tickets needs '
             'your yes.',
         at: now.subtract(const Duration(minutes: 35)),
         taskId: waitingId,
@@ -392,7 +393,8 @@ class MockEdotsClient implements EdotsClient {
         id: _id('s'),
         agent: 'coordinator',
         kind: 'plan',
-        text: 'Read the ask and planned the work (sample answer, no portal '
+        text:
+            'Read the ask and planned the work (sample answer, no portal '
             'reached).',
         at: now,
       ),
@@ -565,7 +567,9 @@ class MockEdotsClient implements EdotsClient {
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
           .replaceAll(RegExp(r'^-+|-+$'), '');
-      final id = _agents.containsKey(slug) || slug.isEmpty ? _id('agent') : slug;
+      final id = _agents.containsKey(slug) || slug.isEmpty
+          ? _id('agent')
+          : slug;
       final created = profile.copyWith(id: id, revision: 1);
       _agents[id] = created;
       return created;

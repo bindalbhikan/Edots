@@ -71,9 +71,7 @@ class EdotsAsync<T> extends StatelessWidget {
     AsyncError(:final error) => Padding(
       padding: const EdgeInsets.all(24),
       child: NotePanel(
-        error is EdotsException
-            ? error.message
-            : 'eDots could not be loaded.',
+        error is EdotsException ? error.message : 'eDots could not be loaded.',
         warning: true,
         action: 'Try again',
         onAction: onRetry,
@@ -143,7 +141,10 @@ class _ApprovalCardState extends ConsumerState<ApprovalCard> {
       ApprovalStatus.approved => ('Approved', Tone.good),
       ApprovalStatus.rejected => ('Rejected', Tone.bad),
       ApprovalStatus.expired => ('Expired', Tone.neutral),
-      ApprovalStatus.pending when !approval.pending => ('Expired', Tone.neutral),
+      ApprovalStatus.pending when !approval.pending => (
+        'Expired',
+        Tone.neutral,
+      ),
       ApprovalStatus.pending => ('Needs your yes', Tone.warn),
     };
     return Card(
@@ -167,7 +168,10 @@ class _ApprovalCardState extends ConsumerState<ApprovalCard> {
                 Icon(LucideIcons.shieldCheck, size: 18, color: scheme.tertiary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(approval.summary, style: theme.textTheme.titleMedium),
+                  child: Text(
+                    approval.summary,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 StatusPill(label, tone: tone),
               ],

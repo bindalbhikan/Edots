@@ -183,7 +183,10 @@ class EdotsRun {
 
   factory EdotsRun.fromJson(Map<String, dynamic> json) => EdotsRun(
     id: _string(json['id']),
-    workflow: _string(json['workflow'], _string(json['action'])),
+    workflow: switch (json['workflow']) {
+      String name when name.isNotEmpty => name,
+      _ => _string(json['action']),
+    },
     status: _string(json['status'], 'queued'),
     started: _time(json['started']),
     finished: _time(json['finished']),
@@ -465,7 +468,10 @@ class AgentProfile {
     portals: _strings(json['portals']),
     tier: _string(json['tier'], 'fast'),
     approvalRules: _string(json['approval_rules']),
-    dailyModelCalls: _int(json['daily_calls'] ?? json['daily_model_calls'], 200),
+    dailyModelCalls: _int(
+      json['daily_calls'] ?? json['daily_model_calls'],
+      200,
+    ),
     dailyRuns: _int(json['daily_runs'], 10),
     revision: _int(json['revision']),
   );

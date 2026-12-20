@@ -40,8 +40,7 @@ void main() {
          "approvals": [{"id": "a1", "task_id": "t1", "action": "ajio-pickup-tickets",
                         "inputs": {"orders": 12}, "summary": "Raise 12 tickets",
                         "status": "pending", "expires": 4102444800}]}
-        ''')
-            as Map<String, dynamic>,
+        ''') as Map<String, dynamic>,
       );
       expect(page.task.status, TaskStatus.waitingYou);
       expect(page.task.result, isNull);
@@ -109,11 +108,10 @@ void main() {
     test('AI order refuses a stale revision', () async {
       final client = MockEdotsClient();
       final first = await client.aiPriority();
-      await client.saveAiPriority(
-        'fast',
-        ['gemini', 'groq'],
-        revision: first.revision,
-      );
+      await client.saveAiPriority('fast', [
+        'gemini',
+        'groq',
+      ], revision: first.revision);
       expect(
         () => client.saveAiPriority('fast', ['groq'], revision: first.revision),
         throwsA(isA<EdotsException>().having((e) => e.stale, 'stale', true)),
@@ -126,7 +124,10 @@ void main() {
         const AgentProfile(name: 'Meesho', role: 'Orders on Meesho'),
       );
       expect(saved.id, 'meesho');
-      expect((await client.agents()).agents.map((a) => a.id), contains('meesho'));
+      expect(
+        (await client.agents()).agents.map((a) => a.id),
+        contains('meesho'),
+      );
       expect(() => client.deleteAgent('ajio'), throwsA(isA<EdotsException>()));
       await client.deleteAgent('meesho');
       expect(
@@ -136,44 +137,47 @@ void main() {
     });
   });
 
-  test('the HTTP client sends the session token and the core switches', () async {
-    final seen = <String>[];
-    final client = HttpEdotsClient(
-      baseUrl: Uri.parse('https://api.example.test'),
-      token: () => 'tok',
-      client: MockClient((request) async {
-        seen.add('${request.method} ${request.url.path}');
-        expect(request.headers['Authorization'], 'Bearer tok');
-        if (request.method == 'PUT') {
-          final body = jsonDecode(request.body) as Map<String, dynamic>;
-          expect(body['providers'], [
-            {'name': 'groq', 'on': false},
-            {'name': 'gemini', 'on': true},
-          ]);
-          return http.Response(
-            jsonEncode({'error': 'Changed elsewhere', 'revision': 9}),
-            409,
-          );
-        }
-        return http.Response('{"tasks": []}', 200);
-      }),
-    );
-    expect(await client.tasks(), isEmpty);
-    await expectLater(
-      client.saveAiPriority(
-        'fast',
-        ['groq', 'gemini'],
-        off: {'groq'},
-        revision: 8,
-      ),
-      throwsA(
-        isA<EdotsException>()
-            .having((e) => e.stale, 'stale', true)
-            .having((e) => e.revision, 'revision', 9),
-      ),
-    );
-    expect(seen, ['GET /api/edots/tasks', 'PUT /api/edots/ai-priority']);
-  });
+  test(
+    'the HTTP client sends the session token and the core switches',
+    () async {
+      final seen = <String>[];
+      final client = HttpEdotsClient(
+        baseUrl: Uri.parse('https://api.example.test'),
+        token: () => 'tok',
+        client: MockClient((request) async {
+          seen.add('${request.method} ${request.url.path}');
+          expect(request.headers['Authorization'], 'Bearer tok');
+          if (request.method == 'PUT') {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(body['providers'], [
+              {'name': 'groq', 'on': false},
+              {'name': 'gemini', 'on': true},
+            ]);
+            return http.Response(
+              jsonEncode({'error': 'Changed elsewhere', 'revision': 9}),
+              409,
+            );
+          }
+          return http.Response('{"tasks": []}', 200);
+        }),
+      );
+      expect(await client.tasks(), isEmpty);
+      await expectLater(
+        client.saveAiPriority(
+          'fast',
+          ['groq', 'gemini'],
+          off: {'groq'},
+          revision: 8,
+        ),
+        throwsA(
+          isA<EdotsException>()
+              .having((e) => e.stale, 'stale', true)
+              .having((e) => e.revision, 'revision', 9),
+        ),
+      );
+      expect(seen, ['GET /api/edots/tasks', 'PUT /api/edots/ai-priority']);
+    },
+  );
 
   testWidgets('an approval card approves once', (tester) async {
     final client = MockEdotsClient();
@@ -191,7 +195,9 @@ void main() {
     expect(find.text('Approve'), findsNothing);
   });
 
-  testWidgets('a role without approvals.decide sees no buttons', (tester) async {
+  testWidgets('a role without approvals.decide sees no buttons', (
+    tester,
+  ) async {
     final client = MockEdotsClient();
     final approval = (await client.approvals()).first;
     await tester.pumpWidget(

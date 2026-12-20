@@ -96,9 +96,8 @@ class _AgentTile extends StatelessWidget {
           agent.enabled ? 'On' : 'Off',
           tone: agent.enabled ? Tone.good : Tone.neutral,
         ),
-        onTap: () => context.go(
-          '/app/edots/agents/${Uri.encodeComponent(agent.id)}',
-        ),
+        onTap: () =>
+            context.go('/app/edots/agents/${Uri.encodeComponent(agent.id)}'),
       ),
     );
   }
@@ -134,7 +133,10 @@ class EdotsAgentEditScreen extends ConsumerWidget {
                 ? null
                 : data.agents.where((a) => a.id == agentId).firstOrNull;
             if (agentId != null && existing == null) {
-              return const NotePanel('This agent does not exist.', warning: true);
+              return const NotePanel(
+                'This agent does not exist.',
+                warning: true,
+              );
             }
             return _AgentForm(
               key: ValueKey('${existing?.id}-${existing?.revision}'),
@@ -196,8 +198,12 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
     dailyRuns: int.tryParse(_runs.text) ?? _profile.dailyRuns,
   );
 
-  void _toggle(List<String> current, String value, bool on,
-      AgentProfile Function(List<String>) apply) {
+  void _toggle(
+    List<String> current,
+    String value,
+    bool on,
+    AgentProfile Function(List<String>) apply,
+  ) {
     final next = [...current];
     if (on) {
       if (!next.contains(value)) next.add(value);
@@ -214,9 +220,8 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
       final saved = await ref.read(edotsClientProvider).saveAgent(_collect());
       ref.invalidate(edotsAgentsProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved ${saved.name}.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Saved ${saved.name}.')));
       context.go('/app/edots/agents/${Uri.encodeComponent(saved.id)}');
     } on EdotsException catch (error) {
       if (error.stale) ref.invalidate(edotsAgentsProvider);
@@ -305,8 +310,9 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
             subtitle: const Text('eDots can hand work to this agent'),
             value: _profile.enabled,
             onChanged: canManage
-                ? (value) =>
-                      setState(() => _profile = _profile.copyWith(enabled: value))
+                ? (value) => setState(
+                    () => _profile = _profile.copyWith(enabled: value),
+                  )
                 : null,
           ),
           const SizedBox(height: 8),
@@ -318,9 +324,8 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
               labelText: 'Name',
               hintText: 'For example Meesho',
             ),
-            validator: (value) => (value ?? '').trim().isEmpty
-                ? 'Give the agent a name.'
-                : null,
+            validator: (value) =>
+                (value ?? '').trim().isEmpty ? 'Give the agent a name.' : null,
           ),
           const SizedBox(height: 12),
           TextFormField(
