@@ -784,6 +784,21 @@
       }
     }
   },
+  "connector": {
+    "workflow": "edots-connector.yml",
+    "inputs": [
+      "call_id"
+    ],
+    "about": "eDots: run one connector call the owner approves (send a mail, create an event or doc, change a GitHub, Shopify or Amazon item). The call itself is saved in D1; only its id is passed",
+    "chat": false,
+    "fields": {
+      "call_id": {
+        "description": "The approved call (empty with refresh)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "codechange": {
     "workflow": "code-change.yml",
     "inputs": [

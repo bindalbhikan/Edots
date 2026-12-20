@@ -122,8 +122,10 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 
 <!-- AUTO:gaps -->
 - `dev-probe-myntra.yml` (Dev - Rust Myntra probe) belongs to no bot of `run.py`
+- `edots-connector.yml` (Agent - eDots connector call) belongs to no bot of `run.py`
 - `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
 - `dev-probe-myntra.yml` (Dev - Rust Myntra probe) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
+- `edots-connector.yml` (Agent - eDots connector call) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 <!-- /AUTO:gaps -->
 
 ## Working on this machine (owner's Windows PC)

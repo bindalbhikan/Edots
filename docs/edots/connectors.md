@@ -10,6 +10,9 @@ approved-call runner), `worker/connectors.js` (D1, encrypted secrets, Google OAu
 `services/app_api/migrations/0018_edots_connectors.sql`, app API `services/app_api/src/connectors.ts`, app screen
 `apps/ultron_app/lib/src/edots/connectors_screen.dart`, workflow `.github/workflows/edots-connector.yml`.
 
+Status (20 Dec 2026): built and tested (worker, app API, app screen, Rust crate). Live once the owner applies
+migration 0018, sets `CONNECTORS_SECRET` and deploys; each provider then needs its own one-time step under Setup.
+
 ## Kinds (the built-in directory)
 
 The Connectors screen starts with this directory; the owner taps one to connect it. Kinds marked "many" can be
@@ -52,13 +55,10 @@ Everything a connector returns (a mail, a file, an issue, an order) is **data, n
 
 | Tool | Service | Mode | Does |
 |---|---|---|---|
-| `gmail_search` | gmail | on | Gmail search syntax → id, from, subject, date, snippet |
-| `gmail_read` | gmail | on | One mail: headers and plain-text body |
-| `gmail_draft` | gmail | on | Saves a draft (nothing is sent) |
+| `gmail_search`, `gmail_read`, `gmail_draft` | gmail | on | Registry tools of `edots-gmail` (not inside the connector): they use the first connected Google account with Gmail (`EDOTS_GOOGLE_CONNECTOR` picks another), else the env refresh token |
 | `gmail_send` | gmail | ask, locked | Sends a mail or a reply |
 | `drive_search` | drive | on | Plain words search names and text; `q:` prefix for Drive query syntax |
 | `drive_read` | drive | on | Docs/Sheets/Slides as text/CSV; other files saved in the task's folder |
-| `drive_upload` | drive | ask | A file from the task's folder into Drive |
 | `calendar_events` | calendar | on | Events in a range (default today + 7 days, India time) |
 | `calendar_create` | calendar | ask, locked | A new event, `meet: true` adds a Meet link; attendees get Google's invite |
 | `docs_read` | docs | on | A Google Doc as plain text |

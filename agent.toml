@@ -178,5 +178,6 @@ myntrahistory = { workflow = "myntra-history.yml", inputs = ["from", "to"], abou
 businessreport = { workflow = "business-report.yml", inputs = ["portals", "from", "to", "no_upload"], about = "Build business reports from saved portal reports" }
 portalreports = { workflow = "portal-reports.yml", inputs = ["month", "from", "to", "kinds", "portals", "fresh", "no_upload"], about = "Save portal reports" }
 portalsale = { workflow = "portal-sale.yml", inputs = ["from", "to", "no_upload"], about = "Portal sale report from saved data" }
+connector = { workflow = "edots-connector.yml", inputs = ["call_id"], about = "eDots: run one connector call the owner approves (send a mail, create an event or doc, change a GitHub, Shopify or Amazon item). The call itself is saved in D1; only its id is passed" }
 codechange = { workflow = "code-change.yml", inputs = ["request"], about = "Make a working permanent or change the code: a coding agent writes it (code, tests, docs) and opens a pull request for the owner to merge; nothing goes live until merged. inputs: request (what to build, in plain words)" }
 deploy = { workflow = "cloudflare-deploy.yml", inputs = ["targets"], about = "Deploy the Cloudflare parts from main: D1 migrations, app API, Telegram worker, dashboard. inputs: targets (all, or a comma list of migrations, app-api, worker, dashboard)" }
