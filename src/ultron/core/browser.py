@@ -1,4 +1,4 @@
-"""The one browser of Ultron: Patchright (a Playwright drop-in), and no other. Anything that needs a
+"""The one browser of eDots: Patchright (a Playwright drop-in), and no other. Anything that needs a
 browser opens it here, so settings and safety checks stay in one place.
 
 Each session gets a new empty profile: no saved logins or cookies. Install with

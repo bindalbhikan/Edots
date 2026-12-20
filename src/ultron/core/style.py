@@ -1,4 +1,4 @@
-"""How Ultron writes for the owner, who reads it on a phone: short lines read at a glance.
+"""How eDots writes for the owner, who reads it on a phone: short lines read at a glance.
 
 MOBILE goes at the end of every prompt whose answer reaches Telegram; tidy() cleans the model's
 answer before it is sent (odd dashes and spaces, markdown marks, empty lines).

@@ -52,7 +52,7 @@ MAX_WINDOW_DAYS = 7
 BUSY_TRIES = 7
 # x-partner-store: MAIN's seller warehouse; the token decides the seller, so it serves every account (tested 23 Nov 2026)
 DEFAULT_STORE = "C45111W17453"
-# The OMSGuru Myntra channel of each account, whose API token Ultron borrows. PPMP (39078) is MAIN's own data.
+# The OMSGuru Myntra channel of each account, whose API token eDots borrows. PPMP (39078) is MAIN's own data.
 # MYNTRA_OMSGURU_CHANNELS ("MAIN=45111,EXIM=64106") replaces or adds entries.
 CHANNELS = {"MAIN": "45111", "DBCC": "47460", "FMCC": "49234", "EXIM": "64106"}
 OMSGURU = "https://client.omsguru.com"
@@ -160,7 +160,7 @@ class MyntraApi:
     # These endpoints answer on this host but return 403 "This request is not valid" with the
     # token we borrow from OMSGuru (its grant covers orders + inventory sync, not these). Request
     # shapes are documented in docs/knowledge/myntra-seller-api.md; wire them up once a token with
-    # the right scope is available (separate Ultron credentials from Myntra).
+    # the right scope is available (separate eDots credentials from Myntra).
     def return_recon(self, start: date, end: date, return_type: str = "CUSTOMER_RETURN",
                      warehouse_ids: list[str] | None = None, page: int = 0) -> dict:
         """`POST /partner/v4/returns/returnRecon`. Dates DD-MM-YYYY, window <= 7 days and within

@@ -1,4 +1,4 @@
-"""Bindal's own Ultron tools (agent.toml [chat] / [watch] tools): read-only checks on the logins
+"""Bindal's own eDots tools (agent.toml [chat] / [watch] tools): read-only checks on the logins
 the workings use, and the SKU master (AGENT WORK/MASTER SHEET/MasterSheet.xlsx, core/master_sheet.py), the one
 place the agent looks up a SKU, style, design, brand or portal id (owner, 25 Nov 2026)."""
 from __future__ import annotations

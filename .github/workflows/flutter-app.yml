@@ -1,6 +1,6 @@
 name: Dev - App build (Flutter)
 
-# The Ultron app (apps/ultron_app): checked on every change, then built for Android (APK), Windows,
+# The eDots app (apps/ultron_app): checked on every change, then built for Android (APK), Windows,
 # macOS and Linux on GitHub's runners; on main the builds go to Drive AGENT WORK/ULTRON APP (each file
 # updated in place) and Telegram gets one note with the download links (scripts/github/flutter_app.py).
 on:
@@ -20,7 +20,7 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.50.0'
   APP_VERSION: 0.1.${{ github.run_number }}
-  # the version code continues after the old Ultron Phone app's (up to 23), so ULTRON installs over it
+  # the version code continues after the old Ultron Phone app's (up to 23), so eDots installs over it
   BUILD_NUMBER: 1${{ github.run_number }}
 
 jobs:

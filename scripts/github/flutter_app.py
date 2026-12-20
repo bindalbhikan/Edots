@@ -1,4 +1,4 @@
-"""The Ultron app's builds on GitHub (.github/workflows/flutter-app.yml), kept in Drive AGENT WORK/ULTRON APP.
+"""The eDots app's builds on GitHub (.github/workflows/flutter-app.yml), kept in Drive AGENT WORK/ULTRON APP.
 
     python scripts/github/flutter_app.py publish <dir>    every file of <dir> (the APK, the Windows / macOS / Linux
                                                           packages) to Drive, each updated in place under its
