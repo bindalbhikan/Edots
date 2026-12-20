@@ -120,7 +120,7 @@ export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myn
   'sla', 'logins', 'labels', 'stock', 'evening', 'weekly', 'deadstock', 'ratingreview', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
   'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn',
-  'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'codechange', 'deploy',
+  'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'connector', 'codechange', 'deploy',
   'scrape'];
 
 // ---- shapes ----
