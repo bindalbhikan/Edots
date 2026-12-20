@@ -1,0 +1,2603 @@
+{
+ "calls": [
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sic3R5bGVJZCI6IDExLCAic2VsbGVySWQiOiAxOTE3MCwgImFuY2hvciI6IDQ5OX0sIHsic3R5bGVJZCI6IDEyLCAic2VsbGVySWQiOiAxOTE3MH1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+   },
+   "body": {
+    "json": {
+     "pageIndex": 0,
+     "pageSize": 2,
+     "tab": "ALL"
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "40",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sic3R5bGVJZCI6IDEzLCAic2VsbGVySWQiOiBudWxsfV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+   },
+   "body": {
+    "json": {
+     "pageIndex": 1,
+     "pageSize": 2,
+     "tab": "ALL"
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "40",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3siaWQiOiA1NTUsICJ0eXBlIjogIkIyQ19TRUxMRVIifV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsibW9kZWwiOiAiU09SIn19XQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_entityId": "555",
+      "_type": "contractinfo"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "44",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsidHlwZSI6ICJmaXhlZGZlZSIsICJicmFuZCI6ICJXIiwgInZhbHVlIjogMSwgIndoZW4iOiBudWxsfX0sIHsidGVybSI6IHsidHlwZSI6ICJmaXhlZGZlZSIsICJicmFuZCI6ICJYIiwgInZhbHVlIjogMiwgIndoZW4iOiBudWxsfX1d",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_type": "fixedfee",
+      "brand": "W"
+     },
+     {
+      "_type": "fixedfee",
+      "brand": "X"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "67",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsidHlwZSI6ICJmaXhlZGZlZSIsICJicmFuZCI6ICJZIiwgInZhbHVlIjogMSwgIndoZW4iOiBudWxsfX0sIHsidGVybSI6IHsidHlwZSI6ICJmaXhlZGZlZSIsICJicmFuZCI6ICJaIiwgInZhbHVlIjogMiwgIndoZW4iOiBudWxsfX1d",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_type": "fixedfee",
+      "brand": "Y"
+     },
+     {
+      "_type": "fixedfee",
+      "brand": "Z"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "67",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsidHlwZSI6ICJmaXhlZGZlZSIsICJicmFuZCI6ICJFIiwgInZhbHVlIjogMSwgIndoZW4iOiBudWxsfX1d",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_type": "fixedfee",
+      "brand": "E"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "34",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3siaWQiOiA1NTUsICJ0eXBlIjogIkIyQ19TRUxMRVIifV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsibW9kZWwiOiAiU09SIn19XQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_entityId": "555",
+      "_type": "contractinfo"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "44",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsidHlwZSI6ICJjb21taXNzaW9uIiwgImJyYW5kIjogIkIxIiwgInZhbHVlIjogMSwgIndoZW4iOiAiMjAyNi0xMi0wMSJ9fSwgeyJ0ZXJtIjogeyJ0eXBlIjogImZpeGVkZmVlIiwgImJyYW5kIjogIkIxIiwgInZhbHVlIjogMiwgIndoZW4iOiAiMjAyNi0xMi0wMSJ9fSwgeyJ0ZXJtIjogeyJ0eXBlIjogInNlbGxlcm1hcmtldGluZyIsICJicmFuZCI6ICJCMSIsICJ2YWx1ZSI6IDMsICJ3aGVuIjogIjIwMjYtMTItMDEifX0sIHsidGVybSI6IHsidHlwZSI6ICJjb21taXNzaW9uIiwgImJyYW5kIjogIkIyIiwgInZhbHVlIjogNCwgIndoZW4iOiAiMjAyNi0xMi0wMSJ9fSwgeyJ0ZXJtIjogeyJ0eXBlIjogImZpeGVkZmVlIiwgImJyYW5kIjogIkIyIiwgInZhbHVlIjogNSwgIndoZW4iOiAiMjAyNi0xMi0wMSJ9fSwgeyJleGNlcHRpb24iOiB7ImNvZGUiOiA3MDQsICJtZXNzYWdlIjogIm5vIHRlcm0ifX1d",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_entityId": 2297,
+      "_type": "commission",
+      "_when": "2026-12-01",
+      "articleType": "A1",
+      "brand": "B1",
+      "gender": "Women",
+      "model": "SOR"
+     },
+     {
+      "_entityId": 2297,
+      "_type": "fixedfee",
+      "_when": "2026-12-01",
+      "articleType": "A1",
+      "brand": "B1",
+      "gender": "Women"
+     },
+     {
+      "_entityId": "555",
+      "_type": "sellermarketing",
+      "_when": "2026-12-01",
+      "additionalClassification": "ALL",
+      "agreementType": "ALL",
+      "articleType": "A1",
+      "brand": "B1",
+      "gender": "Women"
+     },
+     {
+      "_entityId": 2297,
+      "_type": "commission",
+      "_when": "2026-12-01",
+      "articleType": "A2",
+      "brand": "B2",
+      "gender": "Men",
+      "model": "SOR"
+     },
+     {
+      "_entityId": 2297,
+      "_type": "fixedfee",
+      "_when": "2026-12-01",
+      "articleType": "A2",
+      "brand": "B2",
+      "gender": "Men"
+     },
+     {
+      "_entityId": "555",
+      "_type": "sellermarketing",
+      "_when": "2026-12-01",
+      "additionalClassification": "ALL",
+      "agreementType": "ALL",
+      "articleType": "A2",
+      "brand": "B2",
+      "gender": "Men"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "801",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7ImJyYW5kIjogIkIxIiwgImFydGljbGUiOiAiQTEiLCAiYXJ0aWNsZVR5cGVOYW1lIjogIkt1cnRhcyIsICJnZW5kZXIiOiAiV29tZW4iLCAibWFzdGVyQ2F0ZWdvcnkiOiAiQXBwYXJlbCIsICJhcnRpY2xlTGV2ZWwiOiAiTDIiLCAiZXh0cmEiOiAieCJ9fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzdGF0dXNNZXNzYWdlIjogIlN0eWxlIG5vdCBmb3VuZCBmb3Igc2VsbGVyIn0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 400,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 404
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "15",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogNDIwfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 450,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA5MH19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 100,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAxOTB9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 200,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogMjcwfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 300,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyNDB9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 250,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyNjV9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 275,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyNzd9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 287,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyODN9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 293,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyODZ9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 296,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyODh9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 298,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiAyODl9fX19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 299,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogMzcwfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 400,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogNDcwfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 500,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiA0NS41LCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA1NDQuNX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 600,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiA0NS41LCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA0OTQuNX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 550,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiA0NS41LCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA0NjkuNX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 525,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiA0NS41LCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA0NTYuNX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 512,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogNDc2fX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 506,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogNDc5fX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 509,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogNDgwfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 510,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAyMCwgImNvbW1pc3Npb25QZXJjZW50YWdlIjogMTIuNSwgImZpeGVkRmVlIjogMTAsICJzZXR0bGVtZW50QW1vdW50IjogNDgxfX19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 511,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiA0NS41LCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA2NDQuNX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 700,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sibmFtZSI6ICJMb2dpc3RpY3MgJiBPdGhlciBDaGFyZ2VzIFJhdGUgQ2FyZCIsICJkZXNjcmlwdGlvbiI6ICJFZmZlY3RpdmUgMXN0IE5vdicyNiIsICJlbmFibGVkIjogdHJ1ZSwgImRvY3VtZW50VVJMIjogImh0dHBzOi8vYmxvYi5leGFtcGxlLmNvbS9yYy9ub3YucGRmIiwgImxhc3RNb2RpZmllZE9uIjogMn0sIHsibmFtZSI6ICJMb2dpc3RpY3MgJiBPdGhlciBDaGFyZ2VzIFJhdGUgQ2FyZCIsICJkZXNjcmlwdGlvbiI6ICJFZmZlY3RpdmUgMXN0IEphbiAyMDI3IiwgImVuYWJsZWQiOiB0cnVlLCAiZG9jdW1lbnRVUkwiOiAiaHR0cHM6Ly9ibG9iLmV4YW1wbGUuY29tL3JjL2phbi5wZGYiLCAibGFzdE1vZGlmaWVkT24iOiAzfSwgeyJuYW1lIjogIkxvZ2lzdGljcyAmICBvdGhlciBjaGFyZ2VzIHJhdGUgY2FyZCIsICJkZXNjcmlwdGlvbiI6ICJFZmZlY3RpdmUgMTV0aCBPY3QgMjYiLCAiZW5hYmxlZCI6IGZhbHNlLCAiZG9jdW1lbnRVUkwiOiAiaHR0cHM6Ly9ibG9iLmV4YW1wbGUuY29tL3JjL29mZi5wZGYifSwgeyJuYW1lIjogIkNvbW1pc3Npb24gUmF0ZSBDYXJkIiwgImRlc2NyaXB0aW9uIjogIkVmZmVjdGl2ZSAxc3QgRGVjJzI2IiwgImVuYWJsZWQiOiB0cnVlLCAiZG9jdW1lbnRVUkwiOiAiaHR0cHM6Ly9ibG9iLmV4YW1wbGUuY29tL3JjL290aGVyLnBkZiJ9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/partners/rate-cards/ratecard/user?storeId=2297"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/partners/rate-cards/ratecard/user?storeId=2297"
+  },
+  {
+   "answer": {
+    "body_b64": "",
+    "headers": [
+     [
+      "location",
+      "https://blob.example.com/nov.pdf"
+     ]
+    ],
+    "status": 302,
+    "url": "https://partnersapi.myntrainfo.com/api/file-manager/getDownloadUrl?url=https%3A%2F%2Fblob.example.com%2Frc%2Fnov.pdf"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/file-manager/getDownloadUrl?url=https%3A%2F%2Fblob.example.com%2Frc%2Fnov.pdf"
+  },
+  {
+   "answer": {
+    "body_b64": "JVBERi0xLjQgbWFkZS11cCByYXRlIGNhcmQ=",
+    "headers": [
+     [
+      "content-type",
+      "application/pdf"
+     ]
+    ],
+    "status": 200,
+    "url": "https://blob.example.com/nov.pdf"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "host": "blob.example.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://blob.example.com/nov.pdf"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sibmFtZSI6ICJMb2dpc3RpY3MgJiBPdGhlciBDaGFyZ2VzIFJhdGUgQ2FyZCIsICJkZXNjcmlwdGlvbiI6ICJFZmZlY3RpdmUgMXN0IE5vdicyNiIsICJlbmFibGVkIjogdHJ1ZSwgImRvY3VtZW50VVJMIjogImh0dHBzOi8vYmxvYi5leGFtcGxlLmNvbS9yYy9ub3YucGRmIiwgImxhc3RNb2RpZmllZE9uIjogMn0sIHsibmFtZSI6ICJMb2dpc3RpY3MgJiBPdGhlciBDaGFyZ2VzIFJhdGUgQ2FyZCIsICJkZXNjcmlwdGlvbiI6ICJFZmZlY3RpdmUgMXN0IEphbiAyMDI3IiwgImVuYWJsZWQiOiB0cnVlLCAiZG9jdW1lbnRVUkwiOiAiaHR0cHM6Ly9ibG9iLmV4YW1wbGUuY29tL3JjL2phbi5wZGYiLCAibGFzdE1vZGlmaWVkT24iOiAzfSwgeyJuYW1lIjogIkxvZ2lzdGljcyAmICBvdGhlciBjaGFyZ2VzIHJhdGUgY2FyZCIsICJkZXNjcmlwdGlvbiI6ICJFZmZlY3RpdmUgMTV0aCBPY3QgMjYiLCAiZW5hYmxlZCI6IGZhbHNlLCAiZG9jdW1lbnRVUkwiOiAiaHR0cHM6Ly9ibG9iLmV4YW1wbGUuY29tL3JjL29mZi5wZGYifSwgeyJuYW1lIjogIkNvbW1pc3Npb24gUmF0ZSBDYXJkIiwgImRlc2NyaXB0aW9uIjogIkVmZmVjdGl2ZSAxc3QgRGVjJzI2IiwgImVuYWJsZWQiOiB0cnVlLCAiZG9jdW1lbnRVUkwiOiAiaHR0cHM6Ly9ibG9iLmV4YW1wbGUuY29tL3JjL290aGVyLnBkZiJ9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/partners/rate-cards/ratecard/user?storeId=2297"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/partners/rate-cards/ratecard/user?storeId=2297"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sic3R5bGVJZCI6IDExLCAic2VsbGVySWQiOiAzMjIwNywgImFuY2hvciI6IDQ5OX0sIHsic3R5bGVJZCI6IDEyLCAic2VsbGVySWQiOiAzMjIwN31dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+   },
+   "body": {
+    "json": {
+     "pageIndex": 0,
+     "pageSize": 2,
+     "tab": "ALL"
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "40",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sic3R5bGVJZCI6IDEzLCAic2VsbGVySWQiOiBudWxsfV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+   },
+   "body": {
+    "json": {
+     "pageIndex": 1,
+     "pageSize": 2,
+     "tab": "ALL"
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "40",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/fetchRecommendationsFilter"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW119",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3siaWQiOiA1NTUsICJ0eXBlIjogIkIyQ19TRUxMRVIifV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "GET",
+   "url": "https://partnersapi.myntrainfo.com/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER"
+  },
+  {
+   "answer": {
+    "body_b64": "W3sidGVybSI6IHsibW9kZWwiOiAiIn19XQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_entityId": "555",
+      "_type": "contractinfo"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "44",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "W3siZXhjZXB0aW9uIjogeyJjb2RlIjogNTAwLCAibWVzc2FnZSI6ICJyYXRlIGNhcmQgc2VydmljZSBkb3duIn19XQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_type": "fixedfee",
+      "brand": "B1"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "35",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "W10=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+   },
+   "body": {
+    "json": [
+     {
+      "_type": "fixedfee",
+      "brand": "B1"
+     }
+    ]
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "35",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/terms/search/v2/bulk"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjoge319fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 100,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7InJhdGVDYXJkVHlwZSI6ICJOT1JNQUwiLCAiZnVsZmlsbG1lbnRCcmVha2Rvd25zIjogeyJQUE1QIjogeyJndGFGZWUiOiAwLCAiY29tbWlzc2lvblBlcmNlbnRhZ2UiOiAxMi41LCAiZml4ZWRGZWUiOiAxMCwgInNldHRsZW1lbnRBbW91bnQiOiA5MH19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:02.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 100,
+     "startTime": "2026-12-15T04:30:02.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7ImZ1bGZpbGxtZW50QnJlYWtkb3ducyI6IHsiU0pJVCI6IHsiZ3RhRmVlIjogMX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:00.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 100,
+     "startTime": "2026-12-15T04:30:00.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7ImZ1bGZpbGxtZW50QnJlYWtkb3ducyI6IHsiU0pJVCI6IHsiZ3RhRmVlIjogMX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:02.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 100,
+     "startTime": "2026-12-15T04:30:02.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7ImZ1bGZpbGxtZW50QnJlYWtkb3ducyI6IHsiU0pJVCI6IHsiZ3RhRmVlIjogMX19fX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+   },
+   "body": {
+    "json": {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "endTime": "2027-06-13T04:30:06.000Z",
+     "gender": "Women",
+     "masterCategory": "Apparel",
+     "mrp": 100000,
+     "sellingPrice": 100,
+     "startTime": "2026-12-15T04:30:06.000Z",
+     "styleId": 1
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "240",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/calculate/CALCULATE_SETTLEMENT_AMOUNT"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJtZXNzYWdlIjogInVuYXV0aG9yaXplZCJ9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 401,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJyZXN1bHQiOiB7ImJyYW5kIjogIkIxIiwgImFydGljbGUiOiAiQTEiLCAiYXJ0aWNsZVR5cGVOYW1lIjogIkt1cnRhcyIsICJnZW5kZXIiOiAiV29tZW4iLCAibWFzdGVyQ2F0ZWdvcnkiOiAiQXBwYXJlbCIsICJhcnRpY2xlTGV2ZWwiOiAiTDIiLCAiZXh0cmEiOiAieCJ9fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bG9naW48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bG9naW48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bG9naW48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bG9naW48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bG9naW48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+   },
+   "body": {
+    "json": {
+     "styleId": 11
+    }
+   },
+   "headers": {
+    "accept": "application/json",
+    "accept-encoding": "gzip, deflate, br",
+    "connection": "keep-alive",
+    "content-length": "14",
+    "content-type": "application/json",
+    "cookie": "at=A1",
+    "host": "partnersapi.myntrainfo.com",
+    "origin": "https://partners.myntrainfo.com",
+    "referer": "https://partners.myntrainfo.com/Reports/ops-reports",
+    "user-agent": "python-httpx/0.28.1",
+    "x-myntra-app-name": "partners",
+    "x-myntra-client-id": "partner-portal",
+    "x-requested-with": "XMLHttpRequest"
+   },
+   "method": "POST",
+   "url": "https://partnersapi.myntrainfo.com/api/pricing/settlement-pricing/view"
+  }
+ ],
+ "results": [
+  {
+   "result": [
+    {
+     "anchor": 499,
+     "sellerId": 19170,
+     "styleId": 11
+    },
+    {
+     "sellerId": 19170,
+     "styleId": 12
+    },
+    {
+     "sellerId": null,
+     "styleId": 13
+    }
+   ],
+   "step": "recommendations"
+  },
+  {
+   "result": [
+    "555",
+    "SOR"
+   ],
+   "step": "contract"
+  },
+  {
+   "result": [
+    {
+     "brand": "W",
+     "type": "fixedfee",
+     "value": 1,
+     "when": null
+    },
+    {
+     "brand": "X",
+     "type": "fixedfee",
+     "value": 2,
+     "when": null
+    },
+    {
+     "brand": "Y",
+     "type": "fixedfee",
+     "value": 1,
+     "when": null
+    },
+    {
+     "brand": "Z",
+     "type": "fixedfee",
+     "value": 2,
+     "when": null
+    },
+    {
+     "brand": "E",
+     "type": "fixedfee",
+     "value": 1,
+     "when": null
+    }
+   ],
+   "step": "terms batched"
+  },
+  {
+   "result": [
+    {
+     "commission": {
+      "brand": "B1",
+      "type": "commission",
+      "value": 1,
+      "when": "2026-12-01"
+     },
+     "fixedfee": {
+      "brand": "B1",
+      "type": "fixedfee",
+      "value": 2,
+      "when": "2026-12-01"
+     },
+     "sellermarketing": {
+      "brand": "B1",
+      "type": "sellermarketing",
+      "value": 3,
+      "when": "2026-12-01"
+     }
+    },
+    {
+     "commission": {
+      "brand": "B2",
+      "type": "commission",
+      "value": 4,
+      "when": "2026-12-01"
+     },
+     "fixedfee": {
+      "brand": "B2",
+      "type": "fixedfee",
+      "value": 5,
+      "when": "2026-12-01"
+     },
+     "sellermarketing": null
+    }
+   ],
+   "step": "rate card"
+  },
+  {
+   "result": {
+    "article": "A1",
+    "articleLevel": "L2",
+    "articleTypeName": "Kurtas",
+    "brand": "B1",
+    "extra": "x",
+    "gender": "Women",
+    "masterCategory": "Apparel"
+   },
+   "step": "style"
+  },
+  {
+   "result": null,
+   "step": "style unknown"
+  },
+  {
+   "result": {
+    "card": "NORMAL",
+    "commissionPercentage": 12.5,
+    "fixedFee": 10,
+    "gtaFee": 20,
+    "settlementAmount": 420
+   },
+   "step": "settlement"
+  },
+  {
+   "result": [
+    [
+     0,
+     0.0
+    ],
+    [
+     300,
+     20.0
+    ],
+    [
+     512,
+     45.5
+    ]
+   ],
+   "step": "slabs"
+  },
+  {
+   "result": [
+    "Logistics & Other Charges Rate Card (Effective 1st Nov'26)",
+    "JVBERi0xLjQgbWFkZS11cCByYXRlIGNhcmQ="
+   ],
+   "step": "rate card pdf"
+  },
+  {
+   "error": "no logistics rate card in force on the portal",
+   "step": "rate card pdf none"
+  },
+  {
+   "error": "recommendations are of seller {32207}, not 19170",
+   "step": "recommendations wrong seller"
+  },
+  {
+   "error": "no Myntra contract for seller 19170",
+   "step": "no contract"
+  },
+  {
+   "error": "no commission model in the contract of seller 19170",
+   "step": "no model"
+  },
+  {
+   "error": "rate card search: rate card service down",
+   "step": "term refused"
+  },
+  {
+   "error": "rate card search: unexpected answer",
+   "step": "terms short"
+  },
+  {
+   "result": [
+    {
+     "card": "NORMAL",
+     "commissionPercentage": 12.5,
+     "fixedFee": 10,
+     "gtaFee": 0,
+     "settlementAmount": 90
+    },
+    2.0
+   ],
+   "step": "settlement asked again"
+  },
+  {
+   "error": "no PPMP breakdown for style 1",
+   "step": "settlement no breakdown"
+  },
+  {
+   "error": "portal answered HTTP 401: logged out",
+   "step": "logged out"
+  },
+  {
+   "result": [
+    {
+     "article": "A1",
+     "articleLevel": "L2",
+     "articleTypeName": "Kurtas",
+     "brand": "B1",
+     "extra": "x",
+     "gender": "Women",
+     "masterCategory": "Apparel"
+    },
+    9.0
+   ],
+   "step": "down then up"
+  },
+  {
+   "error": "HTTP 200 with a page, not data",
+   "step": "page"
+  }
+ ],
+ "settings": {
+  "saved": "{\"savedAt\": \"2026-12-10T08:00:00Z\", \"cookies\": [{\"name\": \"at\", \"value\": \"A1\", \"domain\": \".myntrainfo.com\", \"expires\": 1797913800, \"httpOnly\": true}]}",
+  "time": 1797309000
+ }
+}

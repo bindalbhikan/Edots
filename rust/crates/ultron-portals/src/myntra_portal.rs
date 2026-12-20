@@ -128,11 +128,14 @@ pub enum PortalError {
     Value(String),
     #[error("{0}")]
     Failed(String),
+    /// the portal understood the question and said no (an unknown style; Python myntra_pricing.Refused)
+    #[error("{0}")]
+    Refused(String),
     #[error(transparent)]
     Wire(#[from] anyhow::Error),
 }
 
-type Result<T> = std::result::Result<T, PortalError>;
+pub(crate) type Result<T> = std::result::Result<T, PortalError>;
 
 impl PortalError {
     /// Python's RuntimeError family (every portal error but a failed send).
@@ -140,7 +143,7 @@ impl PortalError {
         !matches!(self, Self::Wire(_) | Self::Value(_))
     }
     /// A failed send that surely never went out: never caught, so a switched-off run stays loud.
-    fn never_sent(&self) -> bool {
+    pub(crate) fn never_sent(&self) -> bool {
         matches!(self, Self::Wire(e) if e.is::<SwitchOff>() || e.is::<ReplayMiss>())
     }
 }
@@ -149,7 +152,7 @@ fn changed(e: String) -> PortalError {
     PortalError::Changed(e)
 }
 
-fn headers() -> [(&'static str, &'static str); 5] {
+pub(crate) fn headers() -> [(&'static str, &'static str); 5] {
     [
         ("accept", "application/json"),
         ("x-requested-with", "XMLHttpRequest"),
@@ -549,6 +552,11 @@ impl MyntraPortal {
     }
 
     /// Unix seconds now.
+    /// The portal's HTTP session (the login cookies and the browser's user agent).
+    pub(crate) fn session(&self) -> &Session {
+        &self.s
+    }
+
     pub fn time(&self) -> f64 {
         self.t0 + self.elapsed()
     }
@@ -795,7 +803,7 @@ impl MyntraPortal {
 
     /// Python's retry_call: `tries(err)` attempts, waiting `wait(n)` seconds after the n-th; only errors `on`
     /// accepts are asked again.
-    fn retry<T>(
+    pub(crate) fn retry<T>(
         &self,
         what: &str,
         tries: &dyn Fn(&PortalError) -> usize,

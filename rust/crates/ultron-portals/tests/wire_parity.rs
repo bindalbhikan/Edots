@@ -1073,3 +1073,92 @@ fn github_output_dry_run() {
     let _ = std::fs::remove_dir_all(&tmp);
     check("github_output", &g, &replay, out);
 }
+
+#[test]
+fn myntra_pricing_dry_run() {
+    use chrono::TimeZone;
+    use ultron_core::wire::Wire;
+    use ultron_portals::myntra_portal::{MyntraPortal, ist, parse_session};
+    use ultron_portals::myntra_pricing::{CLEAN_STYLE, Pricing};
+    let g = golden("myntra_pricing");
+    let st = &g["settings"];
+    let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
+    let wire: Arc<dyn Wire> = replay.clone();
+    let tz = ist();
+    let start = tz
+        .timestamp_opt(st["time"].as_i64().expect("time"), 0)
+        .single()
+        .expect("start");
+    let s = parse_session(st["saved"].as_str().expect("saved"), tz).expect("session");
+    let portal = MyntraPortal::new(&wire, &s, tz, start);
+    let p = Pricing::new(&portal, 19170, "PPMP");
+    let style = json!({"brand": "B1", "article": "A1", "articleTypeName": "Kurtas", "gender": "Women",
+                       "masterCategory": "Apparel", "articleLevel": "L2"});
+    let v = |x: Vec<Value>| json!(x);
+    let opts = |x: Vec<Option<Value>>| json!(x);
+    let mut out = vec![];
+    portal.reset_clock();
+    out.push(step("recommendations", p.recommendations(2), v));
+    out.push(step("contract", p.contract(), |(a, b)| json!([a, b])));
+    let qs: Vec<Value> = "WXYZE"
+        .chars()
+        .map(|b| json!({"_type": "fixedfee", "brand": b.to_string()}))
+        .collect();
+    out.push(step("terms batched", p.terms(&qs, 2), opts));
+    out.push(step(
+        "rate card",
+        p.rate_card(&[("B1", "A1", "Women"), ("B2", "A2", "Men")], d(2026, 12, 1)),
+        v,
+    ));
+    out.push(step("style", p.style(11), |x| x.unwrap_or(Value::Null)));
+    out.push(step("style unknown", p.style(404), |x| x.unwrap_or(Value::Null)));
+    out.push(step("settlement", p.settlement_at(&style, 450.0, CLEAN_STYLE), |x| x));
+    out.push(step("slabs", p.gt_slabs(&style, 700, 100), |x| json!(x)));
+    out.push(step(
+        "rate card pdf",
+        p.logistics_rate_card(d(2026, 12, 15)),
+        |(n, pdf)| json!([n, base64(&pdf)]),
+    ));
+    out.push(step(
+        "rate card pdf none",
+        p.logistics_rate_card(d(2026, 10, 1)),
+        |(n, pdf)| json!([n, base64(&pdf)]),
+    ));
+    portal.reset_clock();
+    out.push(step("recommendations wrong seller", p.recommendations(2), v));
+    portal.reset_clock();
+    out.push(step("no contract", p.contract(), |(a, b)| json!([a, b])));
+    portal.reset_clock();
+    out.push(step("no model", p.contract(), |(a, b)| json!([a, b])));
+    portal.reset_clock();
+    out.push(step(
+        "term refused",
+        p.terms(&[json!({"_type": "fixedfee", "brand": "B1"})], 50),
+        opts,
+    ));
+    portal.reset_clock();
+    out.push(step(
+        "terms short",
+        p.terms(&[json!({"_type": "fixedfee", "brand": "B1"})], 50),
+        opts,
+    ));
+    portal.reset_clock();
+    let r = p
+        .settlement_at(&style, 100.0, CLEAN_STYLE)
+        .map(|x| json!([x, portal.elapsed()]));
+    out.push(step("settlement asked again", r, |x| x));
+    portal.reset_clock();
+    let r = p
+        .settlement_at(&style, 100.0, CLEAN_STYLE)
+        .map(|x| json!([x, portal.elapsed()]));
+    out.push(step("settlement no breakdown", r, |x| x));
+    portal.reset_clock();
+    out.push(step("logged out", p.style(11), |x| x.unwrap_or(Value::Null)));
+    portal.reset_clock();
+    let r = p.style(11).map(|x| json!([x, portal.elapsed()]));
+    out.push(step("down then up", r, |x| x));
+    portal.reset_clock();
+    let r = p.style(11).map(|x| json!([x, portal.elapsed()]));
+    out.push(step("page", r, |x| x));
+    check("myntra_pricing", &g, &replay, out);
+}

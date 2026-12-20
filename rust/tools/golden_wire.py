@@ -1869,10 +1869,171 @@ def github_output() -> None:
     save("github_output", rec.calls, results, {"repo": GHO_REPO, "key": GHO_KEY})
 
 
+# ------------------------------------------------------------------------------------------- Myntra pricing
+
+MPR_ROOT = "https://partnersapi.myntrainfo.com/api"
+
+
+def mpr_route(state: dict) -> Route:
+    def ok(data: object) -> tuple:
+        return answer(200, data)
+
+    def route(request: httpx.Request):
+        u = urlsplit(str(request.url))
+        path, mode = u.path, state.get("mode", "")
+        body = json.loads(request.read() or b"null")
+        if u.netloc == "blob.example.com":
+            return answer(200, b"%PDF-1.4 made-up rate card", [("content-type", "application/pdf")])
+        if mode == "logout":
+            return answer(401, {"message": "unauthorized"})
+        if mode == "down" and state.setdefault("n", 0) < 2:
+            state["n"] += 1
+            return answer(503, "<html>busy</html>")
+        if mode == "page":
+            return answer(200, "<html>login</html>")
+        if path == "/api/pricing/fetchRecommendationsFilter":
+            seller = 32207 if mode == "wrong" else 19170
+            rows = [[{"styleId": 11, "sellerId": seller, "anchor": 499}, {"styleId": 12, "sellerId": seller}],
+                    [{"styleId": 13, "sellerId": None}], []][body["pageIndex"]]
+            return ok({"data": rows})
+        if path == "/api/partners/vendorService/contract/v2/2297/STORE/19170/B2C_SELLER":
+            return ok({"data": [] if mode == "nocontract" else [{"id": 555, "type": "B2C_SELLER"}]})
+        if path == "/api/terms/search/v2/bulk":
+            out = []
+            for q in body:
+                t = q["_type"]
+                if t == "contractinfo":
+                    out.append({"term": {"model": "" if mode == "nomodel" else "SOR"}})
+                elif mode == "termfail" and t == "fixedfee":
+                    out.append({"exception": {"code": 500, "message": "rate card service down"}})
+                elif q.get("brand") == "B2" and t == "sellermarketing":
+                    out.append({"exception": {"code": 704, "message": "no term"}})
+                else:
+                    out.append({"term": {"type": t, "brand": q.get("brand"), "value": len(out) + 1,
+                                         "when": q.get("_when")}})
+            if mode == "short":
+                out = out[:-1]
+            return ok(out)
+        if path == "/api/pricing/settlement-pricing/view":
+            if body["styleId"] == 404:
+                return answer(400, {"statusMessage": "Style not found for seller"})
+            return ok({"result": {"brand": "B1", "article": "A1", "articleTypeName": "Kurtas", "gender": "Women",
+                                  "masterCategory": "Apparel", "articleLevel": "L2", "extra": "x"}})
+        if path.startswith("/api/pricing/settlement-pricing/calculate/"):
+            price = body.get("sellingPrice", 0)
+            if mode == "flaky" and state.setdefault("n", 0) < 1:
+                state["n"] += 1
+                return ok({"result": {"rateCardType": "NORMAL", "fulfillmentBreakdowns": {}}})
+            if mode == "nobreak":
+                return ok({"result": {"fulfillmentBreakdowns": {"SJIT": {"gtaFee": 1}}}})
+            fee = 0 if price < 300 else 20 if price < 512 else 45.5
+            return ok({"result": {"rateCardType": "NORMAL", "fulfillmentBreakdowns": {"PPMP": {
+                "gtaFee": fee, "commissionPercentage": 12.5, "fixedFee": 10, "settlementAmount": price - fee - 10}}}})
+        if path == "/api/partners/rate-cards/ratecard/user":
+            return ok({"data": [
+                {"name": "Logistics & Other Charges Rate Card", "description": "Effective 1st Nov'26", "enabled": True,
+                 "documentURL": f"{MP_BLOB}/rc/nov.pdf", "lastModifiedOn": 2},
+                {"name": "Logistics & Other Charges Rate Card", "description": "Effective 1st Jan 2027", "enabled": True,
+                 "documentURL": f"{MP_BLOB}/rc/jan.pdf", "lastModifiedOn": 3},
+                {"name": "Logistics &  other charges rate card", "description": "Effective 15th Oct 26", "enabled": False,
+                 "documentURL": f"{MP_BLOB}/rc/off.pdf"},
+                {"name": "Commission Rate Card", "description": "Effective 1st Dec'26", "enabled": True,
+                 "documentURL": f"{MP_BLOB}/rc/other.pdf"}]})
+        if path == "/api/file-manager/getDownloadUrl":
+            return answer(302, b"", [("location", q_url(u))])
+        return answer(404, {"message": "Not Found"})
+    return route
+
+
+def q_url(u) -> str:
+    target = dict(parse_qsl(u.query))["url"]
+    return "https://blob.example.com/" + target.rsplit("/", 1)[-1]
+
+
+def myntra_pricing() -> None:
+    import importlib
+    import time as real_time
+    from datetime import date, datetime
+
+    import curl_cffi.requests as cr
+
+    from ultron.workings.portals import myntra as m
+    from ultron.workings.portals import myntra_pricing as mp
+
+    clock = {"t": 0.0}
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromtimestamp(MP_T0 + clock["t"], tz)
+
+    def sleep(s):
+        clock["t"] += s
+
+    saved = (real_time.sleep, real_time.time, real_time.monotonic, cr.Session)
+    real_time.sleep, real_time.time, real_time.monotonic = sleep, lambda: MP_T0 + clock["t"], lambda: clock["t"]
+    cr.Session = MpCurl  # type: ignore[assignment,misc]
+    mp.datetime = Fixed  # type: ignore[misc]
+    mp.THREADS = 1                     # one call at a time, so the recording is in the same order on every run
+    state: dict = {}
+    results: list = []
+
+    def mode(name: str) -> None:
+        state.clear()
+        state["mode"] = name
+        clock["t"] = 0.0
+
+    saved_json = json.dumps({"savedAt": "2026-12-10T08:00:00Z", "cookies": [
+        {"name": "at", "value": "A1", "domain": ".myntrainfo.com", "expires": 1797913800, "httpOnly": True}]})
+    try:
+        with Recorder(mpr_route(state)) as rec:
+            p = mp.Pricing(m.MyntraPortal(m.parse_session(saved_json)), 19170)
+            style = {"brand": "B1", "article": "A1", "articleTypeName": "Kurtas", "gender": "Women",
+                     "masterCategory": "Apparel", "articleLevel": "L2"}
+            mode("")
+            step(results, "recommendations", lambda: p.recommendations(size=2))
+            step(results, "contract", lambda: list(p.contract()))
+            step(results, "terms batched", lambda: p.terms([{"_type": "fixedfee", "brand": b} for b in "WXYZE"], batch=2))
+            step(results, "rate card", lambda: p.rate_card([("B1", "A1", "Women"), ("B2", "A2", "Men")], date(2026, 12, 1)))
+            step(results, "style", lambda: p.style(11))
+            step(results, "style unknown", lambda: p.style(404))
+            step(results, "settlement", lambda: p.settlement_at(style, 450))
+            step(results, "slabs", lambda: p.gt_slabs(style, top=700, step=100))
+            step(results, "rate card pdf", lambda: (lambda r: [r[0], base64.b64encode(r[1]).decode()])(
+                p.logistics_rate_card(date(2026, 12, 15))))
+            step(results, "rate card pdf none", lambda: p.logistics_rate_card(date(2026, 10, 1)))
+            mode("wrong")
+            step(results, "recommendations wrong seller", lambda: p.recommendations(size=2))
+            mode("nocontract")
+            step(results, "no contract", lambda: p.contract())
+            mode("nomodel")
+            step(results, "no model", lambda: p.contract())
+            mode("termfail")
+            step(results, "term refused", lambda: p.terms([{"_type": "fixedfee", "brand": "B1"}]))
+            mode("short")
+            step(results, "terms short", lambda: p.terms([{"_type": "fixedfee", "brand": "B1"}]))
+            mode("flaky")
+            step(results, "settlement asked again", lambda: [p.settlement_at(style, 100), clock["t"]])
+            mode("nobreak")
+            step(results, "settlement no breakdown", lambda: [p.settlement_at(style, 100), clock["t"]])
+            mode("logout")
+            step(results, "logged out", lambda: p.style(11))
+            mode("down")
+            step(results, "down then up", lambda: [p.style(11), clock["t"]])
+            mode("page")
+            step(results, "page", lambda: [p.style(11), clock["t"]])
+    finally:
+        real_time.sleep, real_time.time, real_time.monotonic, cr.Session = saved  # type: ignore[assignment,misc]
+        importlib.reload(mp)
+        importlib.reload(m)
+    save("myntra_pricing", rec.calls, results, {"time": MP_T0, "saved": saved_json})
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
          "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart,
          "omsguru_stock": omsguru_stock, "services": services,
-         "myntra_portal": myntra_portal, "github_output": github_output}
+         "myntra_portal": myntra_portal, "github_output": github_output,
+         "myntra_pricing": myntra_pricing}
 
 
 def main(names: list[str]) -> int:
