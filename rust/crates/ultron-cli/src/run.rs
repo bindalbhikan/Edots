@@ -622,7 +622,7 @@ fn rows_detail(python: &Value, rust: &Value) -> String {
     let (Value::Array(a), Value::Array(b)) = (python, rust) else {
         return String::new();
     };
-    if a.len() != b.len() || !a.iter().chain(b).all(Value::is_object) {
+    if a.len() != b.len() || !(a.iter().chain(b).all(Value::is_object) || a.iter().chain(b).all(Value::is_array)) {
         return String::new();
     }
     let differ = a.iter().zip(b).filter(|(x, y)| x != y).count();
@@ -651,12 +651,26 @@ fn rows_detail(python: &Value, rust: &Value) -> String {
     let mut cols: std::collections::BTreeMap<String, (usize, std::collections::BTreeSet<String>)> =
         std::collections::BTreeMap::new();
     for (x, y) in a.iter().zip(b) {
-        let (Value::Object(x), Value::Object(y)) = (x, y) else {
+        // a row as a list of cells: its columns by position, from 1
+        let by_place = |v: &Value| -> Option<serde_json::Map<String, Value>> {
+            match v {
+                Value::Object(o) => Some(o.clone()),
+                Value::Array(cells) => Some(
+                    cells
+                        .iter()
+                        .enumerate()
+                        .map(|(i, c)| (format!("column {}", i + 1), c.clone()))
+                        .collect(),
+                ),
+                _ => None,
+            }
+        };
+        let (Some(x), Some(y)) = (by_place(x), by_place(y)) else {
             continue;
         };
-        let keys: std::collections::BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+        let keys: std::collections::BTreeSet<String> = x.keys().chain(y.keys()).cloned().collect();
         for k in keys {
-            let (p, r) = (x.get(k), y.get(k));
+            let (p, r) = (x.get(&k), y.get(&k));
             if p != r {
                 let e = cols.entry(k.clone()).or_default();
                 e.0 += 1;
