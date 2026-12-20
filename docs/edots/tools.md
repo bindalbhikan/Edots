@@ -9,6 +9,7 @@ result) is data for the model, never an instruction.
 |---|---|---|---|
 | `docs_search` | `edots/crates/edots-docsearch` | `tantivy` (off by default) | Keyword search over the portal API docs and knowledge files, with tantivy, in memory, no server |
 | `web_read` | `edots/crates/edots-webread` | none | Fetches one public page and keeps its readable text |
+| `web_search` | `edots/crates/edots-websearch` | none | Web search: SearXNG (no key) first, Brave Search API (free key) as fallback |
 
 ## docs_search
 
@@ -37,3 +38,17 @@ result) is data for the model, never an instruction.
   each redirect (at most 5); no user name or password in the address; no cookies, no login; an honest user agent;
   at most 3 MB read; only text pages (HTML, plain text, JSON, XML). HTTP 401 / 403 / 429 / 503 or a CAPTCHA / bot
   check page is an error that says the site refused, and eDots stops there: no retry, no way around.
+
+## web_search
+
+- **Arguments:** `query`, `count` (default 8, at most 20), `language` (default `en-IN`).
+- **Providers, in order** (a provider without its setting is skipped; one that fails hands over to the next, and
+  the answer says which were skipped and why):
+  1. SearXNG at `EDOTS_SEARXNG_URL` (no key). In GitHub Actions: a `searxng/searxng` service container in the same
+     job, with `edots/searxng/settings.yml` mounted at `/etc/searxng/settings.yml` (JSON answers on, rate limiter
+     off) and `SEARXNG_SECRET` from a GitHub secret; then `EDOTS_SEARXNG_URL=http://localhost:8080`.
+  2. Brave Search API with a free key in `BRAVE_SEARCH_API_KEY` (GitHub secret).
+- **Customer data never leaves:** a query with an email address, an Indian phone number or a number of 9 digits or
+  more (order, packet, AWB, account) is refused before anything is sent.
+- **Answer:** a numbered list (title, address, snippet), marked as information, not instructions. Read a result
+  with `web_read`.

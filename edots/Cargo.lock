@@ -690,6 +690,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "edots-websearch"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "edots-core",
+ "edots-tools",
+ "regex",
+ "reqwest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "ego-tree"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
