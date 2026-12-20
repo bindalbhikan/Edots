@@ -191,11 +191,11 @@
   "cause": {
    "portal": "Slikk",
    "cause": "The Slikk login has ended and no new one could be made",
-   "todo": "Check that SLIKK_MOBILE is set and the ULTRON app's SMS only mode is on, so the code reaches the sheet",
+   "todo": "Check that SLIKK_MOBILE is set and the eDots app's SMS only mode is on, so the code reaches the sheet",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: The Slikk login has ended and no new one could be made. What to do: Check that SLIKK_MOBILE is set and the ULTRON app's SMS only mode is on, so the code reaches the sheet."
+  "hint": "Known cause: The Slikk login has ended and no new one could be made. What to do: Check that SLIKK_MOBILE is set and the eDots app's SMS only mode is on, so the code reaches the sheet."
  },
  {
   "text": "KeyError: 'OMSGURU_EMAIL / OMSGURU_PASSWORD not set'",

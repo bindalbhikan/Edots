@@ -1320,7 +1320,7 @@ pub fn run(ctx: &Ctx) -> Result<u8> {
         let take = model_note(ctx, crate::prompts::AJIO_SCORE, &plain, 1200);
         if !take.is_empty() {
             score.push_str(&format!(
-                "\n\n\u{1f9e0} <b>Ultron's take</b>\n{}",
+                "\n\n\u{1f9e0} <b>eDots' take</b>\n{}",
                 ultron_core::llm::md(&take)
             ));
         }

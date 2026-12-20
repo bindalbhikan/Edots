@@ -1,7 +1,7 @@
 //! The bots' small outward calls, on the wire (refused while the live switch is off; replayed in the tests):
 //!
 //! * the dashboard push (Python `workings/core/dashboard.py` `publish`)
-//! * the ULTRON app's Agent mode phone jobs through the Telegram worker (`workings/core/phone.py`)
+//! * the eDots app's Agent mode phone jobs through the Telegram worker (`workings/core/phone.py`)
 //! * the WhatsApp alert through CallMeBot (`integrations/whatsapp.py`)
 //! * the Myntra portal login kept on the Telegram worker (`portals/myntra.py` `from_worker` / `save_to_worker`)
 //! * GitHub Actions runs: lists, one run, its jobs, starting a workflow, running failed jobs again, and a run's

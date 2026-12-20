@@ -1,4 +1,4 @@
-"""Make (or promote) an administrator of the ULTRON app, from the owner's own terminal.
+"""Make (or promote) an administrator of the eDots app, from the owner's own terminal.
 
     cd "G:\\My Drive\\BINDAL EXPORTS\\AGENT\\AGENT-ULTRON-BINDAL"
     .venv\\Scripts\\python scripts\\app\\create_admin.py
@@ -60,7 +60,7 @@ def main() -> None:
         sys.exit("The passwords differ or are shorter than 8 characters.")
     print(register(name, username, password))
     promote(username)
-    print(f"{username} is now an active administrator. Sign in to the ULTRON app with this username.")
+    print(f"{username} is now an active administrator. Sign in to the eDots app with this username.")
 
 
 if __name__ == "__main__":

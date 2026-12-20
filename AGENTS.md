@@ -69,7 +69,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
   fallback. Use it only where no API gives the data. A CAPTCHA or bot check is reported, never solved.
 - **Myntra buyer site (`www.myntra.com`)**: bots read it with Scrapy spiders only (`myntra_zero_td/spider.py`,
   `myntra_grouping/engine.py`), never a browser or another HTTP client. The one exception is the
-  existing phone route (the ULTRON app's Agent mode), for when GitHub's runner gets 403.
+  existing phone route (the eDots app's Agent mode), for when GitHub's runner gets 403.
 - **Myntra SPF tickets**: never close one; a claim stays alive until the return is received or the SPF
   is paid (`docs/bots/myntra-spf.md`, disputes).
 - Never merge to main by yourself from CI; propose a PR (`ci-fix.yml`).
@@ -126,7 +126,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   `project.local.yml` ignored. Back up memories to Drive `AGENT-MEMORY/AGENT-ULTRON-BINDAL/serena/`
   after updating them. See `scripts/local/README.md` for the onboarding checks.
 
-- The ULTRON app: `apps/ultron_app/` (`docs/apps/ultron-app.md`), live on the app API (`services/app_api`,
+- The eDots app: `apps/ultron_app/` (`docs/apps/ultron-app.md`), live on the app API (`services/app_api`,
   username sign-in). The old Kotlin `android app/` was removed on 23 Nov 2026: SMS only and Agent mode live here.
   Owner rules (23 Nov 2026): a signed-in user stays signed in (session in the device key store, 30-day server
   sessions) and never sees the SMS only screen; SMS only is only for a phone with no one signed in, and opens by
@@ -135,7 +135,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   `services/app_api/wrangler.jsonc`), never its workers.dev URL: Cloudflare answers that fetch with its own 404
   (error 1042; the app showed "The operations service said 404", 23 Nov 2026).
 - Daily OTP sheet (team sheet): the agent's rows show only the phone's user name in the name column, no
-  `Agent ·` (owner, 23 Nov 2026); `services/sms_sheet/Code.gs` knows its rows by the note `ULTRON app` on that cell.
+  `Agent ·` (owner, 23 Nov 2026); `services/sms_sheet/Code.gs` knows its rows by the note `eDots app` on that cell.
 - App updates: docs/apps/app-updates.md. Never publish a manifest before upload completion or replace
   it with an older build. Android verifies size, digest, package and version before the system installer.
   R2 is enabled with Standard bucket ultron-app-releases. Owner rule (24 Nov): free allowance only.

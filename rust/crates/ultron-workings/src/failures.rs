@@ -125,7 +125,7 @@ const KNOWN: [(&str, &str, &str, &str, bool, bool); 16] = [
         r"Slikk token refused|no Slikk login",
         "Slikk",
         "The Slikk login has ended and no new one could be made",
-        "Check that SLIKK_MOBILE is set and the ULTRON app's SMS only mode is on, so the code reaches the sheet",
+        "Check that SLIKK_MOBILE is set and the eDots app's SMS only mode is on, so the code reaches the sheet",
         true,
         false,
     ),

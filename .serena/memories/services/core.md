@@ -5,4 +5,4 @@
 - App username sessions differ from Telegram/dashboard authentication; enforce authorization server-side. Secrets never embedded in Flutter builds.
 - App API commands/checks are in `mem:suggested_commands`; service behavior documented in docs/apps/app-api.md and docs/bots/worker-and-dashboard.md.
 - services/sms_sheet/Code.gs deployed with clasp as a new version of the existing web app deployment; compare live code before push and keep URL. Deployment ids remain private.
-- OTP team sheet name is phone username only; note ULTRON app identifies agent rows. Do not add Agent prefix.
+- OTP team sheet name is phone username only; note eDots app identifies agent rows. Do not add Agent prefix.

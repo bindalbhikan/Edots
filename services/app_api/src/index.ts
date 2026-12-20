@@ -214,7 +214,7 @@ async function adminExists(env: Env) {
 async function firstAdmin(request: Request, env: Env) {
   // the setup code is guessed at most 10 times an hour from one address
   if (!await withinLimit(env.DB, 'setup:' + clientIp(request), 10, 3600)) throw new HttpError(429, 'Too many tries. Wait an hour.');
-  if (await adminExists(env)) throw new HttpError(409, 'ULTRON is already set up. Sign in instead.');
+  if (await adminExists(env)) throw new HttpError(409, 'eDots is already set up. Sign in instead.');
   const input = await body(request);
   const code = typeof input.code === 'string' ? input.code.trim() : '';
   const hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
@@ -238,7 +238,7 @@ async function firstAdmin(request: Request, env: Env) {
   ]);
   if (!promoted.results.length) {
     await env.DB.prepare('DELETE FROM user WHERE id=?').bind(created.user.id).run();   // its access row, sessions go too
-    throw new HttpError(409, 'ULTRON is already set up. Sign in instead.');
+    throw new HttpError(409, 'eDots is already set up. Sign in instead.');
   }
   return json({ ok: true, username: user }, 201);
 }

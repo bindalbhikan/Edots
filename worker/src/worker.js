@@ -98,7 +98,7 @@ const COMMANDS = {
             examples: ["/fkcalc"], inputs: none("/fkcalc") },
   fktat: { workflow: "flipkart-tat.yml", icon: "📦", name: "Flipkart TAT", portal: "flipkart", minutes: 6,
            examples: ["/fktat"], inputs: none("/fktat") },
-  // the ULTRON app's Agent mode: courier SMS the SMS sheet's script did not file (returns OTP / POD), worked again
+  // the eDots app's Agent mode: courier SMS the SMS sheet's script did not file (returns OTP / POD), worked again
   smscatchup: { workflow: "sms-catchup.yml", icon: "📨", name: "Returns SMS catch-up", portal: "all", minutes: 2,
                 examples: ["/smscatchup"], inputs: none("/smscatchup") },
   // AJIO
@@ -189,7 +189,7 @@ const COMMANDS = {
                 const a = args.map((x) => x.toLowerCase());
                 if (a.length === 0) return {};
                 if (a.length === 1 && a[0] === "status") return { status_only: "1" };
-                if (a.length === 1 && a[0] === "phone") return { runner: "cloud" };   // GitHub's runner, myntra.com through the ULTRON app's Agent mode
+                if (a.length === 1 && a[0] === "phone") return { runner: "cloud" };   // GitHub's runner, myntra.com through the eDots app's Agent mode
                 // check, then submit every account's pending groups on the partner portal
                 // again: also the rejected / failed / recently approved groups (only a job still waiting holds one back)
                 const rest = a.slice(1);
@@ -375,7 +375,7 @@ const SCHEDULE = [
 const back = (to = "main") => [["⬅️ Back", `m:${to}`]];
 const SCREENS = {
   main: {
-    title: "🏠 <b>Bindal Exports</b>\n<i>Ultron · Ecom Manager</i>\n\n⚡ Quick runs, or choose a portal 👇\n<i>or just write to me in plain words</i>",
+    title: "🏠 <b>Bindal Exports</b>\n<i>eDots - Ecommerce Manager</i>\n\n⚡ Quick runs, or choose a portal 👇\n<i>or just write to me in plain words</i>",
     rows: [
       // the runs used most, one tap
       [["📈 Sale · yesterday", "r:sale"], ["📈 Sale · today", "r:sale today"]],
@@ -385,7 +385,7 @@ const SCREENS = {
       [["🛍 Myntra", "m:myntra"], ["🟠 AJIO", "m:ajio"]],
       [["🛒 Flipkart", "m:flipkart"], ["📦 All channels", "m:all"]],
       [["📊 Reports & MIS", "m:reports"], ["📋 Status", "st"]],
-      [["🖥 Dashboard", "db"], ["🤖 Ask Ultron / Help", "hp"]],
+      [["🖥 Dashboard", "db"], ["🤖 Ask eDots / Help", "hp"]],
     ],
   },
   myntra: {
@@ -403,7 +403,7 @@ const SCREENS = {
   },
   grouping: {
     title: "🎨 <b>Myntra colour grouping</b>\n<i>all about you · Fashfun · Murcia · DressBerry</i>\n\n" +
-      "🎨 Check = office PC, or the phone when the PC is off\n📱 Phone = always through the ULTRON app's Agent mode\n" +
+      "🎨 Check = office PC, or the phone when the PC is off\n📱 Phone = always through the eDots app's Agent mode\n" +
       "🔄 Status = only the portal's jobs again\n⚠️ Submit = check, then upload every account's pending groups on the portal\n\n" +
       "📂 Drive LISTING GROUPING: MYNTRA GROUPING MASTER (account-wise) + MYNTRA GROUPING MASTER BRAND WISE",
     rows: [
@@ -573,7 +573,7 @@ const BOT_COMMANDS = [
   ["ajiotat", "AJIO TAT (optional: days)"], ["ajiospf", "AJIO SPF (optional: dry, master)"],
   ["myntraspf", "Myntra SPF master"], ["returns", "Return analysis (optional: YYYY-MM)"],
   ["invretry", "OMSGuru failed listings: push again (optional: dry)"],
-  ["dashboard", "Dashboard sign-in link (10 min)"], ["help", "All commands, and how to ask Ultron"],
+  ["dashboard", "Dashboard sign-in link (10 min)"], ["help", "All commands, and how to ask eDots"],
 ].map(([command, description]) => ({ command, description }));
 
 function dateRange(args) {
@@ -603,9 +603,9 @@ function helpText() {
   return [
     "❓ <b>Help</b>",
     "",
-    `Tap <b>${KEYBOARD_MENU}</b> below, type a command, or write to <b>Ultron</b> in plain words, e.g.`,
+    `Tap <b>${KEYBOARD_MENU}</b> below, type a command, or write to <b>eDots</b> in plain words, e.g.`,
     "<i>how many orders yesterday? · where is order FN2511505146? · check the Myntra logins</i>",
-    "Anything Ultron would run, it asks first with Approve / Reject.",
+    "Anything eDots would run, it asks first with Approve / Reject.",
     "",
     ...blocks.flatMap((b) => [b, ""]),
     "🖥 <code>/dashboard</code> sign-in link, valid 10 min · 📋 <code>/status</code> last runs",
@@ -745,7 +745,7 @@ async function tap(env, cb) {
   }
   if (data.startsWith("a:")) {
     const question = ASK[data.slice(2)];
-    await answer(question ? "Asking Ultron…" : undefined);
+    await answer(question ? "Asking eDots…" : undefined);
     return question ? agent.ask(env, chatId, undefined, question) : undefined;
   }
   if (data.startsWith("c:")) {
@@ -771,7 +771,7 @@ async function handle(env, chatId, replyTo, text) {
   try {
     if (name === "start") {
       await telegram(env, "setMyCommands", { commands: BOT_COMMANDS });
-      await reply("👋 <b>Bindal Exports · Ultron</b>\n\nUse the buttons below the chat box any time, or write to me in plain words.",
+      await reply("👋 <b>Bindal Exports · eDots</b>\n\nUse the buttons below the chat box any time, or write to me in plain words.",
                   REPLY_KEYBOARD);
       return await reply(SCREENS.main.title, keyboard(SCREENS.main.rows));
     }
@@ -1063,8 +1063,8 @@ async function readPortalToken(request, env) {
   return body ? new Response(body, { headers: { "Content-Type": "application/json" } }) : new Response("none", { status: 404 });
 }
 
-// ------------------------------------------------------------------ the ULTRON app's Agent mode
-// The ULTRON app (apps/ultron_app, Agent mode) as a worker for what only a phone line can do: www.myntra.com
+// ------------------------------------------------------------------ the eDots app's Agent mode
+// The eDots app (apps/ultron_app, Agent mode) as a worker for what only a phone line can do: www.myntra.com
 // refuses GitHub's runners, so a bot run hands its lookups to the phone through here. All POST,
 // DASHBOARD_TOKEN. One job at a time:
 //   job      {id, kind, items}    a bot run queues it (kind "myntra_style": style ids)
@@ -1076,7 +1076,7 @@ async function readPortalToken(request, env) {
 const PHONE_SEEN = "phone_seen";
 
 
-// An Agent mode phone of the ULTRON app: its own token, made by the app API (services/app_api, phone_agent
+// An Agent mode phone of the eDots app: its own token, made by the app API (services/app_api, phone_agent
 // table, only the SHA-256 kept) when an administrator turned the phone on; revoked there. It opens only the
 // phone's own routes (next, result), never queueing or collecting jobs.
 async function phoneAgent(request, env) {
@@ -1161,7 +1161,7 @@ async function failedToday(env, cmd, ist) {
 }
 
 // Is the office PC's self-hosted runner (label bindal-office) online? When GitHub does not say, the
-// office is assumed, as before the ULTRON app's Agent mode.
+// office is assumed, as before the eDots app's Agent mode.
 async function officeOnline(env) {
   try {
     const res = await github(env, `/repos/${OWNER}/${REPO}/actions/runners`);

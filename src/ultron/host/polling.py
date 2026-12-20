@@ -149,7 +149,7 @@ def serve(args) -> int:
     me = telegram.call("getMe") or {}
     global BOT_NAME
     BOT_NAME = str(me.get("username") or "")
-    log.info("Ultron for %s on @%s: answering %d chat(s); Ctrl+C to stop", cfg.company, me.get("username"), len(owners))
+    log.info("eDots for %s on @%s: answering %d chat(s); Ctrl+C to stop", cfg.company, me.get("username"), len(owners))
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:

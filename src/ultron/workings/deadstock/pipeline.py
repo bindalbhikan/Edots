@@ -131,7 +131,7 @@ def _run(args, rec) -> int:
         note = tidy(llm.chat([{"role": "system", "content": COMMENT}, {"role": "user", "content": plain[:12000]}],
                              max_tokens=1500)["choices"][0]["message"].get("content") or "")
         if note:
-            out += ["", "🧠 <b>Ultron's take</b>\n" + telegram.md(note)]
+            out += ["", "🧠 <b>eDots' take</b>\n" + telegram.md(note)]
     except Exception as exc:  # noqa: BLE001
         log.warning("No comment: %s", exc)
     telegram.send_report(out, "Dead_stock", dry=args.no_telegram)

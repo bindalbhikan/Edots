@@ -1,4 +1,4 @@
-"""The Android signing key of the ULTRON app's APK (.github/workflows/flutter-app.yml), kept in Drive.
+"""The Android signing key of the eDots app's APK (.github/workflows/flutter-app.yml), kept in Drive.
 
     python scripts/github/android_app.py keystore <dir>   the key from Drive AGENT WORK/ULTRON PHONE (made on the
                                                           first build), its path and password into $GITHUB_ENV

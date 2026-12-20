@@ -163,7 +163,7 @@ def run(args) -> int:
         note = tidy(llm.chat([{"role": "system", "content": COMMENT}, {"role": "user", "content": facts}],
                              max_tokens=1500)["choices"][0]["message"].get("content") or "")
         if note:
-            out += ["", "🧠 <b>Ultron's take</b>\n" + telegram.md(note)]
+            out += ["", "🧠 <b>eDots' take</b>\n" + telegram.md(note)]
     except Exception as exc:  # noqa: BLE001 - the summary goes out without the lines
         log.warning("No comment: %s", exc)
     text = "\n".join(out)

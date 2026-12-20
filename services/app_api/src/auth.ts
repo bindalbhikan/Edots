@@ -24,7 +24,7 @@ export interface Env {
 
 export function createAuth(env: Env) {
   return betterAuth({
-    appName: 'Ultron', secret: env.AUTH_SECRET, baseURL: env.AUTH_BASE_URL, basePath: '/api/auth',
+    appName: 'eDots', secret: env.AUTH_SECRET, baseURL: env.AUTH_BASE_URL, basePath: '/api/auth',
     database: drizzleAdapter(drizzle(env.DB), { provider: 'sqlite', schema, transaction: false }),
     trustedOrigins: env.APP_ORIGIN.split(',').map((origin) => origin.trim()),
     emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128, autoSignIn: false },

@@ -465,7 +465,7 @@
     "chat": false,
     "fields": {
       "runner": {
-        "description": "office = the office PC; cloud = GitHub's runner, myntra.com through the ULTRON app's Agent mode",
+        "description": "office = the office PC; cloud = GitHub's runner, myntra.com through the eDots app's Agent mode",
         "default": "office",
         "type": "string"
       }
@@ -631,7 +631,7 @@
     "chat": false,
     "fields": {
       "runner": {
-        "description": "office = the office PC; cloud = GitHub's runner, myntra.com through the ULTRON app's Agent mode",
+        "description": "office = the office PC; cloud = GitHub's runner, myntra.com through the eDots app's Agent mode",
         "default": "office",
         "type": "string"
       },

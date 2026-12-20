@@ -17,7 +17,8 @@ function Read-EnvValue($file, $key) {
 
 function Put-Secret($name, $value) {
     # Through a JSON file, not a pipe: PowerShell adds a line ending to piped text, and the
-    # stored secret would then never match (a webhook secret ending in "" makes every update 403).
+    # stored secret would then never match (a webhook secret ending in "
+" makes every update 403).
     $file = Join-Path $env:TEMP "bindal-secret.json"
     [IO.File]::WriteAllText($file, (@{ $name = $value } | ConvertTo-Json -Compress))
     try {
@@ -81,9 +82,9 @@ $commands = @(
     @{ command = "returns";   description = "Return analysis (optional: YYYY-MM)" },
     @{ command = "invretry";  description = "OMSGuru failed listings: push again (optional: dry)" },
     @{ command = "dashboard"; description = "Dashboard sign-in link (10 min)" },
-    @{ command = "help";      description = "All commands, and how to ask Ultron" }
+    @{ command = "help";      description = "All commands, and how to ask eDots" }
 )
 Invoke-RestMethod -Method Post -Uri "$api/setMyCommands" -ContentType "application/json" -Body (@{ commands = $commands } | ConvertTo-Json -Depth 4) | Out-Null
 Write-Host "  command list set"
 
-Write-Host "`nDone. Send /start to the bot: the menu comes up; plain words go to Ultron."
+Write-Host "`nDone. Send /start to the bot: the menu comes up; plain words go to eDots."

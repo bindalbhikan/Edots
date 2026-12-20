@@ -16,7 +16,7 @@ A second way into Myntra's seller data, separate from the partner-portal report 
 | Host | `partnersapi.myntrainfo.com` | `api-integration.myntra.com` |
 | Auth | hand-made login session + reCAPTCHA | bearer `access_token` (no session) |
 | Data | CSV report jobs, 15-min cooldown, stale before ~9 AM | live, immediate |
-| Runs from GitHub runner | often 403 → the ULTRON app's Agent mode | yes (no session, no reCAPTCHA) |
+| Runs from GitHub runner | often 403 → the eDots app's Agent mode | yes (no session, no reCAPTCHA) |
 
 **What it holds (tested 23 Nov 2026): the PPMP orders only, live, and only while open.** MAIN's open lines created
 22 Nov were the portal report's open PPMP lines of that day, 97 of 98 line for line; none of its SJIT / FBM lines

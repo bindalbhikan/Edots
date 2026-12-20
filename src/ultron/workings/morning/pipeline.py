@@ -150,7 +150,7 @@ def run(args) -> int:
     note = comment(f"Yesterday {day:%a %d %b}, compared with {before:%a %d %b}:\n{plain}") if not args.no_comment else ""
     text = "\n".join([f"☀️ <b>Morning report · {day:%a %d %b}</b>",
                       f"<i>yesterday vs last {before:%a} ({before:%d %b}), units</i>", "", body,
-                      *(["", "🧠 <b>Ultron's take</b>\n" + telegram.md(note)] if note else []),
+                      *(["", "🧠 <b>eDots' take</b>\n" + telegram.md(note)] if note else []),
                       *(["", "⚠️ " + "\n⚠️ ".join(telegram.esc(n) for n in notes)] if notes else [])])
     rec.put("note_html", telegram.md(note) if note else "")
     rec.put("body", body)

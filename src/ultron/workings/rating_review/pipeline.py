@@ -296,7 +296,7 @@ def run(args) -> int:
     ratings: dict[str, dict] = {"FLIPKART": {}}
     read = {"FLIPKART": False}
     gone: dict[str, set] = {}
-    notes.append("FLIPKART: ratings not read; Ultron has no Flipkart rating source yet")
+    notes.append("FLIPKART: ratings not read; eDots has no Flipkart rating source yet")
     if args.skip_ratings:
         notes.append("MYNTRA, AJIO: ratings not read this run (--skip-ratings)")
     else:

@@ -1,6 +1,6 @@
 # SMS sheet (Phone OTP Sheet 2026)
 
-Every SMS of a phone in the ULTRON app's SMS only mode lands here, through the Telegram worker's
+Every SMS of a phone in the eDots app's SMS only mode lands here, through the Telegram worker's
 `POST /api/sms` (`docs/bots/worker-and-dashboard.md`): the worker holds this web app's URL and key
 (`SMS_WEBAPP_URL`, `SMS_WEBAPP_KEY`), so phones need no setup. `Code.gs` files a courier's returns OTP in
 the team's Daily OTP sheet and the POD in Drive (its header explains). It came from the old Ultron Phone app

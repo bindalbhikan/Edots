@@ -40,7 +40,7 @@ WORK = re.compile(r"https?://|\bOTP\b|\bcode\b", re.I)
 
 
 def pod(body: str, seen: dict | None = None) -> dict:
-    """The fields the phone sends for an SMS's POD (the same as the ULTRON app's sms/Pod.kt). `seen` (the Rust
+    """The fields the phone sends for an SMS's POD (the same as the eDots app's sms/Pod.kt). `seen` (the Rust
     shadow) gets the link asked, the answer's status and first 512 bytes (base64), or the error."""
     seen = {} if seen is None else seen
     link = LINK.search(body)

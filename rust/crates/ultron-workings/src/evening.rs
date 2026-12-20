@@ -358,7 +358,7 @@ pub fn text(
     }
     if !note_html.is_empty() {
         out.push(String::new());
-        out.push(format!("\u{1f9e0} <b>Ultron's take</b>\n{note_html}"));
+        out.push(format!("\u{1f9e0} <b>eDots' take</b>\n{note_html}"));
     }
     out.join("\n")
 }

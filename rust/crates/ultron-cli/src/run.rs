@@ -1119,7 +1119,7 @@ fn run_weekly(ctx: &Ctx) -> Result<u8> {
     let note = model_note(ctx, crate::prompts::WEEKLY, &weekly::plain(&text), 2000);
     if !note.is_empty() {
         text.push_str(&format!(
-            "\n\n\u{1f9e0} <b>Ultron's take</b>\n{}",
+            "\n\n\u{1f9e0} <b>eDots' take</b>\n{}",
             ultron_core::llm::md(&note)
         ));
     }
@@ -1249,7 +1249,7 @@ fn run_deadstock(ctx: &Ctx) -> Result<u8> {
     if !note.is_empty() {
         out.push(stock_out::Block::Text(String::new()));
         out.push(stock_out::Block::Text(format!(
-            "\u{1f9e0} <b>Ultron's take</b>\n{}",
+            "\u{1f9e0} <b>eDots' take</b>\n{}",
             ultron_core::llm::md(&note)
         )));
     }

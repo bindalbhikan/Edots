@@ -5,7 +5,7 @@
 //   GET  /api/models    the Workers AI models allowed, in the OpenAI list shape (core/models.py auto-select)
 //   POST /api/approval  ultron.agents.chat proposes an action: saved in KV, Approve / Reject buttons sent
 //   POST /api/run       ultron.agents.chat runs an action at once: only one marked auto (it only makes a report)
-//   GET  /api/app/workspace   the ULTRON app's workflows, runs, approvals, reports and connections (live, 2 min cache)
+//   GET  /api/app/workspace   the eDots app's workflows, runs, approvals, reports and connections (live, 2 min cache)
 //   POST /api/app/run, /api/app/decide   a signed-in app user's run / approval decision (the app API checked their role)
 //   /api/memory/notes[/<id>]    the agent's long-term notes (ultron.core.memory): GET all, PUT one, DELETE one
 //   /api/memory/chats/<chat>    the last messages of a chat: GET, POST one, DELETE all
@@ -595,7 +595,7 @@ export function makeAgent({
     catch (e) { return bad(e.message || "The run did not start.",e.status || 502); }
   }
 
-  // ---- the ULTRON app (services/app_api calls these with this worker's token, after checking the user's role)
+  // ---- the eDots app (services/app_api calls these with this worker's token, after checking the user's role)
   const PLUMBING = new Set(["tests.yml", "lint.yml", "docs-sync.yml", "ci-fix.yml", "agent-chat.yml", "agent-watch.yml",
                             "flutter-app.yml", "branch-cleanup.yml"]);
   const portalOf = (name) => /myntra/i.test(name) ? "Myntra" : /ajio/i.test(name) ? "AJIO" : /flipkart|fk/i.test(name) ? "Flipkart" : "All";
@@ -695,10 +695,10 @@ export function makeAgent({
     const saved = result.saved;
     const who = esc(req.by || "someone");
     if (!req.approve) {
-      await send(env, saved.chat, `✖️ <b>Rejected</b> in the ULTRON app by ${who}: ${esc(saved.action)}.`);
+      await send(env, saved.chat, `✖️ <b>Rejected</b> in the eDots app by ${who}: ${esc(saved.action)}.`);
       return Response.json({ rejected: saved.action });
     }
-    await send(env, saved.chat, `✅ <b>Approved</b> in the ULTRON app by ${who}: ${esc(result.workflow)} started.`);
+    await send(env, saved.chat, `✅ <b>Approved</b> in the eDots app by ${who}: ${esc(result.workflow)} started.`);
     return Response.json({ started: result.workflow });
   }
 

@@ -80,7 +80,7 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * Buyer site (`www.myntra.com`): fixed rule, bots read it with Scrapy spiders only, no browser. On
   4 Nov 2026 a Patchright page load failed with `ERR_HTTP2_PROTOCOL_ERROR` (bundled Chromium and
   installed Chrome), while the Scrapy zero TD run from the office PC took 94 seconds. GitHub's
-  runners get 403, so those runs use the ULTRON app's Agent mode.
+  runners get 403, so those runs use the eDots app's Agent mode.
 * Buyer-site colour groups (`www.myntra.com/gateway/v2/product/<style>`): the `colours` lists can
   differ between members of the same group (verified 4 Nov 2026). An inactive style can show the
   full group while other members omit it, including a two-style group where one member returns an
@@ -208,7 +208,7 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   `POST gateway.api.slikkclub.com/v1/auth/dashboard/login` `{mobile, deviceId, otpType: "sms"}` sends the code;
   `POST .../v1/auth/verify-otp` `{mobile, deviceId, otp}` gives `accessToken` (JWT, 15 days) and `refreshToken` (30 days).
   The SMS (`USE OTP: nnnnnn to log into your Slikk account ...`, sender `*-SLKCLB-T`) reaches the owner's phone and,
-  through the ULTRON app's SMS only mode, the Phone OTP sheet's SMS tab (`SMS_SHEET_ID`), where the bot reads it.
+  through the eDots app's SMS only mode, the Phone OTP sheet's SMS tab (`SMS_SHEET_ID`), where the bot reads it.
   The token is kept on the Telegram worker (KV `slikk_token`, `/api/portal-token?portal=slikk`), so a code is asked
   only about twice a month. Secret `SLIKK_MOBILE`; `SLIKK_COMPANY_ID` optional (else read from the profile).
 * `GET dashboard-api.slikkclub.com/dashboard/user/profile` (Bearer): `data.company[].id`.

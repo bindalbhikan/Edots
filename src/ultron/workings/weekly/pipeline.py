@@ -180,7 +180,7 @@ def run(args) -> int:
         note = tidy(llm.chat([{"role": "system", "content": COMMENT}, {"role": "user", "content": plain}],
                              max_tokens=2000)["choices"][0]["message"].get("content") or "")
         if note:
-            text += "\n\n" + "🧠 <b>Ultron's take</b>\n" + telegram.md(note)
+            text += "\n\n" + "🧠 <b>eDots' take</b>\n" + telegram.md(note)
     except Exception as exc:  # noqa: BLE001
         log.warning("No comment: %s", exc)
     rec.put("note_html", telegram.md(note) if note else "")

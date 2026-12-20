@@ -168,7 +168,7 @@ pub fn text(day: NaiveDate, before: NaiveDate, body: &str, note_html: &str, note
     ];
     if !note_html.is_empty() {
         lines.push(String::new());
-        lines.push(format!("\u{1f9e0} <b>Ultron's take</b>\n{note_html}"));
+        lines.push(format!("\u{1f9e0} <b>eDots' take</b>\n{note_html}"));
     }
     if !notes.is_empty() {
         lines.push(String::new());

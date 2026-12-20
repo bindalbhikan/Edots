@@ -4,7 +4,7 @@ Login is a mobile number + an SMS one-time code (no password):
   POST gateway.api.slikkclub.com/v1/auth/dashboard/login   {mobile, deviceId, otpType: "sms"}  -> SMS sent
   POST gateway.api.slikkclub.com/v1/auth/verify-otp        {mobile, deviceId, otp}  -> accessToken (15 days)
 The SMS ("USE OTP: nnnnnn to log into your Slikk account ...", sender *-SLKCLB-T) reaches the owner's phone, whose
-ULTRON app (SMS only) puts every SMS on the SMS tab of the Phone OTP sheet (SMS_SHEET_ID); the code is read from there.
+eDots app (SMS only) puts every SMS on the SMS tab of the Phone OTP sheet (SMS_SHEET_ID); the code is read from there.
 The token is kept on the Telegram worker (KV, /api/portal-token?portal=slikk), so a code is asked only when it ends.
 
 Sales: GET dashboard-api.slikkclub.com/merchant/sales?from=YYYY-MM-DD&to=YYYY-MM-DD(exclusive)&company_id=N

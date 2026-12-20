@@ -77,7 +77,7 @@ KNOWN: list[tuple[re.Pattern, Cause]] = [(re.compile(p, re.I), c) for p, c in [
            "Check that ERP_USERNAME / ERP_PASSWORD / ERP_USER_TOKEN (GitHub secrets and .env) still work")),
     (r"Slikk token refused|no Slikk login",
      Cause("Slikk", "The Slikk login has ended and no new one could be made",
-           "Check that SLIKK_MOBILE is set and the ULTRON app's SMS only mode is on, so the code reaches the sheet")),
+           "Check that SLIKK_MOBILE is set and the eDots app's SMS only mode is on, so the code reaches the sheet")),
     (r"(?-i:\b([A-Z][A-Z0-9_]+_[A-Z0-9_]+(?: / [A-Z][A-Z0-9_]+)*) not set\b)",
      Cause("", "A setting the run needs is missing: {account}",
            "Add {account} as a GitHub secret (and to .env on the PC)")),

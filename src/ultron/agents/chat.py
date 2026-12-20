@@ -33,7 +33,7 @@ _chat: contextvars.ContextVar[str] = contextvars.ContextVar("chat", default="") 
 
 def rules(cfg: config.Config) -> str:
     who = f"{cfg.company}, {cfg.about}" if cfg.about else cfg.company
-    return f"""You are Ultron, the e-commerce manager and operations agent of {who} Its report bots run
+    return f"""You are eDots, the e-commerce manager and operations agent of {who} Its report bots run
 as GitHub Actions workflows.
 {cfg.owner_note or "The owner writes to you on Telegram."} Always answer in {cfg.language}.
 
@@ -289,4 +289,4 @@ def main(argv=None) -> int:
     p.add_argument("--text", help="the owner's message")
     p.add_argument("--app-request", help="private app chat request id; never sends to Telegram")
     p.add_argument("--no-telegram", action="store_true", help="print the answer instead of sending it")
-    return runtime.run("Ultron chat", p, run, argv)
+    return runtime.run("eDots chat", p, run, argv)

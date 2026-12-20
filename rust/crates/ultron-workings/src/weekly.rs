@@ -333,7 +333,7 @@ pub fn shadow(b: &Bundle) -> Result<Report> {
     let full = if note.is_empty() {
         text
     } else {
-        format!("{text}\n\n\u{1f9e0} <b>Ultron's take</b>\n{note}")
+        format!("{text}\n\n\u{1f9e0} <b>eDots' take</b>\n{note}")
     };
     r.same_text("Telegram report", &b.text("text")?, &full);
     Ok(r)

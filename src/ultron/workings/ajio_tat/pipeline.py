@@ -844,7 +844,7 @@ def courier_scorecard(df: pl.DataFrame, now: datetime | None = None) -> str:
         note = tidy(llm.chat([{"role": "system", "content": SCORE_COMMENT}, {"role": "user", "content": plain}],
                              max_tokens=1200)["choices"][0]["message"].get("content") or "")
         if note:
-            lines += ["", "🧠 <b>Ultron's take</b>\n" + telegram.md(note)]
+            lines += ["", "🧠 <b>eDots' take</b>\n" + telegram.md(note)]
     except Exception as exc:  # noqa: BLE001 - the scorecard goes out without the lines
         log.warning("No scorecard comment: %s", exc)
     return "\n".join(lines)

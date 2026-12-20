@@ -34,7 +34,7 @@ log = logging.getLogger("ultron")
 
 ERROR_LINES = r"^(?:(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\s+)?(?:ERROR|CRITICAL)\b|^Traceback \(most recent call last\):"
 
-RULES = """You are Ultron, the e-commerce manager of {who} You watch its automated report bots;
+RULES = """You are eDots, the e-commerce manager of {who} You watch its automated report bots;
 each bot is a GitHub Actions workflow, and its documentation follows.
 
 A bot run has just finished and looked unusual (it failed, took far longer than usual, or logged
@@ -179,7 +179,7 @@ def near_limit(info: dict, earlier: list[dict]) -> str:
 
 
 def time_warning(info: dict, why: str, no_telegram: bool) -> None:
-    text = (f"⏱ <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.esc(why)}\n"
+    text = (f"⏱ <b>eDots: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.esc(why)}\n"
             f"👉 Do: find what slows it before it is stopped half done, or raise timeout-minutes in "
             f"{telegram.esc(info['workflow_file'])}.\n\n<a href=\"{info['url']}\">run {info['id']}</a>")
     log.info("Run %s %s near its time limit: %s", info["id"], info["workflow"], why)
@@ -281,7 +281,7 @@ def move_to_cloud(info: dict, no_telegram: bool) -> bool:
         log.warning("Not started on the cloud runner: %s", exc)
         return False
     note_incident(info, "its self-hosted runner was lost mid-run; started again with runner=cloud")
-    text = (f"🔁 <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\nThe office PC's runner went away mid-run: "
+    text = (f"🔁 <b>eDots: {telegram.esc(info['workflow'] or '')}</b>\n\nThe office PC's runner went away mid-run: "
             f"started again on GitHub's runner.\n\n<a href=\"{info['url']}\">run {info['id']}</a>")
     print(text) if no_telegram else telegram.send(text)
     return True
@@ -300,7 +300,7 @@ def retry(info: dict, errors: str, no_telegram: bool) -> bool:
         return False
     log.info("Run %s %s failed on %r: retried once", info["id"], info["workflow"], reason)
     note_incident(info, f"failed on a passing cause ({reason}); retried automatically")
-    text = (f"🔁 <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\nFailed on a passing cause, "
+    text = (f"🔁 <b>eDots: {telegram.esc(info['workflow'] or '')}</b>\n\nFailed on a passing cause, "
             f"started again once:\n<code>{telegram.esc(reason)}</code>\n\n"
             f"<a href=\"{info['url']}\">run {info['id']}</a>")
     print(text) if no_telegram else telegram.send(text)
@@ -350,11 +350,11 @@ def run(args) -> int:
         status, msg = "ALERT", plain_alert(info, why, errors, "it called the failed run fine, which is never trusted")
     if status == "ALERT":
         note_incident(info, msg)
-        text = (f"🤖 <b>Ultron: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.md(tidy(msg))}\n\n"
+        text = (f"🤖 <b>eDots: {telegram.esc(info['workflow'] or '')}</b>\n\n{telegram.md(tidy(msg))}\n\n"
                 f"<a href=\"{info['url']}\">run {args.run_id}</a>")
         print(text) if args.no_telegram else telegram.send(text)
         if not args.no_telegram:
-            whatsapp.send(f"⚠️ Ultron: {info['workflow'] or 'a bot'} needs a look. Details on Telegram.")
+            whatsapp.send(f"⚠️ eDots: {info['workflow'] or 'a bot'} needs a look. Details on Telegram.")
     else:
         log.info("Checked, nothing for the owner: nothing sent")
     return 0
@@ -364,4 +364,4 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="ultron watch", description="The agent checks a finished bot run")
     p.add_argument("--run-id", type=int, required=True, help="the GitHub Actions run to check")
     p.add_argument("--no-telegram", action="store_true", help="print the alert instead of sending it")
-    return runtime.run("Ultron watch", p, run, argv)
+    return runtime.run("eDots watch", p, run, argv)
