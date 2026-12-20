@@ -16,6 +16,9 @@
 //   PUT    /api/edots/profiles/<name>    one agent profile; with `revision` saved only over that revision
 //                                        (0: none saved) -> {ok, revision}; else 409 {error, revision: current}
 //   DELETE /api/edots/profiles/<name>    an agent profile the owner added                        -> {ok} | 404
+//   POST   /api/edots/mcp/tokens         {client, scopes} -> {token} (shown once; only its hash is kept)
+//   GET    /api/edots/mcp/tokens         the MCP clients and their scopes (no token)
+//   POST   /api/edots/mcp/revoke         {client} -> {revoked}: that client's tokens stop working
 //   GET    /api/edots/recipes            saved recipes (name, about, steps)                       -> {recipes}
 //   PUT    /api/edots/recipes/<name>     one recipe (a job that worked, saved by name)            -> {ok}
 //   DELETE /api/edots/recipes/<name>     one recipe                                              -> {ok} | 404
@@ -31,7 +34,7 @@
 // Use: const edots = makeEdots({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB" });
 //      edots.route(request, env, path) -> Promise<Response> | null (null: not an /api/edots/ path)
 
-import { hasBearer } from "./guard.js";
+import { hasBearer, sha256Hex } from "./guard.js";
 
 const TASK_STATUS = new Set(["working", "waiting_you", "waiting_run", "done", "failed", "stopped"]);
 const SOURCES = new Set(["telegram", "app", "schedule", "mcp", "cli"]);
@@ -51,6 +54,7 @@ export function makeEdots({
   stepKeepDays = 30,                     // steps older than this are removed now and then
   callKeepDays = 90,                     // model call rows older than this are removed now and then
   trimChance = 0.01,                     // share of writes that also remove old rows
+  mcpDailyCalls = 200,                   // calls one MCP client token may make in an IST day
 } = {}) {
   const bad = (why, status = 400) => Response.json({ error: why }, { status });
   const ok = () => Response.json({ ok: true });
@@ -411,10 +415,40 @@ export function makeEdots({
     if (typeof m.hash !== "string" || !/^[a-f0-9]{64}$/.test(m.hash)) return bad("bad hash");
     const day = istDay();
     const row = await env[db].prepare(`UPDATE edots_mcp_token SET calls_today=CASE WHEN day=? THEN calls_today+1 ELSE 1 END,
-      day=? WHERE hash=? AND revoked IS NULL RETURNING client,scopes`).bind(day, day, m.hash).first();
+      day=? WHERE hash=? AND revoked IS NULL RETURNING client,scopes,calls_today`).bind(day, day, m.hash).first();
     if (!row) return bad("not found", 404);
+    if (row.calls_today > mcpDailyCalls) return Response.json({ error: "daily call cap reached" }, { status: 429 });
     const scopes = parse(row.scopes, []);
     return Response.json({ client: row.client, scopes: Array.isArray(scopes) ? scopes.filter((s) => typeof s === "string") : [] });
+  }
+
+  // An MCP client's token: made here, shown once, kept only as its SHA-256.
+  const MCP_SCOPES = new Set(["read", "run_auto", "propose", "task"]);
+  async function makeMcpToken(env, m) {
+    const client = str(m.client, 40);
+    if (!/^[a-z][a-z0-9_-]{1,39}$/.test(client)) return bad("a client name is 2 to 40 lower-case letters, digits, _ or -");
+    if (!Array.isArray(m.scopes) || m.scopes.length < 1 || m.scopes.some((s) => !MCP_SCOPES.has(s))) {
+      return bad("scopes: one or more of read, run_auto, propose, task");
+    }
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    const tokenText = "edots_" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const hash = await sha256Hex(tokenText);
+    await env[db].prepare("INSERT INTO edots_mcp_token(hash,client,scopes,created) VALUES(?,?,?,?)")
+      .bind(hash, client, JSON.stringify([...new Set(m.scopes)]), nowSec()).run();
+    return Response.json({ token: tokenText, client, scopes: [...new Set(m.scopes)] });
+  }
+
+  async function listMcpTokens(env) {
+    const { results } = await env[db].prepare(
+      "SELECT substr(hash,1,8) AS id,client,scopes,created,revoked,calls_today,day FROM edots_mcp_token ORDER BY created").all();
+    return Response.json({ tokens: results.map((r) => ({ ...r, scopes: parse(r.scopes, []) })) });
+  }
+
+  async function revokeMcpTokens(env, m) {
+    const client = str(m.client, 40);
+    const r = await env[db].prepare("UPDATE edots_mcp_token SET revoked=? WHERE client=? AND revoked IS NULL")
+      .bind(nowSec(), client).run();
+    return Response.json({ revoked: r.meta.changes || 0 });
   }
 
   // ---- routing ----
@@ -478,6 +512,9 @@ export function makeEdots({
           break;
         case "mcp":
           if (id === "verify" && m === "POST") return await verifyMcp(env, await jsonBody(request));
+          if (id === "tokens" && m === "POST") return await makeMcpToken(env, await jsonBody(request));
+          if (id === "tokens" && m === "GET") return await listMcpTokens(env);
+          if (id === "revoke" && m === "POST") return await revokeMcpTokens(env, await jsonBody(request));
           break;
       }
       return bad("not found", 404);

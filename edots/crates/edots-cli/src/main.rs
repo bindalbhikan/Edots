@@ -61,6 +61,16 @@ enum Cmd {
     Agents,
     /// Show the settings, which providers have a key and whether the worker answers.
     Check,
+    /// Make an MCP token for an agent the owner allows (shown once), or revoke a client's tokens.
+    McpToken {
+        #[arg(long)]
+        client: String,
+        /// read, run_auto, propose, task (comma separated)
+        #[arg(long, default_value = "read")]
+        scopes: String,
+        #[arg(long)]
+        revoke: bool,
+    },
 }
 
 fn source(s: &str) -> Source {
@@ -202,6 +212,33 @@ async fn main() -> Result<()> {
             for a in e.agents().await {
                 println!("{:<10} {:<6} {}", a.name, a.tier.as_str(), a.role);
             }
+        }
+        Cmd::McpToken {
+            client,
+            scopes,
+            revoke,
+        } => {
+            let cfg = EdotsConfig::load(&EdotsConfig::find_root())?;
+            let w = WorkerClient::from_env(&cfg)?;
+            let body = if revoke {
+                serde_json::json!({"client": client})
+            } else {
+                let list: Vec<&str> = scopes
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .collect();
+                serde_json::json!({"client": client, "scopes": list})
+            };
+            let path = if revoke {
+                "/api/edots/mcp/revoke"
+            } else {
+                "/api/edots/mcp/tokens"
+            };
+            let v = w
+                .ok(edots_core::worker::Method::POST, path, Some(&body))
+                .await?;
+            println!("{v}");
         }
         Cmd::Check => {
             let cfg = EdotsConfig::load(&EdotsConfig::find_root())?;

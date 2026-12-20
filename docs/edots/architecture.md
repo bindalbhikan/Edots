@@ -97,3 +97,26 @@ cargo run --bin edots -- check           # providers with a key, whether the wor
 
 `--mode shadow` and `--mode live` need `DASHBOARD_URL` and `DASHBOARD_TOKEN` (as the Python agent);
 `edots serve` needs `EDOTS_API_TOKEN` (at least 24 characters).
+
+## MCP server (`edots-mcp`)
+
+`edots serve` serves the eDots MCP server at `/mcp` (rmcp, Streamable HTTP, JSON answers). A caller sends
+`Authorization: Bearer <token>`; the token's SHA-256 is checked in D1 (`edots_mcp_token`) for its client name and
+scopes, at most 200 calls a client a day.
+
+| Tool | Scope |
+|---|---|
+| `list_actions`, `run_status`, `task_status`, `list_approvals` | read |
+| `run_report` (an `auto` action) | run_auto |
+| `propose_action` (the owner's Approve card; "(asked by <client>)" on it) | propose |
+| `create_task` (a job for the coordinator) | task |
+
+Make a token: `edots mcp-token --client ravan --scopes read,run_auto` (shown once); revoke:
+`edots mcp-token --client ravan --revoke`. `EDOTS_OWNER_CHAT` is the chat approval cards and MCP tasks go to;
+`EDOTS_MCP_HOSTS` the host names the server is reached at (loopback is always allowed). Until the core is hosted,
+the MCP server runs where `edots serve` runs (the laptop, for example).
+
+## Approvals tied to tasks
+
+`propose` saves the approval on its task (`edots_approval`); the owner's Approve / Reject tap in Telegram or the app
+(`resolveApproval` in `worker/agent.js`) sets it to approved or rejected, so the task page shows the decision.

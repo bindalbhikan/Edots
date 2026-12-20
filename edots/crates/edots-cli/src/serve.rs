@@ -1,5 +1,6 @@
 //! `edots serve`: the core's own API (axum), for the app API to forward to once the core is hosted.
-//! Every route but /health needs `Authorization: Bearer <EDOTS_API_TOKEN>`.
+//! Every route but /health needs `Authorization: Bearer <EDOTS_API_TOKEN>`. `/mcp` is the eDots MCP server
+//! (edots-mcp), with its own per-client tokens.
 
 use std::sync::Arc;
 

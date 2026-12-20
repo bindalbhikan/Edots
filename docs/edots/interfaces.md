@@ -70,7 +70,8 @@ All under `/api/edots/`, bearer `DASHBOARD_TOKEN` (the same token the Python age
 | `POST calls`, `GET spent` | Model call log; today's spend (US$, IST day) |
 | `POST quota` | `{key, limit}` → `{ok}`: takes one unit of a daily counter |
 | `GET recipes`, `PUT recipes/<name>`, `DELETE recipes/<name>` | Saved recipes (name, about, steps of tool calls) |
-| `POST mcp/verify` | `{hash}` → `{client, scopes}` for an MCP token |
+| `POST mcp/verify` | `{hash}` → `{client, scopes}` for an MCP token (429 past the client's daily cap, 200 calls) |
+| `POST mcp/tokens`, `GET mcp/tokens`, `POST mcp/revoke` | Make an MCP client token (shown once, kept as its hash), list clients, revoke a client's tokens |
 
 The app (Flutter) reads the same data through the app API (`services/app_api`), which checks the user's role and
 calls these routes with the worker's service binding.

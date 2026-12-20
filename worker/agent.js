@@ -291,6 +291,9 @@ export function makeAgent({
       }
     }
     await database.prepare("UPDATE agent_approval SET status=? WHERE id=?").bind(approve ? "completed" : "rejected", id).run();
+    // an eDots task's approval (edots_approval, migration 0016) shows the owner's decision on its task page
+    await database.prepare("UPDATE edots_approval SET status=? WHERE id=? AND status='pending'")
+      .bind(approve ? "approved" : "rejected", id).run().catch(() => {});
     await env[kv].delete(key);
     await env[kv].delete("app:workspace");
     return { status: 200, saved, workflow: action?.workflow || saved.control?.operation };

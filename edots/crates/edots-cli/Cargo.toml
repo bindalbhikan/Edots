@@ -27,6 +27,7 @@ edots-webread = { path = "../edots-webread" }
 edots-websearch = { path = "../edots-websearch" }
 edots-registry = { path = "../edots-registry" }
 edots-analyst = { path = "../edots-analyst" }
+edots-mcp = { path = "../edots-mcp" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

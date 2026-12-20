@@ -7,6 +7,7 @@ export function makeEdots(options?: {
   stepKeepDays?: number;
   callKeepDays?: number;
   trimChance?: number;
+  mcpDailyCalls?: number;
 }): {
   route(request: Request, env: Record<string, unknown>, path: string): Promise<Response> | null;
 };

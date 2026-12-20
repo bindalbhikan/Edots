@@ -154,3 +154,23 @@ test('recipes are saved by name, listed and deleted', async () => {
   assert.equal((await call('/api/edots/recipes/ajio_late', 'DELETE')).status, 200);
   assert.equal((await call('/api/edots/recipes/ajio_late', 'DELETE')).status, 404);
 });
+
+test('an MCP token is made once, checked by its hash, capped per day and revoked', async () => {
+  const capped = makeEdots({ trimChance: 0, mcpDailyCalls: 2 });
+  const req = (path: string, method = 'GET', body?: unknown) => capped.route(new Request('https://worker.test' + path,
+    { method, headers: { Authorization: 'Bearer edots-token', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body) }), env(), path) as Promise<Response>;
+  assert.equal((await req('/api/edots/mcp/tokens', 'POST', { client: 'ravan', scopes: ['approve'] })).status, 400);
+  const made = await (await req('/api/edots/mcp/tokens', 'POST', { client: 'ravan', scopes: ['read', 'run_auto'] })).json() as any;
+  assert.match(made.token, /^edots_[0-9a-f]{48}$/);
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(made.token)))]
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+  const verify = () => req('/api/edots/mcp/verify', 'POST', { hash: digest });
+  assert.deepEqual(await (await verify()).json(), { client: 'ravan', scopes: ['read', 'run_auto'] });
+  assert.equal((await verify()).status, 200);
+  assert.equal((await verify()).status, 429);
+  const list = await (await req('/api/edots/mcp/tokens')).json() as any;
+  assert.ok(list.tokens.some((t: any) => t.client === 'ravan' && !('hash' in t)));
+  assert.equal(((await (await req('/api/edots/mcp/revoke', 'POST', { client: 'ravan' })).json()) as any).revoked, 1);
+  assert.equal((await verify()).status, 404);
+});
