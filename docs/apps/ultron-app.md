@@ -174,7 +174,7 @@ How it works on the Android side (`android/app/src/main/kotlin/.../sms`, ported 
 * **Battery**: nothing runs between SMS (the receiver is woken by Android; one short send per SMS). Agent mode
   checks in every minute only while work comes: after 5 empty check-ins the pause grows a minute at a time to 5
   minutes (the bots wait 40 minutes for a phone), and goes back to 1 minute after a job.
-* `SmsService` is a foreground service ("ULTRON: SMS to sheet on") that keeps the process alive on phones that
+* `SmsService` is a foreground service ("eDots: SMS to sheet on") that keeps the process alive on phones that
   kill idle apps. `SmsBootReceiver` starts it again after a reboot or an update.
 * `KeepAlive` (with `AgentService` too): if a phone maker stops either service, it is started again when the app
   opens, one minute after the app is swiped from recent apps, and by a 15-minute WorkManager check. On Android 12+

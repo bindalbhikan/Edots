@@ -1,4 +1,11 @@
-# Ultron · Ecom Manager
+# eDots - Ecommerce Manager
+
+> **Name (owner, 20 Dec 2026):** the system is now **eDots - Ecommerce Manager** (it was called Ultron).
+> Everything a person sees says eDots: the app, Telegram, alerts, release files and the docs. Names that running
+> jobs, links or installed apps depend on keep `ultron` for now: the GitHub repo `bindalbhikan/Ultron`, the Python
+> package and `ultron` command, the Rust crates and `ultron run`, the Cloudflare workers (`ultron-app-api` ...),
+> the D1 database `ultron`, `ULTRON_*` variables, the Drive folders (`AGENT WORK/ULTRON APP`, `AGENT-PRIVATE/ULTRON`),
+> the output folder `%LOCALAPPDATA%\Ultron` and the Android app id. `docs/RENAME-EDOTS.md` lists each and how to move it.
 
 An AI e-commerce manager for marketplace sellers. It watches the seller's report bots (GitHub Actions
 workflows) and tells the owner on Telegram only when a run went wrong, with the cause and a next
@@ -22,9 +29,9 @@ repo on 25 Oct 2026):
 |---|---|
 | `src/ultron/workings/` | the report workings: sale, VMS, AJIO TAT / SPF / ads, Myntra SPF / OTP / reports / ads / monthly payment / monthly expense, returns, morning, SLA, labels, stock, evening, weekly, dead stock, rating review master, listings, Flipkart Final TP update and calculator, MIS, Myntra TAT, inventory push, the 8 AM login check; their portal clients (`workings/portals`) and shared frame (`workings/core`) |
 | `run.py` | `python run.py <working>`: what every report workflow runs (through `scripts/github/ci_run.sh`) |
-| `.github/workflows/` | one workflow per working, plus `agent-watch.yml` and `agent-chat.yml` (Ultron) |
-| `agent.toml` | Bindal's Ultron setup (company, channels, actions, tools) |
-| `worker/src/worker.js`, `worker/wrangler.toml` | Bindal's Telegram worker: the bot is Ultron, plus the daily schedule (`worker/README.md`) |
+| `.github/workflows/` | one workflow per working, plus `agent-watch.yml` and `agent-chat.yml` (eDots) |
+| `agent.toml` | Bindal's eDots setup (company, channels, actions, tools) |
+| `worker/src/worker.js`, `worker/wrangler.toml` | Bindal's Telegram worker: the bot is eDots, plus the daily schedule (`worker/README.md`) |
 | `dashboard/` | the dashboard worker |
 | `apps/ultron_app/` | Flutter control frontend: emerald mobile/desktop UI, required demo sign-in and Phone Work; live API/native migration pending ([guide](apps/ultron_app/README.md)) |
 | `scripts/`, `docs/` | manual tools; how each working runs (`docs/bots/`, which the watcher reads), `docs/BINDAL.md` |
@@ -32,7 +39,7 @@ repo on 25 Oct 2026):
 Install for the workings: `uv sync --all-extras --frozen` (the exact versions of `uv.lock`; on Windows
 `scripts/local/setup_pc.ps1` does it). The workings are Bindal's own (its
 sheets, accounts and names); making them seller-neutral is a later step, so a seller-neutral
-release of Ultron is `src/ultron` without `workings/`.
+release of eDots is `src/ultron` without `workings/`.
 
 ## Layout
 
@@ -69,7 +76,7 @@ release of Ultron is `src/ultron` without `workings/`.
   examples/agent.example.toml every agent.toml key, commented
 ```
 
-This repo is Ultron alone and never names a particular seller: a seller's `agent.toml`, `.env`
+This repo is eDots alone and never names a particular seller: a seller's `agent.toml`, `.env`
 and `worker/wrangler.toml` stay out of it (`.gitignore`), and the seller's own repo tests that the
 installed package names no seller.
 

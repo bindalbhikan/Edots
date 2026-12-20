@@ -2,7 +2,7 @@
 
 A second way into Myntra's seller data, separate from the partner-portal report jobs in
 `portals/myntra.py`. This page is both a **manual guide** (curl + Python you can run by hand) and the
-**agent reference** (Ultron reads it with `knowledge_search` / `knowledge_read`; the client is
+**agent reference** (eDots reads it with `knowledge_search` / `knowledge_read`; the client is
 `portals/myntra_api.py`).
 
 - **Status**: not wired into any working yet. Order reads are fully tested; returns / inventory /
@@ -36,7 +36,7 @@ prices over a month). Owner, 23 Nov 2026: the API is the main source where it ho
 ### Token — borrowed from OMSGuru, never minted by us
 
 OMSGuru runs Myntra inventory and order sync on the **same merchant id**. Minting a new
-token can end OMSGuru's and stop its sync. So Ultron **does not call `generate_token` / `refresh_token`**.
+token can end OMSGuru's and stop its sync. So eDots **does not call `generate_token` / `refresh_token`**.
 Instead we reuse the token OMSGuru already holds:
 
 - It is in OMSGuru's Myntra channel settings, field `data[ChannelCompany][api_token]`, a JSON
@@ -109,7 +109,7 @@ Answer `statusCode:1003` "Tax info fetched successfully" (tax / invoice breakup)
 
 These answer on the host but return `403 "This request is not valid"` with the borrowed OMSGuru token
 (its grant covers orders + inventory sync, not these). The request shapes below are pinned from the
-server's own validation errors, so they are ready the day a scoped token exists (separate Ultron
+server's own validation errors, so they are ready the day a scoped token exists (separate eDots
 credentials from Myntra, or OMSGuru enabling the scope).
 
 - **Returns** — `POST /partner/v4/returns/returnRecon`, header store = `MYNTRA`.
@@ -132,7 +132,7 @@ credentials from Myntra, or OMSGuru enabling the scope).
 - Order/packet document downloads: `.../getDocument/?type=invoice`, `.../shippingLabel/`,
   `.../creditNoteDetails` — documented, not yet called.
 
-### Write endpoints — never called by Ultron
+### Write endpoints — never called by eDots
 Inventory/order/discount/expiry/store-status updates exist but OMSGuru is the only writer; a second
 writer would clash (AGENTS.md). The client exposes **no** write method.
 

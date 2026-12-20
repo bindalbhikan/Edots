@@ -7,7 +7,7 @@ the team's Daily OTP sheet and the POD in Drive (its header explains). It came f
 (removed 23 Nov 2026); version 18 is deployed.
 
 
-22 Nov 2026: the sheet also takes SMS from the Ultron app's "SMS only" mode, through the Telegram worker's
+22 Nov 2026: the sheet also takes SMS from the eDots app's "SMS only" mode, through the Telegram worker's
 `POST /api/sms` (`docs/bots/worker-and-dashboard.md`). The worker holds the URL and the key, so a phone needs
 no setup; the phone's name goes in the new **User** column (H). Code.gs version 17 is deployed at the same URL.
 

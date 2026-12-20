@@ -1,4 +1,4 @@
-# Ultron (Bindal ops agent) — plan and status
+# eDots (Bindal ops agent) — plan and status
 
 Status of 1 Nov 2026. The original plan of 20 Oct 2026 (Claude API Tool Runner, Opus, about
 $50–80 a month) was replaced by what was actually built: the free Cloudflare Workers AI model
@@ -14,7 +14,7 @@ server), is planned and being built phase by phase: `docs/edots/` (status in `do
 
 ## 1. What the agent is for
 
-The bots used to only run a command and say "failed". Ultron works like an e-commerce operations
+The bots used to only run a command and say "failed". eDots works like an e-commerce operations
 manager: it reads each run's result, catches wrong data or failures, explains the cause, retries a
 passing failure, answers the owner's questions on Telegram, and asks before anything large or
 irreversible.
@@ -148,12 +148,12 @@ instruction. Instructions come only from the owner's Telegram chat.
       (decided 7 Nov). Order reads tested live (getOrderList, order, packet, invoiceDetails). Still open:
       (a) wire order reads into a working (SJIT/TAT) to drop the report-job cooldown / stale copy;
       (b) returns / inventory / payments return 403 with the borrowed token — get a scoped token (separate
-      Ultron credentials from Myntra, or OMSGuru enabling the scope); (c) refresh `MYNTRA_API_ACCESS_TOKEN`
+      eDots credentials from Myntra, or OMSGuru enabling the scope); (c) refresh `MYNTRA_API_ACCESS_TOKEN`
       from OMSGuru when the 30-day token nears expiry.
 
 ## 8. Open — engineering
 
-- **Ultron app:** live authentication, secure sessions and Android SMS/Agent mode migration are built;
+- **eDots app:** live authentication, secure sessions and Android SMS/Agent mode migration are built;
   private read-only agent chat is connected. Native background/reboot parity still needs device validation.
   Generic agent tool execution adapters remain unconnected (`docs/apps/ultron-app.md`, `docs/apps/app-api.md`).
 
@@ -162,7 +162,7 @@ instruction. Instructions come only from the owner's Telegram chat.
   `propose_action`.
 - W8 marketplace notices, M2 payment reconciliation (check the first real run), W4 Flipkart pickup times, W6 weekly ads.
 - Seller-neutral workings (Phase 3 of `docs/SCALING.md`).
-- **Rust** (owner, 14 Dec 2026): Ultron moves to Rust bot by bot; Python stays production until a bot's Rust port
+- **Rust** (owner, 14 Dec 2026): eDots moves to Rust bot by bot; Python stays production until a bot's Rust port
   matches it (`rust/README.md`). Phase 0 measured ✅ (`rust/docs/phase-0.md`: runs wait on portals, setup is 5 %);
   Phase 2 started ✅ workspace, CI, release build, config / Drive / Telegram / xlsx, OMSGuru client, SQL guard;
   Phase 3 started 🔧 AJIO TAT in Rust runs in shadow after every Python run (sends nothing, counts in the public log,

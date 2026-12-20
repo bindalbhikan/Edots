@@ -1,11 +1,18 @@
 # AGENTS.md — read first, every agent, every session
 
-This repo (`bindalbhikan/Ultron`, **public**) is **Ultron · Ecom Manager**: report bots ("workings")
-for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, and the Ultron agent
+This repo (`bindalbhikan/Ultron`, **public**) is **eDots - Ecommerce Manager**: report bots ("workings")
+for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, and the eDots agent
 (`src/ultron/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
 <!-- AUTO:synced -->Last synced with the code: 2026-12-20.<!-- /AUTO:synced -->
+
+> **Name (owner, 20 Dec 2026):** the system is now **eDots - Ecommerce Manager** (it was called Ultron).
+> Everything a person sees says eDots: the app, Telegram, alerts, release files and the docs. Names that running
+> jobs, links or installed apps depend on keep `ultron` for now: the GitHub repo `bindalbhikan/Ultron`, the Python
+> package and `ultron` command, the Rust crates and `ultron run`, the Cloudflare workers (`ultron-app-api` ...),
+> the D1 database `ultron`, `ULTRON_*` variables, the Drive folders (`AGENT WORK/ULTRON APP`, `AGENT-PRIVATE/ULTRON`),
+> the output folder `%LOCALAPPDATA%\Ultron` and the Android app id. `docs/RENAME-EDOTS.md` lists each and how to move it.
 
 ## Read next
 
@@ -16,7 +23,7 @@ workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 5. `docs/plan.md` — what is built and what is still open; `docs/SCALING.md` — the roadmap.
 6. `docs/edots/` — **eDots**, the multi-agent harness (coordinator + sub-agents, AI router, task board, MCP server):
    its plan, tech stack, architecture and build status. Its code is the separate Cargo workspace `edots/`.
-7. `docs/knowledge/` — **Ultron's brain**: every portal API call seen (what it is for, read-only or
+7. `docs/knowledge/` — **eDots' brain**: every portal API call seen (what it is for, read-only or
    changes something). Look here before saying a portal cannot give some data; the agent reads it
    with its `knowledge_search` / `knowledge_read` tools.
 
@@ -73,7 +80,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
 - **Myntra SPF tickets**: never close one; a claim stays alive until the return is received or the SPF
   is paid (`docs/bots/myntra-spf.md`, disputes).
 - Never merge to main by yourself from CI; propose a PR (`ci-fix.yml`).
-- **Best-in-class libraries, built for any seller's scale** (owner, 16 Nov 2026): Ultron is sold to sellers
+- **Best-in-class libraries, built for any seller's scale** (owner, 16 Nov 2026): eDots is sold to sellers
   far bigger than Bindal, so every library added or kept is the top choice for the job, not the familiar one.
   Tables: **Polars** only (pandas is out of the project since 22 Nov 2026: never add it back); Excel read with
   calamine (`pl.read_excel` through fastexcel, or python-calamine), written with xlsxwriter; no openpyxl in new code

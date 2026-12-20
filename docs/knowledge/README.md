@@ -1,6 +1,6 @@
-# Ultron's brain — what the agent knows and where it is kept
+# eDots' brain — what the agent knows and where it is kept
 
-The agent (Ultron: the watcher and the Telegram chat) has three kinds of memory. People can read
+The agent (eDots: the watcher and the Telegram chat) has three kinds of memory. People can read
 the same things.
 
 | Layer | What | Where | Who writes it | How the agent reads it |
@@ -32,7 +32,7 @@ Raw captures stay in `netcap/` on the owner's PC (git-ignored: they hold cookies
    calls are for. Commit (the catalogue is names only).
 2. **A fact learned while building**: add it to the portal's page here (or `docs/PORTALS.md` when a
    working already uses it).
-3. **Something the owner says** ("this error is harmless", "I want X"): tell Ultron on Telegram; it
+3. **Something the owner says** ("this error is harmless", "I want X"): tell eDots on Telegram; it
    keeps it in memory with `remember`.
 
 Rules: names, paths and meanings only. Never a cookie, token, password, OTP, signed link, customer

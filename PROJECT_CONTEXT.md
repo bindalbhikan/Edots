@@ -61,7 +61,7 @@ Updated: 15 Dec 2026.
 - Run watcher uses Cloudflare Workers AI and checks log severity. Daily sale summary workflows launched from the app use the control event to deliver the result to the requesting user.
 
 - Active checkout (owner, 5 Dec 2026): Google Drive G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDAL; D:\ULTRON is no longer worked in. Read AGENTS.md first.
-- Ultron: seller-neutral agent core, seller workings, Cloudflare operations worker, app API and Flutter app.
+- eDots: seller-neutral agent core, seller workings, Cloudflare operations worker, app API and Flutter app.
 - Active (27 Nov): MasterSheet = the owner's OMSGuru mapping tool same to same (master_sheet/legacy.py, reading via
   xlcompat.py/calamine). Owner rule: in OMSGuru's export -> stays in MASTER DATA (parked no-size rows too); not in it ->
   REMARK UNMAPPED; nothing else (build.py/portal.py, INFERRED BRAND, NEED DATA, UNMAPPED/REMOVED sheets removed).

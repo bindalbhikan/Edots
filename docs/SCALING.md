@@ -1,4 +1,4 @@
-# Ultron: scaling plan
+# eDots: scaling plan
 
 *Draft, 25 Oct 2026. Limits marked "check" should be confirmed against the provider's current
 pricing page before a decision is taken on them.*
@@ -8,17 +8,17 @@ pricing page before a decision is taken on them.*
 1. **Faster and steadier for Bindal**: answers in seconds, fewer failed runs, no manual fixes.
 2. **More volume for Bindal**: more orders, channels, accounts and reports without runs slowing
    down or hitting portal limits.
-3. **More sellers**: the same Ultron set up for other sellers, each with their own logins.
+3. **More sellers**: the same eDots set up for other sellers, each with their own logins.
 4. **A hosted product**: sellers sign up and pay; nobody needs GitHub or Cloudflare skills.
 
 Each phase below can stop the next one from being needed too early. Do them in order.
 
-## 1. Where Ultron stands today
+## 1. Where eDots stands today
 
 | Part | Today | What limits it |
 |---|---|---|
 | Telegram bot | one bot, one worker, owner's chats only | Telegram: about 30 messages/s per bot, 1 message/s per chat (check) |
-| Worker (Cloudflare, free) | menu, cron schedule, Ultron's routes, KV "DASH" | 5 cron triggers per account; KV free tier about 1,000 writes/day (check); 100k requests/day |
+| Worker (Cloudflare, free) | menu, cron schedule, eDots' routes, KV "DASH" | 5 cron triggers per account; KV free tier about 1,000 writes/day (check); 100k requests/day |
 | Reports (GitHub Actions) | one workflow per report, public repo | each run starts cold (~30-60 s: checkout, Python, install); free plan runs about 20 jobs at once (check); GitHub's own `schedule:` can start late |
 | Chat answers | worker starts the `agent-chat` workflow | 1-2 minutes per answer, mostly the cold start |
 | Model | Workers AI `gpt-oss-120b`, free daily allocation | about 10,000 neurons/day: roughly 15 watcher checks plus some chat (check); too weak for code changes |
@@ -36,10 +36,10 @@ are the two things the owner feels.
 |---|---|---|---|
 | 1.1 | **Chat inside the worker.** Run the agent loop in the worker (JavaScript) for questions that need no Python portal code; keep GitHub Actions for reports and heavy tools | answers in about 10-20 s instead of 1-2 min | medium |
 | 1.2 | **Auto-retry known failures.** The watcher re-runs a report once when the cause is a known, harmless one (login drop, portal timeout, cooldown), from `known_issue` notes in memory | fewer alerts, no manual rerun | small |
-| 1.3 | ✅ 22 Nov 2026 (`docs/bots/agent-models.md`) **Model fallback chain.** Workers AI first; when the free allocation is used up, a second free / cheap endpoint (`AGENT_LLM_URL`, e.g. Gemini with the existing `GEMINI_API_KEY`); a paid model (Claude) only for hard cases | Ultron never goes silent at the end of the day | small |
+| 1.3 | ✅ 22 Nov 2026 (`docs/bots/agent-models.md`) **Model fallback chain.** Workers AI first; when the free allocation is used up, a second free / cheap endpoint (`AGENT_LLM_URL`, e.g. Gemini with the existing `GEMINI_API_KEY`); a paid model (Claude) only for hard cases | eDots never goes silent at the end of the day | small |
 | 1.4 | **One scheduler.** DONE 25 Oct 2026: every report runs from the worker's `SCHEDULE` (3 cron triggers) | GitHub schedules started late or skipped | done |
 | 1.5 | **Health message.** One short morning line: runs yesterday, failed, Myntra logins expiring within 7 days, model budget left | problems seen before the owner asks | small |
-| 1.6 | **Pin releases.** Reports run a tagged Ultron release; `main` is for work in progress | a bad push does not break the next morning's reports | small |
+| 1.6 | **Pin releases.** Reports run a tagged eDots release; `main` is for work in progress | a bad push does not break the next morning's reports | small |
 
 **Done when:** chat answers come in under 30 s; a week of reports passes with no manual rerun.
 
@@ -74,7 +74,7 @@ becomes the first seller set up this way. This is the biggest single piece of wo
 
 | Model | How | For | Against |
 |---|---|---|---|
-| **A. Repo per seller (start here)** | `ultron init` creates the seller's repo from a template: workflows, `agent.toml`, worker config; the seller's secrets in that repo; Ultron installed from a pinned release | logins and data fully apart; free to run; nothing hosted to look after | each seller needs a GitHub and Cloudflare account; updates go out repo by repo |
+| **A. Repo per seller (start here)** | `ultron init` creates the seller's repo from a template: workflows, `agent.toml`, worker config; the seller's secrets in that repo; eDots installed from a pinned release | logins and data fully apart; free to run; nothing hosted to look after | each seller needs a GitHub and Cloudflare account; updates go out repo by repo |
 | B. One hosted service | one worker + database for all sellers, a job runner for the Python reports, secrets per seller in a vault | one place to update; sign-up without GitHub | someone must run, secure and pay for it all the time |
 
 Model A fits the first 5-10 sellers; Model B (Phase 4) once onboarding by hand becomes the bottleneck.
@@ -92,7 +92,7 @@ The SOP's set-up section becomes this tool.
 
 | Layer | Choice to evaluate |
 |---|---|
-| Front door | one Telegram bot per seller (seller's own token), or one shared Ultron bot that knows each seller by chat |
+| Front door | one Telegram bot per seller (seller's own token), or one shared eDots bot that knows each seller by chat |
 | API + scheduling | Cloudflare Workers + Cron + Queues (Queues and higher limits need Workers Paid, about $5/month, check) |
 | Data | Cloudflare D1 (per-seller rows: orders cache, memory, approvals, runs); R2 for files |
 | Python reports | containers on a job runner (Fly.io / Cloud Run / a VPS pool) pulling jobs from the queue |
@@ -127,7 +127,7 @@ The SOP's set-up section becomes this tool.
 | Marketplace terms on automated access | read each marketplace's seller terms before selling to others; prefer official APIs where they exist |
 | Public repository | business data must never enter git (already enforced); make the product repo private before selling, with a token for installs |
 | Secrets of many sellers in one place | Model A keeps them apart; Model B needs a real vault and access logs |
-| The name "Ultron" (Marvel / Disney) | trademark check before selling |
+| The name "eDots" (an app named eDots is on the App Store; eDOT is an Indonesian business) | trademark check before selling |
 | One person knows how it works | the SOP, `docs/bots/`, and `ultron check` / `ultron init` so another person can set it up |
 
 ## 9. Decisions needed from the owner

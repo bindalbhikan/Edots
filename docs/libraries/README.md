@@ -1,11 +1,11 @@
 # Libraries — best-in-class, one by one
 
-Owner's rule (16 Nov 2026, `AGENTS.md` hard rules): Ultron is sold to sellers far bigger than Bindal, so every
+Owner's rule (16 Nov 2026, `AGENTS.md` hard rules): eDots is sold to sellers far bigger than Bindal, so every
 library is the top choice for its job and built for their scale, not the familiar one. Each change has its own
 page here and goes in on its own, in this order (most effect first). **A switch never changes a number**: the
 old and the new code give the same output on the same input before the old one goes.
 
-Also weighed for every library: the licence (Ultron is sold: no AGPL / GPL, e.g. no PyMuPDF) and whether the
+Also weighed for every library: the licence (eDots is sold: no AGPL / GPL, e.g. no PyMuPDF) and whether the
 seller-neutral core (`src/ultron/`, not `workings/`) still installs on Android (Termux).
 
 | # | Page | Change | Status |

@@ -40,7 +40,7 @@ Next claims atomically with a 30-minute lease; collection needs every part. The 
 KPIs: sale, VMS %, AJIO pickup pending, AJIO open returns, Myntra claims eligible, last month's
 return %. The run strip shows every bot's last run (`run_<key>`, pushed by `core/app.py`).
 * `POST /api/chat/completions` (also `/api/ai`) and `GET /api/models` (`DASHBOARD_TOKEN`): Workers AI in the
-  OpenAI shape for Ultron (`ultron.core.llm`, the OpenAI SDK; routes in `worker/agent.js`), only its
+  OpenAI shape for eDots (`ultron.core.llm`, the OpenAI SDK; routes in `worker/agent.js`), only its
   `FREE_MODELS`, on the free daily allocation (`[ai]` binding).
 * `/api/memory/notes`, `/api/memory/chats/<chat>`, `GET /api/settings` (`DASHBOARD_TOKEN`): the agent's
   memory and the control panel's model settings in D1 (binding `AGENT_DB`, database `ultron`; tables from
@@ -50,7 +50,7 @@ return %. The run strip shows every bot's last run (`run_<key>`, pushed by `core
 * `GET /api/keys`, `POST /api/keys/report`, `PUT /api/models` (`DASHBOARD_TOKEN`): the app's model API keys,
   decrypted (`KEYS_SECRET`) for the Python agent only; a key's limit / refusal reported back; the models each
   provider offers, for the app's model picker (`docs/bots/agent-models.md`).
-* `POST /api/sms/register` (no account): a phone in the Ultron app's "SMS only" mode registers once with its
+* `POST /api/sms/register` (no account): a phone in the eDots app's "SMS only" mode registers once with its
   random id and name and gets its own token (only its SHA-256 is kept in D1 `sms_phone`); a new phone waits until
   an administrator allows it in the control panel (Control > SMS phones > Allow). An id that already has a token
   is refused (409; the app then makes a new id). At most 10 registrations an hour from one client address.

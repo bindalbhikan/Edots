@@ -8,7 +8,7 @@ The app checks the public app API at startup and offers a newer build inside eve
 Profile also provides Check for updates. Version and build come from CI through Dart defines.
 
 Android streams the APK into private cache, checks byte count, SHA-256, package id and a strictly newer version code, then opens Android's installer.
-The user allows ULTRON as an installation source once and confirms each installation. Android enforces the signing key; CI uses the existing Ultron Phone key.
+The user allows eDots as an installation source once and confirms each installation. Android enforces the signing key; CI uses the existing Ultron Phone key.
 Desktop updates open the Cloudflare download in the system browser; the user opens the package. No silent desktop replacement. iOS and web do not advertise native updates.
 Old installations need the first updated package installed from Drive once to gain the updater.
 

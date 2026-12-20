@@ -1,6 +1,6 @@
 # eDots app (was the Ultron app)
 
-Emerald Flutter frontend for Android, iOS, Windows and macOS, with a web runner for local previews. Developed by **Bhikan Deshmukh**, credited in the login footer and Profile → About Ultron.
+Emerald Flutter frontend for Android, iOS, Windows and macOS, with a web runner for local previews. Developed by **Bhikan Deshmukh**, credited in the login footer and Profile → About eDots.
 
 ## Toolchain
 

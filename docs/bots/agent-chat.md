@@ -10,13 +10,13 @@ sends the answer or failure to Telegram. The worker rechecks access when the age
 Its run tools (`runs`, `send_file`, `run_adhoc`) never read a private run: `agent-chat.yml` (every user's
 conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the one place a run is read).
 
-* The owner writes to the Telegram bot in plain words; Ultron (`src/ultron/agents/chat.py`) reads what
+* The owner writes to the Telegram bot in plain words; eDots (`src/ultron/agents/chat.py`) reads what
   it needs with its tools (`[chat] tools` in `agent.toml`: run history and logs, OMSGuru, the Myntra
   login checks, public web pages) and answers in the same chat, at most about 10 lines, numbers exact.
 * Run times reach the model in UTC and as `started_local` (the machine's zone, the workflows' `TZ`), so
   the owner is told their own time and "today" is their day (`integrations/github.py` `brief`; it gave UTC
   times as the owner's and missed two of three zero TD failures, 23 Nov 2026).
-* Web pages: `browser_read` (`ultron.tools.browser`) opens them in Patchright, the only browser Ultron
+* Web pages: `browser_read` (`ultron.tools.browser`) opens them in Patchright, the only browser eDots
   uses (`ultron.core.browser`). Public internet only, new empty profile each time, no logins; it
   reads and never clicks, types or sends. A page with a CAPTCHA or bot check is named and left out,
   never solved. CI installs it through the setup action (`browser: "true"`); on a seller's machine:
