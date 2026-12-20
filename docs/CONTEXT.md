@@ -68,9 +68,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 Gaps the sync found:
 
 <!-- AUTO:gaps -->
-- `edots.yml` (Dev - eDots checks) belongs to no bot of `run.py`
 - `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
-- `edots.yml` (Dev - eDots checks) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 <!-- /AUTO:gaps -->
 
 ## The agent's folder: Drive `BINDAL EXPORTS/AGENT WORK`
