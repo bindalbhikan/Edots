@@ -46,6 +46,14 @@ jobs:
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
       EDOTS_GMAIL_REFRESH_TOKEN: ${{ secrets.EDOTS_GMAIL_REFRESH_TOKEN }}
+      # portal_call (live mode only): `ultron portal-call` on the saved logins, read-only (docs/edots/tools.md)
+      EDOTS_PORTAL_CALL: ${{ inputs.mode == 'live' && '1' || '' }}
+      ULTRON_RUST_LIVE: ${{ inputs.mode == 'live' && '1' || '' }}
+      FLIPKART_EMAIL: ${{ inputs.mode == 'live' && secrets.FLIPKART_EMAIL || '' }}
+      FLIPKART_PASSWORD: ${{ inputs.mode == 'live' && secrets.FLIPKART_PASSWORD || '' }}
+      OMSGURU_EMAIL: ${{ inputs.mode == 'live' && secrets.OMSGURU_EMAIL || '' }}
+      OMSGURU_PASSWORD: ${{ inputs.mode == 'live' && secrets.OMSGURU_PASSWORD || '' }}
+      OMSGURU_OTP: ${{ inputs.mode == 'live' && secrets.OMSGURU_OTP || '' }}
       # the message reaches the shell only as variables, never pasted into the script
       IN_TEXT: ${{ inputs.text }}
       IN_CHAT: ${{ inputs.chat_id }}
@@ -56,6 +64,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            .github/actions
             agent.toml
             docs
             edots/searxng
@@ -74,6 +83,9 @@ jobs:
           gh run download "$run" --repo "$GITHUB_REPOSITORY" --name edots-linux --dir "$RUNNER_TEMP"
           unzip -o -q "$RUNNER_TEMP/edots-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/bin"
           echo "edots from run $run"
+      - name: Get the ultron binary for portal_call (live mode only)
+        if: inputs.mode == 'live'
+        uses: ./.github/actions/rust-shadow
       - name: Answer
         run: |
           case "$IN_MODE" in shadow|live) ;; *) echo "mode must be shadow or live"; exit 1;; esac

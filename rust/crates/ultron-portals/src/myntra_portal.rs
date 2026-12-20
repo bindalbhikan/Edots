@@ -686,6 +686,24 @@ impl MyntraPortal {
         Ok(data)
     }
 
+    /// One read for `ultron portal-call` (GET, or a POST the caller checked against its read-only list): the
+    /// answer's JSON, with the same retries and logged-out checks as every other call.
+    pub fn read_call(
+        &self,
+        method: &str,
+        url: &str,
+        query: Vec<(String, String)>,
+        body: Option<Value>,
+    ) -> Result<Value> {
+        self.call(method, url, Some(true), &move |c| {
+            let c = c.query_owned(query.clone());
+            match &body {
+                Some(b) => c.json(b.clone()),
+                None => c,
+            }
+        })
+    }
+
     fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Value> {
         let q: Vec<(String, String)> = query.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect();
         self.call("GET", path, None, &move |c| c.query_owned(q.clone()))

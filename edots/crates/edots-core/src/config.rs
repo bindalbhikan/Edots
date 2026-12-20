@@ -427,6 +427,8 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
                 "web_search",
                 "web_read",
                 "browser_read",
+                "api_search",
+                "portal_call",
                 "run_query",
                 "start_runner",
                 "wait_run",

@@ -9,6 +9,7 @@
 pub mod files;
 pub mod knowledge;
 pub mod ops;
+pub mod portal;
 pub mod recipes;
 pub mod runners;
 

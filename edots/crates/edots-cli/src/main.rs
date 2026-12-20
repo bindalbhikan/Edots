@@ -90,6 +90,9 @@ pub fn registry() -> Arc<Registry> {
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
     r.add(Arc::new(edots_registry::ApiSearch));
     r.add(Arc::new(edots_analyst::RunQuery));
+    if let Some(p) = edots_tools::portal::PortalCall::from_env() {
+        r.add(Arc::new(p));
+    }
     if let Some(b) = edots_browser::BrowserRead::from_env() {
         r.add(Arc::new(b));
     }

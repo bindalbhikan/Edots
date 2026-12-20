@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod portal_call;
 mod prompts;
 mod run;
 mod run_ajio_ads;
@@ -113,6 +114,29 @@ enum Command {
     /// Whether Rust reaches the Myntra partner portal on each saved login, with Chrome's TLS and with a plain client
     /// (live: ULTRON_RUST_LIVE=1); the public log gets only reachable / logged out / refused per account
     ProbeMyntra,
+    /// One read-only portal API call on the saved login, for eDots (docs/edots/tools.md): GET, or a POST on the
+    /// read-only list. The answer goes to --out; the log gets the status and size only. Needs ULTRON_RUST_LIVE=1
+    PortalCall {
+        /// myntra, flipkart or omsguru
+        #[arg(long)]
+        portal: String,
+        #[arg(long, default_value = "GET")]
+        method: String,
+        /// the API path, starting with /
+        #[arg(long)]
+        path: String,
+        /// a query part, name=value (repeat for more)
+        #[arg(long)]
+        query: Vec<String>,
+        /// the JSON body of a read-only POST
+        #[arg(long)]
+        body: Option<String>,
+        /// the Myntra login (MAIN, DBCC, FMCC, EXIM)
+        #[arg(long, default_value = "MAIN")]
+        account: String,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// A bot of run.py: not ported yet
     #[command(external_subcommand)]
     Bot(Vec<String>),
@@ -180,6 +204,23 @@ fn run(cli: Cli) -> Result<ExitCode> {
             return Ok(run::upload_log(&title, code == 0, &file, when));
         }
         Command::ProbeMyntra => return Ok(run::probe_myntra()),
+        Command::PortalCall {
+            portal,
+            method,
+            path,
+            query,
+            body,
+            account,
+            out,
+        } => {
+            let checked = portal_call::check(&portal, &method, &path, &query)?;
+            let body = body
+                .filter(|b| !b.trim().is_empty())
+                .map(|b| serde_json::from_str(&b))
+                .transpose()
+                .context("--body is not JSON")?;
+            portal_call::run(&checked, body, &account, &out.unwrap_or_else(portal_call::default_out))?;
+        }
         Command::RunTitle { bot } => match run::BOTS.iter().find(|(b, _)| *b == bot) {
             Some((_, title)) => println!("{title}"),
             None => return Ok(ExitCode::from(2)),

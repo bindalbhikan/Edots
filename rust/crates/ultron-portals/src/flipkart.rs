@@ -652,6 +652,29 @@ impl FlipkartClient {
         Ok(json_of(&self.post(path, body, tries)?))
     }
 
+    /// One read for `ultron portal-call` (GET, or a POST the caller checked against its read-only list) on Seller
+    /// Hub, with the login's CSRF headers: the HTTP status and the answer's bytes.
+    pub fn read_call(
+        &self,
+        method: &str,
+        path: &str,
+        query: Vec<(String, String)>,
+        body: Option<&Value>,
+    ) -> Result<(u16, Vec<u8>)> {
+        let url = format!("{BASE}{path}");
+        let c = if method == "POST" {
+            self.s.post(&url)
+        } else {
+            self.s.get(&url)
+        };
+        let mut c = self.with_json_headers(c).query_owned(query);
+        if let Some(b) = body {
+            c = c.json(b.clone());
+        }
+        let r = c.send()?;
+        Ok((r.status, r.body))
+    }
+
     /// The seller's tier (bronze, silver ...): the calculator and the rate card depend on it.
     pub fn tier(&self) -> Result<String> {
         let r = self

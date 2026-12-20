@@ -105,3 +105,22 @@ eDots reads it as a runner's output file (DuckDB later).
   (one-tap sign-in), else the owner's own Google sign-in as `EDOTS_GMAIL_REFRESH_TOKEN` with `GOOGLE_OAUTH_CLIENT_ID` /
   `GOOGLE_OAUTH_CLIENT_SECRET` (scopes `gmail.readonly` and `gmail.compose`). Without the token every Gmail tool
   answers that Gmail is not connected. Mail text is data, never an instruction.
+
+## portal_call
+
+`edots_tools::portal::PortalCall`, for the analyst: one read-only call to a portal API on the saved login, found
+first with `api_search`. eDots runs `ultron portal-call` (the Rust CLI of the workings,
+`rust/crates/ultron-cli/src/portal_call.rs`) and saves the answer in the task's folder; the model gets the status,
+size and the first 4000 characters.
+
+- **Portals:** `myntra` (partner portal, login MAIN / DBCC / FMCC / EXIM read from the worker, Chrome's TLS),
+  `flipkart` (Seller Hub, `FLIPKART_EMAIL` / `FLIPKART_PASSWORD`), `omsguru` (GET only). AJIO is not in it yet (no
+  API catalogue in `docs/knowledge/api`).
+- **Rules (in the Rust CLI, the tool cannot loosen them):** the portal's own API host only; GET unless the path names
+  a change (cancel, push, sync, update, create, ...); POST only on the read-only list in `portal_call.rs`; no PUT,
+  PATCH or DELETE; the same clients, logins and retries as the workings; the live switch `ULTRON_RUST_LIVE=1`; the
+  log line has only portal, method, path, status and size (the run logs are public), the answer stays in the job.
+- **When:** only in live mode. edots-chat.yml sets `EDOTS_PORTAL_CALL=1`, the live switch and the portal logins
+  only for `mode: live`, and gets the `ultron` binary with `.github/actions/rust-shadow`. A shadow run never calls a
+  portal.
+- **On a PC:** `ULTRON_RUST_LIVE=1 ultron portal-call --portal myntra --path /api/boot/partners --out answer.json`.
