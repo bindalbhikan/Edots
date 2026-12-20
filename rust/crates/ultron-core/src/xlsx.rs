@@ -90,6 +90,8 @@ pub struct Options {
     pub auto_width: bool,
     pub max_width: usize,
     pub autofilter: bool,
+    /// The number format of a date with its time (Python's `datetime_format`); None: yyyy-mm-dd hh:mm:ss.
+    pub datetime_format: Option<String>,
 }
 
 impl Default for Options {
@@ -100,6 +102,7 @@ impl Default for Options {
             auto_width: false,
             max_width: 60,
             autofilter: false,
+            datetime_format: None,
         }
     }
 }
@@ -121,7 +124,7 @@ pub fn write_sheets(path: &Path, sheets: &[Sheet], opts: &Options) -> Result<Pat
     }
     let mut wb = Workbook::new();
     let head = Format::new().set_bold();
-    let when = Format::new().set_num_format("yyyy-mm-dd hh:mm:ss");
+    let when = Format::new().set_num_format(opts.datetime_format.as_deref().unwrap_or("yyyy-mm-dd hh:mm:ss"));
     let day = Format::new().set_num_format("yyyy-mm-dd");
     let mut taken = HashSet::new();
     for sheet in sheets {
@@ -232,6 +235,20 @@ pub fn read_rows(path: &Path, sheet: Option<&str>) -> Result<Vec<Vec<Cell>>> {
     let range = wb
         .worksheet_range(&name)
         .with_context(|| format!("sheet {name} of {}", path.display()))?;
+    Ok(range.rows().map(|row| row.iter().map(cell_of).collect()).collect())
+}
+
+/// Every row of one sheet from cell A1 (python-calamine's `to_python(skip_empty_area=False)`): empty rows and
+/// columns before the first value are kept, so a row's cells stand at their column; every row has the sheet's width.
+pub fn read_grid(path: &Path, sheet: &str) -> Result<Vec<Vec<Cell>>> {
+    let mut wb = open_workbook_auto(path).with_context(|| format!("opening {}", path.display()))?;
+    let range = wb
+        .worksheet_range(sheet)
+        .with_context(|| format!("sheet {sheet} of {}", path.display()))?;
+    let Some(end) = range.end() else {
+        return Ok(Vec::new());
+    };
+    let range = range.range((0, 0), end);
     Ok(range.rows().map(|row| row.iter().map(cell_of).collect()).collect())
 }
 

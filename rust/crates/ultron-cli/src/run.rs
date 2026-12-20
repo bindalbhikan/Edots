@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 9] = [
+pub const BOTS: [(&str, &str); 10] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -34,6 +34,7 @@ pub const BOTS: [(&str, &str); 9] = [
     ("mis", "Monthly MIS"),
     ("deadstock", "Dead stock report"),
     ("evening", "Evening summary"),
+    ("ready-stock-orders", "Ready stock orders"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -42,6 +43,10 @@ pub struct Ctx {
     pub rehearse: bool,
     pub no_telegram: bool,
     pub dry_run: bool,
+    /// `--no-upload` (ready-stock-orders): the workbook is written locally, not put on Drive.
+    pub no_upload: bool,
+    /// `--since YYYY-MM-DD` (ready-stock-orders): read orders from this day.
+    pub since: Option<String>,
     pub dir: PathBuf,
     outward: AtomicBool,
     held: Mutex<Vec<Value>>,
@@ -56,6 +61,8 @@ impl Ctx {
             rehearse,
             no_telegram,
             dry_run,
+            no_upload: false,
+            since: None,
             dir: out.join("rust-run").join(bot),
             outward: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
@@ -105,6 +112,26 @@ impl Ctx {
         self.outward();
         Telegram::from_env()?.send_file(path, caption)
     }
+
+    /// Put a file on Drive under its own name (Python `DriveFolder.put`); held back like [`Ctx::send`], and with
+    /// --no-upload. `shown` names the folder in the log (a path, never an id).
+    pub fn put_drive(
+        &self,
+        folder: &ultron_core::drive::DriveFolder<'_>,
+        path: &Path,
+        mime: &str,
+        shown: &str,
+    ) -> Result<bool> {
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        if self.holding() || self.no_upload {
+            println!("Not uploaded: {} (Drive: {shown})", path.display());
+            self.hold(json!({"kind": "drive", "name": name, "folder": shown}));
+            return Ok(true);
+        }
+        self.outward();
+        folder.put(path, mime)?;
+        Ok(true)
+    }
 }
 
 /// Python's `failure_message`: which work failed, the known cause and what to do, then the error.
@@ -138,10 +165,13 @@ pub fn main(args: &[String]) -> ExitCode {
     };
     let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
     let mut mis_day: Option<String> = None;
+    let (mut no_upload, mut since) = (false, None::<String>);
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
         match a.as_str() {
             "--day" if *bot == "mis" => mis_day = rest.next().cloned(),
+            "--since" if *bot == "ready-stock-orders" => since = rest.next().cloned(),
+            "--no-upload" if *bot == "ready-stock-orders" => no_upload = true,
             "--rehearse" => rehearse = true,
             "--no-telegram" => no_telegram = true,
             "--dry-run" if *bot == "inv-push" => dry_run = true,
@@ -153,7 +183,9 @@ pub fn main(args: &[String]) -> ExitCode {
     }
     let root = ultron_core::config::project_root();
     ultron_core::config::load_dotenv(&root);
-    let ctx = Ctx::new(bot, rehearse, no_telegram, dry_run);
+    let mut ctx = Ctx::new(bot, rehearse, no_telegram, dry_run);
+    ctx.no_upload = no_upload;
+    ctx.since = since.filter(|s| !s.trim().is_empty());
     println!(
         "rust run {bot}{}: started {}",
         if rehearse { " (rehearsal: nothing sent)" } else { "" },
@@ -169,6 +201,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "mis" => run_mis(&ctx, mis_day.as_deref()),
         "deadstock" => run_deadstock(&ctx),
         "evening" => crate::run_evening::run(&ctx),
+        "ready-stock-orders" => crate::run_ready_stock::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let code = match result {

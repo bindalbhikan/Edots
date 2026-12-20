@@ -8,6 +8,7 @@ use std::process::ExitCode;
 mod prompts;
 mod run;
 mod run_evening;
+mod run_ready_stock;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};

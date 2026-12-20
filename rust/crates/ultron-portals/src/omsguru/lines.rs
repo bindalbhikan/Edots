@@ -287,6 +287,54 @@ impl Client {
         }
         Ok((lines, names))
     }
+
+    /// `order_lines_range`: the order lines of some channels (every channel when none is named) ordered
+    /// `first..=last`, every warehouse, in one window: far fewer requests than a day at a time. A window near the
+    /// list's limit is read again in two halves (the halves share the minute they meet at: a line read in an earlier
+    /// window of the same warehouse is not counted twice).
+    pub fn order_lines_range(
+        &self,
+        first: NaiveDate,
+        last: NaiveDate,
+        channel_ids: &[String],
+        max_pages: u32,
+    ) -> Result<Vec<Line>> {
+        let mut lines = Vec::new();
+        let warehouses: Vec<Option<String>> = {
+            let w: Vec<Option<String>> = self.warehouse_ids()?.into_iter().map(Some).collect();
+            if w.is_empty() { vec![None] } else { w }
+        };
+        for wh in warehouses {
+            if let Some(id) = &wh {
+                self.set_warehouse(id)?;
+            }
+            let start = first.and_hms_opt(0, 0, 0).expect("midnight");
+            let end = (last + TimeDelta::days(1)).and_hms_opt(0, 0, 0).expect("midnight");
+            let mut todo = std::collections::VecDeque::from([(start, end)]);
+            let mut seen = HashSet::<Key>::new();
+            while let Some((a, b)) = todo.pop_front() {
+                let (got, n) = self.read_window(a, b, max_pages, channel_ids)?;
+                if n >= LIST_CAP && b - a > TimeDelta::hours(1) {
+                    let mid = a + (b - a) / 2;
+                    todo.push_front((mid, b));
+                    todo.push_front((a, mid));
+                    continue;
+                }
+                let mine: Vec<(Line, Key)> = got
+                    .into_iter()
+                    .filter(|l| first <= l.day && l.day <= last)
+                    .map(|l| {
+                        let k = key(&l);
+                        (l, k)
+                    })
+                    .collect();
+                let new_keys: Vec<Key> = mine.iter().map(|(_, k)| k.clone()).collect();
+                lines.extend(mine.into_iter().filter(|(_, k)| !seen.contains(k)).map(|(l, _)| l));
+                seen.extend(new_keys);
+            }
+        }
+        Ok(lines)
+    }
 }
 
 #[cfg(test)]
