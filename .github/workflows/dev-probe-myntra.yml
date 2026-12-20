@@ -31,7 +31,7 @@ jobs:
       PROBE_SESSIONS: ${{ inputs.sessions }}
     steps:
       - uses: actions/checkout@v4
-      - name: The newest built ultron (from Dev - Rust release's build artifact: its release upload can be refused)
+      - name: The newest built ultron, from the Rust release build artifact (its release upload can be refused)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
