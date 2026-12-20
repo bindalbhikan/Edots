@@ -23,6 +23,7 @@ const destinations = <AppDestination>[
 ];
 
 const secondaryDestinations = <AppDestination>[
+  (label: 'eDots', path: '/app/edots', icon: LucideIcons.bot),
   (label: 'Approvals', path: '/app/approvals', icon: LucideIcons.shieldCheck),
   (
     label: 'Analytics',
@@ -61,7 +62,7 @@ class AppShell extends ConsumerWidget {
           ...destinations,
           ...secondaryDestinations,
         ].where((item) => item.path == location).firstOrNull?.label ??
-        'Workspace';
+        (location.startsWith('/app/edots/') ? 'eDots' : 'Workspace');
     return Scaffold(
       appBar: wide
           ? null
@@ -222,7 +223,10 @@ class _Sidebar extends ConsumerWidget {
                     }))
                   _NavigationEntry(
                     item: item,
-                    selected: item.path == location,
+                    selected:
+                        item.path == location ||
+                        (item.path == '/app/edots' &&
+                            location.startsWith('/app/edots/')),
                     extended: extended,
                   ),
               ],

@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'domain/access.dart';
 import 'domain/models.dart';
+import 'edots/agents_screen.dart';
+import 'edots/ai_priority_screen.dart';
+import 'edots/chat_screen.dart';
+import 'edots/tasks_screen.dart';
 import 'state/providers.dart';
 import 'ui/account_screen.dart';
 import 'ui/agent_screen.dart';
@@ -75,6 +79,36 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/app/agent',
             builder: (context, state) => const AgentScreen(),
+          ),
+          GoRoute(
+            path: '/app/edots',
+            builder: (context, state) => const EdotsChatScreen(),
+          ),
+          GoRoute(
+            path: '/app/edots/tasks',
+            builder: (context, state) => const EdotsTasksScreen(),
+          ),
+          GoRoute(
+            path: '/app/edots/tasks/:id',
+            builder: (context, state) =>
+                EdotsTaskScreen(taskId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/app/edots/agents',
+            builder: (context, state) => const EdotsAgentsScreen(),
+          ),
+          GoRoute(
+            path: '/app/edots/agents/new',
+            builder: (context, state) => const EdotsAgentEditScreen(),
+          ),
+          GoRoute(
+            path: '/app/edots/agents/:id',
+            builder: (context, state) =>
+                EdotsAgentEditScreen(agentId: state.pathParameters['id']),
+          ),
+          GoRoute(
+            path: '/app/edots/ai',
+            builder: (context, state) => const EdotsAiPriorityScreen(),
           ),
           GoRoute(
             path: '/app/workflows',

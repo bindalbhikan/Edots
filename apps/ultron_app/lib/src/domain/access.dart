@@ -31,6 +31,7 @@ String? permissionForPath(String path) => switch (path) {
   '/app/admin' => 'users.manage',
   '/app/roles' => 'roles.manage',
   '/app/control' => 'agent.tools.read',
+  _ when path.startsWith('/app/edots') => 'agent.chat',
   _ => null,
 };
 

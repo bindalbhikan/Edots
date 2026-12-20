@@ -40,6 +40,9 @@ class CloudflareRepository extends UltronRepository {
   int _epoch = 0;
   @override
   AppUser? get currentUser => _user;
+
+  /// The app session token, for the eDots routes on the same API.
+  String? get sessionToken => _token;
   void close() => _client.close();
 
   Future<({Map<String, dynamic> data, Map<String, String> headers})> _request(
