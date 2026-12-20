@@ -75,8 +75,9 @@ fn source(s: &str) -> Source {
 
 /// Every tool, the optional crates' ones included.
 pub fn registry() -> Registry {
-    #[allow(unused_mut)]
     let mut r = Registry::builtin();
+    r.add(Arc::new(edots_webread::WebRead::new()));
+    r.add(Arc::new(edots_websearch::WebSearch::from_env()));
     #[cfg(feature = "docs")]
     r.add(Arc::new(edots_docsearch::DocsSearch::new()));
     r

@@ -767,6 +767,8 @@ dependencies = [
  "edots-docsearch",
  "edots-router",
  "edots-tools",
+ "edots-webread",
+ "edots-websearch",
  "serde",
  "serde_json",
  "sha2",

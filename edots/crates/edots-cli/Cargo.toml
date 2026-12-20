@@ -22,6 +22,8 @@ edots-router.workspace = true
 edots-tools.workspace = true
 edots-agent.workspace = true
 edots-docsearch = { path = "../edots-docsearch", optional = true }
+edots-webread = { path = "../edots-webread" }
+edots-websearch = { path = "../edots-websearch" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

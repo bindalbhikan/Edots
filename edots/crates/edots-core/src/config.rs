@@ -401,7 +401,15 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
         agent(
             "analyst",
             "Analyst: answers a question no working covers from saved files, with a table or an Excel file.",
-            &["read_file", "write_xlsx", "knowledge_search", "recall"],
+            &[
+                "read_file",
+                "write_xlsx",
+                "knowledge_search",
+                "docs_search",
+                "web_search",
+                "web_read",
+                "recall",
+            ],
             &[],
             &[],
         ),
