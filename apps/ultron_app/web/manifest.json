@@ -1,11 +1,11 @@
 {
-    "name": "ULTRON · Ecom Manager",
-    "short_name": "ULTRON",
+    "name": "eDots - Ecommerce Manager",
+    "short_name": "eDots",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#007B57",
-    "description": "Ultron operations frontend.",
+    "description": "eDots - Ecommerce Manager.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

@@ -75,11 +75,11 @@ jobs:
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --release --no-pub --build-name "$APP_VERSION" --build-number "$BUILD_NUMBER" --dart-define=APP_VERSION="$APP_VERSION" --dart-define=BUILD_NUMBER="$BUILD_NUMBER"
-          mkdir -p "$RUNNER_TEMP/out" && cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/ULTRON.apk"
+          mkdir -p "$RUNNER_TEMP/out" && cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/eDots.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: ${{ runner.temp }}/out/ULTRON.apk
+          path: ${{ runner.temp }}/out/eDots.apk
           retention-days: 7
 
   windows:
@@ -131,11 +131,11 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "$env:RUNNER_TEMP\out\ULTRON-Windows.zip"
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "$env:RUNNER_TEMP\out\eDots-Windows.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: ${{ runner.temp }}/out/ULTRON-Windows.zip
+          path: ${{ runner.temp }}/out/eDots-Windows.zip
           retention-days: 7
 
   macos:
@@ -157,11 +157,11 @@ jobs:
       - name: Package
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          ditto -c -k --keepParent build/macos/Build/Products/Release/ULTRON.app "$RUNNER_TEMP/out/ULTRON-macOS.zip"
+          ditto -c -k --keepParent build/macos/Build/Products/Release/eDots.app "$RUNNER_TEMP/out/eDots-macOS.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: ${{ runner.temp }}/out/ULTRON-macOS.zip
+          path: ${{ runner.temp }}/out/eDots-macOS.zip
           retention-days: 7
 
   linux:
@@ -185,11 +185,11 @@ jobs:
       - name: Package
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          tar -czf "$RUNNER_TEMP/out/ULTRON-Linux.tar.gz" -C build/linux/x64/release bundle
+          tar -czf "$RUNNER_TEMP/out/eDots-Linux.tar.gz" -C build/linux/x64/release bundle
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: ${{ runner.temp }}/out/ULTRON-Linux.tar.gz
+          path: ${{ runner.temp }}/out/eDots-Linux.tar.gz
           retention-days: 7
 
   publish:

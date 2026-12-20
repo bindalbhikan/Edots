@@ -3,8 +3,8 @@ import { attachment } from './disposition';
 import { chargeR2, reserveStorage, RELEASE_LIMITS, ReleaseLimitError } from './release_limits';
 import { clientIp, hasBearer, withinLimit } from '../../../worker/guard.js';
 
-const files: Record<string, string> = { android: 'ULTRON.apk', windows: 'ULTRON-Windows.zip', macos: 'ULTRON-macOS.zip', linux: 'ULTRON-Linux.tar.gz' };
-const keyPattern = /^releases\/[1-9][0-9]{0,9}\/(android|windows|macos|linux)\/[a-f0-9]{64}\/ULTRON[\w.-]*$/;
+const files: Record<string, string> = { android: 'eDots.apk', windows: 'eDots-Windows.zip', macos: 'eDots-macOS.zip', linux: 'eDots-Linux.tar.gz' };
+const keyPattern = /^releases\/[1-9][0-9]{0,9}\/(android|windows|macos|linux)\/[a-f0-9]{64}\/(?:ULTRON|eDots)[\w.-]*$/;
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
 // The bytes R2 answered for a Range request: "bytes=5-" is {offset} to the end, "bytes=-5" is {suffix}.

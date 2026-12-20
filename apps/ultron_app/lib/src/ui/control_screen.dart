@@ -731,7 +731,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> {
               const SizedBox.shrink()
             else if (_phones!.isEmpty)
               const NotePanel(
-                'No phone yet. On a phone, open ULTRON and choose "SMS only".',
+                'No phone yet. On a phone, open eDots and choose "SMS only".',
               )
             else
               for (final ph in _phones!)

@@ -166,7 +166,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => context.go('/login'),
-              child: const Text('Go to ULTRON'),
+              child: const Text('Go to eDots'),
             ),
           ],
         ),

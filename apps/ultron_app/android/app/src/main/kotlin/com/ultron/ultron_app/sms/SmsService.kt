@@ -18,7 +18,7 @@ import com.ultron.ultron_app.MainActivity
 import com.ultron.ultron_app.R
 
 /**
- * Keeps ULTRON running in the background while "SMS only" mode is on (notification "ULTRON: SMS to sheet
+ * Keeps eDots running in the background while "SMS only" mode is on (notification "eDots: SMS to sheet
  * on"), so phone makers that kill idle apps (Xiaomi, Oppo, Vivo, Realme) do not stop the SMS. The SMS
  * themselves come through SmsReceiver; this service only holds the process.
  */
@@ -42,7 +42,7 @@ class SmsService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val note: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ultron_icon)
-            .setContentTitle("ULTRON: SMS to sheet on")
+            .setContentTitle("eDots: SMS to sheet on")
             .setContentText("${SmsPrefs.name(this)} · ${SmsPrefs.sim(this).ifEmpty { "both SIMs" }}")
             .setContentIntent(open)
             .setOngoing(true)

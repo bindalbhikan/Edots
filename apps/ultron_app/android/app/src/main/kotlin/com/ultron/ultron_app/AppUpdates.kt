@@ -41,7 +41,7 @@ object AppUpdates {
         busy = true
         thread(name = "ultron-update") {
             val folder = File(activity.cacheDir, "updates").apply { mkdirs() }
-            val file = File(folder, "ULTRON.apk")
+            val file = File(folder, "eDots.apk")
             var connection: HttpURLConnection? = null
             try {
                 connection = URL(address).openConnection() as HttpURLConnection

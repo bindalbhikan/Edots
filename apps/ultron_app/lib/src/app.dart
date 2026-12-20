@@ -10,7 +10,7 @@ class UltronApp extends ConsumerWidget {
   const UltronApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'ULTRON · Ecom Manager',
+    title: 'eDots - Ecommerce Manager',
     debugShowCheckedModeBanner: false,
     theme: Brand.theme(Brightness.light),
     darkTheme: Brand.theme(Brightness.dark),

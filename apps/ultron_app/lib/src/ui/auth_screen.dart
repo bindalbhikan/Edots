@@ -105,13 +105,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final title = switch (widget.mode) {
       AuthScreenMode.login => 'Sign in',
       AuthScreenMode.register => 'Ask for an account',
-      AuthScreenMode.setup => 'Set up ULTRON',
+      AuthScreenMode.setup => 'Set up eDots',
     };
     final lead = switch (widget.mode) {
       AuthScreenMode.login =>
         'Use the username and password your administrator gave you.',
       AuthScreenMode.register =>
-        'An administrator approves new accounts before they can open ULTRON.',
+        'An administrator approves new accounts before they can open eDots.',
       AuthScreenMode.setup =>
         'Make the first administrator: enter the setup code you were given, then choose your own '
             'username and password.',
@@ -357,7 +357,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                         const SizedBox(height: 40),
                         Text(
-                          '${AppInfo.name} · Ecom Manager',
+                          '${AppInfo.name} - Ecommerce Manager',
                           style: theme.textTheme.bodySmall,
                         ),
                       ],

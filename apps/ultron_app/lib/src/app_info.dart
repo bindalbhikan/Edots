@@ -1,5 +1,5 @@
 abstract final class AppInfo {
-  static const name = 'ULTRON';
+  static const name = 'eDots';
   static const version = String.fromEnvironment(
     'APP_VERSION',
     defaultValue: '0.1.0',

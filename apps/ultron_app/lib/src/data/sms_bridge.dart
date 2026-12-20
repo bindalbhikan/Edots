@@ -80,10 +80,10 @@ class SmsBridge {
   /// Asks for the SMS (and, Android 13+, notification) permissions; the status after the answer.
   Future<SmsStatus> askPermissions() => _call('permissions');
 
-  /// Opens Android's "don't optimise battery" prompt for ULTRON.
+  /// Opens Android's "don't optimise battery" prompt for eDots.
   Future<SmsStatus> askBattery() => _call('battery');
 
-  /// Opens the phone maker's auto-start / background page for ULTRON (else the app's settings page).
+  /// Opens the phone maker's auto-start / background page for eDots (else the app's settings page).
   Future<SmsStatus> openAutostart() => _call('autostart');
 
   /// Turns SMS only on: every new SMS (of [sim]: '' both, 'SIM 1', 'SIM 2') goes to the sheet as [name].

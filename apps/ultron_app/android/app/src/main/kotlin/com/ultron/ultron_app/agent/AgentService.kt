@@ -214,7 +214,7 @@ class AgentService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val note = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ultron_icon)
-            .setContentTitle("ULTRON: agent on")
+            .setContentTitle("eDots: agent on")
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)

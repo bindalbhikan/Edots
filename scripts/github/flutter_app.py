@@ -21,10 +21,10 @@ from ultron.workings.core.drive import DriveFolder  # noqa: E402
 FOLDER = "ULTRON APP"
 # file -> (label, Drive mime type), in the order of the Telegram note
 FILES = {
-    "ULTRON.apk": ("Android", "application/vnd.android.package-archive"),
-    "ULTRON-Windows.zip": ("Windows (unzip, run ULTRON.exe)", "application/zip"),
-    "ULTRON-macOS.zip": ("macOS (unzip, open ULTRON; first time: right-click, Open)", "application/zip"),
-    "ULTRON-Linux.tar.gz": ("Linux (untar, run bundle/ULTRON)", "application/gzip"),
+    "eDots.apk": ("Android", "application/vnd.android.package-archive"),
+    "eDots-Windows.zip": ("Windows (unzip, run eDots.exe)", "application/zip"),
+    "eDots-macOS.zip": ("macOS (unzip, open eDots; first time: right-click, Open)", "application/zip"),
+    "eDots-Linux.tar.gz": ("Linux (untar, run bundle/eDots)", "application/gzip"),
 }
 
 
@@ -41,7 +41,7 @@ def publish(folder_path: Path) -> None:
         print("not built: every platform")
         if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
             from ultron.workings.core import telegram
-            telegram.send(f"⚠️ <b>ULTRON app {version} build failed</b>\nNo platform was built"
+            telegram.send(f"⚠️ <b>eDots app {version} build failed</b>\nNo platform was built"
                           + " (the app checks or every build failed)."
                           + (f"\n{run}" if run else ""))
         sys.exit(1)
@@ -57,7 +57,7 @@ def publish(folder_path: Path) -> None:
         lines.append(f"• {FILES[name][0]}: <i>not built this time</i>")
     if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
         from ultron.workings.core import telegram
-        telegram.send(f"📲 <b>ULTRON app {version} built</b>\n<i>AGENT WORK/{FOLDER}</i>\n\n" + "\n\n".join(lines)
+        telegram.send(f"📲 <b>eDots app {version} built</b>\n<i>AGENT WORK/{FOLDER}</i>\n\n" + "\n\n".join(lines)
                       + "\n\nAndroid: open the link on the phone and install over the old one.")
     if missing:
         print("not built:", ", ".join(missing))

@@ -84,7 +84,7 @@ class _SmsOnlyScreenState extends State<SmsOnlyScreen> {
         if (mounted) {
           setState(() {
             _status = s;
-            _error = 'Allow SMS for ULTRON. Android 13+: if it is greyed out, App info → ⋮ → Allow restricted settings first.';
+            _error = 'Allow SMS for eDots. Android 13+: if it is greyed out, App info → ⋮ → Allow restricted settings first.';
           });
         }
         return;
@@ -122,13 +122,13 @@ class _SmsOnlyScreenState extends State<SmsOnlyScreen> {
           const SizedBox(height: 6),
           Text(
             'No account needed. Type your name once: it shows in the sheet next to every SMS from this phone. '
-            'ULTRON keeps running in the background, also after a restart.',
+            'eDots keeps running in the background, also after a restart.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
           if (!widget.bridge.supported)
             const NotePanel(
-              'SMS only works on an Android phone. Open ULTRON on the phone that receives the SMS.',
+              'SMS only works on an Android phone. Open eDots on the phone that receives the SMS.',
               warning: true,
             )
           else ...[
@@ -225,7 +225,7 @@ class _SmsOnlyScreenState extends State<SmsOnlyScreen> {
                             size: 18,
                           ),
                           label: const Text(
-                            'Keep ULTRON awake (battery: don\'t optimise)',
+                            'Keep eDots awake (battery: don\'t optimise)',
                           ),
                         ),
                       if (s.on)

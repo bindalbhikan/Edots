@@ -29,11 +29,11 @@ object KeepAlive {
         val c = context.applicationContext
         if (SmsPrefs.isOn(c) && !SmsService.alive) {
             try { SmsService.start(c); SmsPrefs.addLog(c, "SMS only running again ($why)") }
-            catch (e: Exception) { SmsPrefs.addLog(c, "SMS only not restarted ($why): ${e.javaClass.simpleName}; open ULTRON once") }
+            catch (e: Exception) { SmsPrefs.addLog(c, "SMS only not restarted ($why): ${e.javaClass.simpleName}; open eDots once") }
         }
         if (AgentPrefs.isOn(c) && !AgentService.alive) {
             try { AgentService.start(c); AgentPrefs.addLog(c, "Agent running again ($why)") }
-            catch (e: Exception) { AgentPrefs.addLog(c, "Agent not restarted ($why): ${e.javaClass.simpleName}; open ULTRON once") }
+            catch (e: Exception) { AgentPrefs.addLog(c, "Agent not restarted ($why): ${e.javaClass.simpleName}; open eDots once") }
         }
         if (SmsPrefs.isOn(c) || AgentPrefs.isOn(c)) schedule(c)
     }

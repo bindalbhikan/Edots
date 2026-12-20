@@ -417,7 +417,7 @@ class MockEdotsClient implements EdotsClient {
       _approvals[approval.id] = approval;
       approvalIds.add(approval.id);
       reply =
-          'This changes something outside Ultron, so it waits for your yes. '
+          'This changes something outside eDots, so it waits for your yes. '
           '(Sample: nothing will run.)';
       updated = task.copyWith(status: TaskStatus.waitingYou);
     }

@@ -157,7 +157,7 @@ class AccountScreen extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(LucideIcons.info),
-            title: const Text('About ULTRON'),
+            title: const Text('About eDots'),
             onTap: () => showUltronAbout(context),
           ),
         ],

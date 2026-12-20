@@ -275,7 +275,7 @@ test('an older build is reported as skipped and freed, a newer one frees the bui
 test('one address cannot spend the update download budget', async () => {
   let reads = 0;
   const env = {DB:db,RELEASES:{head:async()=>{reads++;return {size:3,httpEtag:'"x"'};}} as unknown as R2Bucket} as Parameters<typeof releases>[1];
-  const url = 'https://api.test/api/releases/files/releases/200/android/'+'a'.repeat(64)+'/ULTRON.apk';
+  const url = 'https://api.test/api/releases/files/releases/200/android/'+'a'.repeat(64)+'/eDots.apk';
   const from = (ip:string) => releases(new Request(url,{method:'HEAD',headers:{'CF-Connecting-IP':ip}}),env);
   for (let i = 0; i < RELEASE_LIMITS.downloadsPerAddressHour; i++) assert.equal((await from('192.0.2.7'))!.status,200);
   const period = new Date().toISOString().slice(0,7);

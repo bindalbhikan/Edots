@@ -98,7 +98,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('sms-name')), 'Ramesh');
     await tester.tap(find.byKey(const Key('sms-start')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Allow SMS for ULTRON'), findsOneWidget);
+    expect(find.textContaining('Allow SMS for eDots'), findsOneWidget);
     expect(calls.any((c) => c.method == 'start'), isFalse);
   });
 

@@ -82,7 +82,7 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
         }
         val note = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(com.ultron.ultron_app.R.drawable.ultron_icon)
-            .setContentTitle("ULTRON: sending an SMS to the sheet")
+            .setContentTitle("eDots: sending an SMS to the sheet")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
         return ForegroundInfo(NOTE_ID, note)

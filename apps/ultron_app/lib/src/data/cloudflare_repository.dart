@@ -564,7 +564,7 @@ class CloudflareRepository extends UltronRepository {
           AgentMessage(
             text: (message['answer'] as String? ?? '').isNotEmpty
                 ? message['answer'] as String
-                : 'Ultron is answering…',
+                : 'eDots is answering…',
             fromOwner: false,
             pending: ['queued', 'running'].contains(message['status']),
             files: [

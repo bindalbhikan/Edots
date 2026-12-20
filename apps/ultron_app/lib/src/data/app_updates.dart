@@ -98,7 +98,7 @@ class UpdatesController extends Notifier<UpdateState> {
       state = release.build > AppInfo.build
           ? UpdateState(
               release: release,
-              message: 'ULTRON ${release.version} is ready.',
+              message: 'eDots ${release.version} is ready.',
             )
           : const UpdateState(message: 'You have the latest version.');
     } catch (_) {
@@ -129,7 +129,7 @@ class UpdatesController extends Notifier<UpdateState> {
           'build': release.build,
         });
         message = result == 'permission'
-            ? 'Allow ULTRON to install updates, return here and tap Update again.'
+            ? 'Allow eDots to install updates, return here and tap Update again.'
             : 'Confirm the update in Android’s installer.';
       } else {
         final opened = await launchUrl(
@@ -137,7 +137,7 @@ class UpdatesController extends Notifier<UpdateState> {
           mode: LaunchMode.externalApplication,
         );
         if (!opened) throw const FormatException('Download unavailable');
-        message = 'Open the downloaded package to update ULTRON.';
+        message = 'Open the downloaded package to update eDots.';
       }
       if (ref.mounted) state = UpdateState(release: release, message: message);
     } on PlatformException catch (e) {

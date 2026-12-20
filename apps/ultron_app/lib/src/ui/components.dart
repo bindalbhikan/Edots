@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 import '../domain/models.dart';
 import '../state/providers.dart';
 
-/// The ULTRON mark (two linked rounded links) and, optionally, the wordmark.
+/// The eDots mark (two linked rounded links) and, optionally, the wordmark.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 32, this.wordmark = false});
   final double size;
@@ -18,7 +18,7 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'ULTRON',
+      label: 'eDots',
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -31,7 +31,7 @@ class BrandMark extends StatelessWidget {
             if (wordmark) ...[
               const SizedBox(width: 10),
               Text(
-                'ULTRON',
+                'eDots',
                 style: TextStyle(
                   fontSize: size * .62,
                   fontWeight: FontWeight.w800,

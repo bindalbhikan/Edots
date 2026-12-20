@@ -360,7 +360,7 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
               title: Text(tool.name),
               subtitle: Text(
                 tool.outward
-                    ? '${tool.description}. Changes outside Ultron wait for '
+                    ? '${tool.description}. Changes outside eDots wait for '
                           'your yes.'
                     : tool.description,
                 style: theme.textTheme.bodySmall,
@@ -499,7 +499,7 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
             const SectionHeading('Test question'),
             Text(
               'A read-only question: no runner starts and nothing outside '
-              'Ultron changes.',
+              'eDots changes.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 8),

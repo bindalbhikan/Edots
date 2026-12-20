@@ -1,4 +1,4 @@
-# Ultron app — cross-platform frontend
+# eDots app (was the Ultron app) — cross-platform frontend
 
 **Status:** 23 Nov 2026: live. The app talks to the deployed app API (`docs/apps/app-api.md`); the demo
 (sample data, demo sign-in, the verification code) is removed. The old Kotlin `android app/` (Ultron Phone) is
@@ -104,13 +104,17 @@ Local validation passed: formatting, Flutter analysis, 15 repository/widget test
 
 **Installs over the old Ultron Phone app (23 Nov 2026).** The Android app id is the old app's
 (`com.bindal.ultronphone`) and the signing key is the same, and the version code continues after it
-(`1<run number>`, the old one stopped at 23). A phone that had the old app takes ULTRON as its update: no
+(`1<run number>`, the old one stopped at 23). A phone that had the old app takes the app as its update: no
 uninstall, and Play Protect sees the app it already knew rather than a new unknown one asking for SMS. The Kotlin
 code keeps its own package (`com.ultron.ultron_app`). A phone without the old app may still be stopped by Play
 Protect's fraud protection (an SMS permission from a link): only an install from Google Play avoids that.
 
-The app is called **ULTRON** everywhere a person sees it: the Android launcher, the window titles, `ULTRON.exe`,
-`ULTRON.app`, the Linux binary and the web title.
+The app is called **eDots** (eDots - Ecommerce Manager; renamed from ULTRON on 20 Dec 2026) everywhere a person
+sees it: the Android launcher, the notifications, the window titles, `eDots.exe`, `eDots.app`, the Linux binary and
+the web title. What a person does not see keeps its old name, so nothing breaks: the Android app id
+(`com.bindal.ultronphone`, so phones update in place), the Kotlin package, the Dart package `ultron_app`, the
+method channels, the saved session keys, the app API address (`ultron-app-api`) and the Drive folder
+`AGENT WORK/ULTRON APP`. The app API serves update files under both the old `ULTRON*` and new `eDots*` names.
 
 `.github/workflows/flutter-app.yml` runs on every change to `apps/ultron_app/`:
 
@@ -119,10 +123,10 @@ The app is called **ULTRON** everywhere a person sees it: the Android launcher, 
 
    | Job | Runner | Download file |
    |---|---|---|
-   | `android` | Ubuntu | `ULTRON.apk` |
-   | `windows` | Windows | `ULTRON-Windows.zip` (run `ULTRON.exe`) |
-   | `macos` | macOS | `ULTRON-macOS.zip` (`ULTRON.app`, unsigned: right-click, Open the first time) |
-   | `linux` | Ubuntu, GTK 3 | `ULTRON-Linux.tar.gz` (run `bundle/ULTRON`) |
+   | `android` | Ubuntu | `eDots.apk` |
+   | `windows` | Windows | `eDots-Windows.zip` (run `eDots.exe`) |
+   | `macos` | macOS | `eDots-macOS.zip` (`eDots.app`, unsigned: right-click, Open the first time) |
+   | `linux` | Ubuntu, GTK 3 | `eDots-Linux.tar.gz` (run `bundle/eDots`) |
 
    The `windows` job first puts an `unzip` on the PATH when the runner has none (the windows-2025-vs2026
    image dropped it in Dec 2026): flutter-action unpacks the Flutter SDK zip with `unzip`, and the stand-in passes

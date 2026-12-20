@@ -96,7 +96,7 @@ class _SmsSheetCardState extends ConsumerState<SmsSheetCard>
     if (!on) return widget.bridge.stop();
     var s = await widget.bridge.askPermissions();
     if (!s.smsAllowed) {
-      _error = 'Allow SMS for ULTRON. Android 13+: if it is greyed out, App info → ⋮ → Allow restricted settings first.';
+      _error = 'Allow SMS for eDots. Android 13+: if it is greyed out, App info → ⋮ → Allow restricted settings first.';
       return s;
     }
     s = await widget.bridge.start(
@@ -178,7 +178,7 @@ class _SmsSheetCardState extends ConsumerState<SmsSheetCard>
                     ready
                         ? 'Running. It uses battery only when an SMS arrives (one short send each).'
                         : 'To keep it running when the phone sleeps: allow the battery exemption and, on '
-                              '${s.maker.isEmpty ? 'this phone' : s.maker}, turn on auto-start for ULTRON.',
+                              '${s.maker.isEmpty ? 'this phone' : s.maker}, turn on auto-start for eDots.',
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),

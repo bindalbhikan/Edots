@@ -90,7 +90,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const PageHeading(
-                        'ULTRON',
+                        'Agent',
                         subtitle: 'Operations assistant · Live',
                       ),
                       for (final message in data.messages)
@@ -156,7 +156,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                           minLines: 1,
                           maxLines: 5,
                           decoration: const InputDecoration(
-                            hintText: 'Ask Ultron…',
+                            hintText: 'Ask eDots…',
                             counterText: '',
                             filled: false,
                             border: InputBorder.none,

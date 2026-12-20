@@ -6,8 +6,8 @@ from pathlib import Path
 
 from ultron.core import http
 
-PLATFORMS = {"ULTRON.apk": "android", "ULTRON-Windows.zip": "windows",
-             "ULTRON-macOS.zip": "macos", "ULTRON-Linux.tar.gz": "linux"}
+PLATFORMS = {"eDots.apk": "android", "eDots-Windows.zip": "windows",
+             "eDots-macOS.zip": "macos", "eDots-Linux.tar.gz": "linux"}
 
 
 def publish_updates(files: dict[str, Path], *, api: str, token: str, version: str, build: int) -> None:
