@@ -765,6 +765,7 @@ dependencies = [
  "edots-agent",
  "edots-core",
  "edots-docsearch",
+ "edots-registry",
  "edots-router",
  "edots-tools",
  "edots-webread",
@@ -811,6 +812,21 @@ dependencies = [
  "tantivy",
  "tempfile",
  "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "edots-registry"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "edots-core",
+ "edots-tools",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
  "tokio",
 ]
 

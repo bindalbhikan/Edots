@@ -78,6 +78,7 @@ pub fn registry() -> Registry {
     let mut r = Registry::builtin();
     r.add(Arc::new(edots_webread::WebRead::new()));
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
+    r.add(Arc::new(edots_registry::ApiSearch));
     #[cfg(feature = "docs")]
     r.add(Arc::new(edots_docsearch::DocsSearch::new()));
     r

@@ -328,6 +328,8 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
         "run_status",
         "propose",
         "knowledge_search",
+        "docs_search",
+        "api_search",
         "recall",
     ];
     let with = |extra: &[&'static str]| -> Vec<&'static str> {
