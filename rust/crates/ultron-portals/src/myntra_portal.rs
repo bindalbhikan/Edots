@@ -498,6 +498,29 @@ pub struct MyntraPortal {
 
 pub type Report = (String, Vec<u8>);
 
+/// A report file as CSV bytes: a zipped report gives its first `.csv` member (Python's `report_frame`:
+/// `z.read(next(n for n in z.namelist() if n.lower().endswith(".csv")))`), any other file is the CSV itself.
+pub fn report_csv(data: &[u8]) -> Result<Vec<u8>> {
+    use std::io::Read;
+    if !data.starts_with(b"PK") {
+        return Ok(data.to_vec());
+    }
+    let mut z = zip::ZipArchive::new(std::io::Cursor::new(data))
+        .map_err(|_| PortalError::Failed("File is not a zip file".into()))?;
+    let name = z
+        .file_names()
+        .filter_map(|n| n.ok().map(|c| c.into_owned()))
+        .find(|n| n.to_lowercase().ends_with(".csv"))
+        // Python's next() on an empty generator: a StopIteration, whose text is empty
+        .ok_or_else(|| PortalError::Failed(String::new()))?;
+    let mut out = Vec::new();
+    z.by_name(&name)
+        .map_err(|e| PortalError::Failed(e.to_string()))?
+        .read_to_end(&mut out)
+        .map_err(|e| PortalError::Failed(e.to_string()))?;
+    Ok(out)
+}
+
 impl MyntraPortal {
     /// A client on the saved session; `now` is the time the run starts (its clock runs on from there).
     pub fn new(wire: &Arc<dyn Wire>, session: &SavedSession, tz: FixedOffset, now: DateTime<FixedOffset>) -> Self {
@@ -1887,5 +1910,29 @@ mod tests {
         let file = MyntraPortal::bulk_claim_xlsx(&[json!(111), json!("A-2")], "PPMP").expect("xlsx");
         assert!(file.starts_with(b"PK"));
         assert!(MyntraPortal::bulk_claim_xlsx(&[json!(1)], "OTHER").is_err());
+    }
+
+    #[test]
+    fn a_zipped_report_gives_its_first_csv() {
+        let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        for (name, body) in [
+            ("readme.txt", "x"),
+            ("Seller_Orders_Report.CSV", "a,b\n1,2\n"),
+            ("b.csv", "z"),
+        ] {
+            out.start_file(name, opts).expect("start");
+            std::io::Write::write_all(&mut out, body.as_bytes()).expect("write");
+        }
+        let blob = out.finish().expect("zip").into_inner();
+        assert_eq!(report_csv(&blob).expect("csv"), b"a,b\n1,2\n");
+        assert_eq!(report_csv(b"a,b\n").expect("plain"), b"a,b\n");
+        // an xlsx is a zip without a CSV: Python's StopIteration, an empty text
+        let xlsx = MyntraPortal::bulk_claim_xlsx(&[json!(1)], "PPMP").expect("xlsx");
+        assert_eq!(report_csv(&xlsx).expect_err("no csv").to_string(), "");
+        assert_eq!(
+            report_csv(b"PK not a zip").expect_err("bad").to_string(),
+            "File is not a zip file"
+        );
     }
 }
