@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from ultron.workings.deadstock.pipeline import COMMENT as DEADSTOCK
+from ultron.workings.evening.pipeline import COMMENT as EVENING
 from ultron.workings.mis.pipeline import PLAN as MIS
 from ultron.workings.weekly.pipeline import COMMENT as WEEKLY
 
@@ -11,5 +12,5 @@ PROMPTS = Path(__file__).resolve().parents[1] / "rust" / "crates" / "ultron-cli"
 
 def test_prompts_match_python():
     text = PROMPTS.read_text(encoding="utf-8")
-    for name, prompt in (("WEEKLY", WEEKLY), ("MIS", MIS), ("DEADSTOCK", DEADSTOCK)):
+    for name, prompt in (("WEEKLY", WEEKLY), ("MIS", MIS), ("DEADSTOCK", DEADSTOCK), ("EVENING", EVENING)):
         assert f"pub const {name}: &str = {json.dumps(prompt, ensure_ascii=False)};" in text, name

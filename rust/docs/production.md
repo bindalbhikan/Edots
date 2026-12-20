@@ -37,6 +37,7 @@ rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) 
 | `weekly` (Weekly review, Mondays) | ✅ order list lines, ERP packers, review, the model's take (`ultron_core::llm`: the same model choice, keys, fallbacks and key rests as core/llm.py) | rehearse | a rehearsal asks no model and compares the review without it |
 | `mis` (Monthly MIS, the 2nd) | ✅ order list lines, MIS_RATES in written order, rows, the model's plan | rehearse | `--day` too |
 | `deadstock` (Dead stock, the 1st) | ✅ inventory exports, 90 days of order lines, dead and slow, the model's take | rehearse | |
+| `evening` (Evening summary, 8 PM) | ✅ order list lines (SLA_ORDER_DAYS and last week's same weekday), sale table, cancels, lines due or overdue, each watched bot's runs today from GitHub's run lists (`services::GitHub`, GITHUB_TOKEN; a workflow not read is left out as in Python), the model's take | rehearse | a rehearsal uses the Python run's clock and, for channels with equal units, its table order; it asks no model and compares the text with the Python run's lines put in |
 | every other bot | not yet | python | the shadow keeps comparing the rules |
 
 Not possible in Rust yet: the Myntra partner portal, Myntra pricing and the courier sites need a Chrome-like TLS

@@ -7,6 +7,7 @@ use std::process::ExitCode;
 
 mod prompts;
 mod run;
+mod run_evening;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
