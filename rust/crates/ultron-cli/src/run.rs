@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 22] = [
+pub const BOTS: [(&str, &str); 23] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -47,6 +47,7 @@ pub const BOTS: [(&str, &str); 22] = [
     ("returns", "Return analysis"),
     ("flipkart-tat", "Flipkart Dispatch TAT report"),
     ("flipkart-price", "Flipkart Final TP update"),
+    ("flipkart-listing-file", "Flipkart listing file"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
@@ -315,6 +316,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "returns",
         "flipkart-tat",
         "flipkart-price",
+        "flipkart-listing-file",
     ]
     .contains(&bot.as_str());
     let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
@@ -333,6 +335,7 @@ pub fn main(args: &[String]) -> ExitCode {
                         | "flipkart-calc"
                         | "myntra-spf"
                         | "flipkart-price"
+                        | "flipkart-listing-file"
                 ) =>
             {
                 no_upload = true
@@ -444,6 +447,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "returns" => crate::run_returns::run(&ctx),
         "flipkart-tat" => crate::run_flipkart_tat::run(&ctx),
         "flipkart-price" => crate::run_flipkart_price::run(&ctx),
+        "flipkart-listing-file" => crate::run_flipkart_listing::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
