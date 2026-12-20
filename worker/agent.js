@@ -786,7 +786,7 @@ export function makeAgent({
       WHERE user_id=? AND status IN ('queued','running') AND created_at<=?`).bind(now, userId, now - 30 * 60000).run();
     if (path === "/api/app/chat/history") {
       await database.prepare("DELETE FROM app_chat_file WHERE created_at<?").bind(now - FILE_DAYS * 86400000).run();
-      const { results } = await database.prepare(`SELECT id,question,answer,status,
+      const { results } = await database.prepare(`SELECT id,question,answer,status,created_at,updated_at,
         (SELECT json_group_array(json_object('id',f.id,'name',f.name,'mime',f.mime,'size',f.size,'caption',f.caption))
            FROM app_chat_file f WHERE f.job_id=app_chat_job.id) AS files
         FROM app_chat_job WHERE user_id=? ORDER BY created_at DESC,rowid DESC LIMIT 30`).bind(userId).all();

@@ -22,6 +22,10 @@ final edotsAccessProvider = Provider<Set<String>>((ref) {
 bool edotsCan(WidgetRef ref, String permission) =>
     ref.watch(edotsAccessProvider).contains(permission);
 
+/// Agent profiles and the provider order: `agent.manage` or `edots.manage` (the app API accepts either).
+bool edotsCanManage(WidgetRef ref) =>
+    edotsCan(ref, 'agent.manage') || edotsCan(ref, 'edots.manage');
+
 Tone taskTone(TaskStatus status) => switch (status) {
   TaskStatus.done => Tone.good,
   TaskStatus.waitingYou => Tone.warn,

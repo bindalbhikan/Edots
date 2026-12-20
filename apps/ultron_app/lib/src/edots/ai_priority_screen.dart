@@ -38,7 +38,12 @@ class _EdotsAiPriorityScreenState extends ConsumerState<EdotsAiPriorityScreen> {
     try {
       await ref
           .read(edotsClientProvider)
-          .saveAiPriority(_tier, order, off: off, revision: saved.revision);
+          .saveAiPriority(
+            _tier,
+            order,
+            off: off,
+            revision: saved.revisionFor(_tier),
+          );
       ref.invalidate(edotsPriorityProvider);
       if (!mounted) return;
       setState(() {
@@ -70,7 +75,7 @@ class _EdotsAiPriorityScreenState extends ConsumerState<EdotsAiPriorityScreen> {
   @override
   Widget build(BuildContext context) {
     final priority = ref.watch(edotsPriorityProvider);
-    final canManage = edotsCan(ref, 'agent.manage');
+    final canManage = edotsCanManage(ref);
     final theme = Theme.of(context);
     return PageBody(
       maxWidth: 760,

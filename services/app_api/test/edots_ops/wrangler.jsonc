@@ -1,0 +1,11 @@
+// A stand-in for the Telegram worker (bindal-telegram-bot) in test/edots_app.test.ts: its real eDots routes
+// (worker/edots.js) on the same local D1 as the app API, and simple app chat and approval routes.
+{
+  "name": "bindal-telegram-bot",
+  "main": "index.js",
+  "compatibility_date": "2026-11-17",
+  "vars": { "DASHBOARD_TOKEN": "test-worker-token" },
+  "d1_databases": [
+    { "binding": "AGENT_DB", "database_name": "ultron", "database_id": "8b95a6a1-f6ac-45ed-adcd-a545914c03b2" }
+  ]
+}

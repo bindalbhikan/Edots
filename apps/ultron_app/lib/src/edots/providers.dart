@@ -7,11 +7,12 @@ import 'http_client.dart';
 import 'mock_client.dart';
 import 'models.dart';
 
-/// `mock` (default until the eDots routes are live) or `live`: `--dart-define=EDOTS_API=live`.
-const edotsApiMode = String.fromEnvironment('EDOTS_API', defaultValue: 'mock');
+/// The real eDots routes of the app API by default; the in-memory sample client only with
+/// `--dart-define=EDOTS_API=mock` (for working on the screens without a server).
+const edotsApiMode = String.fromEnvironment('EDOTS_API', defaultValue: 'live');
 
 final edotsClientProvider = Provider<EdotsClient>((ref) {
-  if (edotsApiMode != 'live') return MockEdotsClient();
+  if (edotsApiMode == 'mock') return MockEdotsClient();
   final repository = ref.watch(repositoryProvider);
   final client = HttpEdotsClient(
     baseUrl: Uri.parse(appApiUrl),

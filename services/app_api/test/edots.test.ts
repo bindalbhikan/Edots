@@ -112,7 +112,23 @@ test('model calls add up to today\'s spend; profiles, rules and MCP tokens', asy
     portals: ['ajio'], tier: 'fast', daily_calls: 100, enabled: false, builtin: true })).status, 200);
   assert.equal((await call('/api/edots/profiles/Bad-Name', 'PUT', { name: 'Bad-Name', role: 'x' })).status, 400);
   assert.deepEqual(await (await call('/api/edots/profiles')).json(), { profiles: [{ name: 'ajio', role: 'Owns AJIO.', tools: ['read'],
-    actions: [], portals: ['ajio'], tier: 'fast', daily_calls: 100, enabled: false, builtin: false }] });
+    actions: [], portals: ['ajio'], tier: 'fast', daily_calls: 100, enabled: false, builtin: false, approval_rules: '', daily_runs: 20,
+    revision: 1 }] });
+  // with a revision the save goes only over the one that was read; the app's extras are kept
+  let saved = await call('/api/edots/profiles/ajio', 'PUT', { role: 'Owns AJIO.', revision: 0 });
+  assert.equal(saved.status, 409);
+  assert.equal((await saved.json() as any).revision, 1);
+  saved = await call('/api/edots/profiles/ajio', 'PUT', { role: 'Owns AJIO.', approval_rules: 'Tickets need my yes', daily_runs: 4, revision: 1 });
+  assert.deepEqual(await saved.json(), { ok: true, revision: 2 });
+  const profile = (await (await call('/api/edots/profiles')).json() as any).profiles[0];
+  assert.equal(profile.approval_rules, 'Tickets need my yes');
+  assert.equal(profile.daily_runs, 4);
+  assert.equal((await call('/api/edots/profiles/fresh_one', 'PUT', { role: 'New.', revision: 3 })).status, 409);
+  assert.deepEqual(await (await call('/api/edots/profiles/fresh_one', 'PUT', { role: 'New.', revision: 0 })).json(), { ok: true, revision: 1 });
+  assert.equal((await call('/api/edots/profiles/fresh_one', 'PUT', { role: 'New.', revision: 'x' })).status, 400);
+  assert.equal((await call('/api/edots/profiles/fresh_one', 'DELETE')).status, 200);
+  assert.equal((await call('/api/edots/profiles/fresh_one', 'DELETE')).status, 404);
+  assert.equal((await call('/api/edots/profiles/Bad-Name', 'DELETE')).status, 400);
 
   await db.prepare("INSERT INTO edots_rule(id,text,scope,created,source) VALUES('r1','Never close a Myntra SPF ticket','myntra',1,'telegram')").run();
   assert.deepEqual(await (await call('/api/edots/rules')).json(), { rules: [{ id: 'r1', text: 'Never close a Myntra SPF ticket', scope: 'myntra', created: 1 }] });

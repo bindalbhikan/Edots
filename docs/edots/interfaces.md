@@ -64,7 +64,7 @@ All under `/api/edots/`, bearer `DASHBOARD_TOKEN` (the same token the Python age
 | `PUT runs/<id>` | A runner started for a task |
 | `PUT approvals/<id>`, `GET approvals?status=` | Approvals tied to tasks (the card itself is the existing `/api/approval`) |
 | `GET rules` | The owner's standing rules |
-| `GET profiles`, `PUT profiles/<name>` | Agent profiles the owner added or edited |
+| `GET profiles`, `PUT profiles/<name>`, `DELETE profiles/<name>` | Agent profiles the owner added or edited; `PUT` with `revision` saves only over that revision (0: none saved), 409 with the current one otherwise; the row also keeps the app's `approval_rules`, `daily_runs` and `revision` |
 | `GET priority/<tier>`, `PUT priority/<tier>`, `DELETE priority/<tier>` | The owner's provider order; `PUT` sends the revision it read, 409 with the current revision when it changed |
 | `POST calls`, `GET spent` | Model call log; today's spend (US$, IST day) |
 | `POST quota` | `{key, limit}` → `{ok}`: takes one unit of a daily counter |

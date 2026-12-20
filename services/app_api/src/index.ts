@@ -3,6 +3,7 @@ import { releases } from './releases';
 import { attachment } from './disposition';
 import { clientIp, hasBearer, sameSecret, withinLimit } from '../../../worker/guard.js';
 import { openKey, sealKey } from './keys';
+import { edotsRoute } from './edots';
 import { HttpError, identity, PERMISSIONS, requireGrant, requireNotSelf, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
 const json = (value: unknown, status = 200) => Response.json(value, { status });
@@ -369,7 +370,8 @@ async function agentModels(env: Env) {
 // (worker/agent.js /api/app/*), after the user's own permission is checked here.
 // Through the OPS service binding: a Worker that fetches another Worker of the same account by its
 // workers.dev URL gets Cloudflare's 404 (error 1042), never the worker. WORKER_URL is only the fallback.
-async function worker(env: Env, path: string, init: RequestInit = {}) {
+// The worker's own answer (status and JSON), for a caller that reads a refusal itself (eDots' 409 with a revision).
+async function workerRaw(env: Env, path: string, init: RequestInit = {}) {
   if ((!env.OPS && !env.WORKER_URL) || !env.WORKER_TOKEN) throw new HttpError(503, 'The operations service is not connected.');
   let r: Response;
   try {
@@ -379,7 +381,11 @@ async function worker(env: Env, path: string, init: RequestInit = {}) {
     r = env.OPS ? await env.OPS.fetch(url, req) : await fetch(url, req);
   } catch { throw new HttpError(502, 'The operations service did not answer. Try again.'); }
   const data = await r.json().catch(() => ({})) as Record<string, unknown>;
-  if (!r.ok) throw new HttpError([400, 403, 404, 409, 413, 429].includes(r.status) ? r.status : 502, String(data.error || `The operations service said ${r.status}.`));
+  return { status: r.status, ok: r.ok, data };
+}
+async function worker(env: Env, path: string, init: RequestInit = {}) {
+  const { status, ok, data } = await workerRaw(env, path, init);
+  if (!ok) throw new HttpError([400, 403, 404, 409, 413, 429].includes(status) ? status : 502, String(data.error || `The operations service said ${status}.`));
   return data;
 }
 async function workflowRun(request: Request, env: Env, actor: Identity) {
@@ -438,16 +444,22 @@ async function fileDownload(env: Env, token: string) {
   if (!file) throw new HttpError(404, 'This download link has expired. Open the file again in the app.');
   return fileResponse(file);
 }
+// One approval decided by a signed-in user: the worker checks the approval and the user's role again, starts the
+// run on Approve and tells the Telegram chat; the decision is kept in the app's audit trail.
+async function decideApproval(env: Env, actor: Identity, id: string, approve: boolean) {
+  requirePermission(actor, 'approvals.decide');
+  const out = await worker(env, '/api/app/decide', { method: 'POST', body: JSON.stringify({ id, approve, userId: actor.id, by: actor.name }) });
+  await env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) VALUES(?,?,'approval.decide',?,?)`)
+    .bind(crypto.randomUUID(), actor.id, id, JSON.stringify({ approve })).run();
+  return out;
+}
 async function approvalDecide(request: Request, env: Env, actor: Identity) {
   requirePermission(actor, 'approvals.decide');
   const input = await body(request);
   if (typeof input.id !== 'string' || !/^[0-9a-f-]{6,40}$/.test(input.id) || typeof input.approve !== 'boolean') {
     throw new HttpError(400, 'Choose an approval and a decision.');
   }
-  const out = await worker(env, '/api/app/decide', { method: 'POST', body: JSON.stringify({ id: input.id, approve: input.approve, userId: actor.id, by: actor.name }) });
-  await env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) VALUES(?,?,'approval.decide',?,?)`)
-    .bind(crypto.randomUUID(), actor.id, input.id, JSON.stringify({ approve: input.approve })).run();
-  return json(out);
+  return json(await decideApproval(env, actor, input.id, input.approve));
 }
 
 async function roles(env: Env) {
@@ -670,6 +682,9 @@ async function route(request: Request, env: Env) {
   if (fileMatch && request.method === 'GET' && !fileMatch[2]) return fileResponse(await ownFile(env, user, fileMatch[1]));
   if (fileMatch && request.method === 'POST' && fileMatch[2]) return fileLink(request, env, user, fileMatch[1]);
   if (path === '/api/approvals/decide' && request.method === 'POST') return approvalDecide(request, env, user);
+  if (path === '/api/edots' || path.startsWith('/api/edots/')) {
+    return edotsRoute(request, env, user, url, { worker, workerRaw, body, decide: decideApproval });
+  }
   const noteMatch = path.match(/^\/api\/agent\/memory\/([a-f0-9]{6,16})$/);
   if (noteMatch && request.method === 'DELETE') return forgetNote(env, user, noteMatch[1]);
   const userMatch = path.match(/^\/api\/admin\/users\/([A-Za-z0-9_-]{1,128})$/);
@@ -706,7 +721,7 @@ export default {
       if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) throw new HttpError(503, 'Authentication is not configured.');
       response = request.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await route(request, env);
     } catch (error) {
-      response = error instanceof HttpError ? json({ error: error.message }, error.status)
+      response = error instanceof HttpError ? json({ ...error.extra, error: error.message }, error.status)
         : json({ error: 'The request could not finish. Try again.' }, 500);
     }
     const headers = new Headers(response.headers);

@@ -17,7 +17,7 @@ class EdotsAgentsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogue = ref.watch(edotsAgentsProvider);
-    final canManage = edotsCan(ref, 'agent.manage');
+    final canManage = edotsCanManage(ref);
     return PageBody(
       maxWidth: 900,
       children: [
@@ -286,7 +286,7 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final canManage = edotsCan(ref, 'agent.manage');
+    final canManage = edotsCanManage(ref);
     final catalogue = widget.catalogue;
     final builtIn = widget.initial.builtIn;
     return Form(
@@ -319,7 +319,8 @@ class _AgentFormState extends ConsumerState<_AgentForm> {
           TextFormField(
             key: const Key('edots-agent-name'),
             controller: _name,
-            enabled: canManage && !builtIn,
+            // the name is the agent's key on the server: set once, when it is made
+            enabled: canManage && _isNew,
             decoration: const InputDecoration(
               labelText: 'Name',
               hintText: 'For example Meesho',

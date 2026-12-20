@@ -71,6 +71,23 @@ void main() {
       expect(priority.isOn('fast', 'groq'), isFalse);
       expect(priority.isOn('fast', 'gemini'), isTrue);
       expect(priority.revision, 7);
+      expect(priority.revisionFor('fast'), 7);
+    });
+
+    test('AI priority saves a tier with its own revision when the app API gives them', () {
+      final priority = AiPriority.fromJson({
+        'providers': const <Object>[],
+        'tiers': {
+          'fast': ['groq'],
+          'smart': ['google'],
+        },
+        'revisions': {'fast': 3, 'smart': 0, 'strong': 0, 'tiny': 1},
+        'revision': 4,
+      });
+      expect(priority.revision, 4);
+      expect(priority.revisionFor('fast'), 3);
+      expect(priority.revisionFor('smart'), 0);
+      expect(priority.revisionFor('unknown'), 4);
     });
 
     test('an agent profile from the core uses its name as the id', () {

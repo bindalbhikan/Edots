@@ -12,8 +12,9 @@ export interface Identity {
   id: string; name: string; username: string; email: string; emailVerified: boolean;
   status: AccessStatus; roleId: string; roleName: string; revision: number; permissions: string[];
 }
+// `extra` fields go into the JSON error answer next to `error` (e.g. the current `revision` of a stale write).
 export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public extra: Record<string, unknown> = {}) { super(message); }
 }
 export async function identity(env: Env, id: string): Promise<Identity> {
   const row = await env.DB.prepare(`SELECT u.id,u.name,COALESCE(u.display_username,u.username,'') AS username,u.email,u.email_verified,a.status,a.role_id,a.revision,

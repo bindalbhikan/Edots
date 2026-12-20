@@ -13,7 +13,9 @@
 //   GET    /api/edots/approvals?status=  approvals (status "" = all)                             -> {approvals}
 //   GET    /api/edots/rules              the owner's standing rules (no route writes them here)  -> {rules}
 //   GET    /api/edots/profiles           agent profiles the owner added or edited                -> {profiles}
-//   PUT    /api/edots/profiles/<name>    one agent profile                                       -> {ok}
+//   PUT    /api/edots/profiles/<name>    one agent profile; with `revision` saved only over that revision
+//                                        (0: none saved) -> {ok, revision}; else 409 {error, revision: current}
+//   DELETE /api/edots/profiles/<name>    an agent profile the owner added                        -> {ok} | 404
 //   GET    /api/edots/priority/<tier>    the owner's provider order        -> {priority: {tier, providers, revision} | null}
 //   PUT    /api/edots/priority/<tier>    {tier, providers, revision}: saved only when revision is the saved one
 //                                        (0 when none is saved) -> {revision}; else 409 {error, revision: current}
@@ -240,6 +242,8 @@ export function makeEdots({
     return Response.json({ profiles });
   }
 
+  // The profile is saved only over the revision that was read (`revision`, 0 for none saved; left out, the write
+  // goes over whatever is saved). The saved body keeps the app's extras approval_rules and daily_runs.
   async function putProfile(env, name, p) {
     if (!PROFILE_NAME.test(name)) return bad("bad profile name");
     if (p.name !== undefined && p.name !== name) return bad("the name differs from the address");
@@ -248,13 +252,34 @@ export function makeEdots({
     if (!tools || !actions || !portals) return bad("tools, actions and portals must be lists of short names");
     const tier = p.tier === undefined ? "fast" : p.tier;
     if (!TIERS.has(tier)) return bad("bad tier");
+    if (p.approval_rules !== undefined && p.approval_rules !== null && typeof p.approval_rules !== "string") return bad("bad approval rules");
+    if (p.revision !== undefined && (typeof p.revision !== "number" || !Number.isInteger(p.revision) || p.revision < 0)) {
+      return bad("bad revision");
+    }
+    const row = await env[db].prepare("SELECT body FROM edots_profile WHERE name=?").bind(name).first();
+    const savedRevision = (r) => (r ? int(parse(r.body, {})?.revision, 0) : 0);
+    const current = savedRevision(row);
+    const stale = async () => Response.json({ error: "the profile changed since it was read",
+      revision: savedRevision(await env[db].prepare("SELECT body FROM edots_profile WHERE name=?").bind(name).first()) }, { status: 409 });
+    if (p.revision !== undefined && p.revision !== current) return stale();
     const enabled = p.enabled === undefined ? true : Boolean(p.enabled);
     const profile = { name, role: p.role, tools, actions, portals, tier, daily_calls: int(p.daily_calls, 200, 0, 100_000),
-                      enabled, builtin: false };
-    await env[db].prepare(`INSERT INTO edots_profile(name,body,enabled,updated) VALUES(?,?,?,?)
-      ON CONFLICT(name) DO UPDATE SET body=excluded.body,enabled=excluded.enabled,updated=excluded.updated`)
-      .bind(name, JSON.stringify(profile), enabled ? 1 : 0, nowSec()).run();
-    return ok();
+                      enabled, builtin: false, approval_rules: str(p.approval_rules, 2000),
+                      daily_runs: int(p.daily_runs, 20, 0, 10_000), revision: current + 1 };
+    // written only over the body that was read, so two saves at once cannot both pass the check above
+    const written = row
+      ? await env[db].prepare("UPDATE edots_profile SET body=?,enabled=?,updated=? WHERE name=? AND body=? RETURNING name")
+        .bind(JSON.stringify(profile), enabled ? 1 : 0, nowSec(), name, row.body).first()
+      : await env[db].prepare(`INSERT INTO edots_profile(name,body,enabled,updated) VALUES(?,?,?,?)
+          ON CONFLICT(name) DO NOTHING RETURNING name`).bind(name, JSON.stringify(profile), enabled ? 1 : 0, nowSec()).first();
+    if (!written) return stale();
+    return Response.json({ ok: true, revision: profile.revision });
+  }
+
+  async function deleteProfile(env, name) {
+    if (!PROFILE_NAME.test(name)) return bad("bad profile name");
+    const row = await env[db].prepare("DELETE FROM edots_profile WHERE name=? RETURNING name").bind(name).first();
+    return row ? ok() : bad("not found", 404);
   }
 
   // ---- provider order ----
@@ -396,6 +421,7 @@ export function makeEdots({
         case "profiles":
           if (id === undefined && m === "GET") return await listProfiles(env);
           if (id !== undefined && m === "PUT") return await putProfile(env, id, await jsonBody(request));
+          if (id !== undefined && m === "DELETE") return await deleteProfile(env, id);
           break;
         case "priority":
           if (id === undefined || !TIERS.has(id)) break;

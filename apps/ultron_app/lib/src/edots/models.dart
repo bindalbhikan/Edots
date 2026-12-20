@@ -320,13 +320,22 @@ class AiPriority {
     required this.tiers,
     required this.revision,
     this.off = const {},
+    this.revisions = const {},
   });
   final List<AiProvider> providers;
   final Map<String, List<String>> tiers;
 
   /// Providers switched off per tier (they stay in the order, skipped by the router).
   final Map<String, Set<String>> off;
+
+  /// One number for the whole answer: it changes whenever any tier changes.
   final int revision;
+
+  /// Each tier's own revision, which a save of that tier must carry (the app API's `revisions`).
+  final Map<String, int> revisions;
+
+  /// The revision to send when saving [tier]: its own one, or [revision] when the server keeps only one.
+  int revisionFor(String tier) => revisions[tier] ?? revision;
 
   bool isOn(String tier, String provider) =>
       !(off[tier]?.contains(provider) ?? false);
@@ -343,7 +352,8 @@ class AiPriority {
     return order;
   }
 
-  /// `tiers` holds either provider ids, or the core's switches `{"name": "groq", "on": true}`.
+  /// `tiers` holds either provider ids, or the core's switches `{"name": "groq", "on": true}`;
+  /// `revisions` (optional) holds each tier's own revision.
   factory AiPriority.fromJson(Map<String, dynamic> json) {
     final tiers = <String, List<String>>{};
     final off = <String, Set<String>>{};
@@ -364,11 +374,17 @@ class AiPriority {
         tiers['$tier'] = order;
       });
     }
+    final rawRevisions = json['revisions'];
     return AiPriority(
       providers: _list(json['providers'], AiProvider.fromJson),
       tiers: tiers,
       off: off,
       revision: _int(json['revision']),
+      revisions: {
+        if (rawRevisions is Map)
+          for (final entry in rawRevisions.entries)
+            '${entry.key}': _int(entry.value),
+      },
     );
   }
 }
