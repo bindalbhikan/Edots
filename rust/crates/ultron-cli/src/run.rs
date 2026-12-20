@@ -447,9 +447,71 @@ fn count_detail(python: &Value, rust: &Value) -> String {
         _ => None,
     };
     match (size(python), size(rust)) {
-        (Some(a), Some(b)) => format!(" (python {a} items, rust {b} items)"),
+        (Some(a), Some(b)) => format!(" (python {a} items, rust {b} items{})", rows_detail(python, rust)),
         _ => String::new(),
     }
+}
+
+/// For two lists of rows (objects with column names) of one length: how many rows differ, whether only the order
+/// does, and per column how many rows differ with the kinds of value on each side. Column names and kinds only, never
+/// a value.
+fn rows_detail(python: &Value, rust: &Value) -> String {
+    let (Value::Array(a), Value::Array(b)) = (python, rust) else {
+        return String::new();
+    };
+    if a.len() != b.len() || !a.iter().chain(b).all(Value::is_object) {
+        return String::new();
+    }
+    let differ = a.iter().zip(b).filter(|(x, y)| x != y).count();
+    if differ == 0 {
+        return String::new();
+    }
+    let sorted = |v: &Vec<Value>| {
+        let mut t: Vec<String> = v.iter().map(Value::to_string).collect();
+        t.sort();
+        t
+    };
+    if sorted(a) == sorted(b) {
+        return format!(", {differ} differ in place, the same rows in another order");
+    }
+    let kind = |v: Option<&Value>| match v {
+        None => "missing",
+        Some(Value::Null) => "none",
+        Some(Value::Bool(_)) => "bool",
+        Some(Value::Number(n)) if n.is_f64() => "float",
+        Some(Value::Number(_)) => "int",
+        Some(Value::String(t)) if t.is_empty() => "empty text",
+        Some(Value::String(_)) => "text",
+        Some(Value::Array(_)) => "list",
+        Some(Value::Object(_)) => "object",
+    };
+    let mut cols: std::collections::BTreeMap<String, (usize, std::collections::BTreeSet<String>)> =
+        std::collections::BTreeMap::new();
+    for (x, y) in a.iter().zip(b) {
+        let (Value::Object(x), Value::Object(y)) = (x, y) else {
+            continue;
+        };
+        let keys: std::collections::BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+        for k in keys {
+            let (p, r) = (x.get(k), y.get(k));
+            if p != r {
+                let e = cols.entry(k.clone()).or_default();
+                e.0 += 1;
+                e.1.insert(format!("{}/{}", kind(p), kind(r)));
+            }
+        }
+    }
+    let first = a.iter().zip(b).position(|(x, y)| x != y).unwrap_or(0) + 1;
+    let per: Vec<String> = cols
+        .iter()
+        .map(|(k, (n, kinds))| {
+            format!(
+                "{k} {n} (python/rust {})",
+                kinds.iter().cloned().collect::<Vec<_>>().join(", ")
+            )
+        })
+        .collect();
+    format!(", {differ} differ, first at item {first}; columns: {}", per.join("; "))
 }
 
 /// Two values the same, a number by its value (Python's 0 and 0.0 alike).
@@ -1421,6 +1483,21 @@ mod tests {
         assert_eq!(
             t["rows"],
             json!([["A-1", "5", "x, y"], ["b-2", null, "say \"hi\""], ["C-3", "7", null]])
+        );
+    }
+
+    #[test]
+    fn rows_show_columns_and_kinds_only() {
+        let py = json!([{"A": 1, "T": "x"}, {"A": 2.5, "T": "y"}]);
+        let rs = json!([{"A": 1, "T": "x"}, {"A": "2.5", "T": "y"}]);
+        assert_eq!(
+            count_detail(&py, &rs),
+            " (python 2 items, rust 2 items, 1 differ, first at item 2; columns: A 1 (python/rust float/text))"
+        );
+        let swapped = json!([{"A": 2.5, "T": "y"}, {"A": 1, "T": "x"}]);
+        assert_eq!(
+            count_detail(&py, &swapped),
+            " (python 2 items, rust 2 items, 2 differ in place, the same rows in another order)"
         );
     }
 
