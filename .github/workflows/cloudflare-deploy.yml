@@ -5,7 +5,8 @@ name: Dev - Cloudflare deploy
 # (Actions tab, phone) or by the agent's deploy action after the owner approves it.
 # Needs the repository secret CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, D1: Edit, Workers KV: Edit, Workers R2
 # Storage: Edit on the account) and, when the token reaches more than one account, CLOUDFLARE_ACCOUNT_ID.
-# Wrangler is the app API's pinned version (services/app_api/package-lock.json). Worker secrets stay as they are.
+# Wrangler is the app API's pinned version (services/app_api/package-lock.json). Worker secrets stay as they are,
+# except CONNECTORS_SECRET, which is made once when missing (eDots connectors).
 on:
   workflow_dispatch:
     inputs:
@@ -66,6 +67,21 @@ jobs:
         if: steps.want.outputs.worker == '1'
         working-directory: worker
         run: ../services/app_api/node_modules/.bin/wrangler deploy
+      # eDots connectors (docs/edots/connectors.md) encrypt tokens with CONNECTORS_SECRET: made here once, when the
+      # worker has none, from the runner's random bytes; the value is never printed, saved or shown to anyone
+      - name: Telegram worker secret CONNECTORS_SECRET (made once)
+        if: steps.want.outputs.worker == '1'
+        working-directory: worker
+        run: |
+          w=../services/app_api/node_modules/.bin/wrangler
+          # a failed list stops here: a new value over an old one would make every saved token unreadable
+          names=$("$w" secret list --format json | jq -r '.[].name')
+          if grep -qx CONNECTORS_SECRET <<< "$names"; then
+            echo "CONNECTORS_SECRET is already set: left as it is"
+          else
+            openssl rand -hex 32 | "$w" secret put CONNECTORS_SECRET > /dev/null
+            echo "CONNECTORS_SECRET made and set"
+          fi
       - name: Dashboard
         if: steps.want.outputs.dashboard == '1'
         working-directory: dashboard
