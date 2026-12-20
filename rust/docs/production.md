@@ -31,6 +31,7 @@ rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) 
 |---|---|---|---|
 | `inv-push` (OMSGuru inventory push) | ✅ login, channels, Push Inventory, summary | rehearse | `--dry-run` too; `--retry-failed` (inv-retry) stays Python |
 | `stock` (Stock-out alert) | ✅ login, inventory exports per warehouse, order list lines (`omsguru::lines`, golden `order_lines.json`), rules, report inline or with the Excel | rehearse | warehouses read in id order (Python: page order; same lines) |
+| `sla` (SLA warning, 12 PM and 3 PM) | ✅ login, order list lines, each Myntra account's WP lines from the Seller API (token read from OMSGuru's channel page; a failed account keeps OMSGuru's lines), channel names from agent.toml, report inline or with the Excel | rehearse | a rehearsal uses the Python run's clock (same over / today) |
 | every other bot | not yet | python | the shadow keeps comparing the rules |
 
 Not possible in Rust yet: the Myntra partner portal, Myntra pricing and the courier sites need a Chrome-like TLS

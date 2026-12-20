@@ -21,10 +21,14 @@ use ultron_core::config::{csv_list, env, num};
 use ultron_core::telegram::{Telegram, esc};
 use ultron_core::xlsx::{Cell, Options, Sheet, write_sheets};
 use ultron_portals::omsguru::Client;
-use ultron_workings::{failures, inv_push, listings, stock_out};
+use ultron_workings::{failures, inv_push, listings, sla, stock_out};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 2] = [("inv-push", "OMSGuru inventory push"), ("stock", "Stock-out alert")];
+pub const BOTS: [(&str, &str); 3] = [
+    ("inv-push", "OMSGuru inventory push"),
+    ("stock", "Stock-out alert"),
+    ("sla", "SLA warning"),
+];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
 pub struct Ctx {
@@ -149,6 +153,7 @@ pub fn main(args: &[String]) -> ExitCode {
     let result = match bot.as_str() {
         "inv-push" => run_inv_push(&ctx),
         "stock" => run_stock(&ctx),
+        "sla" => run_sla(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let code = match result {
@@ -297,6 +302,175 @@ fn run_inv_push(ctx: &Ctx) -> Result<u8> {
     Ok(u8::from(failed > 0))
 }
 
+/// The Python run's bundle of the same job (`<output>/shadow/<bot>/bundle.json`), read by a rehearsal.
+fn python_bundle(ctx: &Ctx) -> Option<Value> {
+    let path = ctx
+        .dir
+        .parent()?
+        .parent()?
+        .join("shadow")
+        .join(&ctx.bot)
+        .join("bundle.json");
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+/// core/config.py `channel_line`: an OMSGuru channel name as the seller calls it (agent.toml [channels]).
+pub struct ChannelNames {
+    strip_prefix: Vec<String>,
+    names: std::collections::HashMap<String, String>,
+}
+
+impl ChannelNames {
+    pub fn load() -> Result<Self> {
+        let path = ultron_core::config::project_root().join("agent.toml");
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let cfg: toml::Table = toml::from_str(&text).context("agent.toml")?;
+        let ch = cfg.get("channels").and_then(|v| v.as_table());
+        let strip_prefix = ch
+            .and_then(|c| c.get("strip_prefix"))
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_default();
+        let names = ch
+            .and_then(|c| c.get("names"))
+            .and_then(|v| v.as_table())
+            .map(|t| {
+                t.iter()
+                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(Self { strip_prefix, names })
+    }
+
+    pub fn line(&self, name: &str) -> String {
+        let mut name = name.to_string();
+        for p in &self.strip_prefix {
+            name = name.replace(p.as_str(), "");
+        }
+        let name = listings::py_strip(&name);
+        self.names.get(name).cloned().unwrap_or_else(|| name.to_string())
+    }
+}
+
+/// workings/sla/pipeline.py: orders due today or overdue and not ready to ship (Myntra from the Seller API).
+fn run_sla(ctx: &Ctx) -> Result<u8> {
+    // a rehearsal takes the Python run's clock, so the same orders count as over / today
+    let now = ctx
+        .rehearse
+        .then(|| python_bundle(ctx))
+        .flatten()
+        .and_then(|b| b["now"].as_str().and_then(ultron_workings::shadow_kit::parse_time))
+        .unwrap_or_else(|| Local::now().naive_local());
+    let days: Vec<NaiveDate> = (0..num("SLA_ORDER_DAYS", 8))
+        .map(|i| now.date() - TimeDelta::days(i))
+        .collect();
+    let since = *days.last().context("SLA_ORDER_DAYS is 0")?;
+    let client = omsguru()?;
+    let (oms, names) = client.order_lines(&days, 80)?;
+    let oms: Vec<sla::Line> = oms
+        .into_iter()
+        .map(|l| sla::Line {
+            channel: l.channel,
+            order: json!(l.order),
+            awb: json!(l.awb),
+            status: l.status,
+            sla: l.sla,
+            qty: json!(l.qty),
+            skus: json!(l.skus.iter().map(|(s, q)| json!([s, q])).collect::<Vec<_>>()),
+        })
+        .collect();
+    // myntra_from_api: each account's WP lines from the Seller API in place of OMSGuru's; a failed account keeps
+    // OMSGuru's lines and is named
+    let extra = env("MYNTRA_OMSGURU_CHANNELS", "");
+    let mut accounts: Vec<(String, String)> = ultron_portals::myntra_api::CHANNELS
+        .iter()
+        .map(|(a, c)| ((*a).to_string(), (*c).to_string()))
+        .collect();
+    for part in extra.split(',') {
+        if let Some((k, v)) = part.split_once('=') {
+            let (k, v) = (k.trim().to_uppercase(), v.trim().to_string());
+            match accounts.iter_mut().find(|(a, _)| *a == k) {
+                Some(slot) => slot.1 = v,
+                None => accounts.push((k, v)),
+            }
+        }
+    }
+    let wire: std::sync::Arc<dyn ultron_core::wire::Wire> = std::sync::Arc::new(ultron_core::wire::Live::new()?);
+    let store = {
+        let s = env("MYNTRA_API_STORE", "");
+        if s.is_empty() {
+            ultron_portals::myntra_api::DEFAULT_STORE.to_string()
+        } else {
+            s
+        }
+    };
+    let domain = env("MYNTRA_API_DOMAIN", ultron_portals::myntra_api::DEFAULT_DOMAIN);
+    let (mut api, mut notes) = (Vec::new(), Vec::new());
+    for (account, cid) in &accounts {
+        let read = || -> Result<Vec<Value>> {
+            let token = ultron_portals::myntra_api::borrowed_token(account, &extra, now, |url| {
+                client.get(url, &[], false).map(|p| p.text()).map_err(|e| e.to_string())
+            })?;
+            let a = ultron_portals::myntra_api::MyntraApi::new(wire.clone(), &token, &store, &domain)?;
+            Ok(a.open_lines(since, now.date() + TimeDelta::days(1), &["WP"], 6)?)
+        };
+        match read() {
+            Ok(rows) => {
+                let rows: Vec<Value> = rows
+                    .into_iter()
+                    .map(|mut x| {
+                        for k in ["packByTime", "createdOn"] {
+                            if let Some(t) = x[k]
+                                .as_str()
+                                .and_then(|t| chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok())
+                            {
+                                x[k] = json!(ultron_workings::shadow_kit::time_text(&t));
+                            }
+                        }
+                        x
+                    })
+                    .collect();
+                api.push(json!({"account": account, "channel": cid, "rows": rows}));
+            }
+            Err(e) => {
+                let short: String = format!("{e:#}").chars().take(60).collect();
+                eprintln!("WARNING SLA: Myntra {account} Seller API failed, OMSGuru used: {e:#}");
+                notes.push(format!("Myntra {account}: Seller API failed, OMSGuru used ({short})"));
+                api.push(json!({"account": account, "channel": cid, "error": notes.last()}));
+            }
+        }
+    }
+    let lines = sla::merge(&oms, &api)?;
+    let risk = sla::at_risk(&lines, now);
+    println!(
+        "SLA: {} order lines read, {} due today or overdue and not ready to ship",
+        lines.len(),
+        risk.len()
+    );
+    let cn = ChannelNames::load()?;
+    let chans: std::collections::HashMap<String, String> = lines
+        .iter()
+        .map(|r| {
+            (
+                r.channel.clone(),
+                cn.line(names.get(&r.channel).map_or(r.channel.as_str(), String::as_str)),
+            )
+        })
+        .collect();
+    ctx.fact("risk", Value::Array(risk.iter().map(sla::Line::to_json).collect()));
+    ctx.fact("notes", json!(notes));
+    if risk.is_empty() {
+        ctx.fact("text", json!(""));
+        println!("Nothing at risk: nothing sent");
+        return Ok(0);
+    }
+    let report = sla::message(&risk, &chans, now, &notes);
+    let text = send_report(ctx, &report, "SLA_orders")?;
+    ctx.fact("text", json!(text));
+    Ok(0)
+}
+
 /// A CSV export as {"columns", "rows"}, every cell text (Polars `read_csv(infer_schema=False)`: the first line is the
 /// header, an empty field is missing, a short row is filled with missing cells).
 pub fn csv_table(data: &[u8]) -> Value {
@@ -391,7 +565,8 @@ fn cell(v: &Value) -> Cell {
         Value::Number(n) => n
             .as_i64()
             .map_or_else(|| Cell::Float(n.as_f64().unwrap_or(f64::NAN)), Cell::Int),
-        Value::String(s) => Cell::Text(s.clone()),
+        Value::String(s) => chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S%.6f")
+            .map_or_else(|_| Cell::Text(s.clone()), Cell::DateTime),
         other => Cell::Text(other.to_string()),
     }
 }
