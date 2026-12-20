@@ -1749,7 +1749,6 @@ GHO_BLOB = "https://blob.example.com"
 
 def gho_targz(files: dict[str, str]) -> bytes:
     """A tar.gz of `files` that is the same on every run (no times, no owners)."""
-    import gzip
     import tarfile
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
@@ -1758,8 +1757,13 @@ def gho_targz(files: dict[str, str]) -> bytes:
             info = tarfile.TarInfo(name)
             info.size, info.mtime, info.mode = len(data), 0, 0o644
             tar.addfile(info, io.BytesIO(data))
-    # stored, not deflated: zlib's deflate output differs between zlib builds (local and CI)
-    return gzip.compress(raw.getvalue(), compresslevel=0, mtime=0)
+    # written by hand: gzip.compress's header (the OS byte) and zlib's deflate differ between Python and zlib builds
+    import zlib
+    data = raw.getvalue()
+    packer = zlib.compressobj(0, zlib.DEFLATED, -15)
+    body = packer.compress(data) + packer.flush()
+    return (b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff" + body
+            + zlib.crc32(data).to_bytes(4, "little") + (len(data) & 0xFFFFFFFF).to_bytes(4, "little"))
 
 
 def gho_encrypt(data: bytes, salt: bytes) -> bytes:
@@ -1777,7 +1781,9 @@ def gho_zip(members: dict[str, bytes]) -> bytes:
     raw = io.BytesIO()
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_STORED) as z:
         for name, data in members.items():
-            z.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), data)
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.create_system, info.external_attr = 3, 0o644 << 16      # the same on Windows and Linux
+            z.writestr(info, data)
     return raw.getvalue()
 
 
