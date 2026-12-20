@@ -1,0 +1,73 @@
+# eDots architecture (as built)
+
+The plan is [plan.md](plan.md); this page is what the code does and where it lives. Status per phase:
+[status.md](status.md).
+
+## Where the code lives
+
+eDots is its own Cargo workspace, `edots/`, next to `rust/` (the workings). It is kept apart on purpose:
+
+- The runners stay in `rust/` and are started the way every working starts, as a GitHub Actions run of an action in
+  `agent.toml` [actions]. eDots never links the runner code, so its build stays small (no Polars) and the two
+  workspaces never fight over one `Cargo.lock`.
+- eDots shares nothing with RAVAN.
+
+| Crate | What it holds |
+|---|---|
+| `edots-core` | Types (task, step, approval, rule, agent profile, model call), the `Store` trait with an in-memory store (tests, `--offline`) and the worker store (D1 through the Telegram worker's `/api/edots/*` routes), settings from `agent.toml` [edots] |
+| `edots-router` | The AI router: providers, the owner's priority per tier, key rotation, fallbacks, circuit breaker, budgets, the call log |
+| `edots-tools` | The tool registry (JSON schema from each tool's Rust type) and the tools: runners, files, knowledge search, web, memory, approvals |
+| `edots-agent` | The coordinator, sub-agents defined as data, the task loop and the self-check |
+| `edots-mcp` | eDots's MCP server (`rmcp`), bearer token per client with scopes |
+| `edots-cli` | The `edots` binary: `ask` (one message, as a GitHub Actions run), `serve` (axum API + MCP), `agents`, `check` |
+
+## How one message runs
+
+```
+Telegram / app ──> worker (bindal-telegram-bot) ──> GitHub Actions: edots-chat.yml ──> edots ask
+                     │  D1 ultron (agent_task, agent_step ...)  <── /api/edots/* ──┘      │
+                     │                                                                    ├─ coordinator: plan
+                     │                                                                    ├─ sub-agents (≤4 at once)
+                     │                                                                    │    └─ tools ─> start_runner ─> agent.toml action
+                     │                                                                    ├─ self-check (numbers from tools only)
+                     └─ /api/approval (Approve / Reject card) <── propose ────────────────┘    └─ answer
+```
+
+1. **Understand.** A known command skips the model. Otherwise the coordinator reads the message, the last turns and
+   the owner's rules.
+2. **Open a task** (`agent_task`), then **plan** (the first step), **delegate** to sub-agents (a stand-alone brief
+   each), let them **work** (every tool call is an `agent_step`), take their **reports**, **check** and **answer**.
+3. A step that changes anything outside Ultron goes through `propose`, which calls the worker's existing
+   `/api/approval` (Approve / Reject card, one use, 24 hours) and records the approval on the task. Only the owner's
+   tap starts it.
+
+## Sub-agents are data
+
+The 7 built-in sub-agents (AJIO, Myntra, Flipkart, Reports, Stock, Runs, Analyst) are defaults in `agent.toml`
+[edots.agents.*]. New agents and edits are rows of `agent_profile` in D1, read at the start of every task. Fixed
+limits, whatever a profile says: one level deep, at most 4 sub-agents at once per task and 8 in total, a step cap
+and a token cap per sub-agent; a sub-agent cannot write memory, message the owner or approve.
+
+## AI router
+
+Default order (`agent.toml` [edots.model] `priority`): Groq, Gemini, OpenRouter, Cloudflare Workers AI, then any
+paid provider with a key, and the local llama.cpp server for the tiny tier. The owner's order per tier is a row of
+`agent_ai_priority` (revision checked on save; older ones in `agent_ai_priority_history`). A provider without a key
+is skipped. On 429 / 402 the next key, then the next provider; 401 / 403 marks the key refused; 5xx or timeout one
+retry then the next provider; three failures in 5 minutes rest the provider for 10 minutes; a daily budget drops to
+free providers only. Every call is a row of `agent_llm_call`.
+
+## D1 tables (migration `0016_edots.sql`)
+
+`agent_task`, `agent_step`, `agent_run`, `agent_approval`, `agent_rule`, `agent_quota`, `agent_profile`,
+`agent_ai_priority`, `agent_ai_priority_history`, `agent_llm_call`, `agent_mcp_token`, `agent_recipe`,
+`agent_reminder`. The existing `agent_note`, `agent_turn`, `agent_setting` and `agent_control_event` stay as they are.
+
+## Switches
+
+| Switch | Where | Values |
+|---|---|---|
+| `EDOTS_MODE` | worker var and repo variable | `off` (default), `shadow` (eDots answers next to the Python agent; only the Python agent replies), `live` (eDots replies) |
+| `EDOTS_TOKEN` hashes | D1 `agent_mcp_token` | One per MCP client, with scopes; revocable |
+
+Production is not touched while `EDOTS_MODE` is `off` or `shadow`.

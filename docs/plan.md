@@ -9,6 +9,9 @@ and the app gained a control panel (`docs/bots/agent-models.md`, `docs/apps/app-
 Gemini API key as fallback (`ci-fix.yml`). What comes next is in `docs/SCALING.md`. Every working and its run times:
 `docs/CONTEXT.md` (generated from the code).
 
+20 Dec 2026: the next agent, **eDots** (coordinator + 7 sub-agents in Rust, AI router, task board in D1, own MCP
+server), is planned and being built phase by phase: `docs/edots/` (status in `docs/edots/status.md`).
+
 ## 1. What the agent is for
 
 The bots used to only run a command and say "failed". Ultron works like an e-commerce operations

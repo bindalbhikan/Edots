@@ -14,7 +14,9 @@ workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 3. `docs/PORTALS.md` — every outside system, its API and limits.
 4. `docs/bots/<bot>.md` — one page per working (the watcher feeds it to the model on a failure).
 5. `docs/plan.md` — what is built and what is still open; `docs/SCALING.md` — the roadmap.
-6. `docs/knowledge/` — **Ultron's brain**: every portal API call seen (what it is for, read-only or
+6. `docs/edots/` — **eDots**, the multi-agent harness (coordinator + sub-agents, AI router, task board, MCP server):
+   its plan, tech stack, architecture and build status. Its code is the separate Cargo workspace `edots/`.
+7. `docs/knowledge/` — **Ultron's brain**: every portal API call seen (what it is for, read-only or
    changes something). Look here before saying a portal cannot give some data; the agent reads it
    with its `knowledge_search` / `knowledge_read` tools.
 
