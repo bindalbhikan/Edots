@@ -17,6 +17,9 @@ class MockEdotsClient implements EdotsClient {
   final _runs = <String, List<EdotsRun>>{};
   final _approvals = <String, EdotsApproval>{};
   final _agents = <String, AgentProfile>{};
+  final _connectors = <String, EdotsConnector>{
+    for (final c in sampleConnectors) c.id: c,
+  };
   late AiPriority _priority;
   var _next = 100;
 
@@ -637,5 +640,553 @@ class MockEdotsClient implements EdotsClient {
         ),
       ],
     );
+  }
+
+  /// The worker's built-in directory (worker/connectors.js CATALOG).
+  static const connectorCatalog = [
+    ConnectorKind(
+      kind: 'google',
+      name: 'Google',
+      type: 'builtin',
+      auth: 'oauth',
+      description:
+          'Gmail, Google Drive, Google Calendar, Google Docs and Google Meet, '
+          'one Google account each',
+      services: ['gmail', 'drive', 'calendar', 'docs', 'meet'],
+      multiple: true,
+    ),
+    ConnectorKind(
+      kind: 'github',
+      name: 'GitHub',
+      auth: 'oauth',
+      description:
+          "Repositories, issues, pull requests and Actions through GitHub's "
+          'MCP server',
+      defaultUrl: 'https://api.githubcopilot.com/mcp/',
+    ),
+    ConnectorKind(
+      kind: 'huggingface',
+      name: 'Hugging Face',
+      auth: 'oauth',
+      description:
+          "Models, datasets, Spaces and papers through Hugging Face's MCP "
+          'server',
+      defaultUrl: 'https://huggingface.co/mcp',
+    ),
+    ConnectorKind(
+      kind: 'custom',
+      name: 'MCP server',
+      auth: 'oauth',
+      description:
+          'Any remote MCP server by its https URL: one-tap sign-in when it '
+          'supports MCP OAuth, else a token or none',
+      multiple: true,
+    ),
+    ConnectorKind(
+      kind: 'amazon',
+      name: 'Amazon Seller (India)',
+      type: 'builtin',
+      auth: 'oauth',
+      description:
+          'Orders, inventory and listings through the Selling Partner API '
+          '(amazon.in)',
+      multiple: true,
+    ),
+    ConnectorKind(
+      kind: 'shopify',
+      name: 'Shopify store',
+      type: 'builtin',
+      auth: 'oauth',
+      description:
+          'Orders, products and inventory through the Shopify Admin API',
+      multiple: true,
+    ),
+    ConnectorKind(
+      kind: 'myntra',
+      name: 'Myntra seller',
+      type: 'session',
+      auth: 'session',
+      description:
+          "Ultron's Myntra workings on the session captured on the PC (MAIN, "
+          'DBCC, FMCC, EXIM)',
+      workings: [
+        'vms',
+        'myntraspf',
+        'myntratat',
+        'myntraads',
+        'myntraexp',
+        'myntrapay',
+        'myntrareports',
+        'myntrazerotd',
+        'myntrahistory',
+        'grouping',
+        'mycalc',
+      ],
+      multiple: true,
+    ),
+    ConnectorKind(
+      kind: 'ajio',
+      name: 'AJIO seller',
+      type: 'session',
+      auth: 'session',
+      description:
+          "Ultron's AJIO workings, signed in with the workings' GitHub secrets",
+      workings: ['ajiotat', 'ajiospf', 'ajioads', 'ticketfollowup'],
+    ),
+    ConnectorKind(
+      kind: 'flipkart',
+      name: 'Flipkart seller',
+      type: 'session',
+      auth: 'session',
+      description:
+          "Ultron's Flipkart workings, signed in with the workings' GitHub "
+          'secrets',
+      workings: ['fktat', 'fkprice', 'fklisting', 'fkcalc'],
+    ),
+    ConnectorKind(
+      kind: 'meesho',
+      name: 'Meesho supplier',
+      type: 'session',
+      auth: 'session',
+      description: 'Coming: Ultron has no Meesho client yet',
+      available: false,
+    ),
+    ConnectorKind(
+      kind: 'nykaa',
+      name: 'Nykaa seller',
+      type: 'session',
+      auth: 'session',
+      description: 'Coming: Ultron has no Nykaa client yet',
+      available: false,
+    ),
+  ];
+
+  /// The session portals' rows the worker always lists (worker/connectors.js SESSION_ROWS).
+  static const sessionRows = [
+    ('myntra', 'myntra', 'MAIN'),
+    ('myntra_dbcc', 'myntra', 'DBCC'),
+    ('myntra_fmcc', 'myntra', 'FMCC'),
+    ('myntra_exim', 'myntra', 'EXIM'),
+    ('ajio', 'ajio', ''),
+    ('flipkart', 'flipkart', ''),
+    ('meesho', 'meesho', ''),
+    ('nykaa', 'nykaa', ''),
+  ];
+
+  static final _sampleChecked = DateTime.utc(2026, 12, 20, 2, 31);
+
+  static final sampleConnectors = [
+    const EdotsConnector(
+      id: 'google',
+      kind: 'google',
+      name: 'Google',
+      auth: 'oauth',
+      account: 'owner@example.com',
+      services: ['gmail', 'drive', 'calendar'],
+      config: {
+        'services': ['gmail', 'drive', 'calendar'],
+      },
+      status: ConnectorStatus.connected,
+      revision: 2,
+      toolCache: [
+        ConnectorTool(
+          name: 'gmail_search',
+          description: 'Search mail',
+          readOnly: true,
+        ),
+        ConnectorTool(
+          name: 'gmail_read',
+          description: 'Read one mail',
+          readOnly: true,
+        ),
+        ConnectorTool(
+          name: 'gmail_draft',
+          description: 'Save a draft; nothing is sent',
+          readOnly: true,
+        ),
+        ConnectorTool(
+          name: 'gmail_send',
+          description: 'Send a mail',
+          locked: true,
+        ),
+        ConnectorTool(
+          name: 'drive_search',
+          description: 'Search Drive',
+          readOnly: true,
+        ),
+        ConnectorTool(
+          name: 'drive_upload',
+          description: 'Upload a file from the task folder',
+        ),
+        ConnectorTool(
+          name: 'calendar_events',
+          description: 'Events in a time range',
+          readOnly: true,
+        ),
+        ConnectorTool(
+          name: 'calendar_create',
+          description: 'Create an event (invites people)',
+          locked: true,
+        ),
+      ],
+    ),
+    const EdotsConnector(
+      id: 'github',
+      kind: 'github',
+      name: 'GitHub',
+      url: 'https://api.githubcopilot.com/mcp/',
+      auth: 'oauth',
+      account: 'sample-login',
+      status: ConnectorStatus.connected,
+      revision: 1,
+      tools: {'create_issue': 'off'},
+      toolCache: [
+        ConnectorTool(
+          name: 'search_repositories',
+          description: 'Search repositories',
+          readOnly: true,
+        ),
+        ConnectorTool(
+          name: 'list_issues',
+          description: 'List issues of a repository',
+          readOnly: true,
+        ),
+        ConnectorTool(name: 'create_issue', description: 'Open an issue'),
+        ConnectorTool(
+          name: 'delete_file',
+          description: 'Delete a file',
+          locked: true,
+        ),
+      ],
+    ),
+    const EdotsConnector(
+      id: 'huggingface',
+      kind: 'huggingface',
+      name: 'Hugging Face',
+      url: 'https://huggingface.co/mcp',
+      auth: 'oauth',
+      revision: 1,
+    ),
+    EdotsConnector(
+      id: 'myntra',
+      kind: 'myntra',
+      name: 'Myntra seller (MAIN)',
+      auth: 'session',
+      account: 'MAIN',
+      config: const {'account': 'MAIN'},
+      status: ConnectorStatus.connected,
+      checked: _sampleChecked,
+      revision: 1,
+    ),
+    EdotsConnector(
+      id: 'myntra_dbcc',
+      kind: 'myntra',
+      name: 'Myntra seller (DBCC)',
+      auth: 'session',
+      account: 'DBCC',
+      config: const {'account': 'DBCC'},
+      status: ConnectorStatus.ended,
+      lastError:
+          'Myntra DBCC: the saved session ended - run myntra_session.py DBCC '
+          'on the PC',
+      checked: _sampleChecked,
+      revision: 1,
+    ),
+    EdotsConnector(
+      id: 'ajio',
+      kind: 'ajio',
+      name: 'AJIO seller',
+      auth: 'session',
+      status: ConnectorStatus.connected,
+      checked: _sampleChecked,
+      revision: 1,
+    ),
+    EdotsConnector(
+      id: 'flipkart',
+      kind: 'flipkart',
+      name: 'Flipkart seller',
+      auth: 'session',
+      status: ConnectorStatus.error,
+      lastError: 'Flipkart: the sign-in page did not load in 60 seconds',
+      checked: _sampleChecked,
+      revision: 1,
+    ),
+  ];
+
+  /// The worker's list: the saved rows, then the session portals' rows nothing was saved for yet.
+  @override
+  Future<ConnectorList> listConnectors() async {
+    for (final id in _signingIn) {
+      final current = _connectors[id];
+      if (current == null) continue;
+      _connectors[id] = _withStatus(
+        current,
+        ConnectorStatus.connected,
+        account: current.account.isNotEmpty
+            ? current.account
+            : switch (current.kind) {
+                'google' => 'second@example.com',
+                'amazon' => 'Sample seller (amazon.in)',
+                'shopify' => current.shop,
+                _ => 'sample-login',
+              },
+      );
+    }
+    _signingIn.clear();
+    final saved = _connectors.values.toList()
+      ..sort((a, b) {
+        final byKind = a.kind.compareTo(b.kind);
+        return byKind != 0 ? byKind : a.id.compareTo(b.id);
+      });
+    return ConnectorList(
+      connectors: [
+        ...saved,
+        for (final (id, kind, account) in sessionRows)
+          if (!_connectors.containsKey(id)) _virtualRow(id, kind, account),
+      ],
+      catalog: connectorCatalog,
+    );
+  }
+
+  /// The connectors a sign-in page was handed out for: the sample counts them as signed in at the next list.
+  final _signingIn = <String>{};
+
+  /// The ids Check again was asked for, in order.
+  final checks = <String>[];
+
+  static EdotsConnector _virtualRow(String id, String kind, String account) {
+    final k = connectorCatalog.firstWhere((c) => c.kind == kind);
+    return EdotsConnector(
+      id: id,
+      kind: kind,
+      name: account.isEmpty ? k.name : '${k.name} ($account)',
+      auth: 'session',
+      account: account,
+      config: account.isEmpty ? const {} : {'account': account},
+      status: k.coming ? ConnectorStatus.coming : ConnectorStatus.needsAuth,
+      saved: false,
+    );
+  }
+
+  static EdotsConnector _withStatus(
+    EdotsConnector c,
+    ConnectorStatus status, {
+    String? account,
+    String? auth,
+    int? revision,
+  }) => EdotsConnector(
+    id: c.id,
+    kind: c.kind,
+    name: c.name,
+    url: c.url,
+    auth: auth ?? c.auth,
+    header: c.header,
+    account: account ?? c.account,
+    services: c.services,
+    config: c.config,
+    tools: c.tools,
+    toolCache: c.toolCache,
+    enabled: c.enabled,
+    status: status,
+    checked: c.checked,
+    revision: revision ?? c.revision,
+  );
+
+  @override
+  Future<void> saveConnector(
+    EdotsConnector connector, {
+    required int revision,
+  }) async {
+    if (!RegExp(r'^[a-z][a-z0-9_]{1,31}$').hasMatch(connector.id)) {
+      throw const EdotsException('Choose a valid connector name.');
+    }
+    final kind = connectorCatalog
+        .where((k) => k.kind == connector.kind)
+        .firstOrNull;
+    if (kind == null) throw const EdotsException('bad kind');
+    final session = sessionRows.where((r) => r.$1 == connector.id).firstOrNull;
+    if (kind.isSession && session?.$2 != connector.kind) {
+      throw EdotsException('${kind.name}: not one of its accounts.');
+    }
+    final current = _connectors[connector.id];
+    final currentRevision = current?.revision ?? 0;
+    if (revision != currentRevision) {
+      throw EdotsException(
+        'This connector changed somewhere else. Reload and try again.',
+        status: 409,
+        revision: currentRevision,
+      );
+    }
+    if (current == null &&
+        !kind.multiple &&
+        _connectors.values.any((c) => c.kind == connector.kind)) {
+      throw EdotsException(
+        'There is already a ${kind.name} connector.',
+        status: 409,
+        revision: 0,
+      );
+    }
+    var shop = connector.shop;
+    if (connector.kind == 'shopify' && shop.isNotEmpty) {
+      shop = _normalizeShop(shop) ?? '';
+      if (shop.isEmpty) {
+        throw const EdotsException(
+          'The store must be its .myshopify.com name, e.g. '
+          'yourstore.myshopify.com',
+        );
+      }
+    }
+    final virtual = session == null
+        ? null
+        : _virtualRow(session.$1, session.$2, session.$3);
+    final noSignIn = connector.kind == 'custom' && connector.auth == 'none';
+    _connectors[connector.id] = EdotsConnector(
+      id: connector.id,
+      kind: connector.kind,
+      name: connector.name.isNotEmpty
+          ? connector.name
+          : (current?.name ?? virtual?.name ?? kind.name),
+      url: connector.url.isNotEmpty ? connector.url : kind.defaultUrl,
+      auth:
+          current?.auth ??
+          (kind.isSession
+              ? 'session'
+              : noSignIn
+              ? 'none'
+              : 'oauth'),
+      header: connector.header,
+      account: current?.account ?? virtual?.account ?? '',
+      services: connector.services,
+      config: {
+        ...?current?.config,
+        ...?virtual?.config,
+        if (connector.kind == 'google') 'services': connector.services,
+        if (shop.isNotEmpty) 'shop': shop,
+      },
+      tools: connector.tools,
+      toolCache: current?.toolCache ?? const [],
+      enabled: connector.enabled,
+      status:
+          current?.status ??
+          (kind.coming
+              ? ConnectorStatus.coming
+              : noSignIn
+              ? ConnectorStatus.connected
+              : ConnectorStatus.needsAuth),
+      lastError: current?.lastError ?? '',
+      checked: current?.checked,
+      revision: currentRevision + 1,
+    );
+  }
+
+  static String? _normalizeShop(String input) {
+    var s = input
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^https?://'), '')
+        .replaceFirst(RegExp(r'[/?#].*$'), '');
+    if (!s.endsWith('.myshopify.com')) s = '$s.myshopify.com';
+    return RegExp(r'^[a-z0-9][a-z0-9-]{0,60}\.myshopify\.com$').hasMatch(s)
+        ? s
+        : null;
+  }
+
+  @override
+  Future<void> deleteConnector(String id) async {
+    if (_connectors.remove(id) == null) {
+      throw const EdotsException(
+        'This connector is already gone.',
+        status: 404,
+      );
+    }
+  }
+
+  @override
+  Future<void> setConnectorToken(String id, String token) async {
+    final current = _connectors[id];
+    if (current == null) {
+      throw const EdotsException('Add the connector first.', status: 404);
+    }
+    if (!const {'github', 'huggingface', 'custom'}.contains(current.kind)) {
+      throw const EdotsException('Only an MCP connector takes a pasted token.');
+    }
+    if (token.trim().isEmpty) throw const EdotsException('Paste the token.');
+    _connectors[id] = _withStatus(
+      current,
+      ConnectorStatus.connected,
+      auth: 'token',
+    );
+  }
+
+  /// Connector ids whose Connect answers "paste a token" (a server without a sign-in eDots can use).
+  final oauthFallback = <String>{};
+
+  @override
+  Future<ConnectorOAuthResult> startConnectorOAuth(
+    String id, {
+    String? shop,
+  }) async {
+    final current = _connectors[id];
+    if (current == null) {
+      throw const EdotsException('Save the connector first', status: 404);
+    }
+    if (current.isSession) {
+      throw const EdotsException(
+        "This portal signs in through Ultron's own login; use Check again",
+      );
+    }
+    if (current.kind == 'custom' && current.auth == 'none') {
+      return const ConnectorOAuthConnected();
+    }
+    if (oauthFallback.contains(id)) {
+      return const ConnectorOAuthFallback(
+        'This server does not offer MCP sign-in; paste a token instead.',
+      );
+    }
+    final state = 'sample-$id';
+    final String url;
+    switch (current.kind) {
+      case 'shopify':
+        final store = _normalizeShop(shop ?? current.shop);
+        if (store == null) {
+          throw const EdotsException(
+            "Type the store's name, e.g. yourstore or yourstore.myshopify.com",
+          );
+        }
+        _connectors[id] = current.copyWith(
+          config: {...current.config, 'shop': store},
+        );
+        url = 'https://$store/admin/oauth/authorize?state=$state';
+      case 'amazon':
+        url =
+            'https://sellercentral.amazon.in/apps/authorize/consent?state=$state';
+      case 'github':
+        url = 'https://github.com/login/oauth/authorize?state=$state';
+      case 'huggingface':
+        url = 'https://huggingface.co/oauth/authorize?state=$state';
+      case 'custom':
+        url = '${Uri.parse(current.url).origin}/authorize?state=$state';
+      default:
+        url = 'https://accounts.google.com/o/oauth2/v2/auth?state=$state';
+    }
+    _signingIn.add(id);
+    return ConnectorOAuthUrl(url);
+  }
+
+  @override
+  Future<void> checkConnector(String id) async {
+    final row = (await listConnectors()).connectors
+        .where((c) => c.id == id)
+        .firstOrNull;
+    if (row == null) throw const EdotsException('not found', status: 404);
+    if (!row.isSession) {
+      throw const EdotsException(
+        'Check again is for the session portals (Myntra, AJIO, Flipkart)',
+      );
+    }
+    if (row.status == ConnectorStatus.coming) {
+      throw EdotsException('${row.name}: no client yet');
+    }
+    checks.add(id);
   }
 }

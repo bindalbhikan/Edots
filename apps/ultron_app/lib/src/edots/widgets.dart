@@ -242,7 +242,7 @@ class _ApprovalCardState extends ConsumerState<ApprovalCard> {
   }
 }
 
-/// A tab row shared by the eDots screens, so the four parts are one tap apart.
+/// A tab row shared by the eDots screens, so each part is one tap away.
 class EdotsTabs extends StatelessWidget {
   const EdotsTabs({super.key, required this.current});
   final String current;
@@ -252,6 +252,11 @@ class EdotsTabs extends StatelessWidget {
     (label: 'Tasks', path: '/app/edots/tasks', icon: LucideIcons.listChecks),
     (label: 'Agents', path: '/app/edots/agents', icon: LucideIcons.bot),
     (label: 'AI order', path: '/app/edots/ai', icon: LucideIcons.cpu),
+    (
+      label: 'Connectors',
+      path: '/app/edots/connectors',
+      icon: LucideIcons.plug,
+    ),
   ];
 
   @override

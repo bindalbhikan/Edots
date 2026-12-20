@@ -7,6 +7,7 @@ import 'domain/models.dart';
 import 'edots/agents_screen.dart';
 import 'edots/ai_priority_screen.dart';
 import 'edots/chat_screen.dart';
+import 'edots/connectors_screen.dart';
 import 'edots/tasks_screen.dart';
 import 'state/providers.dart';
 import 'ui/account_screen.dart';
@@ -109,6 +110,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/app/edots/ai',
             builder: (context, state) => const EdotsAiPriorityScreen(),
+          ),
+          GoRoute(
+            path: '/app/edots/connectors',
+            builder: (context, state) => const EdotsConnectorsScreen(),
           ),
           GoRoute(
             path: '/app/workflows',

@@ -47,6 +47,10 @@ final edotsAgentsProvider = FutureProvider<AgentCatalogue>(
   (ref) => ref.watch(edotsClientProvider).agents(),
 );
 
+final edotsConnectorsProvider = FutureProvider<ConnectorList>(
+  (ref) => ref.watch(edotsClientProvider).listConnectors(),
+);
+
 /// Reloads everything a chat message, a decision or a stop can change.
 void refreshEdots(WidgetRef ref, {String? taskId}) {
   ref.invalidate(edotsChatProvider);

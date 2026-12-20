@@ -190,4 +190,60 @@ class HttpEdotsClient implements EdotsClient {
           body: {'question': question.trim()},
         ),
       );
+
+  @override
+  Future<ConnectorList> listConnectors() async =>
+      ConnectorList.fromJson(await _call('GET', '/api/edots/connectors'));
+
+  @override
+  Future<void> saveConnector(
+    EdotsConnector connector, {
+    required int revision,
+  }) async {
+    await _call(
+      'PUT',
+      '/api/edots/connectors/${_id(connector.id)}',
+      body: {...connector.toJson(), 'revision': revision},
+    );
+  }
+
+  @override
+  Future<void> deleteConnector(String id) async {
+    await _call('DELETE', '/api/edots/connectors/${_id(id)}');
+  }
+
+  @override
+  Future<void> setConnectorToken(String id, String token) async {
+    await _call(
+      'PUT',
+      '/api/edots/connectors/${_id(id)}/secret',
+      body: {'token': token.trim()},
+    );
+  }
+
+  @override
+  Future<ConnectorOAuthResult> startConnectorOAuth(
+    String id, {
+    String? shop,
+  }) async {
+    final data = await _call(
+      'POST',
+      '/api/edots/connectors/${_id(id)}/oauth',
+      body: {if (shop != null && shop.trim().isNotEmpty) 'shop': shop.trim()},
+    );
+    final result = ConnectorOAuthResult.fromJson(data);
+    if (result == null) {
+      throw const EdotsException('eDots did not send a sign-in page.');
+    }
+    return result;
+  }
+
+  @override
+  Future<void> checkConnector(String id) async {
+    await _call(
+      'POST',
+      '/api/edots/connectors/${_id(id)}/check',
+      body: const {},
+    );
+  }
 }

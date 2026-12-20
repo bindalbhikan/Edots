@@ -45,4 +45,23 @@ abstract class EdotsClient {
   Future<AgentProfile> saveAgent(AgentProfile profile);
   Future<void> deleteAgent(String id);
   Future<AgentTestResult> testAgent(String id, String question);
+
+  /// Connectors (docs/edots/connectors.md "App API"): the owner's connected apps and the kinds that can be added.
+  Future<ConnectorList> listConnectors();
+
+  /// Adds (revision 0) or edits a connector; a stale revision throws a 409 [EdotsException].
+  Future<void> saveConnector(EdotsConnector connector, {required int revision});
+
+  /// Disconnects and removes a connector.
+  Future<void> deleteConnector(String id);
+
+  /// Saves a token for a github, huggingface or custom connector. It is never read back.
+  Future<void> setConnectorToken(String id, String token);
+
+  /// Starts the sign-in of a saved connector: the provider's page to open in the browser, a token to ask
+  /// for (the server offers no sign-in) or already connected. [shop] is the Shopify store's name.
+  Future<ConnectorOAuthResult> startConnectorOAuth(String id, {String? shop});
+
+  /// Session portals (Myntra, AJIO, Flipkart): starts Ultron's login check for the portal.
+  Future<void> checkConnector(String id);
 }

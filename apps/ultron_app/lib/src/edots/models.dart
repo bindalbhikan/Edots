@@ -526,6 +526,310 @@ class AgentTestResult {
       );
 }
 
+/// A connector's state, as the worker reports it.
+enum ConnectorStatus {
+  needsAuth('Needs sign-in'),
+  connected('Connected'),
+  ended('Sign-in ended'),
+  error('Error'),
+  coming('Coming soon');
+
+  const ConnectorStatus(this.label);
+  final String label;
+
+  String get wire => switch (this) {
+    ConnectorStatus.needsAuth => 'needs_auth',
+    _ => name,
+  };
+
+  static ConnectorStatus parse(Object? value) => ConnectorStatus.values
+      .firstWhere((s) => s.wire == value, orElse: () => needsAuth);
+}
+
+/// The three tool modes: `on` (free), `ask` (waits for Approve), `off`.
+const connectorToolModes = ['on', 'ask', 'off'];
+
+/// The kinds that sign in through Ultron's own portal login, never through eDots.
+const sessionConnectorKinds = {'myntra', 'ajio', 'flipkart', 'meesho', 'nykaa'};
+
+/// The kinds Connect signs in to through the provider's own page (the worker runs the OAuth).
+const oauthConnectorKinds = {
+  'google',
+  'github',
+  'huggingface',
+  'custom',
+  'amazon',
+  'shopify',
+};
+
+/// One tool of a connector, from the last list the agent read.
+@immutable
+class ConnectorTool {
+  const ConnectorTool({
+    required this.name,
+    this.description = '',
+    this.readOnly = false,
+    this.locked = false,
+  });
+  final String name, description;
+  final bool readOnly;
+
+  /// Always `ask`, whatever the owner chooses (sends in their name or deletes).
+  final bool locked;
+
+  /// The mode used when the owner has not chosen one.
+  String get defaultMode => readOnly && !locked ? 'on' : 'ask';
+
+  factory ConnectorTool.fromJson(Map<String, dynamic> json) => ConnectorTool(
+    name: _string(json['name']),
+    description: _string(json['description']),
+    readOnly: json['read_only'] == true,
+    locked: json['locked'] == true,
+  );
+}
+
+/// One connected app (or one account of it), docs/edots/connectors.md.
+@immutable
+class EdotsConnector {
+  const EdotsConnector({
+    required this.id,
+    required this.kind,
+    this.name = '',
+    this.url = '',
+    this.auth = 'none',
+    this.header = '',
+    this.account = '',
+    this.services = const [],
+    this.config = const {},
+    this.tools = const {},
+    this.toolCache = const [],
+    this.enabled = true,
+    this.status = ConnectorStatus.needsAuth,
+    this.lastError = '',
+    this.checked,
+    this.saved = true,
+    this.revision = 0,
+  });
+  final String id, kind, name, url, auth, header, account, lastError;
+  final List<String> services;
+
+  /// Settings that are not secret: Google `services`, Shopify `shop`, a portal's `account` code, Amazon's
+  /// `selling_partner_id` and `marketplace`.
+  final Map<String, Object?> config;
+
+  /// The owner's choices: tool name to `on`, `ask` or `off`.
+  final Map<String, String> tools;
+  final List<ConnectorTool> toolCache;
+  final bool enabled;
+  final ConnectorStatus status;
+
+  /// The last login check of a session portal.
+  final DateTime? checked;
+
+  /// False for a session portal's row that the worker lists before anything was saved for it.
+  final bool saved;
+  final int revision;
+
+  bool get connected => status == ConnectorStatus.connected;
+  bool get isSession => sessionConnectorKinds.contains(kind);
+  bool get isOAuth => oauthConnectorKinds.contains(kind);
+
+  /// The Shopify store (`yourstore.myshopify.com`), when one was typed.
+  String get shop => _string(config['shop']);
+
+  /// A session portal's account code (`MAIN`, `DBCC`, ...), empty for a portal with one account.
+  String get portalAccount {
+    final code = _string(config['account']);
+    return code.isNotEmpty ? code : (isSession ? account : '');
+  }
+
+  /// The mode a tool runs in: locked tools always ask.
+  String modeOf(ConnectorTool tool) {
+    if (tool.locked) return 'ask';
+    final chosen = tools[tool.name];
+    return connectorToolModes.contains(chosen) ? chosen! : tool.defaultMode;
+  }
+
+  EdotsConnector copyWith({
+    String? name,
+    String? url,
+    String? header,
+    List<String>? services,
+    Map<String, Object?>? config,
+    Map<String, String>? tools,
+    bool? enabled,
+    int? revision,
+  }) => EdotsConnector(
+    id: id,
+    kind: kind,
+    name: name ?? this.name,
+    url: url ?? this.url,
+    auth: auth,
+    header: header ?? this.header,
+    account: account,
+    services: services ?? this.services,
+    config: config ?? this.config,
+    tools: tools ?? this.tools,
+    toolCache: toolCache,
+    enabled: enabled ?? this.enabled,
+    status: status,
+    lastError: lastError,
+    checked: checked,
+    saved: saved,
+    revision: revision ?? this.revision,
+  );
+
+  /// The body of `PUT /api/edots/connectors/{id}` (the revision is added by the client). Only the config keys
+  /// the app may set are sent: Google's services and the Shopify store.
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'name': name,
+    'url': url,
+    if (header.isNotEmpty) 'header': header,
+    'config': {
+      if (kind == 'google' && services.isNotEmpty) 'services': services,
+      if (kind == 'shopify' && shop.isNotEmpty) 'shop': shop,
+    },
+    'tools': tools,
+    'enabled': enabled,
+  };
+
+  factory EdotsConnector.fromJson(Map<String, dynamic> json) {
+    final tools = json['tools'];
+    final config = json['config'] is Map
+        ? Map<String, Object?>.from(json['config'] as Map)
+        : const <String, Object?>{};
+    final services = _strings(json['services']);
+    return EdotsConnector(
+      id: _string(json['id']),
+      kind: _string(json['kind'], 'custom'),
+      name: _string(json['name'], _string(json['id'])),
+      url: _string(json['url']),
+      auth: _string(json['auth'], 'none'),
+      header: _string(json['header']),
+      account: _string(json['account']),
+      services: services.isNotEmpty ? services : _strings(config['services']),
+      config: config,
+      tools: tools is Map
+          ? {
+              for (final entry in tools.entries)
+                if (connectorToolModes.contains(entry.value))
+                  '${entry.key}': entry.value as String,
+            }
+          : const {},
+      toolCache: _list(json['tool_cache'], ConnectorTool.fromJson),
+      enabled: json['enabled'] != false && json['enabled'] != 0,
+      status: ConnectorStatus.parse(json['status']),
+      lastError: _string(json['last_error']),
+      checked: _time(json['checked']),
+      saved: json['saved'] != false,
+      revision: _int(json['revision']),
+    );
+  }
+}
+
+/// A kind of connector the owner can add (the worker's catalogue).
+@immutable
+class ConnectorKind {
+  const ConnectorKind({
+    required this.kind,
+    required this.name,
+    this.description = '',
+    this.type = 'mcp',
+    this.auth = 'none',
+    this.services = const [],
+    this.workings = const [],
+    this.defaultUrl = '',
+    this.multiple = false,
+    this.available = true,
+  });
+  final String kind, name, description, auth, defaultUrl;
+
+  /// `builtin` (Google, Amazon, Shopify), `mcp` (GitHub, Hugging Face, custom) or `session` (seller portals).
+  final String type;
+  final List<String> services;
+
+  /// The Ultron workings a session portal runs.
+  final List<String> workings;
+
+  /// More than one account may be added (Google, Amazon, Shopify, custom, Myntra).
+  final bool multiple;
+
+  /// False while the worker lists the kind as `coming` (no client yet).
+  final bool available;
+
+  bool get coming => !available;
+  bool get isSession => type == 'session';
+
+  factory ConnectorKind.fromJson(Map<String, dynamic> json) => ConnectorKind(
+    kind: _string(json['kind'], _string(json['id'])),
+    name: _string(json['name'], _string(json['kind'])),
+    description: _string(json['description']),
+    type: _string(json['type'], 'mcp'),
+    auth: _string(json['auth'], 'none'),
+    services: _strings(json['services']),
+    workings: _strings(json['workings']),
+    defaultUrl: _string(json['default_url'], _string(json['url'])),
+    multiple: json['multiple'] == true,
+    available: json['status'] != 'coming',
+  );
+}
+
+/// `GET /api/edots/connectors`.
+@immutable
+class ConnectorList {
+  const ConnectorList({this.connectors = const [], this.catalog = const []});
+  final List<EdotsConnector> connectors;
+  final List<ConnectorKind> catalog;
+
+  ConnectorKind? kind(String kind) =>
+      catalog.where((k) => k.kind == kind).firstOrNull;
+
+  /// Every row of a kind, saved or not, in the worker's order.
+  List<EdotsConnector> rowsOf(String kind) =>
+      connectors.where((c) => c.kind == kind).toList();
+
+  factory ConnectorList.fromJson(Map<String, dynamic> json) => ConnectorList(
+    connectors: _list(json['connectors'], EdotsConnector.fromJson),
+    catalog: _list(json['catalog'], ConnectorKind.fromJson),
+  );
+}
+
+/// What `POST /api/edots/connectors/{id}/oauth` answered.
+sealed class ConnectorOAuthResult {
+  const ConnectorOAuthResult();
+
+  /// The worker's answer; null when it is none of the three.
+  static ConnectorOAuthResult? fromJson(Map<String, dynamic> json) {
+    final url = json['url'];
+    if (url is String && url.startsWith('https://')) {
+      return ConnectorOAuthUrl(url);
+    }
+    if (json['fallback'] == 'token') {
+      return ConnectorOAuthFallback(_string(json['error']));
+    }
+    if (json['connected'] == true) return const ConnectorOAuthConnected();
+    return null;
+  }
+}
+
+/// The provider's sign-in page, to open in the browser.
+final class ConnectorOAuthUrl extends ConnectorOAuthResult {
+  const ConnectorOAuthUrl(this.url);
+  final String url;
+}
+
+/// The server offers no sign-in eDots can use: a token is asked for, with the worker's reason.
+final class ConnectorOAuthFallback extends ConnectorOAuthResult {
+  const ConnectorOAuthFallback(this.error);
+  final String error;
+}
+
+/// The server needs no sign-in at all; the connector is connected already.
+final class ConnectorOAuthConnected extends ConnectorOAuthResult {
+  const ConnectorOAuthConnected();
+}
+
 List<T> _list<T>(Object? value, T Function(Map<String, dynamic>) parse) =>
     value is List
     ? value.whereType<Map<String, dynamic>>().map(parse).toList()
