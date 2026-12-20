@@ -5,7 +5,7 @@ for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, 
 (`src/ultron/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-13.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-20.<!-- /AUTO:synced -->
 
 ## Read next
 
@@ -114,7 +114,9 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 ## Gaps the sync found (fix them)
 
 <!-- AUTO:gaps -->
+- `edots.yml` (Dev - eDots checks) belongs to no bot of `run.py`
 - `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
+- `edots.yml` (Dev - eDots checks) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 <!-- /AUTO:gaps -->
 
 ## Working on this machine (owner's Windows PC)
