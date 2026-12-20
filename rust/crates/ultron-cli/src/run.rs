@@ -293,7 +293,7 @@ fn public_detail(python: &Value, rust: &Value) -> String {
     }
 }
 
-fn omsguru() -> Result<Client> {
+pub(crate) fn omsguru() -> Result<Client> {
     let client = Client::from_env().context("OMSGuru")?;
     client.login().context("OMSGuru login")?;
     Ok(client)
@@ -361,7 +361,7 @@ fn run_inv_push(ctx: &Ctx) -> Result<u8> {
 }
 
 /// The Python run's bundle of the same job (`<output>/shadow/<bot>/bundle.json`), read by a rehearsal.
-fn python_bundle(ctx: &Ctx) -> Option<Value> {
+pub(crate) fn python_bundle(ctx: &Ctx) -> Option<Value> {
     let path = ctx
         .dir
         .parent()?
@@ -398,7 +398,7 @@ pub fn channel_names() -> Result<listings::Names> {
 
 /// The run's clock: a rehearsal takes the Python run's (`now` of its bundle), so the same lines fall in the same
 /// windows; otherwise now.
-fn run_clock(ctx: &Ctx) -> chrono::NaiveDateTime {
+pub(crate) fn run_clock(ctx: &Ctx) -> chrono::NaiveDateTime {
     ctx.rehearse
         .then(|| python_bundle(ctx))
         .flatten()
@@ -656,7 +656,7 @@ fn run_labels(ctx: &Ctx) -> Result<u8> {
 
 /// The model's short note on a report (Python: `tidy(llm.chat(...))`), "" when no model answered. A rehearsal asks no
 /// model: the note is not compared (it is never the same twice).
-fn model_note(ctx: &Ctx, prompt: &str, input: &str, max_tokens: u32) -> String {
+pub(crate) fn model_note(ctx: &Ctx, prompt: &str, input: &str, max_tokens: u32) -> String {
     if ctx.rehearse {
         return String::new();
     }
@@ -680,7 +680,7 @@ fn model_note(ctx: &Ctx, prompt: &str, input: &str, max_tokens: u32) -> String {
 }
 
 /// The OMSGuru channel id -> the name the seller calls it, for the channels on these lines.
-fn chans_for<'a>(
+pub(crate) fn chans_for<'a>(
     ids: impl Iterator<Item = &'a String>,
     names: &std::collections::BTreeMap<String, String>,
 ) -> Result<std::collections::HashMap<String, String>> {
@@ -754,7 +754,7 @@ fn run_weekly(ctx: &Ctx) -> Result<u8> {
 }
 
 /// MIS_RATES as (channel key, rates) in the order written (Python's dict keeps it); not JSON or not an object: none.
-fn mis_rates() -> Vec<(String, Value)> {
+pub(crate) fn mis_rates() -> Vec<(String, Value)> {
     struct Pairs(Vec<(String, Value)>);
     impl<'de> serde::Deserialize<'de> for Pairs {
         fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
@@ -969,7 +969,7 @@ pub fn csv_table(data: &[u8]) -> Value {
     json!({"columns": header, "rows": rows})
 }
 
-fn cell(v: &Value) -> Cell {
+pub(crate) fn cell(v: &Value) -> Cell {
     match v {
         Value::Null => Cell::Empty,
         Value::Bool(b) => Cell::Bool(*b),
@@ -984,7 +984,7 @@ fn cell(v: &Value) -> Cell {
 
 /// Python `telegram.send_report`: the report inline when it fits one message, else the lists' titles and an Excel of
 /// every row (`<name>_YYYY-MM-DD_HHMM.xlsx`). Returns the text sent.
-fn send_report(ctx: &Ctx, report: &[stock_out::Block], name: &str) -> Result<String> {
+pub(crate) fn send_report(ctx: &Ctx, report: &[stock_out::Block], name: &str) -> Result<String> {
     let inline = stock_out::fits(report);
     let text = stock_out::render(report, inline);
     if inline {
