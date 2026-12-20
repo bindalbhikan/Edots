@@ -30,7 +30,6 @@ jobs:
     env:
       TZ: Asia/Kolkata
       EDOTS_ROOT: ${{ github.workspace }}
-      EDOTS_WORK: ${{ runner.temp }}/edots
       GITHUB_TOKEN: ${{ github.token }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
@@ -66,6 +65,7 @@ jobs:
       - name: Answer
         run: |
           case "$IN_MODE" in shadow|live) ;; *) echo "mode must be shadow or live"; exit 1;; esac
+          export EDOTS_WORK="$RUNNER_TEMP/edots"
           args=(ask --text "$IN_TEXT" --chat "$IN_CHAT" --mode "$IN_MODE")
           [ -n "$IN_TASK" ] && args+=(--task "$IN_TASK")
           # the answer goes to D1 (and Telegram when live); only the task id and status reach this public log
