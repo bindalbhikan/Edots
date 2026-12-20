@@ -1758,7 +1758,8 @@ def gho_targz(files: dict[str, str]) -> bytes:
             info = tarfile.TarInfo(name)
             info.size, info.mtime, info.mode = len(data), 0, 0o644
             tar.addfile(info, io.BytesIO(data))
-    return gzip.compress(raw.getvalue(), mtime=0)
+    # stored, not deflated: zlib's deflate output differs between zlib builds (local and CI)
+    return gzip.compress(raw.getvalue(), compresslevel=0, mtime=0)
 
 
 def gho_encrypt(data: bytes, salt: bytes) -> bytes:
@@ -1774,7 +1775,7 @@ def gho_encrypt(data: bytes, salt: bytes) -> bytes:
 
 def gho_zip(members: dict[str, bytes]) -> bytes:
     raw = io.BytesIO()
-    with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(raw, "w", zipfile.ZIP_STORED) as z:
         for name, data in members.items():
             z.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), data)
     return raw.getvalue()
