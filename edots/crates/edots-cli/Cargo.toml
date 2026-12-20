@@ -29,6 +29,7 @@ edots-registry = { path = "../edots-registry" }
 edots-analyst = { path = "../edots-analyst" }
 edots-mcp = { path = "../edots-mcp" }
 edots-gmail = { path = "../edots-gmail" }
+edots-connectors = { path = "../edots-connectors" }
 edots-browser = { path = "../edots-browser" }
 anyhow.workspace = true
 serde.workspace = true

@@ -4,6 +4,7 @@
 //!   edots serve [--port 8787]                                         the axum API (app, MCP later)
 //!   edots agents                                                      the sub-agents in use
 //!   edots check                                                       settings, providers with a key, the worker
+//!   edots connector run <call_id> | refresh                          connected apps (docs/edots/connectors.md)
 //!
 //! Modes: `offline` keeps everything in memory and acts on nothing (try it on a PC); `shadow` saves the task in D1
 //! and reads runs, but starts, proposes and sends nothing (the Python agent answers); `live` acts and replies.
@@ -61,6 +62,11 @@ enum Cmd {
     Agents,
     /// Show the settings, which providers have a key and whether the worker answers.
     Check,
+    /// The owner's connected apps: run a call the owner approved, or save every connector's tool list for the app.
+    Connector {
+        #[command(subcommand)]
+        cmd: ConnectorCmd,
+    },
     /// Make an MCP token for an agent the owner allows (shown once), or revoke a client's tokens.
     McpToken {
         #[arg(long)]
@@ -71,6 +77,14 @@ enum Cmd {
         #[arg(long)]
         revoke: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum ConnectorCmd {
+    /// Run a saved call once (edots-connector.yml, started by the owner's Approve).
+    Run { call_id: String },
+    /// Read every connected app's tools and save them for the app's Connectors screen.
+    Refresh,
 }
 
 fn source(s: &str) -> Source {
@@ -85,6 +99,12 @@ fn source(s: &str) -> Source {
 
 /// Every tool, the optional crates' ones included.
 pub fn registry() -> Arc<Registry> {
+    registry_for(None)
+}
+
+/// Every tool; with the worker, also the owner's connected apps (`connector_tools`, `connector_call`) and the
+/// Gmail tools on the connected Google account (docs/edots/connectors.md).
+pub fn registry_for(worker: Option<&WorkerClient>) -> Arc<Registry> {
     let mut r = Registry::builtin();
     r.add(Arc::new(edots_webread::WebRead::new()));
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
@@ -96,7 +116,17 @@ pub fn registry() -> Arc<Registry> {
     if let Some(b) = edots_browser::BrowserRead::from_env() {
         r.add(Arc::new(b));
     }
-    for t in edots_gmail::tools() {
+    let gmail = match worker {
+        Some(w) => {
+            let hub = edots_connectors::hub(w.clone());
+            edots_connectors::add_tools(&mut r, hub.clone());
+            let env = edots_gmail::EnvRefreshToken::from_env()
+                .map(|t| t as Arc<dyn edots_tools::GoogleToken>);
+            edots_gmail::tools_with(Some(edots_connectors::google_token(&hub, env)))
+        }
+        None => edots_gmail::tools(),
+    };
+    for t in gmail {
         r.add(t);
     }
     #[cfg(feature = "docs")]
@@ -162,7 +192,7 @@ pub async fn engine(mode: Mode) -> Result<Engine> {
         cfg,
         store,
         router,
-        tools: registry(),
+        tools: registry_for(worker.as_ref().filter(|_| mode != Mode::Offline)),
         ops,
         workroot,
     })
@@ -220,6 +250,33 @@ async fn main() -> Result<()> {
             let e = engine(Mode::Offline).await?;
             for a in e.agents().await {
                 println!("{:<10} {:<6} {}", a.name, a.tier.as_str(), a.role);
+            }
+        }
+        Cmd::Connector { cmd } => {
+            let cfg = Arc::new(EdotsConfig::load(&EdotsConfig::find_root())?);
+            let w = WorkerClient::from_env(&cfg)?;
+            let hub = edots_connectors::hub(w.clone());
+            match cmd {
+                ConnectorCmd::Run { call_id } => {
+                    let ops = LiveOps::new(
+                        w,
+                        &cfg.repo,
+                        &std::env::var("GITHUB_TOKEN").unwrap_or_default(),
+                        &std::env::var("TELEGRAM_BOT_TOKEN").unwrap_or_default(),
+                    )?;
+                    let workdir = std::env::var("EDOTS_WORK")
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|_| std::env::temp_dir().join("edots"));
+                    let line =
+                        edots_connectors::run::run_call(&hub, &ops, &call_id, &workdir).await?;
+                    // only the outcome's first line reaches this public log
+                    println!("{}", line.lines().next().unwrap_or(""));
+                }
+                ConnectorCmd::Refresh => {
+                    for line in edots_connectors::run::refresh(&hub).await? {
+                        println!("{line}");
+                    }
+                }
             }
         }
         Cmd::McpToken {
