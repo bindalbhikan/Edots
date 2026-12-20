@@ -38,7 +38,9 @@ def test_myntra_delivered_paid_short_and_unpaid():
         {"STORE ORDER ID": "taken", "ORDER LINE ID": "5", "REVERSE SETTLED AMT": -800.0, "NET SETTLEMENT": 0.0},
     ])
     rec = recon.reconcile("MYNTRA", raw, TODAY)
-    assert problems(rec) == {"short": "Short paid", "unpaid": "Not paid", "taken": "Payment taken back"}
+    # "taken": Myntra took the money back by a reverse settlement after the month-end status: a late return, no problem
+    assert problems(rec) == {"short": "Short paid", "unpaid": "Not paid"}
+    assert rec.lines.filter(pl.col("ORDER ID") == "taken")["STATUS"].item() == "Customer Return"
     short = rec.lines.filter(pl.col("ORDER ID") == "short")
     assert short["SHOULD GET"].item() == 800.0 and short["DIFFERENCE"].item() == -100.0
 
@@ -77,13 +79,17 @@ def test_flipkart_should_is_the_settlement_before_money_taken_back():
         {**base, "ORDER ID": "reverse", "REVERSE SHIPPING FEE": -45.0, "NET SETTLEMENT": 460.0},
         {**base, "ORDER ID": "nopay", "NET SETTLEMENT": None, "PAYMENT STATUS": "Payment Pending"},
         {**base, "ORDER ID": "noreport", "NET SETTLEMENT": None, "PAYMENT STATUS": "No Payment Report"},
+        # Flipkart's marketplace fee holds the reverse shipping fee (90 + 45), and its Taxes add 18 % GST on it
         {**base, "ORDER ID": "ret", "FINAL STATUS": "Customer Return", "REFUND": -600.0, "REVERSE SHIPPING FEE": -45.0,
-         "NET SETTLEMENT": -140.0, "OMS STATUS": "RETURN RECEIVED"},
+         "MARKETPLACE FEE": -135.0, "NET SETTLEMENT": -164.3, "OMS STATUS": "RETURN RECEIVED"},
+        {**base, "ORDER ID": "late", "REFUND": -600.0, "NET SETTLEMENT": -164.3, "MARKETPLACE FEE": -135.0},
     ], infer_schema_length=None)
     rec = recon.reconcile("FLIPKART", raw, TODAY)
     assert problems(rec) == {"reverse": "Short paid", "nopay": "Not paid"}
     assert rec.left_out == 1                                     # its month has no payment report: not shown as 0
-    assert rec.lines.filter(pl.col("ORDER ID") == "ret")["SHOULD GET"].item() == -140.0
+    assert rec.lines.filter(pl.col("ORDER ID") == "ret")["SHOULD GET"].item() == -164.3
+    # refunded after the return window: a return, not "Payment taken back"
+    assert rec.lines.filter(pl.col("ORDER ID") == "late")["STATUS"].item() == "Customer Return"
 
 
 def test_ajio_uses_the_ledger_and_leaves_out_monthly_file_payments():
@@ -203,3 +209,26 @@ def test_ajio_delivered_line_with_its_money_taken_back_for_a_return_is_a_return(
     assert dict(zip(rec.lines["ORDER ID"], rec.lines["STATUS"])) == {"back": "Customer Return", "rto": "RTO",
                                                                       "kept": "Delivered"}
     assert problems(rec) == {"kept": "Payment taken back"}
+
+
+def test_myntra_settles_on_what_the_customer_paid_and_the_coupon_is_no_short_payment():
+    # final amount 675, the customer paid 581 (a coupon): Myntra pays 581 less its fees, as its payment file shows
+    raw = myntra([{"STORE ORDER ID": "coupon", "ORDER LINE ID": "1", "SALE PRICE (FINAL AMOUNT)": 675.0,
+                   "CUSTOMER PAID": 581.0, "COMMISSION": -34.279, "FWD LOGISTICS": -36.58, "TCS + TDS": -3.32,
+                   "FWD SETTLED AMT": 506.821, "NET SETTLEMENT": 506.821},
+                  {"STORE ORDER ID": "short", "ORDER LINE ID": "2", "SALE PRICE (FINAL AMOUNT)": 675.0,
+                   "CUSTOMER PAID": 581.0, "COMMISSION": -34.279, "FWD LOGISTICS": -36.58, "TCS + TDS": -3.32,
+                   "FWD SETTLED AMT": 450.0, "NET SETTLEMENT": 450.0}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert problems(rec) == {"short": "Short paid"}
+    assert rec.coupon == 188.0
+
+
+def test_ajio_return_with_a_ticket_already_raised_is_no_new_claim():
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 700.0,
+            "INVOICE VALUE": 700.0, "OMS STATUS": "", "FINAL STATUS": "Customer Return", "SHIPMENT DATE": "2026-09-06",
+            "RETURN CREATED DATE": datetime(2026, 9, 20), "INVOICE PAID": 699.3, "CREDIT NOTE DEBIT": -700.0,
+            "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**base, "CUST ORDER NO": o} for o in ("lost", "ticket")], infer_schema_length=None)
+    rec = recon.reconcile("AJIO", raw, TODAY, {"lost|S": "", "ticket|S": "Claim Raised"})
+    assert problems(rec) == {"lost": "Debited, item not received"}

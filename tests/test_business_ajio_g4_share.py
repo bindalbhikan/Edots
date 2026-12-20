@@ -34,3 +34,12 @@ def test_po_created_with_a_shipment_date_is_shipped_once_the_file_is_old():
     ])
     raw = ajio.raw_data(orders, None, None, MASTER)
     assert dict(zip(raw["SELLER SKU"], raw["FINAL STATUS"])) == {"A": "Delivered", "B": "In Transit", "C": "Delivered"}
+
+
+def test_a_cancelled_line_of_the_invoice_gets_no_part_of_the_g4():
+    orders = pl.DataFrame([_order("A", "Delivered", "400", "500"), _order("B", "Cancelled", "0", "500", shipped=None)])
+    ledger = pl.DataFrame([{"DT": "G4", "REFERENCE": "INV1", "DOCNO": "D1", "AMOUNT": "-399.6", "DOCDATE": "15.09.2026",
+                            "CLEARINGDOCUMENTDATE": "20.09.2026", "INVOICE REFERENCE NUMBER": None}],
+                          schema={c: pl.Utf8 for c in LEDGER_COLS})
+    raw = ajio.raw_data(orders, None, ledger, MASTER)
+    assert dict(zip(raw["SELLER SKU"], raw["INVOICE PAID"])) == {"A": 399.6, "B": 0.0}

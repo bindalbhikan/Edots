@@ -937,8 +937,11 @@ PAY_REVERSE = 'REVERSE'
 # so the lines for an order line are summed.
 PAY_FORWARD = 'FORWARD'
 PAY_CHARGE_COL = 'Logistics_Commission'
+# Newer payment files (seen from Nov-26) carry the same fee, GST included, as total_convenience_commission and have
+# no Logistics_Commission column: read whichever the file has.
+PAY_CHARGE_NEW = 'total_convenience_commission'
 PAY_COLS = ['Order_Type', 'NOD_Comment', 'order_line_id', 'seller_order_id',
-            'return_id', 'Settled_Amount', 'utrNumber', 'Logistics_Commission']
+            'return_id', 'Settled_Amount', 'utrNumber', 'Logistics_Commission', PAY_CHARGE_NEW]
 
 
 
@@ -976,7 +979,7 @@ def _parse_payment(path):
                     f_drid[rid] = round(f_drid.get(rid, 0) + deb, 2)
                 if oli:
                     f_doli[oli] = round(f_doli.get(oli, 0) + deb, 2)
-            fee = to_money(r.get(PAY_CHARGE_COL)) or 0
+            fee = to_money(r.get(PAY_CHARGE_COL)) or to_money(r.get(PAY_CHARGE_NEW)) or 0
             if fee:
                 charged += 1
                 if rid:

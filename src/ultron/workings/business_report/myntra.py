@@ -71,10 +71,15 @@ def payments_pl(p) -> "pl.DataFrame":
 
     if not p.height:
         return p
-    for c in ["return_id", "NOD_Comment", "Logistics_Commission", "IGST_TCS", "CGST_TCS", "SGST_TCS", "TDS", "Commission"]:
+    for c in ["return_id", "NOD_Comment", "Logistics_Commission", "total_convenience_commission", "IGST_TCS", "CGST_TCS",
+              "SGST_TCS", "TDS", "Commission", "customer_paid_amt"]:
         if c not in p.columns:
             p = p.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
-    money = ["Settled_Amount", "Commission", "Logistics_Commission", "TDS", "IGST_TCS", "CGST_TCS", "SGST_TCS"]
+    # newer payment files (seen from Nov-26) name the logistics fee, GST included, total_convenience_commission and
+    # have no Logistics_Commission: Settled_Amount = customer_paid_amt - Commission - TCS - TDS - that fee, line by line
+    p = p.with_columns(pl.coalesce(pl.col("Logistics_Commission").cast(pl.Utf8), pl.col("total_convenience_commission").cast(pl.Utf8))
+                         .alias("Logistics_Commission"))
+    money = ["Settled_Amount", "Commission", "Logistics_Commission", "TDS", "IGST_TCS", "CGST_TCS", "SGST_TCS", "customer_paid_amt"]
     p = p.with_columns(pdt(pl.col("Payment_Date")).dt.truncate("1d").alias("Payment_Date"),
                        *(round2(pnum(pl.col(c)).fill_null(0)).alias(c) for c in money),
                        pl.col("Order_Type").cast(pl.Utf8).fill_null("nan").str.strip_chars().str.to_titlecase()
@@ -143,7 +148,8 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         fwd = p.filter(pl.col("Order_Type") == "Forward").group_by("order_line_id", maintain_order=True).agg(
             pl.col("Settled_Amount").sum().alias("FWD_SETTLED"), pl.col("Payment_Date").max().alias("FWD_DATE"),
             pl.col("utrNumber").drop_nulls().last().alias("UTR"), pl.col("Commission").sum().alias("COMMISSION"),
-            pl.col("Logistics_Commission").sum().alias("FWD_LOGISTICS"), pl.col("TAX").sum().alias("TAX"))
+            pl.col("Logistics_Commission").sum().alias("FWD_LOGISTICS"), pl.col("TAX").sum().alias("TAX"),
+            pl.col("customer_paid_amt").sum().alias("CUSTOMER_PAID"))
         rev = p.filter(pl.col("Order_Type") == "Reverse").group_by("order_line_id", maintain_order=True).agg(
             pl.col("Settled_Amount").sum().alias("REV_SETTLED"), pl.col("Payment_Date").max().alias("REV_DATE"),
             pl.col("Logistics_Commission").sum().alias("REV_LOGISTICS"))
@@ -200,7 +206,7 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         pl.when(rtype == "Return").then(pdt(pl.col("_rcreated"))).otherwise(None).alias("RETURN CREATED DATE"),
         pdt(pl.col("_rrefunded")).alias("REFUNDED DATE"))
     for c, dtype in (("FWD_SETTLED", pl.Float64), ("FWD_DATE", pl.Datetime("us")), ("UTR", pl.Utf8),
-                     ("COMMISSION", pl.Float64), ("FWD_LOGISTICS", pl.Float64), ("TAX", pl.Float64),
+                     ("COMMISSION", pl.Float64), ("FWD_LOGISTICS", pl.Float64), ("TAX", pl.Float64), ("CUSTOMER_PAID", pl.Float64),
                      ("REV_SETTLED", pl.Float64), ("REV_DATE", pl.Datetime("us")), ("REV_LOGISTICS", pl.Float64),
                      ("NOD", pl.Float64)):
         if c not in d.columns:
@@ -228,7 +234,8 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         "RETURN CREATED DATE", "RETURN MONTH", pl.col("_rid").alias("RETURN ID"), pl.col("_rstatus").alias("RETURN PORTAL STATUS"),
         "REFUNDED DATE", pl.col("_courier").alias("COURIER"), pl.col("_city").alias("CITY"), pl.col("_state").alias("STATE"),
         pl.col("FWD_SETTLED").alias("FWD SETTLED AMT"), pl.col("FWD_DATE").alias("FWD PAYMENT DATE"),
-        pl.col("UTR").alias("FWD UTR"), "COMMISSION", pl.col("FWD_LOGISTICS").alias("FWD LOGISTICS"),
+        pl.col("UTR").alias("FWD UTR"), pl.col("CUSTOMER_PAID").alias("CUSTOMER PAID"), "COMMISSION",
+        pl.col("FWD_LOGISTICS").alias("FWD LOGISTICS"),
         pl.col("TAX").alias("TCS + TDS"), pl.col("REV_SETTLED").alias("REVERSE SETTLED AMT"),
         pl.col("REV_DATE").alias("REVERSE PAYMENT DATE"), pl.col("REV_LOGISTICS").alias("RETURN LOGISTICS FEE"),
         pl.col("NOD").alias("SPF / NOD AMT"), "NET SETTLEMENT", "PAYMENT STATUS")
@@ -240,10 +247,10 @@ RAW_COLS = ["ACCOUNT", "ORDER DATE", "ORDER MONTH", "STORE ORDER ID", "ORDER REL
             "PORTAL ORDER STATUS", "FINAL STATUS", "SUB STATUS", MONTH_END, "REASON", "IS EXCHANGE REPLACEMENT ORDER",
             "DELIVERED DATE", "CANCELLED DATE", "RTO DATE", "RETURN CREATED DATE", "RETURN MONTH", "RETURN ID",
             "RETURN PORTAL STATUS", "REFUNDED DATE", "COURIER", "CITY", "STATE",
-            "FWD SETTLED AMT", "FWD PAYMENT DATE", "FWD UTR", "COMMISSION", "FWD LOGISTICS", "TCS + TDS",
+            "FWD SETTLED AMT", "FWD PAYMENT DATE", "FWD UTR", "CUSTOMER PAID", "COMMISSION", "FWD LOGISTICS", "TCS + TDS",
             "REVERSE SETTLED AMT", "REVERSE PAYMENT DATE", "RETURN LOGISTICS FEE", "SPF / NOD AMT", "NET SETTLEMENT",
             "PAYMENT STATUS"]
-MONEY = {"MRP", "DISCOUNT", V, "SELLER PRICE", "FWD SETTLED AMT", "COMMISSION", "FWD LOGISTICS", "TCS + TDS",
+MONEY = {"MRP", "DISCOUNT", V, "SELLER PRICE", "FWD SETTLED AMT", "CUSTOMER PAID", "COMMISSION", "FWD LOGISTICS", "TCS + TDS",
          "REVERSE SETTLED AMT", "RETURN LOGISTICS FEE", "SPF / NOD AMT", "NET SETTLEMENT"}
 
 

@@ -389,8 +389,10 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
                             _note=pl.col("note").fill_null(0)))
         # by invoice value; when a line of the invoice has none (0 in the order report), by sale value, so a line with no
         # invoice value still gets its part of the G4 and the other lines do not get it twice
-        whole = (pl.col("_val") > 0).all().over("_inv")
-        base = pl.when(whole).then(pl.col("_val")).otherwise(pl.col("_sale"))
+        # a cancelled line was never paid: it gets no part and does not make the invoice "without value"
+        live = (pl.col("FINAL STATUS") != "Cancelled").fill_null(True)
+        whole = ((pl.col("_val") > 0) | ~live).all().over("_inv")
+        base = pl.when(~live).then(0.0).when(whole).then(pl.col("_val")).otherwise(pl.col("_sale"))
         d = d.with_columns(_base=base).with_columns(_total=pl.col("_base").sum().over("_inv"))
         share = pl.when(pl.col("_total") > 0).then(pl.col("_base") / pl.col("_total")).otherwise(1 / pl.col("_n"))
         d = d.with_columns(_share=share, _noted=pl.col("_note").sum().over("_inv"))

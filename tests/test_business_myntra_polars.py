@@ -45,3 +45,23 @@ def test_rto_from_the_return_sheet_even_when_the_order_says_cancelled():
     assert got["1"] == ("RTO", "RTO (order report: cancelled)")
     assert got["2"] == ("Cancelled", "Cancelled before dispatch")
     assert got["3"][0] == "Customer Return" and got["4"][0] == "Delivered"
+
+
+def test_payment_files_with_total_convenience_commission_give_the_logistics_fee():
+    """Myntra's newer payment files (Nov-26) name the logistics fee total_convenience_commission and have no
+    Logistics_Commission: Settled_Amount = customer_paid_amt - Commission - TCS - TDS - that fee."""
+    text = lambda d: pl.DataFrame(d, schema={k: pl.Utf8 for k in d})  # noqa: E731
+    new = text({"Payment_Date": ["2026-11-27"], "utrNumber": ["U1"], "Order_Type": ["Forward"], "order_line_id": ["1"],
+                "Seller_Id": ["32207"], "customer_paid_amt": ["594.0"], "Commission": ["2.829"], "TDS": ["0.566"],
+                "IGST_TCS": ["0"], "CGST_TCS": ["0"], "SGST_TCS": ["0"], "total_convenience_commission": ["7.6464"],
+                "Settled_Amount": ["582.959"]})
+    old = text({"Payment_Date": ["2026-10-27"], "utrNumber": ["U2"], "Order_Type": ["Forward"], "order_line_id": ["2"],
+                "Seller_Id": ["32207"], "customer_paid_amt": ["59.75"], "Commission": ["5.64"], "TDS": ["0.057"],
+                "IGST_TCS": ["0.285"], "CGST_TCS": ["0"], "SGST_TCS": ["0"], "Logistics_Commission": ["5.07518"],
+                "Settled_Amount": ["48.693"]})
+    p = m.payments_pl(pl.concat([new, old], how="diagonal"))
+    got = dict(zip(p["order_line_id"].to_list(), p["Logistics_Commission"].to_list()))
+    assert got == {"1": 7.65, "2": 5.08}
+    row = p.filter(pl.col("order_line_id") == "1").row(0, named=True)
+    paid_less_fees = row["customer_paid_amt"] - row["Commission"] - row["TAX"] - row["Logistics_Commission"]
+    assert abs(paid_less_fees - row["Settled_Amount"]) < 0.05          # each part rounded to the paisa

@@ -625,14 +625,14 @@
      [
       "2026-09-01",
       12.0,
-      4.0,
-      6.0,
+      3.0,
+      7.0,
       2.0,
       0.0,
-      1060.0,
+      60.0,
       -264.88,
-      -1324.88,
-      7,
+      -324.88,
+      6,
       0.0
      ],
      [
@@ -664,14 +664,14 @@
      [
       "TOTAL",
       20.0,
-      10.0,
-      6.0,
+      9.0,
+      7.0,
       2.0,
       2.0,
-      4460.0,
+      3460.0,
       2935.12,
-      -1524.88,
-      10,
+      -524.88,
+      9,
       4.0
      ]
     ]
@@ -779,20 +779,6 @@
      [
       "2026-09-05",
       "MAIN",
-      "taken",
-      "CD-2-S",
-      "Delivered",
-      1000.0,
-      800.0,
-      0.0,
-      -800.0,
-      "Payment taken back",
-      "Raise payment ticket",
-      98
-     ],
-     [
-      "2026-09-05",
-      "MAIN",
       "unpaid",
       "AB-1-M",
       "Delivered",
@@ -853,7 +839,7 @@
     "2026-07-01"
    ],
    "no_value": 0,
-   "text": "💰 <b>MYNTRA</b> payment recon: 10 problem orders, ₹1,525 short ⚠️ 1 lines left out, payment not known (Jul-26)"
+   "text": "💰 <b>MYNTRA</b> payment recon: 9 problem orders, ₹725 short ⚠️ 1 lines left out, payment not known (Jul-26)"
   },
   {
    "portal": "FLIPKART",
@@ -1139,23 +1125,23 @@
       2.0,
       0.0,
       0.0,
-      730.0,
+      787.6,
       425.0,
-      -305.0,
-      3,
+      -362.6,
+      4,
       0.0
      ],
      [
       "2026-10-01",
       2.0,
-      2.0,
+      1.0,
+      1.0,
       0.0,
       0.0,
-      0.0,
-      1010.0,
+      393.8,
       505.0,
-      -505.0,
-      1,
+      111.2,
+      0,
       0.0
      ],
      [
@@ -1174,13 +1160,13 @@
      [
       "TOTAL",
       9.0,
-      6.0,
-      2.0,
+      5.0,
+      3.0,
       0.0,
       1.0,
-      1740.0,
+      1181.4,
       930.0,
-      -810.0,
+      -251.40000000000003,
       5,
       2.0
      ]
@@ -1229,13 +1215,26 @@
      ],
      [
       "2026-09-05",
+      "ret",
+      "EF-3-M",
+      "Customer Return",
+      600.0,
+      -111.2,
+      -140.0,
+      -28.8,
+      "Charged more than return fee",
+      "Raise payment ticket",
+      98
+     ],
+     [
+      "2026-09-05",
       "retover",
       "EF-3-M",
       "Customer Return",
       600.0,
-      -140.0,
+      -111.2,
       -400.0,
-      -260.0,
+      -288.8,
       "Charged more than return fee",
       "Raise payment ticket",
       98
@@ -1252,19 +1251,6 @@
       "Short paid",
       "Raise payment ticket",
       98
-     ],
-     [
-      "2026-10-01",
-      "taken",
-      "EF-3-M",
-      "Delivered",
-      600.0,
-      505.0,
-      0.0,
-      -505.0,
-      "Payment taken back",
-      "Raise payment ticket",
-      72
      ],
      [
       "2026-11-20",
@@ -1286,7 +1272,7 @@
     "2026-09-01"
    ],
    "no_value": 0,
-   "text": "💰 <b>FLIPKART</b> payment recon: 5 problem orders, ₹810 short ⚠️ 1 lines left out, payment not known (Sep-26)"
+   "text": "💰 <b>FLIPKART</b> payment recon: 5 problem orders, ₹363 short ⚠️ 1 lines left out, payment not known (Sep-26)"
   },
   {
    "portal": "AJIO",

@@ -89,3 +89,35 @@ def test_workbook(tmp_path):
     skus = [r[0] for r in sku[3:]]
     assert skus[:3] == ["AB-1", "ZZ-9", "CD-2"] and skus[-1] == "TOTAL"
     assert any(r[0] == "ZZ-9" for r in notes)                # the style without a cost is named
+
+
+def _month_paid(rows, recv_all=True):
+    raw = pl.DataFrame([(datetime(2026, 6, 1), "AB-1", "AB-1-M", 1, 1000.0, st, net) for st, net in rows],
+                       schema=["ORDER MONTH", "FINAL MY SKU", "MY SKU", "QTY", "SALE VALUE", "FINAL STATUS",
+                               "NET SETTLEMENT"], orient="row")
+    rep = Report(portal="FLIPKART", raw=raw, raw_cols=raw.columns, value="SALE VALUE", settle="NET SETTLEMENT",
+                 unknown={}, recv_all=recv_all)
+    rows_, why = pnl.month_rows(rep, pnl.lines(rep, COSTS))
+    return rows_[0]["NET RECEIVED"], why["part"]
+
+
+def test_cancelled_rto_and_unsettled_returns_never_make_a_month_part_paid():
+    """15 Dec 2026, the first real Flipkart P&L: cancelled lines and returns before payment have no settlement, and
+    counting them as unpaid left 8 of 10 months "-"."""
+    rows = [("Delivered", 700.0)] * 9 + [("Cancelled", None)] * 5 + [("RTO", None)] * 3 + [("Customer Return", None)] * 4
+    recv, part = _month_paid(rows)
+    assert recv == 6300.0 and part == []
+
+
+def test_a_return_whose_money_is_still_with_us_leaves_the_month_part_paid():
+    """AJIO pays a return's invoice before its credit note takes it back: the month's received money is too high
+    until then, so the month is "-"."""
+    rows = [("Delivered", 700.0)] * 8 + [("Customer Return", 700.0)] * 2
+    recv, part = _month_paid(rows)
+    assert recv is None and len(part) == 1
+    recv, part = _month_paid([("Delivered", 700.0)] * 8 + [("Customer Return", -40.0)] * 2)
+    assert recv == 5520.0 and part == []
+
+
+def test_pnl_figures_are_to_the_paisa():
+    assert pnl.figures(None, 0.1 + 0.2, 0.3, 702464.710000001, None)["NET RECEIVED"] == 702464.71

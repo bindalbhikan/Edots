@@ -12,7 +12,8 @@ Sheets:
 * NOTES: what is "-" and why, the cost source, the styles without a cost.
 
 A figure that is not known is "-", never 0 (AGENTS.md): a month the report marks unknown, a month paid only in part
-(under 90 % of its sold lines settled), a month with a delivered unit whose style has no cost; a year total with any "-"
+(under 90 % of its lines that must settle are settled: a delivered line once settled, a customer return once nothing
+of its sale is left with us; cancelled, RTO and in-transit lines never decide it), a month with a delivered unit whose style has no cost; a year total with any "-"
 month is "-". Ads are not in it: no ads report gives the spend by order month yet.
 """
 from __future__ import annotations
@@ -33,6 +34,7 @@ COLS = ["GROSS SALE", "LESS RETURNS", "NET SALE", "LESS PORTAL CHARGES", "NET RE
 SKU_COLS = ["SKU", "NET QTY", "NET SALE", "NET RECEIVED", "LESS PRODUCT COST", "GROSS PROFIT", "GROSS PROFIT %"]
 PARTLY = 0.90                       # a month with fewer of its sold lines settled is paid only in part: "-"
 DASH = "-"
+DONE = 1.0                          # rupees: a return with at most this left settled has had its money taken back
 _COSTS: dict[str, tuple[dict[str, float], str]] = {}
 
 
@@ -74,6 +76,13 @@ def lines(rep, cost_map: dict[str, float]) -> pl.DataFrame:
     """One row per order line: month, style, qty, value, settlement counted as received, unit cost."""
     raw = rep.raw
     received = (pl.lit(True) if rep.recv_all else pl.col("FINAL STATUS").is_in(["Delivered", "Customer Return"]))
+    # is the month's money in? Asked of the lines that must settle: a delivered line is paid once settled; a customer
+    # return is done once nothing of its sale is left with us (no settlement, or the money taken back: at most 1).
+    # Cancelled / RTO / in-transit lines never decide it, even where their charges count as received.
+    sold = pl.col("FINAL STATUS").is_in(["Delivered", "Customer Return"])
+    settled = (num(pl.col(rep.settle)) if rep.settle else pl.lit(None, dtype=pl.Float64))
+    present = (pl.col(rep.settle).cast(pl.Float64, strict=False).fill_nan(None).is_not_null() if rep.settle
+               else pl.lit(False))
     sku = _style(pl.col("FINAL MY SKU")) if "FINAL MY SKU" in raw.columns else pl.lit("")
     my = _style(pl.col("MY SKU")) if "MY SKU" in raw.columns else pl.lit("")
     style = pl.when(sku != "").then(sku).otherwise(my.str.replace(r"-[^-]*$", ""))
@@ -87,9 +96,9 @@ def lines(rep, cost_map: dict[str, float]) -> pl.DataFrame:
         (pl.col("FINAL STATUS") == "Delivered").fill_null(False).alias("NET"),
         (pl.when(received).then(num(pl.col(rep.settle))).otherwise(0.0) if rep.settle
          else pl.lit(None, dtype=pl.Float64)).alias("RECV"),
-        (received & pl.col(rep.settle).cast(pl.Float64, strict=False).fill_nan(None).is_not_null()
-         if rep.settle else pl.lit(False)).alias("PAID"),
-        received.alias("SOLD"),
+        (pl.when(pl.col("FINAL STATUS") == "Delivered").then(present)
+           .otherwise(pl.lit(bool(rep.settle)) & (~present | (settled <= DONE)))).alias("PAID"),
+        sold.alias("SOLD"),
         pl.coalesce(look(style), look(my)).alias("COST"),
     ).filter(pl.col("M").is_not_null())
 
@@ -141,12 +150,17 @@ def month_rows(rep, df: pl.DataFrame) -> tuple[list[dict], dict[str, list]]:
     return rows, why
 
 
+def _r2(x):
+    """Rupees to the paisa, as Polars rounds (half to even on x * 100): no 702464.710000001 in the sheet."""
+    return None if x is None else round(x * 100) / 100
+
+
 def figures(m, gross, net, recv, cost) -> dict:
     sub = lambda a, b: None if a is None or b is None else a - b  # noqa: E731
     profit = sub(recv, cost)
-    return {"M": m, "GROSS SALE": gross, "LESS RETURNS": sub(net, gross), "NET SALE": net,
-            "LESS PORTAL CHARGES": sub(recv, net), "NET RECEIVED": recv,
-            "LESS PRODUCT COST": None if cost is None else -cost, "GROSS PROFIT": profit,
+    return {"M": m, "GROSS SALE": _r2(gross), "LESS RETURNS": _r2(sub(net, gross)), "NET SALE": _r2(net),
+            "LESS PORTAL CHARGES": _r2(sub(recv, net)), "NET RECEIVED": _r2(recv),
+            "LESS PRODUCT COST": None if cost is None else _r2(-cost), "GROSS PROFIT": _r2(profit),
             "GROSS PROFIT %": profit / net if profit is not None and net else None}
 
 

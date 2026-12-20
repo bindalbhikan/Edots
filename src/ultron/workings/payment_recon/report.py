@@ -27,6 +27,7 @@ FOLDER = "PAYMENT RECON"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SPF_MASTER = "MYNTRA SPF MASTER.xlsx"
 AJIO_MASTER = "AJIO MASTER.xlsx"
+TOLERANCE_NOTE = 1.0
 AJIO_SHEETS = ("RETURN DELIVERED", "Sheet1", "RETURN IN TRANSIT")   # ajio_spf.claims.read_sheet: Sheet1 before 31 Oct 2026
 
 
@@ -94,10 +95,11 @@ def myntra_back(out_dir: Path) -> dict[str, str] | None:
 def ajio_back_of(path: Path) -> dict[str, str]:
     """"Cust Order No|Seller SKU" -> the AJIO SPF master's return result of the line, by the SPF bot's own rules
     (ajio_spf.claims): "Return Received" (is_received), "Not Picked Up" (the courier never picked it up from the
-    customer, or the pickup was cancelled: nothing for AJIO to pay) or "" (on its way or lost: not back)."""
+    customer, or the pickup was cancelled: nothing for AJIO to pay), "Claim Raised" (not back, and the SPF bot or the
+    team already raised its ticket: no new claim to raise) or "" (on its way or lost: not back, no ticket)."""
     from python_calamine import CalamineWorkbook
 
-    from ..ajio_spf.claims import is_cancelled, is_received, not_picked, txt
+    from ..ajio_spf.claims import has_ticket, is_cancelled, is_received, not_picked, txt
     out: dict[str, str] = {}
     wb = CalamineWorkbook.from_path(str(path))
     for name in AJIO_SHEETS:
@@ -112,7 +114,8 @@ def ajio_back_of(path: Path) -> dict[str, str]:
             order, sku = txt(r.get("Cust Order No")), txt(r.get("SELLER SKU"))
             if order and sku:
                 out[f"{order}|{sku}"] = ("Return Received" if is_received(r)
-                                         else "Not Picked Up" if not_picked(r) or is_cancelled(r) else "")
+                                         else "Not Picked Up" if not_picked(r) or is_cancelled(r)
+                                         else "Claim Raised" if has_ticket(r) else "")
     return out
 
 
@@ -143,6 +146,8 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     notes = []
     if rec.left_out:
         notes.append(f"{rec.left_out:,} lines left out, payment not known ({recon.month_text(rec.left_out_months)})")
+    if rec.coupon > TOLERANCE_NOTE:
+        notes.append(f"₹{rec.coupon:,.0f} of coupons / offers (final amount less what customers paid): not short")
     if rec.no_value:
         notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value)")
     if rep.portal in ("MYNTRA", "AJIO") and back is None:

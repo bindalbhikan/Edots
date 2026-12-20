@@ -3,10 +3,12 @@ from the business report's own order lines (RAW DATA), so its statuses and payme
 
 SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
   Delivered        the sale less the portal's own fees on that line
-                   (Myntra: final amount less commission, logistics, TCS + TDS; Flipkart: the settlement before any
+                   (Myntra: what the customer paid (customer_paid_amt; the final amount when not known) less
+                   commission, logistics, TCS + TDS, the coupon gap counted in `coupon`; Flipkart: the settlement before any
                    refund or reverse shipping; AJIO: the invoice value less 0.1 % TDS, paid by G4)
   Customer Return  0 less the portal's own fees on that line (the money paid on the sale is taken back; AJIO: the 0.1 %
                    TDS kept on the G4, as the IC takes back the full invoice value)
+                   (Flipkart: its marketplace fee, which holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS)
   RTO              the same
   Cancelled        0: nothing paid, nothing charged
   In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order
@@ -23,6 +25,9 @@ PROBLEM per order line (the first that fits):
   Cancelled        Charged on cancelled order
   In Transit       Not dispatched in NOT_DISPATCHED_DAYS days
 
+Myntra / Flipkart: a Delivered line (the report's month-end / return-window status) whose money the portal took back
+by a reverse settlement / refund was returned after that window: a Customer Return here, not "Payment taken back".
+AJIO: a return whose line in the AJIO SPF master already has a ticket has its claim raised: never "Raise SPF claim".
 AJIO: a line Delivered by the RTV report whose money AJIO took back by credit note while OMSGuru or the return report
 shows a return (OMS status with RETURN, or a return created date) is taken as a return here (RTO when OMSGuru says
 cancelled): the money back is right, no payment ticket. A delivered line with no invoice value (0 in the order report)
@@ -45,6 +50,7 @@ TOLERANCE = 1.0                        # rupees: a paisa rounding is no problem
 NOT_DISPATCHED_DAYS = 7
 RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited item not back is a problem
 DUE_DAYS = {"MYNTRA": 30, "FLIPKART": 30, "AJIO": 60}
+GST_ON_FEES = 0.18                     # Flipkart's GST on its marketplace fee, kept apart in its Taxes
 AJIO_TDS = 0.001                       # AJIO's G4 pays the invoice less 0.1 % TDS (194-O); an IC takes back the full value
 NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
 
@@ -107,6 +113,9 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
     if portal == "MYNTRA":
         fees = _abs0(raw, "COMMISSION", "FWD LOGISTICS", "TCS + TDS")
         paid = _col(raw, "FWD SETTLED AMT")
+        # Myntra settles on what the customer paid (customer_paid_amt), less than the order's final amount when a
+        # coupon or offer came off it; that gap is no short payment (counted in `coupon`)
+        base = pl.coalesce(_col(raw, "CUSTOMER PAID"), _col(raw, "SALE PRICE (FINAL AMOUNT)"))
         back_of = (pl.col("ORDER LINE ID").cast(pl.Utf8).replace_strict(back, default=None, return_dtype=pl.Utf8)
                    if back is not None else pl.lit(None, dtype=pl.Utf8))
         nod = _col(raw, "SPF / NOD AMT").fill_null(0)
@@ -116,7 +125,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _col(raw, "STORE ORDER ID", pl.Utf8).alias("ORDER ID"),
             _col(raw, "SELLER SKU CODE", pl.Utf8).alias("SKU"),
             _col(raw, "SALE PRICE (FINAL AMOUNT)").alias("SALE VALUE"),
-            pl.when(paid.is_not_null()).then(_col(raw, "SALE PRICE (FINAL AMOUNT)") - fees).alias("SHOULD DELIVERED"),
+            pl.when(paid.is_not_null()).then(base - fees).alias("SHOULD DELIVERED"),
+            (_col(raw, "SALE PRICE (FINAL AMOUNT)") - _col(raw, "CUSTOMER PAID")).alias("COUPON"),
             (fees + _abs0(raw, "RETURN LOGISTICS FEE")).alias("RETURN FEES"),
             _col(raw, "NET SETTLEMENT").alias("RECEIVED"),
             pl.min_horizontal(_col(raw, "REVERSE SETTLED AMT").fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
@@ -139,7 +149,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _col(raw, "SALE VALUE").alias("SALE VALUE"),
             # Flipkart's sale amount less its fees: the item's settlement before any money taken back
             pl.when(received.is_not_null()).then(received - refund + reverse).alias("SHOULD DELIVERED"),
-            _abs0(raw, "MARKETPLACE FEE", "REVERSE SHIPPING FEE", "TCS", "TDS").alias("RETURN FEES"),
+            # the marketplace fee already holds the reverse shipping fee; GST on it is charged on top (its Taxes)
+            (_abs0(raw, "MARKETPLACE FEE") * (1 + GST_ON_FEES) + _abs0(raw, "TCS", "TDS")).alias("RETURN FEES"),
             received.alias("RECEIVED"),
             refund.alias("TAKEN BACK"),
             _day(raw, "RETURN DATE").alias("EVENT DATE"),
@@ -147,6 +158,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             ((status == TRANSIT) & _col(raw, "DISPATCHED DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
             pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
             pl.lit(False).alias("COVERED"),
+            pl.lit(None, dtype=pl.Float64).alias("COUPON"),
         ]
     elif portal == "AJIO":
         invoice_paid, credit = _col(raw, "INVOICE PAID"), _col(raw, "CREDIT NOTE DEBIT")
@@ -173,13 +185,18 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "SHIPMENT DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
             pl.when(oms.str.contains("RECEIVED") | (back_of == "Return Received")).then(True)
-              .when(back_of == "").then(False).otherwise(None).alias("BACK"),
-            pl.lit(False).alias("COVERED"),
+              .when(back_of.is_in(["", "Claim Raised"])).then(False).otherwise(None).alias("BACK"),
+            (back_of == "Claim Raised").fill_null(False).alias("COVERED"),
+            pl.lit(None, dtype=pl.Float64).alias("COUPON"),
         ]
     else:
         raise ValueError(f"no payment reconciliation for {portal}")
     if portal != "AJIO":
-        return raw.select(*common, *cols, known.alias("KNOWN"))
+        # a Delivered line (the report's month-end / window status) whose money the portal took back by a reverse /
+        # refund line was returned after that window: a return here, not a payment to chase
+        out = raw.select(*common, *cols, known.alias("KNOWN"))
+        late = (pl.col("STATUS") == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)
+        return out.with_columns(pl.when(late).then(pl.lit(RETURN)).otherwise(pl.col("STATUS")).alias("STATUS"))
     # Delivered by the RTV report, yet AJIO took the money back by credit note and OMSGuru / the return report show
     # the item came back or a return was raised: a return the RTV report missed, not a payment to chase
     sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()).fill_null(False)
@@ -201,6 +218,7 @@ class Recon:
     left_out: int = 0                   # lines whose payment is not known
     left_out_months: list = field(default_factory=list)
     no_value: int = 0                   # due delivered lines with payment known but no value to check it against
+    coupon: float = 0.0                 # Myntra: final amount less what customers paid on due delivered lines
 
     @property
     def problems(self) -> pl.DataFrame:
@@ -234,7 +252,7 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
                 & old_event.fill_null(False)).then(pl.lit("Debited, item not received"))
           .when((status == CANCELLED) & (got < -TOLERANCE)).then(pl.lit("Charged on cancelled order"))
           .otherwise(None))
-    lines = (m.with_columns(should.alias("SHOULD GET"), due.fill_null(False).alias("DUE"))
+    lines = (m.with_columns(should.round(2).alias("SHOULD GET"), due.fill_null(False).alias("DUE"))
               .with_columns(problem.alias("PROBLEM"))
               .with_columns((got - pl.col("SHOULD GET")).round(2).alias("DIFFERENCE"),
                             pl.col("PROBLEM").replace_strict(TODO, default="Dispatch or cancel", return_dtype=pl.Utf8)
@@ -243,7 +261,8 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
     months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
     no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null()
                             & pl.col("SHOULD GET").is_null()).height
-    return Recon(portal, lines, unknown.height, months, no_value)
+    coupon = float(lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED))["COUPON"].fill_null(0).sum() or 0)
+    return Recon(portal, lines, unknown.height, months, no_value, round(coupon, 2))
 
 
 def summary(rec: Recon) -> pl.DataFrame:

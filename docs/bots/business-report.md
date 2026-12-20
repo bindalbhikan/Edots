@@ -54,8 +54,10 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   merged cost sheet `COST_SHEET_ID`, else the MasterSheet's COST), GROSS PROFIT, GROSS PROFIT % of net sale. Sheet
   **SKU WISE**: the latest financial year by style, only its months with sale and payment known. Sheet **NOTES**: what
   is `-` and why, the cost source, the styles sold without a cost. `-`, never 0: a month the workbook marks unknown, a
-  month with under 90 % of its sold lines settled (paid in part), a month with a delivered unit without a cost; a
-  year total with any `-` month. Ads are not in it (no ads report gives the spend by order month). A failed P&L is
+  month with under 90 % of its lines that must settle settled (paid in part: a delivered line once settled, a customer
+  return once nothing of its sale is left with us, no settlement or at most ₹1; cancelled, RTO and in-transit lines
+  never decide it, since 15 Dec 2026's Flipkart P&L had 8 of 10 months `-` from them), a month with a delivered unit
+  without a cost; a year total with any `-` month. Money to the paisa. Ads are not in it (no ads report gives the spend by order month). A failed P&L is
   named in Telegram; the analysis still goes out.
 * Inputs: every month of Drive `AGENT WORK/PORTAL REPORTS` from `--from` (default 2025-01; a portal
   starts where its reports do) to last month (`--from` / `--to` take YYYY-MM or a full YYYY-MM-DD date, read as its month), and the SKU master `AGENT WORK/MASTER SHEET/MasterSheet.xlsx` (MasterData + REMOVED LISTINGS, since 24 Nov 2026;
@@ -196,10 +198,19 @@ never stops the report.
   NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
 * **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it
-  (Myntra: final amount less commission, forward logistics, TCS + TDS; Flipkart: the item's settlement before any refund or
-  reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS its G4
-  keeps). Customer Return / RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee; AJIO: the
+  (Myntra: what the customer paid, RAW DATA's CUSTOMER PAID from the payment file's customer_paid_amt (the final amount
+  when not known), less commission, forward logistics, TCS + TDS: Myntra settles on it, and the gap to the final amount
+  (coupons, offers) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
+  refund or reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS
+  its G4 keeps). Customer Return / RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee;
+  Flipkart: its marketplace fee, which already holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS; AJIO: the
   0.1 % TDS, as its IC takes back the full invoice value). Cancelled = 0. In Transit = nothing due.
+* **Checked on the real 15 Dec 2026 files** against the portals' payment files: Myntra's newer payment files (Nov-26)
+  name the logistics fee total_convenience_commission, with no Logistics_Commission (read either; the Myntra SPF bot's
+  return charge too). Myntra / Flipkart: a Delivered line (month-end / return-window status) whose money the portal
+  took back by a reverse settlement / refund was returned after that window: a Customer Return in the recon, not
+  "Payment taken back". AJIO: a return whose AJIO MASTER line already has a TICKET ID has its claim raised, never
+  "Raise SPF claim" again; a cancelled line of an invoice gets no part of its G4.
 * **AJIO, checked on the real Apr-25 to Nov-26 report (13 Dec 2026)**: a line Delivered by the RTV report whose money AJIO
   took back by credit note while OMSGuru shows a return (OMS status with RETURN) or a return was created is taken as a
   Customer Return (RTO when OMSGuru says cancelled): the money back is right, no payment ticket. A delivered line with no

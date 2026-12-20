@@ -19,6 +19,7 @@ const TOLERANCE: f64 = 1.0;
 const NOT_DISPATCHED_DAYS: i64 = 7;
 const RETURN_BACK_DAYS: i64 = 45;
 const AJIO_TDS: f64 = 0.001;
+const GST_ON_FEES: f64 = 0.18;
 const NOT_KNOWN: [&str; 3] = ["As per monthly file", "As per OMSGuru", "No Payment Report"];
 const DELIVERED: &str = "Delivered";
 const RETURN: &str = "Customer Return";
@@ -149,6 +150,7 @@ struct Line {
     not_dispatched: bool,
     back: Option<bool>,
     covered: bool,
+    coupon: Option<f64>,
     known: bool,
 }
 
@@ -181,6 +183,7 @@ fn money(portal: &str, raw: &[Row], back: Option<&HashMap<String, String>>) -> R
             not_dispatched: false,
             back: None,
             covered: false,
+            coupon: None,
             known,
         };
         match portal {
@@ -193,7 +196,11 @@ fn money(portal: &str, raw: &[Row], back: Option<&HashMap<String, String>>) -> R
                 line.order_id = s(r, "STORE ORDER ID");
                 line.sku = s(r, "SELLER SKU CODE");
                 line.sale = f(r, "SALE PRICE (FINAL AMOUNT)");
-                line.should_delivered = f(r, "FWD SETTLED AMT").and_then(|_| line.sale.map(|v| v - fees));
+                // Myntra settles on what the customer paid; the gap to the final amount is a coupon, not short
+                let paid_by_customer = f(r, "CUSTOMER PAID");
+                let base = paid_by_customer.or(line.sale);
+                line.should_delivered = f(r, "FWD SETTLED AMT").and_then(|_| base.map(|v| v - fees));
+                line.coupon = line.sale.zip(paid_by_customer).map(|(a, b)| a - b);
                 line.return_fees = fees + abs0(r, &["RETURN LOGISTICS FEE"]);
                 line.received = f(r, "NET SETTLEMENT");
                 line.taken_back = f(r, "REVERSE SETTLED AMT").unwrap_or(0.0).min(0.0);
@@ -216,7 +223,8 @@ fn money(portal: &str, raw: &[Row], back: Option<&HashMap<String, String>>) -> R
                 line.sku = s(r, "SKU");
                 line.sale = f(r, "SALE VALUE");
                 line.should_delivered = received.map(|x| x - refund + reverse);
-                line.return_fees = abs0(r, &["MARKETPLACE FEE", "REVERSE SHIPPING FEE", "TCS", "TDS"]);
+                // the marketplace fee holds the reverse shipping fee; 18 % GST on it comes on top
+                line.return_fees = abs0(r, &["MARKETPLACE FEE"]) * (1.0 + GST_ON_FEES) + abs0(r, &["TCS", "TDS"]);
                 line.received = received;
                 line.taken_back = refund;
                 line.event = day(r, "RETURN DATE");
@@ -246,11 +254,12 @@ fn money(portal: &str, raw: &[Row], back: Option<&HashMap<String, String>>) -> R
                 line.not_dispatched = transit && s(r, "SHIPMENT DATE").is_none();
                 line.back = if oms.contains("RECEIVED") || back_of.as_deref() == Some("Return Received") {
                     Some(true)
-                } else if back_of.as_deref() == Some("") {
+                } else if matches!(back_of.as_deref(), Some("" | "Claim Raised")) {
                     Some(false)
                 } else {
                     None
                 };
+                line.covered = back_of.as_deref() == Some("Claim Raised");
                 // Delivered by the RTV report, the money taken back by credit note, and a return shows elsewhere
                 let sign = oms.contains("RETURN") || line.event.is_some();
                 if is(status.as_ref(), DELIVERED) && lt(line.taken_back, -TOLERANCE) && sign {
@@ -258,6 +267,10 @@ fn money(portal: &str, raw: &[Row], back: Option<&HashMap<String, String>>) -> R
                 }
             }
             other => anyhow::bail!("no payment reconciliation for {other}"),
+        }
+        // Myntra / Flipkart: Delivered by the month-end status, the money taken back later: a late return
+        if portal != "AJIO" && is(line.status.as_ref(), DELIVERED) && lt(line.taken_back, -TOLERANCE) {
+            line.status = Some(RETURN.into());
         }
         out.push(line);
     }
@@ -279,6 +292,7 @@ struct Recon {
     left_out: usize,
     left_out_months: Vec<NaiveDate>,
     no_value: usize,
+    coupon: f64,
 }
 
 fn todo(problem: Option<&str>) -> &'static str {
@@ -305,6 +319,7 @@ fn reconcile(all: Vec<Line>, today: NaiveDate, due_days: i64) -> Recon {
     let back_by = today - Duration::days(RETURN_BACK_DAYS);
     let mut lines = Vec::with_capacity(known.len());
     let mut no_value = 0;
+    let mut coupon = 0.0;
     for l in known {
         let st = l.status.as_ref();
         let ret = is(st, RETURN) || is(st, RTO);
@@ -316,7 +331,8 @@ fn reconcile(all: Vec<Line>, today: NaiveDate, due_days: i64) -> Recon {
             Some(0.0)
         } else {
             None
-        };
+        }
+        .map(|v| polars_round(v, 2));
         // None: the order date is not known (Polars null): the "not due" step is passed over, as in Python
         let due: Option<bool> = match cutoff {
             None => Some(false),
@@ -354,6 +370,9 @@ fn reconcile(all: Vec<Line>, today: NaiveDate, due_days: i64) -> Recon {
         if due && is(st, DELIVERED) && l.received.is_some() && should.is_none() {
             no_value += 1;
         }
+        if due && is(st, DELIVERED) {
+            coupon += l.coupon.unwrap_or(0.0);
+        }
         lines.push(Checked {
             difference: should.map(|sg| polars_round(got - sg, 2)),
             days: l.order_date.map(|d| (today - d).num_days()),
@@ -369,6 +388,7 @@ fn reconcile(all: Vec<Line>, today: NaiveDate, due_days: i64) -> Recon {
         left_out: unknown.len(),
         left_out_months: months.into_iter().collect(),
         no_value,
+        coupon: polars_round(coupon, 2),
     }
 }
 
@@ -533,6 +553,12 @@ fn recon_text(portal: &str, rec: &Recon, back_read: bool) -> String {
             month_text(&rec.left_out_months)
         ));
     }
+    if lt(TOLERANCE, rec.coupon) {
+        notes.push(format!(
+            "₹{} of coupons / offers (final amount less what customers paid): not short",
+            commas_f0(rec.coupon)
+        ));
+    }
     if rec.no_value > 0 {
         notes.push(format!(
             "{} delivered lines have no value to check the payment against (AJIO: no invoice value)",
@@ -638,20 +664,23 @@ fn pnl_lines(e: &Value, costs: &HashMap<String, f64>) -> Result<Vec<PnlLine>> {
             sku
         };
         let settle_cell = settle.map(|c| cell(r, c));
-        let present = settle_cell.and_then(num).is_some_and(|x| !x.is_nan());
+        let settled = settle_cell.and_then(num).filter(|x| !x.is_nan());
+        let present = settled.is_some();
+        // is the month's money in? Only lines that must settle: a delivered line once settled, a customer return once
+        // nothing of its sale is left with us (no settlement, or at most 1 rupee); the rest never decide it
+        let sold = status.as_ref().map(|x| x == DELIVERED || x == RETURN);
         out.push(PnlLine {
             m,
             qty: num0(cell(r, "QTY")),
             value: value.map(|c| num0(cell(r, c))),
             net: is(status.as_ref(), DELIVERED),
             recv: settle_cell.map(|v| if received == Some(true) { num0(v) } else { 0.0 }),
-            // Kleene and: a line whose status is not known is not sold and not counted as paid
-            paid: match received {
-                Some(true) => Some(settle.is_some() && present),
-                Some(false) => Some(false),
-                None => (!(settle.is_some() && present)).then_some(false),
+            paid: if is(status.as_ref(), DELIVERED) {
+                Some(present)
+            } else {
+                Some(settle.is_some() && settled.is_none_or(|x| !lt(1.0, x)))
             },
-            sold: received,
+            sold,
             cost: costs.get(&style).or_else(|| costs.get(&my)).copied(),
             style,
         });
@@ -675,10 +704,12 @@ impl Figures {
             (Some(p), Some(n)) if n != 0.0 => Some(p / n),
             _ => None,
         };
-        json!({"M": m.map_or(Value::Null, ymd), "GROSS SALE": opt(self.gross),
-               "LESS RETURNS": opt(sub(self.net, self.gross)), "NET SALE": opt(self.net),
-               "LESS PORTAL CHARGES": opt(sub(self.recv, self.net)), "NET RECEIVED": opt(self.recv),
-               "LESS PRODUCT COST": opt(self.cost.map(|c| -c)), "GROSS PROFIT": opt(profit),
+        // rupees to the paisa, as the Python sheet writes them
+        let r2 = |x: Option<f64>| opt(x.map(|v| polars_round(v, 2)));
+        json!({"M": m.map_or(Value::Null, ymd), "GROSS SALE": r2(self.gross),
+               "LESS RETURNS": r2(sub(self.net, self.gross)), "NET SALE": r2(self.net),
+               "LESS PORTAL CHARGES": r2(sub(self.recv, self.net)), "NET RECEIVED": r2(self.recv),
+               "LESS PRODUCT COST": r2(self.cost.map(|c| -c)), "GROSS PROFIT": r2(profit),
                "GROSS PROFIT %": opt(pct)})
     }
 }
