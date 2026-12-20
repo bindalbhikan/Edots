@@ -40,7 +40,7 @@ BOT_USERNAME = "bindal_exports_bot"
 DASHBOARD_PAGE = "https://bindal-dashboard.bhikan-serein.workers.dev"
 # eDots (docs/edots/): "off" = the Python agent answers as today; "shadow" = eDots also answers each message in
 # edots-chat.yml but only saves its task (starts, proposes and sends nothing); "live" = eDots answers instead.
-EDOTS_MODE = "off"
+EDOTS_MODE = "shadow"
 
 # What Ultron may start after an Approve tap (ultron/worker/agent.js): the same workflows
 # and inputs as [actions] in ../agent.toml (keep the two lists the same).
