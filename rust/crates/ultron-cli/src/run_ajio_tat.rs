@@ -97,7 +97,7 @@ fn csv_list_of(text: &str) -> Vec<String> {
 }
 
 /// A row of the master as the bundle's `final` holds it (times as text, the flag a bool).
-fn row_json(r: &Row) -> Value {
+pub(crate) fn row_json(r: &Row) -> Value {
     use ultron_workings::ajio_tat::rules::Cell as C;
     Value::Array(
         r.cells()
@@ -112,7 +112,7 @@ fn row_json(r: &Row) -> Value {
 }
 
 /// OMSGuru's order lines as the shadow's table (the frame `fetch_orders` gives).
-fn orders_table(rows: &[OrderRow]) -> Table {
+pub(crate) fn orders_table(rows: &[OrderRow]) -> Table {
     let columns: Vec<String> = ORDER_COLS.iter().map(|c| (*c).to_string()).collect();
     let rows = rows
         .iter()
@@ -141,7 +141,7 @@ fn orders_table(rows: &[OrderRow]) -> Table {
     Table { columns, rows }
 }
 
-fn hist_table(rows: &[HistRow]) -> Table {
+pub(crate) fn hist_table(rows: &[HistRow]) -> Table {
     Table {
         columns: vec!["Internal Order ID".into(), "Status".into(), "Timestamp".into()],
         rows: rows
@@ -152,7 +152,7 @@ fn hist_table(rows: &[HistRow]) -> Table {
 }
 
 /// `read_master_xlsx`: the master's rows (its `_data` sheet) and its tracking time (`_meta`).
-fn read_master(path: &Path) -> Result<(Vec<Row>, Option<Dt>)> {
+pub(crate) fn read_master(path: &Path) -> Result<(Vec<Row>, Option<Dt>)> {
     let (head, body) = read_excel_text(path, "_data")?;
     let rows = normalize(&head, &body);
     let as_of = read_grid(path, "_meta")
@@ -260,6 +260,56 @@ fn seller_orders(numbers: &[String], ajio: &mut Ajio, today: NaiveDate, work: &P
     Ok(out)
 }
 
+/// OMSGURU_WAREHOUSE_IDS, else every warehouse OMSGuru lists, else the current one (an empty id).
+pub(crate) fn warehouse_ids(client: &Client) -> Result<Vec<String>> {
+    let mut whs = csv_list("OMSGURU_WAREHOUSE_IDS", "");
+    if whs.is_empty() {
+        whs = client.warehouses()?.into_keys().collect();
+    }
+    if whs.is_empty() {
+        whs.push(String::new());
+    }
+    Ok(whs)
+}
+
+/// OMSGuru `fetch_window`: every order of the window on the channels, warehouse by warehouse, the order pages opened
+/// only for orders whose channel order id is not in `skip` (complete in the master). (lines, history, errors)
+pub(crate) fn fetch_window(
+    client: &Client,
+    start: Dt,
+    end: Dt,
+    channels: &[String],
+    whs: &[String],
+    skip: &HashSet<String>,
+) -> Result<(Vec<OrderRow>, Vec<HistRow>, Vec<String>)> {
+    let (mut o, mut hist, mut errors) = (Vec::new(), Vec::new(), Vec::new());
+    let mut seen: HashSet<String> = HashSet::new();
+    for wh in whs {
+        if !wh.is_empty() {
+            client.set_warehouse(wh)?;
+        }
+        let listed = client.list_orders(start, end, channels)?;
+        let ids: Vec<String> = listed
+            .iter()
+            .filter(|(i, co)| !seen.contains(i) && !skip.contains(co))
+            .map(|(i, _)| i.clone())
+            .collect();
+        seen.extend(listed.iter().map(|(i, _)| i.clone()));
+        println!(
+            "Warehouse {}: {} AJIO orders listed, {} complete in master (skipped), {} to open",
+            if wh.is_empty() { "current" } else { wh },
+            listed.len(),
+            listed.len() - ids.len(),
+            ids.len()
+        );
+        let (a, b, c) = client.fetch_orders(&ids);
+        o.extend(a);
+        hist.extend(b);
+        errors.extend(c);
+    }
+    Ok((o, hist, errors))
+}
+
 /// `fetch_oms`: the window's AJIO orders, warehouse by warehouse (the order pages of orders the master has complete
 /// left unopened), and the extra orders whatever their date. (lines, history, errors)
 fn fetch_oms(
@@ -279,38 +329,8 @@ fn fetch_oms(
         "Listing AJIO orders {start} -> {end} (channels {})",
         channels.join(", ")
     );
-    let mut whs = csv_list("OMSGURU_WAREHOUSE_IDS", "");
-    if whs.is_empty() {
-        whs = client.warehouses()?.into_keys().collect();
-    }
-    if whs.is_empty() {
-        whs.push(String::new());
-    }
-    let (mut o, mut hist, mut errors) = (Vec::new(), Vec::new(), Vec::new());
-    let mut seen: HashSet<String> = HashSet::new();
-    for wh in &whs {
-        if !wh.is_empty() {
-            client.set_warehouse(wh)?;
-        }
-        let listed = client.list_orders(start, end, &channels)?;
-        let ids: Vec<String> = listed
-            .iter()
-            .filter(|(i, co)| !seen.contains(i) && !skip.contains(co))
-            .map(|(i, _)| i.clone())
-            .collect();
-        seen.extend(listed.iter().map(|(i, _)| i.clone()));
-        println!(
-            "Warehouse {}: {} AJIO orders listed, {} complete in master (skipped), {} to open",
-            if wh.is_empty() { "current" } else { wh },
-            listed.len(),
-            listed.len() - ids.len(),
-            ids.len()
-        );
-        let (a, b, c) = client.fetch_orders(&ids);
-        o.extend(a);
-        hist.extend(b);
-        errors.extend(c);
-    }
+    let whs = warehouse_ids(&client)?;
+    let (mut o, mut hist, mut errors) = fetch_window(&client, start, end, &channels, &whs, skip)?;
     if !extra.is_empty() {
         let terms = seller_orders(extra, ajio, today, work)?;
         let mut ids: Vec<String> = Vec::new();

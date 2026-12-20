@@ -211,14 +211,22 @@ pub fn normalize(head: &[String], body: &[Vec<Option<String>>]) -> Vec<Row> {
 
 // ------------------------------------------------------------------ the Summary tab
 
+/// The Summary tab's title and rule line of the AJIO master (another portal's master gives its own: Flipkart TAT).
+pub const AJIO_TITLE: &str = "AJIO Dispatch TAT Summary";
+pub const AJIO_RULE: &str = "Rule (10:10): order before 10 AM -> dispatch same day; 10 AM or later -> next day. By the \
+                             courier pickup time (XB / BlueDart 12:00 PM, Shadowfax / Delhivery 12:30 PM) from 29 Jul \
+                             2026, 11:59 PM before.";
+
 /// `summary_rows`: the Summary tab as a plain grid (shared by the workbook and the Google Sheet).
 pub fn summary_rows(s: &Summary, as_of: Option<Dt>, note: &str) -> Vec<Vec<V>> {
+    summary_rows_titled(s, as_of, note, AJIO_TITLE, AJIO_RULE)
+}
+
+/// `summary_rows` with another portal's title and rule (Python's `title` / `rule`, Flipkart TAT).
+pub fn summary_rows_titled(s: &Summary, as_of: Option<Dt>, note: &str, title: &str, rule: &str) -> Vec<Vec<V>> {
     let mut rows: Vec<Vec<V>> = vec![
-        vec![V::text("AJIO Dispatch TAT Summary")],
-        vec![V::text(
-            "Rule (10:10): order before 10 AM -> dispatch same day; 10 AM or later -> next day. By the courier pickup \
-             time (XB / BlueDart 12:00 PM, Shadowfax / Delhivery 12:30 PM) from 29 Jul 2026, 11:59 PM before.",
-        )],
+        vec![V::text(title)],
+        vec![V::text(rule)],
         vec![V::text(match as_of {
             Some(t) => format!("Tracking as of {}  |  {note}", t.format("%d-%b-%Y %I:%M %p")),
             None => format!("Tracking time not known  |  {note}"),
@@ -375,6 +383,19 @@ fn arial() -> Format {
 
 /// `write_excel`: the master workbook. `note`: the source note of the Summary tab.
 pub fn write(rows: &[Row], path: &Path, note: &str, as_of: Option<Dt>, summary: &Summary) -> Result<()> {
+    write_titled(rows, path, note, as_of, summary, AJIO_TITLE, AJIO_RULE)
+}
+
+/// `write_excel` with another portal's Summary title and rule (Python's `title` / `rule`, Flipkart TAT).
+pub fn write_titled(
+    rows: &[Row],
+    path: &Path,
+    note: &str,
+    as_of: Option<Dt>,
+    summary: &Summary,
+    title: &str,
+    rule: &str,
+) -> Result<()> {
     let mut wb = Workbook::new();
     let head = arial()
         .set_bold()
@@ -459,7 +480,10 @@ pub fn write(rows: &[Row], path: &Path, note: &str, as_of: Option<Dt>, summary: 
     ws.set_hidden(true);
 
     let ws = wb.worksheet_from_name("Summary")?;
-    for (r, row) in summary_rows(summary, as_of, note).iter().enumerate() {
+    for (r, row) in summary_rows_titled(summary, as_of, note, title, rule)
+        .iter()
+        .enumerate()
+    {
         for (j, v) in row.iter().enumerate() {
             if matches!(v, V::None) || matches!(v, V::Text(s) if s.is_empty()) {
                 continue;

@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 20] = [
+pub const BOTS: [(&str, &str); 21] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -45,6 +45,7 @@ pub const BOTS: [(&str, &str); 20] = [
     ("myntra-spf", "Myntra SPF master"),
     ("ajio-tat", "AJIO Dispatch TAT report"),
     ("returns", "Return analysis"),
+    ("flipkart-tat", "Flipkart Dispatch TAT report"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
@@ -76,10 +77,8 @@ pub struct Ctx {
     pub file: Option<String>,
     /// `--today YYYY-MM-DD` (myntra-payment): report the month before this day.
     pub today: Option<String>,
-    /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry): the value, or "1" for a
-    /// flag.
     /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry; returns: month, request,
-    /// fresh): the value, or "1" for a flag.
+    /// fresh; flipkart-tat: days, from, to, no-drive): the value, or "1" for a flag.
     pub opts: std::collections::BTreeMap<String, String>,
     pub dir: PathBuf,
     outward: AtomicBool,
@@ -306,7 +305,15 @@ pub fn main(args: &[String]) -> ExitCode {
         (false, None::<String>, 0usize, false, None::<String>);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
     // every outward step with it, so Python runs it
-    let writer = ["stock-update", "erp-oms-return", "myntra-spf", "ajio-tat", "returns"].contains(&bot.as_str());
+    let writer = [
+        "stock-update",
+        "erp-oms-return",
+        "myntra-spf",
+        "ajio-tat",
+        "returns",
+        "flipkart-tat",
+    ]
+    .contains(&bot.as_str());
     let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
@@ -334,6 +341,18 @@ pub fn main(args: &[String]) -> ExitCode {
                     return ExitCode::from(2);
                 }
             },
+            "--days" | "--from" | "--to" if *bot == "flipkart-tat" => match rest.next() {
+                Some(v) => {
+                    opts.insert(a.trim_start_matches('-').to_string(), v.clone());
+                }
+                None => {
+                    println!("rust run {bot}: {a} needs a value (Python runs it)");
+                    return ExitCode::from(2);
+                }
+            },
+            "--no-drive" if *bot == "flipkart-tat" => {
+                opts.insert("no-drive".into(), "1".into());
+            }
             "--no-sheet" | "--tickets" | "--tickets-dry" if *bot == "ajio-tat" => {
                 opts.insert(a.trim_start_matches('-').to_string(), "1".into());
             }
@@ -402,6 +421,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "myntra-spf" => crate::run_myntra_spf::run(&ctx),
         "ajio-tat" => crate::run_ajio_tat::run(&ctx),
         "returns" => crate::run_returns::run(&ctx),
+        "flipkart-tat" => crate::run_flipkart_tat::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();

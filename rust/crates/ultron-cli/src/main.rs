@@ -13,6 +13,7 @@ mod run_ajio_tat;
 mod run_erp_oms_return;
 mod run_evening;
 mod run_flipkart_calc;
+mod run_flipkart_tat;
 mod run_morning;
 mod run_myntra_payment;
 mod run_myntra_spf;
