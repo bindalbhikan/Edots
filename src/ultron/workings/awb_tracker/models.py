@@ -167,14 +167,8 @@ def to_iso(value: Any) -> str:
         return ""
     if text.isdigit():
         return to_iso(int(text))
-    # XpressBees occasionally emits two dates in one scan field
-    # ("18-04-2026, 22-04-2026"); keep the first that parses.
-    if "," in text and re.search(r"\d.*,.*\d", text):
-        for part in (p.strip() for p in text.split(",")):
-            parsed = to_iso(part) if part else ""
-            if parsed and parsed != part:
-                return parsed
-
+    # The whole text first: "Dec 19, 2026" (XpressBees' EDD) is one date, and split at its comma its year alone
+    # was read as epoch seconds (1970-01-01T06:03:46) until 20 Dec 2026.
     for fmt in (
         "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S",
         "%Y-%m-%d %H:%M", "%Y-%m-%d",
@@ -187,6 +181,13 @@ def to_iso(value: Any) -> str:
             return datetime.strptime(text, fmt).isoformat(timespec="seconds")
         except ValueError:
             continue
+    # XpressBees occasionally emits two dates in one scan field
+    # ("18-04-2026, 22-04-2026"); keep the first that parses. A part that is only digits (a year) is no date here.
+    if "," in text and re.search(r"\d.*,.*\d", text):
+        for part in (p.strip() for p in text.split(",")):
+            parsed = to_iso(part) if part and not part.isdigit() else ""
+            if parsed and parsed != part:
+                return parsed
 
     # ISO with a trailing offset / Z
     try:

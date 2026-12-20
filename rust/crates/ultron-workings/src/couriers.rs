@@ -179,15 +179,7 @@ fn iso_text(raw: &str) -> String {
             _ => String::new(),
         };
     }
-    // XpressBees now and then puts two dates in one scan ("18-04-2026, 22-04-2026"): the first that parses
-    if text.contains(',') && TWO_DATES.is_match(text) {
-        for part in text.split(',').map(str::trim) {
-            let parsed = if part.is_empty() { String::new() } else { iso_text(part) };
-            if !parsed.is_empty() && parsed != part {
-                return parsed;
-            }
-        }
-    }
+    // the whole text first: "Dec 19, 2026" (XpressBees' EDD) is one date
     for f in WITH_TIME.iter().filter(|f| !f.is_empty()) {
         if let Ok(d) = NaiveDateTime::parse_from_str(text, f) {
             return d.format("%Y-%m-%dT%H:%M:%S").to_string();
@@ -196,6 +188,20 @@ fn iso_text(raw: &str) -> String {
     for f in DATES.iter().filter(|f| !f.is_empty()) {
         if let Ok(d) = NaiveDate::parse_from_str(text, f) {
             return format!("{}T00:00:00", d.format("%Y-%m-%d"));
+        }
+    }
+    // XpressBees now and then puts two dates in one scan ("18-04-2026, 22-04-2026"): the first that parses; a part
+    // that is only digits (a year) is no date here
+    if text.contains(',') && TWO_DATES.is_match(text) {
+        for part in text.split(',').map(str::trim) {
+            let parsed = if part.is_empty() || part.chars().all(|c| c.is_ascii_digit()) {
+                String::new()
+            } else {
+                iso_text(part)
+            };
+            if !parsed.is_empty() && parsed != part {
+                return parsed;
+            }
         }
     }
     // ISO with an offset or Z: the wall time as written
