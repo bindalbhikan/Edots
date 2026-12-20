@@ -222,11 +222,17 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
         println!("rehearsal {}: no Python bundle to compare with", ctx.bot);
     } else {
         for c in &checks {
+            let same = c["same"] == true;
+            let detail = if same {
+                String::new()
+            } else {
+                public_detail(&c["python"], &c["rust"])
+            };
             println!(
-                "rehearsal {} {}: {}",
+                "rehearsal {} {}: {}{detail}",
                 ctx.bot,
                 c["check"].as_str().unwrap_or(""),
-                if c["same"] == true { "same" } else { "differs" }
+                if same { "same" } else { "differs" }
             );
         }
         println!(
@@ -237,6 +243,45 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// What the public log may say about a difference: counts and numbers only, never a cell, order or error text.
+fn public_detail(python: &Value, rust: &Value) -> String {
+    match (python, rust) {
+        (Value::Object(a), Value::Object(b)) if a.values().chain(b.values()).all(Value::is_number) => {
+            format!(" (python {python}, rust {rust})")
+        }
+        (Value::String(a), Value::String(b)) => {
+            let (la, lb): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
+            let first = la
+                .iter()
+                .zip(&lb)
+                .position(|(x, y)| x != y)
+                .unwrap_or(la.len().min(lb.len()));
+            let differ = la.iter().zip(&lb).filter(|(x, y)| x != y).count() + la.len().abs_diff(lb.len());
+            format!(
+                " (python {} lines, rust {} lines, {differ} differ, first at line {})",
+                la.len(),
+                lb.len(),
+                first + 1
+            )
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            // notes: only who each is about (the part before ':'), e.g. "Myntra MAIN"
+            let who = |v: &Vec<Value>| {
+                v.iter()
+                    .map(|x| x.as_str().and_then(|t| t.split(':').next()).unwrap_or("?").to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            if a.iter().chain(b).all(Value::is_string) {
+                format!(" (python {} [{}], rust {} [{}])", a.len(), who(a), b.len(), who(b))
+            } else {
+                format!(" (python {} items, rust {} items)", a.len(), b.len())
+            }
+        }
+        _ => String::new(),
+    }
 }
 
 fn omsguru() -> Result<Client> {
@@ -892,6 +937,22 @@ mod tests {
         assert_eq!(
             t["rows"],
             json!([["A-1", "5", "x, y"], ["b-2", null, "say \"hi\""], ["C-3", "7", null]])
+        );
+    }
+
+    #[test]
+    fn public_detail_says_counts_only() {
+        assert_eq!(
+            public_detail(&json!({"a": 1}), &json!({"a": 2})),
+            r#" (python {"a":1}, rust {"a":2})"#
+        );
+        assert_eq!(
+            public_detail(&json!(["Myntra MAIN: Seller API failed (x)"]), &json!([])),
+            " (python 1 [Myntra MAIN], rust 0 [])"
+        );
+        assert_eq!(
+            public_detail(&json!("a\nb\nc"), &json!("a\nX\nc")),
+            " (python 3 lines, rust 3 lines, 1 differ, first at line 2)"
         );
     }
 
