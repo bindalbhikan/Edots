@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod prompts;
 mod run;
 
 use anyhow::{Context, Result};

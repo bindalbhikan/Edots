@@ -21,15 +21,18 @@ use ultron_core::config::{csv_list, env, num};
 use ultron_core::telegram::{Telegram, esc};
 use ultron_core::xlsx::{Cell, Options, Sheet, write_sheets};
 use ultron_portals::omsguru::Client;
-use ultron_workings::{failures, inv_push, labels, listings, sla, stock_out};
+use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 5] = [
+pub const BOTS: [(&str, &str); 8] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
     ("listings", "Listing health"),
     ("labels", "Label check"),
+    ("weekly", "Weekly review"),
+    ("mis", "Monthly MIS"),
+    ("deadstock", "Dead stock report"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -133,8 +136,11 @@ pub fn main(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
-    for a in &args[1..] {
+    let mut mis_day: Option<String> = None;
+    let mut rest = args[1..].iter();
+    while let Some(a) = rest.next() {
         match a.as_str() {
+            "--day" if *bot == "mis" => mis_day = rest.next().cloned(),
             "--rehearse" => rehearse = true,
             "--no-telegram" => no_telegram = true,
             "--dry-run" if *bot == "inv-push" => dry_run = true,
@@ -158,6 +164,9 @@ pub fn main(args: &[String]) -> ExitCode {
         "sla" => run_sla(&ctx),
         "listings" => run_listings(&ctx),
         "labels" => run_labels(&ctx),
+        "weekly" => run_weekly(&ctx),
+        "mis" => run_mis(&ctx, mis_day.as_deref()),
+        "deadstock" => run_deadstock(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let code = match result {
@@ -642,6 +651,234 @@ fn run_labels(ctx: &Ctx) -> Result<u8> {
     let report = labels::message(&res, &ids, &channel_names()?, now, since, rts_from);
     let text = send_report(ctx, &report, "Label_check")?;
     ctx.fact("text", json!(text));
+    Ok(0)
+}
+
+/// The model's short note on a report (Python: `tidy(llm.chat(...))`), "" when no model answered. A rehearsal asks no
+/// model: the note is not compared (it is never the same twice).
+fn model_note(ctx: &Ctx, prompt: &str, input: &str, max_tokens: u32) -> String {
+    if ctx.rehearse {
+        return String::new();
+    }
+    let ask = || -> Result<String> {
+        let llm = ultron_core::llm::Llm::new()?;
+        let answer = llm.chat(
+            &json!([{"role": "system", "content": prompt}, {"role": "user", "content": input}]),
+            max_tokens,
+        )?;
+        Ok(ultron_core::llm::tidy(
+            answer["choices"][0]["message"]["content"].as_str().unwrap_or(""),
+        ))
+    };
+    match ask() {
+        Ok(n) => n,
+        Err(e) => {
+            eprintln!("WARNING No comment: {e:#}");
+            String::new()
+        }
+    }
+}
+
+/// The OMSGuru channel id -> the name the seller calls it, for the channels on these lines.
+fn chans_for<'a>(
+    ids: impl Iterator<Item = &'a String>,
+    names: &std::collections::BTreeMap<String, String>,
+) -> Result<std::collections::HashMap<String, String>> {
+    let cn = channel_names()?;
+    Ok(ids
+        .map(|c| (c.clone(), cn.line(names.get(c).map_or(c.as_str(), String::as_str))))
+        .collect())
+}
+
+/// workings/weekly/pipeline.py: this week against last week, top and falling styles, packers, the model's take.
+fn run_weekly(ctx: &Ctx) -> Result<u8> {
+    use ultron_portals::erp::{DISPATCH_HEADERS, DISPATCH_REPORT, Erp};
+    let today = Local::now().date_naive();
+    let (this, last) = weekly::weeks(today);
+    let client = omsguru()?;
+    let days: Vec<NaiveDate> = this.iter().chain(&last).copied().collect();
+    let (lines, names) = client.order_lines(&days, 80)?;
+    let chans = chans_for(lines.iter().map(|l| &l.channel), &names)?;
+    let wl: Vec<weekly::Line> = lines
+        .iter()
+        .map(|l| weekly::Line {
+            day: l.day,
+            channel: l.channel.clone(),
+            qty: l.qty,
+            value: l.value,
+            status: l.status.clone(),
+            skus: l.skus.clone(),
+        })
+        .collect();
+    let ch = weekly::by_channel(&wl, &chans, &this, &last, &Value::Null);
+    let (top, fell) = weekly::by_style(&wl, &this, &last);
+    let since = format!("{}T00:00:00", last[last.len() - 1].format("%Y-%m-%d"));
+    let pk = match (|| -> Result<Vec<Value>> {
+        let mut erp = Erp::live()?;
+        erp.login()?;
+        let rows = erp.report(
+            DISPATCH_REPORT,
+            &DISPATCH_HEADERS,
+            &[("TRANS_DATE", ">=", since.as_str())],
+        )?;
+        Ok(rows
+            .iter()
+            .map(|r| {
+                let on = r.get("Created On").and_then(Value::as_str).and_then(|t| {
+                    chrono::NaiveDateTime::parse_from_str(&t.chars().take(19).collect::<String>(), "%Y-%m-%dT%H:%M:%S")
+                        .ok()
+                });
+                json!({"by": r.get("Created By").cloned().unwrap_or(Value::Null),
+                       "on": on.map(|t| ultron_workings::shadow_kit::time_text(&t)), "is_time": on.is_some()})
+            })
+            .collect())
+    })() {
+        Ok(rows) => weekly::packers(&rows, &this, &last, &Value::Null),
+        Err(e) => {
+            eprintln!("WARNING Packers not read: {e:#}");
+            Vec::new()
+        }
+    };
+    let mut text = weekly::message(&ch, &top, &fell, &pk, &this, &last);
+    ctx.fact("message", json!(text));
+    let note = model_note(ctx, crate::prompts::WEEKLY, &weekly::plain(&text), 2000);
+    if !note.is_empty() {
+        text.push_str(&format!(
+            "\n\n\u{1f9e0} <b>Ultron's take</b>\n{}",
+            ultron_core::llm::md(&note)
+        ));
+    }
+    println!("Weekly: {} channels, {} order lines", ch.len(), lines.len());
+    ctx.send(&text)?;
+    Ok(0)
+}
+
+/// MIS_RATES as (channel key, rates) in the order written (Python's dict keeps it); not JSON or not an object: none.
+fn mis_rates() -> Vec<(String, Value)> {
+    struct Pairs(Vec<(String, Value)>);
+    impl<'de> serde::Deserialize<'de> for Pairs {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+            struct V;
+            impl<'de> serde::de::Visitor<'de> for V {
+                type Value = Pairs;
+                fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                    f.write_str("an object")
+                }
+                fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> std::result::Result<Pairs, A::Error> {
+                    let mut out: Vec<(String, Value)> = Vec::new();
+                    while let Some((k, v)) = m.next_entry::<String, Value>()? {
+                        match out.iter_mut().find(|(x, _)| *x == k) {
+                            Some(slot) => slot.1 = v,
+                            None => out.push((k, v)),
+                        }
+                    }
+                    Ok(Pairs(out))
+                }
+            }
+            d.deserialize_map(V)
+        }
+    }
+    let text = env("MIS_RATES", "");
+    let text = if text.trim().is_empty() { "{}".to_string() } else { text };
+    match serde_json::from_str::<Pairs>(&text) {
+        Ok(p) => p.0,
+        Err(_) => {
+            eprintln!("WARNING MIS_RATES is not valid JSON: rates left out");
+            Vec::new()
+        }
+    }
+}
+
+/// workings/mis/pipeline.py: last month against the month before per channel, and the model's plan.
+fn run_mis(ctx: &Ctx, day: Option<&str>) -> Result<u8> {
+    let today = match day {
+        Some(d) => NaiveDate::parse_from_str(d, "%Y-%m-%d").context("--day YYYY-MM-DD")?,
+        None => Local::now().date_naive(),
+    };
+    let (now_days, prev_days) = mis::months(today);
+    let rates = mis_rates();
+    let client = omsguru()?;
+    let days: Vec<NaiveDate> = prev_days.iter().chain(&now_days).copied().collect();
+    let (lines, names) = client.order_lines(&days, 80)?;
+    let chans = chans_for(lines.iter().map(|l| &l.channel), &names)?;
+    let ml: Vec<mis::Line> = lines
+        .iter()
+        .map(|l| mis::Line {
+            day: l.day,
+            channel: l.channel.clone(),
+            qty: l.qty,
+            value: l.value,
+            status: l.status.clone(),
+        })
+        .collect();
+    let rows = mis::mis(&ml, &chans, &now_days, &prev_days, &rates, &Value::Null);
+    let mut text = mis::message(&rows, &now_days, &prev_days);
+    ctx.fact("message", json!(text));
+    let note = model_note(ctx, crate::prompts::MIS, &weekly::plain(&text), 2500);
+    if !note.is_empty() {
+        text.push_str(&format!(
+            "\n\n\u{1f9ed} <b>Plan for this month</b>\n{}",
+            ultron_core::llm::md(&note)
+        ));
+    }
+    println!("MIS: {} channels, {} order lines", rows.len(), lines.len());
+    ctx.send(&text)?;
+    Ok(0)
+}
+
+/// workings/deadstock/pipeline.py: styles in stock with no sale (dead) or months of stock (slow), and the model's take.
+fn run_deadstock(ctx: &Ctx) -> Result<u8> {
+    let today = Local::now().date_naive();
+    let days = num("DEAD_SALE_DAYS", 90);
+    let (min_stock, slow_days) = (num("DEAD_MIN_STOCK", 5), num("DEAD_SLOW_DAYS", 180) as f64);
+    let client = omsguru()?;
+    let warehouses = client.warehouse_ids()?;
+    let mut tables = Vec::new();
+    if warehouses.is_empty() {
+        tables.push(csv_table(&client.export_inventory()?));
+    }
+    for wh in &warehouses {
+        client.set_warehouse(wh)?;
+        tables.push(csv_table(&client.export_inventory()?));
+    }
+    let csvs = tables.iter().map(listings::Csv::of).collect::<Result<Vec<_>>>()?;
+    let mut stock: Vec<(String, i64)> = listings::stock_of(&csvs)?.into_iter().collect();
+    stock.sort();
+    let wanted: Vec<NaiveDate> = (1..=days).map(|i| today - TimeDelta::days(i)).collect();
+    let (lines, _) = client.order_lines(&wanted, 80)?;
+    let lines: Vec<stock_out::Line> = lines
+        .into_iter()
+        .map(|l| stock_out::Line {
+            status: l.status,
+            skus: l.skus,
+        })
+        .collect();
+    let sold = stock_out::sold_of(&lines);
+    let (dead, slow) = deadstock::classify(&stock, &sold, days, min_stock, slow_days);
+    println!(
+        "Dead stock: {} SKUs in stock, {} sold in {days} days, {} dead, {} slow",
+        stock.iter().filter(|(_, q)| *q > 0).count(),
+        sold.len(),
+        dead.len(),
+        slow.len()
+    );
+    let mut out = deadstock::report(&dead, &slow, days, slow_days, today);
+    ctx.fact("text", json!(stock_out::render(&out, stock_out::fits(&out))));
+    let plain = stock_out::render(&out, true)
+        .replace("<b>", "")
+        .replace("</b>", "")
+        .replace("<i>", "")
+        .replace("</i>", "");
+    let plain: String = plain.chars().take(12000).collect();
+    let note = model_note(ctx, crate::prompts::DEADSTOCK, &plain, 1500);
+    if !note.is_empty() {
+        out.push(stock_out::Block::Text(String::new()));
+        out.push(stock_out::Block::Text(format!(
+            "\u{1f9e0} <b>Ultron's take</b>\n{}",
+            ultron_core::llm::md(&note)
+        )));
+    }
+    send_report(ctx, &out, "Dead_stock")?;
     Ok(0)
 }
 

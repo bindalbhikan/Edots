@@ -1,0 +1,15 @@
+"""The Rust runs ask the model with the same prompts as the Python pipelines (rust/crates/ultron-cli/src/prompts.rs)."""
+import json
+from pathlib import Path
+
+from ultron.workings.deadstock.pipeline import COMMENT as DEADSTOCK
+from ultron.workings.mis.pipeline import PLAN as MIS
+from ultron.workings.weekly.pipeline import COMMENT as WEEKLY
+
+PROMPTS = Path(__file__).resolve().parents[1] / "rust" / "crates" / "ultron-cli" / "src" / "prompts.rs"
+
+
+def test_prompts_match_python():
+    text = PROMPTS.read_text(encoding="utf-8")
+    for name, prompt in (("WEEKLY", WEEKLY), ("MIS", MIS), ("DEADSTOCK", DEADSTOCK)):
+        assert f"pub const {name}: &str = {json.dumps(prompt, ensure_ascii=False)};" in text, name

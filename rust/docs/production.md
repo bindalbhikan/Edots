@@ -34,6 +34,9 @@ rehearsal still logs in and reads (an extra OMSGuru export for the stock alert) 
 | `sla` (SLA warning, 12 PM and 3 PM) | ✅ login, order list lines, each Myntra account's WP lines from the Seller API (token read from OMSGuru's channel page; a failed account keeps OMSGuru's lines), channel names from agent.toml, report inline or with the Excel | rehearse | a rehearsal uses the Python run's clock (same over / today); 20 Dec: order list the same, MAIN's Seller API read hit HTTP 429 in Rust (Python's 15 Dec 429 wait was not ported: now it is) |
 | `listings` (Listing health, 11:30 AM) | ✅ login, inventory exports, listing export (from the first warehouse), checks, Failed tab, UnManaged count, report | rust (20 Dec: second rehearsal same counts and text; the first differed by a few minutes of live stock) | |
 | `labels` (Label check, 6 PM) | ✅ ERP login and report 62 from LABEL_ERP_DAYS back, order list lines, checks, packer table, report | rehearse | |
+| `weekly` (Weekly review, Mondays) | ✅ order list lines, ERP packers, review, the model's take (`ultron_core::llm`: the same model choice, keys, fallbacks and key rests as core/llm.py) | rehearse | a rehearsal asks no model and compares the review without it |
+| `mis` (Monthly MIS, the 2nd) | ✅ order list lines, MIS_RATES in written order, rows, the model's plan | rehearse | `--day` too |
+| `deadstock` (Dead stock, the 1st) | ✅ inventory exports, 90 days of order lines, dead and slow, the model's take | rehearse | |
 | every other bot | not yet | python | the shadow keeps comparing the rules |
 
 Not possible in Rust yet: the Myntra partner portal, Myntra pricing and the courier sites need a Chrome-like TLS

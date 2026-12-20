@@ -4214,6 +4214,7 @@ dependencies = [
  "chrono",
  "clap",
  "regex",
+ "serde",
  "serde_json",
  "toml",
  "ultron-agent",
@@ -4243,6 +4244,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "toml",
 ]
 
 [[package]]

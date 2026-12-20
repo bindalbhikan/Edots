@@ -21,6 +21,7 @@ pub mod config;
 pub mod drive;
 pub mod gauth;
 pub mod http;
+pub mod llm;
 pub mod paths;
 pub mod retry;
 pub mod telegram;
