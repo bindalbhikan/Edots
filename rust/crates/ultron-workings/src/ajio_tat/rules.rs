@@ -680,7 +680,7 @@ pub struct AjioLine {
 }
 
 /// Is any row one the AJIO order report is read for (Python `ajio_report`'s `want`).
-fn ajio_wanted(r: &Row, since: Option<Dt>) -> bool {
+pub fn ajio_wanted(r: &Row, since: Option<Dt>) -> bool {
     let no_pick = r.pickup_time.is_none() && r.awb.is_some();
     let no_cust = r.cust_order_no.is_none();
     let recent = since.is_some_and(|s| r.order_time.is_some_and(|t| t >= s));

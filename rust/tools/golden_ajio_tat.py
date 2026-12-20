@@ -199,7 +199,8 @@ def master():
     return normalize_master(df).with_columns(pl.lit(None, dtype=pl.Datetime("us")).alias("Dispatch Deadline"))
 
 
-def run() -> dict:
+def run(keep=None) -> dict:
+    """keep(df): called with the run's final master (where the courier scorecard would be made)."""
     import polars as pl
     from ultron.workings.ajio_tat import pipeline, shadow
     from ultron.workings.portals import ajio, erp
@@ -228,7 +229,7 @@ def run() -> dict:
                    (pipeline, "read_master_xlsx", lambda path: (old, datetime(2026, 12, 13, 18, 30))),
                    (pipeline, "fetch_oms", fetch_oms), (pipeline, "track_results", track_results),
                    (pipeline, "ajio_order_report", lambda first, last: pl.DataFrame(AJIO_REPORT)),
-                   (pipeline, "clients", SimpleNamespace(ajio=Ajio)), (pipeline, "courier_scorecard", lambda df, now=None: ""),
+                   (pipeline, "clients", SimpleNamespace(ajio=Ajio)), (pipeline, "courier_scorecard", keep or (lambda df, now=None: "")),
                    (pipeline, "dashboard", SimpleNamespace(publish=lambda *a, **k: None)),
                    (shadow.Recorder, "now", lambda self, key: (self.put(key, NOW), NOW)[1]),
                    (ajio, "main_pob", lambda: "POB123"), (erp, "Erp", Erp)]
@@ -251,3 +252,99 @@ def run() -> dict:
                     os.environ.pop(k, None)
                 else:
                     os.environ[k] = v
+
+
+# ------------------------------------------------------------------ what the whole run sends besides the bundle
+
+DONE = [  # made-up pickup ticket records: every result the report names
+    {"Order ID": "500001", "AWB": "BD5001", "Courier": "BLUEDART", "Pickup Deadline": datetime(2026, 12, 13, 12, 0),
+     "Ticket": "TK-1", "Result": "created", "Cancelled": False, "Courier Site": "not picked", "New": "TK-1"},
+    {"Order ID": "500002", "AWB": "BD5002", "Courier": "BLUEDART", "Pickup Deadline": datetime(2026, 12, 12, 12, 0),
+     "Ticket": "TK-1", "Result": "created", "Cancelled": False, "Courier Site": "not picked", "New": "TK-1"},
+    {"Order ID": "500003", "AWB": "XB5003", "Courier": "XPRESSBEES", "Pickup Deadline": datetime(2026, 12, 14, 12, 0),
+     "Ticket": "TK-2", "Result": "created", "Cancelled": False, "Courier Site": "not picked", "New": "TK-2"},
+    {"Order ID": "500004", "AWB": "DL5004", "Courier": "DELHIVERY", "Pickup Deadline": datetime(2026, 12, 11, 12, 30),
+     "Ticket": "TK-0, TK-9", "Result": "followed up", "Cancelled": False, "Courier Site": "not picked"},
+    {"Order ID": "500005", "AWB": "SF5005", "Courier": "SHADOWFAX", "Pickup Deadline": datetime(2026, 12, 15, 12, 30),
+     "Ticket": "", "Result": "courier: picked", "Cancelled": False, "Courier Site": "picked"},
+    {"Order ID": "500006", "AWB": "SF5006", "Courier": "SHADOWFAX", "Pickup Deadline": None,
+     "Ticket": "", "Result": "courier: not checked", "Cancelled": False, "Courier Site": "not checked"},
+    {"Order ID": "500007", "AWB": "EK5007", "Courier": "Ecom Express", "Pickup Deadline": datetime(2026, 12, 13, 23, 59),
+     "Ticket": "", "Result": "error: Ticket create failed: HTTP 500", "Cancelled": False, "Courier Site": "not picked"},
+]
+
+
+def outputs() -> dict:
+    """The courier scorecard (the model's take left out, its input kept), the dashboard's numbers, the pickup
+    pending message (inline and as the Excel's rows), the pickup ticket report, texts and attachment rows, and the
+    AJIO pickup form's lines, on the golden run's master and made-up ticket records; the master workbook too
+    (rust/fixtures/golden/ajio_tat_book.json)."""
+    import base64
+    import io
+
+    import polars as pl
+    import xlsxwriter
+    from openpyxl import load_workbook
+
+    from ultron.core import llm
+    from ultron.workings.ajio_tat import pickup_form, pipeline
+    from ultron.workings.ajio_tat.tat_engine import write_excel
+    from ultron.workings.core import dashboard, telegram
+    from ultron.workings.portals import ajio
+
+    captured: dict = {}
+
+    def keep(df, now=None):
+        captured["df"] = df
+        return ""
+
+    asked: list[str] = []
+
+    def chat(messages, **kw):
+        asked.append(messages[-1]["content"])
+        raise RuntimeError("no model in the golden run")
+
+    undo = [(llm, "chat", llm.chat), (pipeline, "datetime", pipeline.datetime),
+            (pipeline, "date", pipeline.date), (ajio, "main_pob", ajio.main_pob),
+            (xlsxwriter.core, "datetime", xlsxwriter.core.datetime), (pickup_form, "env", pickup_form.env)]
+    try:
+        run(keep)
+        df = captured["df"]
+        llm.chat = chat
+        pipeline.datetime, pipeline.date = Clock, Day
+        ajio.main_pob = lambda: "POB123"
+        score = pipeline.courier_scorecard(df, NOW)
+        dash = json.loads(json.dumps(pipeline.dashboard_data(df), default=dashboard._default))
+        pending = pipeline.pickup_pending_report(df, NOW)
+        rows_of = lambda report: [b.rows for b in report if isinstance(b, telegram.Listing)]  # noqa: E731
+        live = [d for d in DONE if not d.get("Cancelled")]
+        tickets = pipeline.pickup_ticket_report(live)
+        recs = [d for d in DONE if d["Courier"] == "BLUEDART"]
+        subject, description = pipeline.pickup_ticket_text("BLUEDART", recs, 2, 3)
+        name, data = pipeline.pickup_ticket_file("BLUEDART", recs, NOW)
+        wb = load_workbook(io.BytesIO(data))
+        attachment = [[c.value for c in r] for r in wb["Pickup pending"].iter_rows()]
+        pickup_form.env = lambda k, d="": {"AJIO_PICKUP_FORM": ""}.get(k, d)
+        forms, _ = pickup_form.send_forms(DONE, NOW, {"Delhivery"})
+        xlsxwriter.core.datetime = Clock
+        with tempfile.TemporaryDirectory() as tmp:
+            book = Path(tmp) / "AJIO_TAT_MASTER.xlsx"
+            write_excel(df, book, "OMSGuru 13-Dec to 14-Dec (10 lines read) + courier tracking (9 open AWBs)",
+                        datetime(2026, 12, 14, 17, 0, 0))
+            spec = {"files": [{"path": book.name, "b64": base64.b64encode(book.read_bytes()).decode("ascii")}]}
+    finally:
+        for m, n, v in undo:
+            setattr(m, n, v)
+    enc = lambda rows: [{k: (v.strftime("%Y-%m-%d %H:%M:%S.%f") if isinstance(v, datetime) else v)  # noqa: E731
+                         for k, v in r.items()} for r in rows]
+    return {"now": NOW.strftime("%Y-%m-%d %H:%M:%S.%f"), "scorecard": score, "scorecard_input": asked,
+            "dashboard": dash,
+            "pending": {"inline": telegram.render(pending), "excel": telegram.render(pending, inline=False),
+                        "rows": [enc(r) for r in rows_of(pending)]},
+            "done": enc(DONE),
+            "tickets": {"inline": telegram.render(tickets), "rows": [enc(r) for r in rows_of(tickets)]},
+            "ticket_text": [subject, description], "followup_text": pipeline.pickup_followup_text(recs),
+            "attachment": {"name": name, "cells": attachment},
+            "forms": forms, "responses": [{**r, "since": r["since"].strftime("%Y-%m-%d %H:%M:%S.%f")}
+                                           for r in pickup_form.responses(DONE, NOW)],
+            "book": spec, "rows": pl.DataFrame(df).height}

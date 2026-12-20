@@ -8,6 +8,7 @@ use std::process::ExitCode;
 mod prompts;
 mod run;
 mod run_ajio_ads;
+mod run_ajio_tat;
 mod run_erp_oms_return;
 mod run_evening;
 mod run_flipkart_calc;

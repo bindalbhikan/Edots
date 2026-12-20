@@ -51,8 +51,11 @@ at 14 Dec 2026 18:05) and saves its bundle as `rust/fixtures/golden/ajio_tat.jso
 `rust/crates/ultron-workings/tests/ajio_tat_parity.rs` checks every comparison is the same on it, and that a changed
 answer shows as a difference without order ids in the public lines.
 
-## Not in Rust yet
+## The whole Rust run
 
-Portal reads other than the OMSGuru searches and pages (courier tracking, the AJIO report and tickets, ERP), the
-ticket and form posting, the Excel and Drive upload, the sheet and Telegram. These come one at a time, each in
-shadow first.
+`ultron run ajio-tat` (rust/docs/production.md) does the job itself: the reads (the Drive master, OMSGuru, the
+couriers' sites through `wire::chrome()`, the ERP, AJIO's order report and tickets), these rules, the pickup tickets
+and forms, the master workbook and the Google Sheet, Telegram and the dashboard. It is rehearsed after each Python run
+(`ajio-tat = rehearse` in scripts/github/engine.conf) on this bundle. What it sends besides the bundle (the courier
+scorecard, the dashboard's numbers, the pickup pending and ticket messages, the form's lines, the workbook) is checked
+against the golden run (`rust/fixtures/golden/ajio_tat_outputs.json`, `ajio_tat_book.json`).

@@ -46,12 +46,16 @@ pub const BOTS: [(&str, &str); 18] = [
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 5] = [
+const DASHBOARD_KEYS: [(&str, &str); 7] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
     ("ajio-ads", "ajio_ads"),
     ("myntra-payment", "myntra_payment"),
     ("myntra-spf", "myntra_spf"),
+    ("ajio-tat", "AJIO Dispatch TAT report"),
+
+const DASHBOARD_KEYS: [(&str, &str); 4] = [
+    ("ajio-tat", "ajio_tat"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -72,6 +76,9 @@ pub struct Ctx {
     pub file: Option<String>,
     /// `--today YYYY-MM-DD` (myntra-payment): report the month before this day.
     pub today: Option<String>,
+    /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry): the value, or "1" for a
+    /// flag.
+    pub opts: std::collections::BTreeMap<String, String>,
     pub dir: PathBuf,
     outward: AtomicBool,
     held: Mutex<Vec<Value>>,
@@ -94,6 +101,7 @@ impl Ctx {
             if_missing: false,
             file: None,
             today: None,
+            opts: std::collections::BTreeMap::new(),
             dir: out.join("rust-run").join(bot),
             outward: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
@@ -297,6 +305,8 @@ pub fn main(args: &[String]) -> ExitCode {
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
     // every outward step with it, so Python runs it
     let writer = ["stock-update", "erp-oms-return", "myntra-spf"].contains(&bot.as_str());
+    let writer = ["stock-update", "erp-oms-return", "ajio-tat"].contains(&bot.as_str());
+    let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
         match a.as_str() {
@@ -314,6 +324,18 @@ pub fn main(args: &[String]) -> ExitCode {
             "--file" if *bot == "flipkart-calc" => file = rest.next().cloned(),
             "--today" if *bot == "myntra-payment" => today = rest.next().cloned(),
             "--if-missing" if *bot == "ajio-ads" => if_missing = true,
+            "--days" | "--from" | "--to" | "--orders" if *bot == "ajio-tat" => match rest.next() {
+                Some(v) => {
+                    opts.insert(a.trim_start_matches('-').to_string(), v.clone());
+                }
+                None => {
+                    println!("rust run {bot}: {a} needs a value (Python runs it)");
+                    return ExitCode::from(2);
+                }
+            },
+            "--no-sheet" | "--tickets" | "--tickets-dry" if *bot == "ajio-tat" => {
+                opts.insert(a.trim_start_matches('-').to_string(), "1".into());
+            }
             "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
                 Some(Ok(n)) => limit = n,
                 _ => {
@@ -339,6 +361,7 @@ pub fn main(args: &[String]) -> ExitCode {
     ctx.today = today.filter(|t| !t.trim().is_empty());
     ctx.since = since.filter(|s| !s.trim().is_empty());
     ctx.limit = limit;
+    ctx.opts = opts;
     let started = Local::now().naive_local();
     println!(
         "rust run {bot}{}: started {}",
@@ -364,6 +387,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "myntra-payment" => crate::run_myntra_payment::run(&ctx),
         "myntra-tat" => crate::run_myntra_tat::run(&ctx),
         "myntra-spf" => crate::run_myntra_spf::run(&ctx),
+        "ajio-tat" => crate::run_ajio_tat::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
@@ -394,7 +418,7 @@ pub fn main(args: &[String]) -> ExitCode {
         eprintln!("WARNING rehearsal compare not made: {e:#}");
     }
     if !ctx.rehearse
-        && code != 3
+        && !matches!(code, 2 | 3)
         && let Some((_, key)) = DASHBOARD_KEYS.iter().find(|(b, _)| b == bot)
     {
         publish_run(key, code, &error, started, &args[1..]);
@@ -442,12 +466,7 @@ fn rehearsal_report(ctx: &Ctx) -> Result<()> {
     let facts = ctx.facts.lock().expect("facts").clone();
     let held = ctx.held.lock().expect("held").clone();
     let private = ctx.private.lock().expect("private").clone();
-    let bundle_path = ctx
-        .dir
-        .parent()
-        .and_then(Path::parent)
-        .map(|o| o.join("shadow").join(&ctx.bot).join("bundle.json"))
-        .context("output folder")?;
+    let bundle_path = bundle_path(ctx).context("output folder")?;
     let bundle: Option<Value> = std::fs::read_to_string(&bundle_path)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok());
@@ -698,16 +717,20 @@ fn run_inv_push(ctx: &Ctx) -> Result<u8> {
     Ok(u8::from(failed > 0))
 }
 
-/// The Python run's bundle of the same job (`<output>/shadow/<bot>/bundle.json`), read by a rehearsal.
+/// Where the Python run of the same job left its bundle: `<output>/shadow/<bot>/bundle.json`, for AJIO TAT its own
+/// recorder's `<output>/ajio_tat/shadow/bundle.json` (rust/docs/ajio-tat.md).
+fn bundle_path(ctx: &Ctx) -> Option<PathBuf> {
+    let out = ctx.dir.parent()?.parent()?;
+    Some(if ctx.bot == "ajio-tat" {
+        out.join("ajio_tat").join("shadow").join("bundle.json")
+    } else {
+        out.join("shadow").join(&ctx.bot).join("bundle.json")
+    })
+}
+
+/// The Python run's bundle of the same job (see [`bundle_path`]), read by a rehearsal.
 pub(crate) fn python_bundle(ctx: &Ctx) -> Option<Value> {
-    let path = ctx
-        .dir
-        .parent()?
-        .parent()?
-        .join("shadow")
-        .join(&ctx.bot)
-        .join("bundle.json");
-    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+    serde_json::from_str(&std::fs::read_to_string(bundle_path(ctx)?).ok()?).ok()
 }
 
 /// core/config.py `channel_line` from agent.toml [channels] (strip_prefix, names).
@@ -1323,9 +1346,14 @@ pub(crate) fn cell(v: &Value) -> Cell {
 /// Python `telegram.send_report`: the report inline when it fits one message, else the lists' titles and an Excel of
 /// every row (`<name>_YYYY-MM-DD_HHMM.xlsx`). Returns the text sent.
 pub(crate) fn send_report(ctx: &Ctx, report: &[stock_out::Block], name: &str) -> Result<String> {
+    send_report_with(ctx, report, name, false)
+}
+
+/// [`send_report`] with Python's `excel=True`: the Excel goes out even when the lists fit inline.
+pub(crate) fn send_report_with(ctx: &Ctx, report: &[stock_out::Block], name: &str, excel: bool) -> Result<String> {
     let inline = stock_out::fits(report);
     let text = stock_out::render(report, inline);
-    if inline {
+    if inline && !excel {
         ctx.send(&text)?;
         return Ok(text);
     }

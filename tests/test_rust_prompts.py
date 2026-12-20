@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from ultron.workings.ajio_tat.pipeline import SCORE_COMMENT as AJIO_SCORE
 from ultron.workings.deadstock.pipeline import COMMENT as DEADSTOCK
 from ultron.workings.evening.pipeline import COMMENT as EVENING
 from ultron.workings.mis.pipeline import PLAN as MIS
@@ -15,4 +16,5 @@ def test_prompts_match_python():
     text = PROMPTS.read_text(encoding="utf-8")
     for name, prompt in (("WEEKLY", WEEKLY), ("MIS", MIS), ("DEADSTOCK", DEADSTOCK), ("EVENING", EVENING),
                          ("MORNING", MORNING)):
+                         ("AJIO_SCORE", AJIO_SCORE)):
         assert f"pub const {name}: &str = {json.dumps(prompt, ensure_ascii=False)};" in text, name

@@ -99,6 +99,10 @@ jobs:
       # OMSGuru searches again, side by side (a second OMSGuru login: off unless set).
       AJIO_TAT_SHADOW: ${{ vars.AJIO_TAT_SHADOW || '1' }}
       AJIO_TAT_SHADOW_LIVE: ${{ vars.AJIO_TAT_SHADOW_LIVE }}
+      # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. ajio-tat=python).
+      # The whole Rust run (rust/docs/production.md) uses the binary the step below downloads; its rehearsal compares
+      # with the shadow bundle above, so it needs AJIO_TAT_SHADOW on.
+      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup

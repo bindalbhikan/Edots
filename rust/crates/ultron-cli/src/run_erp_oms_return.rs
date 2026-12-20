@@ -146,11 +146,11 @@ fn cell_text(c: &Cell) -> Option<String> {
 }
 
 /// A sheet's rows as text cells (None: missing).
-type TextRows = Vec<Vec<Option<String>>>;
+pub(crate) type TextRows = Vec<Vec<Option<String>>>;
 
 /// `read_excel_text`: a sheet as text columns (the first row the header, repeated names numbered ".1", ".2" ...,
 /// empty rows inside kept, trailing empty rows and columns left out).
-fn read_excel_text(path: &Path, sheet: &str) -> Result<(Vec<String>, TextRows)> {
+pub(crate) fn read_excel_text(path: &Path, sheet: &str) -> Result<(Vec<String>, TextRows)> {
     let mut cells: Vec<Vec<Option<String>>> = read_grid(path, sheet)?
         .iter()
         .map(|r| r.iter().map(cell_text).collect())

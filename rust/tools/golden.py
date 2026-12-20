@@ -138,6 +138,17 @@ def ajio_tat() -> dict:
     return run()
 
 
+def ajio_tat_outputs() -> dict:
+    """What the whole AJIO TAT run sends besides its bundle (the scorecard, the dashboard, the pickup pending and ticket
+    messages, the form's lines) on the golden run's master; its master workbook goes to ajio_tat_book.json
+    (rust/tools/golden_ajio_tat.py `outputs`)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from golden_ajio_tat import outputs
+    out = outputs()
+    (OUT / "ajio_tat_book.json").write_text(json.dumps(out.pop("book"), indent=1) + "\n", encoding="utf-8")
+    return out
+
+
 def morning() -> dict:
     """Three whole morning-report runs (busy, quiet, failing sources): their shadow bundles (rust/tools/golden_sales.py)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -252,6 +263,8 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat), ("morning", morning),
                        ("morning_run", morning_run),
+    for name, make in [("omsguru", omsguru), ("core", core), ("sql", sql), ("ajio_tat", ajio_tat),
+                       ("ajio_tat_outputs", ajio_tat_outputs), ("morning", morning),
                        ("flipkart_tat", flipkart_tat), ("business_report", business_report),
                        ("portal_sale", portal_sale), ("sale", sale),
                        ("work_schedule", work_schedule), ("flipkart_listing_file", flipkart_listing_file),
