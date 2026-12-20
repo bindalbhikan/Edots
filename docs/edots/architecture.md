@@ -83,7 +83,7 @@ Production is not touched while `EDOTS_MODE` is `off` or `shadow`.
 | Workflow | What |
 |---|---|
 | `edots.yml` | fmt, clippy, tests on every change to `edots/` |
-| `edots-release.yml` | Builds `edots` (every feature) on a push to main and publishes the pre-release `edots-<sha>` |
+| `edots-release.yml` | Builds `edots` (every feature) on a push to main, kept as the run's artifact `edots-linux` |
 | `edots-chat.yml` | One message: downloads the newest `edots` and runs `edots ask --mode shadow|live`; only the task id and status reach the public log |
 
 ## Trying it on a PC

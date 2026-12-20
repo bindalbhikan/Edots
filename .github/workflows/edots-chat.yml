@@ -2,7 +2,7 @@ name: Agent - eDots chat
 
 # eDots answers one message (docs/edots/architecture.md). Started by the Telegram worker when its EDOTS_MODE var is
 # "shadow" (next to agent-chat.yml, which still answers; eDots saves its task but starts, proposes and sends
-# nothing) or "live" (eDots answers instead). Runs the newest prebuilt edots (edots-release.yml); no build here.
+# nothing) or "live" (eDots answers instead). Runs the newest prebuilt edots (the artifact of edots-release.yml); no build here.
 on:
   workflow_dispatch:
     inputs:
@@ -57,11 +57,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '[.[] | select(.tagName | startswith("edots-"))][0].tagName')
-          [ -n "$tag" ] || { echo "no edots release yet (edots-release.yml)"; exit 1; }
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'edots-x86_64-unknown-linux-gnu.zip' --dir "$RUNNER_TEMP"
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/edots-release.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+          [ -n "$run" ] || { echo "no edots build yet (edots-release.yml)"; exit 1; }
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name edots-linux --dir "$RUNNER_TEMP"
           unzip -o -q "$RUNNER_TEMP/edots-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/bin"
-          echo "edots $tag"
+          echo "edots from run $run"
       - name: Answer
         run: |
           case "$IN_MODE" in shadow|live) ;; *) echo "mode must be shadow or live"; exit 1;; esac
