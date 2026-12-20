@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 12] = [
+pub const BOTS: [(&str, &str); 13] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -37,12 +37,14 @@ pub const BOTS: [(&str, &str); 12] = [
     ("ready-stock-orders", "Ready stock orders"),
     ("stock-update", "Stock update"),
     ("erp-oms-return", "ERP to OMSGuru returns"),
+    ("ajio-ads", "AJIO ads / TOT gap"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 2] = [
+const DASHBOARD_KEYS: [(&str, &str); 3] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
+    ("ajio-ads", "ajio_ads"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -57,6 +59,8 @@ pub struct Ctx {
     pub since: Option<String>,
     /// `--limit N` (erp-oms-return): at most this many AWBs tried (0: all).
     pub limit: usize,
+    /// `--if-missing` (ajio-ads): nothing to do when this month's report is already on Drive.
+    pub if_missing: bool,
     pub dir: PathBuf,
     outward: AtomicBool,
     held: Mutex<Vec<Value>>,
@@ -76,6 +80,7 @@ impl Ctx {
             no_upload: false,
             since: None,
             limit: 0,
+            if_missing: false,
             dir: out.join("rust-run").join(bot),
             outward: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
@@ -168,6 +173,30 @@ impl Ctx {
         folder.put(path, mime)?;
         Ok(true)
     }
+
+    /// Post a bot's numbers to the dashboard (Python `dashboard.publish`); held back in a rehearsal only (Python
+    /// publishes with --no-telegram and --no-upload too). Never fails a run.
+    pub fn publish(&self, key: &str, data: &Value) -> bool {
+        if self.rehearse {
+            self.hold(json!({"kind": "dashboard", "key": key, "data": data}));
+            return false;
+        }
+        self.outward();
+        let wire: std::sync::Arc<dyn ultron_core::wire::Wire> = match ultron_core::wire::Live::new() {
+            Ok(w) => std::sync::Arc::new(w),
+            Err(e) => {
+                eprintln!("WARNING Dashboard push {key} failed: {e:#}");
+                return false;
+            }
+        };
+        ultron_portals::services::publish(
+            &wire,
+            &ultron_portals::services::Worker::from_env(),
+            key,
+            data,
+            Local::now().naive_local(),
+        )
+    }
 }
 
 /// Python's `failure_message`: which work failed, the known cause and what to do, then the error.
@@ -201,7 +230,7 @@ pub fn main(args: &[String]) -> ExitCode {
     };
     let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
     let mut mis_day: Option<String> = None;
-    let (mut no_upload, mut since, mut limit) = (false, None::<String>, 0usize);
+    let (mut no_upload, mut since, mut limit, mut if_missing) = (false, None::<String>, 0usize, false);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
     // every outward step with it, so Python runs it
     let writer = ["stock-update", "erp-oms-return"].contains(&bot.as_str());
@@ -210,7 +239,10 @@ pub fn main(args: &[String]) -> ExitCode {
         match a.as_str() {
             "--day" if *bot == "mis" => mis_day = rest.next().cloned(),
             "--since" if *bot == "ready-stock-orders" => since = rest.next().cloned(),
-            "--no-upload" if *bot == "ready-stock-orders" || *bot == "erp-oms-return" => no_upload = true,
+            "--no-upload" if matches!(bot.as_str(), "ready-stock-orders" | "erp-oms-return" | "ajio-ads") => {
+                no_upload = true
+            }
+            "--if-missing" if *bot == "ajio-ads" => if_missing = true,
             "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
                 Some(Ok(n)) => limit = n,
                 _ => {
@@ -231,6 +263,7 @@ pub fn main(args: &[String]) -> ExitCode {
     ultron_core::config::load_dotenv(&root);
     let mut ctx = Ctx::new(bot, rehearse, no_telegram, dry_run);
     ctx.no_upload = no_upload;
+    ctx.if_missing = if_missing;
     ctx.since = since.filter(|s| !s.trim().is_empty());
     ctx.limit = limit;
     let started = Local::now().naive_local();
@@ -252,6 +285,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "ready-stock-orders" => crate::run_ready_stock::run(&ctx),
         "stock-update" => crate::run_stock_update::run(&ctx),
         "erp-oms-return" => crate::run_erp_oms_return::run(&ctx),
+        "ajio-ads" => crate::run_ajio_ads::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();

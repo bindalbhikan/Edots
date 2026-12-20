@@ -7,6 +7,7 @@ use std::process::ExitCode;
 
 mod prompts;
 mod run;
+mod run_ajio_ads;
 mod run_erp_oms_return;
 mod run_evening;
 mod run_ready_stock;

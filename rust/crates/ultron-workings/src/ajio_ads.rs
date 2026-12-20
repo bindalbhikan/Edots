@@ -108,6 +108,60 @@ impl Dec {
         if self.m < 0 { -x } else { x }
     }
 
+    /// `float(self / o)`: the quotient as Python's Decimal gives it (28 significant digits, half to even), then the
+    /// nearest double. Zero when `o` is zero.
+    pub fn div_to_f64(self, o: Dec) -> f64 {
+        if o.is_zero() {
+            return 0.0;
+        }
+        let s = self.s.max(o.s);
+        let (n, d) = (self.scaled(s), o.scaled(s));
+        let neg = (n < 0) != (d < 0);
+        let (n, d) = (n.unsigned_abs(), d.unsigned_abs());
+        if n == 0 {
+            return 0.0;
+        }
+        let q = n / d;
+        let mut r = n % d;
+        let mut digits: Vec<u8> = if q > 0 {
+            q.to_string().into_bytes().iter().map(|b| b - b'0').collect()
+        } else {
+            vec![]
+        };
+        // the exponent of the last digit: the integer part's digits end at 10^0
+        let mut exp: i64 = 0;
+        let significant = |ds: &[u8]| ds.iter().skip_while(|x| **x == 0).count();
+        while significant(&digits) < 29 {
+            r *= 10;
+            digits.push(u8::try_from(r / d).unwrap_or(0));
+            r %= d;
+            exp -= 1;
+        }
+        // 29 significant digits: round the 29th away, half to even with what is left as sticky
+        let last = digits.pop().unwrap_or(0);
+        exp += 1;
+        let up = last > 5 || (last == 5 && (r > 0 || digits.last().is_some_and(|x| x % 2 == 1)));
+        if up {
+            let mut i = digits.len();
+            loop {
+                if i == 0 {
+                    digits.insert(0, 1);
+                    break;
+                }
+                i -= 1;
+                if digits[i] == 9 {
+                    digits[i] = 0;
+                } else {
+                    digits[i] += 1;
+                    break;
+                }
+            }
+        }
+        let text: String = digits.iter().map(|x| char::from(b'0' + x)).collect();
+        let x: f64 = format!("{text}e{exp}").parse().unwrap_or(0.0);
+        if neg { -x } else { x }
+    }
+
     /// `round2(self / Decimal("1.18"))`, half away from zero.
     pub fn without_gst(self) -> Dec {
         let num = self.m.abs() * 10_000;
@@ -214,7 +268,7 @@ pub fn table(ledger: &[Entry]) -> Result<Vec<Value>> {
         if b.is_zero() {
             Value::Null
         } else {
-            json!(a.to_f64() / b.to_f64())
+            json!(a.div_to_f64(b))
         }
     };
     let mut out = vec![
@@ -340,7 +394,8 @@ pub fn summary(table: &[Value], start: NaiveDate, end: NaiveDate, n: i64) -> Str
     .join("\n")
 }
 
-/// `month_rows`: the dashboard's month lines.
+/// `month_rows`: the dashboard's month lines. A number keeps the kind it was read back as (Python's `round` of a
+/// whole number read back as an int stays an int).
 pub fn months(table: &[Value]) -> Vec<Value> {
     let mut out = Vec::new();
     for r in table {
@@ -356,19 +411,250 @@ pub fn months(table: &[Value]) -> Vec<Value> {
         let Some(g4) = cells.get(1).and_then(number) else {
             continue;
         };
-        let cell = |i: usize| cells.get(i).and_then(number);
-        let pct = cell(5).map(|p| if p < 1.0 { py_round(p * 100.0, 2) } else { p });
+        let whole = |v: &Value| if v.is_i64() || v.is_u64() { v.as_i64() } else { None };
+        let cell = |i: usize| match cells.get(i) {
+            Some(v) if number(v).is_some() => v.clone(),
+            _ => Value::Null,
+        };
+        let g4 = match cells.get(1).and_then(whole) {
+            Some(i) => json!(i),
+            None => json!(py_round(g4, 2)),
+        };
+        let pct = match cells.get(5) {
+            Some(v) if v.is_i64() || v.is_u64() => {
+                let i = v.as_i64().unwrap_or(0);
+                if i < 1 { json!(i * 100) } else { json!(i) }
+            }
+            Some(v) => match number(v) {
+                Some(p) if p < 1.0 => json!(py_round(p * 100.0, 2)),
+                Some(p) => json!(p),
+                None => Value::Null,
+            },
+            None => Value::Null,
+        };
         let status = match cells.get(6) {
             Some(Value::Null) | None => String::new(),
             Some(Value::String(s)) => s.clone(),
             Some(v) => as_text(v),
         };
         out.push(
-            json!({"month": day.format("%Y-%m").to_string(), "g4": py_round(g4, 2), "charge": cell(2),
+            json!({"month": day.format("%Y-%m").to_string(), "g4": g4, "charge": cell(2),
                         "total": cell(4), "pct": pct, "status": status}),
         );
     }
     out
+}
+
+/// A number as openpyxl writes it (`"%.16g"`) and reads it back: an int when the text has no point or exponent.
+pub fn openpyxl_number(x: f64) -> Value {
+    if !x.is_finite() {
+        return Value::Null;
+    }
+    let sci = format!("{x:.15e}");
+    let (_, e) = sci.split_once('e').unwrap_or((&sci, "0"));
+    let exp: i32 = e.parse().unwrap_or(0);
+    let text = if !(-4..16).contains(&exp) {
+        let (m, _) = sci.split_once('e').unwrap_or((&sci, "0"));
+        let m = if m.contains('.') {
+            m.trim_end_matches('0').trim_end_matches('.')
+        } else {
+            m
+        };
+        format!("{m}e{}{:02}", if exp < 0 { '-' } else { '+' }, exp.abs())
+    } else {
+        let places = usize::try_from(15 - exp).unwrap_or(0);
+        let t = format!("{x:.places$}");
+        if t.contains('.') {
+            t.trim_end_matches('0').trim_end_matches('.').to_string()
+        } else {
+            t
+        }
+    };
+    if text.contains(['.', 'e']) {
+        json!(text.parse::<f64>().unwrap_or(x))
+    } else {
+        text.parse::<i64>().map_or_else(|_| json!(x), |i| json!(i))
+    }
+}
+
+/// One statement value as the engine reads it back from the StatementOfAccount workbook the pipeline writes
+/// (core/xlsx.py with xlsxwriter, read by openpyxl): text as is (control characters as `_xHHHH_`), a number through
+/// `%.16g`, nothing as None.
+pub fn ledger_value(v: &Value) -> Value {
+    match v {
+        Value::String(s) => Value::String(
+            s.chars()
+                .map(|c| match c {
+                    '\u{0}'..='\u{8}' | '\u{b}'..='\u{1f}' => format!("_x{:04X}_", c as u32),
+                    c => c.to_string(),
+                })
+                .collect(),
+        ),
+        Value::Number(n) => match n.as_i64() {
+            Some(i) if !n.is_f64() => json!(i),
+            _ => openpyxl_number(n.as_f64().unwrap_or(f64::NAN)),
+        },
+        Value::Bool(b) => json!(b),
+        _ => Value::Null,
+    }
+}
+
+/// The statement as `read_sheet` hands it to `build_report`, recorded as the pipeline records it (LEDGER_FIELDS).
+pub fn ledger_of(rows: &[Value]) -> Vec<Value> {
+    rows.iter()
+        .map(|r| {
+            Value::Object(
+                LEDGER_FIELDS
+                    .iter()
+                    .map(|k| ((*k).to_string(), ledger_value(r.get(*k).unwrap_or(&Value::Null))))
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// The fields of a statement line the report's rules read (pipeline.py LEDGER_FIELDS).
+pub const LEDGER_FIELDS: [&str; 5] = ["DT", "DOCDATE", "AMOUNT", "TEXT", "VENDORCODE"];
+
+/// The recorded ledger as engine lines.
+pub fn entries(ledger: &[Value]) -> Result<Vec<Entry>> {
+    ledger.iter().map(entry).collect()
+}
+
+/// The service months with a TOT marketing charge and no G4 line (the engine's warning).
+pub fn unshown(ledger: &[Entry]) -> Result<Vec<String>> {
+    let mut g4 = BTreeSet::new();
+    let mut ads = BTreeSet::new();
+    for r in ledger {
+        if r.dt == "G4"
+            && let Some(d) = r.day.as_deref()
+        {
+            g4.insert(doc_date(d)?.format("%Y-%m").to_string());
+        }
+        if r.text.contains("TOT Mkt") {
+            ads.insert(service_month(&r.text)?);
+        }
+    }
+    Ok(ads.difference(&g4).cloned().collect())
+}
+
+/// engine.py `build_report`'s workbook, laid out as openpyxl leaves it: the sheet `Monthly Simple Report` with the
+/// title and header in the dark fill, the month rows banded, the total row, the notes merged across, the number
+/// formats, widths, heights, the pane at B3, the filter over the header and months and the A4 landscape page.
+pub fn write_report(path: &std::path::Path, table: &[Value]) -> Result<()> {
+    use rust_xlsxwriter::{Color, ExcelDateTime, Format, FormatAlign, FormatPattern, Workbook};
+    let head = Format::new()
+        .set_background_color(Color::RGB(0x24476A))
+        .set_pattern(FormatPattern::Solid)
+        .set_font_color(Color::White)
+        .set_bold()
+        .set_text_wrap()
+        .set_align(FormatAlign::VerticalCenter);
+    let note = Format::new().set_text_wrap().set_align(FormatAlign::VerticalCenter);
+    let formats = ["mmm-yyyy", "#,##0.00", "#,##0.00", "#,##0.00", "#,##0.00", "0.00%", ""];
+    let month_rows = table
+        .iter()
+        .skip(2)
+        .take_while(|r| r[0].as_str().is_some_and(|t| t != "TOTAL"))
+        .count();
+    let last = 2 + month_rows; // openpyxl's 1-based row of the last month
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    ws.set_name("Monthly Simple Report")?;
+    let title = table.first().and_then(|r| r[0].as_str()).unwrap_or_default();
+    ws.merge_range(0, 0, 0, 6, title, &head)?;
+    for (i, r) in table.iter().enumerate().skip(1) {
+        let row = u32::try_from(i)?; // 0-based
+        let n = i + 1; // openpyxl's row
+        if n > last + 1 {
+            break;
+        }
+        let cells = r.as_array().map(Vec::as_slice).unwrap_or_default();
+        for c in 0..7u16 {
+            let mut f = if n == 2 || n == last + 1 {
+                head.clone()
+            } else {
+                Format::new()
+            };
+            if n >= 3 && !formats[c as usize].is_empty() {
+                f = f.set_num_format(formats[c as usize]);
+            }
+            if n >= 3 && n <= last && n % 2 == 1 {
+                f = f
+                    .set_background_color(Color::RGB(0xEEF3F8))
+                    .set_pattern(FormatPattern::Solid);
+            }
+            match cells.get(c as usize).unwrap_or(&Value::Null) {
+                Value::Null => {
+                    ws.write_blank(row, c, &f)?;
+                }
+                Value::String(t) if c == 0 && n >= 3 && n <= last => {
+                    let d = parse_date(t).with_context(|| format!("month {t}"))?;
+                    let when = ExcelDateTime::from_ymd(
+                        u16::try_from(chrono::Datelike::year(&d))?,
+                        u8::try_from(chrono::Datelike::month(&d))?,
+                        1,
+                    )?;
+                    ws.write_datetime_with_format(row, c, when, &f)?;
+                }
+                Value::String(t) => {
+                    ws.write_string_with_format(row, c, t, &f)?;
+                }
+                v => {
+                    ws.write_number_with_format(row, c, number(v).unwrap_or(0.0), &f)?;
+                }
+            }
+        }
+    }
+    let first_note = last + 2; // 0-based row of the first note (a blank row after the total)
+    for (k, r) in table.iter().skip(last + 1).enumerate() {
+        let row = u32::try_from(first_note + k)?;
+        let text = r[0].as_str().unwrap_or_default();
+        ws.merge_range(row, 0, row, 6, text, &note)?;
+        ws.set_row_height(row, 31)?;
+    }
+    ws.set_row_height(0, 29)?;
+    ws.set_row_height(1, 42)?;
+    for (c, w) in [16.0, 25.0, 25.0, 19.0, 27.0, 18.0, 30.0].into_iter().enumerate() {
+        ws.set_column_width(u16::try_from(c)?, w)?;
+    }
+    ws.set_freeze_panes(2, 1)?;
+    ws.autofilter(1, 0, u32::try_from(last - 1)?, 6)?;
+    let end = u32::try_from(first_note + table.len().saturating_sub(last + 1))?.saturating_sub(1);
+    ws.set_landscape();
+    ws.set_paper_size(9);
+    ws.set_print_fit_to_pages(1, 1);
+    ws.set_print_center_horizontally(true);
+    ws.set_print_area(0, 0, end, 6)?;
+    wb.save(path)?;
+    Ok(())
+}
+
+/// `report_table`: the saved sheet read back as openpyxl reads it (rows with a value, 7 cells each, a month as its
+/// time, a number through `%.16g`).
+pub fn read_back(path: &std::path::Path) -> Result<Vec<Value>> {
+    use ultron_core::xlsx::Cell;
+    let rows = ultron_core::xlsx::read_rows(path, None)?;
+    Ok(rows
+        .into_iter()
+        .filter(|r| r.iter().any(|c| !matches!(c, Cell::Empty)))
+        .map(|r| {
+            let mut cells: Vec<Value> = r
+                .iter()
+                .map(|c| match c {
+                    Cell::Empty => Value::Null,
+                    Cell::Bool(b) => json!(b),
+                    Cell::Int(i) => json!(i),
+                    Cell::Float(f) => openpyxl_number(*f),
+                    Cell::Text(t) => json!(t),
+                    Cell::Date(d) => json!(format!("{} 00:00:00.000000", d.format("%Y-%m-%d"))),
+                    Cell::DateTime(t) => json!(crate::shadow_kit::time_text(t)),
+                })
+                .collect();
+            cells.resize(7, Value::Null);
+            Value::Array(cells)
+        })
+        .collect())
 }
 
 pub fn shadow(b: &Bundle) -> Result<Report> {
@@ -420,5 +706,44 @@ mod tests {
         assert_eq!(comma0(1221000.5), "1,221,000");
         assert_eq!(comma0(-1234.6), "-1,235");
         assert_eq!(comma0(999.4), "999");
+    }
+
+    /// The whole run's own steps on the two recorded Python runs: the workbook written, read back as openpyxl reads
+    /// it, the text and the dashboard lines from what was read back, all exactly as the Python run recorded them.
+    #[test]
+    fn workbook_reads_back_as_python_recorded() {
+        for name in ["ajio_ads", "ajio_ads_year"] {
+            let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("../../fixtures/golden/shadow/{name}.json"));
+            let b: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("json");
+            let ledger = entries(b["ledger"].as_array().expect("ledger")).expect("entries");
+            let made = table(&ledger).expect("table");
+            let dir = tempfile::tempdir().expect("tmp");
+            let out = dir.path().join("AJIO_Simple_Monthly_G4_Charges.xlsx");
+            write_report(&out, &made).expect("write");
+            let back = read_back(&out).expect("read back");
+            assert_eq!(Value::Array(back.clone()), b["table"], "{name} table");
+            let p = &b["period"];
+            let day = |k: &str| parse_date(p[k].as_str().expect("day")).expect("date");
+            let n = p["lines"].as_i64().expect("lines");
+            assert_eq!(
+                summary(&back, day("start"), day("end"), n),
+                b["text"].as_str().expect("text"),
+                "{name}"
+            );
+            assert_eq!(Value::Array(months(&back)), b["months"], "{name} months");
+        }
+    }
+
+    #[test]
+    fn numbers_as_openpyxl_reads_them() {
+        assert_eq!(openpyxl_number(125000.0), json!(125000));
+        assert_eq!(openpyxl_number(0.1 + 0.2), json!(0.3));
+        assert_eq!(openpyxl_number(-0.5), json!(-0.5));
+        assert_eq!(openpyxl_number(1e20), json!(1e20));
+        assert_eq!(openpyxl_number(0.00001234), json!(0.00001234));
+        assert_eq!(ledger_value(&json!("a\rb")), json!("a_x000D_b"));
+        assert_eq!(ledger_value(&json!(1.0)), json!(1));
+        assert_eq!(ledger_value(&json!("")), json!(""));
     }
 }
