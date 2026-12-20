@@ -1503,7 +1503,11 @@ def mp_route(state: dict) -> Route:
             return answer(200, {"data": [{"id": 78, "status": "COMPLETED", "successFileName": "styles.csv"}]})
         if path == "/api/pricing/jobtracker/download":
             csv_text = b"brand,article type,ARTICLE NO,COLOR,STYLE ID,MRP\nB,Kurta,A1,Red,11,999\nB,Kurta,A2,Blue,12,899\n"
-            return answer(200, gzip.compress(csv_text, mtime=0), [("content-type", "application/octet-stream")])
+            # the gzip header's OS byte differs by Python version (3.12 writes 3, 3.13 writes 255): fixed at 255 so the
+            # golden file is the same on every machine (CI compares it byte for byte)
+            body = bytearray(gzip.compress(csv_text, mtime=0))
+            body[9] = 255
+            return answer(200, bytes(body), [("content-type", "application/octet-stream")])
         if path == "/api/spf/v2/getTickets":
             page = int(q["page"])
             rows = [[{"ticketId": 1, "orderLineId": 10, "orderId": 100, "issueCategory": "Wrong product",
