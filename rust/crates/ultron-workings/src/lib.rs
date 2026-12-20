@@ -30,6 +30,7 @@ pub mod reports_batch;
 pub mod returns;
 pub mod returns_book;
 pub mod shadow_kit;
+pub mod sjit_files;
 pub mod sla;
 pub mod sms_catchup;
 pub mod stock_out;

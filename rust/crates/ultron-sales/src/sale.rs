@@ -245,10 +245,13 @@ fn data_through(stamp: Option<NaiveDateTime>, today: NaiveDate) -> Option<NaiveD
     Some(stamp.date().min(today) - Duration::days(1))
 }
 
-type Counts = BTreeMap<NaiveDate, i64>;
+/// Units per day.
+pub type Counts = BTreeMap<NaiveDate, i64>;
 
-/// `sjit.parse` on the recorded report lines: (gross per day, cancel per day, days held in full).
-fn sjit(e: &Value) -> (Counts, Counts, BTreeSet<NaiveDate>) {
+/// `sjit.parse` on the recorded report lines (`{"today", "texts"}`: each file's rows as the sale bot records them,
+/// `ultron_workings::sjit_files::texts`): (gross per day, cancel per day, days held in full). The morning report's
+/// whole Rust run counts its report files with it too.
+pub fn sjit(e: &Value) -> (Counts, Counts, BTreeSet<NaiveDate>) {
     let today = e.get("today").and_then(date).unwrap_or_default();
     let texts: Vec<Vec<serde_json::Map<String, Value>>> = arr(e.get("texts"))
         .iter()

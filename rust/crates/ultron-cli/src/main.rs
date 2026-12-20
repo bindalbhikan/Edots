@@ -11,6 +11,7 @@ mod run_ajio_ads;
 mod run_erp_oms_return;
 mod run_evening;
 mod run_flipkart_calc;
+mod run_morning;
 mod run_ready_stock;
 mod run_stock_update;
 

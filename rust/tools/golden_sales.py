@@ -13,7 +13,8 @@ import sys
 import tempfile
 from argparse import Namespace
 from contextlib import contextmanager
-from datetime import date, datetime
+from collections import Counter
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -104,6 +105,117 @@ def morning() -> dict:
         "failing": morning_case(BUSY, RuntimeError("Seller Hub said <no> & " + "x" * 80),
                                 ValueError("report missing")),
     }
+
+
+# ---- morning: the sources as read (the whole Rust run, crates/ultron-cli/src/run_morning.rs) -------------------
+
+# OMSGuru order list lines: (day, channel id, units, status); the channel names as the order list names them
+RUN_LINES = [
+    (DAY, "11", 40, "Shipped"), (BEFORE, "11", 30, "Delivered"), (DAY, "12", 5, "Cancelled Before Shipping"),
+    (DAY, "11", 2, " cancelled "), (BEFORE, "13", 9, "Removed before shipping"), (DAY, "", 3, "Open"),
+    (DAY, "99", 4, "Open"), (BEFORE, "14", 25, "Shipped"), (DAY, "15", 6, "Open"), (BEFORE, "15", 20, "Shipped"),
+    (DAY, "16", 1, "RTO"), (BEFORE, "17", 11, "Shipped"), (DAY, "12", 7, "Packed"), (BEFORE, "18", 2, "CANCELLED"),
+]
+RUN_NAMES = {"11": "BINDAL EXPORTS LIMITED - MYNTRA", "12": "BINDAL EXPORTS LIMITED - Ajio Api", "13": "Ajio",
+             "14": "BINDAL EXPORTS LIMITED - Flipkart", "15": "Meesho", "16": "FBF", "17": "BINDAL EXIM - Nykaa Fashion",
+             "18": "SJIT"}
+SJIT_HEAD = "Order Line Id,Created On,PO_TYPE,Order Status,Cancelled On,Packed On"
+SJIT_PORTAL = "\n".join([SJIT_HEAD,
+                         "L1,2026-12-13 10:00:00,SJIT,C,,2026-12-14 07:30:00",
+                         "L2,2026-12-13 11:00:00,FBM,F,2026-12-13 12:00:00,",
+                         "L3,2026-12-06 09:00:00,SJIT,F,,",
+                         "L4,2026-12-06 09:30:00,PPMP,C,,",
+                         "L5,2026-12-13 23:00:00,sjit,C,,"]) + "\n"
+SJIT_DROPPED = "\n".join(["order line id,created on,po_type,order status,cancelled on",
+                          "L1,2026-12-13 10:00:00,SJIT,F,2026-12-13 10:30:00",
+                          "L6,2026-12-06 08:00:00,SJIT,C,",
+                          "L7,2026-12-12 08:00:00,SJIT,C,"]) + "\n"
+
+
+def morning_run_case(fbf, portal, dropped, warn: str = "") -> dict:
+    """A whole morning run with only the outside services faked: OMSGuru's order list lines (the real oms_counts and
+    units_by_channel count them), Flipkart's FBF units, the partner portal's reports and the SJIT Drive folder (the real
+    sjit_source and sjit.parse read them). The inputs go with the bundle."""
+    from ultron.portals import omsguru_orders as oo
+    from ultron.workings.core import clients, rust_shadow
+    from ultron.workings.morning import pipeline
+    from ultron.workings.portals import myntra as mp
+    from ultron.workings.sale import pipeline as sale
+    from ultron.workings.sale import sjit
+    from ultron.core import config as core_config
+
+    def order_lines(client, days, max_pages=80):
+        return [{"day": d, "channel": c, "qty": q, "status": s} for d, c, q, s in RUN_LINES if d in days], RUN_NAMES
+
+    def fbf_source(days):
+        if isinstance(fbf, Exception):
+            raise fbf
+        return Counter({BEFORE: fbf[1], DAY: fbf[0]}), Counter({DAY: fbf[2]})
+
+    class Portal:
+        def reports(self, days, extra_from=None, wait_minutes=20, poll_seconds=30, ask=True):
+            assert not ask and extra_from == DAY - timedelta(days=29)
+            if isinstance(portal, Exception):
+                raise portal
+            return [(name, text.encode("utf-8")) for name, text in portal[0]], set(portal[1])
+
+        def cookies(self):
+            return [{"name": "at", "value": "x"}]
+
+    def myntra_portal(alerts):
+        if warn:
+            alerts.append(warn)
+        return Portal()
+
+    def files_from_drive(folder_id, limit=10):
+        if isinstance(dropped, Exception):
+            raise dropped
+        return [(name, text.encode("utf-8")) for name, text in dropped]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        out_dir = lambda bot: (out / bot).mkdir(parents=True, exist_ok=True) or out / bot  # noqa: E731
+        patches = [(oo, "order_lines", order_lines), (clients, "omsguru", lambda: None),
+                   (pipeline, "fbf_source", fbf_source), (sale, "myntra_portal", myntra_portal),
+                   (sale, "output_dir", out_dir), (mp, "save_to_worker", lambda env, cookies, account="MAIN": True),
+                   (sjit, "files_from_drive", files_from_drive), (pipeline, "comment", lambda text: ""),
+                   (rust_shadow, "output_dir", out_dir)]
+        env = {"RUST_SHADOW": "1", "DROP_MIN_UNITS": None, "DROP_PCT": None, "SJIT_DRIVE_FOLDER_ID": "folder",
+               "SJIT_FETCH_DAYS": None, "SJIT_WAIT_MINUTES": None}
+        with patched(patches, env):
+            pipeline.run(Namespace(day=DAY.isoformat(), no_comment=True, no_telegram=True))
+        bundle = bundle_of(out, "morning")
+    cfg = core_config.get()
+    err = lambda e: {"error": str(e)} if isinstance(e, Exception) else None  # noqa: E731
+    bundle["in"] = {
+        "today": date.today().isoformat(),
+        "lines": [[d.isoformat(), c, q, s] for d, c, q, s in RUN_LINES], "names": RUN_NAMES,
+        "channels": {"strip_prefix": list(cfg.channel_prefixes), "names": [[k, v] for k, v in cfg.channel_names.items()]},
+        "fbf": err(fbf) or [fbf[0], fbf[1], fbf[2]],
+        "portal": err(portal) or {"files": portal[0], "fetched": [d.isoformat() for d in portal[1]]},
+        "portal_session_expired": isinstance(portal, mp.SessionExpired),
+        "dropped": err(dropped) or dropped, "warn": warn,
+    }
+    return bundle
+
+
+def morning_run() -> dict:
+    """Busy (every source read, the dropped report older than the portal's), SJIT short of a day, every source failing."""
+    files = [("Seller_Orders_Report_1.csv", SJIT_PORTAL)]
+    return {
+        "busy": morning_run_case((12, 4, 1), (files, [DAY, BEFORE]), [("dropped.csv", SJIT_DROPPED)],
+                                 warn="Myntra portal session expires 15 Dec 10:00 (in 1 day(s))"),
+        "short": morning_run_case((0, 0, 0), ([("Seller_Orders_Report_2.csv", SJIT_HEAD + "\nL8,2026-12-13 05:00:00,SJIT,C,,\n")],
+                                              [DAY]), []),
+        "failing": morning_run_case(RuntimeError("Seller Hub said <no> & " + "x" * 80),
+                                    RuntimeError("portal down: HTTP 502 " + "y" * 90), RuntimeError("Drive <gone>")),
+        "expired": morning_run_case((1, 0, 0), _expired(), [("dropped.csv", SJIT_DROPPED)]),
+    }
+
+
+def _expired():
+    from ultron.workings.portals import myntra as mp
+    return mp.SessionExpired("portal answered HTTP 401: logged out")
 
 
 # ---- Flipkart TAT ----------------------------------------------------------------------------------------------

@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 14] = [
+pub const BOTS: [(&str, &str); 15] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -39,6 +39,7 @@ pub const BOTS: [(&str, &str); 14] = [
     ("erp-oms-return", "ERP to OMSGuru returns"),
     ("ajio-ads", "AJIO ads / TOT gap"),
     ("flipkart-calc", "Flipkart calculator"),
+    ("morning", "Morning report"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
@@ -232,7 +233,9 @@ pub fn main(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let (mut rehearse, mut no_telegram, mut dry_run) = (false, false, false);
+    // --day: mis and morning
     let mut mis_day: Option<String> = None;
+    let mut no_comment = false;
     let (mut no_upload, mut since, mut limit, mut if_missing, mut file) =
         (false, None::<String>, 0usize, false, None::<String>);
     // the writers: --no-telegram there prints the text but still changes OMSGuru and Drive in Python, while Ctx holds
@@ -241,7 +244,8 @@ pub fn main(args: &[String]) -> ExitCode {
     let mut rest = args[1..].iter();
     while let Some(a) = rest.next() {
         match a.as_str() {
-            "--day" if *bot == "mis" => mis_day = rest.next().cloned(),
+            "--day" if matches!(bot.as_str(), "mis" | "morning") => mis_day = rest.next().cloned(),
+            "--no-comment" if *bot == "morning" => no_comment = true,
             "--since" if *bot == "ready-stock-orders" => since = rest.next().cloned(),
             "--no-upload"
                 if matches!(
@@ -298,6 +302,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "erp-oms-return" => crate::run_erp_oms_return::run(&ctx),
         "ajio-ads" => crate::run_ajio_ads::run(&ctx),
         "flipkart-calc" => crate::run_flipkart_calc::run(&ctx),
+        "morning" => crate::run_morning::run(&ctx, mis_day.as_deref(), no_comment),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
