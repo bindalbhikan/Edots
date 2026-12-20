@@ -240,8 +240,7 @@ impl Client {
         let mut names = BTreeMap::new();
         let wanted: std::collections::BTreeSet<NaiveDate> = days.iter().copied().collect();
         let warehouses: Vec<Option<String>> = {
-            // warehouses in id order (Python: page order); the lines are the same set either way
-            let w: Vec<Option<String>> = self.warehouses()?.into_keys().map(Some).collect();
+            let w: Vec<Option<String>> = self.warehouse_ids()?.into_iter().map(Some).collect();
             if w.is_empty() { vec![None] } else { w }
         };
         for wh in warehouses {

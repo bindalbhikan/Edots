@@ -24,10 +24,11 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{failures, inv_push, listings, sla, stock_out};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 3] = [
+pub const BOTS: [(&str, &str); 4] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
+    ("listings", "Listing health"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -154,6 +155,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "inv-push" => run_inv_push(&ctx),
         "stock" => run_stock(&ctx),
         "sla" => run_sla(&ctx),
+        "listings" => run_listings(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let code = match result {
@@ -314,24 +316,19 @@ fn python_bundle(ctx: &Ctx) -> Option<Value> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
-/// core/config.py `channel_line`: an OMSGuru channel name as the seller calls it (agent.toml [channels]).
-pub struct ChannelNames {
-    strip_prefix: Vec<String>,
-    names: std::collections::HashMap<String, String>,
-}
-
-impl ChannelNames {
-    pub fn load() -> Result<Self> {
-        let path = ultron_core::config::project_root().join("agent.toml");
-        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        let cfg: toml::Table = toml::from_str(&text).context("agent.toml")?;
-        let ch = cfg.get("channels").and_then(|v| v.as_table());
-        let strip_prefix = ch
+/// core/config.py `channel_line` from agent.toml [channels] (strip_prefix, names).
+pub fn channel_names() -> Result<listings::Names> {
+    let path = ultron_core::config::project_root().join("agent.toml");
+    let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    let cfg: toml::Table = toml::from_str(&text).context("agent.toml")?;
+    let ch = cfg.get("channels").and_then(|v| v.as_table());
+    Ok(listings::Names {
+        strip_prefix: ch
             .and_then(|c| c.get("strip_prefix"))
             .and_then(|v| v.as_array())
             .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
-            .unwrap_or_default();
-        let names = ch
+            .unwrap_or_default(),
+        names: ch
             .and_then(|c| c.get("names"))
             .and_then(|v| v.as_table())
             .map(|t| {
@@ -339,29 +336,87 @@ impl ChannelNames {
                     .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
                     .collect()
             })
-            .unwrap_or_default();
-        Ok(Self { strip_prefix, names })
-    }
+            .unwrap_or_default(),
+    })
+}
 
-    pub fn line(&self, name: &str) -> String {
-        let mut name = name.to_string();
-        for p in &self.strip_prefix {
-            name = name.replace(p.as_str(), "");
-        }
-        let name = listings::py_strip(&name);
-        self.names.get(name).cloned().unwrap_or_else(|| name.to_string())
+/// The run's clock: a rehearsal takes the Python run's (`now` of its bundle), so the same lines fall in the same
+/// windows; otherwise now.
+fn run_clock(ctx: &Ctx) -> chrono::NaiveDateTime {
+    ctx.rehearse
+        .then(|| python_bundle(ctx))
+        .flatten()
+        .and_then(|b| b["now"].as_str().and_then(ultron_workings::shadow_kit::parse_time))
+        .unwrap_or_else(|| Local::now().naive_local())
+}
+
+/// workings/listings/pipeline.py: OMSGuru's channel listings against its stock (channels with inventory sync on).
+fn run_listings(ctx: &Ctx) -> Result<u8> {
+    let now = run_clock(ctx);
+    let days = num("LISTING_FAIL_DAYS", 7);
+    let client = omsguru()?;
+    let active: std::collections::HashSet<String> = client
+        .channels(false)?
+        .into_iter()
+        .filter(|c| c.inventory_sync)
+        .map(|c| c.id)
+        .collect();
+    let warehouses = client.warehouse_ids()?;
+    let mut tables = Vec::new();
+    if warehouses.is_empty() {
+        tables.push(csv_table(&client.export_inventory()?));
     }
+    for wh in &warehouses {
+        client.set_warehouse(wh)?;
+        tables.push(csv_table(&client.export_inventory()?));
+    }
+    let csvs = tables.iter().map(listings::Csv::of).collect::<Result<Vec<_>>>()?;
+    let stock = listings::stock_of(&csvs)?;
+    if let Some(first) = warehouses.first() {
+        client.set_warehouse(first)?; // the listing pages show the current warehouse's listings
+    }
+    let export = csv_table(&client.export_listings()?);
+    let names = channel_names()?;
+    let table = listings::table_of(&listings::Csv::of(&export)?, &names)?;
+    if table.is_empty() {
+        bail!("The channel listing export came back empty");
+    }
+    let res = listings::check(&table, &stock, &active, now - TimeDelta::days(days))?;
+    let failed_tab: Vec<listings::FailedRow> = client
+        .failed_listings()?
+        .into_iter()
+        .map(|f| listings::FailedRow {
+            channel: f.get("channel").cloned().unwrap_or_default(),
+            sku: f.get("sku").cloned().unwrap_or_default(),
+            failure: f.get("failure").cloned().unwrap_or_default(),
+        })
+        .collect();
+    let unmanaged = i64::try_from(client.unmanaged_count()?)?;
+    println!(
+        "Listings: {} checked, {} in stock not listed, {} over stock, {} capped, {} failed lately, {} in the Failed tab, \
+         {unmanaged} unmanaged",
+        res.listings,
+        res.not_listed.len(),
+        res.over.len(),
+        res.capped.len(),
+        res.failed.len(),
+        failed_tab.len()
+    );
+    ctx.fact(
+        "counts",
+        json!({"listings": res.listings, "not_listed": res.not_listed.len(), "over": res.over.len(),
+               "capped": res.capped.len(), "failed": res.failed.len()}),
+    );
+    let report = listings::message(&res, &failed_tab, unmanaged, now, days, &names)?;
+    let text = send_report(ctx, &report, "Listing_health")?;
+    ctx.fact("text", json!(text));
+    Ok(0)
 }
 
 /// workings/sla/pipeline.py: orders due today or overdue and not ready to ship (Myntra from the Seller API).
 fn run_sla(ctx: &Ctx) -> Result<u8> {
     // a rehearsal takes the Python run's clock, so the same orders count as over / today
-    let now = ctx
-        .rehearse
-        .then(|| python_bundle(ctx))
-        .flatten()
-        .and_then(|b| b["now"].as_str().and_then(ultron_workings::shadow_kit::parse_time))
-        .unwrap_or_else(|| Local::now().naive_local());
+    let now = run_clock(ctx);
     let days: Vec<NaiveDate> = (0..num("SLA_ORDER_DAYS", 8))
         .map(|i| now.date() - TimeDelta::days(i))
         .collect();
@@ -448,7 +503,7 @@ fn run_sla(ctx: &Ctx) -> Result<u8> {
         lines.len(),
         risk.len()
     );
-    let cn = ChannelNames::load()?;
+    let cn = channel_names()?;
     let chans: std::collections::HashMap<String, String> = lines
         .iter()
         .map(|r| {
@@ -647,7 +702,7 @@ fn run_stock(ctx: &Ctx) -> Result<u8> {
     let (min_sold, cover) = (num("STOCK_MIN_SOLD", 7), num("STOCK_DAYS", 3) as f64);
     let client = omsguru()?;
     let mut tables = Vec::new();
-    let warehouses: Vec<String> = client.warehouses()?.into_keys().collect();
+    let warehouses: Vec<String> = client.warehouse_ids()?;
     if warehouses.is_empty() {
         tables.push(csv_table(&client.export_inventory()?));
     }

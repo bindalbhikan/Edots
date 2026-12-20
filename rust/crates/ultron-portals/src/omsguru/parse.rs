@@ -489,6 +489,25 @@ pub fn warehouses(html: &str) -> BTreeMap<String, String> {
     out
 }
 
+/// The warehouse picker's (id, name) in page order, as Python's dict keeps them (an id twice: first place, last name).
+pub fn warehouse_list(html: &str) -> Vec<(String, String)> {
+    let d = doc(html);
+    let top = root(&d);
+    let picker = select_one(top, "#forceWarehouseSelector")
+        .or_else(|| select_one(top, r#"select[id*="arehouse" i], select[name*="arehouse" i]"#));
+    let mut out: Vec<(String, String)> = Vec::new();
+    for o in picker.map(|p| select(p, "option")).unwrap_or_default() {
+        let value = attr(o, "value").unwrap_or("");
+        if DIGITS.is_match(value) {
+            match out.iter_mut().find(|(k, _)| k == value) {
+                Some(slot) => slot.1 = text_of(Some(o)),
+                None => out.push((value.to_string(), text_of(Some(o)))),
+            }
+        }
+    }
+    out
+}
+
 /// The search box's answer: the internal order ids that match (an AWB only when its label is the term, any case).
 pub fn search_hits(body: &str, term: &str, kind: &str) -> Result<Vec<String>, LayoutError> {
     if body.trim().is_empty() {
@@ -590,6 +609,15 @@ pub fn csrf_token(html: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn warehouse_list_keeps_page_order() {
+        let html = r#"<select id="forceWarehouseSelector"><option value="">pick</option><option value="9">B</option><option value="3">A</option><option value="9">B2</option></select>"#;
+        assert_eq!(
+            super::warehouse_list(html),
+            vec![("9".to_string(), "B2".to_string()), ("3".to_string(), "A".to_string())]
+        );
+    }
+
     use super::*;
 
     #[test]

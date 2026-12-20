@@ -272,6 +272,14 @@ impl Client {
         Ok(parse::warehouses(&self.page("/orders")?))
     }
 
+    /// The warehouse ids in the picker's order (Python `list(client.warehouses())`).
+    pub fn warehouse_ids(&self) -> Result<Vec<String>> {
+        Ok(parse::warehouse_list(&self.page("/orders")?)
+            .into_iter()
+            .map(|(k, _)| k)
+            .collect())
+    }
+
     pub fn set_warehouse(&self, warehouse_id: &str) -> Result<()> {
         self.page(&format!("/orders/setCurWarehouse/{warehouse_id}"))?;
         Ok(())
