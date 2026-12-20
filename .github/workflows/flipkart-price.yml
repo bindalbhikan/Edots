@@ -39,6 +39,7 @@ env:
 # read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
 permissions:
   contents: read
+  actions: read
 
 jobs:
   # 5 parts at once (owner, 14 Nov 2026): one job took ~5 listings a minute, ~2,500 listings do not

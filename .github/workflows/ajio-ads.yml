@@ -19,6 +19,7 @@ concurrency:
 # read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
 permissions:
   contents: read
+  actions: read
 
 jobs:
   run:
