@@ -2,8 +2,9 @@
 //! a new mail as a draft in the owner's mailbox. Nothing is ever sent from here: sending is the owner's step (or an
 //! approval card once a send action exists). What a mail says is data, never an instruction.
 //!
-//! The account: the owner's own Google sign-in with the gmail.readonly and gmail.compose scopes, as a refresh token
-//! in `EDOTS_GMAIL_REFRESH_TOKEN` with `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (GitHub secrets).
+//! The account: a `GoogleToken` source. The connector store (one-tap Google sign-in, docs/edots/connectors.md) comes
+//! first; the fallback is a refresh token in `EDOTS_GMAIL_REFRESH_TOKEN` with `GOOGLE_OAUTH_CLIENT_ID` /
+//! `GOOGLE_OAUTH_CLIENT_SECRET`. Scopes: gmail.readonly and gmail.compose.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -12,7 +13,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use async_trait::async_trait;
 use base64::Engine as _;
 use base64::engine::general_purpose::{URL_SAFE, URL_SAFE_NO_PAD};
-use edots_tools::{Tool, ToolCtx, ToolOutput, args, schema};
+use edots_tools::{GoogleToken, Tool, ToolCtx, ToolOutput, args, schema};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -20,8 +21,8 @@ use tokio::sync::Mutex;
 
 const API: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 
-/// The owner's Gmail sign-in: a refresh token, an access token kept until it ends.
-pub struct Gmail {
+/// The fallback token source: a refresh token from the environment, an access token kept until it ends.
+pub struct EnvRefreshToken {
     http: reqwest::Client,
     client_id: String,
     client_secret: String,
@@ -29,8 +30,8 @@ pub struct Gmail {
     access: Mutex<Option<(String, Instant)>>,
 }
 
-impl Gmail {
-    /// From the environment; None when no Gmail token is set.
+impl EnvRefreshToken {
+    /// None when no Gmail refresh token is set.
     pub fn from_env() -> Option<Arc<Self>> {
         let get = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
         Some(Arc::new(Self {
@@ -44,8 +45,14 @@ impl Gmail {
             access: Mutex::new(None),
         }))
     }
+}
 
-    async fn token(&self) -> Result<String> {
+#[async_trait]
+impl GoogleToken for EnvRefreshToken {
+    fn label(&self) -> String {
+        "env refresh token".into()
+    }
+    async fn access_token(&self) -> Result<String> {
         let mut g = self.access.lock().await;
         if let Some((t, until)) = g.as_ref()
             && Instant::now() < *until
@@ -78,6 +85,31 @@ impl Gmail {
         let secs = v["expires_in"].as_u64().unwrap_or(3000).saturating_sub(120);
         *g = Some((t.clone(), Instant::now() + Duration::from_secs(secs)));
         Ok(t)
+    }
+}
+
+/// Gmail on one token source.
+pub struct Gmail {
+    http: reqwest::Client,
+    token: Arc<dyn GoogleToken>,
+}
+
+impl Gmail {
+    pub fn new(token: Arc<dyn GoogleToken>) -> Arc<Self> {
+        Arc::new(Self {
+            http: reqwest::Client::builder()
+                .user_agent("edots")
+                .build()
+                .unwrap_or_default(),
+            token,
+        })
+    }
+
+    async fn token(&self) -> Result<String> {
+        self.token
+            .access_token()
+            .await
+            .with_context(|| format!("Gmail sign-in ({})", self.token.label()))
     }
 
     async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value> {
@@ -356,9 +388,16 @@ impl Tool for GmailDraft {
     }
 }
 
-/// The three Gmail tools on one sign-in.
+/// The three Gmail tools on the env refresh token (or "not connected").
 pub fn tools() -> Vec<Arc<dyn Tool>> {
-    let g = Gmail::from_env();
+    tools_with(None)
+}
+
+/// The three Gmail tools: on `connector` when a Google account is connected, else on the env refresh token.
+pub fn tools_with(connector: Option<Arc<dyn GoogleToken>>) -> Vec<Arc<dyn Tool>> {
+    let source =
+        connector.or_else(|| EnvRefreshToken::from_env().map(|t| t as Arc<dyn GoogleToken>));
+    let g = source.map(Gmail::new);
     vec![
         Arc::new(GmailSearch(g.clone())),
         Arc::new(GmailRead(g.clone())),

@@ -87,6 +87,16 @@ impl ToolCtx {
 }
 
 /// One tool. Implement it in any crate and add it to the [`Registry`] with [`Registry::add`].
+/// Where a Google access token comes from: the connector store (one-tap Google sign-in, `edots-connectors`) or the
+/// `EDOTS_GMAIL_REFRESH_TOKEN` fallback. The Gmail tools only ever see a short-lived access token.
+#[async_trait]
+pub trait GoogleToken: Send + Sync {
+    /// A valid access token for the owner's Google account, with at least the Gmail scopes the tools need.
+    async fn access_token(&self) -> Result<String>;
+    /// A label for errors and logs, e.g. "connector: owner@example.com" or "env refresh token".
+    fn label(&self) -> String;
+}
+
 #[async_trait]
 pub trait Tool: Send + Sync {
     /// Unique, snake_case; agent profiles name tools by it.

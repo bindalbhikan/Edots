@@ -41,6 +41,21 @@ pub struct ToolOutput { pub text: String, pub files: Vec<PathBuf> }
   `docs_search` (tantivy; may replace `knowledge_search`'s engine under the same name), `portal_call`, `run_query`
   (DuckDB), `read_pdf`, `read_image`, `browser_read`, `gmail_read`, `gmail_draft`.
 
+## Google token (`edots_tools::GoogleToken`)
+
+```rust
+#[async_trait]
+pub trait GoogleToken: Send + Sync {
+    async fn access_token(&self) -> Result<String>; // short-lived, Gmail scopes
+    fn label(&self) -> String;                       // for errors and logs
+}
+```
+
+The Gmail tools take one: `edots_gmail::tools_with(Some(source))`. The connector store (`edots-connectors`, one-tap
+Google sign-in) implements it; with no connected Google account `tools_with(None)` falls back to
+`EDOTS_GMAIL_REFRESH_TOKEN`, else the tools answer "not connected". `edots-cli`'s `registry()` passes the connector
+source once it exists.
+
 ## Outside effects (`edots_tools::Ops`)
 
 `run_action`, `propose`, `runs`, `run`, `send_message`, `send_file`. `LiveOps` (worker + GitHub + Telegram),

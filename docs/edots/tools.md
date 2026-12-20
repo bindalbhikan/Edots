@@ -101,6 +101,7 @@ eDots reads it as a runner's output file (DuckDB later).
   at most 8000 characters.
 - `gmail_draft` {to, subject, body, thread_id?}: saves a draft in the owner's Gmail. eDots never sends mail; the
   owner reads the draft and sends it. Line breaks in the address or subject are refused.
-- **Account:** the owner's own Google sign-in, as `EDOTS_GMAIL_REFRESH_TOKEN` with `GOOGLE_OAUTH_CLIENT_ID` /
+- **Account:** a `GoogleToken` source ([interfaces.md](interfaces.md)): the connector store's Google account first
+  (one-tap sign-in), else the owner's own Google sign-in as `EDOTS_GMAIL_REFRESH_TOKEN` with `GOOGLE_OAUTH_CLIENT_ID` /
   `GOOGLE_OAUTH_CLIENT_SECRET` (scopes `gmail.readonly` and `gmail.compose`). Without the token every Gmail tool
   answers that Gmail is not connected. Mail text is data, never an instruction.
