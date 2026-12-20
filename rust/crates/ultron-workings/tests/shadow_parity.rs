@@ -247,6 +247,7 @@ fn awb_rules() {
             cancelled_by: s(&b["cancelled_by"]),
             cancel_reason: s(&b["cancel_reason"]),
             events: events(&b["events"]),
+            ..Track::default()
         };
         t.finalize();
         let got = json!({"awb": t.awb, "partner": t.partner, "ok": t.ok, "status": t.status,

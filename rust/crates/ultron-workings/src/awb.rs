@@ -165,7 +165,7 @@ pub struct Event {
     pub remark: String,
 }
 
-/// The parts of models.py `TrackResult` that `finalize` reads or sets.
+/// models.py `TrackResult` (all but `fetched_at` and `raw`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Track {
     pub awb: String,
@@ -176,11 +176,15 @@ pub struct Track {
     pub status_detail: String,
     pub current_location: String,
     pub last_update: String,
+    pub expected_delivery: String,
     pub delivered_on: String,
+    pub origin: String,
+    pub destination: String,
     pub reference_no: String,
     pub flow: String,
     pub cancelled_by: String,
     pub cancel_reason: String,
+    pub error: String,
     pub events: Vec<Event>,
 }
 

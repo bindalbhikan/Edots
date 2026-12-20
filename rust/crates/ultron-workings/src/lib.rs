@@ -7,6 +7,7 @@ pub mod ajio_master;
 pub mod ajio_spf;
 pub mod ajio_tat;
 pub mod awb;
+pub mod couriers;
 pub mod deadstock;
 pub mod erp_oms_return;
 pub mod evening;

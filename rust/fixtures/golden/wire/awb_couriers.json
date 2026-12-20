@@ -1,0 +1,1949 @@
+{
+ "calls": [
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGRpdiBpZD0nQVdCMTIzNDU2Nzg5MDEnPjxkaXYgaWQ9J1NISVAxMjM0NTY3ODkwMSc+PHRhYmxlPjx0cj48dGg+U3RhdHVzIDo8L3RoPjx0ZD4gU2hpcG1lbnQgIERlbGl2ZXJlZCA8L3RkPjwvdHI+PHRyPjx0aD5SZWZlcmVuY2UgTm88L3RoPjx0ZD5SRUYtMTIzNDU2Nzg5MDE8L3RkPjwvdHI+PHRyPjx0aD5Gcm9tPC90aD48dGQ+U1VSQVQ8L3RkPjwvdHI+PHRyPjx0aD5Ubzo8L3RoPjx0ZD5QVU5FPC90ZD48L3RyPjx0cj48dGg+RGF0ZSBvZiBEZWxpdmVyeTwvdGg+PHRkPjE0IERlYyAyMDI2PC90ZD48L3RyPjx0cj48dGQ+bm8gaGVhZGVyPC90ZD48L3RyPjwvdGFibGU+PC9kaXY+PGRpdiBpZD0nU0NBTjEyMzQ1Njc4OTAxJz48dGFibGU+PHRoZWFkPjx0cj48dGg+TG9jYXRpb248L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD5TVVJBVDwvdGQ+PHRkPlNoaXBtZW50IFBpY2tlZCBVcDwvdGQ+PHRkPjEyIERlYyAyMDI2PC90ZD48dGQ+MTg6MDU8L3RkPjwvdHI+PHRyPjx0ZD5QVU5FPC90ZD48dGQ+U2hpcG1lbnQgIERlbGl2ZXJlZDwvdGQ+PHRkPjE0IERlYyAyMDI2PC90ZD48dGQ+MTE6NDA8L3RkPjwvdHI+PHRyPjx0ZD5zaG9ydDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9kaXY+PC9kaXY+PGRpdiBpZD0nQVdCMjIyMjIyMjIyMjInPjxwPmVtcHR5PC9wPjwvZGl2PjwvYm9keT48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C11111111111%2C22222222222"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C11111111111%2C22222222222"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+ZGVuaWVkPC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 403,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=99999999999"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=99999999999"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 500,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901%2C99999999999"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PGJvZHk+PGRpdiBpZD0nQVdCMTIzNDU2Nzg5MDEnPjxkaXYgaWQ9J1NISVAxMjM0NTY3ODkwMSc+PHRhYmxlPjx0cj48dGg+U3RhdHVzIDo8L3RoPjx0ZD4gU2hpcG1lbnQgIERlbGl2ZXJlZCA8L3RkPjwvdHI+PHRyPjx0aD5SZWZlcmVuY2UgTm88L3RoPjx0ZD5SRUYtMTIzNDU2Nzg5MDE8L3RkPjwvdHI+PHRyPjx0aD5Gcm9tPC90aD48dGQ+U1VSQVQ8L3RkPjwvdHI+PHRyPjx0aD5Ubzo8L3RoPjx0ZD5QVU5FPC90ZD48L3RyPjx0cj48dGg+RGF0ZSBvZiBEZWxpdmVyeTwvdGg+PHRkPjE0IERlYyAyMDI2PC90ZD48L3RyPjx0cj48dGQ+bm8gaGVhZGVyPC90ZD48L3RyPjwvdGFibGU+PC9kaXY+PGRpdiBpZD0nU0NBTjEyMzQ1Njc4OTAxJz48dGFibGU+PHRoZWFkPjx0cj48dGg+TG9jYXRpb248L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+PHRyPjx0ZD5TVVJBVDwvdGQ+PHRkPlNoaXBtZW50IFBpY2tlZCBVcDwvdGQ+PHRkPjEyIERlYyAyMDI2PC90ZD48dGQ+MTg6MDU8L3RkPjwvdHI+PHRyPjx0ZD5QVU5FPC90ZD48dGQ+U2hpcG1lbnQgIERlbGl2ZXJlZDwvdGQ+PHRkPjE0IERlYyAyMDI2PC90ZD48dGQ+MTE6NDA8L3RkPjwvdHI+PHRyPjx0ZD5zaG9ydDwvdGQ+PC90cj48L3Rib2R5PjwvdGFibGU+PC9kaXY+PC9kaXY+PC9ib2R5PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=12345678901"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+ZGVuaWVkPC9odG1sPg==",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 403,
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=99999999999"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.bluedart.com",
+    "origin": "https://www.bluedart.com",
+    "referer": "https://www.bluedart.com/web/guest/home",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo=99999999999"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sic3RhdHVzIjogeyJzdGF0dXMiOiAiSW4gVHJhbnNpdCIsICJpbnN0cnVjdGlvbnMiOiAiU2hpcG1lbnQgcGlja2VkIHVwIiwgInN0YXR1c0RhdGVUaW1lIjogIjIwMjYtMTItMTNUMDk6MTU6MDAiLCAic3RhdHVzVHlwZSI6ICJVRCJ9LCAicmVmZXJlbmNlTm8iOiAiT1JELTEiLCAib3JpZ2luIjogIlN1cmF0IiwgImRlc3RpbmF0aW9uIjogIkRlbGhpIiwgImV4cGVjdGVkRGF0ZSI6ICIyMDI2LTEyLTE4IiwgIm9yZGVyVHlwZSI6ICJQcmUtcGFpZCIsICJwcm9kdWN0VHlwZSI6ICJCMkMiLCAiY3VycmVudEZsb3ciOiAiZm9yd2FyZCIsICJ0cmFja2luZ1N0YXRlcyI6IFt7ImxhYmVsIjogIlBpY2tlZCIsICJzY2FucyI6IFt7InNjYW5EYXRlVGltZSI6ICIyMDI2LTEyLTEzVDA5OjE1OjAwIiwgInNjYW4iOiAiUGlja2VkIHVwIiwgInNjYW5uZWRMb2NhdGlvbiI6ICJTdXJhdF9IdWIiLCAic2Nhbk5zbFJlbWFyayI6ICJTaGlwbWVudCBwaWNrZWQgdXAifV19XX1dfQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000001"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "dlv-api.delhivery.com",
+    "origin": "https://www.delhivery.com",
+    "referer": "https://www.delhivery.com/track-v2/package/195000000000001",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000001"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW10sICJtZXNzYWdlIjogIldheWJpbGwgbm90IGZvdW5kIn0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000002"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "dlv-api.delhivery.com",
+    "origin": "https://www.delhivery.com",
+    "referer": "https://www.delhivery.com/track-v2/package/195000000000002",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000002"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000003"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "dlv-api.delhivery.com",
+    "origin": "https://www.delhivery.com",
+    "referer": "https://www.delhivery.com/track-v2/package/195000000000003",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000003"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YnVzeTwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 503,
+    "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000003"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "dlv-api.delhivery.com",
+    "origin": "https://www.delhivery.com",
+    "referer": "https://www.delhivery.com/track-v2/package/195000000000003",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000003"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW3sic3RhdHVzIjogeyJzdGF0dXMiOiAiUElDS1VQIiwgImluc3RydWN0aW9ucyI6ICJTaGlwbWVudCBwaWNrZWQgdXAiLCAic3RhdHVzRGF0ZVRpbWUiOiAiMjAyNi0xMi0xM1QwOToxNTowMCIsICJzdGF0dXNUeXBlIjogIlVEIn0sICJyZWZlcmVuY2VObyI6ICJPUkQtMSIsICJvcmlnaW4iOiAiU3VyYXQiLCAiZGVzdGluYXRpb24iOiAiRGVsaGkiLCAiZXhwZWN0ZWREYXRlIjogIjIwMjYtMTItMTgiLCAib3JkZXJUeXBlIjogIlByZS1wYWlkIiwgInByb2R1Y3RUeXBlIjogIkIyQyIsICJjdXJyZW50RmxvdyI6ICJmb3J3YXJkIiwgInRyYWNraW5nU3RhdGVzIjogW3sibGFiZWwiOiAiUGlja2VkIiwgInNjYW5zIjogW3sic2NhbkRhdGVUaW1lIjogIiIsICJzY2FuIjogIlBpY2tlZCB1cCIsICJzY2FubmVkTG9jYXRpb24iOiAiU3VyYXRfSHViIiwgInNjYW5Oc2xSZW1hcmsiOiAiU2hpcG1lbnQgcGlja2VkIHVwIn1dfV19XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000003"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "dlv-api.delhivery.com",
+    "origin": "https://www.delhivery.com",
+    "referer": "https://www.delhivery.com/track-v2/package/195000000000003",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://dlv-api.delhivery.com/v3/unified-tracking-new?wbn=195000000000003"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PG1ldGEgbmFtZT0iY3NyZi10b2tlbiIgY29udGVudD0idG9rMSI+PC9odG1sPg==",
+    "headers": [
+     [
+      "set-cookie",
+      "sid=s1; Path=/"
+     ],
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "ekartlogistics.com",
+    "referer": "https://ekartlogistics.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://ekartlogistics.com/ekartlogistics-web"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJTRExDMTIzNDU2MSI6IHsic291cmNlQ2l0eSI6ICJTdXJhdCIsICJkZXN0aW5hdGlvbkNpdHkiOiAiTXVtYmFpIiwgImV4cGVjdGVkRGVsaXZlcnlEYXRlIjogMTc5NzU2ODIwMDAwMCwgInNoaXBtZW50VHJhY2tpbmdEZXRhaWxzIjogW3siZGF0ZSI6IDE3OTcyMjI2MDAwMDAsICJzdGF0dXNEZXRhaWxzIjogIlNoaXBtZW50IHBpY2tlZCB1cCIsICJjaXR5IjogIlN1cmF0In0sIHsiZGF0ZSI6IDE3OTcyOTgyMDAwMDAsICJzdGF0dXNEZXRhaWxzIjogIk91dCBmb3IgZGVsaXZlcnkiLCAiY2l0eSI6ICJNdW1iYWkifV19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234561"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s1",
+    "csrf-token": "tok1",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234561",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJTRExDMTIzNDU2MiI6IHsic291cmNlQ2l0eSI6ICJTdXJhdCIsICJkZXN0aW5hdGlvbkNpdHkiOiAiTXVtYmFpIiwgImV4cGVjdGVkRGVsaXZlcnlEYXRlIjogMTc5NzU2ODIwMDAwMCwgInNoaXBtZW50VHJhY2tpbmdEZXRhaWxzIjogW3siZGF0ZSI6IDE3OTcyMjI2MDAwMDAsICJzdGF0dXNEZXRhaWxzIjogIlNoaXBtZW50IHBpY2tlZCB1cCIsICJjaXR5IjogIlN1cmF0In0sIHsiZGF0ZSI6IDE3OTcyOTgyMDAwMDAsICJzdGF0dXNEZXRhaWxzIjogIk91dCBmb3IgZGVsaXZlcnkiLCAiY2l0eSI6ICJNdW1iYWkifV19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234562",
+      "SDLC1234560"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "46",
+    "content-type": "application/json",
+    "cookie": "sid=s1",
+    "csrf-token": "tok1",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234562",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PG1ldGEgbmFtZT0iY3NyZi10b2tlbiIgY29udGVudD0idG9rMSI+PC9odG1sPg==",
+    "headers": [
+     [
+      "set-cookie",
+      "sid=s1; Path=/"
+     ],
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "ekartlogistics.com",
+    "referer": "https://ekartlogistics.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://ekartlogistics.com/ekartlogistics-web"
+  },
+  {
+   "answer": {
+    "body_b64": "",
+    "headers": [],
+    "status": 205,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234563"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s1",
+    "csrf-token": "tok1",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234563",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PG1ldGEgbmFtZT0iY3NyZi10b2tlbiIgY29udGVudD0idG9rMiI+PC9odG1sPg==",
+    "headers": [
+     [
+      "set-cookie",
+      "sid=s2; Path=/"
+     ],
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "ekartlogistics.com",
+    "referer": "https://ekartlogistics.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://ekartlogistics.com/ekartlogistics-web"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJTRExDMTIzNDU2MyI6IHsic291cmNlQ2l0eSI6ICJTdXJhdCIsICJkZXN0aW5hdGlvbkNpdHkiOiAiTXVtYmFpIiwgImV4cGVjdGVkRGVsaXZlcnlEYXRlIjogMTc5NzU2ODIwMDAwMCwgInNoaXBtZW50VHJhY2tpbmdEZXRhaWxzIjogW3siZGF0ZSI6IDE3OTcyMjI2MDAwMDAsICJzdGF0dXNEZXRhaWxzIjogIlNoaXBtZW50IHBpY2tlZCB1cCIsICJjaXR5IjogIlN1cmF0In0sIHsiZGF0ZSI6IDE3OTcyOTgyMDAwMDAsICJzdGF0dXNEZXRhaWxzIjogIk91dCBmb3IgZGVsaXZlcnkiLCAiY2l0eSI6ICJNdW1iYWkifV19fQ==",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234563"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s2",
+    "csrf-token": "tok2",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234563",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YmFkIGdhdGV3YXk8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 502,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234564"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s2",
+    "csrf-token": "tok2",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234564",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YmFkIGdhdGV3YXk8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 502,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234564"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s2",
+    "csrf-token": "tok2",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234564",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YmFkIGdhdGV3YXk8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 502,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234564"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s2",
+    "csrf-token": "tok2",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234564",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+YmFkIGdhdGV3YXk8L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 502,
+    "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+   },
+   "body": {
+    "json": {
+     "tracking_ids": [
+      "SDLC1234564"
+     ]
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "32",
+    "content-type": "application/json",
+    "cookie": "sid=s2",
+    "csrf-token": "tok2",
+    "host": "ekartlogistics.com",
+    "origin": "https://ekartlogistics.com",
+    "referer": "https://ekartlogistics.com/ekartlogistics-web/shipmenttrack/SDLC1234564",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "x-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 EKCL/website/1"
+   },
+   "method": "POST",
+   "url": "https://ekartlogistics.com/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+bm8gdG9rZW48L2h0bWw+",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://ekartlogistics.com/ekartlogistics-web"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "ekartlogistics.com",
+    "referer": "https://ekartlogistics.com",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://ekartlogistics.com/ekartlogistics-web"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzdWNjZXNzIjogdHJ1ZSwgImV4cGVjdGVkX2RlbGl2ZXJ5X2RhdGUiOiAiMjAyNi0xMi0xOSIsICJ0cmFja2luZyI6IFt7ImRpc3BsYXlfbmFtZSI6ICJPcmRlciBQbGFjZWQiLCAic3RhdHVzIjogIk9SREVSX1BMQUNFRCIsICJkYXRlIjogIjIwMjYtMTItMTAgMTA6MDA6MDAiLCAibW92ZW1lbnRfdHlwZSI6ICJmb3J3YXJkIiwgImlzX2NvbXBsZXRlIjogdHJ1ZX0sIHsiZGlzcGxheV9uYW1lIjogIkluIFRyYW5zaXQiLCAic3RhdHVzIjogIklOX1RSQU5TSVQiLCAiZGF0ZSI6ICIyMDI2LTEyLTEyIDA4OjMwOjAwIiwgIm1vdmVtZW50X3R5cGUiOiAiZm9yd2FyZCIsICJpc19jdXJyZW50IjogdHJ1ZSwgImlzX2NvbXBsZXRlIjogdHJ1ZSwgInN1Yl9zdGF0dXNfbGlzdCI6IFt7ImRpc3BsYXlfbmFtZSI6ICJSZWFjaGVkIGh1YiIsICJzdGF0dXMiOiAiSFVCX0lOIiwgImRhdGUiOiAiMjAyNi0xMi0xMiAwNzowMDowMCJ9XX0sIHsiZGlzcGxheV9uYW1lIjogIkRlbGl2ZXJlZCIsICJzdGF0dXMiOiAiREVMSVZFUkVEIiwgIm1vdmVtZW50X3R5cGUiOiAiZm9yd2FyZCJ9XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.valmo.in/api/valmo-web/track-order?request_id=1797309016200&tracking_id=VL0000000001"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.valmo.in",
+    "origin": "https://www.valmo.in",
+    "referer": "https://www.valmo.in/track/VL0000000001",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.valmo.in/api/valmo-web/track-order?request_id=1797309016200&tracking_id=VL0000000001"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJzdWNjZXNzIjogZmFsc2UsICJtZXNzYWdlIjogIkludmFsaWQgdHJhY2tpbmcgaWQiLCAidHJhY2tpbmciOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.valmo.in/api/valmo-web/track-order?request_id=1797309016200&tracking_id=VL0000000002"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.valmo.in",
+    "origin": "https://www.valmo.in",
+    "referer": "https://www.valmo.in/track/VL0000000002",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.valmo.in/api/valmo-web/track-order?request_id=1797309016200&tracking_id=VL0000000002"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PHNjcmlwdCBzcmM9Im1haW4uMGExYjJjM2QuanMiPjwvc2NyaXB0PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://tracker.shadowfax.in/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "tracker.shadowfax.in",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://tracker.shadowfax.in/"
+  },
+  {
+   "answer": {
+    "body_b64": "dmFyIGU9e3NmeFRyYWNrU3RhdGljVG9rZW46Im1hZGUtdXAtc2Z4LXRva2VuIix4OjF9",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://tracker.shadowfax.in/main.0a1b2c3d.js"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://tracker.shadowfax.in/main.0a1b2c3d.js"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJvcmRlcl9kZXRhaWxzIjogeyJ0eXBlIjogIlJldiIsICJmaW5hbF9zdGF0dXMiOiAiUGlja2VkIiwgInJlbWFya3MiOiAiUGlja2VkIGZyb20gY3VzdG9tZXIiLCAiZXhwX2RlbGl2ZXJ5X2RhdGUiOiAiMjAyNi0xMi0yMCIsICJvcmRlcl9pZCI6ICJSLTEifSwgImRhdGEiOiBbeyJtYWluX3N0YXR1cyI6ICJQaWNrdXAiLCAic3ViX3N0YXR1cyI6IFsiT3V0IGZvciBwaWNrdXAiLCAiUGlja2VkIl0sICJ0aW1lIjogWyIyMDI2LTEyLTEzVDEwOjAwOjAwIiwgIjIwMjYtMTItMTNUMTQ6MjA6MDAiXX0sIHsibWFpbl9zdGF0dXMiOiAiQ3JlYXRlZCIsICJ0aW1lIjogWyIyMDI2LTEyLTEyVDA5OjAwOjAwIl19XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000001/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "authorization": "Token made-up-sfx-token",
+    "connection": "keep-alive",
+    "host": "saruman.shadowfax.in",
+    "origin": "https://tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000001/"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJtZXNzYWdlIjogIk9yZGVyIGRvZXMgbm90IGV4aXN0In0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 404,
+    "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000002/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "authorization": "Token made-up-sfx-token",
+    "connection": "keep-alive",
+    "host": "saruman.shadowfax.in",
+    "origin": "https://tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000002/"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJvcmRlcl9kZXRhaWxzIjogeyJ0eXBlIjogIlJldiIsICJvcmRlcl9pZCI6ICJSLTkifSwgImRhdGEiOiBbXX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000003/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "authorization": "Token made-up-sfx-token",
+    "connection": "keep-alive",
+    "host": "saruman.shadowfax.in",
+    "origin": "https://tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000003/"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkZXRhaWwiOiAiaW52YWxpZCB0b2tlbiJ9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 401,
+    "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000001/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "authorization": "Token old-token",
+    "connection": "keep-alive",
+    "host": "saruman.shadowfax.in",
+    "origin": "https://tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000001/"
+  },
+  {
+   "answer": {
+    "body_b64": "PGh0bWw+PHNjcmlwdCBzcmM9Im1haW4uMGExYjJjM2QuanMiPjwvc2NyaXB0PjwvaHRtbD4=",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://tracker.shadowfax.in/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "tracker.shadowfax.in",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://tracker.shadowfax.in/"
+  },
+  {
+   "answer": {
+    "body_b64": "dmFyIGU9e3NmeFRyYWNrU3RhdGljVG9rZW46Im1hZGUtdXAtc2Z4LXRva2VuIix4OjF9",
+    "headers": [
+     [
+      "content-type",
+      "text/html; charset=utf-8"
+     ]
+    ],
+    "status": 200,
+    "url": "https://tracker.shadowfax.in/main.0a1b2c3d.js"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://tracker.shadowfax.in/main.0a1b2c3d.js"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJvcmRlcl9kZXRhaWxzIjogeyJ0eXBlIjogIlJldiIsICJmaW5hbF9zdGF0dXMiOiAiUGlja2VkIiwgInJlbWFya3MiOiAiUGlja2VkIGZyb20gY3VzdG9tZXIiLCAiZXhwX2RlbGl2ZXJ5X2RhdGUiOiAiMjAyNi0xMi0yMCIsICJvcmRlcl9pZCI6ICJSLTEifSwgImRhdGEiOiBbeyJtYWluX3N0YXR1cyI6ICJQaWNrdXAiLCAic3ViX3N0YXR1cyI6IFsiT3V0IGZvciBwaWNrdXAiLCAiUGlja2VkIl0sICJ0aW1lIjogWyIyMDI2LTEyLTEzVDEwOjAwOjAwIiwgIjIwMjYtMTItMTNUMTQ6MjA6MDAiXX0sIHsibWFpbl9zdGF0dXMiOiAiQ3JlYXRlZCIsICJ0aW1lIjogWyIyMDI2LTEyLTEyVDA5OjAwOjAwIl19XX0=",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000001/"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "authorization": "Token made-up-sfx-token",
+    "connection": "keep-alive",
+    "host": "saruman.shadowfax.in",
+    "origin": "https://tracker.shadowfax.in",
+    "referer": "https://tracker.shadowfax.in/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://saruman.shadowfax.in/web_app/delivery/track/SF000000001/"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJhbGdvcml0aG0iOiAiU0hBLTI1NiIsICJzYWx0IjogIm1hZGUtdXAtc2FsdD9leHBpcmVzPTEiLCAibWF4bnVtYmVyIjogNTAwMCwgInNpZ25hdHVyZSI6ICJtYWRlLXVwLXNpZ25hdHVyZSIsICJjaGFsbGVuZ2UiOiAiNThhMWQxNTA4YWE5NzQ1ZTEyMGM2YzRkNjY3MTUwOTg1MGM0ZDM2YjNlNDAyNzg2YjgwZTg5N2QwZDNkM2E3YyJ9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://altcha-api.xbees.in/v1/challenge"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "altcha-api.xbees.in",
+    "referer": "https://www.xpressbees.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://altcha-api.xbees.in/v1/challenge"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkb21lc3RpYyI6IFt7Im9yaWdpbiI6ICJTdXJhdCIsICJkZXN0aW5hdGlvbiI6ICJKYWlwdXIiLCAib3JkZXJJZCI6ICJYQi0xIiwgIkVERCI6ICJEZWMgMTksIDIwMjYiLCAic3RhdHVzIjogIkluIFRyYW5zaXQifV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.xpressbees.com/api/tracking"
+   },
+   "body": {
+    "json": {
+     "altchaPayload": "eyJhbGdvcml0aG0iOiJTSEEtMjU2IiwiY2hhbGxlbmdlIjoiNThhMWQxNTA4YWE5NzQ1ZTEyMGM2YzRkNjY3MTUwOTg1MGM0ZDM2YjNlNDAyNzg2YjgwZTg5N2QwZDNkM2E3YyIsIm51bWJlciI6MTIzNCwic2FsdCI6Im1hZGUtdXAtc2FsdD9leHBpcmVzPTEiLCJzaWduYXR1cmUiOiJtYWRlLXVwLXNpZ25hdHVyZSIsInRvb2siOjB9",
+     "awbNo": "14000000000001"
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "297",
+    "content-type": "application/json",
+    "host": "www.xpressbees.com",
+    "origin": "https://www.xpressbees.com",
+    "referer": "https://www.xpressbees.com/shipment/tracking?awbNo=14000000000001",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://www.xpressbees.com/api/tracking"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJvcmRlcklkIjogIlhCLTEiLCAiZGF0YSI6IFt7InNoaXBtZW50RGF0ZSI6ICJEZWMgMTQsIDIwMjYgMTY6MTIiLCAibGFiZWwiOiAiSW4gVHJhbnNpdCIsICJsb2NhdGlvbiI6ICJBaG1lZGFiYWQiLCAiaXNNaWxlc3RvbmUiOiB0cnVlfSwgeyJzaGlwbWVudERhdGUiOiAiMTgtMDQtMjAyNiwgMjItMDQtMjAyNiIsICJsYWJlbCI6ICJQaWNrZWQgVXAiLCAibG9jYXRpb24iOiAiU3VyYXQifV19",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.xpressbees.com/api/tracking/14000000000001"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.xpressbees.com",
+    "origin": "https://www.xpressbees.com",
+    "referer": "https://www.xpressbees.com/shipment/tracking?awbNo=14000000000001",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.xpressbees.com/api/tracking/14000000000001"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJhbGdvcml0aG0iOiAiU0hBLTI1NiIsICJzYWx0IjogIm1hZGUtdXAtc2FsdD9leHBpcmVzPTEiLCAibWF4bnVtYmVyIjogNTAwMCwgInNpZ25hdHVyZSI6ICJtYWRlLXVwLXNpZ25hdHVyZSIsICJjaGFsbGVuZ2UiOiAiNThhMWQxNTA4YWE5NzQ1ZTEyMGM2YzRkNjY3MTUwOTg1MGM0ZDM2YjNlNDAyNzg2YjgwZTg5N2QwZDNkM2E3YyJ9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://altcha-api.xbees.in/v1/challenge"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "altcha-api.xbees.in",
+    "referer": "https://www.xpressbees.com/",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://altcha-api.xbees.in/v1/challenge"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJtZXNzYWdlIjogIkludmFsaWQgQVdCIG51bWJlciJ9",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 400,
+    "url": "https://www.xpressbees.com/api/tracking"
+   },
+   "body": {
+    "json": {
+     "altchaPayload": "eyJhbGdvcml0aG0iOiJTSEEtMjU2IiwiY2hhbGxlbmdlIjoiNThhMWQxNTA4YWE5NzQ1ZTEyMGM2YzRkNjY3MTUwOTg1MGM0ZDM2YjNlNDAyNzg2YjgwZTg5N2QwZDNkM2E3YyIsIm51bWJlciI6MTIzNCwic2FsdCI6Im1hZGUtdXAtc2FsdD9leHBpcmVzPTEiLCJzaWduYXR1cmUiOiJtYWRlLXVwLXNpZ25hdHVyZSIsInRvb2siOjB9",
+     "awbNo": "14000000000002"
+    }
+   },
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "content-length": "297",
+    "content-type": "application/json",
+    "host": "www.xpressbees.com",
+    "origin": "https://www.xpressbees.com",
+    "referer": "https://www.xpressbees.com/shipment/tracking?awbNo=14000000000002",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "POST",
+   "url": "https://www.xpressbees.com/api/tracking"
+  },
+  {
+   "answer": {
+    "body_b64": "eyJkYXRhIjogW119",
+    "headers": [
+     [
+      "content-type",
+      "application/json"
+     ]
+    ],
+    "status": 200,
+    "url": "https://www.xpressbees.com/api/tracking/14000000000002"
+   },
+   "body": null,
+   "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-encoding": "gzip, deflate, br",
+    "accept-language": "en-US,en;q=0.9",
+    "connection": "keep-alive",
+    "host": "www.xpressbees.com",
+    "origin": "https://www.xpressbees.com",
+    "referer": "https://www.xpressbees.com/shipment/tracking?awbNo=14000000000002",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+   },
+   "method": "GET",
+   "url": "https://www.xpressbees.com/api/tracking/14000000000002"
+  }
+ ],
+ "results": [
+  {
+   "result": [
+    "XPRESSBEES",
+    "DELHIVERY",
+    "VALMO",
+    "DELHIVERY",
+    "VALMO",
+    "SHADOWFAX",
+    "EKART",
+    "BLUEDART",
+    "DELHIVERY",
+    "XPRESSBEES",
+    null,
+    "BLUEDART"
+   ],
+   "step": "resolve"
+  },
+  {
+   "result": [
+    [],
+    [
+     "BLUEDART"
+    ],
+    []
+   ],
+   "step": "alternatives"
+  },
+  {
+   "result": [
+    "",
+    "",
+    "",
+    "2026-12-15T10:00:00",
+    "2026-12-15T10:00:00",
+    "2026-12-15T10:00:00",
+    "2026-12-15T10:00:00",
+    "2026-12-15T10:00:00",
+    "2026-12-15T00:00:00",
+    "2026-06-18T16:12:00",
+    "1970-01-01T06:03:46",
+    "2026-07-15T22:41:00",
+    "2026-07-15T00:00:00",
+    "2026-12-05T09:30:00",
+    "2026-12-05T00:00:00",
+    "2026-12-05T00:00:00",
+    "2026-12-05T00:00:00",
+    "2026-04-18T00:00:00",
+    "2026-12-15T10:00:00",
+    "2026-12-15T10:00:00",
+    "not a date"
+   ],
+   "step": "to_iso"
+  },
+  {
+   "result": "eyJhbGdvcml0aG0iOiJTSEEtMjU2IiwiY2hhbGxlbmdlIjoiNzEyNDE2M2YxYTU0YjZlNDhiMmIyM2YyZWFlMGYwNjk3YTY3MmVlMjhkY2YyNWZjYmQxYzc1NGEwMzRiOWRlNiIsIm51bWJlciI6NzcsInNhbHQiOiJtYWRlLXVwLXNhbHQ/ZXhwaXJlcz0xIiwic2lnbmF0dXJlIjoibWFkZS11cC1zaWduYXR1cmUiLCJ0b29rIjowfQ==",
+   "step": "altcha"
+  },
+  {
+   "error": "ALTCHA challenge unsolved within maxnumber",
+   "step": "altcha unsolved"
+  },
+  {
+   "result": [
+    {
+     "awb": "12345678901",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "PUNE",
+     "delivered_on": "2026-12-14T00:00:00",
+     "destination": "PUNE",
+     "error": "",
+     "events": [
+      {
+       "location": "SURAT",
+       "remark": "",
+       "status": "Shipment Picked Up",
+       "timestamp": "2026-12-12T18:05:00"
+      },
+      {
+       "location": "PUNE",
+       "remark": "",
+       "status": "Shipment Delivered",
+       "timestamp": "2026-12-14T11:40:00"
+      }
+     ],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "2026-12-14T11:40:00",
+     "ok": true,
+     "origin": "SURAT",
+     "partner": "BLUEDART",
+     "reference_no": "REF-12345678901",
+     "status": "DELIVERED",
+     "status_detail": "Shipment Delivered",
+     "status_raw": "Shipment Delivered"
+    },
+    {
+     "awb": "11111111111",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "",
+     "delivered_on": "",
+     "destination": "",
+     "error": "not handed over to Blue Dart yet (no record)",
+     "events": [],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "",
+     "ok": false,
+     "origin": "",
+     "partner": "BLUEDART",
+     "reference_no": "",
+     "status": "NOT_FOUND",
+     "status_detail": "",
+     "status_raw": ""
+    },
+    {
+     "awb": "22222222222",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "",
+     "delivered_on": "",
+     "destination": "",
+     "error": "no scan data on result page",
+     "events": [],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "",
+     "ok": true,
+     "origin": "",
+     "partner": "BLUEDART",
+     "reference_no": "",
+     "status": "NOT_FOUND",
+     "status_detail": "",
+     "status_raw": ""
+    }
+   ],
+   "step": "bluedart many"
+  },
+  {
+   "result": {
+    "awb": "99999999999",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "RuntimeError: HTTP 403",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "FORWARD",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "BLUEDART",
+    "reference_no": "",
+    "status": "UNKNOWN",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "bluedart refused"
+  },
+  {
+   "result": [
+    {
+     "awb": "12345678901",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "PUNE",
+     "delivered_on": "2026-12-14T00:00:00",
+     "destination": "PUNE",
+     "error": "",
+     "events": [
+      {
+       "location": "SURAT",
+       "remark": "",
+       "status": "Shipment Picked Up",
+       "timestamp": "2026-12-12T18:05:00"
+      },
+      {
+       "location": "PUNE",
+       "remark": "",
+       "status": "Shipment Delivered",
+       "timestamp": "2026-12-14T11:40:00"
+      }
+     ],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "2026-12-14T11:40:00",
+     "ok": true,
+     "origin": "SURAT",
+     "partner": "BLUEDART",
+     "reference_no": "REF-12345678901",
+     "status": "DELIVERED",
+     "status_detail": "Shipment Delivered",
+     "status_raw": "Shipment Delivered"
+    },
+    {
+     "awb": "99999999999",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "",
+     "delivered_on": "",
+     "destination": "",
+     "error": "RuntimeError: HTTP 403",
+     "events": [],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "",
+     "ok": false,
+     "origin": "",
+     "partner": "BLUEDART",
+     "reference_no": "",
+     "status": "UNKNOWN",
+     "status_detail": "",
+     "status_raw": ""
+    }
+   ],
+   "step": "bluedart many fallback"
+  },
+  {
+   "result": {
+    "awb": "195000000000001",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "Surat_Hub",
+    "delivered_on": "",
+    "destination": "Delhi",
+    "error": "",
+    "events": [
+     {
+      "location": "Surat_Hub",
+      "remark": "Shipment picked up",
+      "status": "Picked up",
+      "timestamp": "2026-12-13T09:15:00"
+     }
+    ],
+    "expected_delivery": "2026-12-18T00:00:00",
+    "flow": "FORWARD",
+    "last_update": "2026-12-13T09:15:00",
+    "ok": true,
+    "origin": "Surat",
+    "partner": "DELHIVERY",
+    "reference_no": "ORD-1",
+    "status": "IN_TRANSIT",
+    "status_detail": "Shipment picked up",
+    "status_raw": "In Transit"
+   },
+   "step": "delhivery"
+  },
+  {
+   "result": {
+    "awb": "195000000000002",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "Waybill not found",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "FORWARD",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "DELHIVERY",
+    "reference_no": "",
+    "status": "NOT_FOUND",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "delhivery missing"
+  },
+  {
+   "result": {
+    "awb": "195000000000003",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "Delhi",
+    "error": "",
+    "events": [
+     {
+      "location": "Surat_Hub",
+      "remark": "Shipment picked up",
+      "status": "Picked up",
+      "timestamp": ""
+     },
+     {
+      "location": "",
+      "remark": "current status PICKUP",
+      "status": "Shipment picked up",
+      "timestamp": "2026-12-13T09:15:00"
+     }
+    ],
+    "expected_delivery": "2026-12-18T00:00:00",
+    "flow": "FORWARD",
+    "last_update": "2026-12-13T09:15:00",
+    "ok": true,
+    "origin": "Surat",
+    "partner": "DELHIVERY",
+    "reference_no": "ORD-1",
+    "status": "PICKED_UP",
+    "status_detail": "Shipment picked up",
+    "status_raw": "PICKUP"
+   },
+   "step": "delhivery retried, pickup time kept"
+  },
+  {
+   "result": {
+    "awb": "SDLC1234561",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "Mumbai",
+    "delivered_on": "",
+    "destination": "Mumbai",
+    "error": "",
+    "events": [
+     {
+      "location": "Surat",
+      "remark": "",
+      "status": "Shipment picked up",
+      "timestamp": "2026-12-14T10:00:00"
+     },
+     {
+      "location": "Mumbai",
+      "remark": "",
+      "status": "Out for delivery",
+      "timestamp": "2026-12-15T07:00:00"
+     }
+    ],
+    "expected_delivery": "2026-12-18T10:00:00",
+    "flow": "FORWARD",
+    "last_update": "2026-12-15T07:00:00",
+    "ok": true,
+    "origin": "Surat",
+    "partner": "EKART",
+    "reference_no": "",
+    "status": "OUT_FOR_DELIVERY",
+    "status_detail": "Out for delivery",
+    "status_raw": "Out for delivery"
+   },
+   "step": "ekart one"
+  },
+  {
+   "result": [
+    {
+     "awb": "SDLC1234562",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "Mumbai",
+     "delivered_on": "",
+     "destination": "Mumbai",
+     "error": "",
+     "events": [
+      {
+       "location": "Surat",
+       "remark": "",
+       "status": "Shipment picked up",
+       "timestamp": "2026-12-14T10:00:00"
+      },
+      {
+       "location": "Mumbai",
+       "remark": "",
+       "status": "Out for delivery",
+       "timestamp": "2026-12-15T07:00:00"
+      }
+     ],
+     "expected_delivery": "2026-12-18T10:00:00",
+     "flow": "FORWARD",
+     "last_update": "2026-12-15T07:00:00",
+     "ok": true,
+     "origin": "Surat",
+     "partner": "EKART",
+     "reference_no": "",
+     "status": "OUT_FOR_DELIVERY",
+     "status_detail": "Out for delivery",
+     "status_raw": "Out for delivery"
+    },
+    {
+     "awb": "SDLC1234560",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "",
+     "delivered_on": "",
+     "destination": "",
+     "error": "no tracking data",
+     "events": [],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "",
+     "ok": false,
+     "origin": "",
+     "partner": "EKART",
+     "reference_no": "",
+     "status": "NOT_FOUND",
+     "status_detail": "",
+     "status_raw": ""
+    }
+   ],
+   "step": "ekart many"
+  },
+  {
+   "result": {
+    "awb": "SDLC1234563",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "Mumbai",
+    "delivered_on": "",
+    "destination": "Mumbai",
+    "error": "",
+    "events": [
+     {
+      "location": "Surat",
+      "remark": "",
+      "status": "Shipment picked up",
+      "timestamp": "2026-12-14T10:00:00"
+     },
+     {
+      "location": "Mumbai",
+      "remark": "",
+      "status": "Out for delivery",
+      "timestamp": "2026-12-15T07:00:00"
+     }
+    ],
+    "expected_delivery": "2026-12-18T10:00:00",
+    "flow": "FORWARD",
+    "last_update": "2026-12-15T07:00:00",
+    "ok": true,
+    "origin": "Surat",
+    "partner": "EKART",
+    "reference_no": "",
+    "status": "OUT_FOR_DELIVERY",
+    "status_detail": "Out for delivery",
+    "status_raw": "Out for delivery"
+   },
+   "step": "ekart stale token"
+  },
+  {
+   "result": [
+    {
+     "awb": "SDLC1234564",
+     "cancel_reason": "",
+     "cancelled_by": "",
+     "current_location": "",
+     "delivered_on": "",
+     "destination": "",
+     "error": "RuntimeError: HTTP 502",
+     "events": [],
+     "expected_delivery": "",
+     "flow": "FORWARD",
+     "last_update": "",
+     "ok": false,
+     "origin": "",
+     "partner": "EKART",
+     "reference_no": "",
+     "status": "UNKNOWN",
+     "status_detail": "",
+     "status_raw": ""
+    }
+   ],
+   "step": "ekart down"
+  },
+  {
+   "result": {
+    "awb": "SDLC1234565",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "RuntimeError: could not read csrf-token from Ekart page",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "FORWARD",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "EKART",
+    "reference_no": "",
+    "status": "UNKNOWN",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "ekart no token"
+  },
+  {
+   "result": {
+    "awb": "VL0000000001",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "",
+    "events": [
+     {
+      "location": "",
+      "remark": "ORDER_PLACED",
+      "status": "Order Placed",
+      "timestamp": "2026-12-10T10:00:00"
+     },
+     {
+      "location": "",
+      "remark": "HUB_IN",
+      "status": "Reached hub",
+      "timestamp": "2026-12-12T07:00:00"
+     },
+     {
+      "location": "",
+      "remark": "IN_TRANSIT",
+      "status": "In Transit",
+      "timestamp": "2026-12-12T08:30:00"
+     }
+    ],
+    "expected_delivery": "2026-12-19T00:00:00",
+    "flow": "FORWARD",
+    "last_update": "2026-12-12T08:30:00",
+    "ok": true,
+    "origin": "",
+    "partner": "VALMO",
+    "reference_no": "",
+    "status": "IN_TRANSIT",
+    "status_detail": "IN_TRANSIT",
+    "status_raw": "In Transit"
+   },
+   "step": "valmo"
+  },
+  {
+   "result": {
+    "awb": "VL0000000002",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "Invalid tracking id",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "FORWARD",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "VALMO",
+    "reference_no": "",
+    "status": "NOT_FOUND",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "valmo invalid"
+  },
+  {
+   "result": {
+    "awb": "SF000000001",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "",
+    "events": [
+     {
+      "location": "",
+      "remark": "",
+      "status": "Created",
+      "timestamp": "2026-12-12T09:00:00"
+     },
+     {
+      "location": "",
+      "remark": "Out for pickup",
+      "status": "Pickup",
+      "timestamp": "2026-12-13T10:00:00"
+     },
+     {
+      "location": "",
+      "remark": "Picked",
+      "status": "Pickup",
+      "timestamp": "2026-12-13T14:20:00"
+     }
+    ],
+    "expected_delivery": "2026-12-20T00:00:00",
+    "flow": "RETURN",
+    "last_update": "2026-12-13T14:20:00",
+    "ok": true,
+    "origin": "",
+    "partner": "SHADOWFAX",
+    "reference_no": "R-1",
+    "status": "OUT_FOR_PICKUP",
+    "status_detail": "Picked from customer",
+    "status_raw": "Picked"
+   },
+   "step": "shadowfax"
+  },
+  {
+   "result": {
+    "awb": "SF000000002",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "HTTP 404 {\"message\": \"Order does not exist\"}",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "FORWARD",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "SHADOWFAX",
+    "reference_no": "",
+    "status": "NOT_FOUND",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "shadowfax missing"
+  },
+  {
+   "result": {
+    "awb": "SF000000003",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "shipment found but no scan history available",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "RETURN",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "SHADOWFAX",
+    "reference_no": "R-9",
+    "status": "NOT_FOUND",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "shadowfax no scans"
+  },
+  {
+   "result": {
+    "awb": "SF000000001",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "",
+    "events": [
+     {
+      "location": "",
+      "remark": "",
+      "status": "Created",
+      "timestamp": "2026-12-12T09:00:00"
+     },
+     {
+      "location": "",
+      "remark": "Out for pickup",
+      "status": "Pickup",
+      "timestamp": "2026-12-13T10:00:00"
+     },
+     {
+      "location": "",
+      "remark": "Picked",
+      "status": "Pickup",
+      "timestamp": "2026-12-13T14:20:00"
+     }
+    ],
+    "expected_delivery": "2026-12-20T00:00:00",
+    "flow": "RETURN",
+    "last_update": "2026-12-13T14:20:00",
+    "ok": true,
+    "origin": "",
+    "partner": "SHADOWFAX",
+    "reference_no": "R-1",
+    "status": "OUT_FOR_PICKUP",
+    "status_detail": "Picked from customer",
+    "status_raw": "Picked"
+   },
+   "step": "shadowfax token rotated"
+  },
+  {
+   "result": {
+    "awb": "14000000000001",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "Ahmedabad",
+    "delivered_on": "",
+    "destination": "Jaipur",
+    "error": "",
+    "events": [
+     {
+      "location": "Surat",
+      "remark": "",
+      "status": "Picked Up",
+      "timestamp": "2026-04-18T00:00:00"
+     },
+     {
+      "location": "Ahmedabad",
+      "remark": "milestone",
+      "status": "In Transit",
+      "timestamp": "2026-12-14T16:12:00"
+     }
+    ],
+    "expected_delivery": "1970-01-01T06:03:46",
+    "flow": "FORWARD",
+    "last_update": "2026-12-14T16:12:00",
+    "ok": true,
+    "origin": "Surat",
+    "partner": "XPRESSBEES",
+    "reference_no": "XB-1",
+    "status": "IN_TRANSIT",
+    "status_detail": "milestone",
+    "status_raw": "In Transit"
+   },
+   "step": "xpressbees"
+  },
+  {
+   "result": {
+    "awb": "14000000000002",
+    "cancel_reason": "",
+    "cancelled_by": "",
+    "current_location": "",
+    "delivered_on": "",
+    "destination": "",
+    "error": "Invalid AWB number",
+    "events": [],
+    "expected_delivery": "",
+    "flow": "FORWARD",
+    "last_update": "",
+    "ok": false,
+    "origin": "",
+    "partner": "XPRESSBEES",
+    "reference_no": "",
+    "status": "NOT_FOUND",
+    "status_detail": "",
+    "status_raw": ""
+   },
+   "step": "xpressbees invalid"
+  },
+  {
+   "result": 21.400000000000006,
+   "step": "clock"
+  }
+ ],
+ "settings": {
+  "time": 1797309000
+ }
+}

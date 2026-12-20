@@ -2029,11 +2029,235 @@ def myntra_pricing() -> None:
     save("myntra_pricing", rec.calls, results, {"time": MP_T0, "saved": saved_json})
 
 
+# ------------------------------------------------------------------------------------------- AWB couriers
+
+AWB_T0 = 1797309000                       # 15 Dec 2026 10:00 IST as epoch seconds
+
+
+class AwbCurl:
+    """curl_cffi's requests.Session for the recorder: the same calls, sent through httpx."""
+
+    def __init__(self, **kw):
+        self.client = httpx.Client(follow_redirects=True)
+
+    def request(self, method, url, *, params=None, json=None, headers=None, data=None, timeout=None):
+        return self.client.request(method, url, params=params, json=json, headers=headers, content=data,
+                                   timeout=timeout)
+
+    def close(self):
+        self.client.close()
+
+
+def awb_altcha(number: int, salt: str = "made-up-salt?expires=1") -> dict:
+    import hashlib
+    return {"algorithm": "SHA-256", "salt": salt, "maxnumber": 5000, "signature": "made-up-signature",
+            "challenge": hashlib.sha256(f"{salt}{number}".encode()).hexdigest()}
+
+
+def awb_route(state: dict) -> Route:
+    bd_panel = ("<div id='AWB{a}'><div id='SHIP{a}'><table><tr><th>Status :</th><td> Shipment  Delivered </td></tr>"
+                "<tr><th>Reference No</th><td>REF-{a}</td></tr><tr><th>From</th><td>SURAT</td></tr>"
+                "<tr><th>To:</th><td>PUNE</td></tr><tr><th>Date of Delivery</th><td>14 Dec 2026</td></tr>"
+                "<tr><td>no header</td></tr></table></div>"
+                "<div id='SCAN{a}'><table><thead><tr><th>Location</th></tr></thead><tbody>"
+                "<tr><td>SURAT</td><td>Shipment Picked Up</td><td>12 Dec 2026</td><td>18:05</td></tr>"
+                "<tr><td>PUNE</td><td>Shipment  Delivered</td><td>14 Dec 2026</td><td>11:40</td></tr>"
+                "<tr><td>short</td></tr></tbody></table></div></div>")
+
+    def route(request: httpx.Request):
+        u = urlsplit(str(request.url))
+        q = dict(parse_qsl(u.query))
+        host, path = u.netloc, u.path
+        body = json.loads(request.read() or b"null")
+        if host == "www.bluedart.com":
+            nos = q["trackNo"].split(",")
+            if "99999999999" in nos and len(nos) > 1:
+                return answer(500, "<html>busy</html>")
+            if nos == ["99999999999"]:
+                return answer(403, "<html>denied</html>")
+            html = "".join(bd_panel.format(a=a) for a in nos if a != "11111111111")
+            if "22222222222" in nos:
+                html = html.replace("<div id='AWB22222222222'>", "<div id='AWB22222222222'><p>empty</p>").split(
+                    "<div id='SHIP22222222222'>")[0] + "</div>"
+            return answer(200, f"<html><body>{html}</body></html>")
+        if host == "dlv-api.delhivery.com":
+            wbn = q["wbn"]
+            if wbn == "195000000000002":
+                return answer(200, {"data": [], "message": "Waybill not found"})
+            if wbn == "195000000000003":
+                state["dlv"] = state.get("dlv", 0) + 1
+                if state["dlv"] <= 2:
+                    return answer(503, "<html>busy</html>")
+            return answer(200, {"data": [{
+                "status": {"status": "PICKUP" if wbn == "195000000000003" else "In Transit",
+                           "instructions": "Shipment picked up", "statusDateTime": "2026-12-13T09:15:00",
+                           "statusType": "UD"},
+                "referenceNo": "ORD-1", "origin": "Surat", "destination": "Delhi", "expectedDate": "2026-12-18",
+                "orderType": "Pre-paid", "productType": "B2C", "currentFlow": "forward",
+                "trackingStates": [{"label": "Picked", "scans": [
+                    {"scanDateTime": "" if wbn == "195000000000003" else "2026-12-13T09:15:00", "scan": "Picked up",
+                     "scannedLocation": "Surat_Hub", "scanNslRemark": "Shipment picked up"}]}]}]})
+        if host == "ekartlogistics.com":
+            if path == "/ekartlogistics-web":
+                state["csrf"] = state.get("csrf", 0) + 1
+                if state.get("mode") == "nocsrf":
+                    return answer(200, "<html>no token</html>")
+                return answer(200, f'<html><meta name="csrf-token" content="tok{state["csrf"]}"></html>',
+                              [("set-cookie", f"sid=s{state['csrf']}; Path=/")])
+            if request.headers.get("csrf-token") == "tok1" and state.get("mode") == "stale":
+                return answer(205, b"")
+            ids = body["tracking_ids"]
+            out = {}
+            for i in ids:
+                if i.endswith("0"):
+                    continue
+                out[i] = {"sourceCity": "Surat", "destinationCity": "Mumbai", "expectedDeliveryDate": 1797568200000,
+                          "shipmentTrackingDetails": [
+                              {"date": 1797222600000, "statusDetails": "Shipment picked up", "city": "Surat"},
+                              {"date": 1797298200000, "statusDetails": "Out for delivery", "city": "Mumbai"}]}
+            if state.get("mode") == "down":
+                return answer(502, "<html>bad gateway</html>")
+            return answer(200, out)
+        if host == "www.valmo.in":
+            tid = q["tracking_id"]
+            if tid == "VL0000000002":
+                return answer(200, {"success": False, "message": "Invalid tracking id", "tracking": []})
+            return answer(200, {"success": True, "expected_delivery_date": "2026-12-19", "tracking": [
+                {"display_name": "Order Placed", "status": "ORDER_PLACED", "date": "2026-12-10 10:00:00",
+                 "movement_type": "forward", "is_complete": True},
+                {"display_name": "In Transit", "status": "IN_TRANSIT", "date": "2026-12-12 08:30:00",
+                 "movement_type": "forward", "is_current": True, "is_complete": True,
+                 "sub_status_list": [{"display_name": "Reached hub", "status": "HUB_IN", "date": "2026-12-12 07:00:00"}]},
+                {"display_name": "Delivered", "status": "DELIVERED", "movement_type": "forward"}]})
+        if host == "tracker.shadowfax.in":
+            if path == "/":
+                return answer(200, '<html><script src="main.0a1b2c3d.js"></script></html>')
+            return answer(200, 'var e={sfxTrackStaticToken:"made-up-sfx-token",x:1}')
+        if host == "saruman.shadowfax.in":
+            awb = path.split("/")[-2]
+            if request.headers.get("authorization") == "Token old-token":
+                return answer(401, {"detail": "invalid token"})
+            if awb == "SF000000002":
+                return answer(404, {"message": "Order does not exist"})
+            if awb == "SF000000003":
+                return answer(200, {"order_details": {"type": "Rev", "order_id": "R-9"}, "data": []})
+            return answer(200, {"order_details": {"type": "Rev", "final_status": "Picked", "remarks": "Picked from customer",
+                                                  "exp_delivery_date": "2026-12-20", "order_id": "R-1"},
+                                "data": [{"main_status": "Pickup", "sub_status": ["Out for pickup", "Picked"],
+                                          "time": ["2026-12-13T10:00:00", "2026-12-13T14:20:00"]},
+                                         {"main_status": "Created", "time": ["2026-12-12T09:00:00"]}]})
+        if host == "altcha-api.xbees.in":
+            return answer(200, awb_altcha(1234))
+        if host == "www.xpressbees.com":
+            if request.method == "POST":
+                if body["awbNo"] == "14000000000002":
+                    return answer(400, {"message": "Invalid AWB number"})
+                return answer(200, {"domestic": [{"origin": "Surat", "destination": "Jaipur", "orderId": "XB-1",
+                                                  "EDD": "Dec 19, 2026", "status": "In Transit"}]})
+            awb = path.rsplit("/", 1)[-1]
+            if awb == "14000000000002":
+                return answer(200, {"data": []})
+            return answer(200, {"orderId": "XB-1", "data": [
+                {"shipmentDate": "Dec 14, 2026 16:12", "label": "In Transit", "location": "Ahmedabad", "isMilestone": True},
+                {"shipmentDate": "18-04-2026, 22-04-2026", "label": "Picked Up", "location": "Surat"}]})
+        return answer(404, {"message": "Not Found"})
+    return route
+
+
+def awb_couriers() -> None:
+    import importlib
+    import random
+    import time as real_time
+
+    from ultron.workings.awb_tracker import base, http_client, models, registry
+    from ultron.workings.awb_tracker.couriers import xpressbees
+
+    clock = {"t": 0.0}
+
+    def sleep(s):
+        clock["t"] += s
+
+    saved = (real_time.sleep, real_time.time, real_time.monotonic, random.uniform, http_client.requests)
+    real_time.sleep, real_time.time, real_time.monotonic = sleep, lambda: AWB_T0 + clock["t"], lambda: clock["t"]
+    random.uniform = lambda a, b: 0.0
+    http_client.requests = types_ns(Session=AwbCurl)
+    state: dict = {}
+    results: list = []
+
+    def track(r) -> dict:
+        d = r.to_dict()
+        d.pop("fetched_at", None)
+        return d
+
+    try:
+        with Recorder(awb_route(state)) as rec:
+            reg = registry.CourierRegistry({"couriers": {}})
+            step(results, "resolve", lambda: [getattr(reg.resolve_name(p, a), "name", None) for p, a in [
+                ("Xpress Bees", None), ("delivery", None), ("VOLMO", None), ("DELHIVERY SURFACE", None),
+                ("", "VL1234567890"), ("", "SF12345678"), ("", "MYSP1465289997"), ("", "12345678901"),
+                ("", "195012345678901"), ("", "12345678901234"), ("unknown co", "abc"), ("BD", None)]])
+            step(results, "alternatives", lambda: [reg.alternatives("R12345678", "SHADOWFAX"),
+                                                   reg.alternatives("12345678901", ""), reg.alternatives("x")])
+            step(results, "to_iso", lambda: [models.to_iso(v) for v in [
+                None, "", 0, 1797309000, 1797309000123, "1797309000", "2026-12-15T10:00:00.123", "2026-12-15 10:00",
+                "2026-12-15", "Jun 18, 2026 16:12", "jun 18, 2026", "15 Jul 2026 22:41", "15 Jul 2026", "05-12-2026 09:30",
+                "05/12/2026", "5 December 2026", "5 December 2026, Saturday", "18-04-2026, 22-04-2026",
+                "2026-12-15T10:00:00Z", "2026-12-15T10:00:00+05:30", "not a date"]])
+            step(results, "altcha", lambda: xpressbees.solve_altcha(awb_altcha(77)))
+            step(results, "altcha unsolved", lambda: xpressbees.solve_altcha({**awb_altcha(77), "maxnumber": 10}))
+            bd = reg.get("BLUEDART")
+            step(results, "bluedart many", lambda: [track(r) for r in bd.fetch_many(
+                ["12345678901", "11111111111", "22222222222"])])
+            step(results, "bluedart refused", lambda: track(bd.fetch("99999999999")))
+            step(results, "bluedart many fallback", lambda: [track(r) for r in bd.fetch_many(
+                ["12345678901", "99999999999"])])
+            dl = reg.get("DELHIVERY")
+            step(results, "delhivery", lambda: track(dl.fetch("195000000000001")))
+            step(results, "delhivery missing", lambda: track(dl.fetch("195000000000002")))
+            step(results, "delhivery retried, pickup time kept", lambda: track(dl.fetch("195000000000003")))
+            ek = reg.get("EKART")
+            step(results, "ekart one", lambda: track(ek.fetch("SDLC1234561")))
+            step(results, "ekart many", lambda: [track(r) for r in ek.fetch_many(["SDLC1234562", "SDLC1234560"])])
+            state["mode"] = "stale"
+            ek2 = registry.CourierRegistry({}).get("EKART")
+            state["csrf"] = 0
+            step(results, "ekart stale token", lambda: track(ek2.fetch("SDLC1234563")))
+            state["mode"] = "down"
+            step(results, "ekart down", lambda: [track(r) for r in ek2.fetch_many(["SDLC1234564"])])
+            state["mode"] = "nocsrf"
+            ek3 = registry.CourierRegistry({}).get("EKART")
+            step(results, "ekart no token", lambda: track(ek3.fetch("SDLC1234565")))
+            state.clear()
+            vm = reg.get("VALMO")
+            step(results, "valmo", lambda: track(vm.fetch("VL0000000001")))
+            step(results, "valmo invalid", lambda: track(vm.fetch("VL0000000002")))
+            sf = reg.get("SHADOWFAX")
+            step(results, "shadowfax", lambda: track(sf.fetch("SF000000001")))
+            step(results, "shadowfax missing", lambda: track(sf.fetch("SF000000002")))
+            step(results, "shadowfax no scans", lambda: track(sf.fetch("SF000000003")))
+            sf2 = registry.CourierRegistry({"couriers": {"SHADOWFAX": {"token": "old-token"}}}).get("SHADOWFAX")
+            step(results, "shadowfax token rotated", lambda: track(sf2.fetch("SF000000001")))
+            xb = reg.get("XPRESSBEES")
+            step(results, "xpressbees", lambda: track(xb.fetch("14000000000001")))
+            step(results, "xpressbees invalid", lambda: track(xb.fetch("14000000000002")))
+            step(results, "clock", lambda: clock["t"])
+    finally:
+        real_time.sleep, real_time.time, real_time.monotonic, random.uniform, http_client.requests = saved
+        for mod in (http_client, base, registry):
+            importlib.reload(mod)
+    save("awb_couriers", rec.calls, results, {"time": AWB_T0})
+
+
+def types_ns(**kw):
+    import types
+    return types.SimpleNamespace(**kw)
+
+
 CASES = {"ajio": ajio, "erp": erp, "srm": srm, "slikk": slikk, "omsguru_returns": omsguru_returns,
          "myntra_api": myntra_api, "myntra_ads": myntra_ads, "flipkart": flipkart,
          "omsguru_stock": omsguru_stock, "services": services,
          "myntra_portal": myntra_portal, "github_output": github_output,
-         "myntra_pricing": myntra_pricing}
+         "myntra_pricing": myntra_pricing, "awb_couriers": awb_couriers}
 
 
 def main(names: list[str]) -> int:
