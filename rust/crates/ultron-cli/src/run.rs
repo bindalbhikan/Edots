@@ -1435,6 +1435,71 @@ pub fn upload_log(title: &str, ok: bool, file: &Path, started: chrono::NaiveDate
     ExitCode::SUCCESS
 }
 
+/// `ultron probe-myntra`: each account's saved portal login from the worker, checked once through Chrome's TLS
+/// (`wire::chrome`, what the Rust runs use) and once through the plain client, so the log shows whether Akamai lets
+/// Rust in. Counts and verdicts only: no cookie, address or answer text.
+pub fn probe_myntra() -> ExitCode {
+    use ultron_portals::myntra_portal::{self as mp, MyntraPortal, PortalError};
+    let root = ultron_core::config::project_root();
+    ultron_core::config::load_dotenv(&root);
+    let plain: std::sync::Arc<dyn ultron_core::wire::Wire> = match ultron_core::wire::Live::new() {
+        Ok(w) => std::sync::Arc::new(w),
+        Err(e) => {
+            println!("probe myntra: no network ({e})");
+            return ExitCode::from(1);
+        }
+    };
+    let chrome = match ultron_core::wire::chrome() {
+        Ok(w) => w,
+        Err(e) => {
+            println!("probe myntra: no Chrome transport ({e})");
+            return ExitCode::from(1);
+        }
+    };
+    let worker = ultron_portals::services::Worker::from_env();
+    let tz = mp::ist();
+    let verdict = |r: std::result::Result<(), PortalError>| match r {
+        Ok(()) => "reachable".to_string(),
+        Err(PortalError::SessionExpired(_)) => "logged out (the portal answered)".to_string(),
+        Err(PortalError::PortalDown(_)) => "portal down".to_string(),
+        Err(e) => {
+            let t = e.to_string();
+            let code = regex::Regex::new(r"HTTP (\d{3})")
+                .ok()
+                .and_then(|re| re.captures(&t).map(|c| c[1].to_string()));
+            match code {
+                Some(c) => format!("refused (HTTP {c})"),
+                None if t.contains("Access Denied") => "refused (Access Denied)".to_string(),
+                None => "failed".to_string(),
+            }
+        }
+    };
+    let mut reached = 0;
+    for (account, _) in mp::SELLERS {
+        let text = ultron_portals::services::myntra_session_read(&plain, &worker, account);
+        if text.trim().is_empty() {
+            println!("probe myntra {account}: no saved login");
+            continue;
+        }
+        let session = match mp::parse_session(&text, tz) {
+            Ok(s) => s,
+            Err(_) => {
+                println!("probe myntra {account}: saved login not readable");
+                continue;
+            }
+        };
+        let now = chrono::Utc::now().with_timezone(&tz);
+        let c = verdict(MyntraPortal::new(&chrome, &session, tz, now).check());
+        let p = verdict(MyntraPortal::new(&plain, &session, tz, now).check());
+        if c == "reachable" {
+            reached += 1;
+        }
+        println!("probe myntra {account}: chrome {c}; plain {p}");
+    }
+    println!("probe myntra: {reached} accounts reachable through Chrome's TLS");
+    ExitCode::SUCCESS
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

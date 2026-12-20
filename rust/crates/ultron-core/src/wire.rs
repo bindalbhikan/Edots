@@ -240,6 +240,100 @@ impl Wire for Live {
     }
 }
 
+/// The real network with Chrome's TLS and HTTP/2 fingerprint (Python's curl_cffi `impersonate="chrome"`), for the
+/// sites behind a bot manager that turns plain clients away (the Myntra partner portal, some couriers). Chrome's own
+/// default headers go first and the request's own headers replace them; bodies come back decompressed as curl_cffi
+/// gives them. Refused while the live switch is off, like [`Live`].
+#[cfg(not(windows))]
+pub struct Chrome {
+    client: wreq::Client,
+    rt: tokio::runtime::Runtime,
+}
+
+#[cfg(not(windows))]
+impl Chrome {
+    pub fn new() -> Result<Self> {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+        let client = {
+            let _in = rt.enter();
+            wreq::Client::builder()
+                .emulation(wreq_util::Emulation::Chrome147)
+                .redirect(wreq::redirect::Policy::none())
+                .build()?
+        };
+        Ok(Self { client, rt })
+    }
+}
+
+#[cfg(not(windows))]
+impl Wire for Chrome {
+    fn exchange(&self, req: &Req) -> Result<Resp> {
+        if !live_on() {
+            return Err(SwitchOff(format!("{} {}", req.method, crate::http::short(&req.url))).into());
+        }
+        let method = wreq::Method::from_bytes(req.method.as_bytes())?;
+        let mut b = self.client.request(method, &req.url).timeout(req.timeout);
+        for (k, v) in &req.headers {
+            b = b.header(k.as_str(), v.as_str());
+        }
+        b = match &req.body {
+            Body::Empty => b,
+            Body::Form(pairs) => b.body(encode_form(pairs)),
+            Body::Json(v) => b.body(serde_json::to_vec(v)?),
+            Body::Raw(data) => b.body(data.clone()),
+            Body::Multipart(parts) => {
+                let mut form = wreq::multipart::Form::new();
+                for p in parts {
+                    let mut part = wreq::multipart::Part::bytes(p.data.clone());
+                    if let Some(f) = &p.filename {
+                        part = part.file_name(f.clone());
+                    }
+                    if let Some(t) = &p.content_type {
+                        part = part.mime_str(t)?;
+                    }
+                    form = form.part(p.name.clone(), part);
+                }
+                b.multipart(form)
+            }
+        };
+        self.rt.block_on(async move {
+            let r = b.send().await?;
+            let status = r.status().as_u16();
+            let url = r.uri().to_string();
+            let headers = r
+                .headers()
+                .iter()
+                .map(|(k, v)| {
+                    (
+                        k.as_str().to_string(),
+                        String::from_utf8_lossy(v.as_bytes()).into_owned(),
+                    )
+                })
+                .collect();
+            let body = r.bytes().await?.to_vec();
+            Ok(Resp {
+                status,
+                url,
+                headers,
+                body,
+            })
+        })
+    }
+}
+
+/// The wire for a site that checks the client at the TLS level: [`Chrome`], or plain [`Live`] on Windows, where the
+/// Chrome transport is not built (those sites then refuse the owner's PC runs as they would any plain client).
+pub fn chrome() -> Result<Arc<dyn Wire>> {
+    #[cfg(not(windows))]
+    {
+        Ok(Arc::new(Chrome::new()?))
+    }
+    #[cfg(windows)]
+    {
+        Ok(Arc::new(Live::new()?))
+    }
+}
+
 // ------------------------------------------------------------------------------------------------ replay
 
 /// A recorded exchange of the Python client.

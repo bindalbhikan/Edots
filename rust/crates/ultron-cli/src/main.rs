@@ -104,6 +104,9 @@ enum Command {
     },
     /// The title of a bot with a whole Rust run (exit 2 when it has none)
     RunTitle { bot: String },
+    /// Whether Rust reaches the Myntra partner portal on each saved login, with Chrome's TLS and with a plain client
+    /// (live: ULTRON_RUST_LIVE=1); the public log gets only reachable / logged out / refused per account
+    ProbeMyntra,
     /// A bot of run.py: not ported yet
     #[command(external_subcommand)]
     Bot(Vec<String>),
@@ -170,6 +173,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 .unwrap_or_else(|_| chrono::Local::now().naive_local());
             return Ok(run::upload_log(&title, code == 0, &file, when));
         }
+        Command::ProbeMyntra => return Ok(run::probe_myntra()),
         Command::RunTitle { bot } => match run::BOTS.iter().find(|(b, _)| *b == bot) {
             Some((_, title)) => println!("{title}"),
             None => return Ok(ExitCode::from(2)),

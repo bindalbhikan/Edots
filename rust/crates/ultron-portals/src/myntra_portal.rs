@@ -7,8 +7,8 @@
 //! requests is `tests/wire_parity.rs` (`myntra_portal_dry_run`).
 //!
 //! The portal sits behind Akamai's bot manager, which turns away a client that does not look like Chrome at the
-//! TLS level. Python sends through curl_cffi's Chrome impersonation; the live wire here is reqwest, which Akamai
-//! may refuse, so live use needs a Chrome-like transport behind the same `Wire` first (rust/docs/wire.md).
+//! TLS level. Python sends through curl_cffi's Chrome impersonation; the live wire here is `wire::chrome()`, the same
+//! Chrome fingerprint (wreq's Chrome emulation), so the portal sees what it sees from Python.
 
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
@@ -522,9 +522,10 @@ impl MyntraPortal {
         }
     }
 
-    /// On the real portal, behind the live switch.
+    /// On the real portal, behind the live switch, through Chrome's TLS and HTTP/2 fingerprint (Akamai turns plain
+    /// clients away; Python's curl_cffi impersonates Chrome the same way).
     pub fn live(session: &SavedSession) -> Result<Self> {
-        let wire: Arc<dyn Wire> = Arc::new(wire::Live::new()?);
+        let wire: Arc<dyn Wire> = wire::chrome()?;
         let tz = ist();
         Ok(Self::new(&wire, session, tz, chrono::Utc::now().with_timezone(&tz)))
     }

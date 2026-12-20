@@ -24,6 +24,11 @@ rust_xlsxwriter.workspace = true
 polars.workspace = true
 percent-encoding.workspace = true
 
+[target.'cfg(not(windows))'.dependencies]
+wreq.workspace = true
+wreq-util.workspace = true
+tokio.workspace = true
+
 [dev-dependencies]
 serde_json.workspace = true
 tempfile.workspace = true
