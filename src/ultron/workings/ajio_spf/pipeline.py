@@ -395,6 +395,7 @@ def oms_lookup(today: date, ctx: dict) -> int:
                        "order_id": claims.txt(r.get("FWD Seller Order ID"))})
     client = ReturnLookup.from_env()
     found, failed = client.lookup_many(wanted)
+    record_oms(rust_shadow.rec(), wanted, found, failed)
     if len(failed) > max(5, len(wanted) // 10):
         raise RuntimeError(f"{len(failed)} of {len(wanted)} OMSGuru lookups failed")
     # a few failed: the run goes on, but no ticket on a return OMSGuru may show as received
@@ -831,6 +832,52 @@ def record_summary(rec: rust_shadow.Recorder, raised: list[dict], replies: list[
     rec.put("dashboard", {k: board[k] for k in ("returns", "received", "open", "open_by_age", "open_with_ticket")})
 
 
+def record_fetch(rec: rust_shadow.Recorder, ctx: dict) -> None:
+    """What the fetch left in input/ (file names), its errors and the SPF tickets read: a Rust rehearsal fetches
+    again (reads only) and compares."""
+    if not rec.on:
+        return
+    try:
+        inp = WORK / "input"
+        rec.put("inputs", sorted(p.relative_to(inp).as_posix() for p in inp.rglob("*") if p.is_file()))
+        rec.put("fetch_errors", list(ctx["errors"]))
+        rec.put("spf_tickets", sorted(str(t.get("ticketId")) for t in ctx.get("tickets") or []))
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: fetch not recorded (%s)", exc)
+        rec.on = False
+
+
+def record_oms(rec: rust_shadow.Recorder, wanted: list[dict], found: list, failed: list[dict]) -> None:
+    """The returns looked up in OMSGuru and its answers: a Rust rehearsal replays them (looking up again would read
+    a state this run already changed)."""
+    if not rec.on:
+        return
+    try:
+        rec.put("oms", {"wanted": wanted, "found": [[ret, res] for ret, res in found], "failed": failed})
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: OMSGuru lookups not recorded (%s)", exc)
+        rec.on = False
+
+
+def record_final(rec: rust_shadow.Recorder, raised: list[dict], replies: list[dict], ctx: dict) -> None:
+    """Every ticket and reply record as made (the rehearsal replays them: raising again would find them raised), the
+    errors the posting decision saw, and the master and data file as uploaded (compared cell by cell)."""
+    if not rec.on:
+        return
+    try:
+        rec.put("raised_full", raised)
+        rec.put("replies_full", replies)
+        rec.put("errors_at_rules", list(ctx["errors"]))
+        out = output_dir(f"shadow/{rec.bot}") / "final"
+        out.mkdir(parents=True, exist_ok=True)
+        for name in (MASTER_NAME, DATA_NAME):
+            if (WORK / name).exists():
+                shutil.copy2(WORK / name, out / name)
+    except Exception as exc:  # noqa: BLE001 - recording never stops the run
+        log.warning("Shadow: final files not recorded (%s)", exc)
+        rec.on = False
+
+
 # ------------------------------------------------------------------ main
 
 def run(args) -> int:
@@ -858,6 +905,7 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
         fetch_drive(ctx)
         bot_log = read_bot_log(WORK / MASTER_NAME)
         fetch_all(today, ctx)
+        record_fetch(rec, ctx)
         build_master()
         try:
             # Second pass when OMSGuru changed anything: receipts, and forward AWBs
@@ -905,6 +953,7 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
             log.warning("Shadow: rules not recorded (%s)", exc)
             rec.on = False
         write_bot_log(WORK / MASTER_NAME, bot_log, raised, replies, act_dry, today)
+        record_final(rec, raised, replies, ctx)
         upload_failed = False
         try:
             if ctx.get("master_drive") is not None and not args.no_upload:

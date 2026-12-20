@@ -15,10 +15,10 @@ use crate::shadow_kit::{Bundle, Report, py_float, py_float_of, py_round};
 pub const DISPUTE: &str = "DELIVERY DISPUTE RETURNS";
 pub const NOT_DELIVERED: &str = "NOT DELIVERED RETURNS";
 const DELIVERED_STATUSES: [&str; 3] = ["RETURN_DELIVERED", "RETURN_PROCESSED", "CREDIT_NOTE_CREATED"];
-const NO_PICKUP: [&str; 3] = ["NOT PICKED UP", "PICKUP CANCELLED", "PICKUP FAILED"];
-const POD_RECEIVED: &str = "Return Received POD";
+pub const NO_PICKUP: [&str; 3] = ["NOT PICKED UP", "PICKUP CANCELLED", "PICKUP FAILED"];
+pub const POD_RECEIVED: &str = "Return Received POD";
 const CLOSED_TICKETS: [&str; 2] = ["RESOLVED", "CLOSED"];
-const CN_NOTE: &str = "The credit note for this return has not been accepted.";
+pub const CN_NOTE: &str = "The credit note for this return has not been accepted.";
 
 /// `claims.Rules`.
 #[derive(Clone, Copy, Debug)]
@@ -35,14 +35,18 @@ pub struct Row<'a> {
     cells: &'a [Value],
 }
 
-impl Row<'_> {
-    fn get(&self, col: &str) -> &Value {
+impl<'a> Row<'a> {
+    /// A row of `cells` read by the column names in `cols`.
+    pub fn new(cols: &'a BTreeMap<String, usize>, cells: &'a [Value]) -> Self {
+        Self { cols, cells }
+    }
+    pub fn get(&self, col: &str) -> &Value {
         self.cols
             .get(col)
             .and_then(|&i| self.cells.get(i))
             .unwrap_or(&Value::Null)
     }
-    fn txt(&self, col: &str) -> String {
+    pub fn txt(&self, col: &str) -> String {
         txt(self.get(col))
     }
 }
@@ -123,16 +127,16 @@ pub fn as_date(v: &Value) -> Option<NaiveDate> {
         .or_else(|| strptime(&head, '/', false))
 }
 
-fn is_received(r: &Row) -> bool {
+pub fn is_received(r: &Row) -> bool {
     r.txt("OMSGURU STATUS").to_uppercase().contains("RECEIVED")
         || r.txt("MANUAL RETURN STATUS").to_uppercase() == "RETURN RECEIVED"
 }
 
-fn has_ticket(r: &Row) -> bool {
+pub fn has_ticket(r: &Row) -> bool {
     !["", "#N/A", "NA", "-"].contains(&r.txt("TICKET ID").as_str())
 }
 
-fn delivered_on(r: &Row) -> Option<NaiveDate> {
+pub fn delivered_on(r: &Row) -> Option<NaiveDate> {
     if let Some(d) = as_date(r.get("Return Delivered Date")) {
         return Some(d);
     }
@@ -145,16 +149,16 @@ fn delivered_on(r: &Row) -> Option<NaiveDate> {
     }
 }
 
-fn not_picked(r: &Row) -> bool {
+pub fn not_picked(r: &Row) -> bool {
     NO_PICKUP.contains(&r.txt("COURIER PICKUP").as_str())
 }
 
-fn cn_accepted(r: &Row) -> bool {
+pub fn cn_accepted(r: &Row) -> bool {
     as_date(r.get("Credit Note Acceptance date")).is_some()
         || r.txt("Credit Note Posting Status").to_uppercase() == "POSTING_COMPLETED"
 }
 
-fn is_cancelled(r: &Row) -> bool {
+pub fn is_cancelled(r: &Row) -> bool {
     r.txt("3PL Delivery Status").to_uppercase().contains("CANCEL")
 }
 
@@ -197,7 +201,7 @@ pub struct Candidate {
 }
 
 impl Candidate {
-    fn to_json(&self) -> Value {
+    pub fn to_json(&self) -> Value {
         json!([
             self.return_order,
             self.pob,
@@ -356,11 +360,11 @@ fn truthy(v: &Value) -> bool {
     }
 }
 
-fn posted(r: &Value) -> bool {
+pub fn posted(r: &Value) -> bool {
     r["result"].as_str().unwrap_or("").starts_with("created")
 }
 
-fn kind_name(t: &str) -> Option<&'static str> {
+pub fn kind_name(t: &str) -> Option<&'static str> {
     match t {
         DISPUTE => Some("Dispute"),
         NOT_DELIVERED => Some("Not delivered"),

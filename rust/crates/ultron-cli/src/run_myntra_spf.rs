@@ -336,7 +336,7 @@ fn fetch_account(
 }
 
 /// A report value as Python's ERP client gives it (an ISO text as a time).
-fn erp_cell(v: &Value) -> Cell {
+pub(crate) fn erp_cell(v: &Value) -> Cell {
     match v {
         Value::Null => Cell::Empty,
         Value::Bool(b) => Cell::Bool(*b),

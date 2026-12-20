@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 23] = [
+pub const BOTS: [(&str, &str); 24] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -48,10 +48,11 @@ pub const BOTS: [(&str, &str); 23] = [
     ("flipkart-tat", "Flipkart Dispatch TAT report"),
     ("flipkart-price", "Flipkart Final TP update"),
     ("flipkart-listing-file", "Flipkart listing file"),
+    ("ajio-spf", "AJIO SPF run"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
-const DASHBOARD_KEYS: [(&str, &str); 7] = [
+const DASHBOARD_KEYS: [(&str, &str); 8] = [
     ("stock-update", "stock-update"),
     ("ready-stock-orders", "ready-stock-orders"),
     ("ajio-ads", "ajio_ads"),
@@ -59,6 +60,7 @@ const DASHBOARD_KEYS: [(&str, &str); 7] = [
     ("myntra-spf", "myntra_spf"),
     ("ajio-tat", "ajio_tat"),
     ("returns", "returns"),
+    ("ajio-spf", "ajio_spf"),
 ];
 
 /// One run: what it may send, what it sent, what a rehearsal compares.
@@ -82,6 +84,7 @@ pub struct Ctx {
     pub today: Option<String>,
     /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry; returns: month, request,
     /// fresh; flipkart-tat: days, from, to, no-drive; flipkart-price: part): the value, or "1" for a flag.
+    /// fresh; ajio-spf: dry-run, master-only, disputes): the value, or "1" for a flag.
     pub opts: std::collections::BTreeMap<String, String>,
     pub dir: PathBuf,
     outward: AtomicBool,
@@ -317,6 +320,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "flipkart-tat",
         "flipkart-price",
         "flipkart-listing-file",
+        "ajio-spf",
     ]
     .contains(&bot.as_str());
     let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
@@ -336,6 +340,7 @@ pub fn main(args: &[String]) -> ExitCode {
                         | "myntra-spf"
                         | "flipkart-price"
                         | "flipkart-listing-file"
+                    "ready-stock-orders" | "erp-oms-return" | "ajio-ads" | "flipkart-calc" | "myntra-spf" | "ajio-spf"
                 ) =>
             {
                 no_upload = true
@@ -382,6 +387,18 @@ pub fn main(args: &[String]) -> ExitCode {
                 }
                 None => {
                     println!("rust run {bot}: --month needs a value (Python runs it)");
+                    return ExitCode::from(2);
+                }
+            },
+            "--master-only" | "--disputes" if *bot == "ajio-spf" => {
+                opts.insert(a.trim_start_matches('-').to_string(), "1".into());
+            }
+            "--dry-run" if *bot == "ajio-spf" => match rest.next().map(String::as_str) {
+                Some(v @ ("0" | "1")) => {
+                    opts.insert("dry-run".into(), v.into());
+                }
+                _ => {
+                    println!("rust run {bot}: --dry-run needs 0 or 1 (Python runs it)");
                     return ExitCode::from(2);
                 }
             },
@@ -448,6 +465,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "flipkart-tat" => crate::run_flipkart_tat::run(&ctx),
         "flipkart-price" => crate::run_flipkart_price::run(&ctx),
         "flipkart-listing-file" => crate::run_flipkart_listing::run(&ctx),
+        "ajio-spf" => crate::run_ajio_spf::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();
@@ -1096,6 +1114,33 @@ pub(crate) fn model_note(ctx: &Ctx, prompt: &str, input: &str, max_tokens: u32) 
         Err(e) => {
             eprintln!("WARNING No comment: {e:#}");
             String::new()
+        }
+    }
+}
+
+/// The model's whole answer to one prompt sent as the user's message, untouched (a working that reads a JSON answer,
+/// Python: AJIO SPF's `followup.Gemini.decide`), with the model that gave it ("provider:model"); None when no model
+/// answered. A rehearsal asks no model.
+pub(crate) fn model_reply(ctx: &Ctx, prompt: &str, max_tokens: u32) -> Option<(String, String)> {
+    if ctx.rehearse {
+        return None;
+    }
+    let ask = || -> Result<(String, String)> {
+        let llm = ultron_core::llm::Llm::new()?;
+        let answer = llm.chat(&json!([{"role": "user", "content": prompt}]), max_tokens)?;
+        Ok((
+            answer["choices"][0]["message"]["content"]
+                .as_str()
+                .unwrap_or("")
+                .to_string(),
+            answer["model"].as_str().unwrap_or("").to_string(),
+        ))
+    };
+    match ask() {
+        Ok(a) => Some(a),
+        Err(e) => {
+            eprintln!("WARNING No model answered: {e:#}");
+            None
         }
     }
 }

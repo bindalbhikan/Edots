@@ -9,6 +9,7 @@ mod portal_call;
 mod prompts;
 mod run;
 mod run_ajio_ads;
+mod run_ajio_spf;
 mod run_ajio_tat;
 mod run_erp_oms_return;
 mod run_evening;

@@ -2965,15 +2965,24 @@ impl Engine {
         let delivered: Vec<usize> = (0..records.len()).filter(|&i| !on_road[i]).collect();
         let transit: Vec<usize> = (0..records.len()).filter(|&i| on_road[i]).collect();
         {
-            let ws = wb.add_worksheet().set_name(SHEET)?;
+            // an empty worked-out value saved as "" (store_values), not rust_xlsxwriter's default 0
+            let ws = wb.add_worksheet().set_name(SHEET)?.set_formula_result_default("");
             fill_sheet(ws, &delivered)?;
         }
         {
-            let ws = wb.add_worksheet().set_name(TRANSIT_SHEET)?;
+            // an empty worked-out value saved as "" (store_values), not rust_xlsxwriter's default 0
+            let ws = wb
+                .add_worksheet()
+                .set_name(TRANSIT_SHEET)?
+                .set_formula_result_default("");
             fill_sheet(ws, &transit)?;
         }
         {
-            let ws = wb.add_worksheet().set_name(SUMMARY_SHEET)?;
+            // an empty worked-out value saved as "" (store_values), not rust_xlsxwriter's default 0
+            let ws = wb
+                .add_worksheet()
+                .set_name(SUMMARY_SHEET)?
+                .set_formula_result_default("");
             let last = self.write_summary(ws, &column_of, records, out, &worked)?;
             write_coverage(ws, last + 3, log)?;
         }
@@ -3361,7 +3370,7 @@ impl Engine {
         if path.exists() {
             let look = Look::read(&path)?;
             for sheet in look.sheets.iter().filter(|s| s.name != INPUT_LOG_SHEET) {
-                let ws = wb.add_worksheet().set_name(&sheet.name)?;
+                let ws = wb.add_worksheet().set_name(&sheet.name)?.set_formula_result_default("");
                 copy_sheet(ws, &look, sheet)?;
             }
         }
