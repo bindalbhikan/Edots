@@ -16,6 +16,7 @@ import ACTIONS from "../actions.json" with { type: "json" };
 import { effectiveSchedule } from "../control.js";
 import { phoneJobs } from "../phone.js";
 import { makeAgent } from "../agent.js";   // Ultron's worker routes (the same for every seller)
+import { makeEdots } from "../edots.js";   // eDots's task board, router settings and logs (D1 edots_*)
 import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
@@ -621,6 +622,8 @@ export default {
     const path = new URL(request.url).pathname;
     const agentApi = agent.route(request, env, path);       // its own methods (GET / PUT memory too)
     if (agentApi) return agentApi;
+    const edotsApi = edots.route(request, env, path);       // GET / PUT / DELETE too
+    if (edotsApi) return edotsApi;
     if (request.method !== "POST") return new Response("ok");
     if (path.startsWith("/api/push/")) return pushDashboard(request, env, path.slice("/api/push/".length));
     if (path === "/api/myntra-session") return saveMyntraSession(request, env);
@@ -1121,6 +1124,10 @@ const agent = makeAgent({ prepareInputs: async (env, workflow, inputs) => {
                           userAgent: "bindal-ultron-worker",
                           schedule: SCHEDULE.map((s) => ({ ...s, workflow: COMMANDS[s.cmd]?.workflow, name: s.label || COMMANDS[s.cmd]?.name || s.cmd,
                                                            portal: COMMANDS[s.cmd]?.portal || "all" })) });
+
+// eDots (docs/edots/): the Rust agent's task board, provider order, model call log, quotas and MCP tokens in D1,
+// with the same bearer token as the routes above.
+const edots = makeEdots({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB" });
 
 // Dashboard sign-in: a link carrying a token signed with SESSION_KEY (shared with the dashboard
 // worker), valid 10 minutes and usable once. Only allowed chats ever reach this.

@@ -18,6 +18,8 @@ const accessPermissions = <String, String>{
   'roles.manage': 'Create and edit role permissions (privileged)',
   'agent.manage': 'Change the agent\'s model settings (privileged)',
   'memory.manage': 'Remove notes from the agent\'s memory',
+  'edots.read': 'View eDots tasks, costs and settings',
+  'edots.manage': 'Change eDots agent profiles and provider order (privileged)',
 };
 
 String? permissionForPath(String path) => switch (path) {
