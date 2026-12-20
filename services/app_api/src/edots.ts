@@ -25,7 +25,7 @@ const STOP: Permission[] = ['agent.chat', 'edots.manage'];
 const APPROVALS_READ: Permission[] = ['agent.chat', 'edots.read', 'edots.manage', 'approvals.read', 'approvals.decide'];
 const SETTINGS_READ: Permission[] = ['agent.chat', 'edots.read', 'edots.manage', 'agent.manage'];
 const MANAGE: Permission[] = ['agent.manage', 'edots.manage'];
-function requireAny(user: Identity, permissions: Permission[]) {
+export function requireAny(user: Identity, permissions: Permission[]) {
   if (user.status !== 'active' || !user.permissions.includes('app.access')
       || !permissions.some((p) => user.permissions.includes(p))) {
     throw new HttpError(403, 'Your administrator has not granted this access.');
@@ -108,6 +108,10 @@ const TOOLS = [
   { id: 'docs_search', name: 'Docs search', description: 'Full-text search of the repository docs', outward: false },
   { id: 'web_search', name: 'Web search', description: 'Searches public web pages', outward: false },
   { id: 'web_read', name: 'Read a web page', description: 'Plain fetch of a public page', outward: false },
+  { id: 'connector_tools', name: 'Connector tools', description: 'Lists the tools of the connected apps (Gmail, Drive, GitHub, ...)',
+    outward: false },
+  { id: 'connector_call', name: 'Connector call', description: 'Calls a tool of a connected app; writes wait for Approve',
+    outward: true },
 ];
 const TOOL_IDS = new Set(TOOLS.map((t) => t.id));
 const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];

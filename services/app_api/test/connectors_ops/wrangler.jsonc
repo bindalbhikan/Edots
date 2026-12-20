@@ -1,0 +1,8 @@
+// A stand-in for the Telegram worker (bindal-telegram-bot) in test/connectors_app.test.ts: simple in-memory
+// answers for the worker/connectors.js routes the app API forwards to.
+{
+  "name": "bindal-telegram-bot",
+  "main": "index.js",
+  "compatibility_date": "2026-11-17",
+  "vars": { "DASHBOARD_TOKEN": "test-worker-token" }
+}

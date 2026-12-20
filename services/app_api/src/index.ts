@@ -4,6 +4,7 @@ import { attachment } from './disposition';
 import { clientIp, hasBearer, sameSecret, withinLimit } from '../../../worker/guard.js';
 import { openKey, sealKey } from './keys';
 import { edotsRoute } from './edots';
+import { connectorsRoute } from './connectors';
 import { HttpError, identity, PERMISSIONS, requireGrant, requireNotSelf, requirePermission, rolePermissions, type Identity, type Permission } from './access';
 
 const json = (value: unknown, status = 200) => Response.json(value, { status });
@@ -682,6 +683,9 @@ async function route(request: Request, env: Env) {
   if (fileMatch && request.method === 'GET' && !fileMatch[2]) return fileResponse(await ownFile(env, user, fileMatch[1]));
   if (fileMatch && request.method === 'POST' && fileMatch[2]) return fileLink(request, env, user, fileMatch[1]);
   if (path === '/api/approvals/decide' && request.method === 'POST') return approvalDecide(request, env, user);
+  if (path === '/api/edots/connectors' || path.startsWith('/api/edots/connectors/')) {
+    return connectorsRoute(request, env, user, url, { workerRaw, body });
+  }
   if (path === '/api/edots' || path.startsWith('/api/edots/')) {
     return edotsRoute(request, env, user, url, { worker, workerRaw, body, decide: decideApproval });
   }
