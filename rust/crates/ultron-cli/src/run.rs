@@ -24,7 +24,7 @@ use ultron_portals::omsguru::Client;
 use ultron_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
-pub const BOTS: [(&str, &str); 21] = [
+pub const BOTS: [(&str, &str); 22] = [
     ("inv-push", "OMSGuru inventory push"),
     ("stock", "Stock-out alert"),
     ("sla", "SLA warning"),
@@ -46,6 +46,7 @@ pub const BOTS: [(&str, &str); 21] = [
     ("ajio-tat", "AJIO Dispatch TAT report"),
     ("returns", "Return analysis"),
     ("flipkart-tat", "Flipkart Dispatch TAT report"),
+    ("flipkart-price", "Flipkart Final TP update"),
 ];
 
 /// The bots whose Python run_bot publishes the run on the dashboard (`key=`), with that key.
@@ -69,16 +70,17 @@ pub struct Ctx {
     pub no_upload: bool,
     /// `--since YYYY-MM-DD` (ready-stock-orders): read orders from this day.
     pub since: Option<String>,
-    /// `--limit N` (erp-oms-return): at most this many AWBs tried (0: all).
+    /// `--limit N` (erp-oms-return: at most this many AWBs tried; flipkart-price: only the first N listings to
+    /// change; 0: all).
     pub limit: usize,
     /// `--if-missing` (ajio-ads): nothing to do when this month's report is already on Drive.
     pub if_missing: bool,
-    /// `--file PATH` (flipkart-calc): the Final TP workbook instead of the newest one on Drive.
+    /// `--file PATH` (flipkart-calc, flipkart-price): the Final TP workbook instead of the newest one on Drive.
     pub file: Option<String>,
     /// `--today YYYY-MM-DD` (myntra-payment): report the month before this day.
     pub today: Option<String>,
     /// A bot's own options (ajio-tat: days, from, to, orders, no-sheet, tickets, tickets-dry; returns: month, request,
-    /// fresh; flipkart-tat: days, from, to, no-drive): the value, or "1" for a flag.
+    /// fresh; flipkart-tat: days, from, to, no-drive; flipkart-price: part): the value, or "1" for a flag.
     pub opts: std::collections::BTreeMap<String, String>,
     pub dir: PathBuf,
     outward: AtomicBool,
@@ -312,6 +314,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "ajio-tat",
         "returns",
         "flipkart-tat",
+        "flipkart-price",
     ]
     .contains(&bot.as_str());
     let mut opts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
@@ -324,12 +327,17 @@ pub fn main(args: &[String]) -> ExitCode {
             "--no-upload"
                 if matches!(
                     bot.as_str(),
-                    "ready-stock-orders" | "erp-oms-return" | "ajio-ads" | "flipkart-calc" | "myntra-spf"
+                    "ready-stock-orders"
+                        | "erp-oms-return"
+                        | "ajio-ads"
+                        | "flipkart-calc"
+                        | "myntra-spf"
+                        | "flipkart-price"
                 ) =>
             {
                 no_upload = true
             }
-            "--file" if *bot == "flipkart-calc" => file = rest.next().cloned(),
+            "--file" if matches!(bot.as_str(), "flipkart-calc" | "flipkart-price") => file = rest.next().cloned(),
             "--today" if *bot == "myntra-payment" => today = rest.next().cloned(),
             "--if-missing" if *bot == "ajio-ads" => if_missing = true,
             "--days" | "--from" | "--to" | "--orders" if *bot == "ajio-tat" => match rest.next() {
@@ -353,6 +361,15 @@ pub fn main(args: &[String]) -> ExitCode {
             "--no-drive" if *bot == "flipkart-tat" => {
                 opts.insert("no-drive".into(), "1".into());
             }
+            "--part" if *bot == "flipkart-price" => match rest.next() {
+                Some(v) => {
+                    opts.insert("part".into(), v.clone());
+                }
+                None => {
+                    println!("rust run {bot}: --part needs I/N (Python runs it)");
+                    return ExitCode::from(2);
+                }
+            },
             "--no-sheet" | "--tickets" | "--tickets-dry" if *bot == "ajio-tat" => {
                 opts.insert(a.trim_start_matches('-').to_string(), "1".into());
             }
@@ -368,16 +385,20 @@ pub fn main(args: &[String]) -> ExitCode {
             "--request" | "--fresh" if *bot == "returns" => {
                 opts.insert(a.trim_start_matches('-').to_string(), "1".into());
             }
-            "--limit" if *bot == "erp-oms-return" => match rest.next().map(|n| n.parse::<usize>()) {
-                Some(Ok(n)) => limit = n,
-                _ => {
-                    println!("rust run {bot}: --limit needs a whole number (Python runs it)");
-                    return ExitCode::from(2);
+            "--limit" if matches!(bot.as_str(), "erp-oms-return" | "flipkart-price") => {
+                match rest.next().map(|n| n.parse::<usize>()) {
+                    Some(Ok(n)) => limit = n,
+                    _ => {
+                        println!("rust run {bot}: --limit needs a whole number (Python runs it)");
+                        return ExitCode::from(2);
+                    }
                 }
-            },
+            }
             "--rehearse" => rehearse = true,
             "--no-telegram" if !writer => no_telegram = true,
-            "--dry-run" if ["inv-push", "stock-update", "erp-oms-return"].contains(&bot.as_str()) => dry_run = true,
+            "--dry-run" if ["inv-push", "stock-update", "erp-oms-return", "flipkart-price"].contains(&bot.as_str()) => {
+                dry_run = true
+            }
             other => {
                 println!("rust run {bot}: argument {other} has no Rust run yet (Python runs it)");
                 return ExitCode::from(2);
@@ -422,6 +443,7 @@ pub fn main(args: &[String]) -> ExitCode {
         "ajio-tat" => crate::run_ajio_tat::run(&ctx),
         "returns" => crate::run_returns::run(&ctx),
         "flipkart-tat" => crate::run_flipkart_tat::run(&ctx),
+        "flipkart-price" => crate::run_flipkart_price::run(&ctx),
         _ => Err(anyhow!("no Rust run for {bot}")),
     };
     let error = result.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default();

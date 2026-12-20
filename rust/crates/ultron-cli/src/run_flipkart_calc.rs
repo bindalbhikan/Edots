@@ -176,7 +176,7 @@ pub fn read_targets(path: &Path) -> Result<Vec<(String, i64)>> {
 }
 
 /// pipeline.py `fetch_target_file`: the newest .xlsx in AGENT WORK > FLIPKART > PRICE UPDATE.
-fn fetch_target_file(drive: &Drive, dir: &Path) -> Result<PathBuf> {
+pub(crate) fn fetch_target_file(drive: &Drive, dir: &Path) -> Result<PathBuf> {
     let folder = agent_folder(drive, &TARGET_FOLDER, false)?
         .with_context(|| format!("Drive folder AGENT WORK/{} not found", TARGET_FOLDER.join("/")))?;
     let files: Vec<(String, String)> = folder

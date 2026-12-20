@@ -203,6 +203,17 @@ pub fn pick(it: &Item, prices: &BTreeMap<i64, i64>) -> Option<(i64, i64)> {
         .min_by_key(|&(sp, sv)| ((sv - it.next).abs(), sv < it.next, sp))
 }
 
+/// Where the run's calculator answers and settlement updates come from: Flipkart itself (the whole Rust run) or a
+/// Python run's recording ([`Tape`]: the shadow and a rehearsal).
+pub trait Answers {
+    /// The calculator's answers by listing id for these rows (Python `client.calculator(rows, tier)`); an error stops
+    /// the run, as in Python.
+    fn calculator(&mut self, rows: Vec<Value>) -> Result<HashMap<String, Value>>;
+    /// A settlement update's answer and its text (Python `str(ans)[:200]`) for [sku, fsn, mrp, price, settlement]; a
+    /// failed call answers a failure with its reason, as Python's `except` makes it.
+    fn update(&mut self, asked: Value) -> (Value, String);
+}
+
 /// The recorded run, answering calls in the order Python made them.
 pub struct Tape {
     calls: Vec<(Value, Map<String, Value>)>,
@@ -213,6 +224,8 @@ pub struct Tape {
     pub asked: Vec<Value>,
     /// The updates the replay sent: [sku, fsn, mrp, price, settlement].
     pub sent: Vec<Value>,
+    /// Each update's recorded entry as the Python run kept it ({"answer", "repr"} or {"error"}).
+    pub answered: Vec<Value>,
 }
 
 fn ask_key(row: &Value) -> String {
@@ -256,12 +269,15 @@ impl Tape {
             updates,
             asked: Vec::new(),
             sent: Vec::new(),
+            answered: Vec::new(),
         }
     }
+}
 
+impl Answers for Tape {
     /// The calculator's answers by listing id (the recorded call when the replay asks the same, else each row's
     /// recorded answer wherever Python asked it).
-    pub fn calculator(&mut self, rows: Vec<Value>) -> HashMap<String, Value> {
+    fn calculator(&mut self, rows: Vec<Value>) -> Result<HashMap<String, Value>> {
         let rows = Value::Array(rows);
         let mut out = HashMap::new();
         if let Some((prow, pans)) = self.calls.get(self.at)
@@ -278,15 +294,19 @@ impl Tape {
         }
         self.at += 1;
         self.asked.push(rows);
-        out
+        Ok(out)
     }
 
     /// A settlement update's answer as the Python run saw it, and its text (Python `str(ans)[:200]`); an update
     /// Python never sent answers a failure.
-    pub fn update(&mut self, asked: Value) -> (Value, String) {
+    fn update(&mut self, asked: Value) -> (Value, String) {
         let key = asked.to_string();
         self.sent.push(asked);
         let got = self.updates.get_mut(&key).and_then(VecDeque::pop_front);
+        self.answered.push(
+            got.clone()
+                .unwrap_or_else(|| json!({"error": "no such update in the Python run"})),
+        );
         match got {
             Some(g) if g.get("error").is_some() => {
                 let msg = g.get("error").map(show).unwrap_or_default();
@@ -320,10 +340,14 @@ fn settlement_of(a: &Value) -> Option<Option<i64>> {
 }
 
 /// {item index: {SP: settlement}} around the price whose settlement crosses the item's next settlement.
-fn forward_search(tape: &mut Tape, items: &[Item], idx: &[usize]) -> HashMap<usize, BTreeMap<i64, i64>> {
+fn forward_search<A: Answers + ?Sized>(
+    tape: &mut A,
+    items: &[Item],
+    idx: &[usize],
+) -> Result<HashMap<usize, BTreeMap<i64, i64>>> {
     let mut seen: HashMap<usize, BTreeMap<i64, i64>> = idx.iter().map(|&i| (i, BTreeMap::new())).collect();
     if idx.is_empty() {
-        return seen;
+        return Ok(seen);
     }
     let mut lo: HashMap<usize, i64> = idx.iter().map(|&i| (i, MIN_SP)).collect();
     let mut hi: HashMap<usize, i64> = idx
@@ -334,16 +358,16 @@ fn forward_search(tape: &mut Tape, items: &[Item], idx: &[usize]) -> HashMap<usi
             (i, (MIN_SP + 1).max(m))
         })
         .collect();
-    let price = |tape: &mut Tape, seen: &mut HashMap<usize, BTreeMap<i64, i64>>, todo: Vec<(usize, i64)>| {
+    let price = |tape: &mut A, seen: &mut HashMap<usize, BTreeMap<i64, i64>>, todo: Vec<(usize, i64)>| -> Result<()> {
         let todo: Vec<(usize, i64)> = todo.into_iter().filter(|(i, sp)| !seen[i].contains_key(sp)).collect();
         if todo.is_empty() {
-            return;
+            return Ok(());
         }
         let rows = todo
             .iter()
             .map(|&(i, sp)| json!({"listing_id": items[i].listing_id, "selling_price": sp}))
             .collect();
-        let ans = tape.calculator(rows);
+        let ans = tape.calculator(rows)?;
         for (i, sp) in todo {
             // Python's int() of a text that is no number stops the run; the shadow takes it as no answer
             if let Some(Some(sv)) = settlement_of(&ans_of(&ans, &items[i].listing_id))
@@ -352,6 +376,7 @@ fn forward_search(tape: &mut Tape, items: &[Item], idx: &[usize]) -> HashMap<usi
                 m.insert(sp, sv);
             }
         }
+        Ok(())
     };
     for _ in 0..14 {
         let live: Vec<usize> = idx.iter().copied().filter(|i| hi[i] - lo[i] > 1).collect();
@@ -362,7 +387,7 @@ fn forward_search(tape: &mut Tape, items: &[Item], idx: &[usize]) -> HashMap<usi
             tape,
             &mut seen,
             live.iter().map(|&i| (i, py::floor_div(lo[&i] + hi[&i], 2))).collect(),
-        );
+        )?;
         for i in live {
             let m = py::floor_div(lo[&i] + hi[&i], 2);
             match seen[&i].get(&m) {
@@ -387,8 +412,8 @@ fn forward_search(tape: &mut Tape, items: &[Item], idx: &[usize]) -> HashMap<usi
             }
         }
     }
-    price(tape, &mut seen, todo);
-    seen
+    price(tape, &mut seen, todo)?;
+    Ok(seen)
 }
 
 fn has_price(rev: &HashMap<String, Value>, lid: &str) -> bool {
@@ -396,18 +421,18 @@ fn has_price(rev: &HashMap<String, Value>, lid: &str) -> bool {
 }
 
 /// Each item's next step: esp, sp, or a stop reason (Python `plan_step`).
-pub fn plan_step(tape: &mut Tape, items: &mut [Item], step: &[usize]) {
+pub fn plan_step<A: Answers + ?Sized>(tape: &mut A, items: &mut [Item], step: &[usize]) -> Result<()> {
     let rows = step
         .iter()
         .map(|&i| json!({"listing_id": items[i].listing_id, "type": "reverse", "settlement_value": items[i].next}))
         .collect();
-    let mut rev = tape.calculator(rows);
+    let mut rev = tape.calculator(rows)?;
     let missing: Vec<usize> = step
         .iter()
         .copied()
         .filter(|&i| !has_price(&rev, &items[i].listing_id))
         .collect();
-    let found = forward_search(tape, items, &missing);
+    let found = forward_search(tape, items, &missing)?;
     for &i in &missing {
         let empty = BTreeMap::new();
         if let Some((sp, sv)) = pick(&items[i], found.get(&i).unwrap_or(&empty)) {
@@ -449,7 +474,7 @@ pub fn plan_step(tape: &mut Tape, items: &mut [Item], step: &[usize]) {
             .iter()
             .map(|&i| json!({"listing_id": items[i].listing_id, "type": "reverse", "settlement_value": items[i].tries[ku]}))
             .collect();
-        let more = tape.calculator(rows);
+        let more = tape.calculator(rows)?;
         for i in gap {
             let it = &mut items[i];
             let ans = ans_of(&more, &it.listing_id);
@@ -508,7 +533,7 @@ pub fn plan_step(tape: &mut Tape, items: &mut [Item], step: &[usize]) {
             .iter()
             .map(|&i| json!({"listing_id": items[i].listing_id, "selling_price": MIN_SP}))
             .collect();
-        let fwd = tape.calculator(rows);
+        let fwd = tape.calculator(rows)?;
         for i in floor_fwd {
             let it = &mut items[i];
             match settlement_of(&ans_of(&fwd, &it.listing_id)) {
@@ -517,6 +542,7 @@ pub fn plan_step(tape: &mut Tape, items: &mut [Item], step: &[usize]) {
             }
         }
     }
+    Ok(())
 }
 
 /// Why a listing is still not at its TP, in words (Python `why`).
@@ -556,7 +582,7 @@ fn set(row: &mut Row, key: &str, value: Value) {
 }
 
 /// The run replayed (Python `run` and `report`).
-pub fn rebuild(v: &Value, master: Option<&Value>, tape: &mut Tape) -> Result<Out> {
+pub fn rebuild<A: Answers + ?Sized>(v: &Value, master: Option<&Value>, tape: &mut A) -> Result<Out> {
     let meta = v.get("meta").context("no meta in the recording")?;
     let dry = meta.get("dry_run").is_some_and(truthy);
     let part = meta.get("part").and_then(py_int).unwrap_or(1);
@@ -652,7 +678,7 @@ pub fn rebuild(v: &Value, master: Option<&Value>, tape: &mut Tape) -> Result<Out
         if step.is_empty() {
             break;
         }
-        plan_step(tape, &mut todo, &step);
+        plan_step(tape, &mut todo, &step)?;
         for &i in &step {
             let it = &mut todo[i];
             let mut row: Row = vec![
@@ -791,7 +817,7 @@ pub fn rebuild(v: &Value, master: Option<&Value>, tape: &mut Tape) -> Result<Out
 
 /// The Telegram message (Python `report` for a run of one part); `master` is the line the TP update master's sync
 /// added (its link, or why it was not updated), as the Python run recorded it.
-fn message(meta: &Value, todo: &[Item], matched: i64, not_live: &[String], master: Option<&Value>) -> String {
+pub fn message(meta: &Value, todo: &[Item], matched: i64, not_live: &[String], master: Option<&Value>) -> String {
     let dry = meta.get("dry_run").is_some_and(truthy);
     let started = meta.get("started").map(show).unwrap_or_default();
     let file = meta.get("file").map(show).unwrap_or_default();
