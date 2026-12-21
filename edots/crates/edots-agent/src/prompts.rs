@@ -74,7 +74,9 @@ pub fn agent(cfg: &EdotsConfig, profile: Option<&AgentProfile>) -> String {
     };
     format!(
         "{}\n\n{SAFETY}\n\n{role}\nUse your tools to get the facts. A started run is not a finished one: wait for it \
-         or say it was started. When done, write a short report for the coordinator: the result first, with exact \
+         or say it was started. The workings save their results in Drive AGENT WORK: after a run finishes, or when \
+         the owner asks about a report that is already made, find the file with drive_files and read it with \
+         drive_read (then read_file or run_query for the whole sheet), and answer with its numbers. When done, write a short report for the coordinator: the result first, with exact \
          figures from the tool results, then what you could not check. You cannot message the owner, write memory or \
          approve anything.",
         company(cfg)

@@ -170,7 +170,7 @@ pub fn args<T: DeserializeOwned>(v: Value) -> Result<T> {
 }
 
 /// The coordinator's own tools (sub-agents get their profile's list).
-pub const COORDINATOR_TOOLS: [&str; 17] = [
+pub const COORDINATOR_TOOLS: [&str; 20] = [
     "list_actions",
     "start_runner",
     "run_status",
@@ -188,6 +188,9 @@ pub const COORDINATOR_TOOLS: [&str; 17] = [
     "gmail_draft",
     "connector_tools",
     "connector_call",
+    "wait_run",
+    "drive_files",
+    "drive_read",
 ];
 
 /// Every tool eDots has, by name.
@@ -240,12 +243,16 @@ impl Registry {
     /// The tools an agent may use: its profile's list (coordinator: [`COORDINATOR_TOOLS`]).
     pub fn for_agent(&self, profile: Option<&AgentProfile>) -> Vec<Arc<dyn Tool>> {
         match profile {
-            Some(p) => p
-                .tools
-                .iter()
-                .filter_map(|n| self.get(n))
-                .filter(|t| !t.coordinator_only())
-                .collect(),
+            Some(p) => {
+                // a name listed twice (an edited profile) is offered once: providers refuse duplicate tools
+                let mut seen = std::collections::BTreeSet::new();
+                p.tools
+                    .iter()
+                    .filter(|n| seen.insert(n.as_str()))
+                    .filter_map(|n| self.get(n))
+                    .filter(|t| !t.coordinator_only())
+                    .collect()
+            }
             None => COORDINATOR_TOOLS
                 .iter()
                 .filter_map(|n| self.get(n))

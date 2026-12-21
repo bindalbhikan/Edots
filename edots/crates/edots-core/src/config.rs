@@ -331,9 +331,18 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
         "docs_search",
         "api_search",
         "recall",
+        "drive_files",
+        "drive_read",
+        "read_file",
     ];
     let with = |extra: &[&'static str]| -> Vec<&'static str> {
-        RUN.iter().chain(extra.iter()).copied().collect()
+        let mut v: Vec<&'static str> = Vec::new();
+        for t in RUN.iter().chain(extra.iter()) {
+            if !v.contains(t) {
+                v.push(t);
+            }
+        }
+        v
     };
     vec![
         agent(
@@ -427,6 +436,8 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
                 "web_search",
                 "web_read",
                 "browser_read",
+                "drive_files",
+                "drive_read",
                 "api_search",
                 "portal_call",
                 "run_query",

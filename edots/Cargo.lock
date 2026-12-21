@@ -1157,6 +1157,7 @@ dependencies = [
  "edots-connectors",
  "edots-core",
  "edots-docsearch",
+ "edots-drive",
  "edots-gmail",
  "edots-mcp",
  "edots-registry",
@@ -1227,6 +1228,21 @@ dependencies = [
  "tantivy",
  "tempfile",
  "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "edots-drive"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "edots-core",
+ "edots-tools",
+ "reqwest",
+ "schemars",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 

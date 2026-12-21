@@ -64,6 +64,12 @@ pub fn read_pdf(path: &Path) -> Result<String> {
     Ok(text)
 }
 
+/// The sheet names of a workbook.
+pub fn sheet_names(path: &Path) -> Result<Vec<String>> {
+    let wb = open_workbook_auto(path).with_context(|| format!("open {}", path.display()))?;
+    Ok(wb.sheet_names().to_vec())
+}
+
 /// The rows of a sheet or CSV file as text cells.
 pub fn read_table(path: &Path, sheet: Option<&str>) -> Result<(String, Vec<Vec<String>>)> {
     let ext = path

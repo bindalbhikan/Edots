@@ -110,6 +110,9 @@ pub fn registry_for(worker: Option<&WorkerClient>) -> Arc<Registry> {
     r.add(Arc::new(edots_websearch::WebSearch::from_env()));
     r.add(Arc::new(edots_registry::ApiSearch));
     r.add(Arc::new(edots_analyst::RunQuery));
+    for t in edots_drive::tools() {
+        r.add(t);
+    }
     if let Some(p) = edots_tools::portal::PortalCall::from_env() {
         r.add(Arc::new(p));
     }

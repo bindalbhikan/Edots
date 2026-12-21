@@ -31,6 +31,7 @@ edots-mcp = { path = "../edots-mcp" }
 edots-gmail = { path = "../edots-gmail" }
 edots-connectors = { path = "../edots-connectors" }
 edots-browser = { path = "../edots-browser" }
+edots-drive = { path = "../edots-drive" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

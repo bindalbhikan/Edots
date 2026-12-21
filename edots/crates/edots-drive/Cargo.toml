@@ -1,0 +1,24 @@
+[package]
+name = "edots-drive"
+description = "eDots drive_files and drive_read: the saved report files in Drive AGENT WORK, read-only"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+edots-tools.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+
+[dev-dependencies]
+edots-core.workspace = true
+
+[lints]
+workspace = true

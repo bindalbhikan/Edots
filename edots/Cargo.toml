@@ -2,7 +2,7 @@
 # so its build stays small and the two never share one Cargo.lock. Built and tested by .github/workflows/edots.yml.
 [workspace]
 resolver = "3"
-members = ["crates/edots-core", "crates/edots-router", "crates/edots-tools", "crates/edots-agent", "crates/edots-cli", "crates/edots-docsearch", "crates/edots-webread", "crates/edots-websearch", "crates/edots-registry", "crates/edots-analyst", "crates/edots-mcp", "crates/edots-gmail", "crates/edots-browser", "crates/edots-connectors"]
+members = ["crates/edots-core", "crates/edots-router", "crates/edots-tools", "crates/edots-agent", "crates/edots-cli", "crates/edots-docsearch", "crates/edots-webread", "crates/edots-websearch", "crates/edots-registry", "crates/edots-analyst", "crates/edots-mcp", "crates/edots-gmail", "crates/edots-browser", "crates/edots-connectors", "crates/edots-drive"]
 
 [workspace.package]
 version = "0.1.0"

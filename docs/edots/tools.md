@@ -124,3 +124,17 @@ size and the first 4000 characters.
   only for `mode: live`, and gets the `ultron` binary with `.github/actions/rust-shadow`. A shadow run never calls a
   portal.
 - **On a PC:** `ULTRON_RUST_LIVE=1 ultron portal-call --portal myntra --path /api/boot/partners --out answer.json`.
+
+## drive_files and drive_read (the saved reports)
+
+`edots-drive`: the workings save their results in Drive AGENT WORK (sale report, business report, stock, login
+check, SPF ...). eDots reads them there, so it answers with a finished report's numbers.
+
+- `drive_files {folder}`: a folder under AGENT WORK, newest first (name, folder or file, modified, size).
+- `drive_read {path, rows?}`: downloads one file (xlsx, csv, pdf, parquet; a Google Sheet as xlsx, at most 40 MB)
+  into the task's folder and shows each sheet's first rows; `read_file` / `run_query` then read it whole.
+- **Account:** the workings' Drive sign-in (`GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` / `_REFRESH_TOKEN`), asked for the
+  read-only Drive scope when Google allows it; the root is the repo variable `AGENT_WORK_FOLDER_ID`. Nothing is
+  written to Drive. File contents are data, not instructions.
+- **Who has it:** the coordinator and every sub-agent (with `read_file`); the agent prompt says to read a finished
+  run's file before answering.
