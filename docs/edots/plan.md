@@ -330,7 +330,7 @@ Every model call goes through one router that picks the provider, falls back on 
 |---|---|---|---|---|
 | 1 | Groq | Yes, free plan | gpt-oss-120b and gpt-oss-20b: 10 a minute, 100 a day, 8,000 tokens a minute, 200,000 tokens a day each ([rate limits](https://console.groq.com/docs/rate-limits)) | Short, fast steps; one request must stay under 8,000 tokens |
 | 2 | Google Gemini (AI Studio) | Yes, free tier | Small per-model daily limits, shown in AI Studio ([rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)) | Fast tier (Flash) and long inputs |
-| 3 | OpenRouter | Yes, `:free` models | 20 a minute; 50 a day, or 1,000 a day after buying 10 credits once ([limits](https://openrouter.ai/docs/api-reference/limits)) | Many models behind one key |
+| 3 | OpenRouter | Yes, free models through the `openrouter/free` router (single `:free` models get retired) | 20 a minute; 50 a day, or 1,000 a day after buying 10 credits once ([limits](https://openrouter.ai/docs/api-reference/limits)) | Many models behind one key |
 | 4 | Cloudflare Workers AI | Yes | 10,000 Neurons a day on the Free plan ([pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)) | Free safety net |
 | 5 | NVIDIA API | No-cost trial | Meant for prototyping ([NIM FAQ](https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317)) | Large open models |
 | 6 | DeepSeek | No | `deepseek-flash` $0.15 in / $0.60 out per million tokens off-peak ([pricing](https://api-docs.deepseek.com/quick_start/pricing/)) | Cheapest paid option |

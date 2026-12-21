@@ -42,7 +42,7 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 
 ## Needs the owner
 
-- Add the free keys as GitHub secrets: `GROQ_API_KEY` (console.groq.com) and `OPENROUTER_API_KEY` (openrouter.ai).
+- Done 21 Dec 2026: `GROQ_API_KEY` and `OPENROUTER_API_KEY` are GitHub secrets (no Cloudflare secret is needed: the router calls both from the Actions job).
   Without one of them the shadow runs have no model and every shadow task ends failed (the Python agent is not
   affected). Optional: `BRAVE_SEARCH_API_KEY` as a web search fallback.
 - For Gmail: a refresh token of the owner's Google account with the `gmail.readonly` and `gmail.compose` scopes, as

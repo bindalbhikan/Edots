@@ -354,6 +354,10 @@ pub struct ReadArgs {
     /// Rows to show of the newest two sheets (default 15, at most 60); read_file / run_query read any sheet whole.
     #[serde(default)]
     pub rows: Option<usize>,
+    /// Show only the rows that contain this text (case-insensitive), from every sheet, with each sheet's header:
+    /// e.g. a date "2026-12-20", a SKU or a portal name. Use it to find one day's or one item's row in a big report.
+    #[serde(default)]
+    pub find: Option<String>,
 }
 
 pub struct DriveRead(pub Option<Arc<Drive>>);
@@ -405,6 +409,11 @@ impl Tool for DriveRead {
         let lower = saved.to_lowercase();
         if lower.ends_with(".xlsx") || lower.ends_with(".xls") || lower.ends_with(".csv") {
             let n = a.rows.unwrap_or(15).min(60);
+            let find = a
+                .find
+                .as_deref()
+                .map(|f| f.trim().to_lowercase())
+                .filter(|f| !f.is_empty());
             let sheets: Vec<Option<String>> = if lower.ends_with(".csv") {
                 vec![None]
             } else {
@@ -412,21 +421,50 @@ impl Tool for DriveRead {
                 if names.len() > 2 {
                     text.push_str(&format!("\n{} sheets: {}", names.len(), names.join(", ")));
                 }
-                // report workbooks add a sheet per month at the end: the newest two are shown
-                let from = names.len().saturating_sub(2);
+                // report workbooks add a sheet per month at the end: the newest two are shown,
+                // or every sheet (newest first) when looking for a text
+                let from = if find.is_some() {
+                    0
+                } else {
+                    names.len().saturating_sub(2)
+                };
                 names.into_iter().skip(from).rev().map(Some).collect()
             };
+            let mut found = 0;
             for s in sheets.iter() {
                 if let Ok((name, rows)) = read_table(&path, s.as_deref()) {
-                    text.push_str(&format!(
-                        "\n\n[{name}] {} rows after the header",
-                        rows.len().saturating_sub(1)
-                    ));
-                    for line in rows.iter().filter_map(|r| row_text(r)).take(n + 1) {
-                        text.push('\n');
-                        text.push_str(&line);
+                    let lines: Vec<String> = rows.iter().filter_map(|r| row_text(r)).collect();
+                    match &find {
+                        Some(f) => {
+                            let hits = matching(&lines, f, 60 - found);
+                            if hits.len() > 1 {
+                                found += hits.len() - 1;
+                                text.push_str(&format!(
+                                    "\n\n[{name}] rows with {f:?} (header first)"
+                                ));
+                                for line in hits {
+                                    text.push('\n');
+                                    text.push_str(&line);
+                                }
+                            }
+                        }
+                        None => {
+                            text.push_str(&format!(
+                                "\n\n[{name}] {} rows after the header",
+                                rows.len().saturating_sub(1)
+                            ));
+                            for line in lines.into_iter().take(n + 1) {
+                                text.push('\n');
+                                text.push_str(&line);
+                            }
+                        }
                     }
                 }
+            }
+            if let Some(f) = &find
+                && found == 0
+            {
+                text.push_str(&format!("\n\nno row contains {f:?} in any sheet"));
             }
         }
         // keep the model's context small: read_file / run_query read the rest
@@ -439,6 +477,20 @@ impl Tool for DriveRead {
             files: vec![path],
         })
     }
+}
+
+/// The header line (the first) and the lines that contain `find` (lower case), at most `max` of them.
+pub fn matching(lines: &[String], find: &str, max: usize) -> Vec<String> {
+    let mut out: Vec<String> = lines.iter().take(1).cloned().collect();
+    out.extend(
+        lines
+            .iter()
+            .skip(1)
+            .filter(|l| l.to_lowercase().contains(find))
+            .take(max)
+            .cloned(),
+    );
+    out
 }
 
 fn sheet_names(path: &Path) -> Vec<String> {
@@ -454,6 +506,19 @@ pub fn tools() -> Vec<Arc<dyn Tool>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matching_keeps_the_header_and_hits() {
+        let lines: Vec<String> = ["DATE | MYNTRA", "2026-12-19 | 226", "2026-12-20 | 210"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(
+            matching(&lines, "2026-12-20", 60),
+            vec!["DATE | MYNTRA", "2026-12-20 | 210"]
+        );
+        assert_eq!(matching(&lines, "nothing", 60).len(), 1);
+    }
 
     #[test]
     fn paths_and_names() {

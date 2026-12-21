@@ -60,9 +60,11 @@ pub const PROVIDERS: [ProviderDef; 9] = [
         base_url: "https://openrouter.ai/api/v1",
         key_envs: &["OPENROUTER_API_KEY"],
         free: true,
-        tiny: Some("openai/gpt-oss-20b:free"),
-        fast: Some("openai/gpt-oss-20b:free"),
-        smart: Some("openai/gpt-oss-120b:free"),
+        // single free models get retired without notice (gpt-oss-20b:free answers 404 since Dec 2026);
+        // the free router picks any free model that can do the request
+        tiny: Some("openrouter/free"),
+        fast: Some("openrouter/free"),
+        smart: Some("openrouter/free"),
         strong: None,
         max_request_tokens: 100_000,
     },
