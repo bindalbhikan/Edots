@@ -1314,8 +1314,9 @@ pub fn run(ctx: &Ctx) -> Result<u8> {
                         .map(|s| s.values().filter_map(|x| x["differ"].as_u64()).sum())
                         .unwrap_or(0);
                     println!(
-                        "rehearsal myntra-spf {label} cells: {} ({differ} cells differ)",
-                        if c["same"] == true { "same" } else { "differs" }
+                        "rehearsal myntra-spf {label} cells: {} ({differ} cells differ{})",
+                        if c["same"] == true { "same" } else { "differs" },
+                        book::where_differ(&c)
                     );
                     if let Ok(d) = book::differences(&theirs, &mine, 50) {
                         let _ = std::fs::create_dir_all(&ctx.dir);

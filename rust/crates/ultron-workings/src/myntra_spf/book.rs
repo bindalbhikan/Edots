@@ -368,8 +368,31 @@ pub fn differences(python: &Path, rust: &Path, cap: usize) -> Result<Vec<(String
     Ok(out)
 }
 
-/// Two workbooks cell by cell: {same, sheets of each, per sheet how many cells differ}. Values never leave this
-/// (the public log shows counts only).
+/// The sheets and columns of a cell compare that differ, for the public log: names and counts only.
+pub fn where_differ(c: &Value) -> String {
+    let mut parts = Vec::new();
+    for (sheet, v) in c["sheets"].as_object().into_iter().flatten() {
+        if v["differ"].as_u64().unwrap_or(0) == 0 {
+            continue;
+        }
+        let cols: Vec<String> = v["columns"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(k, n)| format!("{k} {n}"))
+            .take(12)
+            .collect();
+        parts.push(format!("{sheet}: {}", cols.join(", ")));
+    }
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!("; {}", parts.join("; "))
+    }
+}
+
+/// Two workbooks cell by cell: {same, sheets of each, per sheet how many cells differ and in which columns}. Values
+/// never leave this (the public log shows counts and column labels only).
 pub fn compare(python: &Path, rust: &Path) -> Result<Value> {
     let (a, b) = (cells(python)?, cells(rust)?);
     let mut sheets = serde_json::Map::new();
@@ -382,7 +405,20 @@ pub fn compare(python: &Path, rust: &Path) -> Result<Value> {
         if differ > 0 {
             same = false;
         }
-        sheets.insert(name.clone(), json!({"cells": pa.len(), "differ": differ}));
+        // per column (named by Python's first-row label, else its letter): how many cells differ
+        let mut by_col: BTreeMap<String, usize> = BTreeMap::new();
+        for k in keys.iter().filter(|k| pa.get(**k) != pb.get(**k)) {
+            let label = pa
+                .get(&(0, k.1))
+                .filter(|h| !h.is_empty() && h.len() <= 40)
+                .cloned()
+                .unwrap_or_else(|| format!("column {}", k.1 + 1));
+            *by_col.entry(label).or_default() += 1;
+        }
+        sheets.insert(
+            name.clone(),
+            json!({"cells": pa.len(), "differ": differ, "columns": by_col}),
+        );
     }
     Ok(
         json!({"same": same, "python": a.keys().collect::<Vec<_>>(), "rust": b.keys().collect::<Vec<_>>(),
