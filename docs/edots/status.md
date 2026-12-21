@@ -28,7 +28,10 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
   `nvidia/nemotron-3.5-super-vl-120b-a12b` (`google/gemma-4-31b-it` for tiny); Google's smart tier uses Flash (Pro
   answers 429 at once on a free key); the planner's, answer's and check's model calls are counted on the task.
 - Report results: the test answers had no numbers because eDots could not open the files the workings save in
-  Drive. `drive_files` / `drive_read` (`edots-drive`) read them now.
+  Drive. `drive_files` / `drive_read` (`edots-drive`) read them now, and `portal_logins` the last login check.
+  Retest in shadow (21 Dec, NVIDIA only): the login answer matched the saved check; the portal-wise sale of 19 Dec
+  matched PORTAL SALE REPORT.xlsx for every channel it named, but it left out FBF and SJIT. NVIDIA's free model
+  takes up to 100 s on a long report; a second free key (OpenRouter) gives shadow runs another model.
 - Live safety net: when `edots-chat.yml` fails in live mode on a Telegram message (no binary, a crash, a 12-minute
   step timeout), it starts `agent-chat.yml` so the Python agent answers. An app request gets eDots's own "could not
   answer" instead.
