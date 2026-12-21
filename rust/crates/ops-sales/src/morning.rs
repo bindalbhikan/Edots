@@ -6,9 +6,9 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
-use serde_json::Value;
 use ops_core::telegram::esc;
 use ops_workings::ajio_tat::bundle::Bundle;
+use serde_json::Value;
 
 use crate::compare::Report;
 use crate::py::{self, head, round_half_even};

@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{Datelike, TimeDelta};
-use serde::Serialize;
 use ops_core::telegram::esc;
+use serde::Serialize;
 
 use super::rules::{
     Dt, PICKED, Row, awaiting_pickup, day_start, month_start, pickup_pending, sort_nulls_last, trunc_day,

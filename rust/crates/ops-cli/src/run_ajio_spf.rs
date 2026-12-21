@@ -24,13 +24,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::{Datelike, Local, NaiveDate, TimeDelta};
-use serde_json::{Value, json};
 use ops_core::config::{env, flag, num};
 use ops_core::drive::{Drive, DriveFile, DriveFolder, XLSX, agent_folder};
 use ops_core::xlsx::{Options, Sheet, write_sheets};
 use ops_portals::ajio::{AjioClient, AjioError, AjioIds, spf_payload};
 use ops_workings::ajio_spf::{self, Row, Rules, SummaryInput};
 use ops_workings::ajio_spf_steps::{self as steps, DATA_NAME, MASTER_NAME, SpfPortal, Tracked};
+use serde_json::{Value, json};
 
 use crate::run::{Ctx, python_bundle};
 
@@ -153,9 +153,7 @@ fn saved_reports(
             Some(f) => f
                 .children()?
                 .keys()
-                .filter_map(|n| {
-                    ops_workings::reports_batch::days_of("AJIO", kind, n).map(|(a, b)| (n.clone(), a, b))
-                })
+                .filter_map(|n| ops_workings::reports_batch::days_of("AJIO", kind, n).map(|(a, b)| (n.clone(), a, b)))
                 .collect(),
             None => Vec::new(),
         };

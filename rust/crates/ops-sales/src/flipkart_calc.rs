@@ -9,9 +9,9 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
-use serde_json::{Map, Value, json};
 use ops_core::telegram::esc;
 use ops_workings::ajio_tat::bundle::{Bundle, text as py_str, time as when};
+use serde_json::{Map, Value, json};
 
 use crate::compare::{Grid, Report, show, table_grid};
 use crate::flipkart_listing::truthy;

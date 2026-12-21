@@ -9,9 +9,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use chrono::{Days, NaiveDate};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Value, json};
-use ops_core::telegram::esc;
 
 use crate::shadow_kit::{Bundle, Report, as_text, num_i64, parse_date};
 

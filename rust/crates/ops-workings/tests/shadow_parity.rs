@@ -199,8 +199,8 @@ fn failures_explain() {
 /// made-up courier wording, against awb.rs.
 #[test]
 fn awb_rules() {
-    use serde_json::{Value, json};
     use ops_workings::awb::{Event, Track, apply_flow, attribute, classify, detect_flow};
+    use serde_json::{Value, json};
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/awb.json");
     let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("awb.json")).expect("json");
     let s = |v: &Value| v.as_str().expect("text").to_string();
@@ -274,8 +274,8 @@ fn awb_rules() {
 /// master_sku.rs.
 #[test]
 fn master_sku_rules() {
-    use serde_json::{Value, json};
     use ops_workings::master_sku::*;
+    use serde_json::{Value, json};
     let path =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/master_sku.json");
     let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("master_sku.json")).expect("json");
@@ -322,8 +322,8 @@ fn master_sku_rules() {
 /// computed_values) on made-up return lines, against ajio_master.rs.
 #[test]
 fn ajio_master_rules() {
-    use serde_json::Value;
     use ops_workings::ajio_master::*;
+    use serde_json::Value;
     let path =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/ajio_master.json");
     let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("ajio_master.json")).expect("json");
@@ -362,9 +362,9 @@ fn ajio_master_rules() {
 /// remarks) on made-up MASTER DATA rows, against master_rows.rs.
 #[test]
 fn master_rows_rules() {
+    use ops_workings::master_rows::*;
     use serde_json::{Value, json};
     use std::collections::HashSet;
-    use ops_workings::master_rows::*;
     let path =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/master_rows.json");
     let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("master_rows.json")).expect("json");
@@ -420,8 +420,8 @@ fn master_rows_rules() {
 /// map_result_brands) on made-up Myntra, Amazon and Nykaa files, against master_map.rs.
 #[test]
 fn master_map_run() {
-    use serde_json::{Value, json};
     use ops_workings::master_map::*;
+    use serde_json::{Value, json};
     let path =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/shadow/master_map.json");
     let g: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("master_map.json")).expect("json");
@@ -576,8 +576,7 @@ fn ajio_master_build() {
     let _ = std::fs::remove_dir_all(&fixture);
     ops_workings::ajio_engine::write_fixture(&read("fixtures/ajio_engine.json"), &fixture).expect("fixture");
     let mut v = read("fixtures/golden/shadow/ajio_master_build.json");
-    ops_workings::ajio_engine::write_fixture(&serde_json::json!({"files": v["out"].clone()}), &fixture)
-        .expect("out");
+    ops_workings::ajio_engine::write_fixture(&serde_json::json!({"files": v["out"].clone()}), &fixture).expect("out");
     let at = fixture.to_string_lossy().to_string();
     for build in v["builds"].as_array_mut().expect("builds") {
         for key in ["in", "master", "data"] {

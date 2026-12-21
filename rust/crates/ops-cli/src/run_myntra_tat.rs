@@ -18,13 +18,13 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 use chrono::{NaiveDate, NaiveDateTime, TimeDelta, Timelike};
-use serde_json::{Value, json};
 use ops_core::config::{csv_list, env, num};
 use ops_core::telegram::esc;
 use ops_myntra::bundle::{Table, time_text};
 use ops_myntra::tat;
 use ops_portals::myntra_portal::{self as mp, PortalError};
 use ops_workings::listings::NA_WORDS;
+use serde_json::{Value, json};
 
 use crate::run::{Ctx, csv_table, myntra_portal, omsguru, run_clock};
 

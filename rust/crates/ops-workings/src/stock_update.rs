@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
-use serde_json::{Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Value, json};
 
 use crate::shadow_kit::{Bundle, Report, commas, num_i64, parse_date, py_float_of, py_repr, py_str};
 

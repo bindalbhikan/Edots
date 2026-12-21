@@ -7,9 +7,9 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail};
 use chrono::NaiveDate;
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Value, json};
-use ops_core::telegram::esc;
 
 use crate::shadow_kit::{Bundle, Report, as_text, parse_date, py_float, py_round};
 

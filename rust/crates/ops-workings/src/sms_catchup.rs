@@ -11,9 +11,9 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail};
 use chrono::{Duration, NaiveDateTime};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::esc;
 
 use crate::shadow_kit::{Bundle, Report, as_text, num_i64};
 

@@ -5,8 +5,8 @@ use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
 use chrono::{NaiveDateTime, NaiveTime};
-use serde_json::{Map, Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Map, Value, json};
 
 use crate::shadow_kit::{Bundle, Report, as_text, parse_time, time_text};
 use crate::stock_out::{Block, fits, render};

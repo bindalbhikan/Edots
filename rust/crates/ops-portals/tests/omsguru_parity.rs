@@ -8,9 +8,9 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 
 use chrono::NaiveDate;
-use serde_json::{Value, json};
 use ops_core::retry::Policy;
 use ops_portals::omsguru::{Client, parse};
+use serde_json::{Value, json};
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")

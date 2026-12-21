@@ -67,7 +67,6 @@ mod outputs {
     use std::collections::HashMap;
 
     use chrono::NaiveDateTime;
-    use serde_json::{Map, Value, json};
     use ops_workings::ajio_tat::book;
     use ops_workings::ajio_tat::bundle::{self, Table};
     use ops_workings::ajio_tat::outputs::{
@@ -78,6 +77,7 @@ mod outputs {
     use ops_workings::ajio_tat::rules::Row;
     use ops_workings::stock_out::{Block, render};
     use ops_workings::xlsx_look::{Depth, Look, compare_sheet};
+    use serde_json::{Map, Value, json};
 
     fn read(name: &str) -> Value {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -190,10 +190,7 @@ mod outputs {
             .map(|r| {
                 let mut m = Map::new();
                 m.insert("courier".into(), json!(r.courier));
-                m.insert(
-                    "since".into(),
-                    json!(ops_workings::ajio_tat::rules::fmt_time(r.since)),
-                );
+                m.insert("since".into(), json!(ops_workings::ajio_tat::rules::fmt_time(r.since)));
                 m.insert("orders".into(), json!(r.orders));
                 Value::Object(m)
             })

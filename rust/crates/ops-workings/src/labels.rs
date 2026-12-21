@@ -9,9 +9,9 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 use chrono::{NaiveDate, NaiveDateTime, TimeDelta};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::esc;
 
 use crate::listings::{Names, most_common, py_strip};
 use crate::shadow_kit::{Bundle, Report, as_text, num_i64, parse_date, parse_time, py_str, time_text};

@@ -11,9 +11,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, TimeDelta};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::esc;
 
 use crate::shadow_kit::{Bundle, Report, as_text, commas, num_i64};
 use crate::stock_out::{Block, fits, render};

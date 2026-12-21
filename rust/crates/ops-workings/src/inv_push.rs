@@ -2,8 +2,8 @@
 //! Telegram summary from each channel's outcome. It computes only: it never pushes inventory.
 
 use anyhow::{Context, Result};
-use serde_json::{Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Value, json};
 
 use crate::shadow_kit::{Bundle, Report, as_text};
 

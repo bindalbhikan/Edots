@@ -12,8 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail};
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
-use serde_json::{Map, Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Map, Value, json};
 
 use crate::shadow_kit::{Bundle, Report, as_text, num_i64};
 use crate::sms_catchup::{head, py_strip};

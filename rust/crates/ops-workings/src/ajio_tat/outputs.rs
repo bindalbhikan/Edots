@@ -8,9 +8,9 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use chrono::{Datelike, NaiveDate, NaiveDateTime, TimeDelta, Timelike};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::esc;
 
 use super::reports::short_courier;
 use super::rules::{Dt, PICKED, Row, awaiting_pickup, day_start, fmt_time, pickup_pending, sort_nulls_last, trunc_day};

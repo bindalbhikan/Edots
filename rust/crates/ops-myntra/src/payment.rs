@@ -3,8 +3,8 @@
 
 use anyhow::Result;
 use chrono::{Datelike, Duration, NaiveDate};
-use serde_json::{Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Value, json};
 
 use crate::bundle::{self, Bundle};
 use crate::compare::Report;

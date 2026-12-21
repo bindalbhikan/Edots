@@ -3,9 +3,9 @@
 
 use std::path::Path;
 
-use serde_json::Value;
 use ops_sales::compare::Report;
 use ops_workings::ajio_tat::bundle::Bundle;
+use serde_json::Value;
 
 fn fixture(name: &str) -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))

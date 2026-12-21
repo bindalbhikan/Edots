@@ -7,8 +7,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use chrono::{Duration, NaiveDate};
-use serde_json::{Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Value, json};
 
 use crate::bundle::{self, Bundle, Table};
 use crate::compare::Report;

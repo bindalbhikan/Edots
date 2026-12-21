@@ -15,9 +15,9 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail};
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::esc;
 
 use crate::returns_book::{Prep, last_months, write_report};
 use crate::shadow_kit::{Bundle, Report, as_text, parse_date, py_float_of, py_round};

@@ -11,9 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeDelta};
+use ops_core::wire::{Session, Wire};
 use scraper::Html;
 use serde_json::{Value, json};
-use ops_core::wire::{Session, Wire};
 
 use crate::omsguru::html::{attr, root, select_one, text};
 use crate::util::text_of;

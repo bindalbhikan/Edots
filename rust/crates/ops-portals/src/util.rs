@@ -1,8 +1,8 @@
 //! Small helpers the portal clients share.
 
+use ops_core::wire::Resp;
 use regex::Regex;
 use serde_json::Value;
-use ops_core::wire::Resp;
 
 /// The answer's JSON (Null when it is not JSON).
 pub fn json_of(r: &Resp) -> Value {

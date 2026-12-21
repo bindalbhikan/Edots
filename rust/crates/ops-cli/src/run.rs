@@ -16,12 +16,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::{Local, NaiveDate, TimeDelta};
-use serde_json::{Map, Value, json};
 use ops_core::config::{csv_list, env, num};
 use ops_core::telegram::{Telegram, esc};
 use ops_core::xlsx::{Cell, Options, Sheet, write_sheets};
 use ops_portals::omsguru::Client;
 use ops_workings::{deadstock, failures, inv_push, labels, listings, mis, sla, stock_out, weekly};
+use serde_json::{Map, Value, json};
 
 /// The bots with a whole Rust run, with the title Python's run_bot gives them.
 pub const BOTS: [(&str, &str); 24] = [
@@ -261,8 +261,7 @@ pub(crate) fn myntra_portal(
 ) -> std::result::Result<ops_portals::myntra_portal::MyntraPortal, ops_portals::myntra_portal::PortalError> {
     use ops_portals::myntra_portal::{self as mp, MyntraPortal, PortalError};
     let plain: std::sync::Arc<dyn ops_core::wire::Wire> = std::sync::Arc::new(ops_core::wire::Live::new()?);
-    let text =
-        ops_portals::services::myntra_session_read(&plain, &ops_portals::services::Worker::from_env(), account);
+    let text = ops_portals::services::myntra_session_read(&plain, &ops_portals::services::Worker::from_env(), account);
     if text.is_empty() {
         return Err(PortalError::SessionExpired(format!(
             "no {account} session saved (python scripts/myntra/myntra_session.py {account})"
@@ -1671,8 +1670,8 @@ pub fn upload_log(title: &str, ok: bool, file: &Path, started: chrono::NaiveDate
         let drive = ops_core::drive::Drive::connect()?;
         let month = started.format("%b-%y").to_string().to_uppercase();
         let day = started.format("%d-%m-%y").to_string();
-        let folder = ops_core::drive::agent_folder(&drive, &["AGENT LOGS", &month, &day], true)?
-            .context("AGENT LOGS folder")?;
+        let folder =
+            ops_core::drive::agent_folder(&drive, &["AGENT LOGS", &month, &day], true)?.context("AGENT LOGS folder")?;
         folder.put(&dest, "text/plain")?;
         Ok(())
     };

@@ -7,9 +7,9 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 use chrono::{Datelike, Months, NaiveDate};
+use ops_core::telegram::esc;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::esc;
 
 use crate::bundle::{self, Bundle, or_empty};
 use crate::compare::Report;

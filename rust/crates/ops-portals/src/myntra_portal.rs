@@ -16,9 +16,9 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Days, FixedOffset, NaiveDate, NaiveDateTime, TimeZone};
+use ops_core::wire::{self, Call, ReplayMiss, Session, SwitchOff, Wire};
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::wire::{self, Call, ReplayMiss, Session, SwitchOff, Wire};
 
 use crate::util::{Kind, check_shape, py_repr, py_str, truthy};
 

@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDate, NaiveDateTime, TimeZone};
-use serde_json::{Map, Value, json};
 use ops_core::wire::{self, Resp, Session, Wire};
+use serde_json::{Map, Value, json};
 
 use crate::myntra_api::quote;
 use crate::util::{Kind, PyVal, check_shape, head, json_of, py_quote, py_repr, py_str, text_of, truthy};

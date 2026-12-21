@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use serde_json::{Value, json};
 use ops_portals::omsguru::lines::{Line, page};
+use serde_json::{Value, json};
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")

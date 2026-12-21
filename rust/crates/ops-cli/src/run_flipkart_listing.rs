@@ -16,12 +16,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use chrono::{Local, NaiveDateTime};
-use serde_json::{Map, Value, json};
 use ops_core::drive::{Drive, XLSX, agent_folder};
 use ops_core::xlsx::rust_xlsxwriter::{Format, Url, Workbook};
 use ops_portals::flipkart::{FlipkartClient, STATES};
 use ops_sales::flipkart_listing::{HEADERS, message, row_of, sort_rows};
 use ops_workings::shadow_kit::py_str;
+use serde_json::{Map, Value, json};
 
 use crate::run::{Ctx, python_bundle};
 
@@ -278,9 +278,9 @@ mod tests {
         let back = ops_core::xlsx::read_rows(&path, Some("Listings")).expect("read");
         assert_eq!(back.len(), out.rows.len() + 1);
         for (i, r) in out.rows.iter().enumerate() {
-            let want = r[PRODUCT_URL].as_str().map_or(ops_core::xlsx::Cell::Empty, |u| {
-                ops_core::xlsx::Cell::Text(u.into())
-            });
+            let want = r[PRODUCT_URL]
+                .as_str()
+                .map_or(ops_core::xlsx::Cell::Empty, |u| ops_core::xlsx::Cell::Text(u.into()));
             assert_eq!(
                 back[i + 1].get(28).cloned().unwrap_or(ops_core::xlsx::Cell::Empty),
                 want

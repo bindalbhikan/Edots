@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use serde_json::{Value, json};
 use ops_core::wire::Wire;
+use serde_json::{Value, json};
 
 use super::rules::{self, Event, NOT_PICKED_COURIER_STATUSES, Summary, pickup_times, prepare_events};
 use crate::awb::{Track, UNKNOWN};

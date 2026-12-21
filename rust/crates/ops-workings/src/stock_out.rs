@@ -8,9 +8,9 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
+use ops_core::telegram::{MAX_LEN, esc};
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use ops_core::telegram::{MAX_LEN, esc};
 
 use crate::shadow_kit::{Bundle, Report, num_i64, number, py_g, py_round};
 

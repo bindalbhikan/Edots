@@ -112,9 +112,7 @@ pub fn check(portal: &str, method: &str, path: &str, query: &[String]) -> Result
         "POST" => {
             let ok = READ_POSTS.iter().any(|(p, allowed)| *p == portal && *allowed == path);
             if !ok {
-                bail!(
-                    "POST {path} is not on the read-only list for {portal} (rust/crates/ops-cli/src/portal_call.rs)"
-                );
+                bail!("POST {path} is not on the read-only list for {portal} (rust/crates/ops-cli/src/portal_call.rs)");
             }
             if portal == "omsguru" {
                 bail!("OMSGuru takes GET only");

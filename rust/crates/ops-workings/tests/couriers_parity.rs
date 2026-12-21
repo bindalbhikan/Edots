@@ -4,9 +4,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use serde_json::{Value, json};
 use ops_core::wire::{Replay, Wire};
 use ops_workings::couriers::{Clock, Registry, solve_altcha, to_iso, track_json};
+use serde_json::{Value, json};
 
 fn golden(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../fixtures/golden/wire/{name}.json"));

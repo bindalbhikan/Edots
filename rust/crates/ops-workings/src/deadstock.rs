@@ -5,8 +5,8 @@
 
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
-use serde_json::{Map, Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Map, Value, json};
 
 use crate::shadow_kit::{Bundle, Report, num_i64, py_round};
 use crate::stock_out::{Block, counts, fits, lines_of, render, size_key, sold_of, style_size};

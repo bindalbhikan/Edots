@@ -10,8 +10,8 @@ use std::cmp::Ordering;
 
 use anyhow::{Context, Result};
 use chrono::{Duration, NaiveDate, NaiveDateTime, NaiveTime};
-use serde_json::{Map, Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Map, Value, json};
 
 use crate::reports_batch::num;
 use crate::shadow_kit::{Bundle, Report, as_text, py_float_of, py_str};

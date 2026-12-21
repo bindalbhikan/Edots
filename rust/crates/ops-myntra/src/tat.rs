@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use chrono::{NaiveDate, NaiveDateTime};
-use serde_json::{Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Value, json};
 
 use crate::bundle::{self, Bundle, Table, time_text};
 use crate::compare::Report;

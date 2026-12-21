@@ -11,10 +11,10 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use regex::Regex;
-use serde_json::{Map, Value, json};
 use ops_core::telegram::esc;
 use ops_workings::ajio_tat::bundle::{Bundle, text as py_str};
+use regex::Regex;
+use serde_json::{Map, Value, json};
 
 use crate::compare::{Grid, Report, loose_eq, show, table_grid};
 use crate::flipkart_listing::truthy;

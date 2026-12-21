@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use chrono::NaiveDate;
-use serde_json::{Value, json};
 use ops_core::wire::{Replay, base64};
+use serde_json::{Value, json};
 
 fn golden(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../fixtures/golden/wire/{name}.json"));
@@ -207,9 +207,9 @@ fn srm_dry_run() {
 
 #[test]
 fn slikk_dry_run() {
-    use std::time::Duration;
     use ops_core::wire::Wire;
     use ops_portals::slikk::{Slikk, SlikkSettings, client, expires, login, otp_in, units_by_day};
+    use std::time::Duration;
     let g = golden("slikk");
     let st = &g["settings"];
     let text = |k: &str| st[k].as_str().unwrap_or_default().to_string();
@@ -650,9 +650,7 @@ fn omsguru_stock_dry_run() {
 #[test]
 fn services_dry_run() {
     use ops_core::wire::Wire;
-    use ops_portals::services::{
-        GitHub, Phone, Worker, myntra_session_read, myntra_session_save, publish, whatsapp,
-    };
+    use ops_portals::services::{GitHub, Phone, Worker, myntra_session_read, myntra_session_save, publish, whatsapp};
     let g = golden("services");
     let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));
     let wire: Arc<dyn Wire> = replay.clone();
@@ -1007,9 +1005,9 @@ fn myntra_portal_dry_run() {
 
 #[test]
 fn github_output_dry_run() {
-    use std::path::Path;
     use ops_core::wire::Wire;
     use ops_portals::services::GitHub;
+    use std::path::Path;
     let g = golden("github_output");
     let st = &g["settings"];
     let replay = Arc::new(Replay::new(&g["calls"]).expect("replay"));

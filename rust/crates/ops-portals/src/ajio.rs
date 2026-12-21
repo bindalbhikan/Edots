@@ -16,9 +16,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{FixedOffset, NaiveDate, TimeDelta, Utc};
+use ops_core::wire::{self, Part, Resp, Session, Wire};
 use regex::Regex;
 use serde_json::{Value, json};
-use ops_core::wire::{self, Part, Resp, Session, Wire};
 
 pub const BASE: &str = "https://seller.ajio.com";
 pub const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) \

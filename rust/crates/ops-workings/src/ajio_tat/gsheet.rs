@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
 use ops_core::wire::{Session, Wire};
+use serde_json::{Value, json};
 
 use super::book::{REPORT_COLS, TIME_COLS, V, summary_rows, value};
 use super::reports::Summary;

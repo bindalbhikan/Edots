@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 use chrono::{Duration, NaiveDate};
-use serde_json::{Value, json};
 use ops_core::telegram::esc;
+use serde_json::{Value, json};
 
 use crate::shadow_kit::{Bundle, Report, parse_date};
 
