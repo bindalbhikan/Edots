@@ -1,11 +1,11 @@
 """A bot's settings checked at its start (pydantic-settings, docs/libraries/10-small.md)."""
 import pytest
 
-from ultron.workings.core import settings
+from edots.workings.core import settings
 
 
 def test_found_in_the_bots_code():
-    names = settings.used_settings("ultron.workings.sale.pipeline")
+    names = settings.used_settings("edots.workings.sale.pipeline")
     assert names["SALE_REPORT_DAYS"] == "num" and "X" not in names
 
 

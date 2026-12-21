@@ -1,7 +1,7 @@
 """The bot's TICKETS / INPUT LOG live in MYNTRA SPF BOT DATA.xlsx, not in the master (owner, 9 Dec 2026)."""
 import xlsxwriter
 
-from ultron.workings.myntra_spf import engine, tickets
+from edots.workings.myntra_spf import engine, tickets
 
 
 def _book(path, sheet, rows):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ultron.workings.ready_stock_orders import pipeline as p
+from edots.workings.ready_stock_orders import pipeline as p
 
 
 def row(order: str, sku: str, status: str = "New", remark: str = "") -> list:

@@ -1,4 +1,4 @@
-//! Business report (Python `src/ultron/workings/business_report/pipeline.py`): per portal the payment reconciliation
+//! Business report (Python `src/edots/workings/business_report/pipeline.py`): per portal the payment reconciliation
 //! (`payment_recon/recon.py`, `report.py`) and the simple P&L (`business_report/pnl.py`), both from the report's own
 //! order lines. The bundle holds one `recon` and one `pnl` entry per portal run: the lines the rules read, the SPF
 //! master's return results, the costs, and what Python answered. Workbooks and Drive are not part of the shadow.

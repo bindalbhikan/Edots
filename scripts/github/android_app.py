@@ -15,12 +15,12 @@ import secrets
 import subprocess
 import sys
 from pathlib import Path
-from ultron.workings.core.config import agent_work_id
+from edots.workings.core.config import agent_work_id
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ultron.workings.core.drive import DriveFolder  # noqa: E402
+from edots.workings.core.drive import DriveFolder  # noqa: E402
 
 FOLDER = "EDOTS APP KEY"
 KEYSTORE, PASSWORD = "edots.keystore", "edots.keystore.password"

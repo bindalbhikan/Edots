@@ -8,8 +8,8 @@ import subprocess
 
 import pytest
 
-from ultron.agents import chat
-from ultron.core import config
+from edots.agents import chat
+from edots.core import config
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES_OUTSIDE = {"ajiotat", "ajiospf", "myntraspf", "invpush", "invretry", "labels", "smscatchup", "myntraotp",

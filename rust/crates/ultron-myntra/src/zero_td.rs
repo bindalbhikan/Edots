@@ -1,4 +1,4 @@
-//! Myntra zero TD (Python `src/ultron/workings/myntra_zero_td/pipeline.py`): the styles of the zero TD sheet with
+//! Myntra zero TD (Python `src/edots/workings/myntra_zero_td/pipeline.py`): the styles of the zero TD sheet with
 //! BRAND / SKU from the MasterSheet, each style once under its first account, each style's buyer-side answer read
 //! into a status (ZERO TD, PART ZERO TD, DISCOUNTED, OUT OF STOCK, NOT FOUND, NOT CHECKED), the ASP table and its
 //! 999-1100 band, the workbook's tabs and the two Telegram texts. Reading the sheets, asking myntra.com (or the

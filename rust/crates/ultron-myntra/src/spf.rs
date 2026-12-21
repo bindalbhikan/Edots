@@ -1,4 +1,4 @@
-//! Myntra SPF master (Python `src/ultron/workings/myntra_spf/engine.py`): the values the master's formula columns
+//! Myntra SPF master (Python `src/edots/workings/myntra_spf/engine.py`): the values the master's formula columns
 //! are saved with (`row_values`: RETURN MONTH, AGE, FINAL RETURN STATUS, CLAIM TYPE, CLAIM STATUS, NET, a cell
 //! overwritten by hand kept), one row per order line (`drop_duplicates`) and the SUMMARY sheet's cells
 //! (`write_summary`). Reading the reports, OMSGuru, the portal's tickets and Drive stay in Python.

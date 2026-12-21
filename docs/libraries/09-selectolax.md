@@ -7,11 +7,11 @@ Lexbor follows the HTML5 rules browsers use (an unclosed `<td>` closes, where Py
 cell before).
 
 **Done**
-* One place reads HTML: `ultron/core/html.py` — `parse(html)`, `select` / `select_one` (CSS), `text()` (BeautifulSoup's
+* One place reads HTML: `edots/core/html.py` — `parse(html)`, `select` / `select_one` (CSS), `text()` (BeautifulSoup's
   `get_text(" ", strip=True)`: pieces stripped, joined by a space, script / style left out), `text_of(node)` (spaces
   folded), `attr` / `node["href"]`, `children("td")` (direct child elements), `next_sibling("dd")`, `parent_of("li")`.
   selectolax when installed (GitHub, the PCs: the `workings` extra); else BeautifulSoup with the same calls, so the
-  seller-neutral core (`ultron.portals.omsguru`) still installs pure Python on Android / Termux.
+  seller-neutral core (`edots.portals.omsguru`) still installs pure Python on Android / Termux.
 * Moved onto it: `portals/omsguru.py` (login message, warehouses, exports, failed listings, channels, push inventory,
   order list, order page), `portals/omsguru_orders.py` (the order list rows), `workings/portals/omsguru_returns.py`
   (return lookups), `workings/vms/myntra.py` (VMS list, label link), `workings/erp_oms_return/accept.py` (order

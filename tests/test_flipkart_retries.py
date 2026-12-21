@@ -5,7 +5,7 @@ import json
 
 import httpx
 
-from ultron.workings.portals import flipkart
+from edots.workings.portals import flipkart
 
 
 class R:

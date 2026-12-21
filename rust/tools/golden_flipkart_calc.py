@@ -122,8 +122,8 @@ def targets(path: Path) -> None:
 
 def run(book: Path | None = None) -> dict:
     import xlsxwriter.core
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.flipkart_price import calculator as c
+    from edots.workings.core import rust_shadow
+    from edots.workings.flipkart_price import calculator as c
 
     class FixedNow(datetime):
         @classmethod

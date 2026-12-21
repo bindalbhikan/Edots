@@ -1,4 +1,4 @@
-//! Morning report (Python `src/ultron/workings/morning/pipeline.py`): yesterday's units per channel against the same
+//! Morning report (Python `src/edots/workings/morning/pipeline.py`): yesterday's units per channel against the same
 //! weekday a week before, the cancels and the sudden-drop alerts, as the Telegram text. The counts are what the Python
 //! run read (OMSGuru, Flipkart FBF, Myntra SJIT); the model's lines are taken as Python wrote them.
 

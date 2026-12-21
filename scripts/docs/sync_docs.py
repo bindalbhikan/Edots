@@ -61,7 +61,7 @@ def workflow_names() -> dict[str, str]:
 def schedule() -> dict[str, list[str]]:
     """workflow -> ["9:00 AM DAILY", ...] from the work schedule's TASKS (the worker's SCHEDULE)."""
     try:
-        from ultron.workings.work_schedule.pipeline import TASKS
+        from edots.workings.work_schedule.pipeline import TASKS
     except Exception as exc:  # noqa: BLE001 - the table then uses the docs' When lines
         print(f"note: work schedule not read ({exc}); using the docs' When lines", file=sys.stderr)
         return {}

@@ -5,7 +5,7 @@ the same things.
 
 | Layer | What | Where | Who writes it | How the agent reads it |
 |---|---|---|---|---|
-| **Knowledge** | lasting facts about the portals and their APIs: every call seen, what it is for, what is safe | this folder, `docs/knowledge/` (public: names only, never values) | `scripts/knowledge/learn_netcap.py` from captures + agents / people by hand | tools `knowledge_search`, `knowledge_read` (`ultron.tools.knowledge`) |
+| **Knowledge** | lasting facts about the portals and their APIs: every call seen, what it is for, what is safe | this folder, `docs/knowledge/` (public: names only, never values) | `scripts/knowledge/learn_netcap.py` from captures + agents / people by hand | tools `knowledge_search`, `knowledge_read` (`edots.tools.knowledge`) |
 | **Memory** | the owner's preferences, decisions, known harmless errors, past incidents | the dashboard worker's KV (private, not in the repo) | the chat (`remember`), the watcher (incidents) | `recall`; the watcher reads it before judging a run |
 | **Docs** | how each working runs, its rules and schedule | `docs/bots/`, `docs/PORTALS.md`, `docs/CONTEXT.md`, `AGENTS.md` | every change (AGENTS.md rules) | the watcher gets the bot's page; `knowledge_*` also search `docs/PORTALS.md` |
 

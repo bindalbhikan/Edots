@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts" / "myntra"))
 
-from ultron.workings.core.config import env, load_dotenv  # noqa: E402
+from edots.workings.core.config import env, load_dotenv  # noqa: E402
 from myntra_session import secret_by_api  # noqa: E402
 
 

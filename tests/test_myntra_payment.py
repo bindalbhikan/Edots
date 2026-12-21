@@ -1,6 +1,6 @@
 from datetime import date
 
-from ultron.workings.myntra_payment.pipeline import _rs, last_month, message, month_total
+from edots.workings.myntra_payment.pipeline import _rs, last_month, message, month_total
 
 
 def test_last_month_and_rupees():

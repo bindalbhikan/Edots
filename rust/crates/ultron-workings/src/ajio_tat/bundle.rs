@@ -1,4 +1,4 @@
-//! The shadow bundle a Python AJIO TAT run writes (`src/ultron/workings/ajio_tat/shadow.py`): every input its rules
+//! The shadow bundle a Python AJIO TAT run writes (`src/edots/workings/ajio_tat/shadow.py`): every input its rules
 //! read and what Python made of them. A table is `{"columns", "dtypes", "rows"}`, a time "YYYY-MM-DD HH:MM:SS.ffffff".
 
 use std::collections::HashMap;

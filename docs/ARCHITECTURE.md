@@ -47,7 +47,7 @@ is in `docs/bots/`, the outside systems in `docs/PORTALS.md`.
 
 ```
 run.py                      entry point: python run.py <bot> [options]  (BOTS map)
-src/ultron/workings/
+src/edots/workings/
   core/                     shared by every bot
     config.py                 env() / flag() / num(); one .env locally, secrets on GitHub
     app.py                    run_bot(): args, logging, Telegram on failure, dashboard run status
@@ -56,7 +56,7 @@ src/ultron/workings/
     telegram.py, dashboard.py, snapshot.py (sheet pictures), files.py, gauth.py
   portals/                  one client per outside system (docs/PORTALS.md)
     myntra.py  flipkart.py  ajio.py  srm.py  erp.py  omsguru.py  omsguru_returns.py
-                              (omsguru.py re-exports ultron.portals.omsguru)
+                              (omsguru.py re-exports edots.portals.omsguru)
   awb_tracker/              courier tracking (BlueDart, Delhivery, Ekart, Shadowfax, Valmo, XpressBees)
   sale/  vms/  ajio_tat/  ajio_spf/  return_analysis/  myntra_spf/  ajio_ads/
                             one package per working: pipeline.py (run + main) and its own logic;
@@ -102,8 +102,8 @@ Telegram and the app (25 Nov 2026):
 
 1. **Find the data**: `run_files` (a run's output), `drive_files` (Drive AGENT WORK, read-only), `master` (the SKU
    master through `workings/core/master_sheet.py`).
-2. **Write and run a script**: `run_adhoc` (`src/ultron/tools/adhoc.py`) copies the named files into `/data` and
-   runs the model's Polars script in the sandbox (`src/ultron/core/sandbox.py`): Docker with no network, an empty
+2. **Write and run a script**: `run_adhoc` (`src/edots/tools/adhoc.py`) copies the named files into `/data` and
+   runs the model's Polars script in the sandbox (`src/edots/core/sandbox.py`): Docker with no network, an empty
    environment (no secrets), user `nobody`, every capability dropped, a read-only root, `/data` read-only, `/out`
    the only writable folder, 240 s, 3 GB, 256 processes; while it runs only the end of its output is kept, each
    file is capped at 60 MB and `/out` is measured every half second (over 60 MB or 500 files: stopped, nothing
@@ -114,7 +114,7 @@ Telegram and the app (25 Nov 2026):
    only (a Windows PC answers that it cannot run there). The Tests workflow pulls the sandbox image and sets
    `ULTRON_SANDBOX_REQUIRED=1`, so `test_run_adhoc_end_to_end` runs a real script in Docker on every push
    (no network, no secrets, the result read back) instead of being skipped.
-3. **Send the result**: `send_file` (`src/ultron/tools/files.py`) attaches a file to the reply
+3. **Send the result**: `send_file` (`src/edots/tools/files.py`) attaches a file to the reply
    (`core/attachments.py`): Telegram sends it as a photo (+ full-size document) or document; the app stores it
    with the answer (D1 `app_chat_file`, migration 0012, at most 1.4 MB a file, 5 an answer, kept 30 days) and shows
    a picture inline, any file opening by a one-use 5-minute link. A run's file is sent the same way
@@ -132,8 +132,8 @@ dashboard or Drive, so the rule that connected numbers agree is untouched.
 
 ## Adding a new working — checklist
 
-1. `src/ultron/workings/<name>/__init__.py`, `pipeline.py` with `run(args)` and
-   `main(argv) -> run_bot("<Title>", parser, run, argv, key="<name>")`. Reuse `src/ultron/workings/portals`
+1. `src/edots/workings/<name>/__init__.py`, `pipeline.py` with `run(args)` and
+   `main(argv) -> run_bot("<Title>", parser, run, argv, key="<name>")`. Reuse `src/edots/workings/portals`
    clients; add a client there if the system is new (and its section in `docs/PORTALS.md`).
    If it comes from a hand-run tool: copy it as `engine.py`, make its folder settable by an env
    variable, change nothing else, and compare its output with the tool's.
@@ -156,7 +156,7 @@ dashboard or Drive, so the rule that connected numbers agree is untouched.
 ## Daily schedule (IST)
 
 Every working's run times are in the generated table of `docs/CONTEXT.md` (from `TASKS` in
-`src/ultron/workings/work_schedule/pipeline.py`, which mirrors the worker's `SCHEDULE`). The worker
+`src/edots/workings/work_schedule/pipeline.py`, which mirrors the worker's `SCHEDULE`). The worker
 fires on four cron triggers (`worker/wrangler.toml`, the free plan allows 5): `:30` past a list of
 UTC hours, `:00` past a list of UTC hours, `45 4` (Monday 10:15 AM IST) and `10 6` (11:40 AM IST). A new run time adds
 its UTC hour to one of these lists instead of a new trigger.

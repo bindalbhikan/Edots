@@ -1,7 +1,7 @@
 """GitHub run times reach the model in the owner's time as well as UTC (the agent told UTC times as theirs)."""
 from datetime import datetime, timezone
 
-from ultron.integrations.github import brief, local_time
+from edots.integrations.github import brief, local_time
 
 
 def test_local_time_is_the_machine_zone():

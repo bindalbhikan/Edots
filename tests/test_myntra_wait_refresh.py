@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from ultron.workings.portals import myntra as mp
-from ultron.workings.myntra_reports.pipeline import account_rows
+from edots.workings.portals import myntra as mp
+from edots.workings.myntra_reports.pipeline import account_rows
 
 
 def test_wait_refreshes_completed_job_even_after_shared_deadline(monkeypatch):

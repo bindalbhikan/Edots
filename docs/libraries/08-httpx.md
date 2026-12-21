@@ -6,7 +6,7 @@
 for a big seller) and strict timeouts. Pure Python, so the seller-neutral core still installs on Android / Termux.
 
 **Done**
-* One place: `ultron/core/http.py` — `client()` (an `httpx.Client` that follows redirects, as requests did),
+* One place: `edots/core/http.py` — `client()` (an `httpx.Client` that follows redirects, as requests did),
   `get` / `post` / `request`, `json_of(r)` (orjson, `core/jsonx.py`), `ok(r)` (requests' `r.ok`: below 400),
   `FAILED` (requests' RequestException: `httpx.HTTPError` + `httpx.InvalidURL`), `PASSING` (ConnectionError / Timeout:
   tried again), `CONNECTION` (requests' ConnectionError alone).

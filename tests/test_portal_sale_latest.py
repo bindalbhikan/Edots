@@ -3,7 +3,7 @@ OMSGuru (FLIPKART) and Seller Hub metrics (FBF: gross and cancel, return left em
 from collections import Counter
 from datetime import date
 
-from ultron.workings.portal_sale import pipeline as p
+from edots.workings.portal_sale import pipeline as p
 
 D1, D2, D3, D4 = (date(2026, 12, d) for d in (10, 11, 12, 13))
 

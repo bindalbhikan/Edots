@@ -5,8 +5,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.core import browser
-from ultron.tools import browser as browser_tool
+from edots.core import browser
+from edots.tools import browser as browser_tool
 
 
 def resolves_to(address):

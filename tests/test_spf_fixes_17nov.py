@@ -3,8 +3,8 @@ from datetime import date
 
 import pytest
 
-from ultron.workings.myntra_spf import tickets
-from ultron.workings.portals import myntra as mp
+from edots.workings.myntra_spf import tickets
+from edots.workings.portals import myntra as mp
 
 
 class Portal:

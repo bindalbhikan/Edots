@@ -4,7 +4,7 @@ from datetime import datetime
 import pytest
 import xlsxwriter
 
-from ultron.workings.business_report import flipkart
+from edots.workings.business_report import flipkart
 
 
 def _summary(path, rows):

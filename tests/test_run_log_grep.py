@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from ultron.integrations import github
-from ultron.tools import runs
+from edots.integrations import github
+from edots.tools import runs
 
 
 @pytest.fixture()

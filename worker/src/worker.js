@@ -661,7 +661,7 @@ export default {
       console.log(`ignored ${text.slice(0, 40)} from chat ${msg.chat.id} (${msg.chat.type} ${msg.chat.title || ""}) user ${msg.from?.id}`);
       return new Response("ok");
     }
-    // plain words go to Ultron (ultron.agents.chat); a command runs here.
+    // plain words go to Ultron (edots.agents.chat); a command runs here.
     // Reply after the 200 so Telegram never retries a slow GitHub call.
     ctx.waitUntil(text.startsWith("/") ? agent.addressed(env, text).then((mine) => mine && handle(env, msg.chat.id, msg.message_id, text))
                                        : agent.ask(env, msg.chat.id, msg.message_id, text));
@@ -990,7 +990,7 @@ async function pushDashboard(request, env, key) {
 // the SJIT report's account). Saved by scripts/myntra_session.py when someone pastes a new login
 // (announced on Telegram) and by the bot's runs with the cookies the portal renewed (quiet).
 // Same DASHBOARD_TOKEN; kept in KV under keys the dashboard never reads.
-// exim: BINDAL EXIM PVT LTD (partner 109704), added 23 Nov 2026 (src/ultron/workings/portals/myntra.py SELLERS)
+// exim: BINDAL EXIM PVT LTD (partner 109704), added 23 Nov 2026 (src/edots/workings/portals/myntra.py SELLERS)
 const MYNTRA_ACCOUNTS = { main: "myntra_session", dbcc: "myntra_session_dbcc", fmcc: "myntra_session_fmcc",
                           exim: "myntra_session_exim" };
 const myntraAccount = (request) => new URL(request.url).searchParams.get("account") || "main";
@@ -1114,7 +1114,7 @@ async function phoneApi(request, env, action) {
 
 // ------------------------------------------------------------------ Ultron
 // The agent's routes are ../agent.js, the same for every seller. Plain text in an allowed chat goes
-// to the agent-chat workflow (ultron.agents.chat), which answers in the same chat. The agent can
+// to the agent-chat workflow (edots.agents.chat), which answers in the same chat. The agent can
 // only read; anything it wants done it proposes with POST /api/approval, and only an Approve tap
 // starts it - one of AGENT_ACTIONS (wrangler.toml, the same list as agent.toml), with only the
 // inputs listed there. /api/ai serves its model (Workers AI, free daily allocation), /api/memory

@@ -1,7 +1,7 @@
 """core/tables.pnum: a number as the portals write it, never a silent null (that the callers fill with 0)."""
 import polars as pl
 
-from ultron.workings.core.tables import pnum
+from edots.workings.core.tables import pnum
 
 
 def test_thousands_separators_and_rupee_sign_are_read():

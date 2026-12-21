@@ -110,7 +110,7 @@ class Book:
         return self.layout_map, self.rows, None
 
     def month_sum(self, day, block, metric):
-        from ultron.workings.sale.workbook import SaleWorkbook
+        from edots.workings.sale.workbook import SaleWorkbook
         rows = {d: r for d, r in self.rows.items() if (d.year, d.month) == (day.year, day.month)}
         saved, self.rows = self.rows, rows
         try:
@@ -120,9 +120,9 @@ class Book:
 
 
 def run() -> dict:
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.portal_sale import numbers as n
-    from ultron.workings.portal_sale import pipeline as p
+    from edots.workings.core import rust_shadow
+    from edots.workings.portal_sale import numbers as n
+    from edots.workings.portal_sale import pipeline as p
 
     days = p.span(FIRST, LAST)
     saved = os.environ.get("RUST_SHADOW")

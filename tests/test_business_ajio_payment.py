@@ -6,8 +6,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from ultron.workings.business_report import ajio, oms
-from ultron.workings.business_report import pipeline as bp
+from edots.workings.business_report import ajio, oms
+from edots.workings.business_report import pipeline as bp
 
 MASTER = pl.DataFrame({"Channel Name": ["AJIO"], "Channel Listing SKU Code": ["SKU1"], "MY SKU": ["M"], "FINAL SKU": ["SKU1"],
                        "FINAL MY SKU": ["M"], "DESIGN-NO": ["D"], "Brand": ["B"]})

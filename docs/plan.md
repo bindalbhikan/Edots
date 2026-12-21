@@ -23,7 +23,7 @@ irreversible.
 
 | Part | What | Status |
 |---|---|---|
-| 1. Watch | after every bot run: read the log, compare with earlier runs, alert with cause + next step; silent when fine | ✅ `agent-watch` (`src/ultron/agents/watch.py`) |
+| 1. Watch | after every bot run: read the log, compare with earlier runs, alert with cause + next step; silent when fine | ✅ `agent-watch` (`src/edots/agents/watch.py`) |
 | 1. Auto-retry | a failed first attempt on a known passing cause (portal timeout, 5xx, connection reset) is rerun once by itself, Telegram told | ✅ `[watch] retry` / `retry_when` in `agent.toml` (1 Nov 2026) |
 | 2. Chat | plain text to the Telegram bot → the agent reads with its tools and answers | ✅ `agent-chat` |
 | 3. Approvals | Approve / Reject buttons; only an Approve starts the action, from a fixed list | ✅ worker `/api/approval`, `AGENT_ACTIONS` = `agent.toml [actions]` |
@@ -130,7 +130,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 ## 6. Business reporting (Drive AGENT WORK/BUSINESS REPORTING)
 
 - Myntra sale / return / payment analysis Apr-25 to Sep-26: built by hand (the folder's scripts), repaired 1 Nov 2026 as .xlsb.
-- Flipkart sale / return analysis Feb-26 to Oct-26: `src/ultron/workings/business_report/flipkart.py` (1 Nov 2026), without values / payments until the Settled Transactions back-fill is in; then rebuilt.
+- Flipkart sale / return analysis Feb-26 to Oct-26: `src/edots/workings/business_report/flipkart.py` (1 Nov 2026), without values / payments until the Settled Transactions back-fill is in; then rebuilt.
 - Monthly updates from PORTAL REPORTS (Myntra, Flipkart, AJIO) are built: `business-report` follows
   portal and return exports. Since 19 Nov 2026 Return Analysis reuses the same order-line builders
   for matching customer-return quantities, including yearly revalidation of old saved months.

@@ -9,9 +9,9 @@ from unittest import mock
 import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.business_report import pipeline as bp
-from ultron.workings.myntra_grouping import engine as e
-from ultron.workings.myntra_grouping import pipeline as gp
+from edots.workings.business_report import pipeline as bp
+from edots.workings.myntra_grouping import engine as e
+from edots.workings.myntra_grouping import pipeline as gp
 
 
 class NoAnswerStyle(unittest.TestCase):

@@ -1,4 +1,4 @@
-//! Slikk brand dashboard (Python: `ultron.workings.portals.slikk`): the token kept on the Telegram worker, the
+//! Slikk brand dashboard (Python: `edots.workings.portals.slikk`): the token kept on the Telegram worker, the
 //! login by SMS code (read from the Phone OTP sheet's SMS tab), the sales lines and the units by order date.
 //!
 //! Runs on a [`wire::Session`]: live only with `ULTRON_RUST_LIVE=1`; dry run on a replay (tests/wire_parity.rs).

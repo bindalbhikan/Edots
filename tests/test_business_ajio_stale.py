@@ -3,7 +3,7 @@ from datetime import datetime
 
 import polars as pl
 
-from ultron.workings.business_report import ajio
+from edots.workings.business_report import ajio
 
 MASTER = pl.DataFrame(schema={c: pl.Utf8 for c in (
     "Channel Name", "Channel Listing SKU Code", "MY SKU", "FINAL SKU", "FINAL MY SKU", "DESIGN-NO", "Brand")})

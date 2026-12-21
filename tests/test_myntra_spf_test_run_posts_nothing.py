@@ -6,7 +6,7 @@ from unittest import mock
 
 import pytest
 
-from ultron.workings.myntra_spf import pipeline as pl_, tickets as tk
+from edots.workings.myntra_spf import pipeline as pl_, tickets as tk
 
 SWITCHES = ("MYNTRA_SPF_TICKETS", "MYNTRA_SPF_SJIT_TICKETS", "MYNTRA_SPF_DISPUTE", "MYNTRA_SPF_REPLY")
 
@@ -43,7 +43,7 @@ def test_replies_follow_the_runs_decision_not_the_switch(all_on, monkeypatch, tm
 
 
 def test_claims_and_disputes_follow_the_runs_decision(all_on, monkeypatch, tmp_path: Path):
-    from ultron.workings.return_analysis import sources
+    from edots.workings.return_analysis import sources
     monkeypatch.setattr(tk, "candidates", lambda *a, **k: {"MAIN": {tk.RNR: ["11"]}})
     monkeypatch.setattr(tk, "disputes", lambda *a, **k: ({"MAIN": ["T1"]}, {}))
     got = {}

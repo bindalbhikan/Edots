@@ -1,4 +1,4 @@
-//! Myntra Ads report (Python `src/ultron/workings/myntra_ads/pipeline.py`): from what the Ads API gave per ad account
+//! Myntra Ads report (Python `src/edots/workings/myntra_ads/pipeline.py`): from what the Ads API gave per ad account
 //! (read in Python), the style rows with their ACTION, the ACTION / SUMMARY / DAILY / STYLES / CAMPAIGNS / PLACEMENTS /
 //! CHECKS sheets and the Telegram summary.
 

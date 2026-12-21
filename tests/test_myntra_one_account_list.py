@@ -3,9 +3,9 @@ new account (EXIM) joins every Myntra working in one place."""
 import re
 from pathlib import Path
 
-from ultron.workings.portals import myntra as mp
+from edots.workings.portals import myntra as mp
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "ultron" / "workings"
+SRC = Path(__file__).resolve().parents[1] / "src" / "edots" / "workings"
 
 
 def test_no_working_keeps_its_own_copy_of_the_accounts():

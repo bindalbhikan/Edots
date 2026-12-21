@@ -5,8 +5,8 @@ from datetime import date, datetime
 import polars as pl
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.business_report import pipeline as bp
-from ultron.workings.business_report.workbook import Report, build
+from edots.workings.business_report import pipeline as bp
+from edots.workings.business_report.workbook import Report, build
 
 
 def _f(kind: str, account: str, m: int, year: int = 2026) -> dict:

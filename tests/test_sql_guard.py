@@ -2,9 +2,9 @@
 import polars as pl
 import pytest
 
-from ultron.core import sql
-from ultron.tools import business
-from ultron.workings import agent_tools
+from edots.core import sql
+from edots.tools import business
+from edots.workings import agent_tools
 
 FACTS = pl.DataFrame({"PORTAL": ["MYNTRA", "AJIO", "MYNTRA"], "QTY": [1.0, 2.0, 3.0],
                       "ORDER DATE": ["2026-10-01", "2026-10-02", "2026-10-03"]})

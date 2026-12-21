@@ -1,6 +1,6 @@
 # 4. tenacity — one retry helper
 
-**Status**: ✅ 16 Nov 2026 — every plain retry loop is on `ultron/core/retry.py` (tenacity 9.2.1 in `uv.lock`).
+**Status**: ✅ 16 Nov 2026 — every plain retry loop is on `edots/core/retry.py` (tenacity 9.2.1 in `uv.lock`).
 
 **Why**: retries are written by hand in many places, each a bit different (OMSGuru `get()` 7 tries,
 Myntra `schedule()` one cooldown wait, the SPF master's 3 tries, Telegram re-send, zero TD phone retries,
@@ -8,7 +8,7 @@ ERP `report()` 4 tries). Most failures of 9-16 Nov 2026 were retries too short. 
 backoff, stop after N tries, retry only on chosen errors. Pure Python, so the core still installs on Termux.
 
 **Done**
-* `src/ultron/core/retry.py`: `retry_call(fn, tries=, wait=, on=, log=, what=, sleep=)` and `backoff(first, cap)`
+* `src/edots/core/retry.py`: `retry_call(fn, tries=, wait=, on=, log=, what=, sleep=)` and `backoff(first, cap)`
   on tenacity. `tries` can depend on the error (a server error 7, a refusal 3); each failed try is logged
   "<what> failed: <error> (attempt n)"; an error not in `on` is never tried again.
 * `pyproject.toml`: `tenacity>=9.0` in the core dependencies.

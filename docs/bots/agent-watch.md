@@ -8,7 +8,7 @@ only when it did not succeed. By hand: run the workflow with a run id. The same 
 
 * A plainly fine run (succeeded, no more than twice its usual minutes, no ERROR / Traceback line in
   its log) is not sent to the model at all.
-* Otherwise the model reads the run with read-only tools (`ultron.tools.runs`): the decrypted
+* Otherwise the model reads the run with read-only tools (`edots.tools.runs`): the decrypted
   run.log (grep / tail), the files the run wrote (xlsx: rows, filled columns, counts per month or
   status), earlier runs of the workflow. The bot's own doc in this folder is its background.
 * Answer STATUS: OK = nothing is sent, except for a failed run: a failure is always told (a plain alert with its
@@ -44,7 +44,7 @@ only when it did not succeed. By hand: run the workflow with a run id. The same 
 * Otherwise it changes nothing: code fixes are proposed by `ci-fix.yml` ("Agent - AI fix on failure (opens a PR)": Claude Code, else Gemini CLI on the free `GEMINI_API_KEY`; SPF runs only).
 * The agent is `ultron/` (the same for every seller); this seller's setup is `agent.toml`
   (company, channels, actions, tools). Setup for another seller: `ultron/README.md`.
-* Memory (`ultron.core.memory`, in the dashboard worker's KV): before judging a run it reads the
+* Memory (`edots.core.memory`, in the dashboard worker's KV): before judging a run it reads the
   notes about that bot (known harmless issues the owner taught the agent, earlier incidents), and it
   notes every alert it sends, so a recurring problem is called recurring.
 

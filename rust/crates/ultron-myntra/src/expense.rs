@@ -1,4 +1,4 @@
-//! Myntra monthly expense (Python `src/ultron/workings/myntra_expense/pipeline.py`): each account's invoices, debit
+//! Myntra monthly expense (Python `src/edots/workings/myntra_expense/pipeline.py`): each account's invoices, debit
 //! notes and credit notes of a month, their amounts from the PDF's Total line, the year's summary sheet and the
 //! Telegram message. The portal reads, PDF merging and the workbook file stay in Python; the shadow gets the portal's
 //! list and each PDF's text.

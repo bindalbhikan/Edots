@@ -3,7 +3,7 @@ from datetime import datetime
 
 import polars as pl
 
-from ultron.workings.business_report import myntra as m
+from edots.workings.business_report import myntra as m
 
 
 def status(rtype, event, st):

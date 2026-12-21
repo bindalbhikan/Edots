@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 import polars as pl
 
-from ultron.workings.business_report import ajio, flipkart
+from edots.workings.business_report import ajio, flipkart
 
 
 def test_flipkart_window():
@@ -27,7 +27,7 @@ def test_ajio_window():
 
 def test_months_without_their_return_reports_are_not_known():
     """A month's returns need its own and the next month's return report, per account with orders: else "-"."""
-    from ultron.workings.business_report.pipeline import returns_not_known
+    from edots.workings.business_report.pipeline import returns_not_known
     f = lambda kind, m, acc="": {"kind": kind, "month": m, "account": acc}  # noqa: E731
     files = [f("RETURN", date(2025, 7, 1)), f("RETURN", date(2025, 8, 1)), f("RETURN", date(2025, 9, 1))]
     months = {datetime(2025, m, 1) for m in (6, 7, 8, 9)}
@@ -73,7 +73,7 @@ def test_flipkart_raw_polars_small():
 def test_return_window_not_over_until_the_tail_reaches_the_14th():
     """A next month's PARTIAL return report saved before that month's 15th reaches only the day before it was saved
     (the 10th's run: to the 9th), so the month's returns are not known yet: "-" in the business report."""
-    from ultron.workings.business_report.pipeline import returns_not_known
+    from edots.workings.business_report.pipeline import returns_not_known
     f = lambda kind, m, saved=None, partial=False: {"kind": kind, "month": m, "account": "", "partial": partial,  # noqa: E731
                                                     "saved": saved}
     files = [f("ORDER", date(2026, 11, 1)), f("RETURN", date(2026, 11, 1), date(2026, 12, 2)),

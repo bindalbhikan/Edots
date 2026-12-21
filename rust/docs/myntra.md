@@ -8,7 +8,7 @@ moves a working to Rust once its shadow runs match Python.
 ## How a shadow run works
 
 1. The Python run records what its rules read and made when `MYNTRA_SHADOW` is 1 (the Myntra workflows set it; the
-   repo variable `MYNTRA_SHADOW=0` turns it off): `src/ultron/workings/core/myntra_shadow.py` writes
+   repo variable `MYNTRA_SHADOW=0` turns it off): `src/edots/workings/core/myntra_shadow.py` writes
    `output/shadow/<bot>/bundle.json`, the portal answers and saved reports as read, the sheet rows, the clock, and
    Python's tables, sheet rows and Telegram texts. Recording never changes the run: a failure only logs a warning.
 2. The workflow downloads the newest prebuilt `ultron` (`.github/actions/rust-shadow`, the `rust-*` pre-release of

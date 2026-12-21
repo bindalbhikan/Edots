@@ -1,7 +1,7 @@
 """A self-shipped customer return must not remain Delivered in business reporting."""
 import polars as pl
 
-from ultron.workings.business_report import ajio
+from edots.workings.business_report import ajio
 
 
 def test_self_ship_without_shipping_charge_respects_quantity_and_return_window():

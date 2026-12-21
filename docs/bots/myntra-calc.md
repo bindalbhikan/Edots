@@ -6,7 +6,7 @@ Telegram, the Myntra menu button (🧮 Calculator), or the workflow (inputs `acc
 price is changed on the portal.
 
 **What it is** (owner, 8 Dec 2026: "same to same", no other result; no data given by hand): the owner's own tool,
-PRICING/MYNTRA CAL V2, run as is. Its code is copied unchanged into `src/ultron/workings/myntra_calc/v2/`
+PRICING/MYNTRA CAL V2, run as is. Its code is copied unchanged into `src/edots/workings/myntra_calc/v2/`
 (`update_calculator.py`, `build_gt_report.py`, `verify_calculator.py`, `myntra_common.py`, `account_config.json`) and
 runs in the order of its `run.bat`. The one change: the rate card PDF's text is read with pypdfium2 instead of pypdf
 (the same Return Fee rows on every rate card PDF of the four accounts, checked 8 Dec 2026). The code uses openpyxl, as

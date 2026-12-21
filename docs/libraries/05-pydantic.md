@@ -24,7 +24,7 @@ at once, with the field named. Rust core: fast enough for every row of a big sel
 * Myntra SPF tickets (`spf_tickets`, claims and disputes): `MyntraSpfTicket` — `ticketId`, `orderLineId`,
   `orderId`, `issueCategory`, `status`, `createdOn`, `lastModifiedOn` (`returnId` may be empty); all 18,458
   tickets of the whole history fitted (MAIN 17,215, DBCC 728, FMCC 515). Its page retry moved onto
-  `ultron/core/retry.py` too (3 tries, waits 15, 30 s; tested).
+  `edots/core/retry.py` too (3 tries, waits 15, 30 s; tested).
 
 * SRM ledger (`Srm.statement`, AJIO SPF and AJIO ads / TOT and the portal reports' AJIO payments):
   `SrmLedgerLine` — every field text, `DOC_DATE` DD.MM.YYYY, `amount` a plain number ("1,234.00" or another

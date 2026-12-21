@@ -6,7 +6,7 @@ import zipfile
 
 import pytest
 
-from ultron.integrations import github
+from edots.integrations import github
 
 
 def _artifact(files: dict[str, bytes]) -> bytes:
@@ -68,7 +68,7 @@ def test_one_artifact_keeps_the_plain_paths(fake_run):
 
 
 def test_run_log_reads_every_artifacts_log(fake_run):
-    from ultron.tools import runs
+    from edots.tools import runs
     text = runs.run_log(9)
     assert "===== part-1/run.log =====" in text and "part one log" in text and "part two log" in text
     assert "part two log" in runs.run_log(9, grep="two")

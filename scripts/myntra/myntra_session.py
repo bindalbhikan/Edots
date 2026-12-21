@@ -39,7 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ultron.workings.portals.myntra import SELLERS as ACCOUNTS, MyntraPortal, SessionExpired, parse_session  # noqa: E402
+from edots.workings.portals.myntra import SELLERS as ACCOUNTS, MyntraPortal, SessionExpired, parse_session  # noqa: E402
 
 REPO = "bindalbhikan/Ultron"
 ADS = "ADS"   # the Myntra Ads login (advertising.myntra.com), not a seller account
@@ -59,7 +59,7 @@ def clipboard() -> str:
 def push(text: str, account: str) -> bool:
     from dotenv import dotenv_values
 
-    from ultron.core import http
+    from edots.core import http
     cfg = {**dotenv_values(ROOT / ".env"), **os.environ}
     url, token = (cfg.get("DASHBOARD_URL") or "").rstrip("/"), cfg.get("DASHBOARD_TOKEN") or ""
     if not url or not token:
@@ -86,7 +86,7 @@ def secret_by_api(name: str, value: str) -> tuple[bool, str]:
     with the repo's public key (PyNaCl)."""
     import base64
 
-    from ultron.core import http
+    from edots.core import http
     try:
         from nacl import encoding, public
     except ImportError:
@@ -114,7 +114,7 @@ def save_ads(text: str, where: str, push_it: bool) -> bool:
     from dotenv import dotenv_values
     for k, v in dotenv_values(ROOT / ".env").items():
         os.environ.setdefault(k, v or "")
-    from ultron.workings.portals import myntra_ads as ma
+    from edots.workings.portals import myntra_ads as ma
     cookies = ma.parse_cookies(text)
     if not cookies.get("erp.at") and not cookies.get("session"):
         print(f"{ADS}: no Myntra Ads login cookies (erp.at / session) in {where}.")

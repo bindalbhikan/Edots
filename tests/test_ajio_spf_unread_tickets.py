@@ -1,7 +1,7 @@
 """An SPF ticket whose details are not read is named as a source error (the run then posts nothing), never
 silently left out: its return would look ticket-free."""
-from ultron.workings.ajio_spf import pipeline as sp
-from ultron.workings.portals import ajio
+from edots.workings.ajio_spf import pipeline as sp
+from edots.workings.portals import ajio
 
 
 class Client:

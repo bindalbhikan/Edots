@@ -2,7 +2,7 @@
 connection; the last answer is returned, a last dropped connection raises DriveError."""
 import pytest
 
-from ultron.workings.core import drive
+from edots.workings.core import drive
 
 
 class R:

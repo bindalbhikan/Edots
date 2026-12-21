@@ -1,6 +1,6 @@
 # Portals — the outside systems the bots use
 
-One client per system in `src/ultron/workings/portals/`. Logins are GitHub secrets / the local `.env`; nothing
+One client per system in `src/edots/workings/portals/`. Logins are GitHub secrets / the local `.env`; nothing
 here is a secret. Each section ends with the lessons that cost a run to learn.
 
 ## Myntra partner portal — `portals/myntra.py`
@@ -275,11 +275,11 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   are booked in than the paper register shows. Courier / Customer Returns are **queued** (2-10 minutes,
   then a notification): a POST starts a job, not used.
 
-## VMS — `src/ultron/workings/vms/vms.py`
+## VMS — `src/edots/workings/vms/vms.py`
 
 * `fkvms.synlabs.io`: login and the AWBs that have a packing-video scan (VMS bot).
 
-## Couriers — `src/ultron/workings/awb_tracker/`
+## Couriers — `src/edots/workings/awb_tracker/`
 
 * BlueDart, Delhivery, Ekart, Shadowfax, Valmo, XpressBees. A courier with no record of an AWB
   is "not found", not an error (Delhivery forgets after ~2–3 months).

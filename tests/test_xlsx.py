@@ -3,7 +3,7 @@ from datetime import date, datetime
 
 from openpyxl import Workbook, load_workbook
 
-from ultron.workings.core.xlsx import sheet_name, write_sheets
+from edots.workings.core.xlsx import sheet_name, write_sheets
 
 HEAD = ["Order ID", "AWB", "Amount", "Qty", "Date", "Day", "Note", "Flag"]
 ROWS = [
@@ -63,7 +63,7 @@ def _old_report_xlsx(lists, path):
 
 
 def test_telegram_report_excel_same_as_before(tmp_path):
-    from ultron.workings.core import telegram
+    from edots.workings.core import telegram
     def listing(sheet, rows):
         return telegram.Listing(title=sheet, lines=[], rows=rows, sheet=sheet)
     lists = [listing("Pending pickup", [{"AWB": "0012", "Courier": "XB", "Days": 3},

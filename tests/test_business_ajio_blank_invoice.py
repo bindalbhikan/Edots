@@ -1,7 +1,7 @@
 """AJIO: a blank invoice number (order line or ledger REFERENCE) matches nothing; such ledger lines are named."""
 import polars as pl
 
-from ultron.workings.business_report import ajio
+from edots.workings.business_report import ajio
 
 
 def _order(no, inv, status):
@@ -35,7 +35,7 @@ def test_ledger_lines_on_no_order_line_are_listed():
 
 def test_blank_order_id_matches_no_omsguru_row(tmp_path):
     """The same for OMSGuru: a line with no order id does not take the status of an OMSGuru row with none."""
-    from ultron.workings.business_report import oms
+    from edots.workings.business_report import oms
     path = oms.write(tmp_path / "AJIO OMSGURU REPORT OCT-26.xlsx",
                      [["2026-10-07", "Ajio", None, "S1", 1, "Cancelled", 100], ["2026-10-07", "Ajio", "A1", "S1", 1, "Delivered", 100]])
     lines = oms.read([path])

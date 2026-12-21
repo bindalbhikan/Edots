@@ -4,8 +4,8 @@ from datetime import date, datetime
 import polars as pl
 import pytest
 
-from ultron.workings.business_report.workbook import Report
-from ultron.workings.return_analysis.reconciled import template_rows
+from edots.workings.business_report.workbook import Report
+from edots.workings.return_analysis.reconciled import template_rows
 
 
 @pytest.mark.parametrize("portal,sku_col,id_col,value", [
@@ -60,7 +60,7 @@ def test_returns_window_not_over_is_built_only_as_not_final():
 
 
 def test_saved_reports_include_the_next_months_whole_return_sheet(monkeypatch, tmp_path):
-    from ultron.workings.business_report import pipeline as business
+    from edots.workings.business_report import pipeline as business
 
     class Folder:
         http = object()
@@ -98,7 +98,7 @@ def test_saved_reports_include_the_next_months_whole_return_sheet(monkeypatch, t
 
 
 def test_yearly_report_revalidates_legacy_saved_months(monkeypatch, tmp_path):
-    from ultron.workings.return_analysis import yearly
+    from edots.workings.return_analysis import yearly
 
     class Folder:
         def subfolder(self, _name):
@@ -126,7 +126,7 @@ def test_yearly_report_revalidates_legacy_saved_months(monkeypatch, tmp_path):
 
 
 def test_units_that_differ_from_the_business_report_are_not_published():
-    from ultron.workings.return_analysis import reconciled
+    from edots.workings.return_analysis import reconciled
     raw = pl.DataFrame({"ORDER MONTH": [datetime(2026, 10, 1)] * 3, "FINAL STATUS": ["Delivered", "Customer Return", "RTO"],
                         "QTY": [2.0, 1.0, 5.0], "ACCOUNT": ["MAIN"] * 3})
     rep = Report(portal="MYNTRA", raw=raw, raw_cols=raw.columns)
@@ -138,7 +138,7 @@ def test_units_that_differ_from_the_business_report_are_not_published():
 
 
 def test_a_report_is_downloaded_again_only_when_it_changed_on_drive(tmp_path):
-    from ultron.workings.core.drive import DriveFolder
+    from edots.workings.core.drive import DriveFolder
 
     class Answer:
         status_code, text = 200, ""
@@ -168,7 +168,7 @@ def test_a_report_is_downloaded_again_only_when_it_changed_on_drive(tmp_path):
 def test_a_copy_with_drives_checksum_is_used_without_a_download(tmp_path):
     import hashlib
 
-    from ultron.workings.core.drive import DriveFolder
+    from edots.workings.core.drive import DriveFolder
 
     class Http:
         gets = 0

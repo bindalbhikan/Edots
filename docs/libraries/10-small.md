@@ -15,7 +15,7 @@
   and the run went on with other numbers than meant); a missing required setting is named in the log (required()
   still stops the run when that path is reached). The same names (`env`, `num`, `flag`, `required`) stay.
   Checked: every bot with the local `.env` and the repo's variables passes; `tests/test_settings.py`.
-* **orjson** ✅ 17 Nov 2026: `ultron/core/jsonx.py` `loads`, used by `core/http.json_of` for every portal answer (and
+* **orjson** ✅ 17 Nov 2026: `edots/core/jsonx.py` `loads`, used by `core/http.json_of` for every portal answer (and
   the Myntra partner portal's curl_cffi answers). Two cases go to json on purpose: text orjson refuses (NaN) and text
   holding a run of 20 digits or more — orjson reads a number beyond 64 bits as a float (10^30 came back 1e+30), json
   keeps it exact, and a long id must never come back rounded. The check is one C pass (`bytes.translate`); with it a

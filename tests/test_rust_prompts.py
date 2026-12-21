@@ -2,13 +2,13 @@
 import json
 from pathlib import Path
 
-from ultron.workings.ajio_spf.followup import PROMPT as AJIO_SPF_REPLY
-from ultron.workings.ajio_tat.pipeline import SCORE_COMMENT as AJIO_SCORE
-from ultron.workings.deadstock.pipeline import COMMENT as DEADSTOCK
-from ultron.workings.evening.pipeline import COMMENT as EVENING
-from ultron.workings.mis.pipeline import PLAN as MIS
-from ultron.workings.morning.pipeline import COMMENT as MORNING
-from ultron.workings.weekly.pipeline import COMMENT as WEEKLY
+from edots.workings.ajio_spf.followup import PROMPT as AJIO_SPF_REPLY
+from edots.workings.ajio_tat.pipeline import SCORE_COMMENT as AJIO_SCORE
+from edots.workings.deadstock.pipeline import COMMENT as DEADSTOCK
+from edots.workings.evening.pipeline import COMMENT as EVENING
+from edots.workings.mis.pipeline import PLAN as MIS
+from edots.workings.morning.pipeline import COMMENT as MORNING
+from edots.workings.weekly.pipeline import COMMENT as WEEKLY
 
 PROMPTS = Path(__file__).resolve().parents[1] / "rust" / "crates" / "ultron-cli" / "src" / "prompts.rs"
 

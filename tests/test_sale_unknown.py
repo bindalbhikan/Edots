@@ -4,8 +4,8 @@ from datetime import date, datetime
 
 import xlsxwriter
 
-from ultron.workings.sale import pipeline as sp
-from ultron.workings.sale.workbook import SaleWorkbook
+from edots.workings.sale import pipeline as sp
+from edots.workings.sale.workbook import SaleWorkbook
 
 D1, D2, D3 = date(2026, 12, 1), date(2026, 12, 2), date(2026, 12, 3)
 
@@ -73,7 +73,7 @@ def test_dashboard_publishes_null_for_unknown(tmp_path):
 
 
 def test_portal_sale_month_text_names_left_out_days(tmp_path):
-    from ultron.workings.portal_sale import pipeline as ps
+    from edots.workings.portal_sale import pipeline as ps
     cells = {(d, "FLIPKART", m): v for d in (D1, D2, D3) for m, v in (("GROSS", 10), ("RETURN", 1), ("CANCEL", 1))}
     cells |= {(D1, "FBF", m): v for m, v in (("GROSS", 5), ("RETURN", 0), ("CANCEL", 0))}
     book = _book(tmp_path, cells)

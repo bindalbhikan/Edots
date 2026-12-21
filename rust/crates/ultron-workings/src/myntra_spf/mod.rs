@@ -1,4 +1,4 @@
-//! Myntra SPF master, whole in Rust (Python `src/ultron/workings/myntra_spf/`): the master build of the hand-run
+//! Myntra SPF master, whole in Rust (Python `src/edots/workings/myntra_spf/`): the master build of the hand-run
 //! tool (`engine`, a port of engine.py), the claim, dispute and reply rules and the TICKETS rows (`tickets`), the
 //! SJIT / FBM master (`sjit`) and the payment export (`payments`). The run itself (Drive, the portal, the ERP,
 //! OMSGuru, Telegram) is `ultron run myntra-spf` (crates/ultron-cli/src/run_myntra_spf.rs).

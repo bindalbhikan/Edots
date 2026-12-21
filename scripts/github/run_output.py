@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 REPO = "bindalbhikan/Ultron"
 sys.path.insert(0, str(ROOT / "src"))
-from ultron.workings.core.secure import decrypt  # noqa: E402
+from edots.workings.core.secure import decrypt  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
@@ -43,7 +43,7 @@ def main(argv: list[str]) -> int:
         if not found:
             print("This run has no encrypted output (older runs kept plain files)")
             return 1
-        from ultron.core.paths import output_root
+        from edots.core.paths import output_root
         dest = output_root() / "runs" / run_id
         # a run with several artifacts (flipkart-price parts, myntra-history): each one in its artifact's folder
         targets = []

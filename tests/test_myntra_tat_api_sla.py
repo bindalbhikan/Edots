@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 import polars as pl
 
-from ultron.workings.myntra_tat import pipeline as tat
+from edots.workings.myntra_tat import pipeline as tat
 
 NOW = datetime(2026, 11, 23, 18, 30)
 REP = pl.DataFrame({

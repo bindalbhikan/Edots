@@ -29,7 +29,7 @@ are `KEYS` in `dashboard/src/index.js` and must also be in the worker's `DASH_KE
 | TAT | `ajio_tat` | TAT result per day, couriers, pickup pending list |
 | AJIO SPF | `ajio_spf` | open returns by age, run summary, courier pickup, tickets |
 | Myntra SPF | `myntra_spf` | per account / total: final status, received source (ERP / OMSGuru / manual), claim status + value (and how many values are known), open by age, returns per month |
-| Returns | `returns`, `returns_year` | return % per portal (month / year), % by month, top reasons, brands, categories, states (`src/ultron/workings/return_analysis/dash.py`) |
+| Returns | `returns`, `returns_year` | return % per portal (month / year), % by month, top reasons, brands, categories, states (`src/edots/workings/return_analysis/dash.py`) |
 | Ads | `ajio_ads` | G4 per month, charge, charge / G4 %, pending months |
 
 Operations reliability (24 Nov): approval decisions use atomic D1 claims shared by app/Telegram.
@@ -40,7 +40,7 @@ Next claims atomically with a 30-minute lease; collection needs every part. The 
 KPIs: sale, VMS %, AJIO pickup pending, AJIO open returns, Myntra claims eligible, last month's
 return %. The run strip shows every bot's last run (`run_<key>`, pushed by `core/app.py`).
 * `POST /api/chat/completions` (also `/api/ai`) and `GET /api/models` (`DASHBOARD_TOKEN`): Workers AI in the
-  OpenAI shape for eDots (`ultron.core.llm`, the OpenAI SDK; routes in `worker/agent.js`), only its
+  OpenAI shape for eDots (`edots.core.llm`, the OpenAI SDK; routes in `worker/agent.js`), only its
   `FREE_MODELS`, on the free daily allocation (`[ai]` binding).
 * `/api/memory/notes`, `/api/memory/chats/<chat>`, `GET /api/settings` (`DASHBOARD_TOKEN`): the agent's
   memory and the control panel's model settings in D1 (binding `AGENT_DB`, database `ultron`; tables from

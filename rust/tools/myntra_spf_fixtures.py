@@ -214,7 +214,7 @@ def put(root: Path, files: dict[str, bytes], t0: float) -> dict[str, float]:
 
 
 def main() -> None:
-    from ultron.workings.myntra_spf import pipeline
+    from edots.workings.myntra_spf import pipeline
 
     out: dict = {"today": TODAY.isoformat()}
     with tempfile.TemporaryDirectory() as tmp:
@@ -251,7 +251,7 @@ def main() -> None:
             })
         out["builds"] = builds
         # the SJIT / FBM master on the last build: once with no previous SJIT master, then on the first one
-        from ultron.workings.myntra_spf import sjit_master
+        from edots.workings.myntra_spf import sjit_master
         head = ["core_item_id", "order_line_id", "type", "status", "return_created_date", "order_rto_date"]
         report = [["C1005", "1005", "Return", "Ret Created", d(80), ""], ["C9001", "9001", "RTO", "RTO Created",
                   "1970-01-01", d(70)], ["", "1001", "Return", "Ret Created", d(100), ""],

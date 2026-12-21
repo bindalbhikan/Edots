@@ -2,7 +2,7 @@ from collections import Counter
 
 import pytest
 
-from ultron.workings.rating_review import pipeline as rr
+from edots.workings.rating_review import pipeline as rr
 
 ROWS = [
     # Channel Name, Brand, MY SKU, MASTER SKU, MASTER STYLE CODE, STATUS, MYNTRA STYLE ID, AJIO JIOCODE, FLIPKART FSN
@@ -65,7 +65,7 @@ def test_ajio_page():
 
 
 def test_myntra_style_ratings_reads_past_a_page_of_repeats():
-    from ultron.workings.portals.myntra import MyntraPortal
+    from edots.workings.portals.myntra import MyntraPortal
 
     styles = [{"styleId": i, "styleLifetimeTotalRatings": i, "styleLifetimeTotalReviews": 1,
                "styleLifetimeAvgRating": 4.0} for i in range(1, 251)]

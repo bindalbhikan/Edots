@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta
 
-from ultron.workings.portals import slikk
+from edots.workings.portals import slikk
 
 MSG = "USE OTP: {} to log into your Slikk account and start shopping the latest trends - Sliksync Technologies"
 

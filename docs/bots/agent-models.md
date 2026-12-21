@@ -5,7 +5,7 @@
 
 ## Models: every provider, auto-selected, with fallback
 
-`src/ultron/core/models.py` picks the models. `src/ultron/core/llm.py` calls them, all through one
+`src/edots/core/models.py` picks the models. `src/edots/core/llm.py` calls them, all through one
 client, the official **OpenAI SDK** (chat completions with tools), each at the provider's
 OpenAI-compatible address:
 
@@ -53,14 +53,14 @@ sends a fresh list to the worker's `PUT /api/models`; D1 `agent_model`), or a fe
    every 5 minutes; `docs/apps/app-api.md`)
 3. `[model]` in `agent.toml`: `name` (`auto` or `provider:model`), `tier` (`smart` | `fast`), `order`
 
-`ultron check` prints the models it would try, in order.
+`edots-py check` prints the models it would try, in order.
 
 The log line of every answer names the model that gave it and its cost at list price
 (`[model.prices]`, defaults in `core/config.py`). A model without a price is logged as "price unknown".
 
 ## Memory: Cloudflare D1
 
-`src/ultron/core/memory.py` holds two kinds of memory:
+`src/edots/core/memory.py` holds two kinds of memory:
 
 * **Notes** are long-term: preferences, facts, known issues, decisions and incidents. A note is stored
   once; the same note again is refreshed and counted. When there are more than `max_notes`, incidents go
@@ -84,7 +84,7 @@ The old `GET`/`PUT /api/memory` route answers 410.
 
 Text that looks like a password, OTP, key, token, phone number or email is refused before it reaches
 any store. `backend = "file"` keeps the same memory in `<output>/agent/memory.json`, for
-`ultron serve` without a worker.
+`edots-py serve` without a worker.
 
 The control panel lists the notes and lets an administrator drop one (`memory.manage`).
 

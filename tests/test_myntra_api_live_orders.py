@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from ultron.workings.portals import myntra_api as ma
+from edots.workings.portals import myntra_api as ma
 
 
 def _jwt(exp: datetime) -> str:

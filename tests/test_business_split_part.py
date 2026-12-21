@@ -3,8 +3,8 @@ from datetime import datetime
 
 import polars as pl
 
-from ultron.workings.business_report import ajio
-from ultron.workings.business_report.pipeline import split_part
+from edots.workings.business_report import ajio
+from edots.workings.business_report.pipeline import split_part
 
 
 def _line(status: str, qty: float = 2.0) -> pl.DataFrame:

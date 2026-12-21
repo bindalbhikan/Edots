@@ -2,9 +2,9 @@
 from datetime import date, datetime, timedelta
 from unittest import mock
 
-from ultron.workings.myntra_spf import tickets
-from ultron.workings.myntra_spf.pipeline import _windows
-from ultron.workings.portals import myntra as mp
+from edots.workings.myntra_spf import tickets
+from edots.workings.myntra_spf.pipeline import _windows
+from edots.workings.portals import myntra as mp
 
 TODAY = date(2026, 11, 25)
 HEAD = "core_item_id,order_line_id,type,status,return_created_date,order_rto_date\n"
@@ -167,7 +167,7 @@ def _ppmp_master(path):
 
 def test_sjit_master_like_the_ppmp_master(tmp_path):
     from python_calamine import CalamineWorkbook
-    from ultron.workings.myntra_spf import sjit_master
+    from edots.workings.myntra_spf import sjit_master
     work = tmp_path / "work"
     (work / "sjit" / "MAIN").mkdir(parents=True)
     (work / "sjit" / "MAIN" / "x_SJIT_Customer_Returns_Report_1_2026-08-01_2026-08-30.csv").write_text(
@@ -279,7 +279,7 @@ def test_tat_rejection_back_in_stock_or_disputes_off_is_left():
 
 
 def test_previous_master_items_stay_candidates(tmp_path, monkeypatch):
-    from ultron.workings.myntra_spf import sjit_master
+    from edots.workings.myntra_spf import sjit_master
     prev = tmp_path / "previous_sjit" / sjit_master.SJIT_MASTER
     prev.parent.mkdir()
     prev.write_bytes(b"x")
@@ -290,7 +290,7 @@ def test_previous_master_items_stay_candidates(tmp_path, monkeypatch):
                                         [{"ACCOUNT": "DBCC", "FACT CORE ITEM ID": "C9", "order_line_id": "13",
                                           "return_created_date": "2026-06-01"}])}
     monkeypatch.setattr(sjit_master, "read_book", lambda p: book)
-    monkeypatch.setattr("ultron.workings.core.drive.agent_folder", lambda *a: None)
+    monkeypatch.setattr("edots.workings.core.drive.agent_folder", lambda *a: None)
     got = sjit_master.previous_items(tmp_path)
     assert [(r["core_item_id"], r["order_line_id"], r["created"]) for r in got["MAIN"]] == [
         ("102748451790", "11", date(2026, 7, 1))]

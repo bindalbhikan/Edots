@@ -5,9 +5,9 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.myntra_reports import pipeline as rp
-from ultron.workings.myntra_spf import pipeline as spf
-from ultron.workings.portals import myntra as mp
+from edots.workings.myntra_reports import pipeline as rp
+from edots.workings.myntra_spf import pipeline as spf
+from edots.workings.portals import myntra as mp
 
 DAY = date(2026, 12, 8)          # the 9:30 run's day = yesterday of the SPF run on 9 Dec
 

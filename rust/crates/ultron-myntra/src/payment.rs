@@ -1,4 +1,4 @@
-//! Myntra monthly payment (Python `src/ultron/workings/myntra_payment/pipeline.py`): what Myntra paid each seller
+//! Myntra monthly payment (Python `src/edots/workings/myntra_payment/pipeline.py`): what Myntra paid each seller
 //! account in the month before, from the partner portal's payment history, as one Telegram message.
 
 use anyhow::Result;

@@ -148,10 +148,10 @@ def erp_rows() -> list[dict]:
 
 
 def run() -> dict:
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.portals import myntra
-    from ultron.workings.sale import pipeline as p
-    from ultron.workings.sale import sjit
+    from edots.workings.core import rust_shadow
+    from edots.workings.portals import myntra
+    from edots.workings.sale import pipeline as p
+    from edots.workings.sale import sjit
 
     saved_env = {k: os.environ.get(k) for k in ("RUST_SHADOW", "SJIT_LOCAL_DIR", "SJIT_DRIVE_FOLDER_ID")}
     undo = {name: getattr(p, name) for name in ("date", "units_by_channel", "fbf_source", "slikk_source",

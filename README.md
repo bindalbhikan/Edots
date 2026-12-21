@@ -27,7 +27,7 @@ repo on 25 Oct 2026):
 
 | Path | What it is |
 |---|---|
-| `src/ultron/workings/` | the report workings: sale, VMS, AJIO TAT / SPF / ads, Myntra SPF / OTP / reports / ads / monthly payment / monthly expense, returns, morning, SLA, labels, stock, evening, weekly, dead stock, rating review master, listings, Flipkart Final TP update and calculator, MIS, Myntra TAT, inventory push, the 8 AM login check; their portal clients (`workings/portals`) and shared frame (`workings/core`) |
+| `src/edots/workings/` | the report workings: sale, VMS, AJIO TAT / SPF / ads, Myntra SPF / OTP / reports / ads / monthly payment / monthly expense, returns, morning, SLA, labels, stock, evening, weekly, dead stock, rating review master, listings, Flipkart Final TP update and calculator, MIS, Myntra TAT, inventory push, the 8 AM login check; their portal clients (`workings/portals`) and shared frame (`workings/core`) |
 | `run.py` | `python run.py <working>`: what every report workflow runs (through `scripts/github/ci_run.sh`) |
 | `.github/workflows/` | one workflow per working, plus `agent-watch.yml` and `agent-chat.yml` (eDots) |
 | `agent.toml` | Bindal's eDots setup (company, channels, actions, tools) |
@@ -39,26 +39,26 @@ repo on 25 Oct 2026):
 Install for the workings: `uv sync --all-extras --frozen` (the exact versions of `uv.lock`; on Windows
 `scripts/local/setup_pc.ps1` does it). The workings are Bindal's own (its
 sheets, accounts and names); making them seller-neutral is a later step, so a seller-neutral
-release of eDots is `src/ultron` without `workings/`.
+release of eDots is `src/edots` without `workings/`.
 
 ## Layout
 
 ```
   pyproject.toml              the package (uv.lock: its locked versions) ->  the `ultron` command
   package.json                worker/agent.js as an npm package, for a seller's own worker
-  src/ultron/
-    cli.py                    ultron serve | watch | chat | check | version
+  src/edots/
+    cli.py                    edots-py serve | watch | chat | check | version
     core/
       config.py               agent.toml (AGENT_CONFIG, else the nearest agent.toml from the current folder up)
       llm.py                  tool schemas from docstrings, the tool-calling loop, any chat-completions endpoint
       runtime.py              the command frame: .env, logging, a Telegram alert when the agent fails
-      approvals.py            Approve / Reject: kept by the worker, or locally by ultron serve
+      approvals.py            Approve / Reject: kept by the worker, or locally by edots-py serve
       memory.py               long-term notes + each chat's last messages (worker KV or a local file)
     agents/
       watch.py                checks one finished bot run; silent when it is fine
       chat.py                 answers one owner message; propose_action for anything to be done
     host/
-      polling.py              ultron serve: the agent on the seller's own machine (Telegram long polling)
+      polling.py              edots-py serve: the agent on the seller's own machine (Telegram long polling)
     tools/                    built-in tool sets (core/config.py BUILTIN_TOOLS)
       runs.py                 "runs": recent runs, decrypted run log, run files, xlsx summary
       omsguru.py              "omsguru": find_order, sale_by_channel, due_today
@@ -72,7 +72,7 @@ release of eDots is `src/ultron` without `workings/`.
     index.js                  a standalone worker for a seller with no Telegram bot yet
     wrangler.example.toml
   main.py                     python main.py <command>: the same commands without installing
-  deploy/                     linux/ macos/ windows/ termux/ docker/: run ultron serve as a service
+  deploy/                     linux/ macos/ windows/ termux/ docker/: run edots-py serve as a service
   examples/agent.example.toml every agent.toml key, commented
 ```
 
@@ -83,7 +83,7 @@ installed package names no seller.
 ## Install
 
 ```
-uv pip install "ultron[full] @ git+https://github.com/bindalbhikan/Ultron.git@v0.1.0"   # a release
+uv pip install "edots[full] @ git+https://github.com/bindalbhikan/Ultron.git@v0.1.0"   # a release
 uv sync --extra full --frozen                                                         # this checkout, locked versions
 ```
 
@@ -96,7 +96,7 @@ it the install is pure Python (Android / Termux).
 
 1. **Repo.** The seller's bots repo puts `agent.toml` at its root (from
    `examples/agent.example.toml`, filled in) and the install line above in its requirements.txt,
-   then checks the setup with `ultron check`.
+   then checks the setup with `edots-py check`.
 2. **Workflows.** Copy this repo's `.github/workflows/agent-watch.yml` and `agent-chat.yml` and
    `scripts/github/ci_run.sh`. In `agent-watch.yml`, list the seller's bot workflows by name. The bots should keep their log in `output/run.log` and upload
    `output/` encrypted the way `ci_run.sh` does, so the watcher can read it.
@@ -104,7 +104,7 @@ it the install is pure Python (Android / Termux).
    `[vars.AGENT_ACTIONS]` (the same workflows and inputs as `agent.toml [actions]`), create the KV
    namespace, put the secrets, `npx wrangler deploy`, then point the Telegram bot's webhook at the
    worker with the `WEBHOOK_SECRET`. A seller who already has a worker adds this repo as an npm
-   dependency (`"ultron": "github:bindalbhikan/Ultron#v0.1.0"`), imports `makeAgent` from
+   dependency (`"edots": "github:bindalbhikan/Ultron#v0.1.0"`), imports `makeAgent` from
    `ultron/worker/agent.js` and calls `route`, `ask`, `isTap` and `decide` from it.
 4. **GitHub secrets.** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ARTIFACT_KEY` (any long random
    string), `AGENT_WORKER_URL` (the worker's address), `AGENT_WORKER_TOKEN` (the worker's
@@ -116,7 +116,7 @@ it the install is pure Python (Android / Termux).
 ## Hosting on the seller's own machine
 
 Instead of GitHub Actions + a Cloudflare worker, the agent can run as one long-lived process on
-any machine: `ultron serve` (or `python main.py serve` from this checkout, without installing). It polls
+any machine: `edots-py serve` (or `python main.py serve` from this checkout, without installing). It polls
 Telegram itself (nothing to open on the machine, works behind a home router), answers the owner,
 and keeps the Approve / Reject buttons itself; an approved action runs its `command` on that
 machine, or starts its GitHub workflow (`GH_TOKEN` with Actions: write).
@@ -135,10 +135,10 @@ owner's own messages and taps count: `ALLOWED_USER_IDS`, plus the private chat i
 (`AGENT_LLM_URL` + `AGENT_LLM_KEY` for any OpenAI-compatible endpoint, or the worker's URL and
 token), and the portal logins of the tools that are on.
 
-* A Telegram bot is polled or has a webhook, not both: `ultron serve` needs a bot no worker
+* A Telegram bot is polled or has a webhook, not both: `edots-py serve` needs a bot no worker
   answers (or the webhook removed).
-* **Fallback host.** Run the main host as `ultron serve` and a second one (a phone in Termux:
-  `setup.sh --fallback`) as `ultron serve --fallback`. Telegram gives the bot to one of them at
+* **Fallback host.** Run the main host as `edots-py serve` and a second one (a phone in Termux:
+  `setup.sh --fallback`) as `edots-py serve --fallback`. Telegram gives the bot to one of them at
   a time: the main host takes it straight back, so the fallback answers only while the main host
   is down, and checks every 2 minutes. A message that arrives in the second of a hand-over may be
   answered twice.
@@ -162,10 +162,10 @@ The agent remembers between messages and runs (`core/memory.py`, `[memory]` in a
   OK; an incident seen before is called recurring) and notes every alert it sends.
 * **Where**: the worker's KV (`/api/memory`, versioned so two runs never overwrite each other),
   shared by GitHub Actions runs and every host, a fallback phone included; or
-  `<output folder>/agent/memory.json` on a machine with no worker (the user's data folder, `ultron/core/paths.py`). Never in git.
+  `<output folder>/agent/memory.json` on a machine with no worker (the user's data folder, `edots/core/paths.py`). Never in git.
 * **Never kept**: text that looks like a password, OTP, token or key, or a phone number or email
   is refused before it is stored.
-* **Owner commands** (ultron serve): `/memory [words]` lists notes, `/forget <id>` drops one,
+* **Owner commands** (edots-py serve): `/memory [words]` lists notes, `/forget <id>` drops one,
   `/new` starts a fresh conversation. With the worker, ask in plain words ("what do you
   remember about SPF?", "forget a1b2c3").
 
@@ -184,7 +184,7 @@ A seller-specific tool is a module listed in `agent.toml [chat] tools` (or `[wat
 exporting `TOOLS`:
 
 ```python
-from ultron.core.llm import tool
+from edots.core.llm import tool
 
 @tool
 def stock_of(sku: str) -> str:
@@ -198,7 +198,7 @@ def stock_of(sku: str) -> str:
 TOOLS = [stock_of]
 ```
 
-A tool every seller can use belongs in `src/ultron/tools/` with an entry in
+A tool every seller can use belongs in `src/edots/tools/` with an entry in
 `core/config.py` `BUILTIN_TOOLS`. Tools must only read.
 
 ## Model

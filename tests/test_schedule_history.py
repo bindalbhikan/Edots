@@ -1,7 +1,7 @@
 """Schedule revisions affect only starts due while that revision was active."""
 from datetime import date, datetime
 
-from ultron.workings.work_schedule import pipeline as schedule
+from edots.workings.work_schedule import pipeline as schedule
 
 
 

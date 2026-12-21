@@ -1,4 +1,4 @@
-//! The work schedule's sheets (`src/ultron/workings/work_schedule/pipeline.py`) rebuilt from what a Python run
+//! The work schedule's sheets (`src/edots/workings/work_schedule/pipeline.py`) rebuilt from what a Python run
 //! recorded: each task with its schedule history (code changes and app schedule changes), the successful GitHub runs
 //! of each workflow, the months written and the run's clock. The rules decide which slots were due on each day, which
 //! a run covered (at or after the slot, within SLOT_HOURS, before the workflow's next slot) and so each day's mark

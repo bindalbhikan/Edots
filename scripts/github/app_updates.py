@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from ultron.core import http
+from edots.core import http
 
 PLATFORMS = {"eDots.apk": "android", "eDots-Windows.zip": "windows",
              "eDots-macOS.zip": "macos", "eDots-Linux.tar.gz": "linux"}

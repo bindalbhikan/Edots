@@ -25,7 +25,7 @@ Each phase below can stop the next one from being needed too early. Do them in o
 | Memory, approvals | one JSON document / keys in KV | every chat turn, note and incident is a KV write; one document grows with every seller |
 | Portals | OMSGuru, Myntra (3 accounts), AJIO, Flipkart, ERP, SRM, VMS | OMSGuru list stops near 3,000 rows a window; Myntra refuses the same report twice in 15 minutes and logins last about 30 days |
 | Drive | service account + the owner's OAuth token for Drive | Sheets API about 60 requests/min per user (check); Drive runs as one owner account |
-| Code | `src/ultron` (seller-neutral) + `src/ultron/workings` (Bindal's) | the workings name Bindal's sheets, accounts and channels |
+| Code | `src/edots` (seller-neutral) + `src/edots/workings` (Bindal's) | the workings name Bindal's sheets, accounts and channels |
 
 At Bindal's current volume nothing is near a hard limit. The slow chat answer and the free model
 are the two things the owner feels.
@@ -51,7 +51,7 @@ are the two things the owner feels.
 | 2.2 | **Parallel portal reads** with a per-portal limit (OMSGuru pages, Myntra accounts, couriers) | reports stay fast as orders grow |
 | 2.3 | **Batch Drive writes**: one update per sheet per run, not per row | stays inside Sheets API limits |
 | 2.4 | **Memory out of a single KV document**: notes and chat turns in D1 rows (or KV keys per chat); KV keeps only small, rarely written values | KV write limit and document size stop being a risk |
-| 2.5 | **Persistent runner for heavy reports** (a small VPS or always-on PC with `ultron serve` and a job runner), GitHub Actions as fallback | no cold start; files and logins stay warm |
+| 2.5 | **Persistent runner for heavy reports** (a small VPS or always-on PC with `edots-py serve` and a job runner), GitHub Actions as fallback | no cold start; files and logins stay warm |
 | 2.6 | **Dashboard from the cache** instead of numbers pushed by each run | always current, fewer KV writes |
 
 **Done when:** orders can double with run times staying the same, and no report pages OMSGuru
@@ -67,24 +67,24 @@ Everything seller-specific moves into `agent.toml` (or a `seller.toml` next to i
 * marketplace accounts (Myntra partner ids, AJIO / Flipkart logins), warehouses, channel names
 * which reports are on, their times and thresholds (the repository variables of today)
 
-`src/ultron/workings` then names no seller, the same rule `src/ultron` follows today. Bindal
+`src/edots/workings` then names no seller, the same rule `src/edots` follows today. Bindal
 becomes the first seller set up this way. This is the biggest single piece of work in the plan.
 
 ### 4.2 How each new seller runs: start with one repo per seller
 
 | Model | How | For | Against |
 |---|---|---|---|
-| **A. Repo per seller (start here)** | `ultron init` creates the seller's repo from a template: workflows, `agent.toml`, worker config; the seller's secrets in that repo; eDots installed from a pinned release | logins and data fully apart; free to run; nothing hosted to look after | each seller needs a GitHub and Cloudflare account; updates go out repo by repo |
+| **A. Repo per seller (start here)** | `edots-py init` creates the seller's repo from a template: workflows, `agent.toml`, worker config; the seller's secrets in that repo; eDots installed from a pinned release | logins and data fully apart; free to run; nothing hosted to look after | each seller needs a GitHub and Cloudflare account; updates go out repo by repo |
 | B. One hosted service | one worker + database for all sellers, a job runner for the Python reports, secrets per seller in a vault | one place to update; sign-up without GitHub | someone must run, secure and pay for it all the time |
 
 Model A fits the first 5-10 sellers; Model B (Phase 4) once onboarding by hand becomes the bottleneck.
 
 ### 4.3 What a new seller needs (target: set up in under an hour)
 
-1. `ultron init` (asks the seller's name, marketplaces, accounts; writes `agent.toml`).
+1. `edots-py init` (asks the seller's name, marketplaces, accounts; writes `agent.toml`).
 2. Logins: a guided `ultron login <portal>` for each portal, stored as secrets.
 3. `ultron deploy`: workflows pushed, worker deployed, Telegram bot connected.
-4. `ultron check`: every login, sheet and tool tested, with a clear list of what is missing.
+4. `edots-py check`: every login, sheet and tool tested, with a clear list of what is missing.
 
 The SOP's set-up section becomes this tool.
 
@@ -128,7 +128,7 @@ The SOP's set-up section becomes this tool.
 | Public repository | business data must never enter git (already enforced); make the product repo private before selling, with a token for installs |
 | Secrets of many sellers in one place | Model A keeps them apart; Model B needs a real vault and access logs |
 | The name "eDots" (an app named eDots is on the App Store; eDOT is an Indonesian business) | trademark check before selling |
-| One person knows how it works | the SOP, `docs/bots/`, and `ultron check` / `ultron init` so another person can set it up |
+| One person knows how it works | the SOP, `docs/bots/`, and `edots-py check` / `edots-py init` so another person can set it up |
 
 ## 9. Decisions needed from the owner
 

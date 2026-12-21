@@ -7,7 +7,7 @@ from pathlib import Path
 import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.portal_monthly import pipeline as p
+from edots.workings.portal_monthly import pipeline as p
 
 FIRST, LAST = date(2026, 10, 1), date(2026, 10, 31)
 

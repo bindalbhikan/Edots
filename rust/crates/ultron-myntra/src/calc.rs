@@ -1,4 +1,4 @@
-//! Myntra calculator (Python `src/ultron/workings/myntra_calc/pipeline.py`): the bot's own rules before the owner's
+//! Myntra calculator (Python `src/edots/workings/myntra_calc/pipeline.py`): the bot's own rules before the owner's
 //! V2 scripts run. The live styles of the account's brands from the portal's style list, one style per Brand x
 //! Category for the styles file, and the TP TO SP rows: a row for every live style the table lacks (an empty row first,
 //! else copied down from the last row), gender, Return % and TP = COST x 1.22 (NA without a cost), SKU = the

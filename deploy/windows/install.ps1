@@ -1,13 +1,13 @@
 # Windows: install the agent in a virtualenv and run it as a scheduled task that starts at logon
 # and restarts when it stops.
 #   cd <the folder with agent.toml and .env>
-#   powershell -ExecutionPolicy Bypass -File <Ultron>\deploy\windows\install.ps1   ($env:ULTRON_SPEC for another copy)
+#   powershell -ExecutionPolicy Bypass -File <eDots>\deploy\windows\install.ps1   ($env:EDOTS_SPEC for another copy)
 $ErrorActionPreference = "Stop"
 $Dir = (Get-Location).Path
-$Root = (Resolve-Path "$PSScriptRoot\..\..").Path      # the Ultron checkout
-$Spec = if ($env:ULTRON_SPEC) { $env:ULTRON_SPEC } else { "${Root}[full]" }
+$Root = (Resolve-Path "$PSScriptRoot\..\..").Path      # the eDots checkout
+$Spec = if ($env:EDOTS_SPEC) { $env:EDOTS_SPEC } else { "${Root}[full]" }
 if (-not (Test-Path "$Dir\agent.toml")) { throw "run this in the folder that holds agent.toml" }
-if (-not (Test-Path "$Dir\.env")) { Write-Host "note: no .env here yet - put the secrets in $Dir\.env (see Ultron's README.md)" }
+if (-not (Test-Path "$Dir\.env")) { Write-Host "note: no .env here yet - put the secrets in $Dir\.env (see eDots's README.md)" }
 
 if (Get-Command uv -ErrorAction SilentlyContinue) {   # uv (docs/libraries/02-uv.md) when installed, else pip
     uv venv -q .venv
@@ -18,12 +18,12 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {   # uv (docs/libraries/02-uv
     & "$Dir\.venv\Scripts\python.exe" -m pip install --upgrade pip | Out-Null
     & "$Dir\.venv\Scripts\pip.exe" install "$Spec"
 }
-& "$Dir\.venv\Scripts\ultron.exe" check
+& "$Dir\.venv\Scripts\edots-py.exe" check
 
 $action = New-ScheduledTaskAction -Execute "$PSScriptRoot\run_agent.bat" -WorkingDirectory $Dir
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
-Register-ScheduledTask -TaskName "Ultron" -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
-Start-ScheduledTask -TaskName "Ultron"
-Write-Host "running. log: $Dir\output\ultron.log   stop: Stop-ScheduledTask Ultron"
+Register-ScheduledTask -TaskName "eDots" -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
+Start-ScheduledTask -TaskName "eDots"
+Write-Host "running. log: $Dir\output\edots.log   stop: Stop-ScheduledTask eDots"

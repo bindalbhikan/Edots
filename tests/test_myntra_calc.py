@@ -3,8 +3,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ultron.workings.myntra_calc import pipeline as P
-from ultron.workings.myntra_calc import scan as S
+from edots.workings.myntra_calc import pipeline as P
+from edots.workings.myntra_calc import scan as S
 
 
 def test_js_numbers_and_title():
@@ -57,7 +57,7 @@ def test_v2_config_names():
 def test_history_keeps_one_row_with_first_and_last_seen():
     from datetime import date
 
-    from ultron.workings.myntra_calc import history as H
+    from edots.workings.myntra_calc import history as H
     months = {}
     for d in (date(2026, 12, 8), date(2026, 12, 9)):
         H.add(months, d, H.from_pdf("Rate card A.pdf", d))

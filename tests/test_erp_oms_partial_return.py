@@ -1,7 +1,7 @@
 """ERP -> OMSGuru returns: an item OMSGuru shows only partly received (Partial Return Received) is not "already
 accepted" (12 Dec 2026: the 2nd piece's GRN line was marked Accepted and no form was posted). The AWB is left for a
 check by hand when its SKU is the partly received item; another item of the order still goes on the form."""
-from ultron.workings.erp_oms_return import accept as a, pipeline as p
+from edots.workings.erp_oms_return import accept as a, pipeline as p
 
 
 def _item(sku, status):

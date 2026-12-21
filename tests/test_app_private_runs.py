@@ -2,8 +2,8 @@
 tool (bug report #20); the owner's Telegram chat still can."""
 import pytest
 
-from ultron.integrations import github
-from ultron.tools import controls, files, runs
+from edots.integrations import github
+from edots.tools import controls, files, runs
 
 
 @pytest.fixture()

@@ -27,9 +27,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ultron.core import http  # noqa: E402
-from ultron.workings.core import rust_shadow  # noqa: E402
-from ultron.workings.core.config import env, load_dotenv, required  # noqa: E402
+from edots.core import http  # noqa: E402
+from edots.workings.core import rust_shadow  # noqa: E402
+from edots.workings.core.config import env, load_dotenv, required  # noqa: E402
 
 COURIERS = re.compile(r"DLHVRY|SFX|XPBEES|EKART", re.I)
 LINK = re.compile(r"https?://\S+")
@@ -87,7 +87,7 @@ def pending(note: str) -> bool:
 
 def sms_rows():
     import gspread
-    from ultron.workings.core.gauth import credentials
+    from edots.workings.core.gauth import credentials
     return gspread.authorize(credentials(["https://www.googleapis.com/auth/spreadsheets"])).open_by_key(
         required("SMS_SHEET_ID")).worksheet("SMS").get_all_values()[1:]
 
@@ -161,7 +161,7 @@ def _main(rec: rust_shadow.Recorder) -> int:
         failed += [f"{r[3]} {r[1]}: {r[5][:100]}" for r in after
                    if (r[1], r[2], r[3]) in keys and len(r) > 5 and r[5].startswith("error")]
         if failed:
-            from ultron.workings.core import telegram
+            from edots.workings.core import telegram
             text = ("⚠️ <b>Returns SMS catch-up</b>\n<i>still failing after a retry</i>\n\n"
                     + "\n".join(telegram.esc(f) for f in failed[:20]))
             rec.put("text", text)

@@ -1,4 +1,4 @@
-//! DigiBizz ERP reports (Python: `ultron.workings.portals.erp.Erp`): the login (password AES-encrypted as the web
+//! DigiBizz ERP reports (Python: `edots.workings.portals.erp.Erp`): the login (password AES-encrypted as the web
 //! app does), then a report read whole through the report-preview API, its columns named from the report's own SQL.
 //!
 //! Runs on a [`wire::Session`]: live only with `ULTRON_RUST_LIVE=1`; dry run on a replay (tests/wire_parity.rs).

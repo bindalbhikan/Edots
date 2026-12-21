@@ -164,7 +164,7 @@ curl -s "https://api-integration.myntra.com/partner/v4/order/getOrderList?page=0
 
 ```python
 from datetime import date, timedelta
-from ultron.workings.portals.myntra_api import MyntraApi
+from edots.workings.portals.myntra_api import MyntraApi
 
 api = MyntraApi.from_env()            # reads MYNTRA_API_* from the environment
 today = date.today()

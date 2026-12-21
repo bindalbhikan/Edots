@@ -1,4 +1,4 @@
-//! The Flipkart Final TP update (`src/ultron/workings/flipkart_price/pipeline.py`) replayed from what a Python run
+//! The Flipkart Final TP update (`src/edots/workings/flipkart_price/pipeline.py`) replayed from what a Python run
 //! recorded: the Final TP file, Seller Hub's active listings, every answer Flipkart's calculator gave and every
 //! settlement update's answer. The rules match listings to their TP, take this part's share, plan each step (the
 //! +20% / -30% limits, two increases a day, the reverse calculator, the forward search and the nearby tries in a

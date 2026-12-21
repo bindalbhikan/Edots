@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from ultron.workings.business_report.pipeline import month_of
+from edots.workings.business_report.pipeline import month_of
 
 
 def test_month_and_full_date_give_the_same_month():

@@ -1,6 +1,6 @@
 //! Flipkart, sale and business report workings in Rust, run in shadow next to Python (rust/docs/shadows.md). Python
 //! (`python run.py <bot>`) stays the production path: a shadow reruns a bot's rules on what a Python run recorded
-//! (`output/shadow/<bot>/bundle.json`, `src/ultron/workings/core/rust_shadow.py`) and compares the answers. It sends
+//! (`output/shadow/<bot>/bundle.json`, `src/edots/workings/core/rust_shadow.py`) and compares the answers. It sends
 //! nothing, writes nothing outside its folder and never changes the run's exit code.
 
 pub mod business;

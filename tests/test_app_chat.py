@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from ultron.agents import chat
-from ultron.core import config, http, llm
+from edots.agents import chat
+from edots.core import config, http, llm
 
 
 def test_read_only_tools_exclude_action_and_memory_modules(monkeypatch):

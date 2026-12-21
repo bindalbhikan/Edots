@@ -15,7 +15,7 @@ columns), the total and yesterday's cancels.
   morning never asks Myntra itself: it waits up to 35 minutes (`SJIT_WAIT_MINUTES`) for the 30-day order
   report the 9 AM `reports` batch asks for (`ask=False`, since 16 Nov 2026); since 15 Dec 2026 (owner) nothing is
   asked for even when none comes or it holds yesterday only in part: SJIT's missing day is named, never 0.
-* 2-3 lines on the numbers in English from the agent's free model (Workers AI, `ultron.core.llm`);
+* 2-3 lines on the numbers in English from the agent's free model (Workers AI, `edots.core.llm`);
   left out when the model is not available.
 * **Sudden drops** (plan E5): a channel that sold `DROP_MIN_UNITS` (20)+ units on last week's
   same day and sold nothing yesterday (🔴, check the listing / account) or fell `DROP_PCT` (40) %+ (⚠️).

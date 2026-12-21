@@ -1,5 +1,5 @@
 """The morning / evening phone tables (28 wide): the change column never runs into the number before it."""
-from ultron.workings.morning.pipeline import change, change_cell
+from edots.workings.morning.pipeline import change, change_cell
 
 
 def test_change_cell_fits_four_characters():

@@ -1,7 +1,7 @@
 """Sale report CANCEL from the ERP: the day is the date in Trans. Remarks, never the voucher date."""
 from datetime import date, datetime
 
-from ultron.workings.sale import erp_cancel as ec
+from edots.workings.sale import erp_cancel as ec
 
 
 def row(remark, portal="MYNTRA", firm="EXPT", qty=1, voucher=datetime(2026, 12, 7), kind="Cancel"):

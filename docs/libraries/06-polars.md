@@ -4,7 +4,7 @@
 are out of `pyproject.toml` and the lock; the bridge of `core/tables.py` (`to_pandas`, `to_polars`, `col`, `clean_id` of
 a column) is gone (23 Nov 2026: the portal sale report still imported `to_polars` inside its counters and left
 Myntra, AJIO and Flipkart out, run 45170263771; fixed, and `tests/test_imports_resolve.py` now checks every lazy
-`from ultron… import` names something that exists); the old hand-run `scripts/legacy/myntra_build_workbook.py` removed.
+`from edots… import` names something that exists); the old hand-run `scripts/legacy/myntra_build_workbook.py` removed.
 
 **Why**: faster than pandas, multi-core, lazy queries, strict types (ids stay text: no more `46148.0`). For
 Bindal's files the gain is seconds; for a seller with 100x the orders it decides whether a run finishes.

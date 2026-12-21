@@ -6,7 +6,7 @@ Read AGENTS.md first and follow every rule in it, then docs/ARCHITECTURE.md (its
 new working) and only the code the request touches.
 
 * Usually the request makes a dynamic (ad-hoc) working permanent: a working of its own under
-  src/ultron/workings/, with its page in docs/bots/, its run.py entry, its workflow and the rest of the
+  src/edots/workings/, with its page in docs/bots/, its run.py entry, its workflow and the rest of the
   ARCHITECTURE.md checklist. Read only saved data (PORTAL REPORTS, BUSINESS FACTS, the SKU master through
   workings/core/master_sheet.py), Polars only, xlsx written with xlsxwriter.
 * Make the smallest change that does what was asked, in the style of the code around it. Add or update tests

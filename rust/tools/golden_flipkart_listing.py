@@ -82,8 +82,8 @@ class Client:
 
 
 def run() -> dict:
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.flipkart_price import listing_file as lf
+    from edots.workings.core import rust_shadow
+    from edots.workings.flipkart_price import listing_file as lf
 
     class FixedNow(datetime):
         @classmethod

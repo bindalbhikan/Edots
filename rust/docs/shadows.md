@@ -9,7 +9,7 @@ changes a run's exit code. The owner decides when a bot moves to Rust, once its 
 1. The bot's workflow sets `RUST_SHADOW=1` (off when the repo variable `RUST_SHADOW` is 0) and downloads the newest
    prebuilt `ultron` (`.github/actions/rust-shadow`, the `rust-*` pre-release of `Dev - Rust release`).
 2. The Python run records what its rules read and what they answered with
-   `src/ultron/workings/core/rust_shadow.py` (`start(bot)`, `put`, `add` for one entry per portal, `now`,
+   `src/edots/workings/core/rust_shadow.py` (`start(bot)`, `put`, `add` for one entry per portal, `now`,
    `settings`, `save`) into
    `output/shadow/<bot>/bundle.json`. A table is `{"columns", "dtypes", "rows"}`, a time
    `"YYYY-MM-DD HH:MM:SS.ffffff"`, a NaN `"nan"`; a dict whose order matters is recorded as `[[key, value], ...]`. Recording never

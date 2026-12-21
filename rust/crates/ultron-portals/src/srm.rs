@@ -1,4 +1,4 @@
-//! Reliance SRM statement of accounts (Python: `ultron.workings.portals.srm.Srm`): the SAP BSP login on retsrm,
+//! Reliance SRM statement of accounts (Python: `edots.workings.portals.srm.Srm`): the SAP BSP login on retsrm,
 //! the hand-over to srm-rrscm, the ledger lines.
 //!
 //! Runs on a [`wire::Session`]: live only with `ULTRON_RUST_LIVE=1`; dry run on a replay (tests/wire_parity.rs).

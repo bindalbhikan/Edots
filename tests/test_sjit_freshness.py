@@ -5,8 +5,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.portals import myntra as mp
-from ultron.workings.sale import sjit
+from edots.workings.portals import myntra as mp
+from edots.workings.sale import sjit
 
 HEAD = "po_type,order line id,created on,order status,cancelled on,packed on\n"
 

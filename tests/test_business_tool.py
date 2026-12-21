@@ -4,7 +4,7 @@ from datetime import date
 import polars as pl
 import pytest
 
-from ultron.tools import business
+from edots.tools import business
 
 
 def _facts():

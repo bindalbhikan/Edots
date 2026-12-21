@@ -149,9 +149,9 @@ COSTS = {"AB-1": 300.0, "CD-2": 150.5, "EF-3": 210.0, "GH-4": 640.0, "UNUSED": 1
 
 
 def case(portal, raw, back, value, settle, recv_all, unknown, out: Path, costs=COSTS) -> None:
-    from ultron.workings.business_report import pnl
-    from ultron.workings.business_report.workbook import Report
-    from ultron.workings.payment_recon import report
+    from edots.workings.business_report import pnl
+    from edots.workings.business_report.workbook import Report
+    from edots.workings.payment_recon import report
     rep = Report(portal=portal, raw=raw, raw_cols=raw.columns, value=value, settle=settle, unknown=unknown,
                  recv_all=recv_all)
     undo = [(report, n, getattr(report, n)) for n in ("myntra_back", "ajio_back")]
@@ -167,7 +167,7 @@ def case(portal, raw, back, value, settle, recv_all, unknown, out: Path, costs=C
 
 
 def run() -> dict:
-    from ultron.workings.core import rust_shadow
+    from edots.workings.core import rust_shadow
     m_raw, m_back = myntra()
     a_raw, a_back = ajio()
     saved = os.environ.get("RUST_SHADOW")

@@ -1,4 +1,4 @@
-//! Myntra order and return history (Python `src/ultron/workings/myntra_history/pipeline.py`): the months asked for
+//! Myntra order and return history (Python `src/edots/workings/myntra_history/pipeline.py`): the months asked for
 //! (--from .. --to), the months each account x report still has to get (those not in the Drive folder yet), the merged
 //! file of every month (ACCOUNT and MONTH first, the reports' columns in the order first seen, zipped over 30 MB) and
 //! both Telegram texts. Asking the portal for the reports, downloading them, reading the CSVs and Drive stay in Python.

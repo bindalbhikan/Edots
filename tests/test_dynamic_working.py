@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from ultron.agents import chat
-from ultron.core import attachments, config, http, sandbox
-from ultron.integrations import telegram
-from ultron.tools import adhoc, controls, files
+from edots.agents import chat
+from edots.core import attachments, config, http, sandbox
+from edots.integrations import telegram
+from edots.tools import adhoc, controls, files
 
 
 def _file(tmp_path, name="x.png", size=10):
@@ -41,7 +41,7 @@ def test_sources_stay_inside_their_folder(tmp_path, monkeypatch):
     for bad in ("adhoc:0123456789ab/../../x", "adhoc:../etc/passwd", "drive:x", "run:abc/x", "adhoc:0123456789ab/"):
         with pytest.raises(ValueError):
             files.resolve(bad)
-    from ultron.integrations import github
+    from edots.integrations import github
     run_out = tmp_path / "run" / "output"
     (run_out / "vms").mkdir(parents=True)
     (run_out / "vms" / "NOV-26.png").write_bytes(b"png")

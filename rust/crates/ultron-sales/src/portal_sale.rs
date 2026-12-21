@@ -1,4 +1,4 @@
-//! Portal sale report (Python `src/ultron/workings/portal_sale/`): units per order day and block from the saved
+//! Portal sale report (Python `src/edots/workings/portal_sale/`): units per order day and block from the saved
 //! portal reports (`numbers.py`: Myntra, Flipkart, AJIO), what each source writes into the month sheets
 //! (`pipeline.write_source`: covered days, cells a source cannot know, days left out) and the Telegram report of the
 //! month (`pipeline.report_text`). OMSGuru's and Seller Hub's numbers are taken as Python read them.

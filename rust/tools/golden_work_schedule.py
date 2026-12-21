@@ -59,8 +59,8 @@ def runs_of(tasks, workflow: str, since: date) -> list[datetime]:
 
 
 def run() -> dict:
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.work_schedule import pipeline as p
+    from edots.workings.core import rust_shadow
+    from edots.workings.work_schedule import pipeline as p
 
     class FixedNow(datetime):
         @classmethod

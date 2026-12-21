@@ -1,5 +1,5 @@
 """docs/CENTRALISE.md step 3: the bots' Telegram text helpers come from the agent's module, unchanged."""
-from ultron.workings.core import telegram as bots
+from edots.workings.core import telegram as bots
 
 SAMPLES = [
     "plain & <simple>",
@@ -19,7 +19,7 @@ def test_split_html_gives_exactly_what_it_gave_before():
 
 
 def test_esc_md_plain_the_same():
-    from ultron.integrations import telegram as agent
+    from edots.integrations import telegram as agent
     for s in SAMPLES:
         assert bots.esc(s) == agent.esc(s)
         assert bots.md(s) == agent.md(s)

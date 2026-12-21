@@ -1,8 +1,8 @@
 """AJIO SPF: a return with several items is raised item by item (12 Dec 2026: one try around all items; a failure
 after the 1st ticket lost its id, and the next run said "already has ticket", so the other items were never
 claimed)."""
-from ultron.workings.ajio_spf import claims, pipeline as p
-from ultron.workings.portals import ajio
+from edots.workings.ajio_spf import claims, pipeline as p
+from edots.workings.portals import ajio
 
 
 class Client(ajio.AjioClient):

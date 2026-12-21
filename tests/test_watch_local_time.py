@@ -1,5 +1,5 @@
 """agents/watch.py: the model is told when the run started in the owner's local time, not UTC (Low list)."""
-from ultron.agents import watch
+from edots.agents import watch
 
 
 def test_the_watcher_tells_the_model_the_local_start_time(monkeypatch):

@@ -8,10 +8,10 @@ from pathlib import Path
 
 import polars as pl
 
-from ultron.workings.core import daily_reports as dr
-from ultron.workings.portal_sale import pipeline as ps
-from ultron.workings.reports import pipeline as batch
-from ultron.workings.work_schedule import pipeline as schedule
+from edots.workings.core import daily_reports as dr
+from edots.workings.portal_sale import pipeline as ps
+from edots.workings.reports import pipeline as batch
+from edots.workings.work_schedule import pipeline as schedule
 
 D = date
 
@@ -42,7 +42,7 @@ def use(monkeypatch, folder):
     def trash(f, file_id, name):
         f.trashed.append(name)
         f.files.pop(name)
-    import ultron.workings.core.portal_reports as pr
+    import edots.workings.core.portal_reports as pr
     monkeypatch.setattr(pr, "_trash", trash)
 
 
@@ -74,7 +74,7 @@ def test_the_second_try_does_not_ask_flipkart_again(monkeypatch):
     first, last = ps.live_days(D(2026, 12, 15))
     folder = Folder([dr.file_name("FLIPKART", "orders", first, last)])
     use(monkeypatch, folder)
-    import ultron.workings.core.clients as clients
+    import edots.workings.core.clients as clients
     monkeypatch.setattr(clients, "flipkart", lambda: (_ for _ in ()).throw(AssertionError("must not ask")))
     assert "already saved" in batch.flipkart_orders(D(2026, 12, 15))
     assert last == D(2026, 12, 14) and (last - first).days >= 59   # the portal sale's 60 days to yesterday
@@ -178,8 +178,8 @@ def test_a_set_replaces_the_older_set_and_is_read_back_whole(monkeypatch, tmp_pa
 
 
 def test_the_ajio_part_saves_each_kind_once_and_not_on_the_second_try(monkeypatch, tmp_path):
-    import ultron.workings.ajio_spf.pipeline as spf
-    import ultron.workings.core.clients as clients
+    import edots.workings.ajio_spf.pipeline as spf
+    import edots.workings.core.clients as clients
     folder = Folder()
     use(monkeypatch, folder)
     today = D(2026, 12, 15)
@@ -213,7 +213,7 @@ def test_the_ajio_part_saves_each_kind_once_and_not_on_the_second_try(monkeypatc
 def test_ajio_spf_reads_the_batch_files_and_names_missing_days(monkeypatch, tmp_path):
     import pytest
 
-    import ultron.workings.ajio_spf.pipeline as spf
+    import edots.workings.ajio_spf.pipeline as spf
     folder = Folder([dr.file_name("AJIO", "returns", D(2026, 9, 1), D(2026, 9, 30)),
                      dr.file_name("AJIO", "returns", D(2026, 10, 1), D(2026, 12, 14))])
     use(monkeypatch, folder)
@@ -236,9 +236,9 @@ class Portal:
 def test_no_myntra_working_asks_for_a_report(monkeypatch):
     import pytest
 
-    from ultron.workings.core import myntra_listings
-    from ultron.workings.portals import myntra as mp
-    import ultron.workings.core.clients as clients
+    from edots.workings.core import myntra_listings
+    from edots.workings.portals import myntra as mp
+    import edots.workings.core.clients as clients
     portal = Portal()
     files, covered = mp.MyntraPortal.reports(portal, [D(2026, 12, 13), D(2026, 12, 14)], wait_minutes=0, ask=False)
     assert files == [] and covered == set()
@@ -255,7 +255,7 @@ def test_portal_sale_leaves_ajio_out_when_the_batch_saved_no_orders(monkeypatch,
     use(monkeypatch, folder)
     monkeypatch.setattr(ps, "month_file", lambda *a, **k: None)
     monkeypatch.setattr(ps.n, "read_report", lambda path, column: pl.DataFrame({"x": [1]}))
-    import ultron.workings.core.clients as clients
+    import edots.workings.core.clients as clients
     monkeypatch.setattr(clients, "ajio", lambda: (_ for _ in ()).throw(AssertionError("must not ask AJIO")))
     with pytest.raises(RuntimeError, match="no AJIO orders report from the 9 AM reports batch"):
         ps.ajio_source(chunks, today - timedelta(days=1), tmp_path, live=True)
@@ -265,9 +265,9 @@ def test_the_parts_are_loaded_before_they_run_side_by_side():
     """15 Dec 2026: openpyxl first imported by two parts at once broke, Flipkart and AJIO were not saved."""
     import subprocess
     import sys
-    code = ("import sys\nfrom ultron.workings.reports import pipeline as b\nseen = []\n"
+    code = ("import sys\nfrom edots.workings.reports import pipeline as b\nseen = []\n"
             "b.flipkart_orders = b.ajio_reports = lambda today: seen.append('openpyxl.styles' in sys.modules"
-            " and 'ultron.workings.ajio_spf.pipeline' in sys.modules) or 'saved'\n"
+            " and 'edots.workings.ajio_spf.pipeline' in sys.modules) or 'saved'\n"
             "b.myntra_reports = lambda args: 0\n"
             "assert b.run(__import__('argparse').Namespace(date=None, only=None, no_telegram=True)) == 0\n"
             "assert seen == [True, True], seen\n")

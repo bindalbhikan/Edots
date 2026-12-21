@@ -1,4 +1,4 @@
-//! Flipkart dispatch TAT (Python `src/ultron/workings/flipkart_tat/pipeline.py`): the AJIO TAT rules
+//! Flipkart dispatch TAT (Python `src/edots/workings/flipkart_tat/pipeline.py`): the AJIO TAT rules
 //! (`ultron_workings::ajio_tat`) on the Flipkart channel, with Flipkart's SLA Date as the deadline. The shadow reruns
 //! the rules on what the Python run read (the master, OMSGuru, Ekart tracking) and compares the master cell for cell,
 //! the merge counts, the summary and the Telegram text.

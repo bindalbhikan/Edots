@@ -57,7 +57,7 @@ backend = "auto"
 skip =["agent-watch.yml", "agent-chat.yml", "tests.yml"]
 failure_only = ["inv-push.yml"]     # runs every 3 hours: looked at only when it failed
 max_steps = 6
-tools = ["knowledge", "ultron.workings.agent_tools"]     # portal knowledge; the watcher can check the Myntra logins
+tools = ["knowledge", "edots.workings.agent_tools"]     # portal knowledge; the watcher can check the Myntra logins
 # A failed first attempt of one of these, whose log matches retry_when, is run again once by itself.
 # Not here: ajio-spf (raises tickets), inv-push (runs again in 3 hours), myntra-otp (time-bound).
 retry = ["sale.yml", "vms.yml", "ajio-tat.yml", "flipkart-tat.yml", "myntra-spf.yml", "returns.yml",
@@ -76,7 +76,7 @@ retry_when = ['Read timed out', 'ReadTimeout', 'ConnectTimeout', 'ConnectionErro
               'AJIO login did not create a session', 'AJIO login callback answered HTTP 5\d\d']
 # known failure causes and what the owner does about each (a login that ended, a refused login, a missing secret):
 # given to the model, and to the plain alert when the model is not reachable
-hints = "ultron.workings.core.failures"
+hints = "edots.workings.core.failures"
 # a successful run that used this share of its time limit (timeout-minutes / RUN_TIMEOUT), or whose run time grows
 # to the limit within near_days, is told on Telegram before it is stopped half done
 near_limit = 0.8
@@ -94,10 +94,10 @@ max_steps = 12
 # so an answer is always sent before agent-chat.yml's RUN_TIMEOUT (14 minutes)
 max_seconds = 540
 tools = ["runs", "omsguru", "business", "memory", "knowledge", "browser", "files", "adhoc",
-         "ultron.workings.agent_tools", "ultron.workings.agent_data"]
+         "edots.workings.agent_tools", "edots.workings.agent_data"]
 # the private app chat: read tools, files and dynamic workings, no owner action or memory tools
-app_tools = ["runs", "omsguru", "business", "knowledge", "files", "adhoc", "ultron.workings.agent_tools",
-             "ultron.workings.agent_data"]
+app_tools = ["runs", "omsguru", "business", "knowledge", "files", "adhoc", "edots.workings.agent_tools",
+             "edots.workings.agent_data"]
 
 # eDots, the multi-agent harness (docs/edots/): coordinator + sub-agents in Rust (edots/). The 7 built-in sub-agents
 # and the default model order (free first: groq, google, openrouter, cloudflare) are in edots-core when this section

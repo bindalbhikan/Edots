@@ -2,7 +2,7 @@
 import json
 import pytest
 
-from ultron.workings.portals import erp
+from edots.workings.portals import erp
 
 
 class Resp:
@@ -15,7 +15,7 @@ class Resp:
         return self._body
 
     @property
-    def content(self):                      # read by ultron.core.http.json_of
+    def content(self):                      # read by edots.core.http.json_of
         return b"not json" if self._body is None else json.dumps(self._body).encode()
 
 

@@ -1,4 +1,4 @@
-//! Myntra colour grouping (Python `src/ultron/workings/myntra_grouping/engine.py`): each group of the GROUPING
+//! Myntra colour grouping (Python `src/edots/workings/myntra_grouping/engine.py`): each group of the GROUPING
 //! SHEET split per brand and article type, every listed style's remark (DONE, NOT DONE, NOT LIVE, ONLY 1 LISTED,
 //! DUPLICATE, EXTRA IN PORTAL ...) from the portal's colour groups, and the styles each pending group would upload.
 //! Reading the sheets and reports, asking myntra.com, the upload jobs and their record stay in Python.

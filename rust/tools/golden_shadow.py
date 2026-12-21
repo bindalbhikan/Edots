@@ -4,7 +4,7 @@
     python rust/tools/golden_shadow.py          (from the repo root; also run by rust/tools/golden.py)
 
 Each case calls the same Python functions the bot's run calls, on made-up data, and records them with the same
-`record` step the run uses (ultron.workings.core.rust_shadow). The Rust test (crates/ultron-workings/tests/
+`record` step the run uses (edots.workings.core.rust_shadow). The Rust test (crates/ultron-workings/tests/
 shadow_parity.rs) runs `ultron shadow <bot>`'s comparison on each bundle and must find no difference. Nothing goes on
 the network.
 """
@@ -37,8 +37,8 @@ def save(rec, name: str) -> None:
 def stock() -> None:
     """Stock-out alert: cancelled lines, a SKU not in the inventory, negative stock, sizes in their order, a style with
     no size, a tie on pace, a cover of 3 days."""
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.stock import pipeline as p
+    from edots.workings.core import rust_shadow
+    from edots.workings.stock import pipeline as p
     today, days, min_sold, cover = date(2026, 12, 14), 14, 7, 3.0
     stock_ = Counter({"KURTA-AB-1-L": 0, "KURTA-AB-1-M": 4, "KURTA-AB-1-XL": 1, "KURTA-AB-1-S": 30, "DRESS-RED": 2,
                       "COORD-AE-1-N10-34": -2, "COORD-AE-1-N10-36": 3, "SET-9-FS": 5, "SLOW-1-M": 0, "TOP-7-XXL": 1})
@@ -90,7 +90,7 @@ class FakeFolder:
 
 
 def xlsx(rows: list[list], name: str = "x.xlsx") -> Path:
-    from ultron.workings.core.xlsx import write_sheets
+    from edots.workings.core.xlsx import write_sheets
     return write_sheets(Path(tempfile.mkdtemp(prefix="in_")) / name, [("Sheet1", rows[0], rows[1:])])
 
 
@@ -106,9 +106,9 @@ def stock_update_case(name: str, list_rows: list[list], last_rows: list[list] | 
                       dry: bool = False, refuse: set[str] = frozenset(), sold_now: dict[str, int] | None = None) -> None:
     """One stock-update run: OMSGuru's rack in memory (REMOVE takes pieces out at once; ADD makes a putaway that the run
     completes); `refuse` = SKUs the ADD import leaves out; `sold_now` = pieces sold between the plan and the removal."""
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.stock_update import oms
-    from ultron.workings.stock_update import pipeline as p
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.stock_update import oms
+    from edots.workings.stock_update import pipeline as p
     today = date(2026, 12, 14)
     fixed_today(p, today)
     os.environ["STOCK_UPDATE_WAREHOUSE"] = "21"
@@ -183,9 +183,9 @@ def stock_update() -> None:
 def ready_stock_case(name: str, sheets: list | None, lines: list[dict]) -> None:
     """One ready stock orders run: the master, ORDER SHEET.xlsx as `sheets` ([(name, head, rows)], None: no file
     yet) and OMSGuru's order lines; Drive, OMSGuru and Telegram faked, nothing uploaded or sent."""
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.core.xlsx import write_sheets
-    from ultron.workings.ready_stock_orders import pipeline as p
+    from edots.workings.core import rust_shadow
+    from edots.workings.core.xlsx import write_sheets
+    from edots.workings.ready_stock_orders import pipeline as p
     fixed_today(p, date(2026, 12, 14))
     master = xlsx([["SKU", "PARTY NAME"], ["DRESS-YC-B40", "Party A"], ["top-zz-1", None], ["KURTA-Q9", "Party B"],
                    [None, "no sku"]], p.MASTER)
@@ -243,9 +243,9 @@ def erp_case(name: str, grn: list[dict], dispatch: list[dict], prev: list[list] 
              limit: int = 0, test: bool = False) -> None:
     """One ERP to OMSGuru returns run: the ERP's GRN and dispatch rows, the last sheet (rows of COLUMNS), and each
     AWB's answer (an outcome and its fields; "raise": the try fails). One worker, so the tries go in order."""
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.erp_oms_return import pipeline as p
-    from ultron.workings.erp_oms_return.accept import Result
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.erp_oms_return import pipeline as p
+    from edots.workings.erp_oms_return.accept import Result
     fixed_today(p, date(2026, 12, 14))
     os.environ["ERP_OMS_WORKERS"] = "1"
     files = {}
@@ -289,7 +289,7 @@ def erp_case(name: str, grn: list[dict], dispatch: list[dict], prev: list[list] 
 
 
 def write_sheets_at(name: str, sheets: list) -> Path:
-    from ultron.workings.core.xlsx import write_sheets
+    from edots.workings.core.xlsx import write_sheets
     return write_sheets(Path(tempfile.mkdtemp(prefix="in_")) / name, sheets)
 
 
@@ -328,7 +328,7 @@ def erp() -> None:
     blank_row = ["" for _ in range(19)]
 
     def row(**kw):
-        from ultron.workings.erp_oms_return.pipeline import COLUMNS
+        from edots.workings.erp_oms_return.pipeline import COLUMNS
         r = list(blank_row)
         for k, v in kw.items():
             r[COLUMNS.index(k.replace("_", " "))] = v
@@ -379,7 +379,7 @@ def failures() -> None:
     """core/failures.explain on error texts (rust: failures.rs): fixtures/golden/shadow/failures.json."""
     from dataclasses import asdict
 
-    from ultron.workings.core.failures import explain, hint
+    from edots.workings.core.failures import explain, hint
     OUT.mkdir(parents=True, exist_ok=True)
     rows = [{"text": t, "cause": asdict(c) if (c := explain(t)) else None, "hint": hint(t)} for t in FAILURE_TEXTS]
     (OUT / "failures.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -389,9 +389,9 @@ def login_case(name: str, now: datetime, sessions: dict, ads, api: dict, signins
                only: str = "") -> None:
     """One login check: per Myntra account its saved session ("": none), the error its check raises, the seller it
     opens and its expiry warning; the Ads, API, sign-in and Slikk answers (an exception: that check fails)."""
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.login_check import pipeline as p
-    from ultron.workings.portals import myntra, myntra_ads, myntra_api, slikk
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.login_check import pipeline as p
+    from edots.workings.portals import myntra, myntra_ads, myntra_api, slikk
 
     class Now(datetime):
         @classmethod
@@ -441,8 +441,8 @@ def login_case(name: str, now: datetime, sessions: dict, ads, api: dict, signins
 
 
 def login_check() -> None:
-    from ultron.workings.portals.myntra import SessionExpired
-    from ultron.workings.portals.slikk import IST
+    from edots.workings.portals.myntra import SessionExpired
+    from edots.workings.portals.slikk import IST
     now = datetime(2026, 12, 15, 8, 0, 5)
     sessions = {"DBCC": {"text": ""}, "FMCC": {"raise": SessionExpired("portal answered HTTP 401: logged out")},
                 "EXIM": {"soon": "the login runs out on 17 Dec (2 days)"}, "MAIN": {"partner": 99999}}
@@ -462,11 +462,11 @@ def reports_case(name: str, day: str, folders: dict, master: list | None, flipka
     """One morning reports batch run (`run.py reports --date day`): DAILY REPORTS folders in memory (portal -> names),
     the AJIO SPF master's sheets ([(name, head, rows)]; None: no master), the Flipkart and AJIO portals (an
     exception: that part fails), the Myntra part's exit code, the settings."""
-    import ultron.workings.core.clients as clients
-    import ultron.workings.core.portal_reports as pr
-    from ultron.workings.ajio_spf import master_engine as me
-    from ultron.workings.core import daily_reports as dr, telegram
-    from ultron.workings.reports import pipeline as batch
+    import edots.workings.core.clients as clients
+    import edots.workings.core.portal_reports as pr
+    from edots.workings.ajio_spf import master_engine as me
+    from edots.workings.core import daily_reports as dr, telegram
+    from edots.workings.reports import pipeline as batch
 
     class Folder:
         def __init__(self, names):
@@ -517,8 +517,8 @@ def reports() -> None:
     """The 9 AM batch's plan: the Flipkart and AJIO windows, "already saved?" from the DAILY REPORTS names, the
     returns window from the master's INPUT LOG coverage (a gap) and the credit notes from its oldest open return; a
     second try that asks for nothing; a run where parts fail (the alert)."""
-    from ultron.workings.ajio_spf import master_engine as me
-    from ultron.workings.core import daily_reports as dr
+    from edots.workings.ajio_spf import master_engine as me
+    from edots.workings.core import daily_reports as dr
 
     class Flipkart:
         def report(self, kind, first, last, wait):
@@ -566,8 +566,8 @@ def ajio_spf_case(name: str, today: date, rows: list[dict], rules: tuple, mode: 
     """One AJIO SPF run's rules and summary: the run's own steps (claims.candidates / upcoming, describe, summary,
     dashboard_data and the recorder calls the run makes) on made-up master rows; the portal's answers (what was raised
     and replied) and the run's notes are given."""
-    from ultron.workings.ajio_spf import claims, pipeline as spf
-    from ultron.workings.core import rust_shadow
+    from edots.workings.ajio_spf import claims, pipeline as spf
+    from edots.workings.core import rust_shadow
     os.environ.pop("DISPUTE_MAX_DAYS", None)
     os.environ.update(env or {})
     try:
@@ -664,10 +664,10 @@ def ajio_spf() -> None:
 def deadstock_case(name: str, today: date, inventories: list[list[tuple]], lines: list[dict], env: dict | None = None) -> None:
     """One whole deadstock run: OMSGuru's warehouses' inventory exports (SKU, Qty), the order lines of the sale days;
     the model's note fails (it is not compared), the report is printed."""
-    import ultron.workings.core.clients as clients
-    from ultron.core import llm
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.deadstock import pipeline as p
+    import edots.workings.core.clients as clients
+    from edots.core import llm
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.deadstock import pipeline as p
 
     class Today(date):
         @classmethod
@@ -729,10 +729,10 @@ def deadstock() -> None:
 def sla_case(name: str, now: datetime, lines: list[dict], api: dict, names: dict[str, str]) -> None:
     """One whole SLA run: OMSGuru's order lines, the Myntra Seller API per account (rows, or an error), every
     channel name; the warning is printed, nothing sent."""
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.portals import myntra_api
-    from ultron.workings.sla import pipeline as p
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.portals import myntra_api
+    from edots.workings.sla import pipeline as p
 
     class Now(datetime):
         @classmethod
@@ -804,10 +804,10 @@ def evening_case(name: str, now: datetime, lines: list[dict], names: dict[str, s
                  note: str | Exception = "", settings: dict | None = None) -> None:
     """One whole evening summary: OMSGuru's order lines and channel names, GitHub's runs per workflow (a list, or an
     error), the model's answer (or an error); the summary is printed, nothing sent."""
-    import ultron.core.llm as llm
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.evening import pipeline as p
+    import edots.core.llm as llm
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.evening import pipeline as p
 
     class Now(datetime):
         @classmethod
@@ -915,11 +915,11 @@ def ticket_followup_case(name: str, today: date, now: datetime, myntra: dict, aj
     error) and the comments that fail; the last master's ALL rows and the owner's sheet as Drive holds them (written
     by the run's own writer, read back as the run reads them). Nothing posted, Drive not changed."""
     import shutil
-    import ultron.workings.core.clients as clients
-    import ultron.workings.portals.myntra as mp
-    import ultron.workings.return_analysis.sources as sources
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.ticket_followup import pipeline as p
+    import edots.workings.core.clients as clients
+    import edots.workings.portals.myntra as mp
+    import edots.workings.return_analysis.sources as sources
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.ticket_followup import pipeline as p
 
     class Today(date):
         @classmethod
@@ -1010,7 +1010,7 @@ def ticket_followup() -> None:
     since, unreadable, not read, a comment that fails, past the cap, too old); the last master (a ticket kept with its
     LAST FOLLOW-UP, a failed account's rows kept, blanks read back); the owner's sheet (a known ticket, open and done
     hand rows, no id, no date); a test run with AJIO down and nothing on Drive; a dry run past the default cap."""
-    from ultron.workings.ticket_followup.pipeline import BY_THIS
+    from edots.workings.ticket_followup.pipeline import BY_THIS
     today, now = date(2026, 12, 15), datetime(2026, 12, 15, 13, 0)
     my = {
         "MAIN": [{"ticketId": "M-1", "issueCategory": "Short payment", "orderId": "OM1", "status": "OPEN",
@@ -1086,10 +1086,10 @@ def ticket_followup() -> None:
 def weekly_case(name: str, today: date, lines: list[dict], names: dict[str, str], erp, note="") -> None:
     """One whole weekly review: OMSGuru's order lines and channel names, the ERP's report 62 rows (or an error),
     the model's answer (or an error); the review is printed, nothing sent."""
-    import ultron.core.llm as llm
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.weekly import pipeline as p
+    import edots.core.llm as llm
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.weekly import pipeline as p
 
     class Today(date):
         @classmethod
@@ -1180,10 +1180,10 @@ def mis_case(name: str, today: date, lines: list[dict], names: dict[str, str], r
              day: str | None = None) -> None:
     """One whole monthly MIS: OMSGuru's order lines and channel names, MIS_RATES as the repo variable holds it, the
     model's answer (or an error); the MIS is printed, nothing sent."""
-    import ultron.core.llm as llm
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.mis import pipeline as p
+    import edots.core.llm as llm
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.mis import pipeline as p
 
     class Today(date):
         @classmethod
@@ -1247,9 +1247,9 @@ def mis() -> None:
 
 def inv_push_case(name: str, channels: list[dict], errors: dict[str, str], skip: str = "", dry: bool = False) -> None:
     """One whole inventory push run on a fake OMSGuru: its channel list and the channels whose push fails."""
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.inv_push import pipeline as p
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.inv_push import pipeline as p
 
     class Oms:
         def channels(self):
@@ -1323,7 +1323,7 @@ class FailedTab:
         return max(1, -(-len(self.queues[self.wh]) // self.size))
 
     def _html(self, page: int) -> str:
-        from ultron.workings.inv_push.failed import ACTION, COMMAND, FIELD
+        from edots.workings.inv_push.failed import ACTION, COMMAND, FIELD
         q = self.queues[self.wh]
         rows = q[(page - 1) * self.size:page * self.size]
         shown = "" if "count" in self.odd else f"<p>Showing {len(rows)} records out of {len(q):,} total</p>"
@@ -1379,7 +1379,7 @@ class FailedTab:
         return out
 
     def post(self, url, data=None, **kw):
-        from ultron.workings.inv_push.failed import FIELD
+        from edots.workings.inv_push.failed import FIELD
         self.posts += 1
         ids = data[FIELD]
         q = self.queues[self.wh]
@@ -1405,9 +1405,9 @@ class FailedTab:
 
 def inv_retry_case(name: str, tab: FailedTab, dry: bool = False) -> None:
     """One whole failed listing retry (`run.py inv-push --retry-failed`) on a fake Failed tab."""
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.inv_push import pipeline as p
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow
+    from edots.workings.inv_push import pipeline as p
 
     class Session:
         def get(self, url, **kw):
@@ -1469,9 +1469,9 @@ def listings_case(name: str, now: datetime, channels: list[dict], inventories: d
                   failed_tab: list[dict], unmanaged: int, env: dict | None = None) -> None:
     """One whole listing health run on a fake OMSGuru: its channels, each warehouse's inventory export (rows of
     Item SkuCode, Qty), the mapped listings export (rows of LISTING_HEAD), the Failed tab and the UnManaged count."""
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.listings import pipeline as p
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.listings import pipeline as p
 
     class Oms:
         wh = None
@@ -1580,9 +1580,9 @@ def listings() -> None:
 def labels_case(name: str, now: datetime, prints: list[dict], lines: list[dict], names: dict[str, str],
                 env: dict | None = None) -> None:
     """One whole label check on a fake ERP (report 62's lines) and OMSGuru (its order lines and channel names)."""
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import rust_shadow, telegram
-    from ultron.workings.labels import pipeline as p
+    import edots.workings.core.clients as clients
+    from edots.workings.core import rust_shadow, telegram
+    from edots.workings.labels import pipeline as p
 
     class Erp:
         @classmethod
@@ -1679,9 +1679,9 @@ def labels() -> None:
 
 def ajio_ads_case(name: str, today: date, items: list[dict]) -> None:
     """One whole AJIO ads run: the SRM statement items (SRM field names); Drive, the dashboard and Telegram faked."""
-    import ultron.workings.core.clients as clients
-    from ultron.workings.ajio_ads import pipeline as p
-    from ultron.workings.core import dashboard, rust_shadow, telegram
+    import edots.workings.core.clients as clients
+    from edots.workings.ajio_ads import pipeline as p
+    from edots.workings.core import dashboard, rust_shadow, telegram
 
     class Today(date):
         @classmethod
@@ -1774,8 +1774,8 @@ AWB_TEXTS = [
 def awb() -> None:
     """The AWB tracker's rules (awb_tracker/models.py classify, detect_flow, finalize; attribution.py attribute) on
     made-up courier wording (rust: awb.rs): fixtures/golden/shadow/awb.json."""
-    from ultron.workings.awb_tracker.attribution import attribute
-    from ultron.workings.awb_tracker.models import TrackEvent, TrackResult, apply_flow, classify, detect_flow
+    from edots.workings.awb_tracker.attribution import attribute
+    from edots.workings.awb_tracker.models import TrackEvent, TrackResult, apply_flow, classify, detect_flow
     texts = AWB_TEXTS
     out = {"classify": [[t, classify(t)] for t in texts],
            "classify_two": [[a, b, classify(a, b)] for a, b in zip(texts, texts[7:] + texts[:7])],
@@ -1817,7 +1817,7 @@ def vms_book(month_sheet: str = "NOV-26", groups=("TLPL", "MMRJ", "BOAT")) -> Pa
     """A made-up 'MYNTRA ORDER ID WISE VMS.xlsx' with one hand-made month sheet (no EXIM yet)."""
     import calendar
     from openpyxl import Workbook
-    from ultron.workings.vms.workbook import sheet_month
+    from edots.workings.vms.workbook import sheet_month
     year, month = sheet_month(month_sheet)
     wb = Workbook()
     ws = wb.active
@@ -1849,10 +1849,10 @@ def vms_case(name: str, today: date, orders: list[tuple], scanned: set[str], lis
     (order, channel, awb, SLA text), the AWBs read from shipping labels, VMS's scanned AWBs, the ERP's packed lines
     (or an error); the Telegram texts are printed, nothing sent."""
     import polars as pl
-    import ultron.workings.core.clients as clients
-    from ultron.workings.core import dashboard, rust_shadow
-    from ultron.workings.vms import erp_vms, pipeline as p
-    from ultron.workings.vms.myntra import ROW_COLS
+    import edots.workings.core.clients as clients
+    from edots.workings.core import dashboard, rust_shadow
+    from edots.workings.vms import erp_vms, pipeline as p
+    from edots.workings.vms.myntra import ROW_COLS
 
     class Oms:
         def channels(self):
@@ -1920,8 +1920,8 @@ def sms_catchup_case(name: str, argv: list[str], rows: list[list[str]], after: l
     import importlib.util
 
     import httpx
-    from ultron.core import http as real_http
-    from ultron.workings.core import rust_shadow, telegram
+    from edots.core import http as real_http
+    from edots.workings.core import rust_shadow, telegram
     spec = importlib.util.spec_from_file_location("rework_sms", RUST.parent / "scripts" / "phone" / "rework_sms.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
@@ -2099,14 +2099,14 @@ def portal_reports_case(name: str, today: date, argv: dict, myntra: dict, ajio: 
     by kind, the SRM statement's lines, Flipkart's by report (or (report, first, last) for a part), OMSGuru's channel
     names and order lines; an answer that is an exception is raised. Drive PORTAL REPORTS is in memory (`drive`: names
     already there); the day is fixed."""
-    from ultron.portals import omsguru_orders
-    from ultron.workings.core import clients, rust_shadow, telegram
-    from ultron.workings.core import portal_reports as pr
-    from ultron.workings.myntra_spf import payments as mpay
-    from ultron.workings.portal_monthly import pipeline as p
-    from ultron.workings.portals import myntra as mp
-    from ultron.workings.portals import srm
-    from ultron.workings.return_analysis import sources
+    from edots.portals import omsguru_orders
+    from edots.workings.core import clients, rust_shadow, telegram
+    from edots.workings.core import portal_reports as pr
+    from edots.workings.myntra_spf import payments as mpay
+    from edots.workings.portal_monthly import pipeline as p
+    from edots.workings.portals import myntra as mp
+    from edots.workings.portals import srm
+    from edots.workings.return_analysis import sources
 
     def answer(got):
         if isinstance(got, BaseException):
@@ -2339,8 +2339,8 @@ def master_sku() -> None:
     parse_variant_before_parent, parent_family_base, raw_family, without_colour, ajio_style_code, canonical_brand,
     title_brand, prefix_brand, title_or_prefix_brand, input_portal; pipeline.py plain_style) on made-up seller SKUs
     (rust: master_sku.rs): fixtures/golden/shadow/master_sku.json."""
-    from ultron.workings.master_sheet import legacy as L
-    from ultron.workings.master_sheet.pipeline import plain_style
+    from edots.workings.master_sheet import legacy as L
+    from edots.workings.master_sheet.pipeline import plain_style
 
     def parsed(p):
         return None if p is None else [p.normalized, p.my_sku, p.size, list(p.removed_prefixes)]
@@ -2365,7 +2365,7 @@ def ajio_master_rules() -> None:
     """The AJIO master engine's row rules (ajio_spf/master_engine.py: text, parse_date, same_sku, is_received,
     as_number, same_value, delivered_to_us, computed_values) on made-up return lines (rust: ajio_master.rs):
     fixtures/golden/shadow/ajio_master.json."""
-    from ultron.workings.ajio_spf import master_engine as E
+    from edots.workings.ajio_spf import master_engine as E
     today = date(2026, 12, 15)
     dates = [None, "", "2026-12-12", "2026-12-14", "2026-10-01", "2026-09-10", "2025-11-01", "2027-01-01",
              "Tue Dec 01 10:00:00 IST 2026", "Mon Dec 01 10:00:00 IST 2026", "December 05 2026 03:04:05 PM",
@@ -2409,8 +2409,8 @@ def master_rows() -> None:
     new_prefixes, same_design, remarks_of; legacy.py channel_label) on made-up MASTER DATA rows (rust:
     master_rows.rs): fixtures/golden/shadow/master_rows.json."""
     import copy
-    from ultron.workings.master_sheet import legacy as L
-    from ultron.workings.master_sheet import pipeline as P
+    from edots.workings.master_sheet import legacy as L
+    from edots.workings.master_sheet import pipeline as P
     cols = list(L.MASTER_COLUMNS)
 
     def row(seller="", lid="", channel="", product="", my="", size="", final="", final_my="", design=""):
@@ -2516,7 +2516,7 @@ def master_map() -> None:
     made-up portal files and input rows (rust: master_map.rs): fixtures/golden/shadow/master_map.json."""
     import csv
     import tempfile
-    from ultron.workings.master_sheet import legacy as L
+    from edots.workings.master_sheet import legacy as L
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         with (d / "myntra_listing.csv").open("w", newline="", encoding="utf-8") as h:
@@ -2604,9 +2604,9 @@ def master_sheet() -> None:
     fixtures/golden/shadow/master_sheet.json, the bundle the run's hook records, its paths under "{fixture}"."""
     import tempfile
     from collections import Counter
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.master_sheet import cost_sheet, pipeline as P, status_sheet
-    from ultron.workings.master_sheet import legacy as L
+    from edots.workings.core import rust_shadow
+    from edots.workings.master_sheet import cost_sheet, pipeline as P, status_sheet
+    from edots.workings.master_sheet import legacy as L
     sys.path.insert(0, str(RUST / "tools"))
     from master_sheet_fixtures import materialize
     google = status_sheet.Sheet(MS_GOOGLE["fabric"], MS_GOOGLE["status"], [], MS_GOOGLE["similar"], 0, MS_GOOGLE["size"])
@@ -2675,8 +2675,8 @@ def ajio_master_build() -> None:
     import contextlib
     import importlib
     import shutil
-    from ultron.workings.ajio_spf import pipeline
-    from ultron.workings.core import rust_shadow
+    from edots.workings.ajio_spf import pipeline
+    from edots.workings.core import rust_shadow
     sys.path.insert(0, str(RUST / "tools"))
     from ajio_engine_fixtures import materialize
     day = date(2026, 12, 15)
@@ -2813,7 +2813,7 @@ class RaTree:
 
 
 def flipkart_returns(dates: list) -> bytes:
-    from ultron.workings.core.xlsx import write_sheets
+    from edots.workings.core.xlsx import write_sheets
     path = write_sheets(Path(tempfile.mkdtemp(prefix="fk_")) / "returns.xlsx",
                         [("Returns", ["return_id", "return_approval_date", "return_requested_date"],
                           [[f"R{i}", a, b] for i, (a, b) in enumerate(dates)])])
@@ -2829,17 +2829,17 @@ def ra_case(name: str, day: date, args: dict, reps: dict, *, cost: bool = True, 
     import base64
     import contextlib
     import shutil
-    from ultron.workings.business_report import pipeline as business
-    from ultron.workings.core import dashboard, master_sheet, rust_shadow
-    from ultron.workings.portals import myntra as mp
-    from ultron.workings.return_analysis import pipeline, sources
+    from edots.workings.business_report import pipeline as business
+    from edots.workings.core import dashboard, master_sheet, rust_shadow
+    from edots.workings.portals import myntra as mp
+    from edots.workings.return_analysis import pipeline, sources
     fixed_today(pipeline, day)
     tmp = Path(tempfile.mkdtemp(prefix="ra_"))
     master_file = tmp / "MasterSheet.xlsx"
     master_file.write_bytes(b"x")
     cost_file = None
     if cost:
-        from ultron.workings.core.xlsx import write_sheets
+        from edots.workings.core.xlsx import write_sheets
         cost_file = write_sheets(tmp / "cost" / "Cost Sheet.xlsx", [("Sheet1", ["SKU", "FINAL COST"], [
             ["ST01", "250"], ["st02-m", "₹ 1,310.50"], ["ST03", ""], ["ST04-L", "x"], ["ST05", "120"], ["ST05", "999"],
             ["ST07-XL", "330"], [" st08 ", "410.25"]])])
@@ -2967,8 +2967,8 @@ def returns() -> None:
     (sessions ended and errors; all fine); returns_none: every portal fails; returns_year_bad / returns_first_year: a
     saved month's file named by hand (the yearly rebuild fails), a year with only the month just built (--month)."""
     import polars as pl
-    from ultron.workings.business_report.workbook import Report
-    from ultron.workings.portals import myntra as mp
+    from edots.workings.business_report.workbook import Report
+    from edots.workings.portals import myntra as mp
     nov, octo, sep, aug, dec = (datetime(2026, m, 1) for m in (11, 10, 9, 8, 12))
     myn = ra_lines("MYNTRA", [(nov, 24), (octo, 7), (dec, 3)], ["MAIN", "DBCC", "FMCC"], 1)
     fk = ra_lines("FLIPKART", [(nov, 18), (octo, 5)], [""], 5, state=False)

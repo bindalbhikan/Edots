@@ -2,8 +2,8 @@
 style -> campaign reconciliation (a campaign whose styles do not add up is left out and named)."""
 from datetime import date
 
-from ultron.workings.myntra_ads import pipeline as p
-from ultron.workings.portals import myntra_ads as ma
+from edots.workings.myntra_ads import pipeline as p
+from edots.workings.portals import myntra_ads as ma
 
 
 def test_parse_cookies_keeps_only_the_ads_login():

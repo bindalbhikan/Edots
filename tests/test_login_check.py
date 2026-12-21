@@ -1,8 +1,8 @@
 """workings/login_check: every portal login checked at 8 AM; Telegram only when one needs the owner."""
 from datetime import datetime
 
-from ultron.workings.login_check import pipeline as lc
-from ultron.workings.portals import myntra, myntra_ads
+from edots.workings.login_check import pipeline as lc
+from edots.workings.portals import myntra, myntra_ads
 
 NOW = datetime(2026, 12, 15, 8, 0)
 
@@ -94,7 +94,7 @@ def test_a_flipkart_server_error_is_not_told_as_a_refused_password():
 
 
 def test_the_results_go_to_the_connectors_screen_and_never_fail_the_run(monkeypatch):
-    from ultron.core import http
+    from edots.core import http
 
     sent = []
 

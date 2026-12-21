@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from ultron.workings.myntra_spf import tickets as tk
-from ultron.workings.portals import myntra as mp
+from edots.workings.myntra_spf import tickets as tk
+from edots.workings.portals import myntra as mp
 
 
 class _Answer:
@@ -29,7 +29,7 @@ def _portal(answers, monkeypatch):
         if isinstance(r._body, str):
             raise ValueError("not JSON")
         return r._body
-    monkeypatch.setattr("ultron.core.http.json_of", body)
+    monkeypatch.setattr("edots.core.http.json_of", body)
     monkeypatch.setattr("time.sleep", lambda s: None)
     return p, seen
 

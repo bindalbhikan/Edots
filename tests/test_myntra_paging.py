@@ -1,6 +1,6 @@
 """Myntra portal lists read to their end: a page without the total (status.totalCount, totalElements) is followed by
 the next until a short or empty page (12 Dec 2026: `totalCount or 0` stopped after page 1, 500 of 1,500 tickets)."""
-from ultron.workings.portals import myntra as mp
+from edots.workings.portals import myntra as mp
 
 
 def _row(i):

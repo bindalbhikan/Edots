@@ -63,8 +63,8 @@ def quiet(*_a, **_k):
 # ---------------------------------------------------------------------------------------------------- myntra-payment
 
 def payment() -> list[dict]:
-    from ultron.workings.core import clients, dashboard, telegram
-    from ultron.workings.myntra_payment import pipeline as m
+    from edots.workings.core import clients, dashboard, telegram
+    from edots.workings.myntra_payment import pipeline as m
 
     payouts = {
         "MAIN": [
@@ -118,8 +118,8 @@ def fixed_now(module, when: str):
 
 
 def otp() -> list[dict]:
-    from ultron.workings.core import clients, telegram
-    from ultron.workings.myntra_otp import pipeline as m
+    from edots.workings.core import clients, telegram
+    from edots.workings.myntra_otp import pipeline as m
 
     codes = {
         ("MAIN", "PICKUP"): [{"courier": "MYS", "otc": "0451"}, {"courier": "MYE", "otc": "7781"}],
@@ -190,11 +190,11 @@ def tat() -> list[dict]:
     import zipfile
     from datetime import datetime as dt
 
-    from ultron.workings.core import clients, telegram
-    from ultron.workings.myntra_tat import pipeline as m
-    from ultron.workings.portals import myntra as mp
-    from ultron.workings.portals import myntra_api
-    from ultron.workings.return_analysis import sources
+    from edots.workings.core import clients, telegram
+    from edots.workings.myntra_tat import pipeline as m
+    from edots.workings.portals import myntra as mp
+    from edots.workings.portals import myntra_api
+    from edots.workings.return_analysis import sources
 
     head = "order line id,order tracking number,courier code,order status,seller order id,po_type,created on,packed on,fmpu date,cancelled on"
     main_rows = [
@@ -285,8 +285,8 @@ def expense() -> list[dict]:
 
     import pypdfium2 as pdfium
 
-    from ultron.workings.core import clients, dashboard, telegram
-    from ultron.workings.myntra_expense import pipeline as m
+    from edots.workings.core import clients, dashboard, telegram
+    from edots.workings.myntra_expense import pipeline as m
 
     def blank_pdf() -> bytes:
         doc = pdfium.PdfDocument.new()
@@ -391,9 +391,9 @@ def expense() -> list[dict]:
 def ads() -> list[dict]:
     from datetime import date as _date, timedelta
 
-    from ultron.workings.core import dashboard, telegram
-    from ultron.workings.myntra_ads import pipeline as m
-    from ultron.workings.portals import myntra_ads as ma
+    from edots.workings.core import dashboard, telegram
+    from edots.workings.myntra_ads import pipeline as m
+    from edots.workings.portals import myntra_ads as ma
 
     def metrics(spend, revenue=0.0, units=0, impressions=0, clicks=0, text=False):
         v = (lambda x: str(x)) if text else (lambda x: x)
@@ -548,11 +548,11 @@ def reports() -> list[dict]:
 
     import openpyxl
 
-    from ultron.workings.core import drive, telegram
-    from ultron.workings.myntra_reports import pipeline as m
-    from ultron.workings.myntra_reports import workbook as wbk
-    from ultron.workings.portals import myntra as mp
-    from ultron.workings.return_analysis import sources
+    from edots.workings.core import drive, telegram
+    from edots.workings.myntra_reports import pipeline as m
+    from edots.workings.myntra_reports import workbook as wbk
+    from edots.workings.portals import myntra as mp
+    from edots.workings.return_analysis import sources
 
     day = date(2026, 12, 13)
     first = day - timedelta(days=29)
@@ -678,8 +678,8 @@ def zero_td() -> list[dict]:
     import openpyxl
     import polars as pl
 
-    from ultron.workings.core import master_sheet, telegram
-    from ultron.workings.myntra_zero_td import pipeline as m
+    from edots.workings.core import master_sheet, telegram
+    from edots.workings.myntra_zero_td import pipeline as m
 
     tmp = Path(tempfile.mkdtemp(prefix="golden_zero_td_"))
     head = ["Article Type", "Brand", "Style ID", "MY SKU", "FINAL SKU", "COST", "LIQ STYLES"]
@@ -791,8 +791,8 @@ def grouping() -> list[dict]:
     Drive, listing and myntra.com steps are left out: this calls the same engine steps run() calls, then its record."""
     import polars as pl
 
-    from ultron.workings.myntra_grouping import engine as e
-    from ultron.workings.myntra_grouping import pipeline as m
+    from edots.workings.myntra_grouping import engine as e
+    from edots.workings.myntra_grouping import pipeline as m
 
     groups = [("Tops", ["S1", "S2", "S3", "S4", "S5"]), ("Dress", ["D1", "D2", "D3", "D9"]), ("Single", ["X1", "X2"])]
     rows = [
@@ -847,7 +847,7 @@ def spf() -> list[dict]:
     import datetime as dt
     import importlib
 
-    from ultron.workings.myntra_spf import pipeline as mp
+    from edots.workings.myntra_spf import pipeline as mp
 
     today = dt.date(2026, 12, 14)
 
@@ -909,7 +909,7 @@ def spf() -> list[dict]:
         def run(data=data, parked=parked):
             with tempfile.TemporaryDirectory() as work, Patch() as p:
                 os.environ["MYNTRA_SPF_DIR"] = work
-                from ultron.workings.myntra_spf import engine
+                from edots.workings.myntra_spf import engine
                 engine = importlib.reload(engine)
                 row_values = engine.row_values
                 p(engine, "row_values", lambda rec, day=None: row_values(rec, day or today))
@@ -937,8 +937,8 @@ def calc() -> list[dict]:
     import openpyxl
     from openpyxl.worksheet.table import Table
 
-    from ultron.workings.core import myntra_shadow
-    from ultron.workings.myntra_calc import pipeline as m
+    from edots.workings.core import myntra_shadow
+    from edots.workings.myntra_calc import pipeline as m
 
     head = ["Style ID", "Brand", "Category", "Gender", "SKU", "MRP", "TP", "Return %"]
 
@@ -1005,8 +1005,8 @@ def history() -> list[dict]:
     replaced by ones that save or fail months at once (asking the portal and waiting 16 minutes are left out)."""
     import types
 
-    from ultron.workings.core import drive
-    from ultron.workings.myntra_history import pipeline as m
+    from edots.workings.core import drive
+    from edots.workings.myntra_history import pipeline as m
 
     class Folder:
         def __init__(self, files=None):

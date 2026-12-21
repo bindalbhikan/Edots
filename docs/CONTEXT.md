@@ -118,7 +118,7 @@ every scheduled task (SR / TASK NAME / TIME / DAILY/WEEKLY / WORK) and, one shee
 per day ticked ☑ once that task's run succeeded (red = missed). It is rebuilt from the GitHub run
 history after every bot run (`python run.py work-schedule`, `docs/bots/work-schedule.md`). A new
 scheduled task, or a new daily step of a working, goes into `TASKS` / `WORK` in
-`src/ultron/workings/work_schedule/pipeline.py` as well as the worker's `SCHEDULE`. Every bot run's
+`src/edots/workings/work_schedule/pipeline.py` as well as the worker's `SCHEDULE`. Every bot run's
 detailed **hyper log** is kept on Drive in `AGENT WORK/AGENT LOGS/<month>/<date>/`
 (`core/hyperlog.py`), not in this sheet.
 
@@ -162,7 +162,7 @@ reporting, not copied into separate client configurations. See docs/apps/shared-
   folder / file ids and chat ids live in secrets.
 - Local: one `.env` (copy of `.env.example`) + `service_account.json` (Google service account
   `ajio-tat-bot@storied-port-441507-k7.iam.gserviceaccount.com`, Editor on the folders). Ignored by
-  git, as are the output folder (outside the source code, `ultron/core/paths.py`), workbooks, CSVs, captures, `myntra_session*.json`, `scripts/*.txt`.
+  git, as are the output folder (outside the source code, `edots/core/paths.py`), workbooks, CSVs, captures, `myntra_session*.json`, `scripts/*.txt`.
 - GitHub: repository **Secrets** (logins, Drive ids, `GOOGLE_SERVICE_ACCOUNT_JSON`,
   `GOOGLE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN`, `ARTIFACT_KEY`) and **Variables** (tuning). `SPF_DRY_RUN=0` = AJIO SPF
   posts for real. A blank GitHub variable arrives as an empty string and falls back to the default.

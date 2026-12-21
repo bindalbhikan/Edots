@@ -3,7 +3,7 @@ from datetime import datetime
 
 import xlsxwriter
 
-from ultron.workings.core.tables import read_excel_text, read_text_csv
+from edots.workings.core.tables import read_excel_text, read_text_csv
 
 
 def _book(path):

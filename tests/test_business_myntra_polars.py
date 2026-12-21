@@ -3,7 +3,7 @@ from datetime import datetime
 
 import polars as pl
 
-from ultron.workings.business_report import myntra as m
+from edots.workings.business_report import myntra as m
 
 
 def test_dates_in_the_three_iso_shapes_and_1970_dropped():
@@ -27,7 +27,7 @@ def test_ids_without_dot_zero_quote_or_nan():
 
 def test_rto_from_the_return_sheet_even_when_the_order_says_cancelled():
     """Owner, 17 Nov 2026: RTO / cancelled must match the return sheet (Myntra turns a returned RTO order to F)."""
-    from ultron.workings.business_report.myntra import raw_data_pl
+    from edots.workings.business_report.myntra import raw_data_pl
     text = lambda d: pl.DataFrame(d, schema={k: (pl.Int64 if k == "_order" else pl.Utf8) for k in d})  # noqa: E731
     o = text({"ACCOUNT": ["MAIN"] * 4, "order line id": ["1", "2", "3", "4"], "created on": ["2026-10-02"] * 4,
                       "order status": ["F", "F", "C", "C"], "store order id": ["s"] * 4, "order release id": ["r"] * 4,

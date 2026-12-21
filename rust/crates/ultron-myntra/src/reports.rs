@@ -1,4 +1,4 @@
-//! Myntra daily reports (Python `src/ultron/workings/myntra_reports/pipeline.py` and `workbook.py`): the return
+//! Myntra daily reports (Python `src/edots/workings/myntra_reports/pipeline.py` and `workbook.py`): the return
 //! delivery rows of the 30 days per account (PPMP warehouses, customer return / RTO / cancelled), the days left blank
 //! while Myntra's data has not come, the DATA sheet of the workbook and the Telegram message. Asking for and waiting
 //! on the portal's report jobs stays in Python.

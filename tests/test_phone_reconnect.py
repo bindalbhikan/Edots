@@ -1,7 +1,7 @@
 """A temporarily sleeping phone gets time to reconnect without exceeding the job budget."""
 import pytest
 
-from ultron.workings.core import phone
+from edots.workings.core import phone
 
 
 def clock(monkeypatch):
@@ -42,7 +42,7 @@ def test_reconnect_and_processing_share_the_same_deadline(monkeypatch):
 
 
 def test_zero_td_retry_never_starts_another_full_wait(monkeypatch):
-    from ultron.workings.myntra_zero_td import pipeline
+    from edots.workings.myntra_zero_td import pipeline
     now = clock(monkeypatch)
     monkeypatch.setenv("MYNTRA_ZERO_TD_VIA", "phone")
     monkeypatch.setenv("MYNTRA_ZERO_TD_PHONE_MINUTES", "2")

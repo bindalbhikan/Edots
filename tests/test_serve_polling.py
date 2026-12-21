@@ -1,12 +1,12 @@
-"""ultron serve (host/polling.py): one bad Telegram answer never stops the bot (bug report #22), and only the
+"""edots-py serve (host/polling.py): one bad Telegram answer never stops the bot (bug report #22), and only the
 owner's own messages and taps are acted on, by sender as well as chat (bug report #18)."""
 import argparse
 import json
 
 import pytest
 
-from ultron.host import polling
-from ultron.integrations import telegram
+from edots.host import polling
+from edots.integrations import telegram
 
 
 class _Html:

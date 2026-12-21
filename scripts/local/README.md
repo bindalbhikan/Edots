@@ -28,7 +28,7 @@ Bots: `sale`, `vms`, `ajio-tat`, `ajio-spf`, `returns`, `myntra-spf`, `ajio-ads`
 | sale, vms, ajio-tat | `--no-drive --no-telegram` |
 | ajio-spf | `--dry-run --no-upload --no-telegram` (posts nothing on AJIO) |
 
-Results and the log go to `%LOCALAPPDATA%\Ultron\output\<bot>\` (outside the source code, `ultron/core/paths.py`;
+Results and the log go to `%LOCALAPPDATA%\Ultron\output\<bot>\` (outside the source code, `edots/core/paths.py`;
 `ULTRON_OUTPUT` names another folder). It holds customer data: delete what you no longer need.
 
 `run_local.bat <bot> [options]` does the same and appends the output to `%LOCALAPPDATA%\Ultron\output\local_run.log`
@@ -46,7 +46,7 @@ versioned; cache and local configuration are ignored. Never put credentials or b
 After memory updates, copy `.serena/memories/` to Drive
 `AGENT-MEMORY/AGENT-ULTRON-BINDAL/serena/` as well. To check memory references, run
 `serena memories check` from the project root if the Serena CLI is installed. A semantic lookup of
-`src/ultron/core/paths.py` should find `output_root`; this checks the Python language server.
+`src/edots/core/paths.py` should find `output_root`; this checks the Python language server.
 
 ### The project lives on Google Drive
 

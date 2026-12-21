@@ -1,7 +1,7 @@
 """A run's files never go inside the source code."""
 from pathlib import Path
 
-from ultron.core import paths
+from edots.core import paths
 
 
 def test_output_is_outside_the_source_code(monkeypatch):

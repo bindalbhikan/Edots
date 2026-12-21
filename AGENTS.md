@@ -2,7 +2,7 @@
 
 This repo (`bindalbhikan/Ultron`, **public**) is **eDots - Ecommerce Manager**: report bots ("workings")
 for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, and the eDots agent
-(`src/ultron/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
+(`src/edots/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
 <!-- AUTO:synced -->Last synced with the code: 2026-12-20.<!-- /AUTO:synced -->
@@ -49,7 +49,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
   Bots run through `scripts/github/ci_run.sh` (encrypted output). `.env`, `service_account.json`,
   `myntra_session*.json` stay local (ignored). A run's files never go inside the source code: the output folder is
   the user's data folder (`%LOCALAPPDATA%\Ultron\output` on Windows; `ULTRON_OUTPUT` overrides it, GitHub's runner
-  uses the checkout's `output/` that `ci_run.sh` encrypts), `ultron/core/paths.py`.
+  uses the checkout's `output/` that `ci_run.sh` encrypts), `edots/core/paths.py`.
 - **MasterSheet** = the owner's OMSGuru mapping tool same to same (`master_sheet/legacy.py`, owner 26 Nov 2026): a
   listing in OMSGuru's export stays in MASTER DATA, one not in it is kept and marked in REMARK: UNMAPPED (to be mapped), UNMANAGED
   (on OMSGuru's UnManaged tab) or INACTIVE (off on the portal); channels Disabled in OMSGuru get no new rows (3 Dec 2026); nothing else (no brand guessing). Change legacy.py only as the owner's tool changes; the owner's sheets keep their merged cells.
@@ -66,13 +66,13 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
   `AGENT WORK/<PORTAL>/<WORKING>` (`MYNTRA`, `FLIPKART`, `AJIO` ...; `agent_folder("MYNTRA", "MYNTRA ADS")`), never a new
   folder at the top of AGENT WORK. Only a working that spans portals (SPF CLAIMS, MASTER SHEET, BUSINESS REPORTING,
   STOCK UPDATE, AGENT LOGS ...) stays at the top.
-- Seller specifics live in `agent.toml` and `src/ultron/workings/`; `src/ultron/` core never names Bindal.
+- Seller specifics live in `agent.toml` and `src/edots/workings/`; `src/edots/` core never names Bindal.
 - Free Cloudflare plan: at most **5 cron triggers** (`worker/wrangler.toml`); each `SCHEDULE` entry in
   `worker/src/worker.js` must use a time the triggers fire at.
 - Flipkart calculator pricing uses the selected fulfilment profile’s national settlement. Mixed-listing settlement is a separate reference.
 - Flipkart Final TP (bank settlement) updates run on request. Keep `fkprice` available in Telegram and outside the automatic schedule.
 - Myntra: never bypass reCAPTCHA, never log out of the portal. AJIO SPF tickets / replies only Wed + Sat (India time, enforced in `ajio_spf/pipeline.run_mode`; the delivery disputes due go every day).
-- **Browser**: Patchright only, opened through `ultron.core.browser`; add no other browser or
+- **Browser**: Patchright only, opened through `edots.core.browser`; add no other browser or
   fallback. Use it only where no API gives the data. A CAPTCHA or bot check is reported, never solved.
 - **Myntra buyer site (`www.myntra.com`)**: bots read it with Scrapy spiders only (`myntra_zero_td/spider.py`,
   `myntra_grouping/engine.py`), never a browser or another HTTP client. The one exception is the
@@ -91,7 +91,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
   One exception (owner, 8 Dec 2026: "same to same"): the owner's Myntra calculator code runs as is in
   `workings/myntra_calc/v2/` with openpyxl; change it only as the owner's V2 tool changes (`docs/bots/myntra-calc.md`).
 - **Centralise, do not copy**: a portal login comes from `workings/core/clients.py`, a retry from
-  `ultron/core/retry.py`, an AGENT WORK folder from `agent_folder()`, a new xlsx from `workings/core/xlsx.py`, any SKU / style / brand / design / portal id from the one SKU master (`AGENT WORK/MASTER SHEET/MasterSheet.xlsx`, read only through `workings/core/master_sheet.py`; the chat agent's `sku_lookup` / `master_sheet_query`; a working's own sheet may say which items to work on, never their SKU / brand: owner, 25 Nov 2026),
+  `edots/core/retry.py`, an AGENT WORK folder from `agent_folder()`, a new xlsx from `workings/core/xlsx.py`, any SKU / style / brand / design / portal id from the one SKU master (`AGENT WORK/MASTER SHEET/MasterSheet.xlsx`, read only through `workings/core/master_sheet.py`; the chat agent's `sku_lookup` / `master_sheet_query`; a working's own sheet may say which items to work on, never their SKU / brand: owner, 25 Nov 2026),
   a portal answer is checked in `workings/core/shapes.py`, ids / columns via `workings/core/tables.py`, the Myntra accounts from `portals/myntra.py` `SELLERS` / `ACCOUNTS` (a new account is added there only); what two workings both need goes into one shared place (`docs/CENTRALISE.md`).
 - `netcap/` (raw browser captures) is local only: it holds cookies and customer data. Only names
   (paths, field names, meanings) go into `docs/knowledge/`, never values.
@@ -104,7 +104,7 @@ The owner must never have to check the docs by hand. Every change you make inclu
 | You changed | Update |
 |---|---|
 | a working's behaviour, inputs, outputs, sheet columns | its `docs/bots/<bot>.md` |
-| a run time (the Drive reporting sheet rebuilds itself on push) | `worker/src/worker.js` `SCHEDULE` (+ `worker/wrangler.toml` triggers), `TASKS` / `WORK` in `src/ultron/workings/work_schedule/pipeline.py`, the page's `**When**:` line, the `run.py` docstring |
+| a run time (the Drive reporting sheet rebuilds itself on push) | `worker/src/worker.js` `SCHEDULE` (+ `worker/wrangler.toml` triggers), `TASKS` / `WORK` in `src/edots/workings/work_schedule/pipeline.py`, the page's `**When**:` line, the `run.py` docstring |
 | a new working | everything in the `docs/ARCHITECTURE.md` checklist (page, `run.py`, workflow, `agent-watch.yml` list, `TASKS`, `SCHEDULE`, dashboard tab) |
 | a portal / API fact | `docs/PORTALS.md` (a working uses it) or `docs/knowledge/<portal>.md` (not used yet) |
 | a new browser capture in `netcap/` | `python scripts/knowledge/learn_netcap.py`, then what the new calls are for in `docs/knowledge/<portal>.md` |

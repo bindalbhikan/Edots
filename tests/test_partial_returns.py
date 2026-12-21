@@ -2,7 +2,7 @@
 from datetime import date
 from pathlib import Path
 
-from ultron.workings.core import portal_reports as pr
+from edots.workings.core import portal_reports as pr
 
 
 class Folder:

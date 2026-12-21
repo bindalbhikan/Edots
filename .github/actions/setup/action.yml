@@ -6,7 +6,7 @@ inputs:
     required: false
     default: "false"
   browser:
-    description: "true = install Patchright + its Chromium (ultron.core.browser)"
+    description: "true = install Patchright + its Chromium (edots.core.browser)"
     required: false
     default: "false"
 runs:

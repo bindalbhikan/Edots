@@ -1,6 +1,6 @@
 from datetime import date
 
-from ultron.workings.myntra_expense.pipeline import doc_row, months_of, pdf_amounts, summary_rows, unique
+from edots.workings.myntra_expense.pipeline import doc_row, months_of, pdf_amounts, summary_rows, unique
 
 MYNTRA = """HSN/SAC Code Description Qty Unit Price
 Total 4.0 Rs
@@ -66,7 +66,7 @@ def test_an_invoice_listed_twice_is_taken_once():
 
 
 def test_old_workbook_keeps_only_invoice_cn_dn(tmp_path):
-    from ultron.workings.myntra_expense.pipeline import read_year, write_year
+    from edots.workings.myntra_expense.pipeline import read_year, write_year
     rows = [doc_row("MAIN", "2026-11", _inv(n, t, 10.0), "a.pdf", None, [])
             for n, t in (("IN1", "marketPlaceSellerInvoice"), ("CN1", "marketPlaceSellerCreditNote"))]
     old = dict(rows[0], **{"INVOICE NO": "RV1", "DOCUMENT": "RETURN PICKUP INVOICE"})

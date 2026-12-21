@@ -1,4 +1,4 @@
-//! The Flipkart listing file (`src/ultron/workings/flipkart_price/listing_file.py`) rebuilt from what a Python run
+//! The Flipkart listing file (`src/edots/workings/flipkart_price/listing_file.py`) rebuilt from what a Python run
 //! recorded: every listing read from Seller Hub (the fields the file uses, with its first package) and the stock
 //! call's answer. The rules make each listing's row (status names, the discount, stock sums, shipping days, the
 //! deactivation reasons, the product link), sort the rows (status, brand, category, SKU; an empty value last) and

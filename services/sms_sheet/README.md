@@ -41,8 +41,8 @@ script id in `.clasp.json` is not kept here: Extensions -> Apps Script -> Projec
 ## Code
 
 `AgentService.kt` (the agent loop), `MyntraLookup.kt` (the same lookup as
-`src/ultron/workings/myntra_zero_td/spider.py`), `SmsReceiver.kt` + `UploadWorker.kt` (SMS to sheet),
+`src/edots/workings/myntra_zero_td/spider.py`), `SmsReceiver.kt` + `UploadWorker.kt` (SMS to sheet),
 `BootReceiver.kt`, `MainActivity.kt` + `res/layout/activity_main.xml`, `Prefs.kt`. The bot side:
-`src/ultron/workings/core/phone.py`.
+`src/edots/workings/core/phone.py`.
 
 Not for the Play Store (Google keeps SMS permissions for default SMS apps); sideloaded only.

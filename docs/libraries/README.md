@@ -6,7 +6,7 @@ page here and goes in on its own, in this order (most effect first). **A switch 
 old and the new code give the same output on the same input before the old one goes.
 
 Also weighed for every library: the licence (eDots is sold: no AGPL / GPL, e.g. no PyMuPDF) and whether the
-seller-neutral core (`src/ultron/`, not `workings/`) still installs on Android (Termux).
+seller-neutral core (`src/edots/`, not `workings/`) still installs on Android (Termux).
 
 | # | Page | Change | Status |
 |---|---|---|---|

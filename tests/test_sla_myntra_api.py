@@ -2,9 +2,9 @@
 lines kept for an account whose API call fails. Live check 23 Nov 2026: 285 open lines both ways, every SLA equal."""
 from datetime import date, datetime
 
-from ultron.portals.omsguru_orders import at_risk
-from ultron.workings.portals import myntra_api
-from ultron.workings.sla import pipeline
+from edots.portals.omsguru_orders import at_risk
+from edots.workings.portals import myntra_api
+from edots.workings.sla import pipeline
 
 NOW = datetime(2026, 11, 23, 15, 0)
 OMS = [{"channel": "45111", "order": "old-main", "status": "New", "sla": datetime(2026, 11, 23, 12), "awb": ""},

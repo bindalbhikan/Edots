@@ -41,7 +41,7 @@ def register(name: str, username: str, password: str) -> str:
 def promote(username: str) -> None:
     sql = ("UPDATE app_access SET status='active', role_id='admin', revision=revision+1, "
            "updated_at=unixepoch()*1000 WHERE user_id=(SELECT id FROM user WHERE username='" + username.lower() + "')")
-    run = subprocess.run(["npx", "--no-install", "wrangler", "d1", "execute", "ultron", "--remote", "--json",
+    run = subprocess.run(["npx", "--no-install", "wrangler", "d1", "execute", "edots", "--remote", "--json",
                           "--command", sql], cwd=APP_API, capture_output=True, text=True, shell=sys.platform == "win32")
     if run.returncode != 0:
         sys.exit("wrangler failed (is it logged in? cd services/app_api && npx wrangler login):\n" + run.stderr[-500:])

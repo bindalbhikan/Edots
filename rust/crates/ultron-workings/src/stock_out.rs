@@ -14,7 +14,7 @@ use ultron_core::telegram::{MAX_LEN, esc};
 
 use crate::shadow_kit::{Bundle, Report, num_i64, number, py_g, py_round};
 
-/// OMSGuru's cancelled statuses (ultron.portals.omsguru_orders.CANCELLED).
+/// OMSGuru's cancelled statuses (edots.portals.omsguru_orders.CANCELLED).
 pub static CANCELLED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^\s*(cancelled|cancelled before shipping|removed before shipping)\s*$").expect("cancelled pattern")
 });

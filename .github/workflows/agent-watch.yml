@@ -2,7 +2,7 @@ name: Agent - Watch runs + work schedule
 
 on:
   # After every bot run, one run with two jobs (one workflow, so a bot run starts one run, not two):
-  #   watch     the agent (Cloudflare Workers AI, free allocation) checks the run (ultron.agents.watch) and
+  #   watch     the agent (Cloudflare Workers AI, free allocation) checks the run (edots.agents.watch) and
   #             tells Telegram only when something is wrong. The inventory push (every 3 hours) is checked
   #             only when it failed; Flipkart TAT is not checked.
   #   schedule  ticks the run's box in Drive AGENT WORK/AGENT REPORT WORK SCHEDULE REPORT.xlsx (rebuilt
@@ -25,7 +25,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/ultron/workings/work_schedule/**"
+      - "src/edots/workings/work_schedule/**"
       - "worker/src/worker.js"
       - "run.py"
       - ".github/workflows/**"

@@ -6,8 +6,8 @@ import urllib.error
 
 import pytest
 
-from ultron.core import retry
-from ultron.workings.portals import myntra_api as m
+from edots.core import retry
+from edots.workings.portals import myntra_api as m
 
 
 def api(monkeypatch, codes):

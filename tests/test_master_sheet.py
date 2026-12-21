@@ -3,10 +3,10 @@ from datetime import date, datetime
 
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.core.xlsx import write_sheets
-from ultron.workings.master_sheet import legacy as L
-from ultron.workings.master_sheet import pipeline as P
-from ultron.workings.master_sheet.xlcompat import load_workbook, open_workbook
+from edots.workings.core.xlsx import write_sheets
+from edots.workings.master_sheet import legacy as L
+from edots.workings.master_sheet import pipeline as P
+from edots.workings.master_sheet.xlcompat import load_workbook, open_workbook
 
 
 def test_values_come_back_as_openpyxl_and_xlrd_gave_them(tmp_path):
@@ -66,8 +66,8 @@ def test_disabled_channels_by_the_tools_names():
 
 
 def test_omsguru_unmanaged_listings_are_marked_unmanaged():
-    from ultron.core.html import parse
-    from ultron.portals.omsguru import unmanaged_rows
+    from edots.core.html import parse
+    from edots.portals.omsguru import unmanaged_rows
     row = """<tr class="hasChild sku7">{first}<td><a data-id="7" class="PageUrl"><img title="SELLER LIMITED - Amazon - {sku}"/></a></td>
         <td><input name="data[1][channel_listing_id]" value="{lid}" class="cListingId"/><input value="{sku}" class="cSkuName"/>
         <input name="data[1][channel_company_sku_id]" value="{lid}9"/></td></tr>"""
@@ -89,7 +89,7 @@ def test_the_workbook_has_no_portal_combined(tmp_path):
 
 
 def test_fresh_flipkart_file_is_read_by_the_tool_and_replaces_the_owners(tmp_path, monkeypatch):
-    from ultron.workings.master_sheet import portal_files as F
+    from edots.workings.master_sheet import portal_files as F
 
     class Client:
         def listings(self, state):
@@ -112,7 +112,7 @@ def test_fresh_flipkart_file_is_read_by_the_tool_and_replaces_the_owners(tmp_pat
 
 
 def test_flipkart_reasons_are_names():
-    from ultron.workings.flipkart_price.listing_file import reasons
+    from edots.workings.flipkart_price.listing_file import reasons
     assert reasons({"reason_for_deactivation": [{"reason_code_display_name": "Low Product Rating"}] * 2}) == "Low Product Rating"
     assert reasons({}) is None
 
@@ -164,7 +164,7 @@ def _ajio_file(path, codes):
 
 
 def test_ajio_files_are_the_portals_own_and_give_the_brand(tmp_path, monkeypatch):
-    from ultron.workings.master_sheet import portal_files as F
+    from edots.workings.master_sheet import portal_files as F
     (tmp_path / "in").mkdir()
 
     def listing(code, brand):
@@ -206,7 +206,7 @@ def test_a_myntra_style_list_is_unpacked_and_reused_the_same_day(monkeypatch):
     from datetime import datetime, timedelta
 
     import pytest
-    from ultron.workings.portals import myntra as mp
+    from edots.workings.portals import myntra as mp
     csv = b"BRAND NAME,ARTICLE NO,COLOR,STYLE ID\r\nFashfun,E-18,Blue,1\r\n"
 
     class Answer:
@@ -236,14 +236,14 @@ def test_a_myntra_style_list_is_unpacked_and_reused_the_same_day(monkeypatch):
 
 
 def test_the_owners_files_are_not_read_once_fresh_ones_are_saved():
-    from ultron.workings.master_sheet.portal_files import superseded
+    from edots.workings.master_sheet.portal_files import superseded
     names = {"FLIPKART-ARCHIVE.xls", "FLIPKART-LISTINGS.xlsx", "AJIO-INV-LEIA.xlsx", "AMAZON-LISTING.txt"}
     assert [n for n in sorted(names) if superseded(n, names)] == ["FLIPKART-ARCHIVE.xls"]
     assert not superseded("AJIO-INV-LEIA.xlsx", names | {"AJIO-LISTING-LEIA.xlsx"})
 
 
 def test_an_approved_brand_prefix_is_not_part_of_a_sku():
-    from ultron.workings.master_sheet import pipeline as P
+    from edots.workings.master_sheet import pipeline as P
     for raw, sku in {"FYR1-TOP-FK-A33-M": "TOP-FK-A33", "MUR2-DRESS-XO-B1-XL": "DRESS-XO-B1", "LIA3-UF-1-K30-S": "LIA3-UF-1-K30",
                      "FSH-E-18-M": "E-18", "SER-4-1-L": "SER-4-1"}.items():
         assert L.parse_and_clean(raw).my_sku == sku
@@ -257,7 +257,7 @@ def test_an_approved_brand_prefix_is_not_part_of_a_sku():
 
 
 def test_a_new_prefix_is_asked_about_not_removed():
-    from ultron.workings.master_sheet import pipeline as P
+    from edots.workings.master_sheet import pipeline as P
 
     def row(seller, my):
         r = [None] * len(L.MASTER_COLUMNS)
@@ -269,7 +269,7 @@ def test_a_new_prefix_is_asked_about_not_removed():
 
 
 def test_a_row_without_a_sku_takes_omsgurus():
-    from ultron.workings.master_sheet import pipeline as P
+    from edots.workings.master_sheet import pipeline as P
     at = [L.MASTER_COLUMNS.index(n) for n in ("MY SKU", "SIZE SKU", "FINAL SKU", "FINAL MY SKU")]
 
     def row(seller, product, my=None):
@@ -283,7 +283,7 @@ def test_a_row_without_a_sku_takes_omsgurus():
 
 
 def _status_file(path, active, inactive=(), permanent=(), fabric=(("A-1", "D-1"),)):
-    from ultron.workings.core.xlsx import write_sheets
+    from edots.workings.core.xlsx import write_sheets
     tabs = {"ACTIVE": active, "INACTIVE": inactive, "PERMANENT INACTIVE": permanent}
     similar = [["N-1", "N-1-L", "M-1", "M-1-L", "L", "S,M,L"], ["N-2", "N-2-L", "#N/A", "", "L", ""]]
     return write_sheets(path, [*((n, ["SKU", "STATUS"], [[s, n] for s in v]) for n, v in tabs.items()),
@@ -292,7 +292,7 @@ def _status_file(path, active, inactive=(), permanent=(), fabric=(("A-1", "D-1")
 
 
 def test_status_and_fabric_code_come_from_the_google_sheet(tmp_path):
-    from ultron.workings.master_sheet import status_sheet as F
+    from edots.workings.master_sheet import status_sheet as F
     path = _status_file(tmp_path / "s.xlsx", ["a-1 ", "B-1"], ["C-1", "B-1"], ["M-1"], [("A-1", "D-1"), ("B-1", "#N/A"), ("C-1", "D-3")])
     fabric, status, twice, similar, skipped, size = F.parse(path)
     assert size == {}
@@ -321,8 +321,8 @@ def test_the_last_copy_is_used_when_google_is_down(tmp_path, monkeypatch):
     from datetime import datetime, timezone
 
     import pytest
-    from ultron.workings.core import drive
-    from ultron.workings.master_sheet import status_sheet as F
+    from edots.workings.core import drive
+    from edots.workings.master_sheet import status_sheet as F
 
     class Folder:
         http, copy = None, _status_file(tmp_path / "copy.xlsx", ["A-1"])
@@ -352,7 +352,7 @@ def test_an_ajio_export_of_the_last_hour_is_taken_not_asked_for_again():
     import json
     from datetime import datetime, timedelta
 
-    from ultron.workings.portals import ajio as A
+    from edots.workings.portals import ajio as A
 
     class Answer:
         def __init__(self, body, code=200):
@@ -411,8 +411,8 @@ def test_one_style_has_one_my_sku():
 
 
 def test_cost_is_the_master_styles_final_cost_next_to_master_sku(tmp_path, monkeypatch):
-    from ultron.workings.core import drive
-    from ultron.workings.master_sheet import cost_sheet as C
+    from edots.workings.core import drive
+    from edots.workings.master_sheet import cost_sheet as C
     sheet = write_sheets(tmp_path / "c.xlsx", [("SKU Monthly Cost", ["SKU", "FINAL COST", "Mar-26"], [
         ["e-18 ", 215.456, 1], ["E-19", 0, 0], ["E-20", 100, 1], ["E-20", 110, 1]])])
     assert C.parse(sheet) == ({"E-18": 215.46}, ["E-20"])
@@ -450,7 +450,7 @@ def test_size_comes_from_the_sizes_tab_else_the_launch_sheet(tmp_path):
     """SIZE (owner, 12 Dec 2026): the Google Sheet's SIZES tab (SKU / SIZE, then RELIST SKU WITH DIFF SIZE / SIZE, which wins),
     else the workbook's LAUNCH DATE & SIZE COUNT sizes; MY SKU first, then MASTER STYLE CODE; blank when neither has it."""
     from python_calamine import CalamineWorkbook
-    from ultron.workings.master_sheet import status_sheet as F
+    from edots.workings.master_sheet import status_sheet as F
     path = _status_file(tmp_path / "s.xlsx", ["A-1"])
     sizes = [["SKU", "SIZE", "", "RELIST SKU WITH DIFF SIZE", "SIZE"],
              ["coord-a-1 ", "XS, S,M,L,XL", "", "COORD-B-1", "S,M,L,XL"],

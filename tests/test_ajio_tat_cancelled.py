@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import polars as pl
 
-from ultron.workings.ajio_tat import pipeline
+from edots.workings.ajio_tat import pipeline
 
 
 def _frame(now):

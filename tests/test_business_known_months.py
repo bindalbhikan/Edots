@@ -7,7 +7,7 @@ from datetime import datetime
 import polars as pl
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.business_report.workbook import Report, build
+from edots.workings.business_report.workbook import Report, build
 
 J, F = datetime(2026, 1, 1), datetime(2026, 2, 1)
 RETURNS = ("rq", "tq", "tv", "nq", "nv")
@@ -79,7 +79,7 @@ def test_no_unknown_month_keeps_the_plain_total(tmp_path):
 def test_telegram_summary_leaves_out_and_names_unknown_months():
     from pathlib import Path
 
-    from ultron.workings.business_report.pipeline import summary
+    from edots.workings.business_report.pipeline import summary
     o, n = datetime(2026, 10, 1), datetime(2026, 11, 1)
     rows = [(o, "Delivered")] * 800 + [(o, "Customer Return")] * 200 + [(n, "Delivered")] * 1000   # Nov: returns not known yet
     raw = pl.DataFrame({"ORDER MONTH": [r[0] for r in rows], "QTY": [1.0] * len(rows), "FINAL STATUS": [r[1] for r in rows]})
@@ -90,7 +90,7 @@ def test_telegram_summary_leaves_out_and_names_unknown_months():
 
 
 def test_facts_keep_the_unknown_months():
-    from ultron.workings.business_report.facts import facts
+    from edots.workings.business_report.facts import facts
     rep = _rep({k: {J} for k in RETURNS})
     f = facts(rep)
     jan = f.filter(pl.col("ORDER MONTH") == J.date())["NOT KNOWN"].unique().to_list()
@@ -103,12 +103,12 @@ def test_facts_upload_failure_is_named_not_swallowed(tmp_path, monkeypatch):
 
     import pytest
 
-    from ultron.workings.business_report import facts as bf
-    from ultron.workings.business_report import pipeline as bp
+    from edots.workings.business_report import facts as bf
+    from edots.workings.business_report import pipeline as bp
 
     def fail(*a, **k):
         raise RuntimeError("Drive said 500")
-    monkeypatch.setattr("ultron.workings.core.config.agent_work_id", fail)
+    monkeypatch.setattr("edots.workings.core.config.agent_work_id", fail)
     with pytest.raises(RuntimeError):
         bf.upload(_rep({}), tmp_path)
     monkeypatch.setattr(bp, "upload", lambda *a, **k: None)

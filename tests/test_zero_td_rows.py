@@ -6,7 +6,7 @@ import polars as pl
 import xlsxwriter
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.myntra_zero_td import history, pipeline
+from edots.workings.myntra_zero_td import history, pipeline
 
 
 def _sheet(path):

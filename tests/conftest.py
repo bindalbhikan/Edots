@@ -1,4 +1,4 @@
-"""Tests write their results into a folder of their own, never the user's data folder (ultron/core/paths.py)."""
+"""Tests write their results into a folder of their own, never the user's data folder (edots/core/paths.py)."""
 import os
 import tempfile
 

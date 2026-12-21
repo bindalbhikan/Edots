@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import polars as pl
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.payment_recon import recon, report
+from edots.workings.payment_recon import recon, report
 
 TODAY = date(2026, 12, 12)
 OLD = datetime(2026, 9, 5)          # due: over 60 days before TODAY
@@ -135,7 +135,7 @@ def test_workbook_is_a_heading_and_data_only(tmp_path):
 
 
 def test_spf_master_return_results(tmp_path):
-    from ultron.workings.core.xlsx import write_sheets
+    from edots.workings.core.xlsx import write_sheets
     path = write_sheets(tmp_path / "m.xlsx", {"MAIN": (["order_line_id", "OMSGURU STATUS", "SPF PAID"],
                                                        [[101.0, "RETURN RECEIVED", None], [102, "", 500]])})
     assert report.back_of(path) == {"101": "Return Received", "102": "SPF Paid"}
@@ -159,7 +159,7 @@ def test_ajio_debited_return_not_back_by_the_spf_master():
 
 
 def test_ajio_spf_master_return_results(tmp_path):
-    from ultron.workings.core.xlsx import write_sheets
+    from edots.workings.core.xlsx import write_sheets
     head = ["Cust Order No", "SELLER SKU", "OMSGURU STATUS", "MANUAL RETURN STATUS", "COURIER PICKUP", "3PL Delivery Status"]
     path = write_sheets(tmp_path / "a.xlsx", {
         "RETURN DELIVERED": (head, [["A1", "S1", "Return Received POD", None, None, "RETURN DELIVERED"],

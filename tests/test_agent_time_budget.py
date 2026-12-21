@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ultron.core import llm
+from edots.core import llm
 
 yaml = pytest.importorskip("yaml")
 

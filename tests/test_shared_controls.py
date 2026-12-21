@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import httpx
 
-from ultron.agents import chat
-from ultron.core import config, http
-from ultron.tools import controls
+from edots.agents import chat
+from edots.core import config, http
+from edots.tools import controls
 
 
 def test_control_actor_is_taken_from_context_and_preview_is_forwarded(monkeypatch):

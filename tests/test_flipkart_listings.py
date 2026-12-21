@@ -1,7 +1,7 @@
 """Flipkart's listing table gives no row past 10,000: a bigger state is read by category, then brand (3 Dec 2026)."""
 import pytest
 
-from ultron.workings.portals.flipkart import FlipkartClient, FlipkartError
+from edots.workings.portals.flipkart import FlipkartClient, FlipkartError
 
 
 def _client(items, limit, verticals):

@@ -1,7 +1,7 @@
 """AJIO SPF: a G4 line is the sale posted; only a cleared one (paid in a KP run) counts as payment (9 Dec 2026)."""
 import xlsxwriter
 
-from ultron.workings.ajio_spf import master_engine as e
+from edots.workings.ajio_spf import master_engine as e
 
 HEAD = ["DT", "REFERENCE", "DOCNO", "PONO", "AMOUNT", "CLEARINGDOCUMENTDATE"]
 

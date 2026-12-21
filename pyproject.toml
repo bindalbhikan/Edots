@@ -3,21 +3,21 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ultron"
+name = "edots"
 dynamic = ["version"]
-description = "Ultron, Ecom Manager: an AI e-commerce manager for marketplace sellers, on Telegram"
+description = "eDots - Ecommerce Manager: an AI e-commerce manager for marketplace sellers, on Telegram"
 readme = "README.md"
 requires-python = ">=3.12"
 # pure-Python only, so it installs anywhere, Android (Termux) included
 dependencies = [
-    # HTTP (ultron.core.http, docs/libraries/08-httpx.md); pure Python
+    # HTTP (edots.core.http, docs/libraries/08-httpx.md); pure Python
     "httpx>=0.27",
-    # HTML fallback where selectolax (C) is not installed (ultron.core.html, docs/libraries/09-selectolax.md)
+    # HTML fallback where selectolax (C) is not installed (edots.core.html, docs/libraries/09-selectolax.md)
     "beautifulsoup4>=4.12",
-    # one retry helper, ultron.core.retry (docs/libraries/04-tenacity.md); pure Python
+    # one retry helper, edots.core.retry (docs/libraries/04-tenacity.md); pure Python
     "tenacity>=9.0",
     "python-dotenv>=1.0",
-    # where results go, outside the source code (ultron.core.paths): the OS's user data folder; pure Python
+    # where results go, outside the source code (edots.core.paths): the OS's user data folder; pure Python
     "platformdirs>=4.2",
     "openai>=1.60",
     "pyyaml>=6.0.4",
@@ -27,14 +27,14 @@ dependencies = [
 # xlsx summaries of run files (openpyxl) and reading encrypted GitHub run artifacts
 # (cryptography); on Termux these come from pkg instead (deploy/termux/setup.sh)
 full = ["openpyxl>=3.1", "cryptography>=42"]
-# the agent's browser (ultron.core.browser); then run: patchright install chromium
+# the agent's browser (edots.core.browser); then run: patchright install chromium
 browser = ["patchright>=1.64,<2"]
-# the report workings (ultron.workings: sale, VMS, AJIO TAT / SPF, Myntra SPF, returns ...)
+# the report workings (edots.workings: sale, VMS, AJIO TAT / SPF, Myntra SPF, returns ...)
 workings = [
     "openpyxl>=3.1", "cryptography>=42",
     # google-auth's Drive transport and gspread run on requests (no httpx transport there)
     "google-auth>=2.23", "gspread>=6.0", "requests>=2.31",
-    # big JSON answers read by orjson (ultron.core.jsonx; the core falls back to json)
+    # big JSON answers read by orjson (edots.core.jsonx; the core falls back to json)
     "orjson>=3.10",
     "curl_cffi>=0.7", "selectolax>=0.3.21",
     # pypdfium2 renders shipping labels to PIL images (without Pillow every Shadowfax / Delhivery
@@ -54,10 +54,10 @@ workings = [
 ]
 
 [project.scripts]
-ultron = "ultron.cli:main"
+edots-py = "edots.cli:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "ultron.__version__" }
+version = { attr = "edots.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -66,7 +66,7 @@ where = ["src"]
 # docs/libraries/01-ruff.md: lint gate for bugs only (style is left alone); run: python -m ruff check
 line-length = 130
 target-version = "py312"
-extend-exclude = ["scripts/legacy", "netcap", "output", ".claude", "src/ultron/workings/myntra_calc/v2"]  # v2: the owner's calculator code, as is
+extend-exclude = ["scripts/legacy", "netcap", "output", ".claude", "src/edots/workings/myntra_calc/v2"]  # v2: the owner's calculator code, as is
 
 [tool.ruff.lint]
 select = ["F", "E9", "B"]
@@ -74,10 +74,10 @@ select = ["F", "E9", "B"]
 ignore = ["B905", "B023"]
 
 [tool.pyright]
-# docs/libraries/03-pyright.md: the seller-neutral core first (src/ultron without workings/), basic mode;
+# docs/libraries/03-pyright.md: the seller-neutral core first (src/edots without workings/), basic mode;
 # the workings folder by folder once each is clean
-include = ["src/ultron"]
-exclude = ["src/ultron/workings", "**/__pycache__"]
+include = ["src/edots"]
+exclude = ["src/edots/workings", "**/__pycache__"]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
 reportMissingImports = "warning"

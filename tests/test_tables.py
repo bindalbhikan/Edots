@@ -1,7 +1,7 @@
 """workings/core/tables.py (docs/CENTRALISE.md step 5): ids and columns of report files."""
 import polars as pl
 
-from ultron.workings.core.tables import clean_id, pclean_id, pcol
+from edots.workings.core.tables import clean_id, pclean_id, pcol
 
 IDS = ["19170.0", "19170", "98457588.0", "  32207.0 ", "50829", "100844482.0", "7", "0.0", "MURCC-DRESS-WV-B16"]
 

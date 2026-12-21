@@ -16,7 +16,7 @@ A check of the whole agent after the portal sale report left Myntra, AJIO and Fl
 | # | Bug | Effect | Fix | Commit |
 |---|---|---|---|---|
 | 1 | Portal sale still imported `to_polars`, which went with pandas | Myntra, AJIO and Flipkart left out of the 5:30 PM report (cells kept old values, nothing wrong written) | calls removed; re-run 45177602636 read every portal and left nothing out | 17ed725 |
-| 2 | No check caught an import of a removed name inside a function | the same kind of bug could come back | `tests/test_imports_resolve.py` checks every `from ultron... import` | 17ed725 |
+| 2 | No check caught an import of a removed name inside a function | the same kind of bug could come back | `tests/test_imports_resolve.py` checks every `from edots... import` | 17ed725 |
 | 3 | Google retired `gemini-2.5-pro` (404 "no longer available") but the agent still picked it | every smart call to Google failed and fell back to a slower model (morning report, weekly review) | `gemini-pro-latest` first; the app's model list too | d91ba10, c495aae |
 | 4 | AJIO TAT `probe` called pandas' `to_string` on a Polars table | the login check would crash | prints the Polars table | d91ba10 |
 | 5 | Morning / evening table: a change of +100% or more ran into the number before it (`24+317%`) | hard to read on the phone | shown as a multiple (`4.2x`); the table stays 28 wide | d91ba10 |

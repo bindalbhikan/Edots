@@ -1,5 +1,5 @@
 //! What every shadow run shares (rust/docs/shadows.md): the bundle a Python run recorded
-//! (`ultron.workings.core.rust_shadow`, output/shadow/<bot>/bundle.json), the report of checks, and the comparisons.
+//! (`edots.workings.core.rust_shadow`, output/shadow/<bot>/bundle.json), the report of checks, and the comparisons.
 //!
 //! A shadow run reads the inputs the Python rules read, runs the Rust rules on them and compares the answers. It sends
 //! nothing (no Telegram, no Drive, no portal, OMSGuru or ERP write) and never fails the Python run. A check's `summary`

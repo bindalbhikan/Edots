@@ -64,8 +64,8 @@ QUIET = {"Myntra MAIN": (0, 0, 0), "Ajio": (0, 3, 0)}
 
 
 def morning_case(counts: dict, fbf, sjit, day: date = DAY, note: str = "") -> dict:
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.morning import pipeline
+    from edots.workings.core import rust_shadow
+    from edots.workings.morning import pipeline
 
     def oms_counts(days):
         gross = {n: {BEFORE: b, DAY: d} for n, (d, b, _) in counts.items()}
@@ -136,13 +136,13 @@ def morning_run_case(fbf, portal, dropped, warn: str = "") -> dict:
     """A whole morning run with only the outside services faked: OMSGuru's order list lines (the real oms_counts and
     units_by_channel count them), Flipkart's FBF units, the partner portal's reports and the SJIT Drive folder (the real
     sjit_source and sjit.parse read them). The inputs go with the bundle."""
-    from ultron.portals import omsguru_orders as oo
-    from ultron.workings.core import clients, rust_shadow
-    from ultron.workings.morning import pipeline
-    from ultron.workings.portals import myntra as mp
-    from ultron.workings.sale import pipeline as sale
-    from ultron.workings.sale import sjit
-    from ultron.core import config as core_config
+    from edots.portals import omsguru_orders as oo
+    from edots.workings.core import clients, rust_shadow
+    from edots.workings.morning import pipeline
+    from edots.workings.portals import myntra as mp
+    from edots.workings.sale import pipeline as sale
+    from edots.workings.sale import sjit
+    from edots.core import config as core_config
 
     def order_lines(client, days, max_pages=80):
         return [{"day": d, "channel": c, "qty": q, "status": s} for d, c, q, s in RUN_LINES if d in days], RUN_NAMES
@@ -214,7 +214,7 @@ def morning_run() -> dict:
 
 
 def _expired():
-    from ultron.workings.portals import myntra as mp
+    from edots.workings.portals import myntra as mp
     return mp.SessionExpired("portal answered HTTP 401: logged out")
 
 
@@ -284,9 +284,9 @@ TRACKING = {
 def flipkart_tat() -> dict:
     import polars as pl
     import golden_ajio_tat as g
-    from ultron.workings.ajio_tat.tat_engine import normalize_master
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.flipkart_tat import pipeline
+    from edots.workings.ajio_tat.tat_engine import normalize_master
+    from edots.workings.core import rust_shadow
+    from edots.workings.flipkart_tat import pipeline
 
     names = {"inv": "Invoice No", "oid": "Order ID", "awb": "AWB", "c": "Courier", "ot": "Order Time",
              "pt": "Processed Time", "rts": "RTS Time", "ex": "RTS Exact", "pk": "Pickup Time", "item": "OMS Item Status",
@@ -310,7 +310,7 @@ def flipkart_tat() -> dict:
             out.append(g.Result(awb, partner, status, ok, error, events))
         return out
 
-    from ultron.workings.ajio_tat import pipeline as ajio
+    from edots.workings.ajio_tat import pipeline as ajio
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         patches = [(pipeline, "datetime", g.Clock), (pipeline, "output_dir", lambda bot: out),

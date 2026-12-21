@@ -6,7 +6,7 @@ from pathlib import Path
 import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.myntra_grouping import engine as e
+from edots.workings.myntra_grouping import engine as e
 
 
 class ColourGroupingTests(unittest.TestCase):

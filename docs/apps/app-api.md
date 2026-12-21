@@ -84,7 +84,7 @@ Workflows and approvals stay in their separately authorised screens. Requests ex
 dispatch failures and expired requests are shown as failures, and a result can be saved only once.
 
 What the panel saves reaches the agent within 5 minutes. The order is: the `AGENT_MODEL*` env vars first,
-then the panel, then `[model]` in `agent.toml` (`ultron.core.llm.settings`, `src/ultron/core/models.py`).
+then the panel, then `[model]` in `agent.toml` (`edots.core.llm.settings`, `src/edots/core/models.py`).
 
 ## Operations fixes (24 Nov 2026)
 

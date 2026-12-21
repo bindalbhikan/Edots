@@ -3,8 +3,8 @@ backup per account. Live check 23 Nov 2026: GROSS 118 both ways, Cancel 6."""
 from collections import Counter
 from datetime import date, datetime
 
-from ultron.workings.portals import myntra_api
-from ultron.workings.sale import pipeline
+from edots.workings.portals import myntra_api
+from edots.workings.sale import pipeline
 
 TODAY = date(2026, 11, 23)
 NAMES = {"45111": "BINDAL EXPORTS LIMITED - MYNTRA", "47460": "BINDAL EXPORTS LIMITED - Myntra DressBerry CC",
@@ -56,8 +56,8 @@ def test_a_difference_between_the_two_is_named(monkeypatch):
 def test_new_oms_marketplace_is_listed_before_first_sale_and_counted_once():
     from collections import Counter
     from datetime import date
-    from ultron.workings.sale.oms_sales import blocks_of, report_blocks
-    from ultron.workings.sale.pipeline import today_report
+    from edots.workings.sale.oms_sales import blocks_of, report_blocks
+    from edots.workings.sale.pipeline import today_report
 
     names = {"1": "Seller - LimeRoad", "2": "Second seller - LIMEROAD", "3": "Seller - Snapdeal"}
     assert report_blocks(names).count("LIMEROAD") == 1
@@ -71,10 +71,10 @@ def test_new_oms_marketplace_is_listed_before_first_sale_and_counted_once():
 
 def test_a_new_myntra_account_has_its_own_columns_after_myntra(tmp_path):
     from openpyxl import load_workbook
-    from ultron.workings.core.xlsx import write_sheets
-    from ultron.workings.sale.oms_sales import block_for, portal_of, report_blocks
-    from ultron.workings.sale.returns import portal_block
-    from ultron.workings.sale.workbook import SaleWorkbook
+    from edots.workings.core.xlsx import write_sheets
+    from edots.workings.sale.oms_sales import block_for, portal_of, report_blocks
+    from edots.workings.sale.returns import portal_block
+    from edots.workings.sale.workbook import SaleWorkbook
     assert block_for("BINDAL EXIM - MYNTRA EXIM") == "MYNTRA EXIM" and portal_of("MYNTRA EXIM") == "MYNTRA"
     assert {block_for(n) for n in NAMES.values()} == {"MYNTRA", "FLIPKART", "MYNTRA OTHER"}
     assert block_for("BINDAL EXPORTS LIMITED - Myntra PPMP") == "MYNTRA"

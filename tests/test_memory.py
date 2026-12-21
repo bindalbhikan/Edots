@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from ultron.core import config, memory
+from edots.core import config, memory
 
 
 def _mem(tmp_path, **kw):

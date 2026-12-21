@@ -1,8 +1,8 @@
-"""HTTP in one place (ultron/core/http.py, jsonx.py; docs/libraries/08-httpx.md, 10-small.md)."""
+"""HTTP in one place (edots/core/http.py, jsonx.py; docs/libraries/08-httpx.md, 10-small.md)."""
 import httpx
 import pytest
 
-from ultron.core import http, jsonx
+from edots.core import http, jsonx
 
 
 def test_json_read_the_same_way_with_or_without_orjson(monkeypatch):

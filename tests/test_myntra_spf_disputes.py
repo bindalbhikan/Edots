@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.myntra_spf import tickets
-from ultron.workings.myntra_spf import pipeline
+from edots.workings.myntra_spf import tickets
+from edots.workings.myntra_spf import pipeline
 
 TODAY = date(2026, 11, 20)
 ROW = {"STATUS": "REJECT", "REASON": "Not_Eligible_delivered_via_OTC", "LAST UPDATED": "02-Nov-2026 15:54", "TICKET ID": "1"}
@@ -102,7 +102,7 @@ class NotPicked(unittest.TestCase):
         self.assertIn("not checked", lines[0])
 
     def test_master_row_reads_received(self):
-        from ultron.workings.myntra_spf import engine
+        from edots.workings.myntra_spf import engine
         rec = {"order_line_id": "11379212821", "MANUAL RETURN STATUS": None}
         typed = {"order_line_id": "11379212822", "MANUAL RETURN STATUS": "Pickup Not Done"}
         with mock.patch.object(engine, "TICKET_DETAILS", []), mock.patch.object(engine, "PARKED", {}):
@@ -116,7 +116,7 @@ class NotPicked(unittest.TestCase):
 
 class MyntraAwbs(unittest.TestCase):
     def test_myntra_forward_awbs_are_ekart(self):
-        from ultron.workings.awb_tracker import CourierRegistry
+        from edots.workings.awb_tracker import CourierRegistry
         reg = CourierRegistry({})
         for awb in ("MYSP1465289997", "MYSC1338070194", "MYEC1118968134", "MYEP1102835029"):
             self.assertEqual(reg.resolve_name("", awb).name, "EKART", awb)
@@ -126,11 +126,11 @@ class Pod(unittest.TestCase):
     def test_pod_sheet_comes_from_agent_work(self):
         folder = mock.Mock()
         folder.download.return_value = Path("x")
-        with mock.patch("ultron.workings.core.drive.agent_folder", return_value=folder) as af:
+        with mock.patch("edots.workings.core.drive.agent_folder", return_value=folder) as af:
             self.assertTrue(pipeline.pod_sheet(Path("in")))
         af.assert_called_once_with("RETURN PODS")
         folder.download.assert_called_once_with("MYNTRA RETURN PICKUP POD.xlsx", Path("in") / "MYNTRA RETURN PICKUP POD.xlsx")
-        with mock.patch("ultron.workings.core.drive.agent_folder", return_value=None):
+        with mock.patch("edots.workings.core.drive.agent_folder", return_value=None):
             self.assertFalse(pipeline.pod_sheet(Path("in")))
 
 

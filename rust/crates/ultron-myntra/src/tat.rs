@@ -1,4 +1,4 @@
-//! Myntra courier scorecard (Python `src/ultron/workings/myntra_tat/pipeline.py`): each account's pickups (the
+//! Myntra courier scorecard (Python `src/edots/workings/myntra_tat/pipeline.py`): each account's pickups (the
 //! orders report's fmpu date) against the dispatch SLA (Myntra's pack-by time, else OMSGuru's SLA), as one Telegram
 //! message.
 

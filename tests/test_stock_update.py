@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from ultron.workings.core.xlsx import write_sheets
-from ultron.workings.stock_update import oms, pipeline as P
+from edots.workings.core.xlsx import write_sheets
+from edots.workings.stock_update import oms, pipeline as P
 
 TODAY = date(2026, 12, 4)
 

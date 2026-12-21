@@ -5,9 +5,9 @@ import argparse
 
 import pytest
 
-from ultron.agents import watch
-from ultron.core import config, memory
-from ultron.tools import memory as memory_tools
+from edots.agents import watch
+from edots.core import config, memory
+from edots.tools import memory as memory_tools
 
 
 @pytest.fixture()

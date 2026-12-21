@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.flipkart_price.calculator import group_key, point, reverse_prices, settlement, write_workbook
+from edots.workings.flipkart_price.calculator import group_key, point, reverse_prices, settlement, write_workbook
 
 
 def test_mixed_listing_uses_selected_national_fees_and_settlement():

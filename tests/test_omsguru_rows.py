@@ -1,8 +1,8 @@
 """OMSGuru order list: a line's channel id (found by pyright, 16 Nov 2026: a link in another shape crashed)."""
 import pytest
 
-from ultron.core.html import parse
-from ultron.portals.omsguru_orders import channel_id
+from edots.core.html import parse
+from edots.portals.omsguru_orders import channel_id
 
 
 def _a(href):

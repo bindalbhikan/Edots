@@ -88,7 +88,7 @@ Do not assume an operation is read-only merely because its name starts with `Get
 
 ### Existing client details omitted from the capture catalogue
 
-`src/ultron/workings/portals/flipkart.py` implements `POST /napi/metrics/search` as a read,
+`src/edots/workings/portals/flipkart.py` implements `POST /napi/metrics/search` as a read,
 with `fk-csrf-token` and `x-view-name: sell_more_aggregated_groupby_view`. Body fields are
 `filters`, `sort`, `metrics`, `derived_metrics`, `aggregate_by`, `interval`, `pivot`,
 `page_number`, `page_size`; the response uses `data` and `total_pages`. Page numbering starts

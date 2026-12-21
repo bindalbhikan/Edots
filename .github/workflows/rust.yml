@@ -5,20 +5,20 @@ name: Dev - Rust checks
 # answers must still be the ones the Rust tests compare against. Not a bot run; no secret is used.
 on:
   push:
-    paths: ["rust/**", ".github/workflows/rust.yml", "src/ultron/portals/omsguru.py", "src/ultron/core/sql.py",
-            "src/ultron/integrations/telegram.py", "src/ultron/workings/core/xlsx.py", "src/ultron/core/html.py",
-            "src/ultron/workings/myntra_*/**", "src/ultron/workings/core/myntra_shadow.py",
-            "src/ultron/workings/core/rust_shadow.py", "src/ultron/workings/morning/**",
-            "src/ultron/workings/flipkart_tat/**", "src/ultron/workings/ajio_tat/**",
-            "src/ultron/workings/payment_recon/**", "src/ultron/workings/business_report/**",
-            "src/ultron/workings/portal_sale/**", "src/ultron/workings/sale/**",
-            "src/ultron/workings/work_schedule/**", "src/ultron/workings/flipkart_price/**",
-            "src/ultron/workings/stock/**", "src/ultron/workings/stock_update/**", "src/ultron/workings/deadstock/**", "src/ultron/workings/sla/**", "src/ultron/workings/inv_push/**", "src/ultron/workings/ajio_ads/**", "src/ultron/workings/awb_tracker/**", "src/ultron/workings/vms/**", "src/ultron/workings/master_sheet/**",
-            "src/ultron/workings/ready_stock_orders/**",
-            "src/ultron/workings/erp_oms_return/**",
-            "src/ultron/workings/login_check/**", "src/ultron/workings/core/failures.py",
-            "src/ultron/workings/reports/**", "src/ultron/workings/core/daily_reports.py",
-            "src/ultron/workings/ajio_spf/**"]
+    paths: ["rust/**", ".github/workflows/rust.yml", "src/edots/portals/omsguru.py", "src/edots/core/sql.py",
+            "src/edots/integrations/telegram.py", "src/edots/workings/core/xlsx.py", "src/edots/core/html.py",
+            "src/edots/workings/myntra_*/**", "src/edots/workings/core/myntra_shadow.py",
+            "src/edots/workings/core/rust_shadow.py", "src/edots/workings/morning/**",
+            "src/edots/workings/flipkart_tat/**", "src/edots/workings/ajio_tat/**",
+            "src/edots/workings/payment_recon/**", "src/edots/workings/business_report/**",
+            "src/edots/workings/portal_sale/**", "src/edots/workings/sale/**",
+            "src/edots/workings/work_schedule/**", "src/edots/workings/flipkart_price/**",
+            "src/edots/workings/stock/**", "src/edots/workings/stock_update/**", "src/edots/workings/deadstock/**", "src/edots/workings/sla/**", "src/edots/workings/inv_push/**", "src/edots/workings/ajio_ads/**", "src/edots/workings/awb_tracker/**", "src/edots/workings/vms/**", "src/edots/workings/master_sheet/**",
+            "src/edots/workings/ready_stock_orders/**",
+            "src/edots/workings/erp_oms_return/**",
+            "src/edots/workings/login_check/**", "src/edots/workings/core/failures.py",
+            "src/edots/workings/reports/**", "src/edots/workings/core/daily_reports.py",
+            "src/edots/workings/ajio_spf/**"]
   pull_request:
     paths: ["rust/**", ".github/workflows/rust.yml"]
   workflow_dispatch:

@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ultron.workings.core.config import agent_work_id, env  # noqa: E402
-from ultron.workings.core.drive import DriveFolder  # noqa: E402
+from edots.workings.core.config import agent_work_id, env  # noqa: E402
+from edots.workings.core.drive import DriveFolder  # noqa: E402
 
 FOLDER = "EDOTS APP"
 # file -> (label, Drive mime type), in the order of the Telegram note
@@ -40,7 +40,7 @@ def publish(folder_path: Path) -> None:
                    f"/actions/runs/{env('GITHUB_RUN_ID')}")
         print("not built: every platform")
         if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
-            from ultron.workings.core import telegram
+            from edots.workings.core import telegram
             telegram.send(f"⚠️ <b>eDots app {version} build failed</b>\nNo platform was built"
                           + " (the app checks or every build failed)."
                           + (f"\n{run}" if run else ""))
@@ -56,7 +56,7 @@ def publish(folder_path: Path) -> None:
     for name in missing:                 # a build that failed is named, never silently left out
         lines.append(f"• {FILES[name][0]}: <i>not built this time</i>")
     if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
-        from ultron.workings.core import telegram
+        from edots.workings.core import telegram
         telegram.send(f"📲 <b>eDots app {version} built</b>\n<i>AGENT WORK/{FOLDER}</i>\n\n" + "\n\n".join(lines)
                       + "\n\nAndroid: open the link on the phone and install over the old one.")
     if missing:

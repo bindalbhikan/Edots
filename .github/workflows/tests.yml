@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: uv pip install --system "pytest>=8"
-      # the dynamic workings sandbox (src/ultron/core/sandbox.py): its end-to-end test runs a real script in
+      # the dynamic workings sandbox (src/edots/core/sandbox.py): its end-to-end test runs a real script in
       # Docker on this runner, the same way agent-chat.yml does, instead of being skipped
       - name: Sandbox image
         run: docker pull -q ubuntu:24.04

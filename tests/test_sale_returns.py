@@ -1,6 +1,6 @@
 from datetime import date
 
-from ultron.workings.sale.returns import portal_block, returns_by_day
+from edots.workings.sale.returns import portal_block, returns_by_day
 
 D1, D2 = date(2026, 11, 2), date(2026, 11, 3)
 ROWS = [
@@ -37,14 +37,14 @@ def test_returns_by_day():
 
 
 def test_blank_counts_are_kept_blank():
-    from ultron.workings.sale.returns import blank_counts
+    from edots.workings.sale.returns import blank_counts
     assert blank_counts(ROWS, [D1, D2]) == {(D1, "FLIPKART")}
 
 
 def test_zero_fill_leaves_failed_sources_blank(tmp_path):
     from openpyxl import Workbook
 
-    from ultron.workings.sale.workbook import SaleWorkbook
+    from edots.workings.sale.workbook import SaleWorkbook
     wb = Workbook()
     ws = wb.active
     ws["A1"] = D1.replace(day=1)

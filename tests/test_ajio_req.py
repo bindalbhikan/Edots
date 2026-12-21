@@ -5,8 +5,8 @@ the write calls check the portal instead of sending it twice (no duplicate ticke
 import httpx
 import pytest
 
-from ultron.core import http
-from ultron.workings.portals import ajio
+from edots.core import http
+from edots.workings.portals import ajio
 
 
 class R:

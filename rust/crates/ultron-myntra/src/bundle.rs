@@ -1,4 +1,4 @@
-//! The shadow bundle a Python Myntra run writes (`src/ultron/workings/core/myntra_shadow.py`): the inputs its rules
+//! The shadow bundle a Python Myntra run writes (`src/edots/workings/core/myntra_shadow.py`): the inputs its rules
 //! read and what Python made of them. A table is `{"columns", "dtypes", "rows"}`, a time "YYYY-MM-DD HH:MM:SS.ffffff",
 //! a date "YYYY-MM-DD", bytes `{"bytes": hex}`, a float that is not a number the text "nan" / "inf".
 

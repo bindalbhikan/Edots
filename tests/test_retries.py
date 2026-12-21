@@ -7,8 +7,8 @@ import httpx
 
 
 def test_zero_td_asks_the_phone_again_for_styles_without_an_answer(monkeypatch):
-    from ultron.workings.core import phone
-    from ultron.workings.myntra_zero_td import pipeline
+    from edots.workings.core import phone
+    from edots.workings.myntra_zero_td import pipeline
     monkeypatch.setenv("MYNTRA_ZERO_TD_VIA", "phone")
     monkeypatch.setattr(pipeline.time, "sleep", lambda s: None)
     calls = []
@@ -25,9 +25,9 @@ def test_zero_td_asks_the_phone_again_for_styles_without_an_answer(monkeypatch):
 
 
 def test_myntra_reports_second_round_for_a_refused_or_killed_report(monkeypatch):
-    from ultron.workings.myntra_reports import pipeline
-    from ultron.workings.portals import myntra as mp
-    from ultron.workings.return_analysis import sources
+    from edots.workings.myntra_reports import pipeline
+    from edots.workings.portals import myntra as mp
+    from edots.workings.return_analysis import sources
     asked = []
 
     class Portal:
@@ -62,7 +62,7 @@ def test_myntra_reports_second_round_for_a_refused_or_killed_report(monkeypatch)
 
 
 def test_omsguru_get_waits_out_a_server_error(monkeypatch):
-    from ultron.portals import omsguru
+    from edots.portals import omsguru
     monkeypatch.setattr(omsguru.time, "sleep", lambda s: None)
     answers = iter([500] * 5 + [200])
     client = SimpleNamespace(timeout=5, s=SimpleNamespace(
@@ -71,7 +71,7 @@ def test_omsguru_get_waits_out_a_server_error(monkeypatch):
 
 
 def test_omsguru_get_gives_up_soon_on_a_client_error(monkeypatch):
-    from ultron.portals import omsguru
+    from edots.portals import omsguru
     monkeypatch.setattr(omsguru.time, "sleep", lambda s: None)
     seen = []
 
@@ -85,7 +85,7 @@ def test_omsguru_get_gives_up_soon_on_a_client_error(monkeypatch):
 
 
 def test_omsguru_get_retries_a_dropped_connection(monkeypatch):
-    from ultron.portals import omsguru
+    from edots.portals import omsguru
     monkeypatch.setattr(omsguru.time, "sleep", lambda s: None)
     seen = []
 
@@ -100,7 +100,7 @@ def test_omsguru_get_retries_a_dropped_connection(monkeypatch):
 
 def test_omsguru_get_same_tries_and_waits_as_before_tenacity(monkeypatch):
     """docs/libraries/04-tenacity.md: 7 tries, waits 3, 6, 12, 24, 48, 60 s on a lasting HTTP 500."""
-    from ultron.portals import omsguru
+    from edots.portals import omsguru
     waits, seen = [], []
     monkeypatch.setattr(omsguru.time, "sleep", waits.append)
 
@@ -114,7 +114,7 @@ def test_omsguru_get_same_tries_and_waits_as_before_tenacity(monkeypatch):
 
 
 def test_omsguru_get_session_expired_is_not_tried_again(monkeypatch):
-    from ultron.portals import omsguru
+    from edots.portals import omsguru
     monkeypatch.setattr(omsguru.time, "sleep", lambda s: None)
     seen = []
 
@@ -129,7 +129,7 @@ def test_omsguru_get_session_expired_is_not_tried_again(monkeypatch):
 
 def test_retry_call_logs_each_try_and_raises_the_last_error():
     import logging
-    from ultron.core.retry import backoff, retry_call
+    from edots.core.retry import backoff, retry_call
     records, waits = [], []
 
     class Grab(logging.Handler):
@@ -151,8 +151,8 @@ def test_retry_call_logs_each_try_and_raises_the_last_error():
 
 
 def test_zero_td_preserves_scraped_styles_when_phone_is_offline(monkeypatch):
-    from ultron.workings.core import phone
-    from ultron.workings.myntra_zero_td import pipeline, spider
+    from edots.workings.core import phone
+    from edots.workings.myntra_zero_td import pipeline, spider
     monkeypatch.setenv("MYNTRA_ZERO_TD_VIA", "scrapy")
     monkeypatch.setattr(spider, "fetch", lambda ids, concurrency: {1: {"id": 1}, 2: "HTTP 403"})
 

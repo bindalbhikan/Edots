@@ -1,4 +1,4 @@
-//! The Flipkart calculator (`src/ultron/workings/flipkart_price/calculator.py`) rebuilt from what a Python run
+//! The Flipkart calculator (`src/edots/workings/flipkart_price/calculator.py`) rebuilt from what a Python run
 //! recorded: the active listings, the quotes Flipkart's calculator gave for each brand / category / package /
 //! fulfilment group (parsed, and its own answers at every 100 rupees), the Final TP targets with Flipkart's reverse
 //! prices. The rules read a calculator answer into fee parameters, group the listings, cut each group's quotes into

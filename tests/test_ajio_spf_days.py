@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from ultron.workings.ajio_spf.pipeline import run_mode
+from edots.workings.ajio_spf.pipeline import run_mode
 
 IST = timezone(timedelta(hours=5, minutes=30))
 

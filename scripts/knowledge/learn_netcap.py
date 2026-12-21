@@ -11,7 +11,7 @@ Only NAMES are kept, never values: no cookies, tokens, headers, signatures, ids,
 amounts reach the catalogue (the repo is public). Analytics, sockets, static files and signed blob
 links are left out. The raw captures stay in netcap/ (git-ignored, local only).
 
-The agent reads the catalogue with its knowledge tools (ultron.tools.knowledge); people read it on
+The agent reads the catalogue with its knowledge tools (edots.tools.knowledge); people read it on
 GitHub. Run it again after a new capture; a section written by hand below the generated block of a
 catalogue file is kept.
 """

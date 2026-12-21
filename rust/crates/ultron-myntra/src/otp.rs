@@ -1,4 +1,4 @@
-//! Myntra courier OTPs (Python `src/ultron/workings/myntra_otp/pipeline.py`): today's pickup and return codes per
+//! Myntra courier OTPs (Python `src/edots/workings/myntra_otp/pipeline.py`): today's pickup and return codes per
 //! warehouse, the rows they add to (or change in) the team's Daily OTP sheet, and the Telegram message.
 
 use anyhow::Result;

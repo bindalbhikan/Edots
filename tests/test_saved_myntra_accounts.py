@@ -1,6 +1,6 @@
-from ultron.workings.business_report.pipeline import NAME
-from ultron.workings.portals.myntra import ACCOUNTS
-from ultron.workings.return_analysis import engine, yearly
+from edots.workings.business_report.pipeline import NAME
+from edots.workings.portals.myntra import ACCOUNTS
+from edots.workings.return_analysis import engine, yearly
 
 
 def test_all_active_accounts_reach_monthly_and_yearly_reports():

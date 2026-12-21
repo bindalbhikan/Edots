@@ -3,7 +3,7 @@
 
     python rust/tools/golden_wire.py [client ...]      (from the repo root; also run by rust/tools/golden.py)
 
-Each case runs the production Python client (ultron.workings.portals.*) with httpx's transport replaced: every hop
+Each case runs the production Python client (edots.workings.portals.*) with httpx's transport replaced: every hop
 of every request (method, URL with its query, headers with the cookies sent, body) is written down and answered from
 the case's made-up answers. Nothing goes on the network. The Rust test (crates/ultron-portals/tests/wire_parity.rs)
 runs the Rust client on a replay of these answers: each request it builds must equal Python's, it must make no other
@@ -263,7 +263,7 @@ RETURN_ORDER = {"returnOrderId": "RO2", "orderId": "O7", "salesOrderId": "SO7", 
 
 def ajio() -> None:
     os.environ.update(AJIO_SETTINGS)
-    from ultron.workings.portals import ajio as a
+    from edots.workings.portals import ajio as a
     a.time.sleep = lambda s: None                # type: ignore[attr-defined]  # retries and polling: no wait
     results: list = []
     with Recorder(ajio_route()) as rec:
@@ -342,7 +342,7 @@ def erp_route() -> Route:
 
 def erp() -> None:
     os.environ.update(ERP_SETTINGS)
-    from ultron.workings.portals import erp as e
+    from edots.workings.portals import erp as e
     e.time.sleep = lambda s: None                # type: ignore[attr-defined]
     results: list = []
     with Recorder(erp_route()) as rec:
@@ -390,7 +390,7 @@ def srm_route() -> Route:
 
 
 def srm() -> None:
-    from ultron.workings.portals import srm as m
+    from edots.workings.portals import srm as m
     results: list = []
     with Recorder(srm_route()) as rec:
         c = m.Srm("vendor-user", "made up pw")
@@ -461,7 +461,7 @@ def slikk() -> None:
     os.environ.pop("SLIKK_COMPANY_ID", None)
     import importlib
 
-    from ultron.workings.portals import slikk as m
+    from edots.workings.portals import slikk as m
     m = importlib.reload(m)                            # other goldens patch this module and leave it patched
     now = real_dt.fromisoformat(SLIKK_NOW)
 
@@ -562,9 +562,9 @@ class FakeOms:
 
 
 def omsguru_returns() -> None:
-    from ultron.workings.core import clients
-    from ultron.workings.myntra_spf import pipeline
-    from ultron.workings.portals import omsguru_returns as m
+    from edots.workings.core import clients
+    from edots.workings.myntra_spf import pipeline
+    from edots.workings.portals import omsguru_returns as m
     results: list = []
     for oid in sorted(OMS_PAGES):
         step(results, f"page {oid}", lambda oid=oid: m.parse_order_page(OMS_PAGES[oid]))
@@ -654,10 +654,10 @@ MAPI_CHANNEL_PAGES = {
 
 
 def myntra_api() -> None:
-    from ultron.core import retry
+    from edots.core import retry
     import importlib
 
-    from ultron.workings.portals import myntra_api as m
+    from edots.workings.portals import myntra_api as m
     m = importlib.reload(m)                            # other goldens patch this module and leave it patched
     os.environ.pop("MYNTRA_OMSGURU_CHANNELS", None)
     real_sleep = retry.time.sleep
@@ -743,7 +743,7 @@ def myntra_ads() -> None:
     import importlib
     from datetime import datetime as real_dt
 
-    from ultron.workings.portals import myntra_ads as m
+    from edots.workings.portals import myntra_ads as m
     m = importlib.reload(m)                            # other goldens patch this module and leave it patched
     settings = {"DASHBOARD_URL": "https://worker.example.com", "DASHBOARD_TOKEN": "dash-token"}
     os.environ.update(settings)
@@ -940,7 +940,7 @@ def flipkart() -> None:
     import importlib
     from datetime import datetime
 
-    from ultron.workings.portals import flipkart as m
+    from edots.workings.portals import flipkart as m
     m = importlib.reload(m)
 
     class Fixed(datetime):
@@ -1112,8 +1112,8 @@ def omsguru_stock() -> None:
     import importlib
     from datetime import datetime
 
-    from ultron.portals.omsguru import OmsGuruClient
-    from ultron.workings.stock_update import oms as m
+    from edots.portals.omsguru import OmsGuruClient
+    from edots.workings.stock_update import oms as m
     m = importlib.reload(m)
 
     class Fixed(datetime):
@@ -1248,9 +1248,9 @@ def services() -> None:
     import types
     from datetime import datetime
 
-    from ultron.integrations import github, whatsapp
-    from ultron.workings.core import dashboard, phone
-    from ultron.workings.portals import myntra
+    from edots.integrations import github, whatsapp
+    from edots.workings.core import dashboard, phone
+    from edots.workings.portals import myntra
 
     # other golden cases stub these modules' functions and never put them back: start from the real modules
     for mod in (dashboard, phone, myntra):
@@ -1585,7 +1585,7 @@ def myntra_portal() -> None:
     import curl_cffi.requests as cr
     import xlsxwriter.core as xcore
 
-    from ultron.workings.portals import myntra as m
+    from edots.workings.portals import myntra as m
 
     class Fixed(datetime):
         @classmethod
@@ -1843,7 +1843,7 @@ def github_output() -> None:
     import tempfile
     import types
 
-    from ultron.integrations import github
+    from edots.integrations import github
 
     real_api, real_token, real_config = github.api, github._token, github.config
     keep = os.environ.get("ARTIFACT_KEY")
@@ -1964,8 +1964,8 @@ def myntra_pricing() -> None:
 
     import curl_cffi.requests as cr
 
-    from ultron.workings.portals import myntra as m
-    from ultron.workings.portals import myntra_pricing as mp
+    from edots.workings.portals import myntra as m
+    from edots.workings.portals import myntra_pricing as mp
 
     clock = {"t": 0.0}
 
@@ -2176,8 +2176,8 @@ def awb_couriers() -> None:
     import random
     import time as real_time
 
-    from ultron.workings.awb_tracker import base, http_client, models, registry
-    from ultron.workings.awb_tracker.couriers import xpressbees
+    from edots.workings.awb_tracker import base, http_client, models, registry
+    from edots.workings.awb_tracker.couriers import xpressbees
 
     clock = {"t": 0.0}
 

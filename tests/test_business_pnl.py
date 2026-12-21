@@ -4,8 +4,8 @@ from datetime import datetime
 import polars as pl
 from python_calamine import CalamineWorkbook
 
-from ultron.workings.business_report import pnl
-from ultron.workings.business_report.workbook import Report
+from edots.workings.business_report import pnl
+from edots.workings.business_report.workbook import Report
 
 
 def _rep(unknown=None, settle=True):

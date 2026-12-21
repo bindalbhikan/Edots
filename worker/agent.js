@@ -1,13 +1,13 @@
 // Ultron routes for a seller's Cloudflare worker (the same for every seller):
 //
-//   POST /api/chat/completions  one chat-completions call to Workers AI (ultron.core.llm, the OpenAI SDK;
+//   POST /api/chat/completions  one chat-completions call to Workers AI (edots.core.llm, the OpenAI SDK;
 //                       /api/ai is the same, for older agents)
 //   GET  /api/models    the Workers AI models allowed, in the OpenAI list shape (core/models.py auto-select)
-//   POST /api/approval  ultron.agents.chat proposes an action: saved in KV, Approve / Reject buttons sent
-//   POST /api/run       ultron.agents.chat runs an action at once: only one marked auto (it only makes a report)
+//   POST /api/approval  edots.agents.chat proposes an action: saved in KV, Approve / Reject buttons sent
+//   POST /api/run       edots.agents.chat runs an action at once: only one marked auto (it only makes a report)
 //   GET  /api/app/workspace   the eDots app's workflows, runs, approvals, reports and connections (live, 2 min cache)
 //   POST /api/app/run, /api/app/decide   a signed-in app user's run / approval decision (the app API checked their role)
-//   /api/memory/notes[/<id>]    the agent's long-term notes (ultron.core.memory): GET all, PUT one, DELETE one
+//   /api/memory/notes[/<id>]    the agent's long-term notes (edots.core.memory): GET all, PUT one, DELETE one
 //   /api/memory/chats/<chat>    the last messages of a chat: GET, POST one, DELETE all
 //   GET /api/settings   the model settings the app's control panel saved (core/llm.settings)
 //   GET /api/keys       the model API keys added in the app (D1 api_key, AES-GCM with KEYS_SECRET), decrypted
@@ -343,7 +343,7 @@ export function makeAgent({
     return Response.json({ object: "list", data: models.map((id) => ({ id, object: "model", owned_by: "workers-ai" })) });
   }
 
-  // The agent's memory (ultron.core.memory, WorkerStore) in D1: one row per note (agent_note) and
+  // The agent's memory (edots.core.memory, WorkerStore) in D1: one row per note (agent_note) and
   // per message (agent_turn), so two runs writing at once never overwrite each other.
   const KINDS = new Set(["preference", "fact", "known_issue", "decision", "incident"]);
   const OLD_MEMORY = "agent:memory", MOVED = "agent:memory:moved";
@@ -705,7 +705,7 @@ export function makeAgent({
     return Response.json({ started: result.workflow });
   }
 
-  // A file the agent attached to an app answer (src/ultron/agents/chat.py upload_files): stored with the answer
+  // A file the agent attached to an app answer (src/edots/agents/chat.py upload_files): stored with the answer
   // while the job runs, before it is marked done. base64 text in D1 (migration 0012), at most 1.4 MB a file.
   const FILE_DAYS = 30, FILE_MAX = 1400000, FILES_PER_ANSWER = 5;
   const FILE_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",

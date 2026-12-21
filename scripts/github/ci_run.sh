@@ -10,7 +10,7 @@
 # timeout-minutes, stops the bot first so a run that takes too long still leaves its log.
 set -u
 mkdir -p output secure
-export ULTRON_OUTPUT="$PWD/output"     # the bots write here; it is packed and encrypted below (ultron/core/paths.py)
+export ULTRON_OUTPUT="$PWD/output"     # the bots write here; it is packed and encrypted below (edots/core/paths.py)
 # phase 0 of the Rust plan (rust/docs/phase-0.md): wall time, CPU time and peak memory of the run, numbers only,
 # printed in the public log by scripts/github/measure_run.py
 MEASURE="${RUNNER_TEMP:-/tmp}/ultron-measure.txt"

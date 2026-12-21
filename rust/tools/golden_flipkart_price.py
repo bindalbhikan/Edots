@@ -120,9 +120,9 @@ def targets(path: Path) -> None:
 
 
 def one(dry_run: bool, part: tuple[int, int]) -> dict:
-    from ultron.workings.core import rust_shadow
-    from ultron.workings.flipkart_price import master
-    from ultron.workings.flipkart_price import pipeline as p
+    from edots.workings.core import rust_shadow
+    from edots.workings.flipkart_price import master
+    from edots.workings.flipkart_price import pipeline as p
 
     class FixedNow(datetime):
         @classmethod

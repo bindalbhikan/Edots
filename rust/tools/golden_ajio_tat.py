@@ -1,6 +1,6 @@
 """A whole Python AJIO TAT run on made-up orders, its shadow bundle as the golden answer (rust/fixtures/golden/ajio_tat.json).
 
-The production `ultron.workings.ajio_tat.pipeline.run` runs end to end with every outside service replaced by the
+The production `edots.workings.ajio_tat.pipeline.run` runs end to end with every outside service replaced by the
 made-up data below (OMSGuru, the courier sites, the ERP, AJIO's order report and tickets, Drive, Telegram) and the
 clock fixed at 14 Dec 2026 18:05. Nothing goes on the network; the tickets run dry. The Rust test
 (crates/ultron-workings/tests/ajio_tat_parity.rs) reruns the rules on the bundle and must find no difference.
@@ -166,7 +166,7 @@ class Ajio:
     seller_id = "S1"
 
     def ticket_list(self, first, last):
-        from ultron.workings.portals.ajio import PICKUP_NOT_DONE
+        from edots.workings.portals.ajio import PICKUP_NOT_DONE
         return [{**t, "subCategory": PICKUP_NOT_DONE} for t in TICKETS]
 
     def ticket_details(self, ids):
@@ -189,7 +189,7 @@ class Erp:
 
 
 def master():
-    from ultron.workings.ajio_tat.tat_engine import normalize_master
+    from edots.workings.ajio_tat.tat_engine import normalize_master
     import polars as pl
     names = {"inv": "Invoice No", "oid": "Order ID", "awb": "AWB", "c": "Courier", "ot": "Order Time",
              "pt": "Processed Time", "rts": "RTS Time", "ex": "RTS Exact", "pk": "Pickup Time", "item": "OMS Item Status",
@@ -202,9 +202,9 @@ def master():
 def run(keep=None) -> dict:
     """keep(df): called with the run's final master (where the courier scorecard would be made)."""
     import polars as pl
-    from ultron.workings.ajio_tat import pipeline, shadow
-    from ultron.workings.portals import ajio, erp
-    from ultron.workings.ajio_tat.tat_engine import DATA_COLS, dispatch_deadlines
+    from edots.workings.ajio_tat import pipeline, shadow
+    from edots.workings.portals import ajio, erp
+    from edots.workings.ajio_tat.tat_engine import DATA_COLS, dispatch_deadlines
 
     old = master()
     old = old.with_columns(dispatch_deadlines(old)).select(DATA_COLS)
@@ -286,11 +286,11 @@ def outputs() -> dict:
     import xlsxwriter
     from openpyxl import load_workbook
 
-    from ultron.core import llm
-    from ultron.workings.ajio_tat import pickup_form, pipeline
-    from ultron.workings.ajio_tat.tat_engine import write_excel
-    from ultron.workings.core import dashboard, telegram
-    from ultron.workings.portals import ajio
+    from edots.core import llm
+    from edots.workings.ajio_tat import pickup_form, pipeline
+    from edots.workings.ajio_tat.tat_engine import write_excel
+    from edots.workings.core import dashboard, telegram
+    from edots.workings.portals import ajio
 
     captured: dict = {}
 

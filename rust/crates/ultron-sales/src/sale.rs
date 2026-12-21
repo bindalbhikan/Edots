@@ -1,4 +1,4 @@
-//! Daily sale report (Python `src/ultron/workings/sale/`): OMSGuru's units per order day and report block
+//! Daily sale report (Python `src/edots/workings/sale/`): OMSGuru's units per order day and report block
 //! (`oms_sales.py`), the Myntra SJIT counts from the Seller_Orders_Report (`sjit.parse`), RETURN from the team's
 //! Daily OTP sheet (`returns.py`), CANCEL from the ERP's cancelled pieces (`erp_cancel.py`), the zero fill of the
 //! report days (`SaleWorkbook.zero_fill`) and the Telegram report (`pipeline.telegram_report`). FBF, Slikk and the

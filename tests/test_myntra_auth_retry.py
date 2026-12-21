@@ -2,7 +2,7 @@
 (9, 12 and 21 Nov 2026: MAIN's daily reports stopped on it while the login still worked)."""
 import pytest
 
-from ultron.workings.portals import myntra as mp
+from edots.workings.portals import myntra as mp
 
 
 class _Answer:
@@ -20,7 +20,7 @@ def _portal(answers, monkeypatch):
             seen.append(url)
             return answers.pop(0)
     p.http = _Http()
-    monkeypatch.setattr("ultron.core.http.json_of", lambda r: r._body)
+    monkeypatch.setattr("edots.core.http.json_of", lambda r: r._body)
     monkeypatch.setattr("time.sleep", lambda s: None)
     return p, seen
 
@@ -63,11 +63,11 @@ def test_a_gateway_error_page_is_the_portal_down_not_a_logout(monkeypatch):
         raise ValueError("not JSON")
     p, seen = _portal([_Answer(504, "<html>"), _Answer(503, "<html>"), _Answer(200, OK)], monkeypatch)
     real = OK
-    monkeypatch.setattr("ultron.core.http.json_of", lambda r: real if r.status_code == 200 else page(r))
+    monkeypatch.setattr("edots.core.http.json_of", lambda r: real if r.status_code == 200 else page(r))
     assert p._call("GET", "/report/jobs") == OK
     assert len(seen) == 3
     p, seen = _portal([_Answer(504, "<html>")] * 4, monkeypatch)
-    monkeypatch.setattr("ultron.core.http.json_of", page)
+    monkeypatch.setattr("edots.core.http.json_of", page)
     with pytest.raises(mp.PortalDown):
         p._call("GET", "/report/jobs")
     assert len(seen) == 4

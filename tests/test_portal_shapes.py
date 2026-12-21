@@ -1,7 +1,7 @@
 """docs/libraries/05-pydantic.md: portal answers checked before any working reads them."""
 import pytest
 
-from ultron.workings.portals import myntra as mp
+from edots.workings.portals import myntra as mp
 
 JOB = {"id": 7795614, "reportId": 84, "status": "COMPLETED", "createdOn": 1763270000000,
        "queryParams": {"storeId": "2297", "partnerType": "PPMP"}, "successFile": "https://x/a.csv",
@@ -35,7 +35,7 @@ PAYOUT = {"paymentMethod": "NEFT", "utrNumber": "UTR1", "paymentDate": "2026-11-
 
 
 def test_payouts_checked_and_unchanged():
-    from ultron.workings.core.shapes import MyntraPayout, PortalChanged, check_rows
+    from edots.workings.core.shapes import MyntraPayout, PortalChanged, check_rows
     rows = [dict(PAYOUT), {**PAYOUT, "amount": 7}]
     assert check_rows(rows, MyntraPayout, "Myntra payout", key="utrNumber") is rows and rows[0] == PAYOUT
     with pytest.raises(PortalChanged, match=r"UTR1 came in another shape: amount"):
@@ -58,7 +58,7 @@ SRM = {"DOC_TYPE": "RV", "REF_DOC_NO_LONG": "R1", "VENDOR": "V1", "DOC_DATE": "0
 
 
 def test_srm_ledger_lines_checked():
-    from ultron.workings.core.shapes import PortalChanged, SrmLedgerLine, check_rows
+    from edots.workings.core.shapes import PortalChanged, SrmLedgerLine, check_rows
     assert check_rows([dict(SRM)], SrmLedgerLine, "SRM ledger line", key="DOC_NO")[0] == SRM
     with pytest.raises(PortalChanged, match="amount"):
         check_rows([{**SRM, "amount": "1,234.00"}], SrmLedgerLine, "SRM ledger line", key="DOC_NO")
@@ -71,7 +71,7 @@ FK = {"request_id": "abc", "report_group_name": "Fulfilment Reports", "report_na
 
 
 def test_flipkart_report_requests_checked():
-    from ultron.workings.core.shapes import FlipkartReportRequest, PortalChanged, check_rows
+    from edots.workings.core.shapes import FlipkartReportRequest, PortalChanged, check_rows
     assert check_rows([dict(FK)], FlipkartReportRequest, "Flipkart report request", key="request_id")[0] == FK
     with pytest.raises(PortalChanged, match="created_at"):
         check_rows([{k: v for k, v in FK.items() if k != "created_at"}], FlipkartReportRequest, "Flipkart report request",
@@ -102,7 +102,7 @@ AJ = {"ticketId": "T1", "status": "RESOLVED", "ticketType": "SPF", "orderId": "F
 
 
 def test_ajio_tickets_checked():
-    from ultron.workings.core.shapes import AjioTicket, AjioTicketDetail, PortalChanged, check_rows
+    from edots.workings.core.shapes import AjioTicket, AjioTicketDetail, PortalChanged, check_rows
     assert check_rows([dict(AJ)], AjioTicket, "AJIO ticket", key="ticketId")[0] == AJ
     with pytest.raises(PortalChanged, match="orderId"):
         check_rows([{k: v for k, v in AJ.items() if k != "orderId"}], AjioTicket, "AJIO ticket", key="ticketId")

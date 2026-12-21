@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from ultron.workings.ajio_tat import pickup_form as pf
-from ultron.workings.ajio_tat import pipeline as pp
+from edots.workings.ajio_tat import pickup_form as pf
+from edots.workings.ajio_tat import pipeline as pp
 
 NOW = datetime(2026, 12, 12, 15, 0)
 DONE = [{"Courier Site": "not picked", "Pickup Deadline": NOW - timedelta(days=2), "Courier": "Bluedart"},
@@ -46,7 +46,7 @@ def live(monkeypatch):
 
 
 def _use(monkeypatch, folder):
-    import ultron.workings.core.drive as drive
+    import edots.workings.core.drive as drive
     monkeypatch.setattr(drive, "DriveFolder", lambda fid: folder)
 
 

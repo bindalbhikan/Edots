@@ -1,7 +1,7 @@
 """workings/core/clients.py: every working's portal login in one place (docs/CENTRALISE.md step 1)."""
 import pytest
 
-from ultron.workings.core import clients
+from edots.workings.core import clients
 
 
 def test_missing_login_names_the_secrets(monkeypatch):
@@ -13,7 +13,7 @@ def test_missing_login_names_the_secrets(monkeypatch):
 
 
 def test_flipkart_and_srm_log_in(monkeypatch):
-    from ultron.workings.portals import flipkart, srm
+    from edots.workings.portals import flipkart, srm
     seen = []
 
     class Fake:
@@ -32,7 +32,7 @@ def test_flipkart_and_srm_log_in(monkeypatch):
 
 
 def test_omsguru_chooses_the_first_warehouse_when_asked(monkeypatch):
-    from ultron.portals import omsguru
+    from edots.portals import omsguru
     calls = []
 
     class Fake:
@@ -55,7 +55,7 @@ def test_omsguru_chooses_the_first_warehouse_when_asked(monkeypatch):
 
 
 def test_return_analysis_helpers_go_through_clients(monkeypatch):
-    from ultron.workings.return_analysis import sources
+    from edots.workings.return_analysis import sources
     monkeypatch.setattr(clients, "myntra", lambda account: f"portal {account}")
     monkeypatch.setattr(clients, "flipkart", lambda: "fk")
     assert sources.myntra_portal("DBCC") == "portal DBCC" and sources.flipkart_client() == "fk"

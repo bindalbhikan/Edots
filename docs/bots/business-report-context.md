@@ -41,7 +41,7 @@ scripts/
     are lost and the overlap is counted twice.
 * **Daily returns reports** of the bot: `G:/My Drive/BINDAL EXPORTS/AGENT WORK/MYNTRA DAILY REPORTS/<date>/<ACC> Returns <date>.csv`
   (23-Oct-26 to 15-Nov-26: the bot no longer saves them to Drive since 16 Nov 2026), used to cover the days after the Oct job.
-* **Bot repo** (eDots): `G:/My Drive/BINDAL EXPORTS/AGENT/AGENT-ULTRON-BINDAL`. `src/ultron/workings/myntra_spf/engine.py`
+* **Bot repo** (eDots): `G:/My Drive/BINDAL EXPORTS/AGENT/AGENT-ULTRON-BINDAL`. `src/edots/workings/myntra_spf/engine.py`
   documents the payment report (Forward / Reverse / NOD lines). `docs/bots/myntra-history.md` and
   `myntra-reports.md` describe how order/return reports are fetched.
 
@@ -127,7 +127,7 @@ The build takes about 2 minutes (RAW DATA is ~280k rows, the file ~60 MB). Close
 # Flipkart Sale & Return Analysis (added 01-Nov-2026)
 
 `FLIPKART SALE RETURN ANALYSIS FEB-26 TO OCT-26.xlsx`, built by the eDots repo:
-`src/ultron/workings/business_report/flipkart.py` (`raw_data`, `build`). Same look and rules as the
+`src/edots/workings/business_report/flipkart.py` (`raw_data`, `build`). Same look and rules as the
 Myntra workbook; every number is a SUMIFS on RAW DATA, written with its value.
 
 * Inputs: Flipkart Seller Hub `Orders` reports (one row per order item, no price) Feb-26..Oct-26 and

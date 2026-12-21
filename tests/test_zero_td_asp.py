@@ -3,7 +3,7 @@ the 999-1100 band."""
 import polars as pl
 import xlsxwriter
 
-from ultron.workings.myntra_zero_td import pipeline
+from edots.workings.myntra_zero_td import pipeline
 
 
 def _style(sid, prices):

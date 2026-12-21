@@ -5,10 +5,10 @@ import datetime as dt
 
 from openpyxl import Workbook
 
-from ultron.workings.ajio_spf import master_engine as ae
-from ultron.workings.myntra_spf import engine as me
-from ultron.workings.myntra_spf import pipeline as mp
-from ultron.workings.myntra_spf import tickets as mt
+from edots.workings.ajio_spf import master_engine as ae
+from edots.workings.myntra_spf import engine as me
+from edots.workings.myntra_spf import pipeline as mp
+from edots.workings.myntra_spf import tickets as mt
 
 TODAY = dt.date(2026, 11, 24)
 

@@ -7,9 +7,9 @@ from unittest.mock import Mock
 import polars as pl
 import pytest
 
-from ultron.workings.core.xlsx import write_sheets
-from ultron.workings.vms import pipeline as P
-from ultron.workings.vms.workbook import FIRST_ROW, VmsWorkbook
+from edots.workings.core.xlsx import write_sheets
+from edots.workings.vms import pipeline as P
+from edots.workings.vms.workbook import FIRST_ROW, VmsWorkbook
 
 
 @pytest.mark.parametrize("scanned", [(True, True), (False, True), (False, False)])
@@ -68,7 +68,7 @@ def test_run_saves_and_publishes_orders_with_date_slas(tmp_path, monkeypatch, sc
 
 @pytest.mark.parametrize("erp_only, sheet", [(False, "NOV-26"), (True, "ERP VS VMS NOV-26")])
 def test_snapshot_pictures_the_vms_or_the_erp_vs_vms_sheet(tmp_path, monkeypatch, erp_only, sheet):
-    import ultron.workings.core.snapshot as snapshot
+    import edots.workings.core.snapshot as snapshot
     path = tmp_path / "vms.xlsx"
     write_sheets(path, {"NOV-26": (["x"], [["y"]]), "ERP VS VMS NOV-26": (["x"], [["y"]])})
     monkeypatch.setattr(P, "open_book", lambda args: (None, path))
@@ -105,7 +105,7 @@ def test_a_new_myntra_account_of_omsguru_is_mapped_by_itself(monkeypatch):
 
 @pytest.mark.parametrize("told", [lambda p: {"totalPages": 0, "hasNext": p < 2}, lambda p: {"totalPages": 3}])
 def test_every_page_of_vms_scans_is_read(told):
-    from ultron.workings.vms.vms import VmsClient
+    from edots.workings.vms.vms import VmsClient
     vms = VmsClient("u", "p")
     vms._scans_page = lambda start, end, page: {"list": [{"awb": f"A{page}", "linkedTrackingIds": [f"L{page}"]}], **told(page)}
     assert vms.scanned_awbs(date(2026, 12, 1), date(2026, 12, 3)) == {"A0", "A1", "A2", "L0", "L1", "L2"}

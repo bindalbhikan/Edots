@@ -18,8 +18,8 @@ Most building blocks are in place; the harness mainly connects them. Read from b
 
 | Part | Where it is today | Use in the harness |
 |---|---|---|
-| Chat agent | `src/ultron/agents/chat.py`, one GitHub Actions run (`agent-chat.yml`) per Telegram or app message | Becomes the coordinator’s first version; its rules and tools move over |
-| Agent tools | `src/ultron/tools/`: business_numbers, business_query, find_order, recent_runs, run_log, run_files, send_file, run_adhoc, knowledge_search, remember / recall, propose_action | Split by sub-agent (see Tools) |
+| Chat agent | `src/edots/agents/chat.py`, one GitHub Actions run (`agent-chat.yml`) per Telegram or app message | Becomes the coordinator’s first version; its rules and tools move over |
+| Agent tools | `src/edots/tools/`: business_numbers, business_query, find_order, recent_runs, run_log, run_files, send_file, run_adhoc, knowledge_search, remember / recall, propose_action | Split by sub-agent (see Tools) |
 | Actions list | `agent.toml` [actions]: about 40 workflows, each with fixed inputs; `auto = true` ones only make a report | The allowlist sub-agents can start; nothing outside it |
 | Approvals | `core/approvals.py` + `worker/agent.js` (`/api/approval`, Approve / Reject buttons, one use, 24 hours) | Kept; tied to a task in approvals v2 |
 | Memory | D1 `agent_note`, `agent_turn` (migration 0002) | Kept as the rules and notes store |

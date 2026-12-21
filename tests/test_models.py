@@ -5,8 +5,8 @@ import httpx
 import openai
 import pytest
 
-from ultron.core import llm, models
-from ultron.core.models import PROVIDERS, Choice, ModelLists, best, candidates, parse
+from edots.core import llm, models
+from edots.core.models import PROVIDERS, Choice, ModelLists, best, candidates, parse
 
 
 def test_best_is_the_newest_of_the_best_family_without_previews_or_snapshots():
@@ -182,7 +182,7 @@ def test_cloudflare_falls_back_to_the_other_worker_model(tmp_path):
 
 def test_watcher_recognizes_log_severity():
     import re
-    from ultron.agents.watch import ERROR_LINES
+    from edots.agents.watch import ERROR_LINES
 
     assert re.search(ERROR_LINES, "2026-11-27 09:22:44,120 ERROR portal: download failed", re.I)
     assert re.search(ERROR_LINES, "Traceback (most recent call last):", re.I)

@@ -2,10 +2,10 @@
 gets no upload; a file just sent holds back a later file with any of its styles, also when its answer was lost."""
 import polars as pl
 
-from ultron.workings.core.xlsx import write_sheets
-from ultron.workings.myntra_grouping import submit as sb
-from ultron.workings.portals import myntra as mp
-from ultron.workings.return_analysis import sources
+from edots.workings.core.xlsx import write_sheets
+from edots.workings.myntra_grouping import submit as sb
+from edots.workings.portals import myntra as mp
+from edots.workings.return_analysis import sources
 
 
 class Portal:

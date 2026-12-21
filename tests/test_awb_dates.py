@@ -1,5 +1,5 @@
 """awb_tracker models.to_iso: the couriers' dates, the comma cases included."""
-from ultron.workings.awb_tracker.models import to_iso
+from edots.workings.awb_tracker.models import to_iso
 
 
 def test_month_name_date_with_comma_is_one_date():

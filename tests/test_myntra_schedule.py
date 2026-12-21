@@ -1,7 +1,7 @@
 """Myntra partner portal schedule(): one wait of the 16-minute cooldown, only for a cooldown refusal."""
 import pytest
 
-from ultron.workings.portals import myntra as mp
+from edots.workings.portals import myntra as mp
 
 
 def _portal(answers):

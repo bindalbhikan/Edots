@@ -2,8 +2,8 @@
 
     python rust/tools/golden.py          (from the repo root, with Ultron installed: pip install -e ".[workings]")
 
-Every case runs the production Python function (ultron.portals.omsguru, ultron.integrations.telegram,
-ultron.workings.core.xlsx, ultron.core.sql, the AJIO TAT, morning
+Every case runs the production Python function (edots.portals.omsguru, edots.integrations.telegram,
+edots.workings.core.xlsx, edots.core.sql, the AJIO TAT, morning
 and Flipkart TAT runs, the business report's payment recon and P&L, the portal sale, the daily sale, the work schedule, the Flipkart listing file and calculator) on a made-up input: the OMSGuru pages in rust/fixtures/omsguru/, the
 rest written below. The Rust tests read the same inputs and must give the same answers. CI (.github/workflows/rust.yml)
 runs this again and fails when a file changes: Python changed, so the Rust port must follow (or the case is wrong).
@@ -34,7 +34,7 @@ class Answer:
 def client(pages: dict[str, str], post: str = ""):
     """An OmsGuruClient whose GETs answer `pages` (URL without query -> fixture text, "" for an empty page) and whose
     one POST answers `post`; nothing goes on the network."""
-    from ultron.portals.omsguru import OmsGuruClient
+    from edots.portals.omsguru import OmsGuruClient
     c = OmsGuruClient("someone@example.com", "x", delay=0)
     c.get = lambda url, **kw: Answer(pages.get(url.split("?")[0], "<html></html>"))
     c.s.post = lambda url, **kw: Answer(post)
@@ -49,7 +49,7 @@ def error_of(call):
 
 
 def omsguru() -> dict:
-    from ultron.portals import omsguru as o
+    from edots.portals import omsguru as o
     base = o.BASE_URL
     out: dict = {"order_pages": {}}
     for name, oid in [("order_shipped.html", "7001"), ("order_pending.html", "7002"), ("order_bare.html", "7003"),
@@ -89,8 +89,8 @@ def omsguru() -> dict:
 
 
 def core() -> dict:
-    from ultron.integrations.telegram import _plain, esc, split_html
-    from ultron.workings.core.xlsx import sheet_name
+    from edots.integrations.telegram import _plain, esc, split_html
+    from edots.workings.core.xlsx import sheet_name
     long_line = "word &amp; <b>bold</b> " * 40
     cases = [("<pre>aaaa\nbbbb\ncccc</pre>", 16), ("short", 4000), ("<b>" + "x" * 50 + "\nline two</b>\nthree", 30),
              (long_line, 100), ("<a href='u'>link</a>\n" * 30, 120), ("é ü 漢字 " * 50, 64),
@@ -107,7 +107,7 @@ def core() -> dict:
 
 
 def sql() -> dict:
-    from ultron.core.sql import QueryRefused, check
+    from edots.core.sql import QueryRefused, check
     tables = {"orders", "returns"}
     queries = [
         "SELECT * FROM orders", "select a, b from orders o join returns r on o.id = r.id where a > 1;",
@@ -244,10 +244,10 @@ def work_schedule() -> dict:
 
 
 def order_lines() -> dict:
-    """The order list lines (ultron.portals.omsguru_orders._read_window, one page) of a made-up page, and the pages
+    """The order list lines (edots.portals.omsguru_orders._read_window, one page) of a made-up page, and the pages
     that stop the read (a channel link without an id, no SLA Date column)."""
-    from ultron.portals import omsguru_orders as oo
-    from ultron.portals.omsguru import BASE_URL
+    from edots.portals import omsguru_orders as oo
+    from edots.portals.omsguru import BASE_URL
     start, end = datetime(2026, 12, 4), datetime(2026, 12, 6)
 
     def window(name: str):

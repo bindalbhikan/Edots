@@ -9,7 +9,7 @@ whether) AJIO TAT moves to Rust, once the shadow runs keep matching.
 ## How a shadow run works
 
 1. The Python run (with `AJIO_TAT_SHADOW=1`, on in the workflow) records what the rules read and what they answered
-   (`src/ultron/workings/ajio_tat/shadow.py`): the old master, the OMSGuru lines and history, tracking, the AJIO
+   (`src/edots/workings/ajio_tat/shadow.py`): the old master, the OMSGuru lines and history, tracking, the AJIO
    order report, ERP label prints, the clocks it read, the ticket ids and decisions, the new master, the Telegram
    report, the pickup pending message and the summary. It is saved as `output/ajio_tat/shadow/bundle.json`. It holds
    order data, so it stays in the run's output, which is encrypted (`scripts/github/ci_run.sh`).

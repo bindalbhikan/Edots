@@ -1,8 +1,8 @@
-"""HTML pages read in one place (ultron/core/html.py, docs/libraries/09-selectolax.md): selectolax and the
+"""HTML pages read in one place (edots/core/html.py, docs/libraries/09-selectolax.md): selectolax and the
 BeautifulSoup fallback (Android / Termux) give the same answers."""
 import pytest
 
-from ultron.core import html as H
+from edots.core import html as H
 
 PAGE = """<html><body>
 <dl><dt>Order :</dt><dd> 123 </dd><dt>Channel</dt>  <dd>Myntra - <b>MAIN</b></dd></dl>

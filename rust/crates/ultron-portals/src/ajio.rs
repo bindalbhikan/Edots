@@ -1,4 +1,4 @@
-//! AJIO Seller Central (Python: `ultron.workings.portals.ajio.AjioClient`): the Reliance seller login, the RTV,
+//! AJIO Seller Central (Python: `edots.workings.portals.ajio.AjioClient`): the Reliance seller login, the RTV,
 //! credit note and order report downloads, listings, the inventory export, tickets (list, detail, comment,
 //! attachment, SPF and general tickets) and return orders.
 //!

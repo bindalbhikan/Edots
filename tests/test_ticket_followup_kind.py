@@ -2,7 +2,7 @@
 follow-up comments never go on it too."""
 from datetime import date
 
-from ultron.workings.ticket_followup import pipeline as tf
+from edots.workings.ticket_followup import pipeline as tf
 
 
 class Client:

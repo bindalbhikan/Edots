@@ -2,10 +2,10 @@
 the watcher's hints, its logout retry and its time-limit warning (agents/watch.py)."""
 import re
 
-from ultron.agents import watch
-from ultron.core import config
-from ultron.workings.core import failures
-from ultron.workings.core.app import failure_message
+from edots.agents import watch
+from edots.core import config
+from edots.workings.core import failures
+from edots.workings.core.app import failure_message
 
 
 def test_known_causes_say_what_to_do():
@@ -32,7 +32,7 @@ def test_the_failure_message_names_the_cause_and_the_step():
 
 
 def test_the_watcher_reads_the_known_causes():
-    assert config.get().watch_hints == "ultron.workings.core.failures"
+    assert config.get().watch_hints == "edots.workings.core.failures"
     assert "myntra_session.py ADS" in watch.known_hint("ERROR SessionExpired: Myntra Ads login ended (HTTP 403)")
     assert watch.known_hint("ERROR ValueError: something") == ""
     alert = watch.plain_alert({}, ["conclusion failure"],

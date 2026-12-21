@@ -7,7 +7,7 @@ from pathlib import Path
 import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ultron.workings.myntra_grouping import submit as sb
+from edots.workings.myntra_grouping import submit as sb
 
 
 class BrandWiseTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class BrandWiseTests(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         rows = {"ACC-19170": [("001", "Fashfun", 11, "DONE"), ("002", "Murcia", 12, "NOT DONE"), ("003", "Other", 13, "DONE")],
                 "ACC-35426": [("001", "Fashfun", 21, "NOT DONE"), ("001", "Fashfun", 22, "NOT DONE")]}
-        from ultron.workings.myntra_grouping.engine import write_tables
+        from edots.workings.myntra_grouping.engine import write_tables
         sheets = []
         for title, values in rows.items():
             out = []

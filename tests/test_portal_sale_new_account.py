@@ -4,9 +4,9 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from ultron.workings.portal_sale import pipeline as ps
-from ultron.workings.portals import myntra as mp
-from ultron.workings.return_analysis import sources
+from edots.workings.portal_sale import pipeline as ps
+from edots.workings.portals import myntra as mp
+from edots.workings.return_analysis import sources
 
 HEAD = "created on,order status,po_type,rto creation date,return creation date\n"
 TODAY = date.today()

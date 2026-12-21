@@ -64,7 +64,7 @@ tools = ["runs", "omsguru"]
 
 # What the agent may propose. Each starts only after the owner taps Approve, and only with the
 # inputs listed. An action is a GitHub workflow (`workflow`), or, when the agent runs on the
-# seller's own machine (ultron serve), a command run there (`command`, each input added as
+# seller's own machine (edots-py serve), a command run there (`command`, each input added as
 # --<input> <value>; "python" means the agent's own Python). With the Cloudflare worker, the
 # worker's [vars.AGENT_ACTIONS] (wrangler.toml) repeats each workflow + inputs.
 [actions]

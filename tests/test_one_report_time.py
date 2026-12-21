@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 
 import polars as pl
 
-from ultron.workings.portals import myntra as mp
+from edots.workings.portals import myntra as mp
 
 
 def _ms(d: date) -> int:
@@ -16,8 +16,8 @@ def _job(rid, first, last, made, status="COMPLETED", jid=1):
 
 
 def test_daily_returns_jobs_are_the_spf_masters_30_days():
-    from ultron.workings.myntra_reports import pipeline
-    from ultron.workings.myntra_spf.pipeline import _windows
+    from edots.workings.myntra_reports import pipeline
+    from edots.workings.myntra_spf.pipeline import _windows
     asked = {}
 
     class Portal:
@@ -62,7 +62,7 @@ def test_reports_without_asking_waits_for_the_daily_run_job(monkeypatch):
 
 
 def test_grouping_takes_the_newest_listings_job_of_today_or_yesterday():
-    from ultron.workings.core.myntra_listings import newest_listings_job
+    from edots.workings.core.myntra_listings import newest_listings_job
     today = date.today()
     jobs = [{"id": 1, "reportId": 14, "status": "COMPLETED", "successFile": "a", "createdOn": _ms(today - timedelta(days=3))},
             {"id": 2, "reportId": 14, "status": "COMPLETED", "successFile": "b", "createdOn": _ms(today)},
@@ -72,7 +72,7 @@ def test_grouping_takes_the_newest_listings_job_of_today_or_yesterday():
 
 
 def test_portal_reports_fresh_reuses_only_a_job_made_today(monkeypatch):
-    from ultron.workings.portal_monthly import pipeline
+    from edots.workings.portal_monthly import pipeline
     first, last = date(2026, 10, 1), date(2026, 10, 31)
     old = _job(4, first, last, date(2026, 11, 2), jid=1)
     new = _job(4, first, last, date.today(), jid=2)
@@ -97,8 +97,8 @@ def test_portal_reports_fresh_reuses_only_a_job_made_today(monkeypatch):
 
 
 def test_myntra_reports_asks_anew_when_the_orders_data_is_short(monkeypatch):
-    from ultron.workings.myntra_reports import pipeline
-    from ultron.workings.return_analysis import sources
+    from edots.workings.myntra_reports import pipeline
+    from edots.workings.return_analysis import sources
     fresh_asks, downloads = [], []
 
     class Portal:
@@ -133,7 +133,7 @@ def test_myntra_reports_asks_anew_when_the_orders_data_is_short(monkeypatch):
 
 
 def test_workbook_rows_stop_where_myntras_data_stops():
-    from ultron.workings.myntra_reports.pipeline import window_rows
+    from edots.workings.myntra_reports.pipeline import window_rows
     delivery = pl.DataFrame({
         "warehouse_id": ["46148", "46148", "15774", "46148"],
         "type": ["Return", "RTO_or_Cancel", "Return", "Return"],
@@ -147,7 +147,7 @@ def test_workbook_rows_stop_where_myntras_data_stops():
 
 def test_workbook_drop_removes_wrong_rows():
     from datetime import datetime as dt
-    from ultron.workings.myntra_reports.workbook import merged
+    from edots.workings.myntra_reports.workbook import merged
     existing = [[dt(2026, 11, 8), "MYNTRA MAIN", 0, 0, 0, 0], [dt(2026, 11, 7), "MYNTRA MAIN", 5, 1, 0, 6]]
     out = merged(existing, [(date(2026, 11, 7), "MYNTRA MAIN", {"CUSTOMER RETURN": 7, "RTO": 1, "CANCELLED": 0, "TOTAL": 8})],
                  {(date(2026, 11, 8), "MYNTRA MAIN")})
@@ -157,7 +157,7 @@ def test_workbook_drop_removes_wrong_rows():
 def test_data_gap_days_blank_closed_days_zero_low_volume_untouched():
     from datetime import date as d_
 
-    from ultron.workings.myntra_reports.pipeline import data_gaps, day_ranges
+    from edots.workings.myntra_reports.pipeline import data_gaps, day_ranges
 
     def rows(totals):
         return {d_(2026, 11, i + 1): {"TOTAL": t} for i, t in enumerate(totals)}

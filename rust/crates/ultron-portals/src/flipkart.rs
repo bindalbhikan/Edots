@@ -1,4 +1,4 @@
-//! Flipkart Seller Hub (Python: `ultron.workings.portals.flipkart.FlipkartClient`): the JSON login and the CSRF
+//! Flipkart Seller Hub (Python: `edots.workings.portals.flipkart.FlipkartClient`): the JSON login and the CSRF
 //! token, FBF units and Earn More from the metrics API, the report centre (list, request, wait, download), and the
 //! listings, stock, settlement calculator, rate card, price history and price update of Seller Hub > Listings.
 //!

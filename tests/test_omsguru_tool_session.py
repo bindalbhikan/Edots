@@ -1,9 +1,9 @@
 """tools/omsguru.py: the one OMSGuru session (its current warehouse is kept on the server) is used by one tool call
-at a time, so two ultron serve threads cannot switch each other's warehouse mid-search (Low list)."""
+at a time, so two edots-py serve threads cannot switch each other's warehouse mid-search (Low list)."""
 import threading
 import time
 
-from ultron.tools import omsguru
+from edots.tools import omsguru
 
 
 class FakeClient:
@@ -39,7 +39,7 @@ class FakeClient:
 
 
 def test_tool_calls_never_share_the_session_at_once(monkeypatch):
-    import ultron.portals.omsguru as portal
+    import edots.portals.omsguru as portal
     monkeypatch.setattr(portal, "OmsGuruClient", FakeClient)
     monkeypatch.setattr(omsguru, "_client", None)
     FakeClient.logins = 0
