@@ -38,9 +38,50 @@ pub struct ReadArgs {
 
 pub struct ReadFile;
 
+/// An Excel date serial (days since 1899-12-30) as YYYY-MM-DD, for 2000-01-01 to 2099-12-31 only.
+pub fn excel_date(serial: f64) -> Option<String> {
+    if !(36526.0..73051.0).contains(&serial) {
+        return None;
+    }
+    // civil-from-days (Howard Hinnant), from the Unix epoch: serial 25569 = 1970-01-01
+    let z = serial.floor() as i64 - 25569 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    Some(format!("{y:04}-{m:02}-{d:02}"))
+}
+
+/// Date columns shown as dates: a column whose header (in the first 5 rows) says "date", and every cell that
+/// Excel stored as a date, so the model reads 2026-12-01 and not 46357.
+pub fn dates_readable(rows: &mut [Vec<String>]) {
+    let header = rows.iter().take(5).enumerate().find_map(|(i, r)| {
+        r.iter()
+            .position(|c| {
+                c.trim().eq_ignore_ascii_case("date") || c.to_lowercase().ends_with(" date")
+            })
+            .map(|col| (i, col))
+    });
+    if let Some((h, col)) = header {
+        for r in rows.iter_mut().skip(h + 1) {
+            if let Some(c) = r.get_mut(col)
+                && let Ok(n) = c.trim().parse::<f64>()
+                && let Some(d) = excel_date(n)
+            {
+                *c = d;
+            }
+        }
+    }
+}
+
 fn cell(d: &Data) -> String {
     match d {
         Data::Empty => String::new(),
+        Data::DateTime(dt) => excel_date(dt.as_f64()).unwrap_or_else(|| dt.to_string()),
         Data::Float(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", *f as i64),
         other => other.to_string(),
     }
@@ -103,10 +144,9 @@ pub fn read_table(path: &Path, sheet: Option<&str>) -> Result<(String, Vec<Vec<S
             .context("the workbook has no sheet")?,
     };
     let range = wb.worksheet_range(&name)?;
-    Ok((
-        name,
-        range.rows().map(|r| r.iter().map(cell).collect()).collect(),
-    ))
+    let mut rows: Vec<Vec<String>> = range.rows().map(|r| r.iter().map(cell).collect()).collect();
+    dates_readable(&mut rows);
+    Ok((name, rows))
 }
 
 /// One CSV line, with quoted fields.

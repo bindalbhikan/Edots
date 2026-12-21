@@ -269,3 +269,20 @@ fn app_chats_name_their_request_and_person() {
     assert_eq!(crate::conversation("123456"), "123456");
     assert_eq!(crate::app_request("app:user_1:short"), None);
 }
+
+#[test]
+fn excel_dates_read_as_dates() {
+    assert_eq!(
+        crate::files::excel_date(46357.0).as_deref(),
+        Some("2026-12-01")
+    );
+    assert_eq!(crate::files::excel_date(25569.0), None);
+    let mut rows = vec![
+        vec!["46357".to_string()],
+        vec!["Date".to_string(), "MYNTRA".to_string()],
+        vec!["46358".to_string(), "212".to_string()],
+    ];
+    crate::files::dates_readable(&mut rows);
+    assert_eq!(rows[2][0], "2026-12-02");
+    assert_eq!(rows[2][1], "212");
+}

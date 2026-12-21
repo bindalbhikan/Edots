@@ -332,7 +332,7 @@ impl Router {
     fn timeout(tier: Tier) -> Duration {
         match tier {
             // a free reasoning model on a long report needs more than 30 s
-            Tier::Tiny | Tier::Fast => Duration::from_secs(60),
+            Tier::Tiny | Tier::Fast => Duration::from_secs(120),
             Tier::Smart => Duration::from_secs(90),
             Tier::Strong => Duration::from_secs(180),
         }
