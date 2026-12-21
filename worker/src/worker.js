@@ -21,7 +21,9 @@ import { makeConnectors } from "../connectors.js";   // eDots connectors: sign-i
 import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
-const REPO = "eDots";
+// The GitHub repo keeps its name until the owner renames it (docs/RENAME-EDOTS.md); a wrong name makes every
+// workflow start answer 404.
+const REPO = "Ultron";
 // A day or a month that exists (the shape alone took 2026-13-45); every command's date arguments use these.
 const isDate = (s) => {
   const d = new Date(`${s}T00:00:00Z`);
