@@ -168,7 +168,16 @@ impl Tool for ReadFile {
             a.path,
             rows.len().saturating_sub(1)
         )];
+        // at most about 12,000 characters, so a wide report sheet does not swamp the model; run_query reads all
+        let mut size = 0;
         for line in rows.iter().filter_map(|r| row_text(r)).take(n + 1) {
+            size += line.len() + 1;
+            if size > 12_000 {
+                lines.push(
+                    "... (cut at 12,000 characters: ask for fewer rows, or use run_query)".into(),
+                );
+                break;
+            }
             lines.push(line);
         }
         Ok(ToolOutput::text(lines.join("\n")))

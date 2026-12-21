@@ -417,11 +417,15 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
             "Runs: reads finished runs, explains a failure and its fix, checks the portal logins (portal_logins has the \
              last login check per portal; the logins action runs a fresh one).",
             &[
+                "portal_logins",
                 "run_status",
                 "wait_run",
                 "start_runner",
                 "knowledge_search",
                 "recall",
+                "drive_files",
+                "drive_read",
+                "read_file",
             ],
             &["logins"],
             &[],
