@@ -73,4 +73,4 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 - For Gmail: a refresh token of the owner's Google account with the `gmail.readonly` and `gmail.compose` scopes, as
   the GitHub secret `EDOTS_GMAIL_REFRESH_TOKEN` (with the existing `GOOGLE_OAUTH_CLIENT_ID` /
   `GOOGLE_OAUTH_CLIENT_SECRET`). Without it the Gmail tools answer "not connected".
-- 21 Dec 2026: Telegram live for an hour, then back to shadow (wrong GMV answer); live again is the owner's call after the fixes.
+- 21 Dec 2026: Telegram live for an hour, then back to shadow (wrong GMV answer). After the fixes (c787696, 4cc0667) shadow answered right: Nov-26 GMV in rupees from NOVEMBER 2026 BUSINESS REPORT.xlsx (EXIM left out), 20 Dec sale with FBF and SJIT (765 total); 9-10 minutes each. Live again is the owner's call. Open: run_query cannot load DuckDB's excel extension on the runner.
