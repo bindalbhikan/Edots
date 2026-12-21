@@ -1082,6 +1082,28 @@ pub fn run(ctx: &Ctx) -> Result<u8> {
     let (summ, ev, track_errors) = tracking::tracking(&results);
     let (summ_table, _) = tracking::tables(&results);
     ctx.fact_private("/track_summary/rows", summ_table["rows"].clone());
+    if ctx.rehearse && !track_errors.is_empty() {
+        // which couriers failed, and how (courier names and a fixed kind only: never an AWB or the error's text)
+        let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+        for e in &track_errors {
+            let courier = e.split_whitespace().next().unwrap_or("?").to_string();
+            let low = e.to_ascii_lowercase();
+            let kind = if let Some(i) = low.find("http ") {
+                low[i..].chars().take(8).collect::<String>().to_uppercase()
+            } else if low.contains("timed out") || low.contains("timeout") {
+                "timed out".into()
+            } else if low.contains("connect") {
+                "connection".into()
+            } else if low.contains("json") || low.contains("parse") {
+                "answer not read".into()
+            } else {
+                "other".into()
+            };
+            *by.entry(format!("{courier} ({kind})")).or_default() += 1;
+        }
+        let parts: Vec<String> = by.iter().map(|(k, n)| format!("{k} {n}")).collect();
+        println!("rehearsal ajio-tat tracking errors: {}", parts.join(", "));
+    }
     errors.extend(track_errors);
 
     // 4) merge and rules
