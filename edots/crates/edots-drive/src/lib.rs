@@ -433,14 +433,13 @@ impl Tool for DriveRead {
             let mut found = 0;
             for s in sheets.iter() {
                 if let Ok((name, rows)) = read_table(&path, s.as_deref()) {
-                    let lines: Vec<String> = rows.iter().filter_map(|r| row_text(r)).collect();
                     match &find {
                         Some(f) => {
-                            let hits = matching(&lines, f, 60 - found);
-                            if hits.len() > 1 {
-                                found += hits.len() - 1;
+                            let hits = labeled(&rows, f, 60 - found);
+                            if !hits.is_empty() {
+                                found += hits.len();
                                 text.push_str(&format!(
-                                    "\n\n[{name}] rows with {f:?} (header first)"
+                                    "\n\n[{name}] rows with {f:?}, each value named by its column"
                                 ));
                                 for line in hits {
                                     text.push('\n');
@@ -449,6 +448,8 @@ impl Tool for DriveRead {
                             }
                         }
                         None => {
+                            let lines: Vec<String> =
+                                rows.iter().filter_map(|r| row_text(r)).collect();
                             text.push_str(&format!(
                                 "\n\n[{name}] {} rows after the header",
                                 rows.len().saturating_sub(1)
@@ -479,18 +480,74 @@ impl Tool for DriveRead {
     }
 }
 
-/// The header line (the first) and the lines that contain `find` (lower case), at most `max` of them.
-pub fn matching(lines: &[String], find: &str, max: usize) -> Vec<String> {
-    let mut out: Vec<String> = lines.iter().take(1).cloned().collect();
-    out.extend(
-        lines
-            .iter()
-            .skip(1)
-            .filter(|l| l.to_lowercase().contains(find))
-            .take(max)
-            .cloned(),
-    );
-    out
+fn is_number(c: &str) -> bool {
+    let c = c.trim().trim_end_matches('%').replace(',', "");
+    !c.is_empty() && c.parse::<f64>().is_ok()
+}
+
+/// Column names from a sheet's header rows: the rows near the top with two or more filled cells, mostly words,
+/// before the first data row. A cell left empty under a merged heading takes the heading on its left, and the
+/// header rows join ("MYNTRA GROSS"), so a report with a two-row header names every column.
+pub fn column_names(rows: &[Vec<String>]) -> (usize, Vec<String>) {
+    let width = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    let mut names = vec![String::new(); width];
+    let mut last = 0;
+    let mut seen = false;
+    for (i, r) in rows.iter().enumerate().take(8) {
+        let filled: Vec<&String> = r.iter().filter(|c| !c.trim().is_empty()).collect();
+        let words = filled.iter().filter(|c| !is_number(c)).count();
+        let header = filled.len() >= 2 && words * 2 > filled.len();
+        if !header {
+            if seen {
+                break;
+            }
+            continue;
+        }
+        seen = true;
+        last = i + 1;
+        let mut carry = String::new();
+        for (j, name) in names.iter_mut().enumerate() {
+            let c = r.get(j).map(|c| c.trim()).unwrap_or("");
+            // the first column is the row label (Date, Month): it never carries to the right
+            if !c.is_empty() && j > 0 {
+                carry = c.to_string();
+            }
+            let part = if c.is_empty() && j > 0 {
+                carry.clone()
+            } else {
+                c.to_string()
+            };
+            if !part.is_empty() && !name.ends_with(part.as_str()) {
+                if !name.is_empty() {
+                    name.push(' ');
+                }
+                name.push_str(&part);
+            }
+        }
+    }
+    (last, names)
+}
+
+/// The data rows that contain `find` (lower case), at most `max`, each written as "column=value; ..." with empty
+/// cells left out, so the model never has to count columns.
+pub fn labeled(rows: &[Vec<String>], find: &str, max: usize) -> Vec<String> {
+    let (from, names) = column_names(rows);
+    rows.iter()
+        .skip(from)
+        .filter(|r| r.iter().any(|c| c.to_lowercase().contains(find)))
+        .take(max)
+        .map(|r| {
+            r.iter()
+                .enumerate()
+                .filter(|(_, c)| !c.trim().is_empty())
+                .map(|(j, c)| match names.get(j).filter(|n| !n.is_empty()) {
+                    Some(n) => format!("{n}={}", c.trim()),
+                    None => c.trim().to_string(),
+                })
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .collect()
 }
 
 fn sheet_names(path: &Path) -> Vec<String> {
@@ -507,17 +564,24 @@ pub fn tools() -> Vec<Arc<dyn Tool>> {
 mod tests {
     use super::*;
 
+    fn row(cells: &[&str]) -> Vec<String> {
+        cells.iter().map(|c| c.to_string()).collect()
+    }
+
     #[test]
-    fn matching_keeps_the_header_and_hits() {
-        let lines: Vec<String> = ["DATE | MYNTRA", "2026-12-19 | 226", "2026-12-20 | 210"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
+    fn a_two_row_header_names_every_column() {
+        let rows = vec![
+            row(&["Dec-26", "", "", "", ""]),
+            row(&["Date", "MEESHO", "", "AJIO B2C", ""]),
+            row(&["", "GROSS", "RETURN", "GROSS", "RETURN"]),
+            row(&["2026-12-19", "43", "0", "74", "0"]),
+            row(&["2026-12-20", "40", "", "89", "0"]),
+        ];
         assert_eq!(
-            matching(&lines, "2026-12-20", 60),
-            vec!["DATE | MYNTRA", "2026-12-20 | 210"]
+            labeled(&rows, "2026-12-20", 60),
+            vec!["Date=2026-12-20; MEESHO GROSS=40; AJIO B2C GROSS=89; AJIO B2C RETURN=0"]
         );
-        assert_eq!(matching(&lines, "nothing", 60).len(), 1);
+        assert!(labeled(&rows, "nothing", 60).is_empty());
     }
 
     #[test]
