@@ -155,6 +155,23 @@ pub fn run(ctx: &Ctx) -> Result<u8> {
     }
     let listings: Vec<Value> = found.into_iter().map(|(_, x)| x).collect();
     let stock = client.stock(&listings, 200)?;
+    // the stock read as the Python run records it (the listings with a stock answer): private, counts only in the
+    // public log
+    ctx.fact_private(
+        "/listing_file/stock",
+        Value::Object(
+            listings
+                .iter()
+                .filter_map(|x| {
+                    let id = x.get("listing_id").map(py_str).unwrap_or_default();
+                    stock
+                        .get(&id)
+                        .filter(|v| ultron_sales::flipkart_listing::truthy(v))
+                        .map(|v| (id, v.clone()))
+                })
+                .collect(),
+        ),
+    );
     let first = client.first_package.lock().map(|m| m.clone()).unwrap_or_default();
     let states: Vec<(String, String)> = STATES
         .iter()

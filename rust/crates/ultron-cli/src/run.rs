@@ -611,7 +611,11 @@ fn count_detail(python: &Value, rust: &Value) -> String {
         _ => None,
     };
     match (size(python), size(rust)) {
-        (Some(a), Some(b)) => format!(" (python {a} items, rust {b} items{})", rows_detail(python, rust)),
+        (Some(a), Some(b)) => format!(
+            " (python {a} items, rust {b} items{}{})",
+            rows_detail(python, rust),
+            keys_detail(python, rust)
+        ),
         _ => String::new(),
     }
 }
@@ -619,6 +623,17 @@ fn count_detail(python: &Value, rust: &Value) -> String {
 /// For two lists of rows (objects with column names) of one length: how many rows differ, whether only the order
 /// does, and per column how many rows differ with the kinds of value on each side. Column names and kinds only, never
 /// a value.
+/// For two objects: how many keys only one side has, and how many shared keys hold another value (counts only).
+fn keys_detail(python: &Value, rust: &Value) -> String {
+    let (Value::Object(a), Value::Object(b)) = (python, rust) else {
+        return String::new();
+    };
+    let only_python = a.keys().filter(|k| !b.contains_key(*k)).count();
+    let only_rust = b.keys().filter(|k| !a.contains_key(*k)).count();
+    let changed = a.iter().filter(|(k, v)| b.get(*k).is_some_and(|w| w != *v)).count();
+    format!(", {only_python} keys only in python, {only_rust} only in rust, {changed} with another value")
+}
+
 fn rows_detail(python: &Value, rust: &Value) -> String {
     let (Value::Array(a), Value::Array(b)) = (python, rust) else {
         return String::new();
@@ -1902,7 +1917,7 @@ mod tests {
     fn private_facts_show_item_counts_only() {
         assert_eq!(
             count_detail(&json!({"SKU-A": 1, "SKU-B": 2}), &json!({"SKU-A": 1})),
-            " (python 2 items, rust 1 items)"
+            " (python 2 items, rust 1 items, 1 keys only in python, 0 only in rust, 0 with another value)"
         );
         assert_eq!(
             count_detail(&json!(["A-1"]), &json!([])),
