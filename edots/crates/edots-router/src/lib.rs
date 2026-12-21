@@ -72,23 +72,23 @@ mod tests {
         let script = Arc::new(Scripted::new(vec![
             Reply::Http(429, json!({"error": {"message": "slow down"}})),
             Reply::Http(429, json!({})),
-            ok("openrouter here"),
+            ok("nvidia here"),
         ]));
         let store = Arc::new(MemStore::new());
         let r = Router::new(
             cfg(""),
             store.clone(),
             script.clone(),
-            keys(&["groq", "openrouter"]),
+            keys(&["groq", "nvidia"]),
         );
         let a = r.complete(&req(Tier::Fast)).await.expect("answer");
-        assert_eq!(a.provider, "openrouter");
+        assert_eq!(a.provider, "nvidia");
         let outcomes: Vec<String> = store.calls().iter().map(|c| c.outcome.clone()).collect();
         assert_eq!(outcomes, vec!["rate_limited", "rate_limited", "ok"]);
         // the resting groq keys are skipped on the next call
         script.push(ok("again"));
         let b = r.complete(&req(Tier::Fast)).await.expect("answer");
-        assert_eq!(b.provider, "openrouter");
+        assert_eq!(b.provider, "nvidia");
         assert_eq!(script.urls().len(), 4);
     }
 

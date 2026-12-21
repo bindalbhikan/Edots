@@ -197,6 +197,8 @@ struct Health {
 
 const BREAKER_FAILS: usize = 3;
 const BREAKER_WINDOW: Duration = Duration::from_secs(300);
+/// A call that took this long and still gave no answer counts as slow.
+const SLOW_MS: u64 = 20_000;
 const BREAKER_REST: Duration = Duration::from_secs(600);
 const LIMIT_REST: Duration = Duration::from_secs(3600);
 const REFUSED_REST: Duration = Duration::from_secs(86_400);
@@ -208,6 +210,12 @@ impl Health {
     }
     fn provider_ok(&self, p: &str) -> bool {
         self.open_until.get(p).is_none_or(|t| Instant::now() >= *t)
+    }
+    /// One slow failure (a timeout, or a broken answer after 20 s) rests the provider at once.
+    fn rest(&mut self, p: &str) {
+        warn!("{p}: slow without an answer, skipped for 10 minutes");
+        self.open_until
+            .insert(p.into(), Instant::now() + BREAKER_REST);
     }
     fn fail(&mut self, p: &str) {
         let now = Instant::now();
@@ -332,8 +340,9 @@ impl Router {
     fn timeout(tier: Tier) -> Duration {
         match tier {
             // a free reasoning model on a long report needs more than 30 s
-            Tier::Tiny | Tier::Fast => Duration::from_secs(120),
-            Tier::Smart => Duration::from_secs(90),
+            // a free model that has not answered in a minute rarely does; the next provider is faster
+            Tier::Tiny | Tier::Fast => Duration::from_secs(60),
+            Tier::Smart => Duration::from_secs(60),
             Tier::Strong => Duration::from_secs(180),
         }
     }
@@ -478,7 +487,8 @@ impl Router {
                                 cost_usd: cost,
                             });
                         }
-                        Err(why) => ("bad_output", attempts < 2, why),
+                        // a broken answer gets one repair try only when it came back fast
+                        Err(why) => ("bad_output", attempts < 2 && ms < SLOW_MS, why),
                     },
                     Reply::Http(s @ (402 | 429), v) => {
                         self.health()
@@ -496,7 +506,8 @@ impl Router {
                         ("error", attempts < 2, format!("HTTP {s} {}", short(&v)))
                     }
                     Reply::Http(s, v) => ("error", false, format!("HTTP {s} {}", short(&v))),
-                    Reply::Timeout => ("timeout", attempts < 2, "timeout".into()),
+                    // a timeout is not tried again: the next provider answers sooner
+                    Reply::Timeout => ("timeout", false, "timeout".into()),
                     Reply::Failed(e) => ("error", attempts < 2, e.chars().take(120).collect()),
                 };
                 self.log(req, p.name, model, &key.id, 0, 0, 0.0, ms, outcome)
@@ -515,7 +526,12 @@ impl Router {
                     // the next key of the same provider
                     "rate_limited" | "refused" => break,
                     _ => {
-                        self.health().fail(p.name);
+                        if outcome == "timeout" || (outcome == "bad_output" && ms >= SLOW_MS) {
+                            // slow and no answer: this provider rests for the rest of the task
+                            self.health().rest(p.name);
+                        } else {
+                            self.health().fail(p.name);
+                        }
                         return Outcome::Next(last);
                     }
                 }
