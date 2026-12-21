@@ -34,6 +34,7 @@ pub fn hub(worker: WorkerClient) -> Arc<Hub> {
 /// Adds `connector_tools` and `connector_call` to a registry.
 pub fn add_tools(registry: &mut Registry, hub: Arc<Hub>) {
     registry.add(Arc::new(ConnectorTools(hub.clone())));
+    registry.add(Arc::new(tools::PortalLogins(hub.clone())));
     registry.add(Arc::new(ConnectorCall(hub)));
 }
 

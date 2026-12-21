@@ -64,6 +64,12 @@ pub fn read_pdf(path: &Path) -> Result<String> {
     Ok(text)
 }
 
+/// One row as text: trailing empty cells dropped (wide report sheets are mostly empty cells), None for an empty row.
+pub fn row_text(r: &[String]) -> Option<String> {
+    let end = r.iter().rposition(|c| !c.trim().is_empty())?;
+    Some(r[..=end].join(" | "))
+}
+
 /// The sheet names of a workbook.
 pub fn sheet_names(path: &Path) -> Result<Vec<String>> {
     let wb = open_workbook_auto(path).with_context(|| format!("open {}", path.display()))?;
@@ -162,8 +168,8 @@ impl Tool for ReadFile {
             a.path,
             rows.len().saturating_sub(1)
         )];
-        for r in rows.iter().take(n + 1) {
-            lines.push(r.join(" | "));
+        for line in rows.iter().filter_map(|r| row_text(r)).take(n + 1) {
+            lines.push(line);
         }
         Ok(ToolOutput::text(lines.join("\n")))
     }

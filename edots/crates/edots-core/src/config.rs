@@ -334,6 +334,7 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
         "drive_files",
         "drive_read",
         "read_file",
+        "portal_logins",
     ];
     let with = |extra: &[&'static str]| -> Vec<&'static str> {
         let mut v: Vec<&'static str> = Vec::new();

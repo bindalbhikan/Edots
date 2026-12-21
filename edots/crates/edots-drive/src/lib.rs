@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
 use async_trait::async_trait;
-use edots_tools::files::{inside, read_table};
+use edots_tools::files::{inside, read_table, row_text};
 use edots_tools::{Tool, ToolCtx, ToolOutput, args, schema};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -416,9 +416,9 @@ impl Tool for DriveRead {
                         "\n\n[{name}] {} rows after the header",
                         rows.len().saturating_sub(1)
                     ));
-                    for r in rows.iter().take(n + 1) {
+                    for line in rows.iter().filter_map(|r| row_text(r)).take(n + 1) {
                         text.push('\n');
-                        text.push_str(&r.join(" | "));
+                        text.push_str(&line);
                     }
                 }
             }

@@ -193,3 +193,63 @@ impl Tool for ConnectorCall {
         }
     }
 }
+
+/// The portal logins as the last login check saved them (Myntra accounts, AJIO, Flipkart ...): read-only.
+pub struct PortalLogins(pub Arc<Hub>);
+
+#[derive(Deserialize, JsonSchema)]
+pub struct NoArgs {}
+
+#[async_trait]
+impl Tool for PortalLogins {
+    fn name(&self) -> &'static str {
+        "portal_logins"
+    }
+    fn description(&self) -> &'static str {
+        "Whether each portal login works (Myntra MAIN, DBCC, FMCC, EXIM; AJIO; Flipkart ...), as the last login check \
+         saved it: connected, ended or error, what to do, and when it was checked. Read-only; start the logins action \
+         for a fresh check."
+    }
+    fn parameters(&self) -> Value {
+        schema::<NoArgs>()
+    }
+    async fn call(&self, _ctx: &ToolCtx, _v: Value) -> Result<ToolOutput> {
+        let list = self.0.store.list().await?;
+        let mut lines = Vec::new();
+        for c in list.iter().filter(|c| c.auth == "session") {
+            let checked = c
+                .checked
+                .and_then(|t| chrono::DateTime::from_timestamp(t, 0))
+                .map(|d| {
+                    d.with_timezone(&chrono::FixedOffset::east_opt(19_800).expect("IST"))
+                        .format("%d %b %H:%M IST")
+                        .to_string()
+                })
+                .unwrap_or_else(|| "never checked".into());
+            let name = if c.account.is_empty() {
+                c.kind.clone()
+            } else {
+                format!("{} {}", c.kind, c.account)
+            };
+            let why: String = c.last_error.chars().take(200).collect();
+            lines.push(format!(
+                "{name}: {} (checked {checked}){}",
+                if c.status.is_empty() {
+                    "unknown"
+                } else {
+                    &c.status
+                },
+                if why.is_empty() {
+                    String::new()
+                } else {
+                    format!(" - {why}")
+                }
+            ));
+        }
+        Ok(ToolOutput::text(if lines.is_empty() {
+            "No login check result saved yet: start the logins action.".to_string()
+        } else {
+            lines.join("\n")
+        }))
+    }
+}

@@ -335,7 +335,7 @@ impl Engine {
         messages.push(Message::user(&msg.text));
         let req = ChatRequest::new(Tier::Smart, messages)
             .json()
-            .max_tokens(1500)
+            .max_tokens(4000)
             .for_task(&task.id, "coordinator");
         let r = self.router.complete(&req).await?;
         task.tokens += r.tokens_in + r.tokens_out;
@@ -466,7 +466,7 @@ impl Engine {
             }
             let mut req = ChatRequest::new(tier, messages.clone())
                 .for_task(&task.id, &ctx.agent)
-                .max_tokens(2000);
+                .max_tokens(6000);
             if last {
                 req.messages.push(Message::user(
                     "Stop using tools now. Write your short report from what you have, and say what you could not check.",
@@ -547,7 +547,7 @@ impl Engine {
                 Message::user(body),
             ],
         )
-        .max_tokens(1500)
+        .max_tokens(4000)
         .for_task(&task.id, "coordinator");
         let r = self.router.complete(&req).await?;
         task.tokens += r.tokens_in + r.tokens_out;
@@ -594,7 +594,7 @@ impl Engine {
             ],
         )
         .avoid((!writer.is_empty()).then_some(writer))
-        .max_tokens(1500)
+        .max_tokens(4000)
         .for_task(&task.id, "coordinator");
         let fixed = match self.router.complete(&fix).await {
             Ok(r) if !r.message.text().trim().is_empty() => {
