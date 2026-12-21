@@ -167,7 +167,34 @@ pub fn schema<T: JsonSchema>() -> Value {
 
 /// Reads a tool's arguments.
 pub fn args<T: DeserializeOwned>(v: Value) -> Result<T> {
-    serde_json::from_value(v).map_err(|e| anyhow!("wrong arguments: {e}"))
+    serde_json::from_value(v.clone()).or_else(|e| {
+        // models often quote a number ("limit": "5"): read such strings as numbers once more
+        let fixed = numbers_unquoted(v);
+        serde_json::from_value(fixed).map_err(|_| anyhow!("wrong arguments: {e}"))
+    })
+}
+
+/// Top-level string values that are plain whole or decimal numbers, as numbers.
+fn numbers_unquoted(v: Value) -> Value {
+    match v {
+        Value::Object(m) => Value::Object(
+            m.into_iter()
+                .map(|(k, x)| {
+                    let x = match &x {
+                        Value::String(t) => t
+                            .trim()
+                            .parse::<i64>()
+                            .map(Value::from)
+                            .or_else(|_| t.trim().parse::<f64>().map(Value::from))
+                            .unwrap_or(x),
+                        _ => x,
+                    };
+                    (k, x)
+                })
+                .collect(),
+        ),
+        other => other,
+    }
 }
 
 /// The coordinator's own tools (sub-agents get their profile's list).

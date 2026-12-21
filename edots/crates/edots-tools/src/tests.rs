@@ -286,3 +286,18 @@ fn excel_dates_read_as_dates() {
     assert_eq!(rows[2][0], "2026-12-02");
     assert_eq!(rows[2][1], "212");
 }
+
+#[test]
+fn quoted_numbers_and_drive_paths_are_understood() {
+    #[derive(serde::Deserialize)]
+    struct A {
+        limit: usize,
+    }
+    let a: A = crate::args(serde_json::json!({"limit": "5"})).expect("quoted number");
+    assert_eq!(a.limit, 5);
+    let dir = std::env::temp_dir().join("edots-saved-test");
+    std::fs::create_dir_all(&dir).expect("dir");
+    std::fs::write(dir.join("SALE REPORT.xlsx"), b"x").expect("file");
+    let p = crate::files::saved(&dir, "AGENT WORK/DAILY REPORTING/SALE REPORT.xlsx").expect("path");
+    assert_eq!(p, dir.join("SALE REPORT.xlsx"));
+}

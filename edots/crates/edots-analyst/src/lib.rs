@@ -124,7 +124,7 @@ impl Tool for RunQuery {
         }
         let mut paths = Vec::new();
         for f in &a.files {
-            let p = edots_tools::files::inside(&ctx.workdir, f)?;
+            let p = edots_tools::files::saved(&ctx.workdir, f)?;
             if !p.is_file() {
                 bail!("no file {f} in this task's folder");
             }

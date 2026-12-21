@@ -381,7 +381,7 @@ pub fn builtin_agents() -> Vec<AgentProfile> {
         agent(
             "reports",
             "Reports: sale, business report, P&L, payment recon, MIS, return analysis and rating review.",
-            &with(&["read_file", "write_xlsx"]),
+            &with(&["read_file", "write_xlsx", "run_query"]),
             &[
                 "sale",
                 "morning",

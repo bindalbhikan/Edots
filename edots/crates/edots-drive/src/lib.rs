@@ -358,6 +358,9 @@ pub struct ReadArgs {
     /// e.g. a date "2026-12-20", a SKU or a portal name. Use it to find one day's or one item's row in a big report.
     #[serde(default)]
     pub find: Option<String>,
+    /// One sheet to show (default: the newest two, or every sheet with find), e.g. "DEC-26" or "MONTHLY SUMMARY".
+    #[serde(default)]
+    pub sheet: Option<String>,
 }
 
 pub struct DriveRead(pub Option<Arc<Drive>>);
@@ -421,14 +424,22 @@ impl Tool for DriveRead {
                 if names.len() > 2 {
                     text.push_str(&format!("\n{} sheets: {}", names.len(), names.join(", ")));
                 }
-                // report workbooks add a sheet per month at the end: the newest two are shown,
-                // or every sheet (newest first) when looking for a text
-                let from = if find.is_some() {
-                    0
+                if let Some(want) = a.sheet.as_deref().map(str::trim) {
+                    let Some(name) = names.iter().find(|n| n.trim().eq_ignore_ascii_case(want))
+                    else {
+                        bail!("no sheet {want:?} (sheets: {})", names.join(", "));
+                    };
+                    vec![Some(name.clone())]
                 } else {
-                    names.len().saturating_sub(2)
-                };
-                names.into_iter().skip(from).rev().map(Some).collect()
+                    // report workbooks add a sheet per month at the end: the newest two are shown,
+                    // or every sheet (newest first) when looking for a text
+                    let from = if find.is_some() {
+                        0
+                    } else {
+                        names.len().saturating_sub(2)
+                    };
+                    names.into_iter().skip(from).rev().map(Some).collect()
+                }
             };
             let mut found = 0;
             for s in sheets.iter() {

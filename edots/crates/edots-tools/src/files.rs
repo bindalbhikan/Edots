@@ -23,6 +23,19 @@ pub fn inside(workdir: &Path, rel: &str) -> Result<PathBuf> {
     Ok(workdir.join(p))
 }
 
+/// A file of the task's folder by its name, also when given as the Drive path it came from
+/// ("AGENT WORK/DAILY REPORTING/.../SALE REPORT.xlsx" is the "SALE REPORT.xlsx" that drive_read saved).
+pub fn saved(workdir: &Path, rel: &str) -> Result<PathBuf> {
+    let path = inside(workdir, rel)?;
+    if path.exists() {
+        return Ok(path);
+    }
+    match Path::new(rel).file_name() {
+        Some(name) if workdir.join(name).exists() => Ok(workdir.join(name)),
+        _ => Ok(path),
+    }
+}
+
 /// Which file and how much of it.
 #[derive(Deserialize, JsonSchema)]
 pub struct ReadArgs {
@@ -218,7 +231,7 @@ impl Tool for ReadFile {
     }
     async fn call(&self, ctx: &ToolCtx, v: Value) -> Result<ToolOutput> {
         let a: ReadArgs = args(v)?;
-        let path = inside(&ctx.workdir, &a.path)?;
+        let path = saved(&ctx.workdir, &a.path)?;
         if a.path.to_lowercase().ends_with(".pdf") {
             let p = path.clone();
             let text = tokio::task::spawn_blocking(move || read_pdf(&p)).await??;
