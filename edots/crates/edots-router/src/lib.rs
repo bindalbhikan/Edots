@@ -93,7 +93,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_server_error_is_retried_once_then_the_breaker_opens_after_three() {
+    async fn a_server_error_is_retried_once_a_timeout_rests_the_provider() {
         let script = Arc::new(Scripted::new(vec![
             Reply::Http(500, json!({})),
             ok("second try"),
@@ -112,16 +112,22 @@ mod tests {
                 .text(),
             "second try"
         );
-        for _ in 0..3 {
-            script.push(Reply::Timeout);
-            script.push(Reply::Timeout);
-            assert!(r.complete(&req(Tier::Fast)).await.is_err());
-        }
-        // breaker open: nothing is sent
-        let sent = script.urls().len();
-        let e = r.complete(&req(Tier::Fast)).await.expect_err("resting");
-        assert!(e.to_string().contains("resting"), "{e}");
-        assert_eq!(script.urls().len(), sent);
+        // a timeout is not tried again on the same provider, and the provider rests at once
+        let before = script.urls().len();
+        script.push(Reply::Timeout);
+        let e = r.complete(&req(Tier::Fast)).await.expect_err("timeout");
+        assert!(e.to_string().contains("timeout"), "{e}");
+        assert_eq!(script.urls().len(), before + 1);
+        // resting, still the only one: the last resort answers rather than nothing
+        script.push(ok("late"));
+        assert_eq!(
+            r.complete(&req(Tier::Fast))
+                .await
+                .expect("ok")
+                .message
+                .text(),
+            "late"
+        );
     }
 
     #[tokio::test]

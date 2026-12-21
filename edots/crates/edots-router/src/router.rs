@@ -373,44 +373,54 @@ impl Router {
         }
         let need = req.approx_tokens();
         let mut tried: Vec<String> = Vec::new();
-        for name in &order {
-            let Some(p) = provider(name) else {
-                tried.push(format!("{name} (unknown provider)"));
-                continue;
+        let mut rested: Vec<String> = Vec::new();
+        // a resting provider is tried again only when every other one has failed: better slow than no answer
+        for (pass, list) in [(0, order.clone()), (1, Vec::new())] {
+            let list = if pass == 0 {
+                list
+            } else {
+                std::mem::take(&mut rested)
             };
-            if req.avoid.as_deref() == Some(p.name) || self.skip.iter().any(|s| s == p.name) {
-                continue;
-            }
-            if !p.free && !paid_allowed {
-                continue;
-            }
-            if !self.health().provider_ok(p.name) {
-                tried.push(format!("{} (resting after failures)", p.name));
-                continue;
-            }
-            let Some(model) = self.model_for(p, req.tier) else {
-                continue;
-            };
-            if need > p.max_request_tokens {
-                tried.push(format!("{} (request too long)", p.name));
-                continue;
-            }
-            let Some((base, keys)) = self.keys.base_and_keys(p) else {
-                continue;
-            };
-            match self.try_provider(p, &model, &base, &keys, req).await {
-                Outcome::Answer(r) => {
-                    if !tried.is_empty() {
-                        info!(
-                            "{}:{} answered after {}",
-                            r.provider,
-                            r.model,
-                            tried.join("; ")
-                        );
-                    }
-                    return Ok(r);
+            for name in &list {
+                let Some(p) = provider(name) else {
+                    tried.push(format!("{name} (unknown provider)"));
+                    continue;
+                };
+                if req.avoid.as_deref() == Some(p.name) || self.skip.iter().any(|s| s == p.name) {
+                    continue;
                 }
-                Outcome::Next(why) => tried.push(format!("{} ({why})", p.name)),
+                if !p.free && !paid_allowed {
+                    continue;
+                }
+                if pass == 0 && !self.health().provider_ok(p.name) {
+                    tried.push(format!("{} (resting after failures)", p.name));
+                    rested.push(p.name.to_string());
+                    continue;
+                }
+                let Some(model) = self.model_for(p, req.tier) else {
+                    continue;
+                };
+                if need > p.max_request_tokens {
+                    tried.push(format!("{} (request too long)", p.name));
+                    continue;
+                }
+                let Some((base, keys)) = self.keys.base_and_keys(p) else {
+                    continue;
+                };
+                match self.try_provider(p, &model, &base, &keys, req).await {
+                    Outcome::Answer(r) => {
+                        if !tried.is_empty() {
+                            info!(
+                                "{}:{} answered after {}",
+                                r.provider,
+                                r.model,
+                                tried.join("; ")
+                            );
+                        }
+                        return Ok(r);
+                    }
+                    Outcome::Next(why) => tried.push(format!("{} ({why})", p.name)),
+                }
             }
         }
         if tried.is_empty() {
