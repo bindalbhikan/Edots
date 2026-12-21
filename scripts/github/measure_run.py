@@ -34,7 +34,7 @@ def main() -> int:
         return 2
     result, cmd = sys.argv[1], sys.argv[2:]
     # the command PATH names, as the shell finds it: Windows looks beside the running python.exe first, which for a
-    # venv is the base Python, without Ultron
+    # venv is the base Python, without eDots
     cmd[0] = shutil.which(cmd[0]) or cmd[0]
     start = time.monotonic()
     child = subprocess.Popen(cmd)

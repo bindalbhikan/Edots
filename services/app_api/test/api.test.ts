@@ -118,7 +118,7 @@ test('an administrator creates an active account; others cannot',async()=>{
   const created=await call('/api/admin/users','POST',{name:'Store Manager',username:'Manager',password:'a-long-public-test-pass',roleId:'manager'},adminToken);
   assert.equal(created.status,201);
   const {user}=await created.json() as {user:{status:string;roleId:string;email:string}};
-  assert.equal(user.status,'active'); assert.equal(user.roleId,'manager'); assert.equal(user.email,'manager@users.ultron.invalid');
+  assert.equal(user.status,'active'); assert.equal(user.roleId,'manager'); assert.equal(user.email,'manager@users.edots.invalid');
   assert.equal((user as unknown as {username:string}).username,'Manager');
   const managerSignin=await call('/api/auth/sign-in/username','POST',{username:'manager',password:'a-long-public-test-pass'});
   assert.equal(managerSignin.status,200);

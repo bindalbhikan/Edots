@@ -17,5 +17,5 @@
 * Failures: a logged-out account ("session expired") needs a new login
   (`python scripts/myntra/myntra_session.py [MAIN|DBCC|FMCC|EXIM]`); one account failing does not stop the others.
   EXIM (BINDAL EXIM, partner 109704) joined on 23 Nov 2026 (`portals/myntra.py` `ACCOUNTS`), its login saved that day.
-* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the run records the codes as read, the OTP sheet as read and its answers (`output/shadow/myntra-otp/bundle.json`, `MYNTRA_SHADOW`, on); the prebuilt Rust `ultron` reruns the sheet rows, the 11:40 AM send decision and the message on them and compares. It sends nothing and never fails the run; the
+* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the run records the codes as read, the OTP sheet as read and its answers (`output/shadow/myntra-otp/bundle.json`, `MYNTRA_SHADOW`, on); the prebuilt Rust `edots-ops` reruns the sheet rows, the 11:40 AM send decision and the message on them and compares. It sends nothing and never fails the run; the
   public log shows counts only, the differences are in the encrypted output.

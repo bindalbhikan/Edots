@@ -1,7 +1,7 @@
 // Telegram webhook for Bindal (@bindal_exports_bot): a button menu, portal by portal, that starts the
-// report workflows of github.com/bindalbhikan/Ultron, and Ultron, Ecom Manager, for everything typed
+// report workflows of github.com/bindalbhikan/Ultron, and eDots, Ecom Manager, for everything typed
 // in plain words. The worker also starts the daily reports on time (cron triggers) and keeps the
-// dashboard's numbers, the Myntra logins and Ultron's memory and approvals (KV "DASH").
+// dashboard's numbers, the Myntra logins and eDots' memory and approvals (KV "DASH").
 //
 // Secrets (wrangler secret put): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN, WEBHOOK_SECRET, ALLOWED_CHAT_IDS
 // ALLOWED_CHAT_IDS + EXTRA_CHAT_IDS (both secrets: the repo is public) are comma-separated chat ids;
@@ -15,13 +15,13 @@
 import ACTIONS from "../actions.json" with { type: "json" };
 import { effectiveSchedule } from "../control.js";
 import { phoneJobs } from "../phone.js";
-import { makeAgent } from "../agent.js";   // Ultron's worker routes (the same for every seller)
-import { makeEdots } from "../edots.js";   // eDots's task board, router settings and logs (D1 edots_*)
+import { makeAgent } from "../agent.js";   // eDots' worker routes (the same for every seller)
+import { makeEdots } from "../edots.js";   // eDots' task board, router settings and logs (D1 edots_*)
 import { makeConnectors } from "../connectors.js";   // eDots connectors: sign-ins, encrypted tokens, approved calls
 import { hasBearer, sameSecret } from "../guard.js";
 
 const OWNER = "bindalbhikan";
-const REPO = "Ultron";
+const REPO = "eDots";
 // A day or a month that exists (the shape alone took 2026-13-45); every command's date arguments use these.
 const isDate = (s) => {
   const d = new Date(`${s}T00:00:00Z`);
@@ -372,7 +372,7 @@ const SCHEDULE = [
 
 // The button menu. Every screen edits the same message. Button data (64 bytes at most):
 //   "m:<screen>" open a screen · "r:<command line>" start a run · "c:<command line>" ask first
-//   "a:<question>" ask Ultron · "st" status · "db" dashboard · "hp" help
+//   "a:<question>" ask eDots · "st" status · "db" dashboard · "hp" help
 const back = (to = "main") => [["⬅️ Back", `m:${to}`]];
 const SCREENS = {
   main: {
@@ -548,7 +548,7 @@ const CONFIRM = {
   reports: { text: "🗃 <b>Morning reports batch · now</b>\n\nAsks the portals for every report the workings read: Myntra's daily report jobs, Flipkart's Orders report (one of Flipkart's ~20 report requests a day) and AJIO's returns, credit note and order reports, saved on Drive (a file already saved today is not asked for again). Runs by itself at 9 AM.\nOther day: /reports YYYY-MM-DD\nStart it?", back: "reports" },
   myntrahistory: { text: "🗄 <b>Myntra order + return history</b>\n\nA long back-fill (hours). This button takes the workflow's default months; months already saved are skipped.\nOther months: /myntrahistory YYYY-MM YYYY-MM\nStart it?", back: "myntra" },
 };
-// "a:" buttons: a question for Ultron, sent as if typed
+// "a:" buttons: a question for eDots, sent as if typed
 const ASK = {
   mlogin: "Check the Myntra portal logins (MAIN, DBCC, FMCC): logged in or out, and when they run out.",
   myn_orders: "How many Myntra orders came yesterday, account-wise, with cancels?",
@@ -639,7 +639,7 @@ export default {
     }
     const update = await request.json().catch(() => null);
 
-    // A tap on a button: the menu, or Ultron's Approve / Reject
+    // A tap on a button: the menu, or eDots' Approve / Reject
     const cb = update?.callback_query;
     if (cb?.message) {
       if (!agent.obeys(env, cb.message.chat.id, cb.from)) {
@@ -661,7 +661,7 @@ export default {
       console.log(`ignored ${text.slice(0, 40)} from chat ${msg.chat.id} (${msg.chat.type} ${msg.chat.title || ""}) user ${msg.from?.id}`);
       return new Response("ok");
     }
-    // plain words go to Ultron (edots.agents.chat); a command runs here.
+    // plain words go to eDots (edots.agents.chat); a command runs here.
     // Reply after the 200 so Telegram never retries a slow GitHub call.
     ctx.waitUntil(text.startsWith("/") ? agent.addressed(env, text).then((mine) => mine && handle(env, msg.chat.id, msg.message_id, text))
                                        : agent.ask(env, msg.chat.id, msg.message_id, text));
@@ -728,7 +728,7 @@ async function tap(env, cb) {
     telegram(env, "editMessageText", { chat_id: chatId, message_id: messageId, text, parse_mode: "HTML",
                                        disable_web_page_preview: true, reply_markup: keyboard(rows) });
 
-  if (agent.isTap(data)) return agent.decide(env, cb, data);        // Ultron's Approve / Reject
+  if (agent.isTap(data)) return agent.decide(env, cb, data);        // eDots' Approve / Reject
   if (data.startsWith("m:")) {
     await answer();
     const screen = SCREENS[data.slice(2)] || SCREENS.main;
@@ -798,7 +798,7 @@ async function handle(env, chatId, replyTo, text) {
     if (name === "status") return await sendStatus(env, chatId, replyTo);
 
     const cmd = COMMANDS[name];
-    // not a command: Ultron reads it like any message ("/sales yesterday", "/where is FN123")
+    // not a command: eDots reads it like any message ("/sales yesterday", "/where is FN123")
     if (!cmd) return await agent.ask(env, chatId, replyTo, text);
 
     const args = expandPeriod(name, rawArgs);
@@ -1112,7 +1112,7 @@ async function phoneApi(request, env, action) {
   return new Response("unknown", { status: 404 });
 }
 
-// ------------------------------------------------------------------ Ultron
+// ------------------------------------------------------------------ eDots
 // The agent's routes are ../agent.js, the same for every seller. Plain text in an allowed chat goes
 // to the agent-chat workflow (edots.agents.chat), which answers in the same chat. The agent can
 // only read; anything it wants done it proposes with POST /api/approval, and only an Approve tap
@@ -1124,7 +1124,7 @@ const agent = makeAgent({ prepareInputs: async (env, workflow, inputs) => {
     return {...inputs, runner: (await officeOnline(env)) ? "office" : "cloud"};
   return inputs;
 }, actionDefinitions: ACTIONS, repo: `${OWNER}/${REPO}`, token: (env) => env.DASHBOARD_TOKEN, allowedChat, kv: "DASH",
-                          userAgent: "bindal-ultron-worker",
+                          userAgent: "bindal-edots-worker",
                           schedule: SCHEDULE.map((s) => ({ ...s, workflow: COMMANDS[s.cmd]?.workflow, name: s.label || COMMANDS[s.cmd]?.name || s.cmd,
                                                            portal: COMMANDS[s.cmd]?.portal || "all" })) });
 
@@ -1195,7 +1195,7 @@ function github(env, path, init = {}) {
       Authorization: `Bearer ${env.GITHUB_TOKEN}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "bindal-ultron-worker",
+      "User-Agent": "bindal-edots-worker",
     },
   });
 }

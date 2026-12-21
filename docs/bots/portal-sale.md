@@ -60,6 +60,6 @@ those days.
 
 **Rust shadow** (14 Dec 2026, `rust/docs/shadows.md`): every source records the report columns its counts read, the
 cells it writes and the notes before and after; the run records the month cells as the Telegram table reads them and the
-report text, in `output/shadow/portal-sale/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `ultron shadow portal-sale`
+report text, in `output/shadow/portal-sale/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `edots-ops shadow portal-sale`
 recounts, rewrites and rebuilds the report and compares. It sends nothing, writes no workbook and never fails the run;
 the public log shows counts only.

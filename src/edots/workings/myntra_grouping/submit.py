@@ -338,7 +338,7 @@ def submit(folder: Path, record: pl.DataFrame, limit: int = 0, pause: float = 0.
             rows.append({"SUBMITTED ON": f"{datetime.now():%Y-%m-%d}", "TIME": f"{datetime.now():%H:%M}", "ACCOUNT": account,
                          "SELLER ID": seller, "UNIQUE ID": uid, "BRAND": brand, "ARTICLE TYPE": article, "FILE": f.name,
                          "STYLES": str(len(styles)), "STYLE IDS": ", ".join(styles), "JOB ID": job, "JOB STATUS": status,
-                         "BY": "Ultron"})
+                         "BY": "eDots"})
             time.sleep(pause)
         mp.save_to_worker(env, portal.cookies(), account)
     return _add(record, rows), problems, sum(1 for r in rows if r["JOB ID"]), skipped

@@ -30,7 +30,7 @@ old versions under "Manage versions"), and Drive for desktop syncs it into the p
 | AJIO TAT | `AJIO_TAT_MASTER.xlsx` on Drive (`TAT_DRIVE_FILE_ID`) |
 
 Close a workbook in Excel before a run, otherwise Drive may hold two versions. Run logs and
-error lists go to `<output folder>/<bot>/` (this PC: `%LOCALAPPDATA%\Ultron\output`; on GitHub: the run's artifact).
+error lists go to `<output folder>/<bot>/` (this PC: `%LOCALAPPDATA%\eDots\output`; on GitHub: the run's artifact).
 
 ## Layout
 
@@ -39,7 +39,7 @@ See `docs/ARCHITECTURE.md` (system, code layout, how to add a working), `docs/PO
 
 ## How it runs
 
-- The bots run on **GitHub Actions** in the `Ultron` repo, `workflow_dispatch` only.
+- The bots run on **GitHub Actions** in the `eDots` repo, `workflow_dispatch` only.
 - The **Cloudflare Worker** (`worker/src/worker.js`) is the only scheduler: its cron triggers
   start the daily runs, Telegram commands start on-demand runs, and the chat that sent the
   command gets that run's report.

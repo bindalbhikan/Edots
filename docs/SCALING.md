@@ -82,8 +82,8 @@ Model A fits the first 5-10 sellers; Model B (Phase 4) once onboarding by hand b
 ### 4.3 What a new seller needs (target: set up in under an hour)
 
 1. `edots-py init` (asks the seller's name, marketplaces, accounts; writes `agent.toml`).
-2. Logins: a guided `ultron login <portal>` for each portal, stored as secrets.
-3. `ultron deploy`: workflows pushed, worker deployed, Telegram bot connected.
+2. Logins: a guided `edots-py login <portal>` for each portal, stored as secrets.
+3. `edots-py deploy`: workflows pushed, worker deployed, Telegram bot connected.
 4. `edots-py check`: every login, sheet and tool tested, with a clear list of what is missing.
 
 The SOP's set-up section becomes this tool.

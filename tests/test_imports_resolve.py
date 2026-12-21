@@ -27,7 +27,7 @@ def _imports():
                 yield f, node.lineno, target, [a.name for a in node.names]
 
 
-def test_every_ultron_import_resolves():
+def test_every_edots_import_resolves():
     missing = []
     for f, line, target, names in _imports():
         try:

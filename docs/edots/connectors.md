@@ -2,7 +2,7 @@
 
 eDots reaches the owner's other apps through **connectors**, the way a modern AI app does: Gmail, Google Drive,
 Google Calendar, Google Docs, Google Meet, GitHub, Hugging Face, and any other MCP server the owner adds by URL.
-The owner connects and disconnects them in the ULTRON app (eDots > Connectors) and chooses, tool by tool, which
+The owner connects and disconnects them in the eDots app (eDots > Connectors) and chooses, tool by tool, which
 ones eDots may use freely, which wait for the owner's Approve, and which are off.
 
 Code: `edots/crates/edots-connectors` (Rust: catalogue, MCP client, Google connector, the two agent tools, the
@@ -26,11 +26,11 @@ added once per account or store.
 | `custom` | Any MCP server | remote MCP, owner's https URL | One tap when the server supports MCP OAuth; else a token or none | yes | that server's tools |
 | `amazon` | Amazon Seller (India) | built-in, Selling Partner API (EU endpoint, marketplace `A21TJRUUN4KGV`) | One tap: Seller Central consent (SP-API OAuth) | yes | Amazon tools below |
 | `shopify` | Shopify store | built-in, Admin GraphQL API | One tap: Shopify app install (OAuth) after the owner types the store's `.myshopify.com` name | yes | Shopify tools below |
-| `myntra` | Myntra seller | session portal (Ultron's existing login) | Reconnect guide: the PC session capture (`scripts/myntra/myntra_session.py <ACCOUNT>`); Check again starts the login check | yes (MAIN, DBCC, FMCC, EXIM) | Ultron's Myntra workings |
-| `ajio` | AJIO seller | session portal (Ultron's sign-in from GitHub secrets) | Reconnect guide (update the GitHub secrets), Check again | no | Ultron's AJIO workings |
-| `flipkart` | Flipkart seller | session portal (Ultron's sign-in from GitHub secrets) | Reconnect guide, Check again | no | Ultron's Flipkart workings |
-| `meesho` | Meesho supplier | session portal, **no Ultron client yet** | Shown as "coming": no tools until a client is built | no | none yet |
-| `nykaa` | Nykaa seller | session portal, **no Ultron client yet** | Shown as "coming" | no | none yet |
+| `myntra` | Myntra seller | session portal (eDots' existing login) | Reconnect guide: the PC session capture (`scripts/myntra/myntra_session.py <ACCOUNT>`); Check again starts the login check | yes (MAIN, DBCC, FMCC, EXIM) | eDots' Myntra workings |
+| `ajio` | AJIO seller | session portal (eDots' sign-in from GitHub secrets) | Reconnect guide (update the GitHub secrets), Check again | no | eDots' AJIO workings |
+| `flipkart` | Flipkart seller | session portal (eDots' sign-in from GitHub secrets) | Reconnect guide, Check again | no | eDots' Flipkart workings |
+| `meesho` | Meesho supplier | session portal, **no eDots client yet** | Shown as "coming": no tools until a client is built | no | none yet |
+| `nykaa` | Nykaa seller | session portal, **no eDots client yet** | Shown as "coming" | no | none yet |
 
 eDots never stores a portal password. AJIO and Flipkart sign in with the credentials that are already GitHub
 secrets of the workings; Myntra uses the session the owner captures on the PC. No anti-bot bypass anywhere.
@@ -41,7 +41,7 @@ secrets of the workings; Myntra uses the session the owner captures on the PC. N
 |---|---|---|
 | One-tap OAuth | The worker runs every sign-in. Connect asks the worker for the provider's page (`POST .../oauth`); the app opens it; the provider sends the browser back to the worker's one callback `GET /oauth/callback`, which saves the tokens encrypted and shows "Connected, go back to the app". The app refreshes the list | One redirect URI for every provider; client secrets and refresh tokens never leave the worker |
 | MCP authorization | The worker is an MCP OAuth 2.1 client (MCP authorization spec 2025-06-18): it calls the server without a token, reads `resource_metadata` from the 401 `WWW-Authenticate` header (or `/.well-known/oauth-protected-resource`), reads the authorization server's metadata (`/.well-known/oauth-authorization-server`, then `openid-configuration`), registers itself by dynamic client registration when the server offers it (`registration_endpoint`), else uses a client the owner set for that server (GitHub: `GITHUB_OAUTH_CLIENT_ID`/`_SECRET`), and signs in with PKCE (S256) and the `resource` parameter. Tokens are refreshed with the refresh token. When a server offers no OAuth, Connect answers `{fallback: "token"}` and the app asks for a token | The spec flow lets any compliant MCP server connect with one tap and no keys copied |
-| MCP client (tools) | Own small client in `edots-connectors/src/mcp.rs` (JSON-RPC 2.0 over streamable HTTP: `initialize`, `tools/list` with paging, `tools/call`; JSON or SSE answers; `Mcp-Session-Id`) | eDots only needs these three calls as a client; a few hundred lines on the workspace's `reqwest` 0.13 keep the build small; `rmcp` stays the pick for eDots's own MCP *server* |
+| MCP client (tools) | Own small client in `edots-connectors/src/mcp.rs` (JSON-RPC 2.0 over streamable HTTP: `initialize`, `tools/list` with paging, `tools/call`; JSON or SSE answers; `Mcp-Session-Id`) | eDots only needs these three calls as a client; a few hundred lines on the workspace's `reqwest` 0.13 keep the build small; `rmcp` stays the pick for eDots' own MCP *server* |
 | Agent tools | Two tools with fixed names: `connector_tools` (every usable tool of every connected connector, with its JSON schema and mode) and `connector_call` (calls one: connector, tool, arguments, summary) | Registry and profile tool names are fixed; connectors change at run time |
 | Accounts | One connector row per account or store (`google`, `google_2`, `amazon`, `myntra_dbcc`, `shopify_2`, ...) | The AGENT WORK Drive is on a second Google account; Myntra has four seller accounts |
 | Secrets | Tokens, refresh tokens and per-server OAuth clients are kept only in D1, encrypted (AES-GCM; key = SHA-256 of `edots-connectors:` + worker secret `CONNECTORS_SECRET`, falling back to `KEYS_SECRET`). Provider client secrets are worker secrets. Only the worker decrypts; the Rust agent asks for a short-lived access token per use | Nothing in the repo, logs or the app; the app can start a sign-in or set a token but never read one |
@@ -81,7 +81,7 @@ quantity change by JSON Patch). LWA access token from the worker; the SP-API no 
 
 ### Portal tools (Myntra, AJIO, Flipkart)
 
-`portal_status` (on: the last login check of this account) and `portal_working` (runs one of Ultron's workings of
+`portal_status` (on: the last login check of this account) and `portal_working` (runs one of eDots' workings of
 that portal: an `auto` one at once, any other is proposed on the Approve card as itself). Workings by portal:
 Myntra `vms myntraspf myntratat myntraads myntraexp myntrapay myntrareports myntrazerotd myntrahistory grouping
 mycalc`; AJIO `ajiotat ajiospf ajioads ticketfollowup`; Flipkart `fktat fkprice fklisting fkcalc`. When the Rust
@@ -167,7 +167,7 @@ Then run `Dev - Cloudflare deploy` (all targets). Each provider below adds its o
 5. `npx wrangler secret put GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (in `worker/`), deploy.
 6. Audience > **Publish app**: in Testing, Google ends the sign-in after 7 days. At sign-in Google shows "hasn't
    verified this app": it is your own app, choose Advanced > Go to eDots.
-7. ULTRON app > eDots > Connectors > Google > Connect. Second account: Add account.
+7. eDots app > eDots > Connectors > Google > Connect. Second account: Add account.
 
 ### GitHub: one tap after an OAuth app (once)
 
@@ -210,7 +210,7 @@ again. AJIO / Flipkart Reconnect: update the portal's GitHub secrets if the pass
 
 ### Meesho, Nykaa
 
-Shown as coming: Ultron has no client for these portals yet. Building one means a read-only client in Rust (orders,
+Shown as coming: eDots has no client for these portals yet. Building one means a read-only client in Rust (orders,
 returns, payments) on the same session design, a login check line and the session capture.
 
 ## For the other eDots parts

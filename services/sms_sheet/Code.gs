@@ -73,7 +73,7 @@ function doPost(e) {
     const body = (p.body || '').trim();
     const deviceTime = (p.time || '').trim();
     const sim = (p.sim || '').trim();   // "SIM 1" / "SIM 2" (Ultron Phone 2.0+)
-    const user = (p.user || '').trim();  // the phone's name (the Ultron app's "SMS only" mode, through the worker)
+    const user = (p.user || '').trim();  // the phone's name (the eDots app's "SMS only" mode, through the worker)
 
     if (!body) {
       return respond('empty');

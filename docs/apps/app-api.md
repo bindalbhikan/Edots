@@ -5,7 +5,7 @@
 
 **Sign-in is by username** (better-auth's username plugin, 3-30 letters, digits, dots or underscores; case does not
 matter). Passwords are 8 to 128 characters. An account made without an email gets the internal address
-`<username>@users.ultron.invalid`. A public registration starts **pending** until an administrator approves it.
+`<username>@users.edots.invalid`. A public registration starts **pending** until an administrator approves it.
 **First-time setup** (no terminal): while no active administrator exists, the app's sign-in screen offers
 "First-time setup"; the setup code (its SHA-256 is the worker secret `SETUP_CODE_HASH`; the code itself was given to the
 owner once) plus a name, username and password the owner types make the first administrator (`GET/POST /api/setup`). One address may try the code 10 times an hour, and the account is made administrator in one conditional update, so two setups at once leave one administrator (the other account is removed, 409).

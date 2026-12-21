@@ -99,7 +99,7 @@ impl Tool for KnowledgeSearch {
         "knowledge_search"
     }
     fn description(&self) -> &'static str {
-        "Search Ultron's portal knowledge (every portal API call seen, what it is for, limits) and the bot docs. \
+        "Search eDots' portal knowledge (every portal API call seen, what it is for, limits) and the bot docs. \
          Look here before saying a portal cannot give some data."
     }
     fn parameters(&self) -> Value {

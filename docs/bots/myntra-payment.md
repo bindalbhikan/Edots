@@ -15,5 +15,5 @@ What Myntra paid each seller account in the month before (owner, 10 Dec 2026), t
   the same as the portal's own Payment Summary for 1-30 Nov.
 * Dashboard keys: `myntra_payment` (month, accounts, failed), `run_myntra_payment`.
 * **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the run records the payouts as read and its answers
-  (`output/shadow/myntra-payment/bundle.json`, `MYNTRA_SHADOW`, on); the prebuilt Rust `ultron` reruns the month
+  (`output/shadow/myntra-payment/bundle.json`, `MYNTRA_SHADOW`, on); the prebuilt Rust `edots-ops` reruns the month
   and the message on them and compares. It sends nothing and never fails the run; the public log shows counts only.

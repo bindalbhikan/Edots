@@ -22,7 +22,7 @@ use edots_router::{HttpTransport, Keys, Router};
 use edots_tools::{LiveOps, Ops, Registry, ShadowOps};
 
 #[derive(Parser)]
-#[command(name = "edots", about = "eDots, the Bindal operations agent on Ultron")]
+#[command(name = "edots", about = "eDots, the Bindal operations agent on eDots")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

@@ -1,6 +1,6 @@
 # Centralise eDots — one place for what every working repeats
 
-Owner (16 Nov 2026): "Ultron ko centralise karo, bohot sari chize reuse ho sakti hain". Each step moves one kind
+Owner (16 Nov 2026): "eDots ko centralise karo, bohot sari chize reuse ho sakti hain". Each step moves one kind
 of repeated code into one shared place, keeps every working's behaviour exactly, and lands with its tests.
 Goes hand in hand with `docs/libraries/` (the shared places are built on the best-in-class libraries).
 

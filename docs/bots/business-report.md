@@ -235,6 +235,6 @@ never stops the report.
 **Rust shadow** (14 Dec 2026, `rust/docs/shadows.md`): each portal's payment recon and P&L record the order line
 columns their rules read, the SPF master's return results, the costs of the styles sold and every answer (summary,
 problem list, Telegram line, P&L months, year totals, SKU wise, styles without a cost) in
-`output/shadow/business-report/bundle.json` (`RUST_SHADOW`, on); the prebuilt Rust `ultron shadow business-report`
+`output/shadow/business-report/bundle.json` (`RUST_SHADOW`, on); the prebuilt Rust `edots-ops shadow business-report`
 reruns the rules and compares. It sends nothing, writes no workbook and never fails the run; the public log shows counts
 only.

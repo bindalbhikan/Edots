@@ -1,5 +1,5 @@
 // eDots connectors for the Telegram worker (docs/edots/connectors.md): the owner's other apps (Google, GitHub,
-// Hugging Face, any MCP server, Amazon SP-API, Shopify) and the session portals Ultron already signs in to (Myntra,
+// Hugging Face, any MCP server, Amazon SP-API, Shopify) and the session portals eDots already signs in to (Myntra,
 // AJIO, Flipkart; Meesho and Nykaa shown as coming). Tables edots_connector, edots_connector_call and
 // edots_oauth_state (services/app_api/migrations/0018_edots_connectors.sql).
 //
@@ -92,17 +92,17 @@ export const CATALOG = [
     description: "Orders, products and inventory through the Shopify Admin API" },
   { kind: "myntra", name: "Myntra seller", type: "session", auth: "session", default_url: "", multiple: true,
     services: [], workings: WORKINGS.myntra, status: "available",
-    description: "Ultron's Myntra workings on the session captured on the PC (MAIN, DBCC, FMCC, EXIM)" },
+    description: "eDots' Myntra workings on the session captured on the PC (MAIN, DBCC, FMCC, EXIM)" },
   { kind: "ajio", name: "AJIO seller", type: "session", auth: "session", default_url: "", multiple: false,
     services: [], workings: WORKINGS.ajio, status: "available",
-    description: "Ultron's AJIO workings, signed in with the workings' GitHub secrets" },
+    description: "eDots' AJIO workings, signed in with the workings' GitHub secrets" },
   { kind: "flipkart", name: "Flipkart seller", type: "session", auth: "session", default_url: "", multiple: false,
     services: [], workings: WORKINGS.flipkart, status: "available",
-    description: "Ultron's Flipkart workings, signed in with the workings' GitHub secrets" },
+    description: "eDots' Flipkart workings, signed in with the workings' GitHub secrets" },
   { kind: "meesho", name: "Meesho supplier", type: "session", auth: "session", default_url: "", multiple: false,
-    services: [], workings: [], status: "coming", description: "Coming: Ultron has no Meesho client yet" },
+    services: [], workings: [], status: "coming", description: "Coming: eDots has no Meesho client yet" },
   { kind: "nykaa", name: "Nykaa seller", type: "session", auth: "session", default_url: "", multiple: false,
-    services: [], workings: [], status: "coming", description: "Coming: Ultron has no Nykaa client yet" },
+    services: [], workings: [], status: "coming", description: "Coming: eDots has no Nykaa client yet" },
 ];
 const KIND = Object.fromEntries(CATALOG.map((k) => [k.kind, k]));
 const MCP_KINDS = new Set(["github", "huggingface", "custom"]);
@@ -522,7 +522,7 @@ export function makeConnectors({
   async function startOauth(request, env, id, body) {
     const row = await getRow(env, id);
     if (!row) return bad("Save the connector first", 404);
-    if (SESSION_KINDS.has(row.kind)) return bad("This portal signs in through Ultron's own login; use Check again");
+    if (SESSION_KINDS.has(row.kind)) return bad("This portal signs in through eDots' own login; use Check again");
     const key = await needKey(env);
     const redirect = redirectUri(request, env);
     const verifier = randomB64url(32);
@@ -834,25 +834,25 @@ export function makeConnectors({
     if (request.method !== "GET") return page("Not here", "This address only takes the sign-in page's answer.", 405);
     const q = new URL(request.url).searchParams;
     const state = q.get("state") || "";
-    if (!state || state.length > 128) return page("Sign-in not completed", "This page is missing its sign-in state. Tap Connect again in the ULTRON app.", 400);
+    if (!state || state.length > 128) return page("Sign-in not completed", "This page is missing its sign-in state. Tap Connect again in the eDots app.", 400);
     const key = await cryptoKey(env);
     if (!key) return page("Sign-in not completed", "Connectors are not set up on the worker yet.", 503);
     const now = nowSec();
     const st = await env[db].prepare("DELETE FROM edots_oauth_state WHERE state=? RETURNING connector,flow,data_iv,data_ct,expires")
       .bind(state).first();
     if (!st || st.expires < now) {
-      return page("Sign-in not completed", "This sign-in has expired or was already used. Tap Connect again in the ULTRON app.", 400);
+      return page("Sign-in not completed", "This sign-in has expired or was already used. Tap Connect again in the eDots app.", 400);
     }
     const data = await unseal(key, st.data_iv, st.data_ct);
     const row = await getRow(env, st.connector);
-    if (!data || !row) return page("Sign-in not completed", "The connector was removed. Add it again in the ULTRON app.", 404);
+    if (!data || !row) return page("Sign-in not completed", "The connector was removed. Add it again in the eDots app.", 404);
     const fail = async (why, status) => {
       await env[db].prepare("UPDATE edots_connector SET last_error=?,updated=? WHERE id=?").bind(str(why, 2000), nowSec(), row.id).run();
       return page("Sign-in not completed", why, status);
     };
     if (q.get("error")) {
       const what = str(q.get("error"), 80).replace(/[^\w .:-]/g, "");
-      return fail(`The sign-in was not completed (${what}). Tap Connect again in the ULTRON app.`, 400);
+      return fail(`The sign-in was not completed (${what}). Tap Connect again in the eDots app.`, 400);
     }
     let got;
     try {
@@ -860,7 +860,7 @@ export function makeConnectors({
     } catch (e) {
       if (e instanceof OAuthError) return fail(e.message, 502);
       console.log(`connectors callback ${row.id}: ${e && e.name}`);
-      return fail("The sign-in could not be finished. Tap Connect again in the ULTRON app.", 500);
+      return fail("The sign-in could not be finished. Tap Connect again in the eDots app.", 500);
     }
     const secret = await seal(key, got.secret);
     const access = got.access ? await seal(key, { token: got.access.token }) : null;
@@ -869,7 +869,7 @@ export function makeConnectors({
       .bind(str(got.account || "", 200), JSON.stringify(got.config), secret.iv, secret.ct, access?.iv ?? null, access?.ct ?? null,
         got.access ? got.access.expires : (got.staticExpires ?? null), nowSec(), row.id).run();
     const shown = got.account ? `${row.name} (${got.account})` : row.name;
-    return page("Connected", `Connected: ${shown}. You can go back to the ULTRON app.`);
+    return page("Connected", `Connected: ${shown}. You can go back to the eDots app.`);
   }
 
   // ---- agent: access tokens ----
@@ -903,10 +903,10 @@ export function makeConnectors({
         .bind(str(why, 2000), now, id).run();
       return bad(why, 409);
     };
-    if (!secret) return ended("Not connected: connect it again in the ULTRON app.");
+    if (!secret) return ended("Not connected: connect it again in the eDots app.");
     if (!secret.refresh_token) {
-      if (!secret.token) return ended("Not connected: connect it again in the ULTRON app.");
-      if (row.access_expires && row.access_expires <= now) return ended("The token has run out: connect it again in the ULTRON app.");
+      if (!secret.token) return ended("Not connected: connect it again in the eDots app.");
+      if (row.access_expires && row.access_expires <= now) return ended("The token has run out: connect it again in the eDots app.");
       return answer(secret.token, row.access_expires || 0);
     }
     if (row.access_ct && row.access_expires && row.access_expires - now >= REFRESH_MARGIN) {
@@ -928,14 +928,14 @@ export function makeConnectors({
     } else {
       provider = "The server";
       const tokenUrl = safeHttpsUrl(secret.token_endpoint || "");
-      if (!tokenUrl) return ended("Not connected: connect it again in the ULTRON app.");
+      if (!tokenUrl) return ended("Not connected: connect it again in the eDots app.");
       const { extra, opts } = clientParams(secret);
       t = await tokenRequest(tokenUrl.href, { grant_type: "refresh_token", refresh_token: secret.refresh_token,
         client_id: secret.client_id, resource: secret.resource || undefined, ...extra }, opts);
     }
     if (!t.ok) {
       if (t.json.error === "invalid_grant" || t.json.error === "unauthorized_client") {
-        return ended(`${provider} ended this sign-in (${providerError(t)}): connect it again in the ULTRON app.`);
+        return ended(`${provider} ended this sign-in (${providerError(t)}): connect it again in the eDots app.`);
       }
       const why = `${provider} did not give a new access token (${providerError(t)}); try again later.`;
       await env[db].prepare("UPDATE edots_connector SET last_error=?,updated=? WHERE id=?").bind(why, now, id).run();
@@ -1109,7 +1109,7 @@ export function makeConnectors({
     if (path === "/oauth/callback") {
       return callback(request, env).catch((e) => {
         console.log(`connectors callback: ${e && e.name}`);
-        return page("Sign-in not completed", "Something went wrong. Tap Connect again in the ULTRON app.", 500);
+        return page("Sign-in not completed", "Something went wrong. Tap Connect again in the eDots app.", 500);
       });
     }
     if (path !== "/api/edots/connectors" && !path.startsWith("/api/edots/connectors/")) return null;

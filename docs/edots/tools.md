@@ -109,7 +109,7 @@ eDots reads it as a runner's output file (DuckDB later).
 ## portal_call
 
 `edots_tools::portal::PortalCall`, for the analyst: one read-only call to a portal API on the saved login, found
-first with `api_search`. eDots runs `ultron portal-call` (the Rust CLI of the workings,
+first with `api_search`. eDots runs `edots-ops portal-call` (the Rust CLI of the workings,
 `rust/crates/ops-cli/src/portal_call.rs`) and saves the answer in the task's folder; the model gets the status,
 size and the first 4000 characters.
 
@@ -121,9 +121,9 @@ size and the first 4000 characters.
   PATCH or DELETE; the same clients, logins and retries as the workings; the live switch `EDOTS_RUST_LIVE=1`; the
   log line has only portal, method, path, status and size (the run logs are public), the answer stays in the job.
 - **When:** only in live mode. edots-chat.yml sets `EDOTS_PORTAL_CALL=1`, the live switch and the portal logins
-  only for `mode: live`, and gets the `ultron` binary with `.github/actions/rust-shadow`. A shadow run never calls a
+  only for `mode: live`, and gets the `edots-ops` binary with `.github/actions/rust-shadow`. A shadow run never calls a
   portal.
-- **On a PC:** `EDOTS_RUST_LIVE=1 ultron portal-call --portal myntra --path /api/boot/partners --out answer.json`.
+- **On a PC:** `EDOTS_RUST_LIVE=1 edots-ops portal-call --portal myntra --path /api/boot/partners --out answer.json`.
 
 ## drive_files and drive_read (the saved reports)
 

@@ -1,6 +1,6 @@
 [package]
 name = "edots-registry"
-description = "eDots API registry: the portal API calls Ultron has seen (docs/knowledge/api/), machine-readable, and the api_search tool"
+description = "eDots API registry: the portal API calls eDots has seen (docs/knowledge/api/), machine-readable, and the api_search tool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

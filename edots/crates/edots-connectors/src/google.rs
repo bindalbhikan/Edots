@@ -677,7 +677,7 @@ impl ConnectorGoogleToken {
             .find(|c| want.is_empty() || c.id == want)
             .ok_or_else(|| {
                 anyhow!(
-                    "no Google account with Gmail is connected (ULTRON app > eDots > Connectors)"
+                    "no Google account with Gmail is connected (eDots app > eDots > Connectors)"
                 )
             })
     }

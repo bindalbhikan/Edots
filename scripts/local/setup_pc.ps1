@@ -9,7 +9,7 @@
 #   - private files (.env, service_account.json, myntra_session*.json): a copy on Drive in
 #     AGENT-PRIVATE\ULTRON, copied back here when missing (-Backup refreshes the Drive copy)
 #   - Claude Code's memory for this project: a junction to AGENT-MEMORY\AGENT-ULTRON-BINDAL on Drive
-#   - the Python venv: %LOCALAPPDATA%\Ultron\venv (off Drive), built by uv from uv.lock
+#   - the Python venv: %LOCALAPPDATA%\eDots\venv (off Drive), built by uv from uv.lock
 # On a new PC: let Google Drive for desktop sync the folder, then run this script.
 
 param([switch]$Backup)
@@ -64,8 +64,8 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
 }
 # The project folder is on Google Drive: it holds source code only (owner, 5 Dec 2026: a .venv there was ~10,000
-# files for Drive to sync). The venv and every cache live on this PC in %LOCALAPPDATA%\Ultron, never in $root.
-$local = Join-Path $env:LOCALAPPDATA "Ultron"
+# files for Drive to sync). The venv and every cache live on this PC in %LOCALAPPDATA%\eDots, never in $root.
+$local = Join-Path $env:LOCALAPPDATA "eDots"
 $venv = Join-Path $local "venv"
 foreach ($pair in @(@("UV_PROJECT_ENVIRONMENT", $venv), @("PYTHONPYCACHEPREFIX", (Join-Path $local "pycache")),
                     @("RUFF_CACHE_DIR", (Join-Path $local "ruff-cache")))) {
@@ -79,7 +79,7 @@ foreach ($junk in @(".venv", ".pytest_cache", ".ruff_cache")) {   # left by an o
 Push-Location $root
 try {
     # uv's own Python, never the Microsoft Store one: the Store Python quietly writes %LOCALAPPDATA% into its
-    # package folder, so the bots' output (%LOCALAPPDATA%\Ultron\output) landed out of sight (23 Nov 2026)
+    # package folder, so the bots' output (%LOCALAPPDATA%\eDots\output) landed out of sight (23 Nov 2026)
     $cfg = Join-Path $venv "pyvenv.cfg"
     if ((Test-Path $cfg) -and (Select-String -Path $cfg -Pattern "WindowsApps|cpython-3.1[3-9]" -Quiet)) {
         Write-Output "venv not on uv's own Python 3.12: rebuilt"

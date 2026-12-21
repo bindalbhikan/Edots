@@ -64,7 +64,7 @@ impl Hub {
         }
         if !builtin::is_session(&c.kind) && c.status != "connected" {
             bail!(
-                "{id} is not connected ({}): the owner connects it in the ULTRON app (eDots > Connectors)",
+                "{id} is not connected ({}): the owner connects it in the eDots app (eDots > Connectors)",
                 c.status
             );
         }

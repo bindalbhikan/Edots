@@ -1,5 +1,5 @@
 name: Set up the bots
-description: Python 3.12 with Ultron and its report workings (exact versions of uv.lock), plus LibreOffice when a sheet picture is wanted
+description: Python 3.12 with eDots and its report workings (exact versions of uv.lock), plus LibreOffice when a sheet picture is wanted
 inputs:
   libreoffice:
     description: "true = install LibreOffice + poppler for --snapshot"
@@ -21,7 +21,7 @@ runs:
         version: "0.13.8"
         enable-cache: true
         cache-dependency-glob: uv.lock
-    # Ultron with the report workings, from this checkout
+    # eDots with the report workings, from this checkout
     - run: |
         uv export --frozen --no-dev --no-hashes --no-emit-project --extra workings -o "$RUNNER_TEMP/requirements.txt" -q
         uv pip install --system -r "$RUNNER_TEMP/requirements.txt"

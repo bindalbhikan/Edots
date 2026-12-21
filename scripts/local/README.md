@@ -16,7 +16,7 @@ folder; the script restores them from Drive when they are missing.
 ## Run
 
 ```
-%LOCALAPPDATA%\Ultron\venv\Scripts\python run.py <bot> [options]
+%LOCALAPPDATA%\eDots\venv\Scripts\python run.py <bot> [options]
 ```
 
 Bots: `sale`, `vms`, `ajio-tat`, `ajio-spf`, `returns`, `myntra-spf`, `ajio-ads`.
@@ -28,17 +28,17 @@ Bots: `sale`, `vms`, `ajio-tat`, `ajio-spf`, `returns`, `myntra-spf`, `ajio-ads`
 | sale, vms, ajio-tat | `--no-drive --no-telegram` |
 | ajio-spf | `--dry-run --no-upload --no-telegram` (posts nothing on AJIO) |
 
-Results and the log go to `%LOCALAPPDATA%\Ultron\output\<bot>\` (outside the source code, `edots/core/paths.py`;
+Results and the log go to `%LOCALAPPDATA%\eDots\output\<bot>\` (outside the source code, `edots/core/paths.py`;
 `EDOTS_OUTPUT` names another folder). It holds customer data: delete what you no longer need.
 
-`run_local.bat <bot> [options]` does the same and appends the output to `%LOCALAPPDATA%\Ultron\output\local_run.log`
+`run_local.bat <bot> [options]` does the same and appends the output to `%LOCALAPPDATA%\eDots\output\local_run.log`
 (for Windows Task Scheduler).
 
 ## Rules
 
 ### Serena onboarding
 
-Activate project `ULTRON` at `G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDAL` through Serena. Read its initial instructions, then the
+Activate project `eDots` at `G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDAL` through Serena. Read its initial instructions, then the
 `core` memory; the onboarding notes cover shared rules, stack, commands, completion checks and the
 workings, services and app boundaries. `.serena/project.yml` and reviewed `.serena/memories/` are
 versioned; cache and local configuration are ignored. Never put credentials or business data in memories.
@@ -67,7 +67,7 @@ that matters lives only on a PC:
 * private files (`.env`, `service_account.json`, `myntra_session*.json`): a copy on Drive in
   `AGENT\AGENT-PRIVATE\ULTRON`; run the script with `-Backup` after changing one;
 * Claude Code's memory for this project: on Drive in `AGENT\AGENT-MEMORY\AGENT-ULTRON-BINDAL`, linked;
-* the venv: `%LOCALAPPDATA%\Ultron\venv` on the PC (never in the Drive folder: source only), rebuilt by uv from `uv.lock`.
+* the venv: `%LOCALAPPDATA%\eDots\venv` on the PC (never in the Drive folder: source only), rebuilt by uv from `uv.lock`.
 
 On a new PC, no admin:
 
@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File "G:\My Drive\BINDAL EXPORTS\AGENT\AGENT
 ```
 
 It restores the private files from Drive, links the memory folder (notes already on the PC are copied to
-Drive first), installs uv if missing and builds the venv in `%LOCALAPPDATA%\Ultron\venv` (all extras, plus pytest, ruff, pyright),
+Drive first), installs uv if missing and builds the venv in `%LOCALAPPDATA%\eDots\venv` (all extras, plus pytest, ruff, pyright),
 setting `UV_PROJECT_ENVIRONMENT`, `PYTHONPYCACHEPREFIX` and `RUFF_CACHE_DIR` there for the user; an old `.venv`,
 `.pytest_cache` or `.ruff_cache` in the project folder is removed. Safe to run again.
 

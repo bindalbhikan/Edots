@@ -18,7 +18,7 @@ eDots is its own Cargo workspace, `edots/`, next to `rust/` (the workings). It i
 | `edots-router` | The AI router: providers, the owner's priority per tier, key rotation, fallbacks, circuit breaker, budgets, the call log |
 | `edots-tools` | The tool registry (JSON schema from each tool's Rust type) and the tools: runners, files, knowledge search, web, memory, approvals |
 | `edots-agent` | The coordinator, sub-agents defined as data, the task loop and the self-check |
-| `edots-mcp` | eDots's MCP server (`rmcp`), bearer token per client with scopes |
+| `edots-mcp` | eDots' MCP server (`rmcp`), bearer token per client with scopes |
 | `edots-docsearch` | `docs_search`: tantivy keyword search over the portal docs (feature `tantivy`); [tools.md](tools.md) |
 | `edots-webread` | `web_read`: one public page's readable text, with the address and refusal rules of [tools.md](tools.md) |
 | `edots-websearch` | `web_search`: SearXNG, then Brave Search API; refuses queries with customer data ([tools.md](tools.md)) |
@@ -43,7 +43,7 @@ Telegram / app ──> worker (bindal-telegram-bot) ──> GitHub Actions: edot
    the owner's rules.
 2. **Open a task** (`agent_task`), then **plan** (the first step), **delegate** to sub-agents (a stand-alone brief
    each), let them **work** (every tool call is an `agent_step`), take their **reports**, **check** and **answer**.
-3. A step that changes anything outside Ultron goes through `propose`, which calls the worker's existing
+3. A step that changes anything outside eDots goes through `propose`, which calls the worker's existing
    `/api/approval` (Approve / Reject card, one use, 24 hours) and records the approval on the task. Only the owner's
    tap starts it.
 

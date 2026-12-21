@@ -51,7 +51,7 @@ if ($FromClipboard) {
     if ($ghToken -notmatch '^(github_pat_|ghp_)\w+$') { throw "Clipboard does not hold a GitHub token - copy it and run again" }
     Set-Clipboard -Value " "
 } else {
-    $secure = Read-Host "Paste the GitHub fine-grained token (Actions: read & write on Ultron)" -AsSecureString
+    $secure = Read-Host "Paste the GitHub fine-grained token (Actions: read & write on eDots)" -AsSecureString
     $ghToken = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 }
 $webhookSecret = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })

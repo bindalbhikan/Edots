@@ -1,8 +1,8 @@
-//! Seller portals that Ultron reaches with its own sessions (no OAuth): Myntra (four seller accounts), AJIO and
-//! Flipkart. Their login state comes from the 8 AM login check; their tools are Ultron's workings of that portal
+//! Seller portals that eDots reaches with its own sessions (no OAuth): Myntra (four seller accounts), AJIO and
+//! Flipkart. Their login state comes from the 8 AM login check; their tools are eDots' workings of that portal
 //! (agent.toml [actions]): an `auto` one runs at once, any other goes on the Approve card as itself.
 //!
-//! Meesho and Nykaa have no Ultron client yet. Adding one means: a read-only client in Rust (orders, returns,
+//! Meesho and Nykaa have no eDots client yet. Adding one means: a read-only client in Rust (orders, returns,
 //! payments) on the same session design, a login check line (so the row shows logged in / ended), the session
 //! capture on the PC, and its workings listed in [`workings`]. Until then their rows show "coming" and have no tools.
 
@@ -21,7 +21,7 @@ use crate::model::{Access, Connector, ToolInfo};
 
 pub struct Portal;
 
-/// Ultron's workings of a portal (agent.toml action names).
+/// eDots' workings of a portal (agent.toml action names).
 pub fn workings(kind: &str) -> &'static [&'static str] {
     match kind {
         "myntra" => &[
@@ -72,9 +72,9 @@ fn status_text(c: &Connector) -> String {
     let state = match c.status.as_str() {
         "connected" => "logged in",
         "ended" => {
-            "login ended: the owner has to reconnect it (ULTRON app > eDots > Connectors > Reconnect)"
+            "login ended: the owner has to reconnect it (eDots app > eDots > Connectors > Reconnect)"
         }
-        "coming" => "no Ultron client yet",
+        "coming" => "no eDots client yet",
         "needs_auth" => "not checked yet",
         _ => "could not be checked",
     };
@@ -105,7 +105,7 @@ impl Builtin for Portal {
             ),
             info(
                 "portal_working",
-                "Run one of Ultron's workings of this portal. A report runs at once; a working that changes something on the portal is sent to the owner's Approve card. Never say it ran before it did.",
+                "Run one of eDots' workings of this portal. A report runs at once; a working that changes something on the portal is sent to the owner's Approve card. Never say it ran before it did.",
                 schema::<WorkingArgs>(),
                 true,
                 false,

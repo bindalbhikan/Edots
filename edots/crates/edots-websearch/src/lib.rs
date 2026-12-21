@@ -1,4 +1,4 @@
-//! `web_search`: eDots's own web search (docs/edots/tools.md). Providers are tried in order until one answers:
+//! `web_search`: eDots' own web search (docs/edots/tools.md). Providers are tried in order until one answers:
 //!
 //! 1. **SearXNG** (open source, no key) at `EDOTS_SEARXNG_URL`: in GitHub Actions a `searxng/searxng` service
 //!    container of the same job, with `edots/searxng/settings.yml` (JSON answers on, no rate limiter for its only

@@ -42,7 +42,7 @@ DASHBOARD_PAGE = "https://bindal-dashboard.bhikan-serein.workers.dev"
 # edots-chat.yml but only saves its task (starts, proposes and sends nothing); "live" = eDots answers instead.
 EDOTS_MODE = "shadow"
 
-# What Ultron may start after an Approve tap (ultron/worker/agent.js): the same workflows
+# What eDots may start after an Approve tap (ultron/worker/agent.js): the same workflows
 # and inputs as [actions] in ../agent.toml (keep the two lists the same).
 # Actions are generated from agent.toml into actions.json; no second registry.
 
@@ -52,7 +52,7 @@ service = "ultron-app-api"
 
 # Latest numbers of each bot for the dashboard (worker/../dashboard reads the same namespace).
 # The bots POST them to /api/push/<key> with the DASHBOARD_TOKEN secret.
-# Workers AI (free daily allocation) for Ultron: POST /api/ai with the DASHBOARD_TOKEN.
+# Workers AI (free daily allocation) for eDots: POST /api/ai with the DASHBOARD_TOKEN.
 [ai]
 binding = "AI"
 

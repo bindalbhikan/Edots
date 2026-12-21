@@ -1,4 +1,4 @@
-# This seller's setup of Ultron (github.com/bindalbhikan/Ultron). Every key: examples/agent.example.toml there.
+# This seller's setup of eDots (github.com/bindalbhikan/Ultron). Every key: examples/agent.example.toml there.
 # No secrets here (the repo is public): logins and tokens stay in GitHub secrets / .env.
 
 [company]
@@ -111,7 +111,7 @@ total = 8               # sub-agents in one task
 steps_per_agent = 25    # tool calls before a sub-agent must report
 daily_budget_usd = 0.0  # paid providers (deepseek, openai, anthropic) are used only above 0
 
-# eDots's own actions: only eDots starts them (the worker and the Python agent do not know them); read-only, so auto.
+# eDots' own actions: only eDots starts them (the worker and the Python agent do not know them); read-only, so auto.
 [edots.actions]
 scrape = { workflow = "edots-scrape.yml", inputs = ["recipe", "task_id"], about = "Public web pages to JSON with Scrapling, by recipe (a file under edots/scrape/recipes/ or the recipe JSON): no logins, robots.txt kept, stops on a CAPTCHA. The JSON is the run's scrape-result file", auto = true }
 

@@ -1,4 +1,4 @@
-//! eDots's settings from the repo's `agent.toml` (no secrets): [company], [github], [worker], [knowledge],
+//! eDots' settings from the repo's `agent.toml` (no secrets): [company], [github], [worker], [knowledge],
 //! [actions] (the only workflows any agent may start) and [edots] (sub-agents, model priority, limits, commands).
 
 use std::collections::{BTreeMap, HashMap};
@@ -20,7 +20,7 @@ pub struct Action {
     /// Only makes a report: runs at once when asked. Every other action waits for the owner's Approve.
     #[serde(default)]
     pub auto: bool,
-    /// eDots's own action (agent.toml [edots.actions]): eDots starts its workflow itself; the worker and the Python
+    /// eDots' own action (agent.toml [edots.actions]): eDots starts its workflow itself; the worker and the Python
     /// agent do not know it. Only `auto` ones are allowed.
     #[serde(default, skip)]
     pub own: bool,
@@ -247,7 +247,7 @@ impl EdotsConfig {
         }
         let mut actions = raw.actions;
         for (name, mut a) in raw.edots.actions {
-            // eDots's own actions only read (they run without the owner's tap) and never shadow a shared one
+            // eDots' own actions only read (they run without the owner's tap) and never shadow a shared one
             if !a.auto || actions.contains_key(&name) {
                 continue;
             }

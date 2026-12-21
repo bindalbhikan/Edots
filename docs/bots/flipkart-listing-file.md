@@ -33,6 +33,6 @@ The monthly **payment** report is already saved by `portal-reports` (the 2nd: Fl
 
 `rust/docs/shadows.md`: each run records the listings it read (the fields the file uses, with the first package) and
 the stock answer, with the rows and message it made, in `output/shadow/flipkart-listing-file/bundle.json`
-(`RUST_SHADOW`, on). The prebuilt Rust `ultron shadow flipkart-listing-file` rebuilds the rows, their order and the
+(`RUST_SHADOW`, on). The prebuilt Rust `edots-ops shadow flipkart-listing-file` rebuilds the rows, their order and the
 message and compares (4 checks). It sends nothing, writes no file and never fails the run; the public log shows
 counts only.

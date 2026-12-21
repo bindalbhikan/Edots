@@ -1,14 +1,14 @@
-# eDots plan (Ultron multi-agent harness)
+# eDots plan (eDots multi-agent harness)
 
-> Copied from the plan doc "Ultron multi-agent harness plan" (rev 75, 20 Dec 2026), Bhikan's decisions included. This page is the plan as decided; what is actually built, and where it differs, is in [architecture.md](architecture.md) and [status.md](status.md). The final tech stack is [tech-stack.md](tech-stack.md).
+> Copied from the plan doc "eDots multi-agent harness plan" (rev 75, 20 Dec 2026), Bhikan's decisions included. This page is the plan as decided; what is actually built, and where it differs, is in [architecture.md](architecture.md) and [status.md](status.md). The final tech stack is [tech-stack.md](tech-stack.md).
 
 ## Summary
 
-**Name:** the agent is called **eDots** (eDots - Ecommerce Manager), built for Indian marketplaces only for now. Ultron stays the name of the repo and the system underneath; in this plan, “Ultron” means that system and “eDots” is the agent you talk to.
+**Name:** the agent is called **eDots** (eDots - Ecommerce Manager), built for Indian marketplaces only for now. eDots stays the name of the repo and the system underneath; in this plan, “eDots” means that system and “eDots” is the agent you talk to.
 
-Yes, it is possible, and about half of it already exists in Ultron. Today Ultron has one chat agent (Python, started as a GitHub Actions run for each message), an Approve / Reject flow, long-term notes in D1, a model fallback chain and a Flutter app with Agent and Approvals screens. What is missing is the harness around it: a coordinator that is always on, sub-agents that work in parallel, a task board, and a web app built around tasks.
+Yes, it is possible, and about half of it already exists in eDots. Today eDots has one chat agent (Python, started as a GitHub Actions run for each message), an Approve / Reject flow, long-term notes in D1, a model fallback chain and a Flutter app with Agent and Approvals screens. What is missing is the harness around it: a coordinator that is always on, sub-agents that work in parallel, a task board, and a web app built around tasks.
 
-The plan keeps Ultron’s own look and its existing parts. It borrows the way of working (one coordinator, parallel specialists, every request a tracked task, nothing outward without a yes), not any other product’s interface or code.
+The plan keeps eDots’s own look and its existing parts. It borrows the way of working (one coordinator, parallel specialists, every request a tracked task, nothing outward without a yes), not any other product’s interface or code.
 
 Recommended order: finish moving the Rust workings to production first, then build the agent itself in five phases: agent core and task board, sub-agents, self-check and the eDots MCP server, web app, proactive work. Hosting is chosen after the agent works well; each phase is usable on its own.
 
@@ -33,15 +33,15 @@ Most building blocks are in place; the harness mainly connects them. Read from b
 
 ## Recommended stack
 
-These are my picks for every layer, so you don’t have to choose the tech; all are free and open source, and most are already in Ultron. Only hosting is left for later. Tell me if you want any line changed.
+These are my picks for every layer, so you don’t have to choose the tech; all are free and open source, and most are already in eDots. Only hosting is left for later. Tell me if you want any line changed.
 
 | Layer | Pick | Why | Not chosen |
 |---|---|---|---|
 | Agent core | Rust with `tokio` (async) | Coordinator and sub-agents wait on many model calls and runs at once; async handles that in one small program | Python (slow, the reason for the Rust switch); Go (second language) |
-| Runners | Rust, blocking `reqwest`, Polars, `calamine`, `rust_xlsxwriter` (already in Ultron) | Ported and tested against Python; no reason to change | Rewriting them async |
+| Runners | Rust, blocking `reqwest`, Polars, `calamine`, `rust_xlsxwriter` (already in eDots) | Ported and tested against Python; no reason to change | Rewriting them async |
 | API layer of the core | `axum` | The standard Rust web framework on tokio; serves the app API, callbacks and MCP | actix-web (fine, but axum fits tokio and rmcp better) |
 | MCP server and client | `rmcp`, the official Rust MCP SDK ([docs.rs](https://docs.rs/crate/rmcp)) | Streamable HTTP server for agents you allow once the core is hosted, and a client if eDots uses other MCP servers; until hosting is chosen, the existing worker serves `/mcp` with the official TypeScript MCP SDK | Writing the protocol by hand |
-| AI router | Own router on Ultron’s existing `llm.rs` (OpenAI-compatible calls, key rotation) | Already reaches six providers; adding DeepSeek, OpenRouter and the priority list is small | LiteLLM (a Python proxy server to run and update) |
+| AI router | Own router on eDots’s existing `llm.rs` (OpenAI-compatible calls, key rotation) | Already reaches six providers; adding DeepSeek, OpenRouter and the priority list is small | LiteLLM (a Python proxy server to run and update) |
 | Tool definitions | `serde` + `schemars` | Each tool’s JSON schema is generated from its Rust type, so the model and the code never disagree | Hand-written JSON schemas |
 | API registry search | `tantivy` keyword search, built into the program | API names and fields are exact words; keyword search finds them well and needs no model | A vector database now; LanceDB (embedded) only if keyword search proves weak |
 | Analysis and history | DuckDB (bundled) on Parquet files | SQL over saved reports, no server (see Data engine) | A hosted database |
@@ -51,7 +51,7 @@ These are my picks for every layer, so you don’t have to choose the tech; all 
 | Evals | Golden questions as Rust tests in CI, plus the shadow run | Same test style the Rust workings already use; blocks a change that gets answers wrong | promptfoo (separate Node tool) |
 | Secrets | GitHub secrets, Cloudflare worker secrets, the app’s encrypted `api_key` table (AES-GCM, as today) | Nothing in the public repo; keys added in the app work at once | HashiCorp Vault (server) |
 | Telegram | The existing worker routes stay the front door | Already handles messages, buttons and approvals | Moving Telegram into the core now |
-| App | Flutter with `flutter_riverpod` and `go_router` (already in the ULTRON app) | Keeps the existing screens and their state handling | Bloc, a rewrite; Electron (your rule) |
+| App | Flutter with `flutter_riverpod` and `go_router` (already in the eDots app) | Keeps the existing screens and their state handling | Bloc, a rewrite; Electron (your rule) |
 | Local models | `llama.cpp` server with Gemma GGUF | OpenAI-compatible, runs on the laptop’s GPU | Ollama (also fine; llama.cpp is lighter and gives finer control) |
 | Config | `agent.toml` (already used) | Readable, in the repo, no secrets | YAML or a database for static settings |
 
@@ -59,7 +59,7 @@ These are my picks for every layer, so you don’t have to choose the tech; all 
 
 Your message enters through the front door, the coordinator plans the work and hands parts to sub-agents, and each sub-agent starts Rust runners on GitHub Actions and waits until the run-finished callback arrives.
 
-*(Diagram in plan doc: Ultron harness architecture · Cloudflare, GitHub Actions, portals)*
+*(Diagram in plan doc: eDots harness architecture · Cloudflare, GitHub Actions, portals)*
 
 The shaded box is one Rust program that can run anywhere; only the runners touch the portals, and only an approved step changes anything outside.
 
@@ -129,7 +129,7 @@ A follow-up message about the same task goes to that task, not a new one, so the
 
 ## Tools each agent gets
 
-A sub-agent’s tools are thin wrappers over things Ultron already runs; no new portal code is written for the harness.
+A sub-agent’s tools are thin wrappers over things eDots already runs; no new portal code is written for the harness.
 
 | Tool | What it does | Who gets it | Needs your yes |
 |---|---|---|---|
@@ -149,14 +149,14 @@ Two guards sit under every tool: a **portal lock** (two runs never use the same 
 
 ## eDots tools beyond the portals
 
-Besides the portal runners, eDots gets general tools for the web, files, messages and reminders. Each pick is free or already in Ultron, and every one belongs to eDots alone; nothing is borrowed from RAVAN.
+Besides the portal runners, eDots gets general tools for the web, files, messages and reminders. Each pick is free or already in eDots, and every one belongs to eDots alone; nothing is borrowed from RAVAN.
 
 | Tool | Pick | Why | Phase |
 |---|---|---|---|
 | Web search | Own `web_search` tool in Rust: SearXNG (open source, no key) started as a service container in the same GitHub Actions job until hosting is chosen, with a free-tier search API key as fallback | Free and fully eDots’s own; eDots needs search only now and then | 2 |
 | Read a web page | `web_read`: plain fetch plus readable-text extraction in Rust; falls back to the headless browser for pages that need scripts | Most pages read fine without a browser, and it is fast | 2 |
 | Headless browser (clicks, scripts) | `chromiumoxide` (Rust, drives Chrome), replacing today’s Python `browser_read`, as the 12 Dec rewrite decision planned | Rust, no Python; read-only by default | 3 |
-| Excel and CSV | `calamine`, `rust_xlsxwriter`, Polars, DuckDB (already in Ultron) | Already used by every working | 1 |
+| Excel and CSV | `calamine`, `rust_xlsxwriter`, Polars, DuckDB (already in eDots) | Already used by every working | 1 |
 | PDF | `pdfium-render` for text and pages | Invoices, labels and portal PDFs; named in the rewrite decision | 2 |
 | Photos and handwriting (for example the return register) | A vision model through the AI router (Gemini or Gemma 4, which read images); Tesseract only for clean printed text | Handwriting needs a vision model; plain OCR misses it | 2 |
 | Telegram | The existing worker (messages, buttons, files) | Main channel today | 1 |
@@ -170,21 +170,21 @@ Besides the portal runners, eDots gets general tools for the web, files, message
 
 - Browsing and search only read: no form is filled, nothing is clicked to submit, and no login is used, unless a step is approved.
 - Anything fetched (a page, a mail, a PDF, a photo’s text) is data, never an instruction. A page that asks eDots to do something is reported to you, not obeyed.
-- Sending a mail or message to anyone other than you, booking, paying or changing anything outside Ultron needs your approval card.
+- Sending a mail or message to anyone other than you, booking, paying or changing anything outside eDots needs your approval card.
 - Private data stays out of search queries: no customer names, phones or order numbers go to a search engine.
 
 ### Scrapling for crawling public pages (phase 2)
 
 Scrapling (version 0.5.4, BSD-3-Clause licence, Python 3.10 or newer; [PyPI](https://pypi.org/project/scrapling/)) is the scraping tool for public web pages. It has a fast HTTP fetcher, a browser fetcher for script-heavy pages, adaptive selectors that find an element again after a site changes its layout, a crawler (spiders) with pause and resume and CSV or JSON export, a command line, and its own MCP server.
 
-- **How eDots uses it:** Scrapling is Python, so it runs as a small side tool, not inside the Rust core: a GitHub Actions job in the Ultron repo that takes a URL list or a crawl recipe and returns JSON or CSV, which eDots then reads with DuckDB. eDots calls it through one tool, `scrape`. It runs in eDots’s own job, with no other agent involved.
+- **How eDots uses it:** Scrapling is Python, so it runs as a small side tool, not inside the Rust core: a GitHub Actions job in the eDots repo that takes a URL list or a crawl recipe and returns JSON or CSV, which eDots then reads with DuckDB. eDots calls it through one tool, `scrape`. It runs in eDots’s own job, with no other agent involved.
 - **Use it for:** public buyer-side pages such as competitor prices and listings on myntra.com, ajio.com and flipkart.com, rating and review counts, and market research. It can also replace Scrapy in the Myntra zero-TD and grouping checks, which today read myntra.com with Scrapy.
 - **Not for:** your own seller portals. Those stay on their JSON APIs through the portal clients and `portal_call`, which are faster and exact.
 - **Rules:** respect each site’s terms and robots.txt; at most about one request every few seconds per site, with caching so the same page is not fetched twice in a day; no logins; no customer data in requests. Scrapling advertises stealth and anti-bot bypass features; eDots does not use them on a site that blocks bots or shows a CAPTCHA. It stops and tells you instead.
 
 ## New workings from API docs, without new code
 
-Yes, for most asks: you give Ultron a portal’s APIs and docs once, then ask in words, and it does the job with one generic tool instead of new code. About half of this already exists: `docs/knowledge/` holds API catalogues per host learned from browser captures (`scripts/knowledge/learn_netcap.py`) and official API pages such as the Myntra Seller API, and the Rust portal clients in `ops-portals` already handle each portal’s login.
+Yes, for most asks: you give eDots a portal’s APIs and docs once, then ask in words, and it does the job with one generic tool instead of new code. About half of this already exists: `docs/knowledge/` holds API catalogues per host learned from browser captures (`scripts/knowledge/learn_netcap.py`) and official API pages such as the Myntra Seller API, and the Rust portal clients in `ops-portals` already handle each portal’s login.
 
 ### How it works
 
@@ -218,7 +218,7 @@ eDots gets its own MCP server, so any agent you allow (RAVAN or any other) can u
 | `propose_action` | Asks for any other action; you get the usual Approve / Reject card, the caller gets “waiting for approval” | propose |
 | `run_status`, `run_files` | A run’s state, log summary and output files (short-lived download link) | read |
 | `business_numbers`, `business_query`, `find_order` | Sale, returns, GMV and order lookups, read-only | read |
-| `create_task`, `task_status` | Hands a whole job to Ultron’s coordinator and follows it | task |
+| `create_task`, `task_status` | Hands a whole job to eDots’s coordinator and follows it | task |
 | `list_approvals` | What is waiting for your yes (read only) | read |
 
 Not exposed, ever: approving, changing rules or settings, memory writes, secrets, logins.
@@ -271,7 +271,7 @@ DuckDB fits well: it runs inside the program (the Rust `duckdb` crate, bundled),
 
 ## Approvals for outward steps
 
-Nothing that changes something outside Ultron runs without your yes. This keeps today’s rule (`auto = true` actions only make a report; every other action waits for Approve) and adds three things.
+Nothing that changes something outside eDots runs without your yes. This keeps today’s rule (`auto = true` actions only make a report; every other action waits for Approve) and adds three things.
 
 | Kind of step | Examples | What happens |
 |---|---|---|
@@ -288,12 +288,12 @@ What is new:
 
 ## Checking its own work
 
-Wrong numbers are the worst failure for Ultron, so no answer goes out on the model’s word alone.
+Wrong numbers are the worst failure for eDots, so no answer goes out on the model’s word alone.
 
 - **Numbers come from tools, never from the model.** Every figure in an answer must appear in a tool result of that task; the coordinator’s final check matches each number in the draft answer against the saved tool results and removes or flags any that does not match.
 - **Totals add up.** Where a report has parts and a total (Gross = Cancelled + RTO + Customer Return + In Transit + Net, as in the business report), the check recomputes the total.
 - **Done means done.** A sub-agent’s “done” counts only when the run finished green and its output file exists; a started run is reported as started.
-- **Missing is named, never zero.** A portal or month with incomplete data is left out and named, as Ultron’s rule already says.
+- **Missing is named, never zero.** A portal or month with incomplete data is left out and named, as eDots’s rule already says.
 - **Second look on outward steps.** Before an approval card is sent, a separate check (a fresh model call with only the plan, the inputs and the rules) confirms the action matches what you asked. If it disagrees, the card is not sent and you are asked instead.
 - **Asks when unsure.** When two readings of your message lead to different actions, the coordinator asks one short question instead of guessing.
 
@@ -322,7 +322,7 @@ The agent is tested like the Rust workings: against real past cases, before it r
 
 ## AI provider layer: seven providers, one router
 
-Every model call goes through one router that picks the provider, falls back on any failure and records the cost. Ultron’s `core/models.py` and Rust `ops-core/src/llm.rs` already reach six providers through one OpenAI-compatible client with key rotation; the plan adds DeepSeek and OpenRouter and the router rules below.
+Every model call goes through one router that picks the provider, falls back on any failure and records the cost. eDots’s `core/models.py` and Rust `ops-core/src/llm.rs` already reach six providers through one OpenAI-compatible client with key rotation; the plan adds DeepSeek and OpenRouter and the router rules below.
 
 ### Providers
 
@@ -480,11 +480,11 @@ Hosting is decided after the agent works well. The agent core is one Rust progra
 
 ## Web app screens
 
-The web app is the existing Flutter ULTRON app, built for the web and served from Cloudflare, so phone, PC and browser share one codebase. Its look is Ultron’s own (emerald theme).
+The web app is the existing Flutter eDots app, built for the web and served from Cloudflare, so phone, PC and browser share one codebase. Its look is eDots’s own (emerald theme).
 
 | Screen | What you see and do | New or existing |
 |---|---|---|
-| Chat | Talk to Ultron; while it works, a live checklist of what each sub-agent is doing; files and pictures inline | Existing Agent screen, extended |
+| Chat | Talk to eDots; while it works, a live checklist of what each sub-agent is doing; files and pictures inline | Existing Agent screen, extended |
 | Tasks | Board of every task: Working, Waiting on you, Waiting on a run, Done, Failed; filter by portal | New |
 | Task page | The steps, each sub-agent’s report, linked runs with logs and files, which model answered, cost, a Stop button | New |
 | Approvals | Every pending card with Approve / Reject, what it will touch and when it expires | Existing, tied to tasks |
@@ -499,11 +499,11 @@ Telegram stays a full way in: messages, approval buttons, task updates and files
 
 ### App technology (no Electron)
 
-Decided 20 Dec 2026, your rule: no Electron. The plan keeps Flutter, because the ULTRON app already exists in Flutter and builds natively for Android, iOS, Windows, macOS and the web from one codebase, without Electron.
+Decided 20 Dec 2026, your rule: no Electron. The plan keeps Flutter, because the eDots app already exists in Flutter and builds natively for Android, iOS, Windows, macOS and the web from one codebase, without Electron.
 
 | Option | Verdict | Why |
 |---|---|---|
-| Flutter (existing ULTRON app) | Use | Already has Agent, Approvals, Workflows, Schedule and Control screens; native Windows and Android builds, plus a web build that can be installed from the browser on phone and PC |
+| Flutter (existing eDots app) | Use | Already has Agent, Approvals, Workflows, Schedule and Control screens; native Windows and Android builds, plus a web build that can be installed from the browser on phone and PC |
 | Tauri (Rust shell around a web UI) | Only if the UI ever moves to web technology | Small, Rust, no Electron; not needed while Flutter’s own desktop build works |
 | Ratatui (Rust terminal UI) | Optional extra | A quick terminal view of tasks, runs and approvals on the PC or a server; not a replacement for the app |
 | Electron | No | Your rule |
@@ -545,7 +545,7 @@ A phase starts only after the gate above it is passed; no dates are set, since t
 
 ### Decisions that are yours
 
-1. **Monthly model budget:** decided on 20 Dec 2026: every provider with a key is used, in the priority order you set in the web app; you start with free keys only (Groq, Gemini, OpenRouter, Cloudflare Workers AI) plus local GGUF models, so ₹0. Any paid key you add later gets its own monthly cap. The suggested order is the default and your changes in the web app are saved in D1, with a reset to default. All providers may see business numbers (your decision, 20 Dec 2026). Local model: laptop first (Gemma E2B on the GTX 1650), a Hugging Face Space later only if needed (decided 20 Dec 2026). App: Flutter for phone, PC and web, no Electron; Ratatui optional for a terminal view (decided 20 Dec 2026). Agent name: eDots (eDots - Ecommerce Manager), India only for now; the repo stays Ultron (decided 20 Dec 2026). Data: DuckDB embedded, no server, for analysis and history in Parquet; D1 for live state; Polars stays in the runners (decided 20 Dec 2026). Scraping public pages: Scrapling as a side tool, without its anti-bot bypass (decided 20 Dec 2026). RAVAN and eDots stay fully separate; eDots keeps its own MCP server for any agent you allow (decided 20 Dec 2026).
+1. **Monthly model budget:** decided on 20 Dec 2026: every provider with a key is used, in the priority order you set in the web app; you start with free keys only (Groq, Gemini, OpenRouter, Cloudflare Workers AI) plus local GGUF models, so ₹0. Any paid key you add later gets its own monthly cap. The suggested order is the default and your changes in the web app are saved in D1, with a reset to default. All providers may see business numbers (your decision, 20 Dec 2026). Local model: laptop first (Gemma E2B on the GTX 1650), a Hugging Face Space later only if needed (decided 20 Dec 2026). App: Flutter for phone, PC and web, no Electron; Ratatui optional for a terminal view (decided 20 Dec 2026). Agent name: eDots (eDots - Ecommerce Manager), India only for now; the repo stays eDots (decided 20 Dec 2026). Data: DuckDB embedded, no server, for analysis and history in Parquet; D1 for live state; Polars stays in the runners (decided 20 Dec 2026). Scraping public pages: Scrapling as a side tool, without its anti-bot bypass (decided 20 Dec 2026). RAVAN and eDots stay fully separate; eDots keeps its own MCP server for any agent you allow (decided 20 Dec 2026).
 1. **Which outward steps may ever get a standing rule** (for example inventory push). By default, none.
 1. **Which agents get an eDots MCP token, and with which scopes.** By default none, until you add one in the web app.
 1. **Hosting:** chosen after phase 2, once the agent’s real speed and usage are known.

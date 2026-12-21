@@ -7,12 +7,10 @@ workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
 <!-- AUTO:synced -->Last synced with the code: 2026-12-20.<!-- /AUTO:synced -->
 
-> **Name (owner, 20 Dec 2026):** the system is now **eDots - Ecommerce Manager** (it was called Ultron).
-> Everything a person sees says eDots: the app, Telegram, alerts, release files and the docs. Names that running
-> jobs, links or installed apps depend on keep `ultron` for now: the GitHub repo `bindalbhikan/Ultron`, the Python
-> package and `ultron` command, the Rust crates and `ultron run`, the Cloudflare workers (`ultron-app-api` ...),
-> the D1 database `ultron`, `ULTRON_*` variables, the Drive folders (`AGENT WORK/ULTRON APP`, `AGENT-PRIVATE/ULTRON`),
-> the output folder `%LOCALAPPDATA%\Ultron` and the Android app id. `docs/RENAME-EDOTS.md` lists each and how to move it.
+> **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
+> name is left in the code: Python package `edots`, Rust workings `edots-ops`, app `com.bindal.edots`, variables
+> `EDOTS_*`. The few outside names that still say ultron (the GitHub repo, the `ultron-app-api` worker, D1 and R2
+> names, Drive folders) and the step that moves each are in `docs/RENAME-EDOTS.md`.
 
 ## Read next
 
@@ -48,7 +46,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
 - **Public repo**: never commit or print logins, cookies, tokens, customer data, Drive/chat ids.
   Bots run through `scripts/github/ci_run.sh` (encrypted output). `.env`, `service_account.json`,
   `myntra_session*.json` stay local (ignored). A run's files never go inside the source code: the output folder is
-  the user's data folder (`%LOCALAPPDATA%\Ultron\output` on Windows; `EDOTS_OUTPUT` overrides it, GitHub's runner
+  the user's data folder (`%LOCALAPPDATA%\eDots\output` on Windows; `EDOTS_OUTPUT` overrides it, GitHub's runner
   uses the checkout's `output/` that `ci_run.sh` encrypts), `edots/core/paths.py`.
 - **MasterSheet** = the owner's OMSGuru mapping tool same to same (`master_sheet/legacy.py`, owner 26 Nov 2026): a
   listing in OMSGuru's export stays in MASTER DATA, one not in it is kept and marked in REMARK: UNMAPPED (to be mapped), UNMANAGED
@@ -130,7 +128,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 
 ## Working on this machine (owner's Windows PC)
 
-- **Serena**: activate the Drive checkout `G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDAL` (project `ULTRON`). Onboarding notes live in
+- **Serena**: activate the Drive checkout `G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDAL` (project `eDots`). Onboarding notes live in
   `.serena/memories/`; start with `core`. Commit shared config and reviewed memories; keep caches and
   `project.local.yml` ignored. Back up memories to Drive `AGENT-MEMORY/AGENT-ULTRON-BINDAL/serena/`
   after updating them. See `scripts/local/README.md` for the onboarding checks.
@@ -183,10 +181,10 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   work only in local commits, stashes or branches); `.env`, `service_account.json`, `myntra_session*.json` copied
   to Drive `AGENT-PRIVATE/ULTRON` (`setup_pc.ps1 -Backup`); the coding agents' memory on Drive in
   `AGENT-MEMORY/`. On a new PC: let Google Drive for desktop sync the folder, run `scripts/local/setup_pc.ps1` (`scripts/local/README.md`).
-- Python is **uv**: the venv in `%LOCALAPPDATA%\Ultron\venv`, off Drive (the project folder holds source only, owner
+- Python is **uv**: the venv in `%LOCALAPPDATA%\eDots\venv`, off Drive (the project folder holds source only, owner
   5 Dec 2026; `setup_pc.ps1` sets `UV_PROJECT_ENVIRONMENT`, pycache and ruff cache there), from `uv.lock` (`uv sync --all-extras --frozen --managed-python --python 3.12`,
   done by `setup_pc.ps1`: uv's own Python 3.12 as on GitHub, never the Microsoft Store one, which quietly moves
-  `%LOCALAPPDATA%` writes into its package folder); run with `%LOCALAPPDATA%\Ultron\venv\Scripts\python`. Not plain `uv run` (it drops the extras), no pip.
+  `%LOCALAPPDATA%` writes into its package folder); run with `%LOCALAPPDATA%\eDots\venv\Scripts\python`. Not plain `uv run` (it drops the extras), no pip.
 - Pull before you start (`git pull`): the Docs sync workflow may have committed on main.
 - In bash heredocs `\\n` / `\\b` become real control characters; write regexes with the Edit/Write tools.
 - Deploy without a PC: the **Cloudflare deploy** workflow (`cloudflare-deploy.yml`, Actions tab or the agent's `deploy`
@@ -206,7 +204,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   `python scripts/docs/sync_docs.py` before it, and the agent memory note right after (not only at the end).
 
 - **Rust in production** (owner, 20 Dec 2026): `scripts/github/engine.conf` picks each bot's engine (python / rehearse / rust;
-  the repo variable `RUST_ENGINE` overrides a line, the way back for one bot); `ultron run <bot>` is the whole Rust run,
+  the repo variable `RUST_ENGINE` overrides a line, the way back for one bot); `edots-ops run <bot>` is the whole Rust run,
   Python runs when it stops before sending anything (`rust/docs/production.md`). Last Python-only state: ae8c605.
 
 OMSGuru failed inventory is warehouse-specific. Select a warehouse before reading its Failed queue.

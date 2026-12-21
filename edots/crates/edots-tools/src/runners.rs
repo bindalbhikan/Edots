@@ -106,7 +106,7 @@ impl Tool for StartRunner {
         let a: ActionArgs = args(v)?;
         if check_inputs(ctx, &a)? != "auto" {
             bail!(
-                "{} changes something outside Ultron: use propose so the owner can approve it",
+                "{} changes something outside eDots: use propose so the owner can approve it",
                 a.action
             );
         }
@@ -161,7 +161,7 @@ impl Tool for Propose {
         "propose"
     }
     fn description(&self) -> &'static str {
-        "Ask the owner to approve an action that changes something outside Ultron. The owner gets Approve / Reject; \
+        "Ask the owner to approve an action that changes something outside eDots. The owner gets Approve / Reject; \
          only their tap starts it. Never say it ran: say it waits for approval."
     }
     fn parameters(&self) -> Value {

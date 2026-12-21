@@ -252,7 +252,7 @@ test('Google: no client secrets is a plain 503; one tap signs in, and the access
   const page = await callback(`state=${state}&code=4%2Fcode`);
   const html = await page.text();
   assert.equal(page.status, 200);
-  assert.match(html, /Connected: Google \(owner@example.com\)\. You can go back to the ULTRON app\./);
+  assert.match(html, /Connected: Google \(owner@example.com\)\. You can go back to the eDots app\./);
   assert.ok(!html.includes('<script'));
   const exchange = new URLSearchParams(sent[0].body);
   assert.equal(exchange.get('grant_type'), 'authorization_code');

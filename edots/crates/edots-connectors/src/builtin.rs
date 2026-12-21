@@ -80,7 +80,7 @@ pub(crate) async fn json_of(what: &str, res: Response) -> Result<Value> {
         let why: String = why.chars().take(300).collect();
         if status.as_u16() == 401 {
             bail!(
-                "{what} refused the sign-in (401): connect it again in the ULTRON app (eDots > Connectors) {why}"
+                "{what} refused the sign-in (401): connect it again in the eDots app (eDots > Connectors) {why}"
             );
         }
         bail!("{what}: {status} {why}");

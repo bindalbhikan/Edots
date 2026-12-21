@@ -1,4 +1,4 @@
-// The ULTRON app's eDots connector routes (docs/edots/connectors.md "App API"): the signed-in user's permission is
+// The eDots app's eDots connector routes (docs/edots/connectors.md "App API"): the signed-in user's permission is
 // checked here, then the call goes to the Telegram worker's /api/edots/connectors* routes (worker/connectors.js)
 // through the OPS service binding, and the worker's status and JSON come back. The agent-only routes (/access,
 // /tools, /calls*, portal-status) are refused, and no token or encrypted secret is ever sent back to the app.

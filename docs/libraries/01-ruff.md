@@ -13,7 +13,7 @@ it finds bugs before a run does: undefined names, unused variables, mutable defa
   `raise ... from None` (AJIO TAT master open in Excel), two unused loop variables, an unused xlsxwriter
   format renamed `_num0` (kept: it is registered in the workbook's styles), pandas named for the type
   checker where it was only in string annotations (`omsguru.py`, `portal_monthly`).
-* Checked: every `ultron` module still imports; no removed import was used by another module; 63 tests pass.
+* Checked: every `edots` module still imports; no removed import was used by another module; 63 tests pass.
 * CI: `.github/workflows/lint.yml` runs `ruff check` on every push and pull request.
 
 **Use**: `python -m ruff check src tests run.py` (add `--fix` for the safe fixes).

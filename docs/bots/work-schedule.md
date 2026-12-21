@@ -64,6 +64,6 @@ failed listing retry to 10:15 turned Dec 1-13 red for those rows; the return ana
 
 `rust/docs/shadows.md`: each run records the tasks with their schedule history, the successful GitHub runs it read
 and the sheets as written (every day's mark and colour, the SCHEDULE rows, today's counts) in
-`output/shadow/work-schedule/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `ultron shadow work-schedule`
+`output/shadow/work-schedule/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust `edots-ops shadow work-schedule`
 rebuilds the marks from the same history and compares (5 checks). It sends nothing, writes no workbook and never
 fails the run; the public log shows counts only.

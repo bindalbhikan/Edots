@@ -1,7 +1,7 @@
 # eDots
 
 eDots ("eDots - Ecommerce Manager") is the Bindal operations agent: one coordinator and sub-agents that work in
-parallel, every request a tracked task, nothing outward without the owner's yes. Ultron is the repo and the system
+parallel, every request a tracked task, nothing outward without the owner's yes. eDots is the repo and the system
 underneath (workings, runners, worker, app). eDots and RAVAN are separate agents.
 
 - [plan.md](plan.md): the plan as decided (20 Dec 2026)

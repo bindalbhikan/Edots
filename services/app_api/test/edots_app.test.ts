@@ -110,7 +110,7 @@ test('stop marks an open task stopped with a step, and leaves a finished one as 
   const page = await read(await worker('/api/edots/tasks/t_report'));
   assert.equal(page.task.status, 'stopped');
   assert.equal(page.task.chat, 'owner-chat');            // the worker keeps the chat it had
-  assert.match(page.steps.at(-1).text, /Stopped in the ULTRON app/);
+  assert.match(page.steps.at(-1).text, /Stopped in the eDots app/);
   const done = await read(await call('/api/edots/tasks/t_done/stop', 'POST', undefined, chatter));
   assert.equal(done.task.status, 'done');
   assert.equal((await call('/api/edots/tasks/missing/stop', 'POST', undefined, chatter)).status, 404);

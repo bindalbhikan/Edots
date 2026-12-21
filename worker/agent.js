@@ -1,4 +1,4 @@
-// Ultron routes for a seller's Cloudflare worker (the same for every seller):
+// eDots routes for a seller's Cloudflare worker (the same for every seller):
 //
 //   POST /api/chat/completions  one chat-completions call to Workers AI (edots.core.llm, the OpenAI SDK;
 //                       /api/ai is the same, for older agents)
@@ -53,7 +53,7 @@ export function makeAgent({
   smsPerHour = 300,                      // SMS one phone may send in an hour ("SMS only" mode)
   smsPerAddressHour = 1200,              // SMS from one client address in an hour (an office's phones share one)
   smsRegistrationsPerHour = 10,          // "SMS only" registrations from one client address in an hour
-  userAgent = "ultron-worker",
+  userAgent = "edots-worker",
   actionDefinitions = null,
   prepareInputs = async (_env, _workflow, inputs) => inputs,
   schedule = [],                         // [{ist, name, portal}]: what the cron triggers start, for the app

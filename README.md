@@ -1,11 +1,9 @@
 # eDots - Ecommerce Manager
 
-> **Name (owner, 20 Dec 2026):** the system is now **eDots - Ecommerce Manager** (it was called Ultron).
-> Everything a person sees says eDots: the app, Telegram, alerts, release files and the docs. Names that running
-> jobs, links or installed apps depend on keep `ultron` for now: the GitHub repo `bindalbhikan/Ultron`, the Python
-> package and `ultron` command, the Rust crates and `ultron run`, the Cloudflare workers (`ultron-app-api` ...),
-> the D1 database `ultron`, `ULTRON_*` variables, the Drive folders (`AGENT WORK/ULTRON APP`, `AGENT-PRIVATE/ULTRON`),
-> the output folder `%LOCALAPPDATA%\Ultron` and the Android app id. `docs/RENAME-EDOTS.md` lists each and how to move it.
+> **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
+> name is left in the code: Python package `edots`, Rust workings `edots-ops`, app `com.bindal.edots`, variables
+> `EDOTS_*`. The few outside names that still say ultron (the GitHub repo, the `ultron-app-api` worker, D1 and R2
+> names, Drive folders) and the step that moves each are in `docs/RENAME-EDOTS.md`.
 
 An AI e-commerce manager for marketplace sellers. It watches the seller's report bots (GitHub Actions
 workflows) and tells the owner on Telegram only when a run went wrong, with the cause and a next
@@ -44,7 +42,7 @@ release of eDots is `src/edots` without `workings/`.
 ## Layout
 
 ```
-  pyproject.toml              the package (uv.lock: its locked versions) ->  the `ultron` command
+  pyproject.toml              the package (uv.lock: its locked versions) ->  the `edots-py` command
   package.json                worker/agent.js as an npm package, for a seller's own worker
   src/edots/
     cli.py                    edots-py serve | watch | chat | check | version
@@ -105,7 +103,7 @@ it the install is pure Python (Android / Termux).
    namespace, put the secrets, `npx wrangler deploy`, then point the Telegram bot's webhook at the
    worker with the `WEBHOOK_SECRET`. A seller who already has a worker adds this repo as an npm
    dependency (`"edots": "github:bindalbhikan/Ultron#v0.1.0"`), imports `makeAgent` from
-   `ultron/worker/agent.js` and calls `route`, `ask`, `isTap` and `decide` from it.
+   `edots/worker/agent.js` and calls `route`, `ask`, `isTap` and `decide` from it.
 4. **GitHub secrets.** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ARTIFACT_KEY` (any long random
    string), `AGENT_WORKER_URL` (the worker's address), `AGENT_WORKER_TOKEN` (the worker's
    `AGENT_TOKEN`), and for the `omsguru` tools `OMSGURU_EMAIL`, `OMSGURU_PASSWORD`, `OMSGURU_OTP`.
@@ -121,13 +119,13 @@ Telegram itself (nothing to open on the machine, works behind a home router), an
 and keeps the Approve / Reject buttons itself; an approved action runs its `command` on that
 machine, or starts its GitHub workflow (`GH_TOKEN` with Actions: write).
 
-| System | Setup (run in the folder that holds `agent.toml` and `.env`; `<Ultron>` is this checkout) | Runs as |
+| System | Setup (run in the folder that holds `agent.toml` and `.env`; `<eDots>` is this checkout) | Runs as |
 |---|---|---|
-| Linux PC, server, VPS | `sh <Ultron>/deploy/linux/install.sh` | systemd user service |
-| macOS | `sh <Ultron>/deploy/macos/install.sh` | launchd agent |
-| Windows | `powershell -ExecutionPolicy Bypass -File <Ultron>\deploy\windows\install.ps1` | scheduled task |
-| Android (Termux) | `sh <Ultron>/deploy/termux/setup.sh` | termux-services (+ Termux:Boot) |
-| Any, with Docker | `<Ultron>/deploy/docker/Dockerfile` | container |
+| Linux PC, server, VPS | `sh <eDots>/deploy/linux/install.sh` | systemd user service |
+| macOS | `sh <eDots>/deploy/macos/install.sh` | launchd agent |
+| Windows | `powershell -ExecutionPolicy Bypass -File <eDots>\deploy\windows\install.ps1` | scheduled task |
+| Android (Termux) | `sh <eDots>/deploy/termux/setup.sh` | termux-services (+ Termux:Boot) |
+| Any, with Docker | `<eDots>/deploy/docker/Dockerfile` | container |
 
 Each restarts the agent when it stops and starts it with the machine. `.env` holds
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (the owner's chats; or `ALLOWED_CHAT_IDS`; in a group chat only the

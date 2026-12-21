@@ -50,7 +50,7 @@ impl Tool for ConnectorTools {
             .collect();
         if list.is_empty() {
             return Ok(ToolOutput::text(if p.connector.is_empty() {
-                "No app is connected yet: the owner connects them in the ULTRON app (eDots > Connectors).".to_string()
+                "No app is connected yet: the owner connects them in the eDots app (eDots > Connectors).".to_string()
             } else {
                 format!("{} is not a connected connector.", p.connector)
             }));

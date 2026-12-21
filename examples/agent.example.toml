@@ -1,4 +1,4 @@
-# agent.toml: one seller's setup of Ultron. Copy it to the root of the seller's bots repo
+# agent.toml: one seller's setup of eDots. Copy it to the root of the seller's bots repo
 # as agent.toml and fill it in. Never put a password, token or key in this file: those go in
 # GitHub secrets (and a local .env for runs on a PC).
 

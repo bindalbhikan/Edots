@@ -1,5 +1,5 @@
-//! eDots's tools (docs/edots/plan.md, Tools each agent gets; the interface is in docs/edots/interfaces.md). A tool
-//! is a thin wrapper over something Ultron already runs; its JSON schema comes from its arguments' Rust type
+//! eDots' tools (docs/edots/plan.md, Tools each agent gets; the interface is in docs/edots/interfaces.md). A tool
+//! is a thin wrapper over something eDots already runs; its JSON schema comes from its arguments' Rust type
 //! (`schemars`), so the model and the code never disagree.
 //!
 //! Rules every tool keeps: a sub-agent only gets the tools its profile names; `start_runner` starts only an `auto`

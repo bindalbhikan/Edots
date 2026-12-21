@@ -1,4 +1,4 @@
-"""Run Ultron from this folder, installed or not:
+"""Run eDots from this folder, installed or not:
 
     python main.py serve          the agent on this machine (Windows, Linux, macOS, Android/Termux)
     python main.py check          read agent.toml and print what was found

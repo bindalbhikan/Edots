@@ -1,4 +1,4 @@
-# A seller's own worker for Ultron (worker/index.js). Copy next to index.js and
+# A seller's own worker for eDots (worker/index.js). Copy next to index.js and
 # agent.js as wrangler.toml, fill it in, then: npx wrangler deploy
 #
 # Secrets (npx wrangler secret put <NAME>): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN (fine-grained, Actions:
@@ -6,7 +6,7 @@
 # random string; the same value goes in the repo's AGENT_WORKER_TOKEN secret). Optional:
 # ALLOWED_USER_IDS (comma-separated Telegram user ids; when set, only these senders are obeyed, also
 # inside an allowed group chat).
-name = "example-ultron"
+name = "example-edots"
 main = "index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true

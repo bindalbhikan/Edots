@@ -40,7 +40,7 @@ secret (Telegram user ids) to obey only those senders. A command addressed to an
 ## Setup (once)
 
 1. GitHub → Settings → Developer settings → Fine-grained tokens → **Generate new token**:
-   repository `Ultron`, permission **Actions: Read and write**.
+   repository `eDots`, permission **Actions: Read and write**.
 2. In PowerShell, from this folder: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`
    and paste the token when asked. Bot token and chat id are read from `..\.env`.
 

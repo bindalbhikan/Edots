@@ -48,7 +48,7 @@ const KINDS = ['preference', 'fact', 'known_issue', 'decision', 'incident'] as c
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,63}$/;
 const USERNAME = /^[A-Za-z0-9_.]{3,30}$/;
 // An account made without an email gets this internal address: .invalid is reserved and never mailed
-const internalEmail = (username: string) => `${username.toLowerCase()}@users.ultron.invalid`;
+const internalEmail = (username: string) => `${username.toLowerCase()}@users.edots.invalid`;
 function cleanUsername(value: unknown) {
   if (typeof value !== 'string' || !USERNAME.test(value.trim())) {
     throw new HttpError(400, 'Use a username of 3 to 30 letters, digits, dots or underscores.');

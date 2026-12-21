@@ -1,4 +1,4 @@
-// The ULTRON app's eDots routes (docs/edots/app-api.md): the signed-in user's permission is checked here, then the
+// The eDots app's eDots routes (docs/edots/app-api.md): the signed-in user's permission is checked here, then the
 // Telegram worker's D1-backed /api/edots/* routes (worker/edots.js) and its private app chat and approval routes
 // (worker/agent.js /api/app/*) are called through the OPS service binding with the worker's token. Shapes are
 // mapped where the app's contract differs from the worker's (provider catalogue, agent profiles, chat messages).
@@ -94,7 +94,7 @@ export const BUILTIN_AGENTS = [
 const BUILTIN_NAMES = new Set(BUILTIN_AGENTS.map((a) => a.name));
 
 // The tools a sub-agent may be given (the registry of edots-cli main.rs; the coordinator-only remember and
-// send_file are left out). `outward`: leads to a step outside Ultron, which still waits for the owner's Approve.
+// send_file are left out). `outward`: leads to a step outside eDots, which still waits for the owner's Approve.
 const TOOLS = [
   { id: 'list_actions', name: 'List actions', description: 'Lists the actions of agent.toml it may start', outward: false },
   { id: 'start_runner', name: 'Start runner', description: 'Starts one of its allowed read-only actions', outward: false },
@@ -223,7 +223,7 @@ async function stopTask(env: Env, user: Identity, id: string, deps: EdotsDeps) {
   const stopped = { ...current, status: 'stopped', updated: nowSec() };
   await deps.worker(env, `/api/edots/tasks/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(stopped) });
   await deps.worker(env, '/api/edots/steps', { method: 'POST', body: JSON.stringify({ task_id: id, agent: 'app',
-    kind: 'report', text: `Stopped in the ULTRON app by ${user.name}.`, at: nowSec() }) });
+    kind: 'report', text: `Stopped in the eDots app by ${user.name}.`, at: nowSec() }) });
   await env.DB.prepare(`INSERT INTO app_audit(id,actor_id,action,target_id,detail) VALUES(?,?,'edots.task.stop',?,'{}')`)
     .bind(crypto.randomUUID(), user.id, id).run();
   return json({ task: task(stopped, stepAgents(steps)) });

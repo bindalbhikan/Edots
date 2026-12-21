@@ -37,5 +37,5 @@ A new set of a kind moves the older files of that kind to the Drive trash (`dail
   at the same moment, it broke, and the Flipkart and AJIO files were missing that day.
 * `--only myntra|flipkart|ajio`: one part; `--date YYYY-MM-DD`: another report day (yesterday by default).
 * **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Myntra part records its inputs and answers like the
-  `myntra-reports` workflow does (`MYNTRA_SHADOW`), and the prebuilt Rust `ultron` compares them after the run. It
+  `myntra-reports` workflow does (`MYNTRA_SHADOW`), and the prebuilt Rust `edots-ops` compares them after the run. It
   sends nothing and never fails the batch.

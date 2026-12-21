@@ -71,7 +71,7 @@ impl ConnectorStore for WorkerConnectors {
             .await?;
         if status == StatusCode::CONFLICT {
             bail!(
-                "{id} needs the owner to connect it again in the ULTRON app (eDots > Connectors): {}",
+                "{id} needs the owner to connect it again in the eDots app (eDots > Connectors): {}",
                 why(&v)
             );
         }

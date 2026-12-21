@@ -408,11 +408,11 @@ class ReturnFees:
         r"(?:\s+(?:Same as Level\s+(\d+)|(\d+)(?!\s*\d)))?")
 
     def __init__(self, pdf_path):
-        # Ultron: the project's PDF reader (pypdfium2) in place of pypdf: the same Return Fee rows on every rate card
+        # eDots: the project's PDF reader (pypdfium2) in place of pypdf: the same Return Fee rows on every rate card
         # PDF of the owner's accounts (checked 8 Dec 2026)
         import pypdfium2
         text = "\n".join(p.get_textpage().get_text_range() for p in pypdfium2.PdfDocument(pdf_path))
-        # Ultron: the 1 Nov 2026 card's layout written as the 13 Apr 2026 card's, which the lines below read (the same
+        # eDots: the 1 Nov 2026 card's layout written as the 13 Apr 2026 card's, which the lines below read (the same
         # fees): "Reverse Logistics Charges" for "Return Fee", "6–47" for "6-47", "1,191" for "1191", "Old Level 10"
         # for "10"
         text = re.sub(r"Reverse Logistics Charges", "Return Fee", text)

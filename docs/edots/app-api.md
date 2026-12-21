@@ -1,6 +1,6 @@
 # eDots app API (contract for the Flutter screens)
 
-The ULTRON app's eDots screens (phase 4) talk to these routes. They sit on the app API base (`ultron-app-api`,
+The eDots app's eDots screens (phase 4) talk to these routes. They sit on the app API base (`ultron-app-api`,
 the same base and the same `Authorization: Bearer <app session token>` as every other app route) under
 `/api/edots/`. The app API (`services/app_api/src/edots.ts`) checks the user's permissions and forwards, through the
 `OPS` service binding with the worker's token, to the Telegram worker's D1-backed `/api/edots/*` routes
@@ -107,7 +107,7 @@ The app uses the real routes by default. The in-memory sample client
   accepted but not passed on (the app chat has no task thread yet).
 - **Tasks**: `GET tasks` lists up to 100 (worker `GET tasks?status=&limit=100`); the task page adds `agents` (the
   sub-agents that wrote steps, without `coordinator`), `files: []` on each run and `decided_by: null` on each approval.
-- **Stop** puts the task to `stopped` (worker `PUT tasks/<id>`) with a step "Stopped in the ULTRON app by <name>"
+- **Stop** puts the task to `stopped` (worker `PUT tasks/<id>`) with a step "Stopped in the eDots app by <name>"
   and answers the task; a task that is not open is answered as it is. eDots reads the board before every model step
   and while it waits on a run: its agents stop there, it cancels the GitHub runs the task started, and the task ends
   `stopped` with "Stopped, as you asked."

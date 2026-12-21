@@ -42,8 +42,8 @@ only when it did not succeed. By hand: run the workflow with a run id. The same 
   took 74 of its 90 minutes on 13 Dec 2026). No model call. Each run's time is GitHub's own run record (the watcher
   reads the last 20 runs of the workflow); the dashboard keeps each bot's last run (`run_<key>`).
 * Otherwise it changes nothing: code fixes are proposed by `ci-fix.yml` ("Agent - AI fix on failure (opens a PR)": Claude Code, else Gemini CLI on the free `GEMINI_API_KEY`; SPF runs only).
-* The agent is `ultron/` (the same for every seller); this seller's setup is `agent.toml`
-  (company, channels, actions, tools). Setup for another seller: `ultron/README.md`.
+* The agent is `src/edots/` (the same for every seller); this seller's setup is `agent.toml`
+  (company, channels, actions, tools). Setup for another seller: `src/edots/README.md`.
 * Memory (`edots.core.memory`, in the dashboard worker's KV): before judging a run it reads the
   notes about that bot (known harmless issues the owner taught the agent, earlier incidents), and it
   notes every alert it sends, so a recurring problem is called recurring.

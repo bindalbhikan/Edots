@@ -1,7 +1,7 @@
 //! eDots connectors (docs/edots/connectors.md): the owner's apps as tools. Remote MCP servers (GitHub, Hugging
 //! Face, any custom one) through a small streamable-HTTP client, and built-in connectors for Google (Drive,
 //! Calendar, Docs, Meet, sending mail), Amazon SP-API, Shopify and the seller portals (Myntra, AJIO, Flipkart; Meesho
-//! and Nykaa once Ultron has clients). Tokens live encrypted in the worker (worker/connectors.js); the agent gets a
+//! and Nykaa once eDots has clients). Tokens live encrypted in the worker (worker/connectors.js); the agent gets a
 //! short-lived one per use. Two fixed agent tools, `connector_tools` and `connector_call`, reach them all; writes go
 //! through the owner's Approve card (action `connector`, run by `edots connector run <call_id>`).
 

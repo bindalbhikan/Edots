@@ -1,4 +1,4 @@
-//! The API registry (docs/edots/plan.md, New workings from API docs): every portal API call Ultron has seen, read
+//! The API registry (docs/edots/plan.md, New workings from API docs): every portal API call eDots has seen, read
 //! from the catalogue pages `docs/knowledge/api/<host>.md` (written by `scripts/knowledge/learn_netcap.py`), as
 //! records eDots can search and check: method, path, query and body fields, answer shape, read or write, how often
 //! and when it was seen. Names only: the pages hold no values, and nor does the registry.
@@ -38,7 +38,7 @@ pub struct Endpoint {
     /// When the catalogue was written ("14 Nov 2026").
     #[serde(default)]
     pub last_seen: String,
-    /// Whether Ultron's code already uses it.
+    /// Whether eDots' code already uses it.
     pub used: bool,
     /// Only reads: may run at once. False: changes something, waits for the owner's approval.
     pub read: bool,
@@ -247,7 +247,7 @@ pub fn search<'a>(
     scored.into_iter().take(limit).map(|(_, e)| e).collect()
 }
 
-/// The registry entry for a call, if Ultron has seen it.
+/// The registry entry for a call, if eDots has seen it.
 pub fn find<'a>(
     all: &'a [Endpoint],
     host_or_portal: &str,
@@ -323,7 +323,7 @@ impl Tool for ApiSearch {
         "api_search"
     }
     fn description(&self) -> &'static str {
-        "Find portal API calls Ultron has seen (method, path, inputs, answer fields, read or write). Look here \
+        "Find portal API calls eDots has seen (method, path, inputs, answer fields, read or write). Look here \
          before saying a portal cannot give some data. Write calls always need the owner's approval."
     }
     fn parameters(&self) -> Value {

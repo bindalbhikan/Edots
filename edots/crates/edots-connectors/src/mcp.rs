@@ -124,7 +124,7 @@ impl McpClient {
         }
         if status.as_u16() == 401 || status.as_u16() == 403 {
             bail!(
-                "the MCP server refused the sign-in ({status}): connect it again in the ULTRON app (eDots > Connectors)"
+                "the MCP server refused the sign-in ({status}): connect it again in the eDots app (eDots > Connectors)"
             );
         }
         if !status.is_success() {

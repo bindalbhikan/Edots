@@ -1,7 +1,7 @@
 {
   "name": "edots",
   "version": "0.1.0",
-  "description": "Ultron's Cloudflare worker routes (worker/agent.js), for a seller's own worker",
+  "description": "eDots' Cloudflare worker routes (worker/agent.js), for a seller's own worker",
   "private": true,
   "type": "module",
   "exports": {

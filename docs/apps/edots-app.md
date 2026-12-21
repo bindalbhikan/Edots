@@ -78,7 +78,7 @@ Before discontinuing the old app, check equivalent results for lookups, duplicat
 
 ## Validation
 
-The Windows helper stages builds/previews outside Google Drive under the user's local `.ultron/build/` directory, excluding `desktop.ini` and generated caches. Drive injected a disappearing `desktop.ini` into the first web asset copy; a local build avoids that race. Source remains in the checkout.
+The Windows helper stages builds/previews outside Google Drive under the user's local `.edots/build/` directory, excluding `desktop.ini` and generated caches. Drive injected a disappearing `desktop.ini` into the first web asset copy; a local build avoids that race. Source remains in the checkout.
 
 Checks cover verification/route guards, sign-out, developer credits, source coverage, expired/already-decided approvals, fail-closed live mode, mobile/desktop layouts and large text. CI runs format, analysis, tests and web compilation on app changes and deploys nothing. It is excluded from bot command/watch checks by docs sync. Native runtime checks require actual native toolchains/devices; widget/web checks alone do not establish that behaviour.
 
@@ -97,7 +97,7 @@ Local validation passed: formatting, Flutter analysis, 15 repository/widget test
 * `CloudflareRepository` calls `/api/admin/users` (POST), `/api/agent/settings` (GET / PUT, with the revision)
   and `/api/agent/memory` (GET, DELETE); `test/control_test.dart` covers them. The demo repository answers
   "This service is not connected" for these.
-* Flutter 3.50.0 is installed on the owner's PC at `%USERPROFILE%\.ultron\tools\flutter`, on the user PATH,lutter`, on the user PATH,
+* Flutter 3.50.0 is installed on the owner's PC at `%USERPROFILE%\.edots\tools\flutter`, on the user PATH,lutter`, on the user PATH,
   checksum-verified; `tool/dev.ps1 analyze` / `test` find it there.
 
 ## Builds and downloads (22 Nov 2026)
@@ -186,7 +186,7 @@ How it works on the Android side (`android/app/src/main/kotlin/.../sms`, ported 
   waits like a network failure. Agent mode keeps checking
   in while offline (1 to 5 minutes apart), and keeps sending a finished job's answers for up to 6 hours.
 * `SmsImport` sends the inbox of the last 60 days on a tap. The sheet skips SMS it already has.
-* `MainActivity`'s `ultron/sms` channel (`lib/src/data/sms_bridge.dart`) handles status, start, stop,
+* `MainActivity`'s `edots/sms` channel (`lib/src/data/sms_bridge.dart`) handles status, start, stop,
   permissions, battery, auto-start (the maker's page) and the old SMS.
 
 The phone keeps its random id, the name and its own token. It registers with the worker when SMS only is turned

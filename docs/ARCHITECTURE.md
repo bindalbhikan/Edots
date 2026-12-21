@@ -63,7 +63,7 @@ src/edots/workings/
                             a working that came from a hand-run tool keeps that tool unchanged
                             as engine.py and only feeds it inputs (return_analysis, myntra_spf,
                             ajio_ads, ajio_spf's master_engine.py)
-(Ultron)                    the ops agent, the same for every seller: its own repo
+(eDots)                    the ops agent, the same for every seller: its own repo
                             github.com/bindalbhikan/Ultron (local: AGENT\AGENT-ULTRON-BINDAL),
                             installed at a pinned release from requirements.txt (Python) and
                             worker/package.json (its worker routes)

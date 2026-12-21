@@ -1,4 +1,4 @@
-# Ultron project map
+# eDots project map
 - Public repo bindalbhikan/Ultron; active Windows checkout on Google Drive (G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDAL, owner 5 Dec 2026); delete desktop.ini files inside .git before git commands. Read AGENTS.md every session; pull before work.
 - Seller-neutral agent: src/edots/{agents,core,host,integrations,portals,tools}; seller-specific workings: src/edots/workings plus agent.toml. Core must not import workings or name Bindal.
 - Workflow path: Cloudflare Telegram worker schedules workflow_dispatch -> GitHub Actions -> scripts/github/ci_run.sh -> run.py <bot> -> portal reads, Drive workbooks, Telegram and dashboard. Public runner output must be encrypted by ci_run.sh.

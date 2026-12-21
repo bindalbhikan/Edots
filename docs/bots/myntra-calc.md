@@ -57,7 +57,7 @@ the monthly files; the calculators are not run. The portal answers the rate card
 incentive anchors are gone from Recommendations, so those sheets are not back-filled.
 
 **PDF layout** (1 Nov 2026 card): "Reverse Logistics Charges", "6–47", "1,191", "Old Level 10" are turned into the
-13 Apr 2026 card's "Return Fee", "6-47", "1191", "10" before V2 reads it (`v2/myntra_common.py`, marked Ultron); the
+13 Apr 2026 card's "Return Fee", "6-47", "1191", "10" before V2 reads it (`v2/myntra_common.py`, marked eDots); the
 same 15 Return Fee rows from both cards.
 
 **Check, 8 Dec 2026** (MAIN, V2's `verify_calculator.py` against the portal): 34 Brand-Categories OK, 8 off by a few
