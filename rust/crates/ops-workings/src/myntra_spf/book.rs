@@ -313,6 +313,9 @@ pub fn col_name(col: usize) -> String {
 pub fn cells(path: &Path) -> Result<BTreeMap<String, BTreeMap<(usize, usize), String>>> {
     let shown = |v: &V| match v {
         V::Float(f) => format!("{f}"),
+        // past 2**53 a whole number is the same double in Excel however its digits were written
+        // (Python writes 890123456789012352, the Rust writer 890123456789012400): compare them as that double
+        V::Int(n) if n.unsigned_abs() > (1u64 << 53) => format!("{}", *n as f64),
         V::Int(n) => format!("{n}"),
         V::Dt(t) => t.format("%Y-%m-%d %H:%M:%S%.3f").to_string(),
         other => other.text(),

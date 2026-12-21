@@ -57,9 +57,9 @@ if [ -n "${REPLAY_RUN:-}" ]; then
   gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > "$tmp/a.zip" && (cd "$tmp" && unzip -q a.zip)
   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ARTIFACT_KEY -in "$tmp/output.tar.gz.enc" \
     | tar -xzf - -C "$tmp" || { echo "replay of $1: the output of run $REPLAY_RUN could not be read"; exit 1; }
-  for d in shadow ajio_tat/shadow; do
-    [ -d "$tmp/output/$d" ] && mkdir -p "output/$(dirname "$d")" && cp -r "$tmp/output/$d" "output/$d"
-  done
+  # the whole recorded output (the Python run's files are what the rehearsal compares its own with), not its logs
+  rm -f "$tmp"/output/run.log "$tmp"/output/rust-rehearsal.log
+  cp -r "$tmp/output/." output/
   rm -rf "$tmp"
   EDOTS_RUST_LIVE=1 timeout -k 30 "${REHEARSAL_TIMEOUT:-25m}" "$EDOTS_RUST" run "$@" --rehearse > output/rust-rehearsal.log 2>&1
   echo "rust replay $1 of run $REPLAY_RUN finished with exit code $? (0 = ran, other = failed or stopped; details encrypted)"
