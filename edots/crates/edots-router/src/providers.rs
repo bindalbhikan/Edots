@@ -50,7 +50,8 @@ pub const PROVIDERS: [ProviderDef; 9] = [
         free: true,
         tiny: Some("gemma-4-26b-a4b-it"),
         fast: Some("gemini-flash-latest"),
-        smart: Some("gemini-pro-latest"),
+        // the Pro models answer 429 at once on a free key (no free quota), so smart uses Flash too
+        smart: Some("gemini-flash-latest"),
         strong: None,
         max_request_tokens: 900_000,
     },
@@ -81,10 +82,11 @@ pub const PROVIDERS: [ProviderDef; 9] = [
         base_url: "https://integrate.api.nvidia.com/v1",
         key_envs: &["NVIDIA_API_KEY"],
         free: true,
-        // gpt-oss-20b ended there on 18 Nov 2026
-        tiny: Some("openai/gpt-oss-120b"),
-        fast: Some("openai/gpt-oss-120b"),
-        smart: Some("openai/gpt-oss-120b"),
+        // NVIDIA retires free models often (gpt-oss-120b answers 410 since 3 Sep 2026); agent.toml
+        // [edots.models] nvidia = { ... } changes these without a new build
+        tiny: Some("google/gemma-4-31b-it"),
+        fast: Some("nvidia/nemotron-3.5-super-vl-120b-a12b"),
+        smart: Some("nvidia/nemotron-3.5-super-vl-120b-a12b"),
         strong: None,
         max_request_tokens: 100_000,
     },

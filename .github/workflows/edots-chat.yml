@@ -87,6 +87,9 @@ jobs:
         if: inputs.mode == 'live'
         uses: ./.github/actions/rust-shadow
       - name: Answer
+        id: answer
+        # a step timeout counts as a failure, so the fallback below still runs
+        timeout-minutes: 12
         run: |
           case "$IN_MODE" in shadow|live) ;; *) echo "mode must be shadow or live"; exit 1;; esac
           export EDOTS_WORK="$RUNNER_TEMP/edots"
@@ -94,3 +97,11 @@ jobs:
           [ -n "$IN_TASK" ] && args+=(--task "$IN_TASK")
           # the answer goes to D1 (and Telegram when live); only the task id and status reach this public log
           "$RUNNER_TEMP/bin/edots" "${args[@]}" | jq -c '{task, status}'
+      - name: Let the Python agent answer when eDots could not (live, Telegram only)
+        # the owner is never left without an answer: an app request gets eDots's own "could not answer" instead
+        if: failure() && inputs.mode == 'live' && !startsWith(inputs.chat_id, 'app:')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run agent-chat.yml --repo "$GITHUB_REPOSITORY" --ref main -f text="$IN_TEXT" -f chat_id="$IN_CHAT" \
+            && echo "the Python agent answers this message" || echo "the Python agent was not started"

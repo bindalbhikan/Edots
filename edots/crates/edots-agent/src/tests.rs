@@ -301,4 +301,7 @@ async fn a_stopped_task_stops_its_agents_and_says_so() {
     assert_eq!(a.status, TaskStatus::Stopped);
     assert!(a.text.starts_with("Stopped"));
     assert!(r.ops.done().is_empty());
+    // the planner's model call is counted on the task
+    let page = r.store.task(&a.task_id).await.expect("page");
+    assert!(page.task.tokens > 0);
 }

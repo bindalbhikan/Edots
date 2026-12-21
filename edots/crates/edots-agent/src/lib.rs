@@ -170,7 +170,7 @@ impl Engine {
             .await
             .unwrap_or_default();
         let rules = self.store.rules().await.unwrap_or_default();
-        let plan = match self.plan(&task, &msg, &agents, &turns, &rules).await {
+        let plan = match self.plan(&mut task, &msg, &agents, &turns, &rules).await {
             Ok(p) => p,
             Err(e) => {
                 ctx.step(StepKind::Error, format!("no plan: {e}")).await;
@@ -227,8 +227,8 @@ impl Engine {
 
         // answer and check
         let files: Vec<PathBuf> = reports.iter().flat_map(|r| r.files.clone()).collect();
-        let text = match self.answer(&task, &msg, &reports, &rules).await {
-            Ok((text, provider)) => self.check(&task, &msg, text, provider, &evidence).await,
+        let text = match self.answer(&mut task, &msg, &reports, &rules).await {
+            Ok((text, provider)) => self.check(&mut task, &msg, text, provider, &evidence).await,
             Err(e) => {
                 ctx.step(StepKind::Error, format!("no answer: {e}")).await;
                 let joined: Vec<String> = reports
@@ -240,8 +240,14 @@ impl Engine {
                     format!("I could not finish this: {e}")
                 } else {
                     // the reports as the agents wrote them, still checked
-                    self.check(&task, &msg, joined.join("\n\n"), String::new(), &evidence)
-                        .await
+                    self.check(
+                        &mut task,
+                        &msg,
+                        joined.join("\n\n"),
+                        String::new(),
+                        &evidence,
+                    )
+                    .await
                 }
             }
         };
@@ -313,7 +319,7 @@ impl Engine {
 
     async fn plan(
         &self,
-        task: &Task,
+        task: &mut Task,
         msg: &Incoming,
         agents: &[AgentProfile],
         turns: &[Turn],
@@ -332,6 +338,8 @@ impl Engine {
             .max_tokens(1500)
             .for_task(&task.id, "coordinator");
         let r = self.router.complete(&req).await?;
+        task.tokens += r.tokens_in + r.tokens_out;
+        task.cost_usd += r.cost_usd;
         let mut plan = parse_plan(r.message.text()).unwrap_or_else(|| {
             warn!("plan not JSON; the coordinator works on it itself");
             Plan::default()
@@ -516,7 +524,7 @@ impl Engine {
 
     async fn answer(
         &self,
-        task: &Task,
+        task: &mut Task,
         msg: &Incoming,
         reports: &[Report],
         rules: &[edots_core::Rule],
@@ -542,6 +550,8 @@ impl Engine {
         .max_tokens(1500)
         .for_task(&task.id, "coordinator");
         let r = self.router.complete(&req).await?;
+        task.tokens += r.tokens_in + r.tokens_out;
+        task.cost_usd += r.cost_usd;
         Ok((r.message.text().trim().to_string(), r.provider))
     }
 
@@ -549,7 +559,7 @@ impl Engine {
     /// any still unmatched are flagged in the answer.
     async fn check(
         &self,
-        task: &Task,
+        task: &mut Task,
         msg: &Incoming,
         text: String,
         writer: String,
@@ -587,7 +597,11 @@ impl Engine {
         .max_tokens(1500)
         .for_task(&task.id, "coordinator");
         let fixed = match self.router.complete(&fix).await {
-            Ok(r) if !r.message.text().trim().is_empty() => r.message.text().trim().to_string(),
+            Ok(r) if !r.message.text().trim().is_empty() => {
+                task.tokens += r.tokens_in + r.tokens_out;
+                task.cost_usd += r.cost_usd;
+                r.message.text().trim().to_string()
+            }
             _ => text,
         };
         let still = check::unchecked(&fixed, &ev, &msg.text);

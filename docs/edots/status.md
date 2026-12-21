@@ -19,6 +19,22 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
   models the Python agent answers with, and a second agent must not use up their daily quota. So shadow runs need
   a Groq or OpenRouter key.
 
+## Production readiness (21 Dec 2026, morning)
+
+- Checked: CI and the release build green; D1 migrations 0016 and 0018 applied; worker in `EDOTS_MODE = "shadow"`;
+  approvals guard (only `auto` actions start, everything else is a card); Stop cancels the work.
+- Found and fixed: NVIDIA retired `openai/gpt-oss-120b` (HTTP 410 since 3 Sep 2026), so every shadow run failed
+  (Gemini and Workers AI are kept for the Python agent in shadow). NVIDIA now uses
+  `nvidia/nemotron-3.5-super-vl-120b-a12b` (`google/gemma-4-31b-it` for tiny); Google's smart tier uses Flash (Pro
+  answers 429 at once on a free key); the planner's, answer's and check's model calls are counted on the task.
+- Live safety net: when `edots-chat.yml` fails in live mode on a Telegram message (no binary, a crash, a 12-minute
+  step timeout), it starts `agent-chat.yml` so the Python agent answers. An app request gets eDots's own "could not
+  answer" instead.
+- Way back from live: set `EDOTS_MODE = "shadow"` (or `"off"`) in `worker/wrangler.toml` and run Cloudflare deploy
+  with targets `worker` (a few minutes). The Python agent answers again from the next message.
+- Model names: agent.toml `[edots.models]` (`nvidia = { fast = "...", smart = "..." }`) changes a provider's model
+  without a new build, for the next retirement.
+
 ## Needs the owner
 
 - Add the free keys as GitHub secrets: `GROQ_API_KEY` (console.groq.com) and `OPENROUTER_API_KEY` (openrouter.ai).
