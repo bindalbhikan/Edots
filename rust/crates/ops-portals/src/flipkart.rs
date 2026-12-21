@@ -702,6 +702,34 @@ impl FlipkartClient {
                 out.extend(o);
             }
         }
+        // Flipkart's stock call now and then leaves listings out of its answer (21 Dec 2026: the same listings had a
+        // stock in one read and none in the next, both ways), so the listings missing from it are asked once more
+        let missing: Vec<Value> = listings
+            .iter()
+            .filter(|x| {
+                let id = match &x["listing_id"] {
+                    Value::String(s) => s.clone(),
+                    v => v.to_string(),
+                };
+                !out.get(&id).is_some_and(truthy)
+            })
+            .cloned()
+            .collect();
+        if !missing.is_empty() && missing.len() < listings.len() {
+            for part in missing.chunks(chunk.max(1)) {
+                let part: Vec<Value> = part
+                    .iter()
+                    .map(|x| {
+                        let profile = x.get("service_profile").filter(|v| truthy(v)).cloned();
+                        json!({"listing_id": x["listing_id"], "service_profile": profile.unwrap_or(json!("NON_FBF"))})
+                    })
+                    .collect();
+                if let Ok(Value::Object(o)) = self.post_json("/napi/listing/listingsStockCount", &Value::Array(part), 3)
+                {
+                    out.extend(o.into_iter().filter(|(_, v)| truthy(v)));
+                }
+            }
+        }
         Ok(out)
     }
 
