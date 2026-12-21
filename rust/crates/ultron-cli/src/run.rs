@@ -635,8 +635,24 @@ fn rows_detail(python: &Value, rust: &Value) -> String {
         t.sort();
         t
     };
-    if sorted(a) == sorted(b) {
+    let (sa, sb) = (sorted(a), sorted(b));
+    if sa == sb {
         return format!(", {differ} differ in place, the same rows in another order");
+    }
+    // rows only on one side (a multiset difference): one changed row shifts every row after it in place
+    let mut only = (0usize, 0usize);
+    let (mut i, mut j) = (0, 0);
+    while i < sa.len() || j < sb.len() {
+        if j >= sb.len() || (i < sa.len() && sa[i] < sb[j]) {
+            only.0 += 1;
+            i += 1;
+        } else if i >= sa.len() || sb[j] < sa[i] {
+            only.1 += 1;
+            j += 1;
+        } else {
+            i += 1;
+            j += 1;
+        }
     }
     let kind = |v: Option<&Value>| match v {
         None => "missing",
@@ -689,7 +705,12 @@ fn rows_detail(python: &Value, rust: &Value) -> String {
             )
         })
         .collect();
-    format!(", {differ} differ, first at item {first}; columns: {}", per.join("; "))
+    format!(
+        ", {differ} differ in place, first at item {first}; {} rows only in python, {} only in rust; columns: {}",
+        only.0,
+        only.1,
+        per.join("; ")
+    )
 }
 
 /// Two values the same, a number by its value (Python's 0 and 0.0 alike).
@@ -1868,7 +1889,7 @@ mod tests {
         let rs = json!([{"A": 1, "T": "x"}, {"A": "2.5", "T": "y"}]);
         assert_eq!(
             count_detail(&py, &rs),
-            " (python 2 items, rust 2 items, 1 differ, first at item 2; columns: A 1 (python/rust float/text))"
+            " (python 2 items, rust 2 items, 1 differ in place, first at item 2; 1 rows only in python, 1 only in rust; columns: A 1 (python/rust float/text))"
         );
         let swapped = json!([{"A": 2.5, "T": "y"}, {"A": 1, "T": "x"}]);
         assert_eq!(
