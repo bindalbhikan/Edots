@@ -174,17 +174,18 @@ pub struct EdotsConfig {
     pub commands: Vec<Command>,
 }
 
-/// The default order: free providers first (owner, 20 Dec 2026), then paid ones (used only once a key is set).
+/// The default order (owner, 21 Dec 2026): OpenRouter, Workers AI, Groq and NVIDIA first, paid ones next (used
+/// only once a key is set), Gemini last.
 pub const DEFAULT_PRIORITY: [&str; 9] = [
-    "groq",
-    "google",
     "openrouter",
     "cloudflare",
+    "groq",
     "nvidia",
     "deepseek",
     "openai",
     "anthropic",
     "local",
+    "google",
 ];
 
 impl EdotsConfig {
@@ -480,7 +481,11 @@ mod tests {
                 );
             }
         }
-        assert_eq!(cfg.priority[&Tier::Fast][0], "groq");
+        assert_eq!(cfg.priority[&Tier::Fast][0], "openrouter");
+        assert_eq!(
+            cfg.priority[&Tier::Fast].last().map(String::as_str),
+            Some("google")
+        );
         assert_eq!(cfg.priority[&Tier::Tiny][0], "local");
         assert!(cfg.actions["scrape"].own && cfg.actions["scrape"].auto);
         assert!(!cfg.actions["sale"].own);

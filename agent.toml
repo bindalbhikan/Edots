@@ -100,7 +100,7 @@ app_tools = ["runs", "omsguru", "business", "knowledge", "files", "adhoc", "edot
              "edots.workings.agent_data"]
 
 # eDots, the multi-agent harness (docs/edots/): coordinator + sub-agents in Rust (edots/). The 7 built-in sub-agents
-# and the default model order (free first: groq, google, openrouter, cloudflare) are in edots-core when this section
+# and the default model order (openrouter, cloudflare, groq, nvidia first, Gemini last) are in edots-core when this section
 # leaves them out; the owner's own order and agents in the app are saved in D1 and win.
 [edots]
 name = "eDots"

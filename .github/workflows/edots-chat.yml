@@ -15,6 +15,9 @@ on:
       mode:
         description: "shadow or live"
         default: "shadow"
+      reply_to:
+        description: "The owner's Telegram message id the answer replies to (optional)"
+        default: ""
       task:
         description: "Task to continue (optional)"
         default: ""
@@ -62,6 +65,8 @@ jobs:
       IN_CHAT: ${{ inputs.chat_id }}
       IN_MODE: ${{ inputs.mode }}
       IN_TASK: ${{ inputs.task }}
+      # the Telegram message the answer replies to (edots ops.rs reply_to)
+      EDOTS_REPLY_TO: ${{ inputs.reply_to }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -108,5 +113,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run agent-chat.yml --repo "$GITHUB_REPOSITORY" --ref main -f text="$IN_TEXT" -f chat_id="$IN_CHAT" \
+          gh workflow run agent-chat.yml --repo "$GITHUB_REPOSITORY" --ref main -f text="$IN_TEXT" -f chat_id="$IN_CHAT" -f reply_to="$EDOTS_REPLY_TO" \
             && echo "the Python agent answers this message" || echo "the Python agent was not started"

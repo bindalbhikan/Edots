@@ -188,7 +188,7 @@ export function makeAgent({
     }
     try {
       const res = edotsMode === "live"
-        ? await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "live" })
+        ? await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "live", reply_to: inputs.reply_to })
         : await dispatch(env, chatWorkflow, inputs);
       if (res.status !== 204) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
       await send(env, chatId, edotsMode === "live" ? "🤖 On it… (a few minutes)" : "🤖 On it… (about 1-2 minutes)", messageId);

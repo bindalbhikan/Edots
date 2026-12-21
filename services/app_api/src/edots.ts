@@ -46,15 +46,15 @@ const nowSec = () => Math.floor(Date.now() / 1000);
 // without a key (Workers AI through the worker, the local llama-server); the others need a key, and only the
 // ones in the app's key table (api_key) can be seen here.
 const PROVIDERS = [
-  { id: 'groq', name: 'Groq', free: true },
-  { id: 'google', name: 'Google Gemini', free: true },
   { id: 'openrouter', name: 'OpenRouter', free: true },
   { id: 'cloudflare', name: 'Cloudflare Workers AI', free: true, keyless: true },
+  { id: 'groq', name: 'Groq', free: true },
   { id: 'nvidia', name: 'NVIDIA', free: true },
   { id: 'deepseek', name: 'DeepSeek', free: false },
   { id: 'openai', name: 'OpenAI', free: false },
   { id: 'anthropic', name: 'Anthropic', free: false },
   { id: 'local', name: 'Local model (llama.cpp)', free: true, keyless: true },
+  { id: 'google', name: 'Google Gemini', free: true },
 ] as const;
 const PROVIDER_IDS: string[] = PROVIDERS.map((p) => p.id);
 // edots-core config.rs default_priority: tiny tries the local model first, strong only paid providers

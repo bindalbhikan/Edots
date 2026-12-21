@@ -267,12 +267,22 @@ impl Ops for LiveOps {
                 .await?;
             return Ok(());
         }
-        // Telegram takes 4,096 characters a message
-        for part in split_text(text, 4000) {
-            let form = reqwest::multipart::Form::new()
+        // Telegram takes 4,096 characters a message. The first part answers the owner's own message (EDOTS_REPLY_TO,
+        // set by the workflow), so a late answer still shows which question it is for.
+        let reply_to = reply_to();
+        for (i, part) in split_text(text, 4000).into_iter().enumerate() {
+            let mut form = reqwest::multipart::Form::new()
                 .text("chat_id", chat.to_string())
                 .text("text", part)
                 .text("disable_web_page_preview", "true");
+            if i == 0
+                && let Some(id) = reply_to
+            {
+                form = form.text(
+                    "reply_parameters",
+                    json!({"message_id": id, "allow_sending_without_reply": true}).to_string(),
+                );
+            }
             self.telegram("sendMessage", form).await?;
         }
         Ok(())
@@ -316,6 +326,14 @@ pub fn app_request(chat: &str) -> Option<&str> {
     let rest = chat.strip_prefix("app:")?;
     let (_, id) = rest.rsplit_once(':')?;
     (id.len() == 36 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')).then_some(id)
+}
+
+/// The owner's Telegram message this run answers (EDOTS_REPLY_TO), if any.
+pub fn reply_to() -> Option<i64> {
+    std::env::var("EDOTS_REPLY_TO")
+        .ok()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .filter(|v| *v > 0)
 }
 
 /// The conversation a chat's memory belongs to: an app chat's is "app:<user>" (one per person, not per message),

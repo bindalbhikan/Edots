@@ -190,14 +190,14 @@ test('AI priority: the catalogue with key flags, every tier (default order when 
   const first = await read(await call('/api/edots/ai-priority', 'GET', undefined, chatter));
   const byId = Object.fromEntries(first.providers.map((p: Json) => [p.id, p]));
   assert.deepEqual(first.providers.map((p: Json) => p.id),
-    ['groq', 'google', 'openrouter', 'cloudflare', 'nvidia', 'deepseek', 'openai', 'anthropic', 'local']);
+    ['openrouter', 'cloudflare', 'groq', 'nvidia', 'deepseek', 'openai', 'anthropic', 'local', 'google']);
   assert.equal(byId.groq.has_key, true); assert.equal(byId.groq.free, true); assert.equal(byId.groq.resting_until, null);
   assert.equal(byId.openai.has_key, true); assert.equal(byId.openai.free, false); assert.ok(byId.openai.resting_until);
   assert.equal(byId.anthropic.has_key, false);             // its only key was refused
   assert.equal(byId.cloudflare.has_key, true);             // Workers AI needs no key
   assert.equal(byId.google.has_key, false);
   assert.ok(!JSON.stringify(first).includes('ciphertext'));
-  assert.deepEqual(first.tiers.fast[0], { name: 'groq', on: true });
+  assert.deepEqual(first.tiers.fast[0], { name: 'openrouter', on: true });
   assert.equal(first.tiers.tiny[0].name, 'local');
   assert.deepEqual(first.tiers.strong.map((s: Json) => s.name), ['deepseek', 'openai', 'anthropic']);
   assert.deepEqual(first.revisions, { fast: 0, smart: 0, strong: 0, tiny: 0 });

@@ -12,7 +12,7 @@ CI builds every feature.
 | Core | Rust (edition 2024, toolchain 1.97 as `rust/`), `tokio` | The coordinator and its 7 sub-agents wait on many model calls and runs at once; async handles that in one small program |
 | API server | `axum` | The standard web framework on tokio; serves the app API and the MCP endpoint |
 | MCP | `rmcp` (official Rust MCP SDK), eDots' own server, bearer token per client with scopes | Other agents use eDots' workings as tools; outward steps still wait for the owner |
-| AI router | Own router on `reqwest` (OpenAI-compatible chat completions) | One client for every provider; default order Groq, Gemini, OpenRouter, Cloudflare Workers AI; the owner's order from the app is saved in D1 |
+| AI router | Own router on `reqwest` (OpenAI-compatible chat completions) | One client for every provider; default order OpenRouter, Cloudflare Workers AI, Groq, NVIDIA, Gemini last (owner, 21 Dec 2026); the owner's order from the app is saved in D1 |
 | Local AI | `llama.cpp` (`llama-server`) with a Gemma GGUF on the laptop | Same OpenAI-compatible API; the router treats it as one more provider (tiny tier) |
 | Tool schemas | `serde` + `schemars` | Each tool's JSON schema comes from its Rust type, so the model and the code never disagree |
 | Portal APIs | eDots' portal JSON APIs, the browser-like TLS client of `rust/crates/ops-core/src/wire.rs` (in the runners), API registry + recipes | Logins stay in code; one generic `portal_call` tool reads the registry |

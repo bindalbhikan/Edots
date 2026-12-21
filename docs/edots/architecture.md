@@ -56,8 +56,8 @@ and a token cap per sub-agent; a sub-agent cannot write memory, message the owne
 
 ## AI router
 
-Default order (`agent.toml` [edots.model] `priority`): Groq, Gemini, OpenRouter, Cloudflare Workers AI, then any
-paid provider with a key, and the local llama.cpp server for the tiny tier. The owner's order per tier is a row of
+Default order (edots-core `DEFAULT_PRIORITY`, owner 21 Dec 2026): OpenRouter, Cloudflare Workers AI, Groq, NVIDIA,
+then any paid provider with a key, Gemini last, and the local llama.cpp server for the tiny tier. The owner's order per tier is a row of
 `agent_ai_priority` (revision checked on save; older ones in `agent_ai_priority_history`). A provider without a key
 is skipped. On 429 / 402 the next key, then the next provider; 401 / 403 marks the key refused; 5xx or timeout one
 retry then the next provider; three failures in 5 minutes rest the provider for 10 minutes; a daily budget drops to

@@ -121,7 +121,7 @@ The app uses the real routes by default. The in-memory sample client
   Besides `revision` (the sum of the tiers' revisions, which changes whenever any tier changes) the answer has
   `revisions: {"fast": 1, "smart": 0, ...}`; `PUT` must carry the tier's own revision from `revisions`, the one the
   worker checks (`409` with `revision` = that tier's current one). At least one provider must stay on. Providers:
-  groq, google, openrouter, cloudflare, nvidia, deepseek, openai, anthropic, local; `free` for groq, google,
+  openrouter, cloudflare, groq, nvidia, deepseek, openai, anthropic, local, google (the default order); `free` for groq, google,
   openrouter, cloudflare, nvidia and local. `has_key` is true when the app's key table (`api_key`) holds a key for it
   that was not refused, and always for cloudflare (Workers AI through the worker) and local (the laptop's
   llama-server), which need none; keys kept only as GitHub secrets (openrouter, deepseek) are not seen here, so

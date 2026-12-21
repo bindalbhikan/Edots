@@ -20,7 +20,9 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
   signature on tool calls other providers made (its 400 "missing a thought_signature"). The second live answer
   stopped on the reports agent's 200 model calls a day, all used by the day's shadow tests: shadow runs now count
   under `shadow:agent:<name>` in `edots_quota`, and the Answer step runs with pipefail so a failed task really
-  starts the Python agent. Before that it ran shadow:
+  starts the Python agent. Each live answer replies to the owner's own message (`reply_to` -> `EDOTS_REPLY_TO`),
+  since answers take minutes and can arrive after the next question (owner, 21 Dec: "kuch puch raha hu o kya jawab
+  de raha he"). Default model order since 21 Dec (owner): OpenRouter, Workers AI, Groq, NVIDIA, Gemini last. Before that it ran shadow:
   eDots answered each Telegram message in `edots-chat.yml` next to the Python
   agent and only saves its task; the Python agent still replies.
 - A shadow run never uses Gemini or Workers AI (`EDOTS_SHADOW_SKIP`, default `google,cloudflare`): those are the free
