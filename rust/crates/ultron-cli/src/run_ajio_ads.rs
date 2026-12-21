@@ -48,7 +48,15 @@ fn fetch_statement(start: NaiveDate, end: NaiveDate) -> Result<Vec<Value>> {
     }
     let mut srm = Srm::live(&user, &password)?;
     srm.login()?;
-    let rows = payment_rows(&srm.statement(start, end)?);
+    // the statement of a year can take minutes; a read that timed out is asked once more (it changes nothing)
+    let items = match srm.statement(start, end) {
+        Err(e) if format!("{e:#}").to_ascii_lowercase().contains("timed out") => {
+            eprintln!("WARNING SRM statement timed out; asking once more");
+            srm.statement(start, end)?
+        }
+        other => other?,
+    };
+    let rows = payment_rows(&items);
     if rows.is_empty() {
         bail!("SRM statement {start}..{end} has no lines");
     }
