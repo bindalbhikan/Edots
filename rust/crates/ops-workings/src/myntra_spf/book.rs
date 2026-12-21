@@ -450,11 +450,21 @@ pub fn compare(python: &Path, rust: &Path) -> Result<Value> {
         let mut by_col: BTreeMap<String, usize> = BTreeMap::new();
         let mut kinds: BTreeMap<String, usize> = BTreeMap::new(); // python kind > rust kind, never the values
         for k in keys.iter().filter(|k| pa.get(**k) != pb.get(**k)) {
+            // a header label only: never a formula, a figure or a saved value (a total row above the header
+            // would put business figures in the public log), else the column's letter
+            let plain = |h: &&String| {
+                !h.is_empty()
+                    && h.len() <= 40
+                    && !h.starts_with('=')
+                    && !h.contains("->")
+                    && !h.chars().any(|c| c.is_ascii_digit())
+            };
             let label = pa
                 .get(&(0, k.1))
-                .filter(|h| !h.is_empty() && h.len() <= 40)
+                .filter(plain)
+                .or_else(|| pa.get(&(1, k.1)).filter(plain))
                 .cloned()
-                .unwrap_or_else(|| format!("column {}", k.1 + 1));
+                .unwrap_or_else(|| format!("column {}", col_name(k.1)));
             *by_col.entry(label).or_default() += 1;
             let pair = format!("{}>{}", cell_kind(pa.get(*k)), cell_kind(pb.get(*k)));
             *kinds.entry(pair).or_default() += 1;
