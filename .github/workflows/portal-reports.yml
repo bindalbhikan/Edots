@@ -46,7 +46,7 @@ jobs:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/<bot>), the
-      # prebuilt Rust `ultron` reruns the rules and compares; it sends nothing and never fails the run. Off when the
+      # prebuilt Rust `edots-ops` reruns the rules and compares; it sends nothing and never fails the run. Off when the
       # repo variable RUST_SHADOW is 0.
       RUST_SHADOW: ${{ vars.RUST_SHADOW || '1' }}
       # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. stock=python)

@@ -1,4 +1,4 @@
-"""The made-up Myntra SPF work folder for the whole Rust run's master build (crates/ultron-workings/src/myntra_spf,
+"""The made-up Myntra SPF work folder for the whole Rust run's master build (crates/ops-workings/src/myntra_spf,
 tests/myntra_spf_engine.rs): a previous master written by the Python engine and then edited by hand (a formula cell
 typed over, a formula linking another workbook), the bot's data file (TICKETS, INPUT LOG), and input/ with portal
 returns, delivery and order reports of two accounts (one dropped at the top of input/, one an exact copy), the

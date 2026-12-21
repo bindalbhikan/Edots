@@ -2,7 +2,7 @@
 
 With RUST_SHADOW on, the run records what each page showed (the "showing N records" phrases, the retry form, the
 listing checkboxes, the pager links) and each retry's answer, in the order they came (`shadow_*` below); the Rust
-shadow (rust/crates/ultron-workings/src/inv_retry.rs) walks the same pages on that record and compares.
+shadow (rust/crates/ops-workings/src/inv_retry.rs) walks the same pages on that record and compares.
 """
 import re
 

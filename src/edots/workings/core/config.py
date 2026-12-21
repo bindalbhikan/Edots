@@ -11,10 +11,10 @@ from pathlib import Path
 from edots.core.paths import output_root
 
 def _project_root() -> Path:
-    """The project folder the bots read .env and tracking_config.json in: ULTRON_ROOT, else
+    """The project folder the bots read .env and tracking_config.json in: EDOTS_ROOT, else
     the nearest folder from the current one up that holds agent.toml, else the current folder."""
-    if os.getenv("ULTRON_ROOT"):
-        return Path(os.environ["ULTRON_ROOT"]).resolve()
+    if os.getenv("EDOTS_ROOT"):
+        return Path(os.environ["EDOTS_ROOT"]).resolve()
     here = Path.cwd().resolve()
     return next((f for f in (here, *here.parents) if (f / "agent.toml").is_file()), here)
 

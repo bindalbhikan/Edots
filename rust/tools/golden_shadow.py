@@ -4,8 +4,8 @@
     python rust/tools/golden_shadow.py          (from the repo root; also run by rust/tools/golden.py)
 
 Each case calls the same Python functions the bot's run calls, on made-up data, and records them with the same
-`record` step the run uses (edots.workings.core.rust_shadow). The Rust test (crates/ultron-workings/tests/
-shadow_parity.rs) runs `ultron shadow <bot>`'s comparison on each bundle and must find no difference. Nothing goes on
+`record` step the run uses (edots.workings.core.rust_shadow). The Rust test (crates/ops-workings/tests/
+shadow_parity.rs) runs `edots-ops shadow <bot>`'s comparison on each bundle and must find no difference. Nothing goes on
 the network.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
-os.environ.setdefault("ULTRON_OUTPUT", tempfile.mkdtemp(prefix="golden_shadow_"))
+os.environ.setdefault("EDOTS_OUTPUT", tempfile.mkdtemp(prefix="golden_shadow_"))
 os.environ["RUST_SHADOW"] = "1"
 
 RUST = Path(__file__).resolve().parents[1]

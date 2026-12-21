@@ -5,7 +5,7 @@
 the app schedule's history stubbed (a task moved, switched off and back on, a change for one day of the month, two
 changes at the same moment told apart by their revision) and made-up successful GitHub runs (each workflow begins on
 a day of its own, misses a few days and runs a few minutes late; one run comes more than SLOT_HOURS late). Nothing
-goes on the network and the clock is fixed. The Rust test (crates/ultron-sales/tests/parity.rs) reruns the marks on
+goes on the network and the clock is fixed. The Rust test (crates/ops-sales/tests/parity.rs) reruns the marks on
 the bundle and must find no difference.
 """
 from __future__ import annotations

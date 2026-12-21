@@ -1,6 +1,6 @@
 # Myntra workings in Rust (shadow)
 
-The Myntra workings' move to Rust (owner, 14 Dec 2026), in the crate `crates/ultron-myntra`. **Python stays the
+The Myntra workings' move to Rust (owner, 14 Dec 2026), in the crate `crates/ops-myntra`. **Python stays the
 production run**: the Rust port runs after it, in shadow, and only compares. It sends nothing (no Telegram, no
 portal, sheet or Drive write, no ticket), never logs in anywhere and never changes the run's exit code. The owner
 moves a working to Rust once its shadow runs match Python.
@@ -11,9 +11,9 @@ moves a working to Rust once its shadow runs match Python.
    repo variable `MYNTRA_SHADOW=0` turns it off): `src/edots/workings/core/myntra_shadow.py` writes
    `output/shadow/<bot>/bundle.json`, the portal answers and saved reports as read, the sheet rows, the clock, and
    Python's tables, sheet rows and Telegram texts. Recording never changes the run: a failure only logs a warning.
-2. The workflow downloads the newest prebuilt `ultron` (`.github/actions/rust-shadow`, the `rust-*` pre-release of
+2. The workflow downloads the newest prebuilt `edots-ops` (`.github/actions/rust-shadow`, the `rust-*` pre-release of
    `Dev - Rust release`).
-3. `scripts/github/ci_run.sh` runs `ultron myntra --shadow output/shadow/<bot>` for every Myntra bundle of the run
+3. `scripts/github/ci_run.sh` runs `edots-ops myntra --shadow output/shadow/<bot>` for every Myntra bundle of the run
    (the 9 AM reports batch records several). The Rust port reruns the rules on the recorded inputs and compares
    every cell, row and Telegram line with Python's.
 4. The public log gets counts only (`shadow myntra-payment accounts: same (18 compared)`); the differences are in
@@ -25,14 +25,14 @@ asks a portal for anything and opens no second login.
 ## Same answers as Python before a live run
 
 `rust/tools/golden_myntra.py` runs each **real Python working** (its own `run`, recorder on) on made-up portal
-answers and files, and saves the bundles as `rust/fixtures/golden/myntra/*.json`. `crates/ultron-myntra/tests/golden.rs`
+answers and files, and saves the bundles as `rust/fixtures/golden/myntra/*.json`. `crates/ops-myntra/tests/golden.rs`
 runs the Rust port on every one of them and must find no difference. CI (`Dev - Rust checks`) regenerates the
 bundles from Python and fails when one changed without a commit: Python changed, so the port follows.
 
 ```
-python rust/tools/golden_myntra.py               # from the repo root, Ultron installed
-cd rust && cargo test -p ultron-myntra
-ultron myntra --shadow <folder with bundle.json>  # one bundle by hand: counts on screen, diff.json beside it
+python rust/tools/golden_myntra.py               # from the repo root, eDots installed
+cd rust && cargo test -p ops-myntra
+edots-ops myntra --shadow <folder with bundle.json>  # one bundle by hand: counts on screen, diff.json beside it
 ```
 
 ## Status

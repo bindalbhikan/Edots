@@ -1,8 +1,8 @@
-//! `portal_call`: one read-only portal API call on the saved login, through `ultron portal-call` (the Rust CLI of
-//! the workings, rust/crates/ultron-cli/src/portal_call.rs, which keeps the rules: GET or a POST on its read-only
+//! `portal_call`: one read-only portal API call on the saved login, through `edots-ops portal-call` (the Rust CLI of
+//! the workings, rust/crates/ops-cli/src/portal_call.rs, which keeps the rules: GET or a POST on its read-only
 //! list, the portal's own host, the live switch). The answer is saved in the task's folder; the model gets its
-//! status, size and the start of it. Offered only when `EDOTS_PORTAL_CALL=1` and the `ultron` binary is found
-//! (`EDOTS_ULTRON_BIN`, else `ULTRON_RUST`), which edots-chat.yml sets in live mode only.
+//! status, size and the start of it. Offered only when `EDOTS_PORTAL_CALL=1` and the `edots-ops` binary is found
+//! (`EDOTS_OPS_BIN`, else `EDOTS_RUST`), which edots-chat.yml sets in live mode only.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -49,7 +49,7 @@ impl PortalCall {
         if std::env::var("EDOTS_PORTAL_CALL").ok().as_deref() != Some("1") {
             return None;
         }
-        let bin = ["EDOTS_ULTRON_BIN", "ULTRON_RUST"]
+        let bin = ["EDOTS_OPS_BIN", "EDOTS_RUST"]
             .iter()
             .find_map(|k| std::env::var_os(k).filter(|v| !v.is_empty()))
             .map(PathBuf::from)?;
@@ -129,7 +129,7 @@ impl Tool for PortalCall {
         let res = tokio::time::timeout(Duration::from_secs(240), child)
             .await
             .map_err(|_| anyhow!("the portal call took longer than 4 minutes"))?
-            .context("cannot start ultron")?;
+            .context("cannot start edots-ops")?;
         if !res.status.success() {
             let err = String::from_utf8_lossy(&res.stderr);
             let last = err

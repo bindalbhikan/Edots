@@ -953,7 +953,7 @@
      ]
     ],
     "status": 200,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/workflows?per_page=100"
+    "url": "https://api.github.com/repos/made-up/edots/actions/workflows?per_page=100"
    },
    "body": null,
    "headers": {
@@ -965,11 +965,11 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "GET",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/workflows?per_page=100"
+   "url": "https://api.github.com/repos/made-up/edots/actions/workflows?per_page=100"
   },
   {
    "answer": {
-    "body_b64": "eyJ3b3JrZmxvd19ydW5zIjogW3siaWQiOiA3NywgIm5hbWUiOiAiQUpJTyBUQVQiLCAic3RhdHVzIjogImNvbXBsZXRlZCIsICJjb25jbHVzaW9uIjogImZhaWx1cmUiLCAiZXZlbnQiOiAic2NoZWR1bGUiLCAicnVuX3N0YXJ0ZWRfYXQiOiAiMjAyNi0xMi0xNVQxMjozMDowNVoiLCAidXBkYXRlZF9hdCI6ICIyMDI2LTEyLTE1VDEyOjQ3OjIwWiIsICJoZWFkX3NoYSI6ICJhYmNkZWYxMjM0NTY3IiwgImh0bWxfdXJsIjogImh0dHBzOi8vZ2l0aHViLmNvbS9tYWRlLXVwL3VsdHJvbi9hY3Rpb25zL3J1bnMvNzciLCAicnVuX2F0dGVtcHQiOiAyLCAicGF0aCI6ICIuZ2l0aHViL3dvcmtmbG93cy9hamlvLXRhdC55bWxAcmVmcy9oZWFkcy9tYWluIn0sIHsiaWQiOiA3OCwgIm5hbWUiOiAiQUpJTyBUQVQiLCAic3RhdHVzIjogInF1ZXVlZCIsICJoZWFkX3NoYSI6IG51bGx9XX0=",
+    "body_b64": "eyJ3b3JrZmxvd19ydW5zIjogW3siaWQiOiA3NywgIm5hbWUiOiAiQUpJTyBUQVQiLCAic3RhdHVzIjogImNvbXBsZXRlZCIsICJjb25jbHVzaW9uIjogImZhaWx1cmUiLCAiZXZlbnQiOiAic2NoZWR1bGUiLCAicnVuX3N0YXJ0ZWRfYXQiOiAiMjAyNi0xMi0xNVQxMjozMDowNVoiLCAidXBkYXRlZF9hdCI6ICIyMDI2LTEyLTE1VDEyOjQ3OjIwWiIsICJoZWFkX3NoYSI6ICJhYmNkZWYxMjM0NTY3IiwgImh0bWxfdXJsIjogImh0dHBzOi8vZ2l0aHViLmNvbS9tYWRlLXVwL2Vkb3RzL2FjdGlvbnMvcnVucy83NyIsICJydW5fYXR0ZW1wdCI6IDIsICJwYXRoIjogIi5naXRodWIvd29ya2Zsb3dzL2FqaW8tdGF0LnltbEByZWZzL2hlYWRzL21haW4ifSwgeyJpZCI6IDc4LCAibmFtZSI6ICJBSklPIFRBVCIsICJzdGF0dXMiOiAicXVldWVkIiwgImhlYWRfc2hhIjogbnVsbH1dfQ==",
     "headers": [
      [
       "content-type",
@@ -977,7 +977,7 @@
      ]
     ],
     "status": 200,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/workflows/ajio-tat.yml/runs?per_page=100"
+    "url": "https://api.github.com/repos/made-up/edots/actions/workflows/ajio-tat.yml/runs?per_page=100"
    },
    "body": null,
    "headers": {
@@ -989,11 +989,11 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "GET",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/workflows/ajio-tat.yml/runs?per_page=100"
+   "url": "https://api.github.com/repos/made-up/edots/actions/workflows/ajio-tat.yml/runs?per_page=100"
   },
   {
    "answer": {
-    "body_b64": "eyJpZCI6IDc3LCAibmFtZSI6ICJBSklPIFRBVCIsICJzdGF0dXMiOiAiY29tcGxldGVkIiwgImNvbmNsdXNpb24iOiAiZmFpbHVyZSIsICJldmVudCI6ICJzY2hlZHVsZSIsICJydW5fc3RhcnRlZF9hdCI6ICIyMDI2LTEyLTE1VDEyOjMwOjA1WiIsICJ1cGRhdGVkX2F0IjogIjIwMjYtMTItMTVUMTI6NDc6MjBaIiwgImhlYWRfc2hhIjogImFiY2RlZjEyMzQ1NjciLCAiaHRtbF91cmwiOiAiaHR0cHM6Ly9naXRodWIuY29tL21hZGUtdXAvdWx0cm9uL2FjdGlvbnMvcnVucy83NyIsICJydW5fYXR0ZW1wdCI6IDIsICJwYXRoIjogIi5naXRodWIvd29ya2Zsb3dzL2FqaW8tdGF0LnltbEByZWZzL2hlYWRzL21haW4ifQ==",
+    "body_b64": "eyJpZCI6IDc3LCAibmFtZSI6ICJBSklPIFRBVCIsICJzdGF0dXMiOiAiY29tcGxldGVkIiwgImNvbmNsdXNpb24iOiAiZmFpbHVyZSIsICJldmVudCI6ICJzY2hlZHVsZSIsICJydW5fc3RhcnRlZF9hdCI6ICIyMDI2LTEyLTE1VDEyOjMwOjA1WiIsICJ1cGRhdGVkX2F0IjogIjIwMjYtMTItMTVUMTI6NDc6MjBaIiwgImhlYWRfc2hhIjogImFiY2RlZjEyMzQ1NjciLCAiaHRtbF91cmwiOiAiaHR0cHM6Ly9naXRodWIuY29tL21hZGUtdXAvZWRvdHMvYWN0aW9ucy9ydW5zLzc3IiwgInJ1bl9hdHRlbXB0IjogMiwgInBhdGgiOiAiLmdpdGh1Yi93b3JrZmxvd3MvYWppby10YXQueW1sQHJlZnMvaGVhZHMvbWFpbiJ9",
     "headers": [
      [
       "content-type",
@@ -1001,7 +1001,7 @@
      ]
     ],
     "status": 200,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/runs/77"
+    "url": "https://api.github.com/repos/made-up/edots/actions/runs/77"
    },
    "body": null,
    "headers": {
@@ -1013,7 +1013,7 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "GET",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/runs/77"
+   "url": "https://api.github.com/repos/made-up/edots/actions/runs/77"
   },
   {
    "answer": {
@@ -1025,7 +1025,7 @@
      ]
     ],
     "status": 404,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/runs/404"
+    "url": "https://api.github.com/repos/made-up/edots/actions/runs/404"
    },
    "body": null,
    "headers": {
@@ -1037,7 +1037,7 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "GET",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/runs/404"
+   "url": "https://api.github.com/repos/made-up/edots/actions/runs/404"
   },
   {
    "answer": {
@@ -1049,7 +1049,7 @@
      ]
     ],
     "status": 200,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/runs/77/jobs"
+    "url": "https://api.github.com/repos/made-up/edots/actions/runs/77/jobs"
    },
    "body": null,
    "headers": {
@@ -1061,14 +1061,14 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "GET",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/runs/77/jobs"
+   "url": "https://api.github.com/repos/made-up/edots/actions/runs/77/jobs"
   },
   {
    "answer": {
     "body_b64": "",
     "headers": [],
     "status": 204,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/workflows/ajio-tat.yml/dispatches"
+    "url": "https://api.github.com/repos/made-up/edots/actions/workflows/ajio-tat.yml/dispatches"
    },
    "body": {
     "json": {
@@ -1091,7 +1091,7 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "POST",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/workflows/ajio-tat.yml/dispatches"
+   "url": "https://api.github.com/repos/made-up/edots/actions/workflows/ajio-tat.yml/dispatches"
   },
   {
    "answer": {
@@ -1103,7 +1103,7 @@
      ]
     ],
     "status": 422,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/workflows/missing.yml/dispatches"
+    "url": "https://api.github.com/repos/made-up/edots/actions/workflows/missing.yml/dispatches"
    },
    "body": {
     "json": {
@@ -1122,14 +1122,14 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "POST",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/workflows/missing.yml/dispatches"
+   "url": "https://api.github.com/repos/made-up/edots/actions/workflows/missing.yml/dispatches"
   },
   {
    "answer": {
     "body_b64": "",
     "headers": [],
     "status": 201,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/runs/77/rerun-failed-jobs"
+    "url": "https://api.github.com/repos/made-up/edots/actions/runs/77/rerun-failed-jobs"
    },
    "body": null,
    "headers": {
@@ -1142,7 +1142,7 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "POST",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/runs/77/rerun-failed-jobs"
+   "url": "https://api.github.com/repos/made-up/edots/actions/runs/77/rerun-failed-jobs"
   },
   {
    "answer": {
@@ -1154,7 +1154,7 @@
      ]
     ],
     "status": 403,
-    "url": "https://api.github.com/repos/made-up/ultron/actions/runs/78/rerun-failed-jobs"
+    "url": "https://api.github.com/repos/made-up/edots/actions/runs/78/rerun-failed-jobs"
    },
    "body": null,
    "headers": {
@@ -1167,7 +1167,7 @@
     "user-agent": "python-httpx/0.28.1"
    },
    "method": "POST",
-   "url": "https://api.github.com/repos/made-up/ultron/actions/runs/78/rerun-failed-jobs"
+   "url": "https://api.github.com/repos/made-up/edots/actions/runs/78/rerun-failed-jobs"
   }
  ],
  "results": [
@@ -1271,7 +1271,7 @@
      "started": "2026-12-15T12:30:05Z",
      "started_local": "2026-12-15 18:00 +0530",
      "status": "completed",
-     "url": "https://github.com/made-up/ultron/actions/runs/77",
+     "url": "https://github.com/made-up/edots/actions/runs/77",
      "workflow": "AJIO TAT"
     },
     {
@@ -1301,14 +1301,14 @@
     "started": "2026-12-15T12:30:05Z",
     "started_local": "2026-12-15 18:00 +0530",
     "status": "completed",
-    "url": "https://github.com/made-up/ultron/actions/runs/77",
+    "url": "https://github.com/made-up/edots/actions/runs/77",
     "workflow": "AJIO TAT",
     "workflow_file": "main"
    },
    "step": "run"
   },
   {
-   "error": "Client error '404 Not Found' for url 'https://api.github.com/repos/made-up/ultron/actions/runs/404'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404",
+   "error": "Client error '404 Not Found' for url 'https://api.github.com/repos/made-up/edots/actions/runs/404'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404",
    "step": "run missing"
   },
   {
@@ -1340,7 +1340,7 @@
  ],
  "settings": {
   "now": "2026-12-15T09:30:00",
-  "repo": "made-up/ultron",
+  "repo": "made-up/edots",
   "time": 1765791600,
   "worker": "https://worker.example.com/"
  }

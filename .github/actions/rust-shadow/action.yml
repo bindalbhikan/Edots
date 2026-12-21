@@ -1,6 +1,6 @@
 name: Rust shadow binary
 description: >-
-  Downloads the newest prebuilt `ultron` (the newest Dev - Rust release build artifact, else its rust-* pre-release) and sets ULTRON_RUST, so
+  Downloads the newest prebuilt `edots-ops` (the newest Dev - Rust release build artifact, else its rust-* pre-release) and sets EDOTS_RUST, so
   scripts/github/ci_run.sh can run the Rust shadow of the bot after the Python run (rust/docs/myntra.md). Never fails:
   no binary only means no shadow compare; the Python run goes on as before.
 runs:
@@ -11,9 +11,9 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        dir="$RUNNER_TEMP/ultron-rust"
+        dir="$RUNNER_TEMP/edots-ops"
         mkdir -p "$dir"
-        name="ultron-x86_64-unknown-linux-gnu"
+        name="edots-ops-x86_64-unknown-linux-gnu"
         # the newest build of Dev - Rust release (its artifact: creating the rust-* release can be refused to the
         # workflow token); needs actions: read in the calling workflow, else the newest rust-* release as before
         got=""
@@ -35,8 +35,8 @@ runs:
           fi
         fi
         if [ -n "$got" ]; then
-          chmod +x "$dir/ultron"
-          echo "ULTRON_RUST=$dir/ultron" >> "$GITHUB_ENV"
+          chmod +x "$dir/edots-ops"
+          echo "EDOTS_RUST=$dir/edots-ops" >> "$GITHUB_ENV"
           echo "Rust shadow: $got"
         else
           echo "Rust shadow binary not downloaded: no shadow compare"

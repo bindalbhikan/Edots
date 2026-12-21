@@ -5,7 +5,7 @@
 
 Each case runs the production Python client (edots.workings.portals.*) with httpx's transport replaced: every hop
 of every request (method, URL with its query, headers with the cookies sent, body) is written down and answered from
-the case's made-up answers. Nothing goes on the network. The Rust test (crates/ultron-portals/tests/wire_parity.rs)
+the case's made-up answers. Nothing goes on the network. The Rust test (crates/ops-portals/tests/wire_parity.rs)
 runs the Rust client on a replay of these answers: each request it builds must equal Python's, it must make no other
 call and miss none, and each step must return what Python returned.
 """
@@ -36,7 +36,7 @@ def b64(data: bytes) -> str:
 
 
 def body_of(request: httpx.Request) -> object:
-    """The request body as rust/crates/ultron-core/src/wire.rs `body_json` writes it."""
+    """The request body as rust/crates/ops-core/src/wire.rs `body_json` writes it."""
     data = request.read()
     kind = request.headers.get("content-type", "")
     if not data:
@@ -1170,7 +1170,7 @@ def omsguru_stock() -> None:
 
 SVC_NOW = "2026-12-15T09:30:00"
 SVC_WORKER = "https://worker.example.com/"
-SVC_REPO = "made-up/ultron"
+SVC_REPO = "made-up/edots"
 
 
 def svc_route(state: dict) -> Route:
@@ -1219,7 +1219,7 @@ def svc_route(state: dict) -> Route:
                                               {"path": ".github/workflows/morning.yml", "name": "Morning"}]})
         run = {"id": 77, "name": "AJIO TAT", "status": "completed", "conclusion": "failure", "event": "schedule",
                "run_started_at": "2026-12-15T12:30:05Z", "updated_at": "2026-12-15T12:47:20Z",
-               "head_sha": "abcdef1234567", "html_url": "https://github.com/made-up/ultron/actions/runs/77",
+               "head_sha": "abcdef1234567", "html_url": "https://github.com/made-up/edots/actions/runs/77",
                "run_attempt": 2, "path": ".github/workflows/ajio-tat.yml@refs/heads/main"}
         if path == f"{gh}/actions/workflows/ajio-tat.yml/runs":
             return answer(200, {"workflow_runs": [run, {"id": 78, "name": "AJIO TAT", "status": "queued",
@@ -1742,7 +1742,7 @@ def myntra_portal() -> None:
 
 # ------------------------------------------------------------------------------------------- GitHub run output
 
-GHO_REPO = "made-up/ultron"
+GHO_REPO = "made-up/edots"
 GHO_KEY = "made-up-artifact-key"
 GHO_BLOB = "https://blob.example.com"
 

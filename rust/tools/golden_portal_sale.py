@@ -4,7 +4,7 @@ golden answer (rust/fixtures/golden/portal_sale.json).
 The production counts (`portal_sale.numbers`: Myntra, Flipkart, AJIO), `pipeline.flipkart_latest` (OMSGuru and Seller
 Hub stubbed), `pipeline.write_source` and `pipeline.report_text` run on the made-up reports below, in the order
 `pipeline.run` calls them, with a small in-memory workbook in place of PORTAL SALE REPORT.xlsx; nothing goes on the
-network. The Rust test (crates/ultron-sales/tests/parity.rs) reruns them on the bundle and must find no difference.
+network. The Rust test (crates/ops-sales/tests/parity.rs) reruns them on the bundle and must find no difference.
 """
 from __future__ import annotations
 

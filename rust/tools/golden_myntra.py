@@ -1,10 +1,10 @@
 """Write the Python Myntra workings' own answers for the Rust shadow tests (rust/fixtures/golden/myntra/*.json).
 
-    python rust/tools/golden_myntra.py          (from the repo root or rust/, with Ultron installed)
+    python rust/tools/golden_myntra.py          (from the repo root or rust/, with eDots installed)
 
 Each case runs the production Python working (its real `run`, or for grouping, SPF and the calculator the steps `run` calls, with
 MYNTRA_SHADOW on) on made-up portal answers and files: nothing goes on the network, nothing is sent. The bundle the run records is the golden file; the Rust test
-(crates/ultron-myntra/tests/golden.rs) runs the Rust port on its inputs and must give the same answers. CI
+(crates/ops-myntra/tests/golden.rs) runs the Rust port on its inputs and must give the same answers. CI
 (.github/workflows/rust.yml) runs this again and fails when a file changes: Python changed, so the port must follow.
 """
 from __future__ import annotations
@@ -24,8 +24,8 @@ sys.path.insert(0, str(RUST.parent / "src"))
 def capture(bot: str, call) -> dict:
     """Run `call()` with the shadow recorder on; the bundle it saved."""
     with tempfile.TemporaryDirectory() as tmp:
-        old = {k: os.environ.get(k) for k in ("MYNTRA_SHADOW", "ULTRON_OUTPUT")}
-        os.environ.update(MYNTRA_SHADOW="1", ULTRON_OUTPUT=tmp)
+        old = {k: os.environ.get(k) for k in ("MYNTRA_SHADOW", "EDOTS_OUTPUT")}
+        os.environ.update(MYNTRA_SHADOW="1", EDOTS_OUTPUT=tmp)
         try:
             call()
         finally:

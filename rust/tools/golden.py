@@ -1,6 +1,6 @@
 """Write the Python code's own answers for the Rust parity tests (rust/fixtures/golden/*.json).
 
-    python rust/tools/golden.py          (from the repo root, with Ultron installed: pip install -e ".[workings]")
+    python rust/tools/golden.py          (from the repo root, with eDots installed: pip install -e ".[workings]")
 
 Every case runs the production Python function (edots.portals.omsguru, edots.integrations.telegram,
 edots.workings.core.xlsx, edots.core.sql, the AJIO TAT, morning

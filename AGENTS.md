@@ -48,7 +48,7 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
 - **Public repo**: never commit or print logins, cookies, tokens, customer data, Drive/chat ids.
   Bots run through `scripts/github/ci_run.sh` (encrypted output). `.env`, `service_account.json`,
   `myntra_session*.json` stay local (ignored). A run's files never go inside the source code: the output folder is
-  the user's data folder (`%LOCALAPPDATA%\Ultron\output` on Windows; `ULTRON_OUTPUT` overrides it, GitHub's runner
+  the user's data folder (`%LOCALAPPDATA%\Ultron\output` on Windows; `EDOTS_OUTPUT` overrides it, GitHub's runner
   uses the checkout's `output/` that `ci_run.sh` encrypts), `edots/core/paths.py`.
 - **MasterSheet** = the owner's OMSGuru mapping tool same to same (`master_sheet/legacy.py`, owner 26 Nov 2026): a
   listing in OMSGuru's export stays in MASTER DATA, one not in it is kept and marked in REMARK: UNMAPPED (to be mapped), UNMANAGED

@@ -1,6 +1,6 @@
 name: Dev - Rust release
 
-# The prebuilt `ultron` binary (rust/README.md), built only when the Rust code changes, never on a bot run: a push
+# The prebuilt `edots-ops` binary (rust/README.md), built only when the Rust code changes, never on a bot run: a push
 # to main that touches rust/, or by hand. Linux x86_64 and Windows x86_64, published as a GitHub release
 # `rust-<short sha>` (marked a pre-release: no bot uses it yet, Python stays the production path).
 on:
@@ -24,10 +24,10 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            binary: ultron
+            binary: edots-ops
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            binary: ultron.exe
+            binary: edots-ops.exe
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -46,16 +46,16 @@ jobs:
           key: rust-release-${{ matrix.target }}-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
           restore-keys: rust-release-${{ matrix.target }}-
       - run: cargo test --locked --release
-      - run: cargo build --locked --release --bin ultron
+      - run: cargo build --locked --release --bin edots-ops
       - name: Package
         run: |
           mkdir -p dist
           cp "target/release/${{ matrix.binary }}" dist/
-          cd dist && 7z a -tzip "../ultron-${{ matrix.target }}.zip" "${{ matrix.binary }}" > /dev/null
+          cd dist && 7z a -tzip "../edots-ops-${{ matrix.target }}.zip" "${{ matrix.binary }}" > /dev/null
       - uses: actions/upload-artifact@v4
         with:
-          name: ultron-${{ matrix.target }}
-          path: rust/ultron-${{ matrix.target }}.zip
+          name: edots-ops-${{ matrix.target }}
+          path: rust/edots-ops-${{ matrix.target }}.zip
           retention-days: 30
 
   publish:
@@ -76,5 +76,5 @@ jobs:
         run: |
           tag="rust-${SHA::7}"
           gh release create "$tag" dist/*.zip --repo "$GITHUB_REPOSITORY" --target "$SHA" --prerelease \
-            --title "ultron (Rust) ${SHA::7}" \
-            --notes "Prebuilt ultron from rust/ at ${SHA::7}. Not used by any bot yet: bots run from Python (python run.py)."
+            --title "edots-ops (Rust) ${SHA::7}" \
+            --notes "Prebuilt edots-ops from rust/ at ${SHA::7}. Not used by any bot yet: bots run from Python (python run.py)."

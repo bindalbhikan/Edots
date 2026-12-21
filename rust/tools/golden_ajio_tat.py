@@ -3,7 +3,7 @@
 The production `edots.workings.ajio_tat.pipeline.run` runs end to end with every outside service replaced by the
 made-up data below (OMSGuru, the courier sites, the ERP, AJIO's order report and tickets, Drive, Telegram) and the
 clock fixed at 14 Dec 2026 18:05. Nothing goes on the network; the tickets run dry. The Rust test
-(crates/ultron-workings/tests/ajio_tat_parity.rs) reruns the rules on the bundle and must find no difference.
+(crates/ops-workings/tests/ajio_tat_parity.rs) reruns the rules on the bundle and must find no difference.
 
 The orders cover: a complete order (skipped), an open pickup from before the window (read again, follow-up due on
 its courier ticket), one too old to track, a PENDING- row replaced by its invoice, one AJIO order on two invoices,

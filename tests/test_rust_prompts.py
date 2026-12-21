@@ -1,4 +1,4 @@
-"""The Rust runs ask the model with the same prompts as the Python pipelines (rust/crates/ultron-cli/src/prompts.rs)."""
+"""The Rust runs ask the model with the same prompts as the Python pipelines (rust/crates/ops-cli/src/prompts.rs)."""
 import json
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from edots.workings.mis.pipeline import PLAN as MIS
 from edots.workings.morning.pipeline import COMMENT as MORNING
 from edots.workings.weekly.pipeline import COMMENT as WEEKLY
 
-PROMPTS = Path(__file__).resolve().parents[1] / "rust" / "crates" / "ultron-cli" / "src" / "prompts.rs"
+PROMPTS = Path(__file__).resolve().parents[1] / "rust" / "crates" / "ops-cli" / "src" / "prompts.rs"
 
 
 def test_prompts_match_python():

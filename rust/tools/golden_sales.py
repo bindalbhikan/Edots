@@ -3,7 +3,7 @@ answers (rust/fixtures/golden/morning.json, flipkart_tat.json).
 
 The production `run()` of each bot runs end to end with every outside service replaced by the data below (OMSGuru,
 Flipkart FBF, Myntra SJIT, Ekart tracking, Drive, Telegram, the model) and the clock fixed. Nothing goes on the
-network. The Rust tests (crates/ultron-sales/tests/parity.rs) rerun the rules on each bundle and must find no difference.
+network. The Rust tests (crates/ops-sales/tests/parity.rs) rerun the rules on each bundle and must find no difference.
 """
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ def morning() -> dict:
     }
 
 
-# ---- morning: the sources as read (the whole Rust run, crates/ultron-cli/src/run_morning.rs) -------------------
+# ---- morning: the sources as read (the whole Rust run, crates/ops-cli/src/run_morning.rs) -------------------
 
 # OMSGuru order list lines: (day, channel id, units, status); the channel names as the order list names them
 RUN_LINES = [

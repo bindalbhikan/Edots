@@ -1,9 +1,9 @@
-# Ultron in Rust (phase 2 of `docs/rust` / the 12 Dec 2026 rewrite plan): one workspace, built and tested by
-# .github/workflows/rust.yml, published as a prebuilt `ultron` binary by .github/workflows/rust-release.yml.
+# eDots in Rust (phase 2 of `docs/rust` / the 12 Dec 2026 rewrite plan): one workspace, built and tested by
+# .github/workflows/rust.yml, published as a prebuilt `edots-ops` binary by .github/workflows/rust-release.yml.
 # Python (run.py) stays the production path until each part here gives the same answers (rust/README.md).
 [workspace]
 resolver = "3"
-members = ["crates/ultron-core", "crates/ultron-portals", "crates/ultron-workings", "crates/ultron-agent", "crates/ultron-cli", "crates/ultron-myntra", "crates/ultron-sales"]
+members = ["crates/ops-core", "crates/ops-portals", "crates/ops-workings", "crates/ops-agent", "crates/ops-cli", "crates/ops-myntra", "crates/ops-sales"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,12 +13,12 @@ publish = false
 rust-version = "1.97"
 
 [workspace.dependencies]
-ultron-core = { path = "crates/ultron-core" }
-ultron-portals = { path = "crates/ultron-portals" }
-ultron-workings = { path = "crates/ultron-workings" }
-ultron-agent = { path = "crates/ultron-agent" }
-ultron-myntra = { path = "crates/ultron-myntra" }
-ultron-sales = { path = "crates/ultron-sales" }
+ops-core = { path = "crates/ops-core" }
+ops-portals = { path = "crates/ops-portals" }
+ops-workings = { path = "crates/ops-workings" }
+ops-agent = { path = "crates/ops-agent" }
+ops-myntra = { path = "crates/ops-myntra" }
+ops-sales = { path = "crates/ops-sales" }
 
 anyhow = "1.0.105"
 thiserror = "2"

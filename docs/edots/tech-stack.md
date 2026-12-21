@@ -15,7 +15,7 @@ CI builds every feature.
 | AI router | Own router on `reqwest` (OpenAI-compatible chat completions) | One client for every provider; default order Groq, Gemini, OpenRouter, Cloudflare Workers AI; the owner's order from the app is saved in D1 |
 | Local AI | `llama.cpp` (`llama-server`) with a Gemma GGUF on the laptop | Same OpenAI-compatible API; the router treats it as one more provider (tiny tier) |
 | Tool schemas | `serde` + `schemars` | Each tool's JSON schema comes from its Rust type, so the model and the code never disagree |
-| Portal APIs | Ultron's portal JSON APIs, the browser-like TLS client of `rust/crates/ultron-core/src/wire.rs` (in the runners), API registry + recipes | Logins stay in code; one generic `portal_call` tool reads the registry |
+| Portal APIs | Ultron's portal JSON APIs, the browser-like TLS client of `rust/crates/ops-core/src/wire.rs` (in the runners), API registry + recipes | Logins stay in code; one generic `portal_call` tool reads the registry |
 | Docs search | `tantivy` (feature `docs`) | API names and fields are exact words; keyword search needs no model and no server |
 | Web search | SearXNG (no key) or a free search API key | Own `web_search` tool, eDots's only |
 | Browser | `chromiumoxide` (feature `browser`), read-only by default | Rust headless Chrome for pages that need scripts |

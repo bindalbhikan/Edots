@@ -5,7 +5,7 @@ The production `payment_recon.report.make` and `business_report.pnl.write` run o
 Flipkart, AJIO) with the SPF masters and Drive stubbed and today fixed at 12 Dec 2026; nothing goes on the network.
 The lines cover every SHOULD GET and PROBLEM rule (delivered, short and not paid, money taken back, returns and RTOs
 charged more, debited returns not back, cancelled, not dispatched, not due yet, payment not known) and the P&L's
-unknown, part-paid and no-cost months over two financial years. The Rust test (crates/ultron-sales/tests/parity.rs)
+unknown, part-paid and no-cost months over two financial years. The Rust test (crates/ops-sales/tests/parity.rs)
 reruns the rules on the bundle and must find no difference.
 """
 from __future__ import annotations

@@ -112,7 +112,7 @@ Telegram and the app (25 Nov 2026):
    only for folders inside that mounted Python (setup-python's shared libpython), nothing else of the host's
    environment. A failed script shows its error; the agent fixes it and runs it again. GitHub's ubuntu runner
    only (a Windows PC answers that it cannot run there). The Tests workflow pulls the sandbox image and sets
-   `ULTRON_SANDBOX_REQUIRED=1`, so `test_run_adhoc_end_to_end` runs a real script in Docker on every push
+   `EDOTS_SANDBOX_REQUIRED=1`, so `test_run_adhoc_end_to_end` runs a real script in Docker on every push
    (no network, no secrets, the result read back) instead of being skipped.
 3. **Send the result**: `send_file` (`src/edots/tools/files.py`) attaches a file to the reply
    (`core/attachments.py`): Telegram sends it as a photo (+ full-size document) or document; the app stores it

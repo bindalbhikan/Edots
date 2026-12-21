@@ -11,7 +11,7 @@ unprivileged user, every Linux capability dropped, and limits on time, memory, C
 host's own Python read-only (sys.base_prefix / sys.prefix mounted at the same paths), so it has exactly the
 libraries of uv.lock: Polars, fastexcel / python-calamine, xlsxwriter, Pillow.
 
-Needs Docker on Linux (GitHub's ubuntu runner has it). The container's base image is ULTRON_SANDBOX_IMAGE,
+Needs Docker on Linux (GitHub's ubuntu runner has it). The container's base image is EDOTS_SANDBOX_IMAGE,
 default ubuntu:24.04 (the runner's own system, so the mounted Python finds the same C library).
 
 What a script can write is bounded while it runs, not only afterwards: its printed output is read as it comes and
@@ -53,7 +53,7 @@ class Result:
 
 
 def image() -> str:
-    return env("ULTRON_SANDBOX_IMAGE") or DEFAULT_IMAGE
+    return env("EDOTS_SANDBOX_IMAGE") or DEFAULT_IMAGE
 
 
 def unavailable() -> str:

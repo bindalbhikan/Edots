@@ -32,11 +32,11 @@ jobs:
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       # Rust shadow (rust/docs/myntra.md): the Python run records its inputs and answers (output/shadow/), then the
-      # prebuilt Rust `ultron` reruns the rules on them and compares; it sends nothing and never fails the run.
+      # prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
       # Off when the repo variable MYNTRA_SHADOW is 0.
       MYNTRA_SHADOW: ${{ vars.MYNTRA_SHADOW || '1' }}
       # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. myntra-tat=python).
-      # The Rust run needs the prebuilt `ultron` the rust-shadow step downloads (MYNTRA_SHADOW on); without it Python runs.
+      # The Rust run needs the prebuilt `edots-ops` the rust-shadow step downloads (MYNTRA_SHADOW on); without it Python runs.
       RUST_ENGINE: ${{ vars.RUST_ENGINE }}
     steps:
       - uses: actions/checkout@v4

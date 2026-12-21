@@ -29,7 +29,7 @@ Bots: `sale`, `vms`, `ajio-tat`, `ajio-spf`, `returns`, `myntra-spf`, `ajio-ads`
 | ajio-spf | `--dry-run --no-upload --no-telegram` (posts nothing on AJIO) |
 
 Results and the log go to `%LOCALAPPDATA%\Ultron\output\<bot>\` (outside the source code, `edots/core/paths.py`;
-`ULTRON_OUTPUT` names another folder). It holds customer data: delete what you no longer need.
+`EDOTS_OUTPUT` names another folder). It holds customer data: delete what you no longer need.
 
 `run_local.bat <bot> [options]` does the same and appends the output to `%LOCALAPPDATA%\Ultron\output\local_run.log`
 (for Windows Task Scheduler).

@@ -37,7 +37,7 @@ env:
   IN_FROM: ${{ inputs.from }}
   IN_TO: ${{ inputs.to }}
   # Rust shadow (rust/docs/myntra.md): the fetch and merge runs record their inputs and answers (output/shadow/), then
-  # the prebuilt Rust `ultron` reruns the rules on them and compares; it sends nothing and never fails the run.
+  # the prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
   # Off when the repo variable MYNTRA_SHADOW is 0.
   MYNTRA_SHADOW: ${{ vars.MYNTRA_SHADOW || '1' }}
 

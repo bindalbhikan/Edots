@@ -2,7 +2,7 @@
 import os
 import tempfile
 
-os.environ.setdefault("ULTRON_OUTPUT", tempfile.mkdtemp(prefix="ultron_test_output_"))
+os.environ.setdefault("EDOTS_OUTPUT", tempfile.mkdtemp(prefix="ultron_test_output_"))
 
 import pytest  # noqa: E402
 

@@ -31,16 +31,16 @@ jobs:
       PROBE_SESSIONS: ${{ inputs.sessions }}
     steps:
       - uses: actions/checkout@v4
-      - name: The newest built ultron, from the Rust release build artifact (its release upload can be refused)
+      - name: The newest built edots-ops, from the Rust release build artifact (its release upload can be refused)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/rust-release.yml/runs?per_page=20" \
             --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].id')
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n ultron-x86_64-unknown-linux-gnu -D "$RUNNER_TEMP/ultron"
-          unzip -o -q "$RUNNER_TEMP/ultron/ultron-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/ultron"
-          chmod +x "$RUNNER_TEMP/ultron/ultron"
-          echo "ULTRON_RUST=$RUNNER_TEMP/ultron/ultron" >> "$GITHUB_ENV"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n edots-ops-x86_64-unknown-linux-gnu -D "$RUNNER_TEMP/edots-ops"
+          unzip -o -q "$RUNNER_TEMP/edots-ops/edots-ops-x86_64-unknown-linux-gnu.zip" -d "$RUNNER_TEMP/edots-ops"
+          chmod +x "$RUNNER_TEMP/edots-ops/edots-ops"
+          echo "EDOTS_RUST=$RUNNER_TEMP/edots-ops/edots-ops" >> "$GITHUB_ENV"
           echo "binary from run $run_id"
       - name: Probe the Myntra partner portal
-        run: ULTRON_RUST_LIVE=1 timeout 300 "$ULTRON_RUST" probe-myntra
+        run: EDOTS_RUST_LIVE=1 timeout 300 "$EDOTS_RUST" probe-myntra

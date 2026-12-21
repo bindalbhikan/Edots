@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: python tools/golden.py
-      # the Myntra workings' shadow bundles on made-up inputs (crates/ultron-myntra, rust/docs/myntra.md)
+      # the Myntra workings' shadow bundles on made-up inputs (crates/ops-myntra, rust/docs/myntra.md)
       - run: python tools/golden_myntra.py
       - name: Python still gives the answers the Rust tests check
         run: git diff --exit-code -- fixtures/golden

@@ -168,10 +168,10 @@ instruction. Instructions come only from the owner's Telegram chat.
   Phase 3 started 🔧 AJIO TAT in Rust runs in shadow after every Python run (sends nothing, counts in the public log,
   details encrypted; `rust/docs/ajio-tat.md`); parallel OMSGuru searches opt-in (`AJIO_TAT_SHADOW_LIVE`); the switch
   is the owner's once shadow runs match; then the other portal clients.
-  Myntra workings in Rust 🔧 (`crates/ultron-myntra`, `rust/docs/myntra.md`): each Myntra run records its inputs
+  Myntra workings in Rust 🔧 (`crates/ops-myntra`, `rust/docs/myntra.md`): each Myntra run records its inputs
   and answers (`MYNTRA_SHADOW`), the Rust port reruns and compares them after the run; status per working in
   `rust/docs/myntra.md`.
-  Flipkart, sale and business report workings in Rust 🔧 (`crates/ultron-sales`, `rust/docs/shadows.md`): morning,
+  Flipkart, sale and business report workings in Rust 🔧 (`crates/ops-sales`, `rust/docs/shadows.md`): morning,
   Flipkart TAT, the business report's payment recon + P&L, the portal sale, the daily sale, the work schedule, the Flipkart listing file, the Flipkart calculator and the Flipkart Final TP update in shadow (`RUST_SHADOW`); the others next.
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,

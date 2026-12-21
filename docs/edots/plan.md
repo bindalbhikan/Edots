@@ -25,7 +25,7 @@ Most building blocks are in place; the harness mainly connects them. Read from b
 | Memory | D1 `agent_note`, `agent_turn` (migration 0002) | Kept as the rules and notes store |
 | Model chain | `core/models.py`: Anthropic, OpenAI, Google, NVIDIA, Groq, then Cloudflare Workers AI | Kept; one tier per agent role |
 | Run watcher | `agents/watch.py`, reads every finished run, explains failures, retries known passing causes once | Becomes the Runs sub-agent |
-| Rust core | `rust/crates`: ultron-core, ultron-portals, ultron-workings, ultron-myntra, ultron-sales, ultron-cli; `ultron-agent` holds only the SQL guard so far | Runners are the sub-agents’ tools; the coordinator is written in `ultron-agent` |
+| Rust core | `rust/crates`: ops-core, ops-portals, ops-workings, ops-myntra, ops-sales, ops-cli; `ops-agent` holds only the SQL guard so far | Runners are the sub-agents’ tools; the coordinator is written in `ops-agent` |
 | App | Flutter `apps/edots_app`: Agent, Approvals, Workflows, Schedule, Reports, Control screens; app API worker `ultron-app-api` with users and roles in D1 | Extended into the web app (it already has a web runner) |
 | Cloudflare | Workers bindal-telegram-bot (scheduler, Telegram), ultron-app-api, bindal-dashboard; D1 `ultron`; KV | Front door, D1 store, web app hosting |
 
@@ -136,7 +136,7 @@ A sub-agent’s tools are thin wrappers over things Ultron already runs; no new 
 | `start_runner` | Starts one action from `agent.toml` [actions] (a GitHub workflow running the Rust runner) with checked inputs | Each portal sub-agent, only its own actions | Only for actions not marked `auto` |
 | `wait_run` | Sleeps until the run-finished callback arrives (no polling) | All runners’ owners | No |
 | `run_log`, `run_files` | Reads a finished run’s log and output (decrypted on the server) | All sub-agents | No |
-| `business_numbers`, `business_query` | Sale, returns, GMV, net qty from saved data; read-only SQL with the existing guard (`ultron-agent/src/sql.rs`) | Reports, Analyst, coordinator | No |
+| `business_numbers`, `business_query` | Sale, returns, GMV, net qty from saved data; read-only SQL with the existing guard (`ops-agent/src/sql.rs`) | Reports, Analyst, coordinator | No |
 | `find_order` | One order across OMSGuru and portals | AJIO, Myntra, Flipkart, coordinator | No |
 | `drive_files`, `master` | Reads AGENT WORK files and the SKU master | Reports, Stock, Analyst | No |
 | `run_query` | DuckDB SQL on copies of saved files in the locked sandbox; result as xlsx, csv or chart | Analyst | No |
@@ -184,7 +184,7 @@ Scrapling (version 0.5.4, BSD-3-Clause licence, Python 3.10 or newer; [PyPI](htt
 
 ## New workings from API docs, without new code
 
-Yes, for most asks: you give Ultron a portal’s APIs and docs once, then ask in words, and it does the job with one generic tool instead of new code. About half of this already exists: `docs/knowledge/` holds API catalogues per host learned from browser captures (`scripts/knowledge/learn_netcap.py`) and official API pages such as the Myntra Seller API, and the Rust portal clients in `ultron-portals` already handle each portal’s login.
+Yes, for most asks: you give Ultron a portal’s APIs and docs once, then ask in words, and it does the job with one generic tool instead of new code. About half of this already exists: `docs/knowledge/` holds API catalogues per host learned from browser captures (`scripts/knowledge/learn_netcap.py`) and official API pages such as the Myntra Seller API, and the Rust portal clients in `ops-portals` already handle each portal’s login.
 
 ### How it works
 
@@ -265,7 +265,7 @@ DuckDB fits well: it runs inside the program (the Rust `duckdb` crate, bundled),
 - Cross-portal joins (Myntra, AJIO and Flipkart orders against the SKU master and OMSGuru stock) in one SQL query.
 - Dynamic workings and recipes write SQL instead of Python, as the rewrite decision of 12 Dec planned.
 
-**Safety.** Model-written SQL runs only on copies of the needed files inside the locked sandbox, with DuckDB’s external access switched off after loading (`SET enable_external_access = false`), so a query cannot read other files or URLs. The existing SQL guard (`ultron-agent/src/sql.rs`) checks it first.
+**Safety.** Model-written SQL runs only on copies of the needed files inside the locked sandbox, with DuckDB’s external access switched off after loading (`SET enable_external_access = false`), so a query cannot read other files or URLs. The existing SQL guard (`ops-agent/src/sql.rs`) checks it first.
 
 **Cost.** ₹0. The bundled DuckDB makes the Rust build slower and the binary larger, so it is built once in CI and cached.
 
@@ -322,7 +322,7 @@ The agent is tested like the Rust workings: against real past cases, before it r
 
 ## AI provider layer: seven providers, one router
 
-Every model call goes through one router that picks the provider, falls back on any failure and records the cost. Ultron’s `core/models.py` and Rust `ultron-core/src/llm.rs` already reach six providers through one OpenAI-compatible client with key rotation; the plan adds DeepSeek and OpenRouter and the router rules below.
+Every model call goes through one router that picks the provider, falls back on any failure and records the cost. Ultron’s `core/models.py` and Rust `ops-core/src/llm.rs` already reach six providers through one OpenAI-compatible client with key rotation; the plan adds DeepSeek and OpenRouter and the router rules below.
 
 ### Providers
 
@@ -516,7 +516,7 @@ The repo is public, so every secret stays outside it and every outward step stay
 - **Who can talk to it.** Telegram: only allowed chat ids, as today. Web app: the existing app API sign-in and roles (`app_role` permissions such as `agent.manage`); approving needs its own permission.
 - **Least privilege.** Each sub-agent gets only its own tools and actions. The coordinator’s tools cannot start a workflow outside `agent.toml` [actions], and inputs are checked against the allowed list on the worker, not only in the prompt.
 - **Prompt injection.** Portal pages, order notes, files and run logs are data. A sub-agent’s report is checked by the coordinator; nothing read from outside can approve, create a rule or change a setting.
-- **Sandbox.** Dynamic workings keep the locked Docker sandbox (no network, no secrets, read-only data, time and size caps); the SQL guard in `ultron-agent/src/sql.rs` stays.
+- **Sandbox.** Dynamic workings keep the locked Docker sandbox (no network, no secrets, read-only data, time and size caps); the SQL guard in `ops-agent/src/sql.rs` stays.
 - **Audit.** Every tool call, approval and setting change is logged (`agent_step`, `agent_control_event`) and shown on the task page.
 - **Kill switch.** One Stop in the web app or a `/stop` in Telegram stops all running sub-agents and cancels their pending runs.
 

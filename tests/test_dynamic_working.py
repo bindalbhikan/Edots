@@ -138,9 +138,9 @@ def _docker_ready() -> bool:
         return False
 
 
-# The Tests workflow pulls the sandbox image and sets ULTRON_SANDBOX_REQUIRED=1, so on GitHub's runner (where the
+# The Tests workflow pulls the sandbox image and sets EDOTS_SANDBOX_REQUIRED=1, so on GitHub's runner (where the
 # agent runs) this test always runs and a broken sandbox fails it instead of being skipped.
-@pytest.mark.skipif(not _docker_ready() and os.environ.get("ULTRON_SANDBOX_REQUIRED") != "1",
+@pytest.mark.skipif(not _docker_ready() and os.environ.get("EDOTS_SANDBOX_REQUIRED") != "1",
                     reason="needs Docker with the sandbox image")
 def test_run_adhoc_end_to_end(tmp_path, monkeypatch):
     src = files.adhoc_root() / "fedcbafedcba" / "out"

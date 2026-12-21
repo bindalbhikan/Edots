@@ -8,10 +8,10 @@ formula (logistics fee and commission by slab, a fixed fee that steps up, pick a
 product GST), now and then a payout Rs 1 off the formula and an answer for another price; its reverse answers are off
 by Rs 1 at times and missing for one listing. The Final TP file has a lower-case FSN, a half-rupee TP, a repeat and an
 FSN not listed. Prices are read from 100 to 600 only (the real run reads to 3,000) to keep the fixture small. Nothing
-goes on the network and the clock is fixed. The Rust test (crates/ultron-sales/tests/parity.rs) reruns the rules on
+goes on the network and the clock is fixed. The Rust test (crates/ops-sales/tests/parity.rs) reruns the rules on
 the bundle and must find no difference. `run(book=...)` also keeps the workbook the run wrote
 (base64 in rust/fixtures/golden/flipkart_calc_book.json), with its creation time fixed: the Rust workbook
-(crates/ultron-sales/src/flipkart_calc_book.rs) is compared with it cell by cell, styles included.
+(crates/ops-sales/src/flipkart_calc_book.rs) is compared with it cell by cell, styles included.
 """
 from __future__ import annotations
 

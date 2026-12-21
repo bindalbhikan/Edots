@@ -4521,7 +4521,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
-name = "ultron-agent"
+name = "ops-agent"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -4530,7 +4530,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ultron-cli"
+name = "ops-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -4540,16 +4540,16 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
- "ultron-agent",
- "ultron-core",
- "ultron-myntra",
- "ultron-portals",
- "ultron-sales",
- "ultron-workings",
+ "ops-agent",
+ "ops-core",
+ "ops-myntra",
+ "ops-portals",
+ "ops-sales",
+ "ops-workings",
 ]
 
 [[package]]
-name = "ultron-core"
+name = "ops-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -4574,7 +4574,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ultron-myntra"
+name = "ops-myntra"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -4582,11 +4582,11 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
- "ultron-core",
+ "ops-core",
 ]
 
 [[package]]
-name = "ultron-portals"
+name = "ops-portals"
 version = "0.1.0"
 dependencies = [
  "aes",
@@ -4605,12 +4605,12 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror",
- "ultron-core",
+ "ops-core",
  "zip",
 ]
 
 [[package]]
-name = "ultron-sales"
+name = "ops-sales"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -4619,12 +4619,12 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "ultron-core",
- "ultron-workings",
+ "ops-core",
+ "ops-workings",
 ]
 
 [[package]]
-name = "ultron-workings"
+name = "ops-workings"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -4638,8 +4638,8 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror",
- "ultron-core",
- "ultron-portals",
+ "ops-core",
+ "ops-portals",
  "zip",
 ]
 

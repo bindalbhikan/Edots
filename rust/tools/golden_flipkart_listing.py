@@ -5,7 +5,7 @@
 count, one that moved state while reading), stock with and without FBF, counts as text, missing prices and packages,
 a zero MRP, a discount that is an exact tie at the 4th decimal, deactivation and archival reasons (repeated, plain
 text, blank), shipping days, no category name, a missing brand. Nothing goes on the network, Drive and Telegram are
-off and the clock is fixed. The Rust test (crates/ultron-sales/tests/parity.rs) reruns the rules on the bundle and
+off and the clock is fixed. The Rust test (crates/ops-sales/tests/parity.rs) reruns the rules on the bundle and
 must find no difference.
 """
 from __future__ import annotations

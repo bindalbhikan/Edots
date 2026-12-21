@@ -57,7 +57,7 @@ jobs:
       IN_STATUS: ${{ inputs.status_only }}
       IN_SUBMIT: ${{ inputs.submit }}
       # Rust shadow (rust/docs/myntra.md): the Python run records its inputs and answers (output/shadow/), then the
-      # prebuilt Rust `ultron` reruns the rules on them and compares; it sends nothing and never fails the run.
+      # prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
       # GitHub's runner only (the shadow binary is the Linux build); off when the repo variable MYNTRA_SHADOW is 0.
       MYNTRA_SHADOW: ${{ inputs.runner == 'cloud' && (vars.MYNTRA_SHADOW || '1') || '0' }}
     steps:

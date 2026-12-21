@@ -10,10 +10,10 @@
 # timeout-minutes, stops the bot first so a run that takes too long still leaves its log.
 set -u
 mkdir -p output secure
-export ULTRON_OUTPUT="$PWD/output"     # the bots write here; it is packed and encrypted below (edots/core/paths.py)
+export EDOTS_OUTPUT="$PWD/output"     # the bots write here; it is packed and encrypted below (edots/core/paths.py)
 # phase 0 of the Rust plan (rust/docs/phase-0.md): wall time, CPU time and peak memory of the run, numbers only,
 # printed in the public log by scripts/github/measure_run.py
-MEASURE="${RUNNER_TEMP:-/tmp}/ultron-measure.txt"
+MEASURE="${RUNNER_TEMP:-/tmp}/edots-measure.txt"
 rm -f "$MEASURE"
 # Which engine runs this bot (rust/docs/production.md): scripts/github/engine.conf, a line overridden by the repo variable
 # RUST_ENGINE ("stock=python,inv-push=rust"). python = Python only; rehearse = Python runs it, then the Rust run does the
@@ -39,17 +39,17 @@ engine_of() {
 }
 engine=$(engine_of "$1")
 rust_title=""
-if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
-  rust_title=$("$ULTRON_RUST" run-title "$1" 2>/dev/null) || rust_title=""
+if [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ]; then
+  rust_title=$("$EDOTS_RUST" run-title "$1" 2>/dev/null) || rust_title=""
 fi
 [ "$engine" != python ] && [ -z "$rust_title" ] && echo "engine $engine for $1, but no Rust run in this binary: Python runs it"
 status=""
 if [ "$engine" = rust ] && [ -n "$rust_title" ]; then
   started=$(date '+%Y-%m-%d %H:%M:%S')
   if [ -n "${RUN_TIMEOUT:-}" ]; then
-    ULTRON_RUST_LIVE=1 python scripts/github/measure_run.py "$MEASURE" timeout -k 60 "$RUN_TIMEOUT" "$ULTRON_RUST" run "$@" > output/run.log 2>&1
+    EDOTS_RUST_LIVE=1 python scripts/github/measure_run.py "$MEASURE" timeout -k 60 "$RUN_TIMEOUT" "$EDOTS_RUST" run "$@" > output/run.log 2>&1
   else
-    ULTRON_RUST_LIVE=1 python scripts/github/measure_run.py "$MEASURE" "$ULTRON_RUST" run "$@" > output/run.log 2>&1
+    EDOTS_RUST_LIVE=1 python scripts/github/measure_run.py "$MEASURE" "$EDOTS_RUST" run "$@" > output/run.log 2>&1
   fi
   status=$?
   [ -s "$MEASURE" ] && cat "$MEASURE"
@@ -59,7 +59,7 @@ if [ "$engine" = rust ] && [ -n "$rust_title" ]; then
     mv output/run.log output/rust-run.log
     status=""
   elif [ "${RUN_MODE:-}" = github-actions ] && [ "${HYPERLOG:-1}" != 0 ]; then
-    ULTRON_RUST_LIVE=1 "$ULTRON_RUST" hyperlog --title "$rust_title" --code "$status" --started "$started" output/run.log
+    EDOTS_RUST_LIVE=1 "$EDOTS_RUST" hyperlog --title "$rust_title" --code "$status" --started "$started" output/run.log
   fi
 fi
 if [ -z "$status" ]; then
@@ -78,39 +78,39 @@ fi
 # no upload); it compares what it would have sent with what this Python run recorded. Never changes the exit code;
 # the public log gets only check names and same / differs.
 if [ "$engine" = rehearse ] && [ -n "$rust_title" ]; then
-  ULTRON_RUST_LIVE=1 timeout -k 30 "${REHEARSAL_TIMEOUT:-25m}" "$ULTRON_RUST" run "$@" --rehearse > output/rust-rehearsal.log 2>&1
+  EDOTS_RUST_LIVE=1 timeout -k 30 "${REHEARSAL_TIMEOUT:-25m}" "$EDOTS_RUST" run "$@" --rehearse > output/rust-rehearsal.log 2>&1
   echo "rust rehearsal $1 finished with exit code $? (0 = ran, other = failed or stopped; details encrypted)"
   grep -E '^rehearsal ' output/rust-rehearsal.log || true
 fi
-# Rust shadow (rust/docs/ajio-tat.md): the prebuilt `ultron` (ULTRON_RUST, downloaded by the workflow) reruns the
+# Rust shadow (rust/docs/ajio-tat.md): the prebuilt `edots-ops` (EDOTS_RUST, downloaded by the workflow) reruns the
 # bot's rules on what this Python run recorded and compares the answers. It sends nothing and never changes the
 # run's exit code; the public log gets counts only, the details stay in the encrypted output (shadow/diff.json).
-if [ "$1" = ajio-tat ] && [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ] && [ -s output/ajio_tat/shadow/bundle.json ]; then
+if [ "$1" = ajio-tat ] && [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ] && [ -s output/ajio_tat/shadow/bundle.json ]; then
   shadow_args=(ajio-tat --shadow output/ajio_tat/shadow)
   [ "${AJIO_TAT_SHADOW_LIVE:-}" = 1 ] && shadow_args+=(--live)
-  timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" "${shadow_args[@]}" 2>> output/ajio_tat/shadow/shadow.log
+  timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$EDOTS_RUST" "${shadow_args[@]}" 2>> output/ajio_tat/shadow/shadow.log
   echo "rust shadow finished with exit code $? (0 = same as Python, 1 = differences, other = did not finish)"
 fi
 # Rust shadow of the Myntra workings (rust/docs/myntra.md): every bundle a Myntra working recorded in this run
-# (MYNTRA_SHADOW=1; the 9 AM reports batch runs several) is rerun by the prebuilt `ultron` and compared with Python.
+# (MYNTRA_SHADOW=1; the 9 AM reports batch runs several) is rerun by the prebuilt `edots-ops` and compared with Python.
 # Same rules as above: nothing sent, exit code unchanged, counts only in the public log.
-if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
+if [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ]; then
   for bundle in output/shadow/myntra-*/bundle.json; do
     [ -s "$bundle" ] || continue
     dir=$(dirname "$bundle")
-    timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" myntra --shadow "$dir" 2>> "$dir/shadow.log"
+    timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$EDOTS_RUST" myntra --shadow "$dir" 2>> "$dir/shadow.log"
     echo "rust shadow $(basename "$dir") finished with exit code $? (0 = same as Python, 1 = differences, other = did not finish)"
   done
 fi
 # The other bots' Rust shadows (rust/docs/shadows.md): a Python run with RUST_SHADOW=1 records
-# output/shadow/<bot>/bundle.json; `ultron shadow <bot>` compares on it. Same rules: sends nothing, never changes the
+# output/shadow/<bot>/bundle.json; `edots-ops shadow <bot>` compares on it. Same rules: sends nothing, never changes the
 # exit code, counts only in the public log.
-if [ -n "${ULTRON_RUST:-}" ] && [ -x "$ULTRON_RUST" ]; then
+if [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ]; then
   for bundle in output/shadow/*/bundle.json; do
     [ -s "$bundle" ] || continue
     bot=$(basename "$(dirname "$bundle")")
     case "$bot" in myntra-*) continue ;; esac
-    timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$ULTRON_RUST" shadow "$bot" --dir "output/shadow/$bot" 2>> "output/shadow/$bot/shadow.log"
+    timeout -k 30 "${SHADOW_TIMEOUT:-15m}" "$EDOTS_RUST" shadow "$bot" --dir "output/shadow/$bot" 2>> "output/shadow/$bot/shadow.log"
     echo "rust shadow $bot finished with exit code $? (0 = same as Python, 1 = differences, 2 = no shadow, other = did not finish)"
   done
 fi

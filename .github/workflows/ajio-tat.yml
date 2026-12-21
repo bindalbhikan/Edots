@@ -95,7 +95,7 @@ jobs:
       AJIO_PICKUP_FORM_QUESTIONS: ${{ secrets.AJIO_PICKUP_FORM_QUESTIONS }}
       IN_ORDERS: ${{ inputs.orders }}
       # Rust shadow (rust/docs/ajio-tat.md): the Python run records its inputs and answers (output/ajio_tat/shadow),
-      # then the prebuilt Rust `ultron` reruns the rules on them and compares; it sends nothing and never fails the
+      # then the prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the
       # run. Off when the repo variable AJIO_TAT_SHADOW is 0. AJIO_TAT_SHADOW_LIVE=1 also reads the open pickups'
       # OMSGuru searches again, side by side (a second OMSGuru login: off unless set).
       AJIO_TAT_SHADOW: ${{ vars.AJIO_TAT_SHADOW || '1' }}

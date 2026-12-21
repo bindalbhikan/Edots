@@ -8,7 +8,7 @@ listings go up (two increases a day, then stop), down in several steps (to the R
 under 10% of a high MRP, and one has no price. Updates are refused for a listing's own 10% limit (retried at 9.68%),
 for "2 times per day", with no reason given, and once the call itself fails. The Final TP file has an FSN at its TP,
 one listed twice on Seller Hub and one not live. The second bundle is a dry run of part 2 of 3. Nothing goes on the
-network, no price changes and the clock is fixed. The Rust test (crates/ultron-sales/tests/parity.rs) replays the
+network, no price changes and the clock is fixed. The Rust test (crates/ops-sales/tests/parity.rs) replays the
 steps on the bundles and must find no difference.
 """
 from __future__ import annotations

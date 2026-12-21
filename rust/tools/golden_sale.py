@@ -5,7 +5,7 @@
 before Cocoblu had its own block, a December one with a Myntra account of its own and a few cells typed by hand), with
 every outside service stubbed: OMSGuru's units, Flipkart FBF, Slikk (failing), two SJIT report files in a local folder
 (the Myntra partner portal left out), the Daily OTP sheet's rows and the ERP's cancelled pieces. Nothing goes on the
-network and the clock is fixed. The Rust test (crates/ultron-sales/tests/parity.rs) reruns the rules on the bundle and
+network and the clock is fixed. The Rust test (crates/ops-sales/tests/parity.rs) reruns the rules on the bundle and
 must find no difference.
 """
 from __future__ import annotations

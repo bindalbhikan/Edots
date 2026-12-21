@@ -1,6 +1,6 @@
 # AJIO TAT in Rust: shadow runs (Phase 3, started 14 Dec 2026)
 
-The first working in Rust (`rust/crates/ultron-workings/src/ajio_tat/`). **Python stays production**: the 6 PM
+The first working in Rust (`rust/crates/ops-workings/src/ajio_tat/`). **Python stays production**: the 6 PM
 `AJIO - TAT daily update` run still reads OMSGuru, raises the real AJIO tickets, sends the form and Telegram, and
 saves the master. The Rust part runs **in shadow** right after it, in the same job: it sends nothing to AJIO,
 OMSGuru, Telegram, Drive or the sheet, and it never changes the run's exit code. The owner decides when (and
@@ -15,7 +15,7 @@ whether) AJIO TAT moves to Rust, once the shadow runs keep matching.
    order data, so it stays in the run's output, which is encrypted (`scripts/github/ci_run.sh`).
 2. The workflow downloads the newest `rust-*` pre-release binary (`Get the Rust shadow binary` step; no binary = no
    compare, the run goes on).
-3. `ultron ajio-tat --shadow output/ajio_tat/shadow` reruns the rules on the same inputs and compares, cell for cell
+3. `edots-ops ajio-tat --shadow output/ajio_tat/shadow` reruns the rules on the same inputs and compares, cell for cell
    and ticket for ticket:
 
 | Check | Compared with Python's |
@@ -48,12 +48,12 @@ session, so it is off until the owner turns on the repo variable `AJIO_TAT_SHADO
 
 `rust/tools/golden.py` runs the whole Python pipeline on made-up orders (`rust/tools/golden_ajio_tat.py`, clock fixed
 at 14 Dec 2026 18:05) and saves its bundle as `rust/fixtures/golden/ajio_tat.json`. The test
-`rust/crates/ultron-workings/tests/ajio_tat_parity.rs` checks every comparison is the same on it, and that a changed
+`rust/crates/ops-workings/tests/ajio_tat_parity.rs` checks every comparison is the same on it, and that a changed
 answer shows as a difference without order ids in the public lines.
 
 ## The whole Rust run
 
-`ultron run ajio-tat` (rust/docs/production.md) does the job itself: the reads (the Drive master, OMSGuru, the
+`edots-ops run ajio-tat` (rust/docs/production.md) does the job itself: the reads (the Drive master, OMSGuru, the
 couriers' sites through `wire::chrome()`, the ERP, AJIO's order report and tickets), these rules, the pickup tickets
 and forms, the master workbook and the Google Sheet, Telegram and the dashboard. It is rehearsed after each Python run
 (`ajio-tat = rehearse` in scripts/github/engine.conf) on this bundle. What it sends besides the bundle (the courier
