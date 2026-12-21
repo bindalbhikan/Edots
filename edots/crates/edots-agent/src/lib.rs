@@ -431,7 +431,12 @@ impl Engine {
             agent: ctx.agent.clone(),
             ..Report::default()
         };
-        let quota_key = format!("agent:{}", ctx.agent);
+        // shadow runs count apart, so tests never use up the calls the owner's real messages need
+        let quota_key = if ctx.chat.starts_with("edots-shadow:") {
+            format!("shadow:agent:{}", ctx.agent)
+        } else {
+            format!("agent:{}", ctx.agent)
+        };
         let daily = profile.map_or(1000, |p| p.daily_calls);
         let ask = if result_shape.is_empty() {
             brief.to_string()

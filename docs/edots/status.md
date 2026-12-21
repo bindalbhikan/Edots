@@ -17,7 +17,10 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
   agent answers when an eDots run fails or its task ends failed (nothing is sent then); the app chat stays
   `EDOTS_APP_MODE = "shadow"`. First live answer (21 Dec): a free model answered the reports agent with an empty
   text, so the task failed; now an empty answer is asked again of another provider, and Gemini gets a thought
-  signature on tool calls other providers made (its 400 "missing a thought_signature"). Before that it ran shadow:
+  signature on tool calls other providers made (its 400 "missing a thought_signature"). The second live answer
+  stopped on the reports agent's 200 model calls a day, all used by the day's shadow tests: shadow runs now count
+  under `shadow:agent:<name>` in `edots_quota`, and the Answer step runs with pipefail so a failed task really
+  starts the Python agent. Before that it ran shadow:
   eDots answered each Telegram message in `edots-chat.yml` next to the Python
   agent and only saves its task; the Python agent still replies.
 - A shadow run never uses Gemini or Workers AI (`EDOTS_SHADOW_SKIP`, default `google,cloudflare`): those are the free

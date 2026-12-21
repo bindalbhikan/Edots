@@ -99,6 +99,8 @@ jobs:
           args=(ask --text "$IN_TEXT" --chat "$IN_CHAT" --mode "$IN_MODE")
           [ -n "$IN_TASK" ] && args+=(--task "$IN_TASK")
           # the answer goes to D1 (and Telegram when live); only the task id and status reach this public log
+          # pipefail: an eDots error fails the step, so the fallback below runs
+          set -o pipefail
           "$RUNNER_TEMP/bin/edots" "${args[@]}" | jq -c '{task, status}'
       - name: Let the Python agent answer when eDots could not (live, Telegram only)
         # the owner is never left without an answer: an app request gets eDots's own "could not answer" instead
