@@ -294,6 +294,19 @@ class FlipkartClient:
             part = [{"listing_id": x["listing_id"], "service_profile": x.get("service_profile") or "NON_FBF"}
                     for x in listings[i:i + chunk]]
             out.update(self._post("/napi/listing/listingsStockCount", part) or {})
+        # Flipkart's stock call now and then leaves listings out of its answer (21 Dec 2026: the same listings had a
+        # stock in one read and none in the next), so the listings missing from it are asked once more
+        missing = [x for x in listings if not out.get(x["listing_id"])]
+        if missing and len(missing) < len(listings):
+            for i in range(0, len(missing), chunk):
+                part = [{"listing_id": x["listing_id"], "service_profile": x.get("service_profile") or "NON_FBF"}
+                        for x in missing[i:i + chunk]]
+                try:
+                    again = self._post("/napi/listing/listingsStockCount", part) or {}
+                except FlipkartError as exc:
+                    log.warning("Flipkart stock asked again: %s", exc)
+                    continue
+                out.update({k: v for k, v in again.items() if v})
         return out
 
     def listings(self, state: str = "ACTIVE", page_size: int = 100, complete: bool = True) -> list[dict]:

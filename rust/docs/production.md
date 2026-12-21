@@ -1,5 +1,9 @@
 # Rust in production: `edots-ops run`, rehearsals and the engine switch
 
+> **21 Dec 2026 (owner): every working is back on Python.** `scripts/github/engine.conf` sets each bot to `python` and
+> `shadow = off`, so no Rust shadow, rehearsal or replay runs. The Rust code and this table stay for later; the engine
+> notes below describe where each Rust run stood on that day.
+
 The owner's call of 20 Dec 2026: eDots moves to Rust, working by working, with the Python code kept as the way back
 (the last Python-only production state is commit ae8c605, and its source zip is on the owner's project folder).
 

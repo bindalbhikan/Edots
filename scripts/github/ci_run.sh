@@ -37,6 +37,10 @@ engine_of() {
   done
   echo "$mode"
 }
+# shadow = off in engine.conf (owner, 21 Dec 2026: everything on Python): no Rust shadow, rehearsal or replay runs
+if [ "$(engine_of shadow)" = off ]; then
+  unset EDOTS_RUST
+fi
 engine=$(engine_of "$1")
 rust_title=""
 if [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ]; then
