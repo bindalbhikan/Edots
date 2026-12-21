@@ -53,12 +53,20 @@ def publish(folder_path: Path) -> None:
             link = f"https://drive.google.com/file/d/{file_id}/view"
             print(f"{name}: uploaded to AGENT WORK/{FOLDER}")
             lines.append(f"• <b>{label}</b>\n{link}")
+    # the one-click PC installer (scripts/phone/install-edots.bat): an app that reads SMS installs from a PC over
+    # USB, since Google Play Protect blocks it from a link in India (21 Dec 2026)
+    if "eDots.apk" in found:
+        installer = ROOT / "scripts" / "phone" / "install-edots.bat"
+        file_id = drive.put(installer, "text/plain")
+        print(f"{installer.name}: uploaded to AGENT WORK/{FOLDER}")
+        lines.append("• <b>Android, first install from a Windows PC</b> (USB; then the app updates itself)\n"
+                     f"https://drive.google.com/file/d/{file_id}/view")
     for name in missing:                 # a build that failed is named, never silently left out
         lines.append(f"• {FILES[name][0]}: <i>not built this time</i>")
     if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
         from edots.workings.core import telegram
         telegram.send(f"📲 <b>eDots app {version} built</b>\n<i>AGENT WORK/{FOLDER}</i>\n\n" + "\n\n".join(lines)
-                      + "\n\nAndroid: open the link on the phone and install over the old one.")
+                      + "\n\nAndroid: a new phone installs eDots from a Windows PC with install-edots.bat; after that it updates itself.")
     if missing:
         print("not built:", ", ".join(missing))
     if env("APP_UPDATES_API") and env("DASHBOARD_TOKEN"):

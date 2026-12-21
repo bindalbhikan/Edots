@@ -108,8 +108,15 @@ application id, the Dart package (`edots_app`), the method channels (`edots/*`) 
 A new app id is a new app to Android: a phone with the old app (`com.bindal.ultronphone`) installs eDots next to
 it, signs in once, sets SMS only / Agent mode again, and uninstalls the old one. The signing key is a new one for
 this id (Drive `AGENT WORK/EDOTS APP KEY`, made by the first build), and the builds go to `AGENT WORK/EDOTS APP`.
-The version code keeps rising (`1<run number>`). A phone may be stopped by Play Protect's fraud protection (an SMS
-permission from a link): only an install from Google Play avoids that.
+The version code keeps rising (`1<run number>`).
+
+**First install from a PC (21 Dec 2026).** In India, Google Play Protect blocks a new app that declares
+RECEIVE_SMS / READ_SMS when it comes from a browser, a chat app or a file manager ("App blocked to protect your
+device", no way past it). eDots needs those permissions for SMS only, so a new phone gets it from a Windows PC over
+USB: `scripts/phone/install-edots.bat` (also in Drive `AGENT WORK/EDOTS APP` with every build). It takes Google's
+adb when the PC has none, the newest APK from the app API (checked against its SHA-256), waits for the phone (USB
+debugging on) and runs `adb install -r`. After that the app updates itself. If the phone checks USB installs too,
+the installer says to turn off "Verify apps over USB" in Developer options.
 
 The app is called **eDots** (eDots - Ecommerce Manager; renamed from ULTRON on 20 Dec 2026) everywhere. The one
 `ultron` left is the app API's address (`ultron-app-api`): the worker keeps its name until its secrets are moved to
