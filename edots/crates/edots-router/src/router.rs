@@ -430,6 +430,9 @@ impl Router {
             .map(|m| {
                 let mut m = m.clone();
                 m.content.get_or_insert_with(String::new);
+                for call in &mut m.tool_calls {
+                    call.extra_content = signed(p.name, call.extra_content.take());
+                }
                 m
             })
             .collect();
@@ -609,4 +612,38 @@ fn parse_answer(v: &Value, tools: bool) -> Result<(Message, u64, u64), String> {
     let tin = v["usage"]["prompt_tokens"].as_u64().unwrap_or(0);
     let tout = v["usage"]["completion_tokens"].as_u64().unwrap_or(0);
     Ok((message, tin, tout))
+}
+
+/// A tool call's extras as one provider takes them. Gemini refuses a function call in the history without a thought
+/// signature (HTTP 400), and calls another provider made have none: those get Google's documented placeholder.
+/// Other providers get no extras, since a strict one refuses a field it does not know.
+pub fn signed(provider: &str, extra: Option<serde_json::Value>) -> Option<serde_json::Value> {
+    if provider != "google" {
+        return None;
+    }
+    let has = extra
+        .as_ref()
+        .and_then(|e| e.pointer("/google/thought_signature"))
+        .is_some();
+    if has {
+        extra
+    } else {
+        Some(json!({"google": {"thought_signature": "skip_thought_signature_validator"}}))
+    }
+}
+
+#[cfg(test)]
+mod signed_tests {
+    use super::*;
+
+    #[test]
+    fn gemini_gets_a_signature_others_none() {
+        let own = Some(json!({"google": {"thought_signature": "abc"}}));
+        assert_eq!(signed("google", own.clone()), own);
+        assert_eq!(
+            signed("google", None),
+            Some(json!({"google": {"thought_signature": "skip_thought_signature_validator"}}))
+        );
+        assert_eq!(signed("groq", own), None);
+    }
 }

@@ -250,6 +250,15 @@ async fn main() -> Result<()> {
                     return Err(err);
                 }
             };
+            // a failed task in a Telegram chat: send nothing and fail the step, so the workflow lets the Python agent
+            // answer instead (edots-chat.yml's fallback); the app has no fallback and gets eDots's own answer
+            if mode == Mode::Live && !app && answer.status == edots_core::TaskStatus::Failed {
+                println!(
+                    "{}",
+                    serde_json::json!({"task": answer.task_id, "status": answer.status})
+                );
+                anyhow::bail!("eDots could not answer: the Python agent answers instead");
+            }
             if mode == Mode::Live {
                 // the app takes files only before the answer; Telegram shows the answer first
                 if app {

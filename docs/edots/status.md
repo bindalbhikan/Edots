@@ -14,7 +14,10 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 
 - 20 Dec 2026, 17:03 UTC: deployed (owner said deploy): D1 migration 0016, the Telegram worker and the app API; the
   worker runs `EDOTS_MODE = "live"` since 21 Dec 2026 (owner's yes): eDots answers Telegram messages, and the Python
-  agent answers when an eDots run fails; the app chat stays `EDOTS_APP_MODE = "shadow"`. Before that it ran shadow:
+  agent answers when an eDots run fails or its task ends failed (nothing is sent then); the app chat stays
+  `EDOTS_APP_MODE = "shadow"`. First live answer (21 Dec): a free model answered the reports agent with an empty
+  text, so the task failed; now an empty answer is asked again of another provider, and Gemini gets a thought
+  signature on tool calls other providers made (its 400 "missing a thought_signature"). Before that it ran shadow:
   eDots answered each Telegram message in `edots-chat.yml` next to the Python
   agent and only saves its task; the Python agent still replies.
 - A shadow run never uses Gemini or Workers AI (`EDOTS_SHADOW_SKIP`, default `google,cloudflare`): those are the free

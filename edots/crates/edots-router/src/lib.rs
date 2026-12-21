@@ -219,6 +219,7 @@ mod tests {
                 name: "x".into(),
                 arguments: "{}".into(),
             },
+            extra_content: None,
         }];
         let req = ChatRequest::new(
             Tier::Fast,

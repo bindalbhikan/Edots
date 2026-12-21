@@ -446,6 +446,8 @@ impl Engine {
             ctx.step(StepKind::Thought, format!("brief: {brief}")).await;
         }
         let steps = self.cfg.limits.steps_per_agent.max(1);
+        let mut nudged = false;
+        let mut avoid: Option<String> = None;
         for i in 0..=steps {
             if edots_tools::stopped(&ctx).await {
                 report.stopped = Some("the owner stopped the task".into());
@@ -466,6 +468,7 @@ impl Engine {
             }
             let mut req = ChatRequest::new(tier, compact(&messages))
                 .for_task(&task.id, &ctx.agent)
+                .avoid(avoid.take())
                 .max_tokens(6000);
             if last {
                 req.messages.push(Message::user(
@@ -487,6 +490,20 @@ impl Engine {
             report.cost_usd += r.cost_usd;
             if r.message.tool_calls.is_empty() || last {
                 report.text = r.message.text().trim().to_string();
+                // a model that answers with nothing (some free ones only think) gets one more try elsewhere
+                if report.text.is_empty() && !nudged {
+                    nudged = true;
+                    avoid = Some(r.provider.clone());
+                    ctx.step(
+                        StepKind::Thought,
+                        format!("{} gave an empty answer; asking another model", r.provider),
+                    )
+                    .await;
+                    messages.push(Message::user(
+                        "Your last answer was empty. Write your short report now from the tool results above.",
+                    ));
+                    continue;
+                }
                 ctx.step(StepKind::Report, &report.text).await;
                 break;
             }
