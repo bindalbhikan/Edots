@@ -40,6 +40,19 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 - Model names: agent.toml `[edots.models]` (`nvidia = { fast = "...", smart = "..." }`) changes a provider's model
   without a new build, for the next retirement.
 
+## Retest with the Groq and OpenRouter keys (21 Dec 2026, evening)
+
+- Groq answers the short steps (plans, about 1 second); its 8,000-token limit keeps it off report-sized steps.
+- OpenRouter's single free models were retired (404), so it goes through the `openrouter/free` router: steps of
+  11,000-17,000 tokens take about 15-35 seconds, a few run to the 120-second limit and fall to the next provider.
+- Fixed on the way: drive_read `find` and `sheet`, every value named by its column, formula cells (NET, Total rows,
+  MONTHLY SUMMARY) worked out, the self-check no longer drops checked figures, quoted numbers and Drive paths accepted.
+- Answers (shadow, checked against PORTAL SALE REPORT.xlsx): 20 Dec sale Myntra 245, AJIO 89, Flipkart 204, Amazon 2,
+  Meesho 40, Nykaa 18, COCOBLU 0 (right; FBF and SJIT not named in the answer); December Myntra gross 5,342,
+  return 761, cancel 729 (right); logins right.
+- Speed in shadow: 4-9 minutes a report question, 2-5 minutes for logins. Shadow skips Gemini and Workers AI to save
+  the Python agent's quota; live uses them too.
+
 ## Needs the owner
 
 - Done 21 Dec 2026: `GROQ_API_KEY` and `OPENROUTER_API_KEY` are GitHub secrets (no Cloudflare secret is needed: the router calls both from the Actions job).
