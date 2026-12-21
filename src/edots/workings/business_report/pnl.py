@@ -43,15 +43,26 @@ def file_name(portal: str, m0, m1) -> str:
 
 
 def costs(work: Path) -> tuple[dict[str, float], str]:
-    """FINAL COST per style (FINAL MY SKU, upper case) and where it came from: the owner's merged cost sheet
-    (COST_SHEET_ID), else the MasterSheet's COST column (filled from the same file at 1 AM), else none. Read once a run."""
+    """FINAL COST per style (FINAL MY SKU, upper case) and where it came from: the MasterSheet's COST column, where the
+    owner keeps the costs (21 Dec 2026); the owner's merged cost sheet only when COST_SHEET_ID is set (the MasterSheet's
+    COST still the fallback); else none. Read once a run."""
     key = str(work)
     if key in _COSTS:
         return _COSTS[key]
     from ..core import master_sheet as ms
-    from ..core.config import required
+    from ..core.config import env, required
     from ..core.drive import DriveFile
     from ..master_sheet import cost_sheet
+    if not env("COST_SHEET_ID"):
+        # the owner keeps the costs in the MasterSheet's COST column (21 Dec 2026): that is the source, not a fallback
+        try:
+            found = cost_sheet.saved(ms.download(Path(work)))
+            out = (found, f"Costs: the MasterSheet's COST column, {len(found):,} styles with a cost")
+        except Exception as exc:  # noqa: BLE001 - no cost at all: cost and profit are "-"
+            log.warning("P&L: MasterSheet costs not read: %s", exc)
+            out = ({}, f"MasterSheet costs not read ({str(exc)[:100]}): product cost and profit are -")
+        _COSTS[key] = out
+        return out
     try:
         found, twice = cost_sheet.parse(DriveFile(required("COST_SHEET_ID")).download(Path(work) / "pnl cost.xlsx"))
         out = (found, f"Cost sheet: {len(found):,} styles with a cost"

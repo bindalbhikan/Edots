@@ -51,7 +51,7 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   financial year (April to March): GROSS SALE (value of every line), LESS RETURNS (gross less net: cancelled, RTO,
   customer return, in transit), NET SALE (Delivered), LESS PORTAL CHARGES (net received less net sale), NET RECEIVED
   (the workbook's Net Received), LESS PRODUCT COST (FINAL COST of the style, FINAL MY SKU, x delivered units: the owner's
-  merged cost sheet `COST_SHEET_ID`, else the MasterSheet's COST), GROSS PROFIT, GROSS PROFIT % of net sale. Sheet
+  MasterSheet's COST column, where the owner keeps the costs (21 Dec 2026); the merged cost sheet only when `COST_SHEET_ID` is set), GROSS PROFIT, GROSS PROFIT % of net sale. Sheet
   **SKU WISE**: the latest financial year by style, only its months with sale and payment known. Sheet **NOTES**: what
   is `-` and why, the cost source, the styles sold without a cost. `-`, never 0: a month the workbook marks unknown, a
   month with under 90 % of its lines that must settle settled (paid in part: a delivered line once settled, a customer
