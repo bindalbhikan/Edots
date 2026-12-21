@@ -368,6 +368,26 @@ pub fn differences(python: &Path, rust: &Path, cap: usize) -> Result<Vec<(String
     Ok(out)
 }
 
+/// What kind of value a compared cell holds, for the public log (never the value itself).
+fn cell_kind(v: Option<&String>) -> &'static str {
+    match v {
+        None => "none",
+        Some(t) if t.is_empty() => "empty",
+        Some(t) if t.starts_with('=') => "formula",
+        Some(t) if t.parse::<i64>().is_ok() => "int",
+        Some(t) if t.parse::<f64>().is_ok() => {
+            if t.contains('e') || t.contains('E') {
+                "exp"
+            } else {
+                "dec"
+            }
+        }
+        Some(t) if t.len() == 23 && t.as_bytes()[4] == b'-' && t.as_bytes()[10] == b' ' => "date",
+        Some(t) if t.trim() != t => "text-spaced",
+        Some(_) => "text",
+    }
+}
+
 /// The sheets and columns of a cell compare that differ, for the public log: names and counts only.
 pub fn where_differ(c: &Value) -> String {
     let mut parts = Vec::new();
@@ -382,7 +402,25 @@ pub fn where_differ(c: &Value) -> String {
             .map(|(k, n)| format!("{k} {n}"))
             .take(12)
             .collect();
-        parts.push(format!("{sheet}: {}", cols.join(", ")));
+        let kinds: Vec<String> = v["kinds"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(k, n)| format!("{k} {n}"))
+            .take(6)
+            .collect();
+        parts.push(format!("{sheet}: {} [{}]", cols.join(", "), kinds.join(", ")));
+    }
+    let names = |k: &str| -> Vec<String> {
+        c[k].as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect()
+    };
+    let (py, rs) = (names("python"), names("rust"));
+    if py != rs {
+        parts.push(format!("sheets python {} / rust {}", py.join("|"), rs.join("|")));
     }
     if parts.is_empty() {
         String::new()
@@ -407,6 +445,7 @@ pub fn compare(python: &Path, rust: &Path) -> Result<Value> {
         }
         // per column (named by Python's first-row label, else its letter): how many cells differ
         let mut by_col: BTreeMap<String, usize> = BTreeMap::new();
+        let mut kinds: BTreeMap<String, usize> = BTreeMap::new(); // python kind > rust kind, never the values
         for k in keys.iter().filter(|k| pa.get(**k) != pb.get(**k)) {
             let label = pa
                 .get(&(0, k.1))
@@ -414,10 +453,12 @@ pub fn compare(python: &Path, rust: &Path) -> Result<Value> {
                 .cloned()
                 .unwrap_or_else(|| format!("column {}", k.1 + 1));
             *by_col.entry(label).or_default() += 1;
+            let pair = format!("{}>{}", cell_kind(pa.get(*k)), cell_kind(pb.get(*k)));
+            *kinds.entry(pair).or_default() += 1;
         }
         sheets.insert(
             name.clone(),
-            json!({"cells": pa.len(), "differ": differ, "columns": by_col}),
+            json!({"cells": pa.len(), "differ": differ, "columns": by_col, "kinds": kinds}),
         );
     }
     Ok(

@@ -24,6 +24,8 @@ use crate::awb::{Event, FORWARD, RETURN, Track, UNKNOWN, classify};
 pub const NOT_FOUND: &str = "NOT_FOUND";
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) \
                   Chrome/151.0.0.0 Safari/537.36";
+/// Extra tries after a 429 on the last usual try (20 s, 40 s, 60 s apart).
+const BUSY_EXTRA: u32 = 3;
 const RETRY_STATUSES: [u16; 11] = [408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 524];
 const MAX_INTERVAL: f64 = 5.0;
 
@@ -356,7 +358,12 @@ impl HttpClient {
 
     pub fn request(&self, method: &str, url: &str, ask: &Ask) -> Result<Resp> {
         let mut last = String::new();
-        for attempt in 0..=self.retries {
+        // a busy answer (429) gets up to BUSY_EXTRA more tries after the usual ones, each after a longer wait: the
+        // courier's limit can be shared with another run using the same token (Shadowfax), which a few seconds
+        // of backoff do not outlast
+        let mut busy_extra = 0u32;
+        let mut attempt = 0u32;
+        while attempt <= self.retries {
             self.wait();
             let mut delay = self.backoff.powi(attempt as i32) + self.jitter();
             let sent = {
@@ -389,6 +396,12 @@ impl HttpClient {
                     }
                     last = format!("HTTP {} from {url}", r.status);
                     if attempt == self.retries {
+                        if r.status == 429 && busy_extra < BUSY_EXTRA {
+                            busy_extra += 1;
+                            self.slow_down();
+                            self.clock.sleep(&self.session.borrow(), 20.0 * f64::from(busy_extra));
+                            continue;
+                        }
                         return Ok(r); // the caller reads it
                     }
                     if r.status == 429 {
@@ -404,6 +417,7 @@ impl HttpClient {
             if attempt < self.retries {
                 self.clock.sleep(&self.session.borrow(), delay);
             }
+            attempt += 1;
         }
         Err(CourierError::Http(format!(
             "{method} {url} failed after {} attempts: {last}",
