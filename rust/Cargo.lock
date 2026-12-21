@@ -2399,6 +2399,129 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
+name = "ops-agent"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
+name = "ops-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "ops-agent",
+ "ops-core",
+ "ops-myntra",
+ "ops-portals",
+ "ops-sales",
+ "ops-workings",
+ "regex",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "ops-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "calamine",
+ "chrono",
+ "dotenvy",
+ "jsonwebtoken",
+ "md-5",
+ "percent-encoding",
+ "polars",
+ "regex",
+ "reqwest 0.13.5",
+ "rust_xlsxwriter",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "toml",
+ "wreq",
+ "wreq-util",
+]
+
+[[package]]
+name = "ops-myntra"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "ops-core",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ops-portals"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "anyhow",
+ "cbc",
+ "chrono",
+ "flate2",
+ "hmac",
+ "ops-core",
+ "percent-encoding",
+ "polars",
+ "regex",
+ "reqwest 0.13.5",
+ "rust_xlsxwriter",
+ "scraper",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ops-sales"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "ops-core",
+ "ops-workings",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "ops-workings"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "calamine",
+ "chrono",
+ "ops-core",
+ "ops-portals",
+ "regex",
+ "rust_xlsxwriter",
+ "scraper",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
 name = "p256"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4519,129 +4642,6 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "ops-agent"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "regex",
- "serde_json",
-]
-
-[[package]]
-name = "ops-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "regex",
- "serde",
- "serde_json",
- "toml",
- "ops-agent",
- "ops-core",
- "ops-myntra",
- "ops-portals",
- "ops-sales",
- "ops-workings",
-]
-
-[[package]]
-name = "ops-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "calamine",
- "chrono",
- "dotenvy",
- "jsonwebtoken",
- "md-5",
- "percent-encoding",
- "polars",
- "regex",
- "reqwest 0.13.5",
- "rust_xlsxwriter",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
- "toml",
- "wreq",
- "wreq-util",
-]
-
-[[package]]
-name = "ops-myntra"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "regex",
- "serde",
- "serde_json",
- "ops-core",
-]
-
-[[package]]
-name = "ops-portals"
-version = "0.1.0"
-dependencies = [
- "aes",
- "anyhow",
- "cbc",
- "chrono",
- "flate2",
- "hmac",
- "percent-encoding",
- "polars",
- "regex",
- "reqwest 0.13.5",
- "rust_xlsxwriter",
- "scraper",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
- "ops-core",
- "zip",
-]
-
-[[package]]
-name = "ops-sales"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "ops-core",
- "ops-workings",
-]
-
-[[package]]
-name = "ops-workings"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "calamine",
- "chrono",
- "regex",
- "rust_xlsxwriter",
- "scraper",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "ops-core",
- "ops-portals",
- "zip",
-]
 
 [[package]]
 name = "unicase"

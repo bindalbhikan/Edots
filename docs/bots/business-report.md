@@ -199,7 +199,8 @@ never stops the report.
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
 * **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it
   (Myntra: what the customer paid, RAW DATA's CUSTOMER PAID from the payment file's customer_paid_amt (the final amount
-  when not known), less commission, forward logistics, TCS + TDS: Myntra settles on it, and the gap to the final amount
+  when not known), less commission, forward logistics, TCS + TDS and OTHER FWD CHARGES (the payment file's
+  fwdAdditionalCharges: royalty, marketing; 21 Dec 2026, MAIN account): Myntra settles on it, and the gap to the final amount
   (coupons, offers) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
   refund or reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS
   its G4 keeps). Customer Return / RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee;

@@ -232,3 +232,14 @@ def test_ajio_return_with_a_ticket_already_raised_is_no_new_claim():
     raw = pl.DataFrame([{**base, "CUST ORDER NO": o} for o in ("lost", "ticket")], infer_schema_length=None)
     rec = recon.reconcile("AJIO", raw, TODAY, {"lost|S": "", "ticket|S": "Claim Raised"})
     assert problems(rec) == {"lost": "Debited, item not received"}
+
+
+def test_myntra_royalty_and_other_forward_charges_are_fees():
+    # Myntra MAIN, Jul-26: 581 paid, Myntra takes commission, TCS, TDS, logistics and a 1.18 % royalty
+    # (fwdAdditionalCharges) off it and pays 533.51
+    raw = myntra([{"STORE ORDER ID": "royalty", "ORDER LINE ID": "1", "SALE PRICE (FINAL AMOUNT)": 675.0,
+                   "CUSTOMER PAID": 581.0, "COMMISSION": -13.71, "FWD LOGISTICS": -23.6, "TCS + TDS": -3.319,
+                   "OTHER FWD CHARGES": -6.856, "FWD SETTLED AMT": 533.514, "NET SETTLEMENT": 533.514}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert problems(rec) == {}
+    assert rec.lines["SHOULD GET"].item() == 533.52

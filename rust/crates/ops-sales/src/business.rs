@@ -188,7 +188,7 @@ fn money(portal: &str, raw: &[Row], back: Option<&HashMap<String, String>>) -> R
         };
         match portal {
             "MYNTRA" => {
-                let fees = abs0(r, &["COMMISSION", "FWD LOGISTICS", "TCS + TDS"]);
+                let fees = abs0(r, &["COMMISSION", "FWD LOGISTICS", "TCS + TDS", "OTHER FWD CHARGES"]);
                 let back_of = look(s(r, "ORDER LINE ID"));
                 let nod = f(r, "SPF / NOD AMT").unwrap_or(0.0);
                 let portal_status = s(r, "PORTAL ORDER STATUS");

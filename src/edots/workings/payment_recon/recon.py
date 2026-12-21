@@ -4,7 +4,8 @@ from the business report's own order lines (RAW DATA), so its statuses and payme
 SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
   Delivered        the sale less the portal's own fees on that line
                    (Myntra: what the customer paid (customer_paid_amt; the final amount when not known) less
-                   commission, logistics, TCS + TDS, the coupon gap counted in `coupon`; Flipkart: the settlement before any
+                   commission, logistics, TCS + TDS and the other forward charges (royalty, marketing:
+                   fwdAdditionalCharges), the coupon gap counted in `coupon`; Flipkart: the settlement before any
                    refund or reverse shipping; AJIO: the invoice value less 0.1 % TDS, paid by G4)
   Customer Return  0 less the portal's own fees on that line (the money paid on the sale is taken back; AJIO: the 0.1 %
                    TDS kept on the G4, as the IC takes back the full invoice value)
@@ -111,7 +112,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         _col(raw, "QTY").fill_null(1).alias("QTY"),
     ]
     if portal == "MYNTRA":
-        fees = _abs0(raw, "COMMISSION", "FWD LOGISTICS", "TCS + TDS")
+        fees = _abs0(raw, "COMMISSION", "FWD LOGISTICS", "TCS + TDS", "OTHER FWD CHARGES")
         paid = _col(raw, "FWD SETTLED AMT")
         # Myntra settles on what the customer paid (customer_paid_amt), less than the order's final amount when a
         # coupon or offer came off it; that gap is no short payment (counted in `coupon`)
