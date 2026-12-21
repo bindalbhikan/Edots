@@ -6,6 +6,9 @@ on:
   # delivery disputes due on day 6 - AJIO's dispute TAT is 7 days).
   workflow_dispatch:
     inputs:
+      replay_run:
+        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
+        default: ""
       dry_run:
         description: "1 = only report what would be raised / replied, 0 = post to AJIO (empty = repo variable SPF_DRY_RUN, else 1)"
         default: ""
@@ -33,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
+      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
+      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/<bot>), the

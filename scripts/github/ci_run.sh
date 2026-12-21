@@ -43,6 +43,31 @@ if [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ]; then
   rust_title=$("$EDOTS_RUST" run-title "$1" 2>/dev/null) || rust_title=""
 fi
 [ "$engine" != python ] && [ -z "$rust_title" ] && echo "engine $engine for $1, but no Rust run in this binary: Python runs it"
+# Replay (rust/docs/production.md): REPLAY_RUN=<run id of an earlier run of this bot> runs no Python and sends nothing.
+# It takes the Python answers that run recorded (its encrypted output/shadow folders), then runs only the Rust
+# rehearsal against them, so a fix can be checked on the same day without a second Telegram message or portal write.
+# The rehearsal reads the same saved reports the earlier run read; live portal data may have moved since.
+if [ -n "${REPLAY_RUN:-}" ]; then
+  if [ -z "$rust_title" ] || [ -z "${ARTIFACT_KEY:-}" ]; then
+    echo "replay of $1: no Rust run in this binary or no ARTIFACT_KEY"; exit 1
+  fi
+  art=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REPLAY_RUN/artifacts" --jq '.artifacts[0].id' 2>/dev/null)
+  if [ -z "$art" ]; then echo "replay of $1: run $REPLAY_RUN kept no output"; exit 1; fi
+  tmp="${RUNNER_TEMP:-/tmp}/replay"; rm -rf "$tmp"; mkdir -p "$tmp"
+  gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > "$tmp/a.zip" && (cd "$tmp" && unzip -q a.zip)
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ARTIFACT_KEY -in "$tmp/output.tar.gz.enc" \
+    | tar -xzf - -C "$tmp" || { echo "replay of $1: the output of run $REPLAY_RUN could not be read"; exit 1; }
+  for d in shadow ajio_tat/shadow; do
+    [ -d "$tmp/output/$d" ] && mkdir -p "output/$(dirname "$d")" && cp -r "$tmp/output/$d" "output/$d"
+  done
+  rm -rf "$tmp"
+  EDOTS_RUST_LIVE=1 timeout -k 30 "${REHEARSAL_TIMEOUT:-25m}" "$EDOTS_RUST" run "$@" --rehearse > output/rust-rehearsal.log 2>&1
+  echo "rust replay $1 of run $REPLAY_RUN finished with exit code $? (0 = ran, other = failed or stopped; details encrypted)"
+  grep -E '^rehearsal ' output/rust-rehearsal.log || true
+  tar -czf - output | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARTIFACT_KEY -out secure/output.tar.gz.enc
+  rm -rf output
+  exit 0
+fi
 status=""
 if [ "$engine" = rust ] && [ -n "$rust_title" ]; then
   started=$(date '+%Y-%m-%d %H:%M:%S')

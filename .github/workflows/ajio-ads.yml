@@ -5,6 +5,9 @@ on:
   # and on the 5th with if_missing=1 (only when the 3rd's run did not save the report).
   workflow_dispatch:
     inputs:
+      replay_run:
+        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
+        default: ""
       if_missing:
         description: "1 = do nothing when this month's report is already on Drive"
         default: ""
@@ -26,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
+      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/<bot>), the

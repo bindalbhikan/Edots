@@ -5,6 +5,9 @@ on:
   # the report jobs the 9 AM reports batch asks for.
   workflow_dispatch:
     inputs:
+      replay_run:
+        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
+        default: ""
       request:
         description: "1 = only ask Myntra for the returns and delivery reports (by hand)"
         default: ""
@@ -29,6 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
+      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
+      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       RUN_TIMEOUT: 140m   # below timeout-minutes, so a run too long still uploads its log

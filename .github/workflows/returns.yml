@@ -6,6 +6,9 @@ on:
   # fresh reports (7:00 AM request=1 fresh=1; 1 PM the report again; owner, 15 Dec 2026; was 9:50 AM).
   workflow_dispatch:
     inputs:
+      replay_run:
+        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
+        default: ""
       month:
         description: "Report month (YYYY-MM), empty = last month"
         default: ""
@@ -45,6 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330   # a backfill asks Myntra for ~20 reports, 15 minutes apart
     env:
+      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
+      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/<bot>), the

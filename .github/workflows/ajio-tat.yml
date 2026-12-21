@@ -4,6 +4,9 @@ on:
   # The daily run (5:30 PM IST) is started by the Telegram bot's Cloudflare cron (worker/src/worker.js).
   workflow_dispatch:
     inputs:
+      replay_run:
+        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
+        default: ""
       days:
         description: "OMSGuru window: today plus N previous days (1 = yesterday + today)"
         default: ""
@@ -28,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180   # a rebuild from far back (days=80) reads months of orders
     env:
+      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
+      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
