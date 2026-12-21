@@ -233,6 +233,8 @@ def chat(messages: list[dict], tools: Sequence[Callable] = (), model: str = "", 
                 _rest(choice, "limit", why, until)
             elif exc.status_code in (401, 403):        # the key refused: left out until it is fixed in the app
                 _rest(choice, "bad", why, time.time() + 24 * 3600)
+            elif exc.status_code in (404, 410):        # the model is gone (retired): not asked again in this run
+                _resting[_rest_id(choice.provider, choice.key)] = time.time() + 24 * 3600   # the key itself is fine
         except openai.APIError as exc:          # not reached, timed out, an answer that is no JSON
             why = f"{type(exc).__name__}: {str(exc)[:200]}"
         else:

@@ -13,8 +13,8 @@ OpenAI-compatible address:
 |---|---|---|---|
 | `anthropic` | `ANTHROPIC_API_KEY` | newest `claude-opus-*`, else `claude-sonnet-*` | newest `claude-haiku-*` |
 | `openai` | `OPENAI_API_KEY` | newest `gpt-N` / `gpt-N.N` | newest `gpt-…-mini` |
-| `google` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), Google AI Studio | `gemini-pro-latest` (Google still lists the retired `gemini-2.5-pro`, which answers 404), else the newest `gemini-…-pro` | newest `gemini-…-flash` |
-| `nvidia` | `NVIDIA_API_KEY` | `openai/gpt-oss-120b`, else a Nemotron Ultra / Super | `openai/gpt-oss-20b`, Nemotron Nano |
+| `google` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), Google AI Studio | newest `gemini-…-flash` (21 Dec 2026: the Pro models answer 429 at once on a free key, no free quota) | newest `gemini-…-flash` |
+| `nvidia` | `NVIDIA_API_KEY` | newest Nemotron Super (`nvidia/nemotron-3.5-super-vl-120b-a12b`; NVIDIA still lists the retired gpt-oss models, which answer 410) | the same |
 | `groq` | `GROQ_API_KEY` | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
 | `cloudflare` | none: the worker (`DASHBOARD_URL` / `DASHBOARD_TOKEN`) | `@cf/openai/gpt-oss-120b` | `@cf/openai/gpt-oss-20b` |
 
@@ -87,3 +87,6 @@ any store. `backend = "file"` keeps the same memory in `<output>/agent/memory.js
 `ultron serve` without a worker.
 
 The control panel lists the notes and lets an administrator drop one (`memory.manage`).
+
+A model that answers 404 or 410 (retired) is not asked again for a day in that run; the key stays fine. When no
+model answers a private app question, the app shows why (providers and HTTP statuses), as Telegram does.

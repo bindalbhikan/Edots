@@ -252,6 +252,10 @@ def app_reply(request_id: str) -> int:
     context = controls.actor.set({"source": "job", "jobId": request_id})
     try:
         text = answer(job["question"], f"app:{job['userId']}", read_only=True)
+    except llm.LLMError as exc:   # say why, as Telegram does (provider names and HTTP statuses, no secrets)
+        log.exception("App chat: no model answered")
+        text, status = (f"The agent's model is not available right now ({str(exc)[:300]}). "
+                        "Please try again later."), "failed"
     except Exception:  # report a safe failure in the app, not through Telegram
         log.exception("App chat could not finish")
         text, status = "The agent could not finish your answer. Please try again.", "failed"

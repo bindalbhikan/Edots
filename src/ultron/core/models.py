@@ -63,13 +63,15 @@ PROVIDERS: dict[str, Provider] = {p.name: p for p in (
              ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
              # Google keeps listing a pro it has retired (gemini-2.5-pro: 404 "no longer available", 23 Nov 2026)
              # and has no newer non-preview pro, so its "-latest" alias (the current pro) comes first
-             {"smart": (r"^(models/)?gemini-pro-latest$", r"^(models/)?gemini-\d+(\.\d+)?-pro$"),
+             # smart = the newest Flash: the Pro models answer 429 at once on a free AI Studio key (no free quota)
+             {"smart": (r"^(models/)?gemini-\d+(\.\d+)?-flash$", r"^(models/)?gemini-flash-latest$"),
               "fast": (r"^(models/)?gemini-\d+(\.\d+)?-flash$",)},
-             {"smart": "gemini-pro-latest", "fast": "gemini-2.5-flash"}),
+             {"smart": "gemini-flash-latest", "fast": "gemini-2.5-flash"}),
     Provider("nvidia", "NVIDIA", "https://integrate.api.nvidia.com/v1", ("NVIDIA_API_KEY",),
-             {"smart": (r"^openai/gpt-oss-120b$", r"^nvidia/.*nemotron.*(ultra|super).*$"),
-              "fast": (r"^openai/gpt-oss-20b$", r"^nvidia/.*nemotron.*nano.*$")},
-             {"smart": "openai/gpt-oss-120b", "fast": "openai/gpt-oss-20b"}),
+             # NVIDIA retires free models often and keeps listing them (openai/gpt-oss-120b answers 410 since
+             # 3 Sep 2026); a model that answers 404 / 410 rests a day (llm.chat)
+             {"smart": (r"^nvidia/.*nemotron.*super.*$",), "fast": (r"^nvidia/.*nemotron.*super.*$",)},
+             {"smart": "nvidia/nemotron-3.5-super-vl-120b-a12b", "fast": "nvidia/nemotron-3.5-super-vl-120b-a12b"}),
     Provider("groq", "Groq", "https://api.groq.com/openai/v1", ("GROQ_API_KEY",),
              {"smart": (r"^openai/gpt-oss-120b$",), "fast": (r"^openai/gpt-oss-20b$",)},
              {"smart": "openai/gpt-oss-120b", "fast": "openai/gpt-oss-20b"}),
