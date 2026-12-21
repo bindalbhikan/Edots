@@ -351,7 +351,7 @@ impl Tool for DriveFiles {
 pub struct ReadArgs {
     /// The file under AGENT WORK, e.g. "DAILY REPORTING/DAILY SALE REPORT BINDAL/SALE REPORT.xlsx".
     pub path: String,
-    /// Rows to show of each sheet (default 15, at most 60); read_file / run_query read it whole afterwards.
+    /// Rows to show of the newest two sheets (default 15, at most 60); read_file / run_query read any sheet whole.
     #[serde(default)]
     pub rows: Option<usize>,
 }
@@ -405,12 +405,18 @@ impl Tool for DriveRead {
         let lower = saved.to_lowercase();
         if lower.ends_with(".xlsx") || lower.ends_with(".xls") || lower.ends_with(".csv") {
             let n = a.rows.unwrap_or(15).min(60);
-            let sheets = if lower.ends_with(".csv") {
+            let sheets: Vec<Option<String>> = if lower.ends_with(".csv") {
                 vec![None]
             } else {
-                sheet_names(&path).into_iter().map(Some).collect()
+                let names = sheet_names(&path);
+                if names.len() > 2 {
+                    text.push_str(&format!("\n{} sheets: {}", names.len(), names.join(", ")));
+                }
+                // report workbooks add a sheet per month at the end: the newest two are shown
+                let from = names.len().saturating_sub(2);
+                names.into_iter().skip(from).rev().map(Some).collect()
             };
-            for s in sheets.iter().take(8) {
+            for s in sheets.iter() {
                 if let Ok((name, rows)) = read_table(&path, s.as_deref()) {
                     text.push_str(&format!(
                         "\n\n[{name}] {} rows after the header",
@@ -422,6 +428,11 @@ impl Tool for DriveRead {
                     }
                 }
             }
+        }
+        // keep the model's context small: read_file / run_query read the rest
+        if text.chars().count() > 8000 {
+            text = text.chars().take(8000).collect::<String>()
+                + "\n... (cut; read_file with a sheet name reads more)";
         }
         Ok(ToolOutput {
             text,
