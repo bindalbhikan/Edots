@@ -464,7 +464,7 @@ impl Engine {
                 }
                 Err(e) => warn!("quota not checked: {e}"),
             }
-            let mut req = ChatRequest::new(tier, messages.clone())
+            let mut req = ChatRequest::new(tier, compact(&messages))
                 .for_task(&task.id, &ctx.agent)
                 .max_tokens(6000);
             if last {
@@ -662,6 +662,34 @@ impl Engine {
             files,
         })
     }
+}
+
+/// The messages for the next model call: the two newest tool results whole, older ones cut to their first 1,500
+/// characters (the model already read them), so a few report reads do not outgrow a free model's speed.
+pub fn compact(messages: &[Message]) -> Vec<Message> {
+    const KEEP: usize = 2;
+    const CUT: usize = 1500;
+    let tool_idx: Vec<usize> = messages
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m.role == "tool")
+        .map(|(i, _)| i)
+        .collect();
+    let old: std::collections::HashSet<usize> = tool_idx.iter().rev().skip(KEEP).copied().collect();
+    messages
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let mut m = m.clone();
+            if old.contains(&i) && m.text().chars().count() > CUT {
+                let short: String = m.text().chars().take(CUT).collect();
+                m.content = Some(format!(
+                    "{short}\n... (older result cut; call the tool again for the rest)"
+                ));
+            }
+            m
+        })
+        .collect()
 }
 
 /// The plan JSON, also when the model wrapped it in a code fence or text.

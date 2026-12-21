@@ -305,3 +305,19 @@ async fn a_stopped_task_stops_its_agents_and_says_so() {
     let page = r.store.task(&a.task_id).await.expect("page");
     assert!(page.task.tokens > 0);
 }
+
+#[test]
+fn older_tool_results_are_cut() {
+    use edots_router::Message;
+    let long = "x".repeat(5000);
+    let msgs = vec![
+        Message::user("q"),
+        Message::tool("1", long.clone()),
+        Message::tool("2", long.clone()),
+        Message::tool("3", long.clone()),
+    ];
+    let c = compact(&msgs);
+    assert!(c[1].text().len() < 1700);
+    assert_eq!(c[2].text().len(), 5000);
+    assert_eq!(c[3].text().len(), 5000);
+}
