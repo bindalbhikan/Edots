@@ -1102,6 +1102,7 @@ name = "edots-agent"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "edots-core",
  "edots-router",
  "edots-tools",

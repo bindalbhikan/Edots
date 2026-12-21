@@ -2,9 +2,23 @@
 
 use edots_core::{AgentProfile, EdotsConfig, Rule};
 
+/// Today in India time, so "aaj" and "kal" mean the owner's days (the runner's clock is UTC).
+pub fn today_line() -> String {
+    let ist = chrono::FixedOffset::east_opt(19_800).expect("IST offset");
+    let now = chrono::Utc::now().with_timezone(&ist);
+    let yesterday = now - chrono::Duration::days(1);
+    format!(
+        "Now: {} India time. Today (aaj) is {}; yesterday (kal) was {}.",
+        now.format("%A %d %b %Y, %H:%M"),
+        now.format("%Y-%m-%d"),
+        yesterday.format("%Y-%m-%d")
+    )
+}
+
 fn company(cfg: &EdotsConfig) -> String {
     format!(
-        "You are {}, the e-commerce operations manager of {} ({}). {}",
+        "{}\nYou are {}, the e-commerce operations manager of {} ({}). {}",
+        today_line(),
         cfg.name,
         if cfg.company.is_empty() {
             "the seller"
