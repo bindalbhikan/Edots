@@ -475,6 +475,7 @@ pub fn main(args: &[String]) -> ExitCode {
             let error = format!("{e:#}");
             eprintln!("ERROR {title} failed: {error}");
             if ctx.rehearse {
+                println!("rehearsal {bot}: stopped before comparing ({})", error_kind(&error));
                 1
             } else if !ctx.outward.load(Ordering::SeqCst) {
                 println!("rust run {bot}: stopped before anything was sent; the Python bot runs instead");
@@ -1771,6 +1772,38 @@ pub fn probe_myntra() -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// The kind of a run's error, for the public log: a fixed word or an HTTP status, never the error's own text (it can
+/// name a file, an order or an account).
+fn error_kind(error: &str) -> String {
+    let t = error.to_ascii_lowercase();
+    if let Some(c) = regex::Regex::new(r"http (\d{3})")
+        .ok()
+        .and_then(|re| re.captures(&t).map(|c| c[1].to_string()))
+    {
+        return format!("HTTP {c}");
+    }
+    let kinds = [
+        ("not set", "a setting not set"),
+        ("timed out", "timed out"),
+        ("timeout", "timed out"),
+        ("drive", "Google Drive"),
+        ("telegram", "Telegram"),
+        ("login", "login"),
+        ("logged out", "logged out"),
+        ("session", "saved session"),
+        ("not json", "an answer that is not JSON"),
+        ("bundle", "the Python run's record"),
+        ("no such file", "a file not found"),
+        ("not found", "not found"),
+        ("parse", "reading an answer"),
+        ("connect", "connection"),
+    ];
+    kinds
+        .iter()
+        .find(|(k, _)| t.contains(k))
+        .map_or("another error".to_string(), |(_, w)| (*w).to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1820,6 +1853,13 @@ mod tests {
             t["rows"],
             json!([["A-1", "5", "x, y"], ["b-2", null, "say \"hi\""], ["C-3", "7", null]])
         );
+    }
+
+    #[test]
+    fn error_kinds_name_no_text() {
+        assert_eq!(error_kind("SRM: HTTP 502 Bad Gateway for /x"), "HTTP 502");
+        assert_eq!(error_kind("AJIO_ADS_FOLDER_ID not set"), "a setting not set");
+        assert_eq!(error_kind("order 12345 odd"), "another error");
     }
 
     #[test]
