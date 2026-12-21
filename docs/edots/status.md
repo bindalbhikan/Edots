@@ -13,7 +13,9 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 ## Live state
 
 - 20 Dec 2026, 17:03 UTC: deployed (owner said deploy): D1 migration 0016, the Telegram worker and the app API; the
-  worker runs `EDOTS_MODE = "live"` since 21 Dec 2026 (owner's yes): eDots answers Telegram messages, and the Python
+  worker ran `EDOTS_MODE = "live"` on 21 Dec 2026 from 7:57 to about 9:00 PM IST (owner's yes), then back to
+  `"shadow"`: live it answered "Nov-26 portal wise GMV" with unit counts called GMV and wrong columns (Flipkart's
+  cancels, SJIT as Snapdeal), and its answers, minutes late, read as answers to the next question. While live: eDots answers Telegram messages, and the Python
   agent answers when an eDots run fails or its task ends failed (nothing is sent then); the app chat stays
   `EDOTS_APP_MODE = "shadow"`. First live answer (21 Dec): a free model answered the reports agent with an empty
   text, so the task failed; now an empty answer is asked again of another provider, and Gemini gets a thought
@@ -71,4 +73,4 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 - For Gmail: a refresh token of the owner's Google account with the `gmail.readonly` and `gmail.compose` scopes, as
   the GitHub secret `EDOTS_GMAIL_REFRESH_TOKEN` (with the existing `GOOGLE_OAUTH_CLIENT_ID` /
   `GOOGLE_OAUTH_CLIENT_SECRET`). Without it the Gmail tools answer "not connected".
-- Done 21 Dec 2026: Telegram live (`EDOTS_MODE = "live"`); the app chat still shadow (`EDOTS_APP_MODE`).
+- 21 Dec 2026: Telegram live for an hour, then back to shadow (wrong GMV answer); live again is the owner's call after the fixes.
