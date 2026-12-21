@@ -144,7 +144,41 @@ pub fn read_table(path: &Path, sheet: Option<&str>) -> Result<(String, Vec<Vec<S
             .context("the workbook has no sheet")?,
     };
     let range = wb.worksheet_range(&name)?;
-    let mut rows: Vec<Vec<String>> = range.rows().map(|r| r.iter().map(cell).collect()).collect();
+    let formulas = wb.worksheet_formula(&name).ok();
+    // the grid covers the saved values and the formula cells (a formula-only column has no saved value)
+    let corners: Vec<(u32, u32)> = [
+        range.start(),
+        range.end(),
+        formulas.as_ref().and_then(|f| f.start()),
+        formulas.as_ref().and_then(|f| f.end()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let Some(r0) = corners.iter().map(|c| c.0).min() else {
+        return Ok((name, Vec::new()));
+    };
+    let c0 = corners.iter().map(|c| c.1).min().unwrap_or(0);
+    let r1 = corners.iter().map(|c| c.0).max().unwrap_or(r0);
+    let c1 = corners.iter().map(|c| c.1).max().unwrap_or(c0);
+    let mut rows: Vec<Vec<String>> = (r0..=r1)
+        .map(|r| {
+            (c0..=c1)
+                .map(|c| range.get_value((r, c)).map(cell).unwrap_or_default())
+                .collect()
+        })
+        .collect();
+    // a workbook written by a script has formulas without saved values: work them out (never guessed)
+    let mut book = crate::formula::Book::new(&mut wb);
+    for (r, c, _) in book.open_formulas(&name) {
+        if let Some(v) = book.value(&name, r, c)
+            && let Some(slot) = rows
+                .get_mut((r - r0) as usize)
+                .and_then(|row| row.get_mut((c - c0) as usize))
+        {
+            *slot = crate::formula::shown(v);
+        }
+    }
     dates_readable(&mut rows);
     Ok((name, rows))
 }

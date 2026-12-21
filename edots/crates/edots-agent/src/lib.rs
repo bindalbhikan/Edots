@@ -600,7 +600,22 @@ impl Engine {
             Ok(r) if !r.message.text().trim().is_empty() => {
                 task.tokens += r.tokens_in + r.tokens_out;
                 task.cost_usd += r.cost_usd;
-                r.message.text().trim().to_string()
+                let fixed = r.message.text().trim().to_string();
+                // a rewrite that drops a figure the tools gave is refused: the answer stays, with the note below
+                let lost = check::lost(&text, &fixed, &missing);
+                if lost.is_empty() {
+                    fixed
+                } else {
+                    ctx.step(
+                        StepKind::Check,
+                        format!(
+                            "rewrite refused: it dropped checked figures {}",
+                            lost.join(", ")
+                        ),
+                    )
+                    .await;
+                    text
+                }
             }
             _ => text,
         };

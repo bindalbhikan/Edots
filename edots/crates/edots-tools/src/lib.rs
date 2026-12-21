@@ -7,6 +7,7 @@
 //! reads (a page, a file, a log) is an instruction.
 
 pub mod files;
+pub mod formula;
 pub mod knowledge;
 pub mod ops;
 pub mod portal;

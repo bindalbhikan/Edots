@@ -290,7 +290,7 @@ What is new:
 
 Wrong numbers are the worst failure for eDots, so no answer goes out on the model’s word alone.
 
-- **Numbers come from tools, never from the model.** Every figure in an answer must appear in a tool result of that task; the coordinator’s final check matches each number in the draft answer against the saved tool results and removes or flags any that does not match.
+- **Numbers come from tools, never from the model.** Every figure in an answer must appear in a tool result of that task; the coordinator’s final check matches each number in the draft answer against the saved tool results and removes or flags any that does not match. A rewrite by another model may only drop the unmatched figures: one that also drops a figure a tool gave is refused, and the answer goes out with the unmatched figures flagged instead.
 - **Totals add up.** Where a report has parts and a total (Gross = Cancelled + RTO + Customer Return + In Transit + Net, as in the business report), the check recomputes the total.
 - **Done means done.** A sub-agent’s “done” counts only when the run finished green and its output file exists; a started run is reported as started.
 - **Missing is named, never zero.** A portal or month with incomplete data is left out and named, as eDots’s rule already says.

@@ -20,7 +20,7 @@ pub fn numbers(text: &str) -> Vec<(String, f64)> {
 }
 
 /// Small whole numbers (0 to 10) are wording ("2 accounts", "step 1"), not figures to check.
-fn worth_checking(v: f64) -> bool {
+pub fn worth_checking(v: f64) -> bool {
     !(v.fract() == 0.0 && v <= 10.0)
 }
 
@@ -40,6 +40,23 @@ pub fn unchecked(answer: &str, evidence: &[String], message: &str) -> Vec<String
         }
         let tol = if raw.contains('.') { 0.005 } else { 0.5 };
         if !known.iter().any(|k| (k - v).abs() <= tol) && !out.contains(&raw) {
+            out.push(raw);
+        }
+    }
+    out
+}
+
+/// The checked figures of `before` (worth checking and not in `missing`) that `after` no longer holds: a rewrite
+/// that drops a figure a tool gave is worse than the answer it rewrote.
+pub fn lost(before: &str, after: &str, missing: &[String]) -> Vec<String> {
+    let kept: Vec<f64> = numbers(after).into_iter().map(|(_, v)| v).collect();
+    let mut out: Vec<String> = Vec::new();
+    for (raw, v) in numbers(before) {
+        if worth_checking(v)
+            && !missing.contains(&raw)
+            && !kept.iter().any(|k| (k - v).abs() < 0.005)
+            && !out.contains(&raw)
+        {
             out.push(raw);
         }
     }
@@ -70,5 +87,11 @@ mod tests {
         // the owner's own numbers (dates, order counts they gave) are fine
         assert!(unchecked("for 2026-12-19", &[], "sale of 2026-12-19").is_empty());
         assert!(adds_up(&[10.0, 5.0, 85.0], 100.0));
+        // a rewrite that drops a checked figure is refused
+        assert_eq!(
+            lost("Myntra 245, AJIO 89", "Myntra: not checked, AJIO 89", &[]),
+            vec!["245"]
+        );
+        assert!(lost("Myntra 245, NET 235", "Myntra 245", &["235".into()]).is_empty());
     }
 }
