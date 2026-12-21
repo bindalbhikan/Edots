@@ -40,7 +40,10 @@ BOT_USERNAME = "bindal_exports_bot"
 DASHBOARD_PAGE = "https://bindal-dashboard.bhikan-serein.workers.dev"
 # eDots (docs/edots/): "off" = the Python agent answers as today; "shadow" = eDots also answers each message in
 # edots-chat.yml but only saves its task (starts, proposes and sends nothing); "live" = eDots answers instead.
-EDOTS_MODE = "shadow"
+EDOTS_MODE = "live"
+# The eDots app's chat has its own switch (same values; unset = EDOTS_MODE): it stays in shadow while Telegram is live,
+# since an app chat has no Python fallback when eDots fails (owner, 21 Dec 2026: Telegram live).
+EDOTS_APP_MODE = "shadow"
 
 # What eDots may start after an Approve tap (ultron/worker/agent.js): the same workflows
 # and inputs as [actions] in ../agent.toml (keep the two lists the same).

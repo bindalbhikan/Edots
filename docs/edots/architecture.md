@@ -74,6 +74,7 @@ free providers only. Every call is a row of `agent_llm_call`.
 | Switch | Where | Values |
 |---|---|---|
 | `EDOTS_MODE` | worker var and repo variable | `off` (default), `shadow` (eDots answers next to the Python agent; only the Python agent replies), `live` (eDots replies) |
+| `EDOTS_APP_MODE` | worker var | The same values for the app chat alone; unset = `EDOTS_MODE` (`shadow` since 21 Dec 2026, while Telegram is `live`) |
 | MCP token hashes | D1 `edots_mcp_token` | One per MCP client, with scopes; revocable |
 | `daily_budget_usd` | agent.toml [edots.limits] | 0 (default): paid providers are never used; above 0 they are, until the day's spend reaches it |
 | Known commands | agent.toml [[edots.commands]] | Words that go straight to an action, no model |
@@ -120,7 +121,7 @@ the MCP server runs where `edots serve` runs (the laptop, for example).
 
 ## App chat and Stop
 
-- **App chat** (worker `/api/app/chat`) follows `EDOTS_MODE` like Telegram. Shadow: the Python agent answers and
+- **App chat** (worker `/api/app/chat`) follows `EDOTS_APP_MODE`, else `EDOTS_MODE`, like Telegram. Shadow: the Python agent answers and
   `edots-chat.yml` runs next to it with chat `app:<user>:<request>` (eDots saves its task, sends nothing). Live:
   the request is saved as running and only eDots runs; `LiveOps` saves the answer with
   `PUT /api/app/chat/job/<request>` (files first, `PUT .../file`), or a failed answer when eDots errors. One

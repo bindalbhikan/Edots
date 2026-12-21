@@ -191,7 +191,7 @@ export function makeAgent({
         ? await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "live" })
         : await dispatch(env, chatWorkflow, inputs);
       if (res.status !== 204) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
-      await send(env, chatId, "🤖 On it… (about 1-2 minutes)", messageId);
+      await send(env, chatId, edotsMode === "live" ? "🤖 On it… (a few minutes)" : "🤖 On it… (about 1-2 minutes)", messageId);
     } catch (e) {
       await send(env, chatId, `❌ <b>The agent did not start</b>\n<code>${esc(e.message)}</code>`, messageId);
     }
@@ -798,8 +798,9 @@ export function makeAgent({
     if (typeof input.text !== "string" || !input.text.trim() || input.text.trim().length > 2000) return bad("Enter a message of 1 to 2000 characters.");
     const requestId = crypto.randomUUID();
     // eDots (EDOTS_MODE, as for Telegram): "live" answers the app itself, so the request starts as running (eDots
-    // saves its answer with PUT /api/app/chat/job/<id>); "shadow" runs eDots next to the Python agent, which answers
-    const edotsMode = String(env.EDOTS_MODE || "off");
+    // saves its answer with PUT /api/app/chat/job/<id>); "shadow" runs eDots next to the Python agent, which answers.
+    // EDOTS_APP_MODE switches the app apart from Telegram (unset = EDOTS_MODE).
+    const edotsMode = String(env.EDOTS_APP_MODE || env.EDOTS_MODE || "off");
     const edotsChat = `app:${userId}:${requestId}`;
     try {
       await database.prepare(`INSERT INTO app_chat_job(id,user_id,question,status,created_at,updated_at)

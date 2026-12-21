@@ -13,7 +13,9 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 ## Live state
 
 - 20 Dec 2026, 17:03 UTC: deployed (owner said deploy): D1 migration 0016, the Telegram worker and the app API; the
-  worker runs `EDOTS_MODE = "shadow"`: eDots answers each Telegram message in `edots-chat.yml` next to the Python
+  worker runs `EDOTS_MODE = "live"` since 21 Dec 2026 (owner's yes): eDots answers Telegram messages, and the Python
+  agent answers when an eDots run fails; the app chat stays `EDOTS_APP_MODE = "shadow"`. Before that it ran shadow:
+  eDots answered each Telegram message in `edots-chat.yml` next to the Python
   agent and only saves its task; the Python agent still replies.
 - A shadow run never uses Gemini or Workers AI (`EDOTS_SHADOW_SKIP`, default `google,cloudflare`): those are the free
   models the Python agent answers with, and a second agent must not use up their daily quota. So shadow runs need
@@ -61,4 +63,4 @@ What is built, per phase of [plan.md](plan.md). Updated with every change.
 - For Gmail: a refresh token of the owner's Google account with the `gmail.readonly` and `gmail.compose` scopes, as
   the GitHub secret `EDOTS_GMAIL_REFRESH_TOKEN` (with the existing `GOOGLE_OAUTH_CLIENT_ID` /
   `GOOGLE_OAUTH_CLIENT_SECRET`). Without it the Gmail tools answer "not connected".
-- After the shadow week: say when eDots may answer instead (`EDOTS_MODE = "live"`).
+- Done 21 Dec 2026: Telegram live (`EDOTS_MODE = "live"`); the app chat still shadow (`EDOTS_APP_MODE`).
