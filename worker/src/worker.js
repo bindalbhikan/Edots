@@ -1067,7 +1067,7 @@ async function readPortalToken(request, env) {
 }
 
 // ------------------------------------------------------------------ the eDots app's Agent mode
-// The eDots app (apps/ultron_app, Agent mode) as a worker for what only a phone line can do: www.myntra.com
+// The eDots app (apps/edots_app, Agent mode) as a worker for what only a phone line can do: www.myntra.com
 // refuses GitHub's runners, so a bot run hands its lookups to the phone through here. All POST,
 // DASHBOARD_TOKEN. One job at a time:
 //   job      {id, kind, items}    a bot run queues it (kind "myntra_style": style ids)

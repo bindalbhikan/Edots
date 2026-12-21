@@ -8,7 +8,7 @@ ones eDots may use freely, which wait for the owner's Approve, and which are off
 Code: `edots/crates/edots-connectors` (Rust: catalogue, MCP client, Google connector, the two agent tools, the
 approved-call runner), `worker/connectors.js` (D1, encrypted secrets, Google OAuth), migration
 `services/app_api/migrations/0018_edots_connectors.sql`, app API `services/app_api/src/connectors.ts`, app screen
-`apps/ultron_app/lib/src/edots/connectors_screen.dart`, workflow `.github/workflows/edots-connector.yml`.
+`apps/edots_app/lib/src/edots/connectors_screen.dart`, workflow `.github/workflows/edots-connector.yml`.
 
 Status (20 Dec 2026): built and tested (worker, app API, app screen, Rust crate). Live once the owner applies
 migration 0018, sets `CONNECTORS_SECRET` and deploys; each provider then needs its own one-time step under Setup.

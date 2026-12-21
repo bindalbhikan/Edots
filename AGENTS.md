@@ -135,7 +135,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   `project.local.yml` ignored. Back up memories to Drive `AGENT-MEMORY/AGENT-ULTRON-BINDAL/serena/`
   after updating them. See `scripts/local/README.md` for the onboarding checks.
 
-- The eDots app: `apps/ultron_app/` (`docs/apps/ultron-app.md`), live on the app API (`services/app_api`,
+- The eDots app: `apps/edots_app/` (`docs/apps/edots-app.md`), live on the app API (`services/app_api`,
   username sign-in). The old Kotlin `android app/` was removed on 23 Nov 2026: SMS only and Agent mode live here.
   Owner rules (23 Nov 2026): a signed-in user stays signed in (session in the device key store, 30-day server
   sessions) and never sees the SMS only screen; SMS only is only for a phone with no one signed in, and opens by

@@ -1,13 +1,13 @@
 name: Dev - App build (Flutter)
 
-# The eDots app (apps/ultron_app): checked on every change, then built for Android (APK), Windows,
-# macOS and Linux on GitHub's runners; on main the builds go to Drive AGENT WORK/ULTRON APP (each file
+# The eDots app (apps/edots_app): checked on every change, then built for Android (APK), Windows,
+# macOS and Linux on GitHub's runners; on main the builds go to Drive AGENT WORK/EDOTS APP (each file
 # updated in place) and Telegram gets one note with the download links (scripts/github/flutter_app.py).
 on:
   push:
-    paths: ['apps/ultron_app/**', '.github/workflows/flutter-app.yml', 'scripts/github/flutter_app.py']
+    paths: ['apps/edots_app/**', '.github/workflows/flutter-app.yml', 'scripts/github/flutter_app.py']
   pull_request:
-    paths: ['apps/ultron_app/**', '.github/workflows/flutter-app.yml', 'scripts/github/flutter_app.py']
+    paths: ['apps/edots_app/**', '.github/workflows/flutter-app.yml', 'scripts/github/flutter_app.py']
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.50.0'
   APP_VERSION: 0.1.${{ github.run_number }}
-  # the version code continues after the old Ultron Phone app's (up to 23), so eDots installs over it
+  # the version code keeps rising (it continued after the old phone app, up to 23)
   BUILD_NUMBER: 1${{ github.run_number }}
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: apps/ultron_app
+        working-directory: apps/edots_app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # the signing key from Drive AGENT WORK/ULTRON PHONE (never in this public repo)
+      # the signing key from Drive AGENT WORK/EDOTS APP KEY (never in this public repo)
       AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
@@ -71,7 +71,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - name: Build the APK
-        working-directory: apps/ultron_app
+        working-directory: apps/edots_app
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --release --no-pub --build-name "$APP_VERSION" --build-number "$BUILD_NUMBER" --dart-define=APP_VERSION="$APP_VERSION" --dart-define=BUILD_NUMBER="$BUILD_NUMBER"
@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: apps/ultron_app
+        working-directory: apps/edots_app
     steps:
       - uses: actions/checkout@v4
       # flutter-action unpacks the Flutter SDK zip with `unzip` in Git Bash, which the windows-2025-vs2026
@@ -144,7 +144,7 @@ jobs:
     timeout-minutes: 40
     defaults:
       run:
-        working-directory: apps/ultron_app
+        working-directory: apps/edots_app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -170,7 +170,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: apps/ultron_app
+        working-directory: apps/edots_app
     steps:
       - uses: actions/checkout@v4
       - name: Linux build tools

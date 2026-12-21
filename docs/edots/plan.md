@@ -26,7 +26,7 @@ Most building blocks are in place; the harness mainly connects them. Read from b
 | Model chain | `core/models.py`: Anthropic, OpenAI, Google, NVIDIA, Groq, then Cloudflare Workers AI | Kept; one tier per agent role |
 | Run watcher | `agents/watch.py`, reads every finished run, explains failures, retries known passing causes once | Becomes the Runs sub-agent |
 | Rust core | `rust/crates`: ultron-core, ultron-portals, ultron-workings, ultron-myntra, ultron-sales, ultron-cli; `ultron-agent` holds only the SQL guard so far | Runners are the sub-agents’ tools; the coordinator is written in `ultron-agent` |
-| App | Flutter `apps/ultron_app`: Agent, Approvals, Workflows, Schedule, Reports, Control screens; app API worker `ultron-app-api` with users and roles in D1 | Extended into the web app (it already has a web runner) |
+| App | Flutter `apps/edots_app`: Agent, Approvals, Workflows, Schedule, Reports, Control screens; app API worker `ultron-app-api` with users and roles in D1 | Extended into the web app (it already has a web runner) |
 | Cloudflare | Workers bindal-telegram-bot (scheduler, Telegram), ultron-app-api, bindal-dashboard; D1 `ultron`; KV | Front door, D1 store, web app hosting |
 
 **Kept apart from RAVAN.** eDots and RAVAN are two separate agents with no shared code, memory, keys, tools or accounts, and eDots depends on nothing in RAVAN. The sub-agent rules below are a common pattern, written fresh in Rust for eDots. RAVAN stays your personal agent; eDots is the Bindal operations agent. The only way any other agent, RAVAN included, can reach eDots is its MCP server, with a token you give.

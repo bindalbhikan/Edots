@@ -1,10 +1,10 @@
-"""The eDots app's builds on GitHub (.github/workflows/flutter-app.yml), kept in Drive AGENT WORK/ULTRON APP.
+"""The eDots app's builds on GitHub (.github/workflows/flutter-app.yml), kept in Drive AGENT WORK/EDOTS APP.
 
     python scripts/github/flutter_app.py publish <dir>    every file of <dir> (the APK, the Windows / macOS / Linux
                                                           packages) to Drive, each updated in place under its
                                                           fixed name, then one Telegram note with the links
 
-The Android signing key is the old Ultron Phone app's (scripts/github/android_app.py keystore), so the app
+The Android signing key is eDots' own (scripts/github/android_app.py keystore), so the app
 always installs over the one on the phone. The files stay in the owner's Drive, never in this public repo.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from ultron.workings.core.config import agent_work_id, env  # noqa: E402
 from ultron.workings.core.drive import DriveFolder  # noqa: E402
 
-FOLDER = "ULTRON APP"
+FOLDER = "EDOTS APP"
 # file -> (label, Drive mime type), in the order of the Telegram note
 FILES = {
     "eDots.apk": ("Android", "application/vnd.android.package-archive"),

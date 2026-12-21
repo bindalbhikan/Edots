@@ -9,10 +9,10 @@ the same base and the same `Authorization: Bearer <app session token>` as every 
 (`edots-cli serve`), routes that need it move there.
 
 The Rust core thread owns the server side. If a route here and the core's own routes differ, the core wins and
-this page, `services/app_api/src/edots.ts` and `apps/ultron_app/lib/src/edots/http_client.dart` are updated to match.
+this page, `services/app_api/src/edots.ts` and `apps/edots_app/lib/src/edots/http_client.dart` are updated to match.
 
 The app uses the real routes by default. The in-memory sample client
-(`apps/ultron_app/lib/src/edots/mock_client.dart`) is used only when the app is built with
+(`apps/edots_app/lib/src/edots/mock_client.dart`) is used only when the app is built with
 `--dart-define=EDOTS_API=mock` (for working on the screens without a server). Tests: `services/app_api/test/edots_app.test.ts`
 (the app API against the worker's real eDots routes on a local D1).
 

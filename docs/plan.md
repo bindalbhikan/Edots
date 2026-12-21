@@ -30,7 +30,7 @@ irreversible.
 | 3. Dynamic workings | the agent writes a Polars script for a request no working covers, runs it in a locked sandbox on copies of saved data and sends the file to the same chat (Telegram and app); `codechange` makes it permanent as a PR | ✅ `run_adhoc`, `send_file`, `code-change.yml` (25 Nov 2026; `docs/ARCHITECTURE.md` Dynamic workings) |
 | 3. Code-fix PRs | on a failed AJIO / Myntra SPF run Claude Code (fallback: Gemini CLI, 1 Nov 2026) proposes a fix PR, never merged by itself | ✅ `ci-fix.yml` (31 Oct 2026) |
 | 3. What ran / was missed | every scheduled task ticked per day | ✅ Drive work-schedule sheet (`work-schedule`); a weekly "what failed / was fixed" message is not built |
-| 4. Cross-platform control app | Emerald Flutter frontend, required login and Phone Work | ✅ Live username auth/API, secure sessions and Android SMS/Agent mode migrated (23 Nov); private in-app chat connected (24 Nov), with central permission-checked controls shared by app/Telegram (25 Nov). Native runtime checks still require devices (`docs/apps/ultron-app.md`) |
+| 4. Cross-platform control app | Emerald Flutter frontend, required login and Phone Work | ✅ Live username auth/API, secure sessions and Android SMS/Agent mode migrated (23 Nov); private in-app chat connected (24 Nov), with central permission-checked controls shared by app/Telegram (25 Nov). Native runtime checks still require devices (`docs/apps/edots-app.md`) |
 
 24 Nov app reliability: workspace sections now respect server permissions; approvals use atomic claims;
 overlapping phone jobs have independent storage; model outages fail app chat jobs.
@@ -155,7 +155,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 
 - **eDots app:** live authentication, secure sessions and Android SMS/Agent mode migration are built;
   private read-only agent chat is connected. Native background/reboot parity still needs device validation.
-  Generic agent tool execution adapters remain unconnected (`docs/apps/ultron-app.md`, `docs/apps/app-api.md`).
+  Generic agent tool execution adapters remain unconnected (`docs/apps/edots-app.md`, `docs/apps/app-api.md`).
 
 - Browser: `browser_read` (Patchright, public pages, read-only) is built. Logged-in portal pages are
   not: decide which work needs them first; a tool that clicks or changes something must go through

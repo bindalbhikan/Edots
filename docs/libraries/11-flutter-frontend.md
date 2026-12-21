@@ -1,6 +1,6 @@
 # 11 — Flutter frontend libraries
 
-**Status:** added for `apps/ultron_app/`. New frontend only; existing Python workings and report outputs are unchanged.
+**Status:** added for `apps/edots_app/`. New frontend only; existing Python workings and report outputs are unchanged.
 
 | Choice | Purpose |
 |---|---|
