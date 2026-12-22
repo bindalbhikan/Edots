@@ -1,6 +1,12 @@
 # Project context
 
-Updated: 15 Dec 2026.
+Updated: 22 Dec 2026.
+
+- Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now
+  blank and named until a later run fills it (sale, `/sale today`, morning). The Rust sale / morning code does not have this yet
+  (off since 21 Dec): port it before either goes back to Rust.
+- Myntra calculator (22 Dec): rows added to MAIN's file shared one array formula range, so Excel repaired the file; fixed
+  in `sync_rows` / `own_arrays`, which also puts the old rows right on the next run.
 
 - November business reporting: the December 15 archive held December 10 return snapshots for
   Myntra and Flipkart. AJIO had its December 15 snapshot. Corrected EXIM discovery for business

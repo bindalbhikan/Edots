@@ -116,8 +116,11 @@ def run(args) -> int:
 
     try:
         fg, fc = fbf_source([before, day])
-        gross["FBF"] = {before: fg[before], day: fg[day]}
-        canc["FBF"] = {before: fc[before], day: fc[day]}
+        if day in fg and before in fg:              # a day not published is not a 0: it would show as a false drop
+            gross["FBF"] = {before: fg[before], day: fg[day]}
+            canc["FBF"] = {before: fc[before], day: fc[day]}
+        else:
+            notes.append(f"FBF not published by Flipkart yet for {day if day not in fg else before:%d %b}")
     except Exception as exc:  # noqa: BLE001 - the rest still goes out
         log.warning("FBF skipped: %s", exc)
         notes.append(f"FBF not read ({str(exc)[:60]})")

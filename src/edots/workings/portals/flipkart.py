@@ -106,19 +106,20 @@ class FlipkartClient:
 
     def fbf_units(self, days: list[date], locations: list[str] | None = None) -> tuple[Counter, Counter]:
         """(gross units per day, cancelled units per day) for the FBF warehouses.
-        The API sums the whole requested range into one row, so each day is queried on its own."""
+        The API sums the whole requested range into one row, so each day is queried on its own.
+        A day Flipkart has not published yet has no key in either counter (`day in gross`): 21 Dec 2026 answered no
+        rows for the whole seller the next afternoon, and was written as 0. A day is a real 0 only when the seller
+        has rows in some other warehouse."""
         locations = locations or DEFAULT_FBF_LOCATIONS
         gross, cancel = Counter(), Counter()
         for day in days:
-            page, pages = 0, 1
-            while page < pages:
-                body = {
-                    "filters": [
-                        {"field_name": "date", "filter_type": "RANGE_MATCH",
-                         "range_from": f"{day:%Y-%m-%d}", "range_to": f"{day:%Y-%m-%d}"},
-                        {"field_name": "location_id", "filter_type": "FULL_TEXT_MATCH",
-                         "text_match_filter_values": locations},
-                    ],
+            on_day = {"field_name": "date", "filter_type": "RANGE_MATCH",
+                      "range_from": f"{day:%Y-%m-%d}", "range_to": f"{day:%Y-%m-%d}"}
+            in_fbf = {"field_name": "location_id", "filter_type": "FULL_TEXT_MATCH", "text_match_filter_values": locations}
+
+            def body(filters: list[dict], page: int) -> dict:
+                return {
+                    "filters": filters,
                     "sort": [],
                     "metrics": [
                         {"metric_name": "gross_units", "metric_field": "gross_units", "metric_type": "longSum"},
@@ -128,14 +129,21 @@ class FlipkartClient:
                     "derived_metrics": [], "aggregate_by": "all", "interval": "DAILY",
                     "pivot": ["address_state_code"], "page_number": page, "page_size": 500,
                 }
-                data = self._metrics(body, "sell_more_aggregated_groupby_view")
+
+            page, pages, rows = 0, 1, 0
+            while page < pages:
+                data = self._metrics(body([on_day, in_fbf], page), "sell_more_aggregated_groupby_view")
                 for row in data.get("data") or []:
+                    rows += 1
                     gross[day] += int(row.get("gross_units") or 0)
                     cancel[day] += int(row.get("cancellation_units") or 0)
                 pages = int(data.get("total_pages") or 1)
                 page += 1
-        log.info("Flipkart FBF: gross %s, cancel %s",
-                 {f"{d}": gross[d] for d in days}, {f"{d}": cancel[d] for d in days})
+            if not rows and self._metrics(body([on_day], 0), "sell_more_aggregated_groupby_view").get("data"):
+                gross[day] = cancel[day] = 0            # the day is published, nothing sold from the FBF warehouses
+        log.info("Flipkart FBF: gross %s, cancel %s, not published yet %s",
+                 {f"{d}": gross[d] for d in days if d in gross}, {f"{d}": cancel[d] for d in days if d in gross},
+                 [f"{d}" for d in days if d not in gross])
         return gross, cancel
 
     # ------------------------------------------------------------ report centre

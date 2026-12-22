@@ -137,6 +137,20 @@ def table_rows(path: Path) -> list[tuple[int, str, str]]:
 SHADOW_COLS = ("style id", "brand", "category", "gender", "sku", "tp", "return %")    # the cells the Rust shadow checks
 
 
+def own_arrays(ws, first: int, last: int, c1: int, c2: int) -> int:
+    """Give every array formula of the table its own cell as range; how many were wrong. Until 22 Dec 2026 a new row
+    shared the copied row's formula object, so 1,750 rows of MAIN claimed the range EC2278 and Excel repaired the file."""
+    from openpyxl.worksheet.formula import ArrayFormula
+    fixed = 0
+    for row in ws.iter_rows(min_row=first, max_row=last, min_col=c1, max_col=c2):
+        for cell in row:
+            v = cell.value
+            if isinstance(v, ArrayFormula) and ":" not in v.ref and v.ref != cell.coordinate:
+                cell.value = ArrayFormula(cell.coordinate, v.text)      # the text is the cell's own, only the range is wrong
+                fixed += 1
+    return fixed
+
+
 def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of, seen: dict | None = None) -> dict:
     """Add a TP TO SP row for each live (style id, brand, category) the table lacks (formulas and format copied down from
     its last row, as V2's prefill_rows does), and set TP = tp_of(style id, SKU) on every row. Returns counts.
@@ -146,6 +160,7 @@ def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of
 
     import openpyxl
     from openpyxl.formula.translate import Translator
+    from openpyxl.worksheet.formula import ArrayFormula
     from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
 
     wb = openpyxl.load_workbook(path)
@@ -162,6 +177,8 @@ def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of
     if seen is not None:
         seen["head"] = [ws.cell(r1, col[k]).value for k in SHADOW_COLS]
         seen["before"] = [[ws.cell(r, col[k]).value for k in SHADOW_COLS] for r in range(r1 + 1, r2 + 1)]
+    if fixed := own_arrays(ws, r1 + 1, r2, ci1, ci2):
+        log.info("%s: %d array formulas pointed at another row, put right", path.name, fixed)
     have, empty, returns = set(), [], Counter()
     for r in range(r1 + 1, r2 + 1):
         sid = num(ws.cell(r, col["style id"]).value)
@@ -185,6 +202,8 @@ def sync_rows(path: Path, live: list[tuple[int, str, str]], genders: dict, tp_of
                 v = s.value
                 if isinstance(v, str) and v.startswith("="):
                     v = Translator(v, origin=s.coordinate).translate_formula(d.coordinate)
+                elif isinstance(v, ArrayFormula):       # its own object and range per row (see own_arrays)
+                    v = ArrayFormula(d.coordinate, Translator(v.text, origin=s.coordinate).translate_formula(d.coordinate))
                 d.value = v
                 if s.has_style:
                     d._style = copy(s._style)

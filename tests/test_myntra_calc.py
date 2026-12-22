@@ -64,3 +64,26 @@ def test_history_keeps_one_row_with_first_and_last_seen():
     df = months["MYNTRA RATE HISTORY DEC-26.xlsx"]["RATE CARD PDFS"]
     assert df.rows() == [("Rate card A.pdf", "2026-12-08", "2026-12-09")]
     assert H.file_name(date(2026, 1, 3)) == "MYNTRA RATE HISTORY JAN-26.xlsx"
+
+
+def test_every_row_has_its_own_array_formula(tmp_path):
+    """22 Dec 2026: added rows shared the copied row's array formula, so Excel repaired MAIN's calculator."""
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.worksheet.formula import ArrayFormula
+    from openpyxl.worksheet.table import Table
+
+    from edots.workings.myntra_calc.pipeline import sync_rows
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "TP TO SP"
+    ws.append(["Style id", "Brand", "Category", "Gender", "SKU", "TP", "Return %", "SP"])
+    for r in (2, 3):
+        ws.append([r, "B", "Tops", "Women", "S", 100, 0.3, None])
+        ws.cell(r, 8).value = ArrayFormula("H2", f"=SUM(F{r}*2)")        # row 3 has the old fault
+    ws.add_table(Table(displayName="T", ref="A1:H3"))
+    path = tmp_path / "c.xlsx"
+    wb.save(path)
+    assert sync_rows(path, [(4, "B", "Tops"), (5, "B", "Tops")], {}, lambda sid, sku: ("S", 100))["new"] == 2
+    ws = load_workbook(path)["TP TO SP"]
+    assert [(ws.cell(r, 8).value.ref, ws.cell(r, 8).value.text) for r in range(2, 6)] == [
+        (f"H{r}", f"=SUM(F{r}*2)") for r in range(2, 6)]

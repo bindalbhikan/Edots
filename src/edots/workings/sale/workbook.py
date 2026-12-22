@@ -160,6 +160,16 @@ class SaleWorkbook:
         cell.value = int(value)
         return True
 
+    def clear_zero(self, day: date, block: str, metrics) -> None:
+        """Blank a day's cells that hold 0: the source has not published that day, so the 0 is not known (any other number stays)."""
+        ws = self.month_sheet(day.year, day.month)
+        layout, rows, _ = self.layout(ws)
+        for metric in metrics:
+            if day in rows and metric in layout.get(block, {}):
+                cell = ws.cell(rows[day], layout[block][metric])
+                if cell.value == 0:
+                    cell.value = None
+
     def zero_fill(self, days, keep_blank) -> int:
         """Write 0 into every blank GROSS / RETURN / CANCEL cell of the report days (owner, 8 Dec 2026: a day
         with no data shows 0, not a blank cell). keep_blank(day, block, metric) -> True leaves a cell blank: its

@@ -35,6 +35,10 @@ Rows are never removed. On every row: SKU = the MasterSheet's MASTER STYLE CODE,
 the owner's cost sheet AGENT WORK/COST SHEET MERGE WROKING/final_single_sheet.xlsx, Drive id `COST_SHEET_ID`; unreadable:
 the MasterSheet's COST), **NA** without a cost (owner, 8 Dec 2026; V2's formulas then show 0 for that row).
 
+**Array formulas** (22 Dec 2026): a copied row gets its own array formula and range. Before, rows added to MAIN's file shared
+one (`EC2278` on 1,750 rows) and Excel opened it with "Repaired Records: sheet2.xml"; `own_arrays` puts such rows right
+on every run.
+
 **Brands** (owner, 8 Dec 2026): Fashfun, Murcia, DressBerry, all about you; EXIM every brand.
 
 **Failures**: an account that fails (no session, a portal error, a V2 script error) is named in the message; its Drive

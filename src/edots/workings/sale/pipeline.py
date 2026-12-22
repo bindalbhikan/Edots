@@ -352,7 +352,9 @@ def run_today(args) -> int:
         notes.append("unmapped OMS channels: " + ", ".join(f"{k} {v}" for k, v in unmapped.items()))
     try:
         fg, fc = fbf_source([today])
-        counts["FBF"], cancels["FBF"] = fg[today], fc[today]
+        counts["FBF"], cancels["FBF"] = (fg[today], fc[today]) if today in fg else (None, None)
+        if today not in fg:
+            notes.append("FBF not published by Flipkart yet for today (not in the total)")
     except Exception as exc:
         log.warning("FBF skipped: %s", exc)
         notes.append(f"FBF skipped ({str(exc)[:80]})")
@@ -547,10 +549,17 @@ def run(args) -> int:
     if unmapped:
         notes.append("unmapped OMS channels: " + ", ".join(f"{k} {v}" for k, v in unmapped.items()))
 
-    # Flipkart FBF: optional
+    # Flipkart FBF: optional; a day Flipkart has not published yet stays blank and is named
+    fbf_late: list[date] = []
     try:
         fg, fc = fbf_source(days)
-        for d in days:
+        fbf_late = [d for d in days if d not in fg]
+        for d in fbf_late:
+            book.clear_zero(d, "FBF", ("GROSS", "CANCEL"))      # a 0 an earlier run wrote for it is not a sale of 0
+        if fbf_late:
+            notes.append("FBF not published by Flipkart yet for " + ", ".join(f"{d:%d %b}" for d in fbf_late)
+                         + " (left blank, not in the totals; the next run fills it)")
+        for d in (d for d in days if d in fg):
             book.write(d, "FBF", "GROSS", fg[d])
             book.write(d, "FBF", "CANCEL", fc[d])
     except Exception as exc:
@@ -635,7 +644,7 @@ def run(args) -> int:
             return not returns_read or (d, block) in pending
         if metric == "CANCEL" and block not in NOT_ERP:
             return not cancels_read
-        return block in failed or (block == "SJIT" and d not in covered)
+        return block in failed or (block == "SJIT" and d not in covered) or (block == "FBF" and d in fbf_late)
     before = snap(book, days) if shadow.on else None
     zeros = book.zero_fill(days, keep_blank)
     log.info("Blank cells of the report days filled with 0: %d", zeros)

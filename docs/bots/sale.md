@@ -24,7 +24,11 @@ daily run asks Myntra for nothing, a day it does not hold is named; a `FROM TO` 
   blank and is named in the notes; the rest of the report goes out on time. The API lists completed sales only (no
   Cancel); RETURN comes from the Daily OTP sheet's `Slikk...` RETURN rows like the other blocks. Not in `/sale today`.
 * OMSGuru: GROSS per channel by order date (required: no orders at all = workbook untouched).
-* Flipkart FBF: GROSS + cancel from Seller Hub metrics on Flipkart's own warehouses.
+* Flipkart FBF: GROSS + cancel from Seller Hub metrics on Flipkart's own warehouses. Flipkart publishes a day the next
+  morning, sometimes later (21 Dec 2026 still had no rows the next afternoon and was wrongly written as 0). A day with
+  no rows for the whole seller is not published: its FBF cells stay blank (a 0 written before is cleared), Telegram
+  shows `-`, the notes name it, and the next run fills it (every run rewrites the month). A 0 is written only when the
+  seller has rows in another warehouse that day. `/sale today` shows FBF as `-` for the same reason.
 * Myntra SJIT: `Seller_Orders_Report` of MAIN from the partner portal (saved session); reports
   already on the portal are reused, only uncovered days get a new job. po_type SJIT / FBM only;
   GROSS by created on, Cancel = status F by cancelled on. A CSV dropped into the `sjit` Drive
