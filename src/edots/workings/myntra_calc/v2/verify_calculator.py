@@ -44,6 +44,8 @@ def main():
     wb = openpyxl.load_workbook(calc)
     model = CalcModel(wb, gst)
     max_lp, tp_lim = {}, {}
+    extra = ({int(r[0]): (float(r[1]), float(r[2])) for r in _table(wb["Style Charges"], "Style_Charges")[1]
+              if r[0] not in (None, "")} if "Style Charges" in wb.sheetnames else {})
     if "Style Anchor" in wb.sheetnames:
         sa = wb["Style Anchor"]
         hdr, rows = _table(sa, "Style_Anchor")
@@ -72,13 +74,13 @@ def main():
         for pt in points:
             if by_settlement:  # portal selling price is the List Price rounded down
                 st, portal_sp = pt[0], pt[1]
-                lp = model.list_price_for((brand, cat), st, lim, tl, tp)
+                lp = model.list_price_for((brand, cat), st, lim, tl, tp, extra.get(style, (0, 0)))
                 mine = math.floor(lp + 1e-6) if lp is not None else None
                 if mine != portal_sp:
                     diffs.append(f"settlement {st}: calc SP {mine} vs portal {portal_sp} ({pt[2] or 'card ?'})")
             else:
                 lp, portal_st = pt[0], pt[1]
-                mine = model.settlement((brand, cat), lp, lim, tl, tp)
+                mine = model.settlement((brand, cat), lp, lim, tl, tp, extra.get(style, (0, 0)))
                 if abs(mine - portal_st) > TOLERANCE:
                     diffs.append(f"LP {lp}: calc {mine:.2f} vs portal {portal_st:.2f} ({mine - portal_st:+.2f})")
         tag = (f"{key} (style {style}{', max list price ' + str(lim) if lim else ''}"

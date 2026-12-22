@@ -5,6 +5,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 ## Myntra partner portal — `portals/myntra.py`
 
+* Myntra `settlement-pricing/calculate`: `collectionCostAmount` is a share of the Sell Price per style (0 to 2.36 % incl GST;
+  `maxCollectionCostAmount` = the cap) and comes off `settlementAmount`; style id 1 always answers 0, so ask with the real style id.
 * **Login**: has a reCAPTCHA, never bypassed. A login made by hand in Chrome is reused: the
   `cookie:` request header copied from DevTools (Network → a `partnersapi.myntrainfo.com`
   request), saved with `python scripts/myntra/myntra_session.py [MAIN|DBCC|FMCC]` (no argument = the

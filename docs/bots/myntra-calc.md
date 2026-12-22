@@ -10,7 +10,7 @@ PRICING/MYNTRA CAL V2, run as is. Its code is copied unchanged into `src/edots/w
 (`update_calculator.py`, `build_gt_report.py`, `verify_calculator.py`, `myntra_common.py`, `account_config.json`) and
 runs in the order of its `run.bat`. The one change: the rate card PDF's text is read with pypdfium2 instead of pypdf
 (the same Return Fee rows on every rate card PDF of the four accounts, checked 8 Dec 2026). The code uses openpyxl, as
-V2 does (the one working allowed to, owner's decision). `v2/` is left out of ruff.
+V2 does (the one working allowed to, owner's decision). Since 22 Dec 2026 it also prices the charges per style (below). `v2/` is left out of ruff.
 
 **Result**: per Myntra account (`portals/myntra.py` `ACCOUNTS`: MAIN 19170, DBCC 32207, FMCC 35426, EXIM 109704),
 V2's two files in Drive AGENT WORK > MYNTRA > CALCULATOR, replaced in place (same link): `MAIN SELLER ID <id>.xlsx`
@@ -34,6 +34,28 @@ live style of the account's brands that TP TO SP lacks gets a row (formulas and 
 Rows are never removed. On every row: SKU = the MasterSheet's MASTER STYLE CODE, **TP = COST × 1.22** (FINAL COST of
 the owner's cost sheet AGENT WORK/COST SHEET MERGE WROKING/final_single_sheet.xlsx, Drive id `COST_SHEET_ID`; unreadable:
 the MasterSheet's COST), **NA** without a cost (owner, 8 Dec 2026; V2's formulas then show 0 for that row).
+
+**Charges per style** (owner, 22 Dec 2026): Myntra takes more off some styles' settlement than commission and fixed fee.
+The first is the **collection cost**: a share of the Sell Price, its own per style, 0 to 2 % + GST. The scan asks on the
+clean style id 1, which never shows it, so 49210396 was priced at list price 484 instead of 554. `scan.charges` now asks the
+portal's calculator for every style each run and compares: Sell Price - settlement - commission - fixed fee. Whatever is left
+is a charge, named by the answer's field (`collectionCostAmount` -> Collection Cost) or "Other Charge", read at three
+prices into a share and fixed rupees. **A new Myntra charge gets its own column by itself** (sheet `Style Charges`;
+`Myntra <name>` in TP TO SP and SP TO TP), is priced in (`Extra Charges %` / `Extra Charges Rs` in S01-S30, Payout, Desired
+Gross Settlement Amount, the anchor and TP limits) and is named 🆕 on Telegram until it is in `pipeline.KNOWN_CHARGES`. The
+columns look the style up by its id, so pasted rows get theirs; a style that was not read shows NOT READ, never 0. Only
+charges the settlement calculator shows can be found (not marketing, royalty or return fees). The charge is taken as
+kept on a returned order too (not confirmed by Myntra). These are changes to V2's own files, marked eDots.
+
+**Three more price errors fixed** (22 Dec 2026, found by asking the portal for every priced style):
+* **Incentive limit**: Myntra drops a style's fixed fee / commission incentive above the style's own price. The recommendation
+  gives that price only roughly (35089215: 935.65, the portal 931-933) and not for every style, so `scan.incentive_limit` measures it
+  per style on the portal (`portal_limits_<seller>_<date>.txt`, `Max List Price` in Style Anchor; styles with a TP event keep V2's).
+* **A Brand x Category without an answer** (DressBerry Shirts) was priced with GT 0: it is asked again with up to 5 other
+  styles; still nothing = the calculator's last GT stays and the scan error is on Telegram.
+* **A TP that no price pays exactly** (the price falls between two slabs): SP took a price that paid less than the TP; now
+  the slab's first price, which pays a little more.
+V2's own check still lists a few prices of 1 to 10 rupees difference there: settlements no price gives exactly.
 
 **Array formulas** (22 Dec 2026): a copied row gets its own array formula and range. Before, rows added to MAIN's file shared
 one (`EC2278` on 1,750 rows) and Excel opened it with "Repaired Records: sheet2.xml"; `own_arrays` puts such rows right

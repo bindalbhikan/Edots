@@ -32,8 +32,8 @@ from openpyxl.worksheet.formula import ArrayFormula
 from openpyxl.worksheet.table import Table, TableColumn, TableFormula, TableStyleInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from myntra_common import (CalcModel, Theme, ReturnFees, combine, compact_copy, find_calculator, load_config, output_path,  # noqa: E402
-                           read_anchors, read_brand_types, read_portal, read_rate_card_export, read_styles, resolve,
+from myntra_common import (CalcModel, Theme, _table, ReturnFees, combine, compact_copy, find_calculator, load_config, output_path,  # noqa: E402
+                           read_anchors, read_brand_types, read_charges, read_limits, extra_of, read_portal, read_rate_card_export, read_styles, resolve,
                            to_date, value_at)
 
 if len(sys.argv) < 2:
@@ -57,6 +57,12 @@ fees = ReturnFees(resolve(cfg, "logistics_rate_card_pdf"))
 cfg.setdefault("portal_anchors_file", "portal_data/portal_anchors_*.txt")
 anchor_file = resolve(cfg, "portal_anchors_file", required=False)
 anchor_meta, anchors, tp_recs = read_anchors(anchor_file)
+cfg.setdefault("portal_charges_file", "portal_data/portal_charges_*.txt")
+charges = read_charges(resolve(cfg, "portal_charges_file", required=False))  # eDots: Myntra's charges of each style
+cfg.setdefault("portal_limits_file", "portal_data/portal_limits_*.txt")
+limits = read_limits(resolve(cfg, "portal_limits_file", required=False))  # eDots: style -> measured incentive limit
+charge_names = sorted({n for parts in charges.values() for n in parts} | {"Collection Cost"})
+charge_fixed = {n for parts in charges.values() for n, (_s, f) in parts.items() if f}  # those with a rupee part
 
 # royalty only on Myntra-owned (MFB) brands: brandType INTERNAL in the rate card export. Other accounts'
 # exports fill brands missing here; config mfb_brands / owned_brands override everything.
@@ -320,6 +326,15 @@ old_rf = re.match(r"(\w+)\[", wb.defined_names["Return_Fee"].attr_text) if "Retu
 rf_name = old_rf.group(1) if old_rf else "Return_Fee_Table"
 if "GT" in wb.defined_names:
     del wb.defined_names["GT"]
+# eDots: a Brand x Category the portal gave no answer for keeps the calculator's last GT, never 0
+if "GT_Charges" in par.tables:
+    old_hdr, old_rows = _table(par, "GT_Charges")
+    old_starts = [0.0] + [float(str(h).rstrip("+")) for h in old_hdr[5:]][:-1]
+    for row in old_rows:
+        d = data.get((row[0], row[1]))
+        if d is not None and not d["G"] and all(isinstance(v, (int, float)) for v in row[5:]) and any(row[5:]):
+            d["G"] = list(zip(old_starts, row[5:]))
+            d["level"] = d["level"] or row[4]
 clear(par)
 par["A1"], par["B1"] = tds_label or "TDS_TCS", tds_value if tds_value is not None else cfg.get("tds_tcs")
 set_name("TDS_TCS", "Parameter!$B$1")
@@ -507,11 +522,17 @@ for a in anchors:
     if not key or key not in model:
         not_in_calc += 1  # style not in the calculator: nothing to price
         continue
-    ap = model.anchor_price(key, a["settlement"])
+    ap = model.anchor_price(key, a["settlement"], extra=extra_of(charges.get(a["style"], {})))
     max_lp = round(ap * (1 + a["tolerance"] / 100), 2) if ap else None
+    max_lp = limits.pop(a["style"], max_lp)  # eDots: the portal's own limit, where it was measured
     max_sell = round(max_lp - model.parts(key, max_lp)[0], 2) if max_lp else None
     anchor_rows.append([a["style"], key[0], key[1], a["settlement"], a["tolerance"], ap, max_lp, max_sell,
                         "Yes" if a["optin"] else "No", a["updated"]])
+for sid_, max_lp in sorted(limits.items()):  # eDots: a limit Myntra applies without a recommendation
+    key = style_key.get(sid_)
+    if max_lp < 9999 and key and key in model:
+        anchor_rows.append([sid_, key[0], key[1], None, None, None, max_lp,
+                            round(max_lp - model.parts(key, max_lp)[0], 2), "", None])
 for r, vals in enumerate(anchor_rows or [[None] * len(sa_hdr)], 5):
     for i, v in enumerate(vals, 1):
         sa.cell(r, i, v)
@@ -552,6 +573,37 @@ for nm, off in (("TP_Styles", 0), ("TP_Settle", 2), ("TP_From", 3), ("TP_To", 4)
 if "Anchor_Limit" in wb.defined_names:
     del wb.defined_names["Anchor_Limit"]
 
+# ---------------------------------------------------------------- Style Charges (eDots, 22 Dec 2026, owner's yes)
+# What Myntra takes off a style's settlement beyond commission and fixed fee (the first: Collection Cost, a share of the
+# Sell Price). One column per charge found on the portal: a new one comes by itself, here and in the calculator sheets.
+# Looked up by Style id, so rows pasted into TP TO SP / SP TO TP get theirs; a style that was not read says NOT READ.
+for old_sheet in ("Collection Cost", "Style Charges"):
+    if old_sheet in wb.sheetnames:
+        del wb[old_sheet]
+co = wb.create_sheet("Style Charges", wb.sheetnames.index("Style Anchor") + 1)
+co["A1"] = ("Charges Myntra takes off each style's settlement beyond commission and fixed fee, incl GST, read from the portal's "
+            "settlement calculator. % is of the Sell Price. A new Myntra charge gets its own column by itself.")
+co["A2"] = "A style missing here shows NOT READ and is priced without these charges: check it on the portal."
+co_hdr = ["Style id", "Total %", "Total Rs"]
+for n_ in charge_names:
+    co_hdr += [f"{n_} %"] + ([f"{n_} Rs"] if n_ in charge_fixed else [])
+for i, h in enumerate(co_hdr, 1):
+    style_header(co.cell(4, i, h))
+    co.column_dimensions[get_column_letter(i)].width = 16
+for r, (sid_, parts_) in enumerate(sorted(charges.items()) or [(None, {})], 5):
+    total = extra_of(parts_)
+    vals = [sid_, round(total[0], 5), round(total[1], 2)]
+    for n_ in charge_names:
+        share_, fixed_ = parts_.get(n_, (0, 0))
+        vals += [share_] + ([fixed_] if n_ in charge_fixed else [])
+    for i, v in enumerate(vals, 1):
+        co.cell(r, i, v).number_format = "0" if i == 1 else "0.00%" if co_hdr[i - 1].endswith("%") else "0.00"
+co_last = 4 + max(len(charges), 1)
+add_table(co, "Style_Charges", f"A4:{get_column_letter(len(co_hdr))}{co_last}", co_hdr, key_formula=False)
+co.freeze_panes = "B5"
+set_name("Charge_Styles", f"'Style Charges'!$A$5:$A${co_last}")
+set_name("Charge_Table", f"'Style Charges'!$A$5:${get_column_letter(len(co_hdr))}${co_last}")
+
 
 # ---------------------------------------------------------------- calculator formulas
 def header(ws):
@@ -579,7 +631,8 @@ def ensure_cols(ws, table, names):
     c1, r1 = openpyxl.utils.cell.coordinate_from_string(first)
     c2, r2 = openpyxl.utils.cell.coordinate_from_string(last)
     end = openpyxl.utils.column_index_from_string(c2)
-    while table.tableColumns and table.tableColumns[-1].name in ALL_HELPERS:
+    while table.tableColumns and (table.tableColumns[-1].name in ALL_HELPERS
+                                  or table.tableColumns[-1].name.startswith(CHARGE)):
         for r in range(r1, ws.max_row + 1):
             ws.cell(r, end).value = None
         ws.column_dimensions[get_column_letter(end)].outline_level = 0
@@ -620,9 +673,38 @@ def list_price_from_sp(key, spv):
 GST_TXT = repr(GST).rstrip("0").rstrip(".")
 ALL_HELPERS = {"Rate Row", "Inc FF On", "Inc Comm On", "Anchor Limit", "Anchor Max LP", "Anchor Max Sell",
                "Incentive Status", "Incentive Opt-in", "TP Opt-in", "TP Limit", "TP Sell", "TP Comm %",
-               "TP Fixed Fee"}
+               "TP Fixed Fee", "Extra Charges %", "Extra Charges Rs", "Collection %", "Collection Cost"}
+CHARGE = "Myntra "  # a column of one charge per style: "Myntra Collection Cost"; rebuilt on every update
+
+
+def less_charges(ws, table, tname):
+    """The charges per style in the formulas V2 keeps from the template: S01-S30 (the share off the divisor beside TDS_TCS,
+    the rupees on top beside Return Charges), Payout and Desired Gross Settlement Amount. A formula that has them stays."""
+    R_ = lambda c: f"{tname}[[#This Row],[{c}]]"  # noqa: E731
+    share, fixed = f"-N({R_('Extra Charges %')})", f"+N({R_('Extra Charges Rs')})/(1-{R_('Return %')})"
+    cost = f"-{R_('Sell Price')}*N({R_('Extra Charges %')})-N({R_('Extra Charges Rs')})"
+
+    def fix(col, text):
+        if col in ("Payout", "Desired Gross Settlement Amount"):
+            tail = cost + (f"-N({R_('Extra Charges Rs')})*{R_('Return %')}/(1-{R_('Return %')})" if col == "Payout" else "")
+            return text if text.endswith(tail) else text + tail
+        ret = R_("Return Charges")
+        text = text.replace("-TDS_TCS" + share, "-TDS_TCS").replace("-TDS_TCS", "-TDS_TCS" + share)
+        return text.replace(ret + fixed, ret).replace(ret, ret + fixed)
+    cols = {c.value: c.column for c in ws[1] if c.value in ("Payout", "Desired Gross Settlement Amount")
+            or re.fullmatch(r"S\d\d", str(c.value))}
+    for col, ci in cols.items():
+        for r in range(2, ws.max_row + 1):
+            v = ws.cell(r, ci).value
+            if isinstance(v, str) and v.startswith("="):
+                ws.cell(r, ci).value = fix(col, v)
+    for tc in table.tableColumns:
+        if tc.name in cols and tc.calculatedColumnFormula is not None and tc.calculatedColumnFormula.attr_text:
+            tc.calculatedColumnFormula.attr_text = fix(tc.name, tc.calculatedColumnFormula.attr_text)
+
+
 for tname, ws, table in ((TP, tp, tp_table), (SPT, sp, sp_table)):
-    helpers = (["Incentive Status", "Incentive Opt-in", "TP Opt-in", "TP Limit", "TP Comm %", "TP Fixed Fee",
+    helpers = ([CHARGE + n for n in charge_names] + ["Extra Charges %", "Extra Charges Rs", "Incentive Status", "Incentive Opt-in", "TP Opt-in", "TP Limit", "TP Comm %", "TP Fixed Fee",
                 "Anchor Max LP"]
                + (["Anchor Max Sell", "TP Sell"] if ws is tp else []))
     ensure_cols(ws, table, helpers)
@@ -633,6 +715,13 @@ for tname, ws, table in ((TP, tp, tp_table), (SPT, sp, sp_table)):
     sid = f"MATCH(--{R(style_col)},Anchor_Styles,0)"
     for col, nm in (("Anchor Max LP", "Anchor_Max_LP"), ("Anchor Max Sell", "Anchor_Max_Sell")):
         set_col(ws, table, col, f'IFERROR(IF(INDEX({nm},{sid})="","",INDEX({nm},{sid})),"")')
+    look = lambda i: f'INDEX(Charge_Table,MATCH(--{R(style_col)},Charge_Styles,0),{i})'  # noqa: E731, B023
+    set_col(ws, table, "Extra Charges %", f'IFERROR({look(2)},"NOT READ")')
+    set_col(ws, table, "Extra Charges Rs", f'IFERROR({look(3)},"NOT READ")')
+    for cn in charge_names:  # rupees of each charge at this row's Sell Price
+        rupees = f'+{look(co_hdr.index(f"{cn} Rs") + 1)}' if cn in charge_fixed else ""
+        set_col(ws, table, CHARGE + cn, f'IFERROR({R("Sell Price")}*{look(co_hdr.index(f"{cn} %") + 1)}{rupees},"NOT READ")')
+    less_charges(ws, table, tname)
     # latest-starting TP event valid on the Pricing Date wins; within it the highest TP settlement
     # (MAXIFS, not array formulas: Excel 365 adds implicit intersection to array formulas written by openpyxl)
     sid_v = f"--{R(style_col)}"
@@ -655,7 +744,7 @@ for tname, ws, table in ((TP, tp, tp_table), (SPT, sp, sp_table)):
     nf, fs = f"INDEX(Net_FF_Rates,{m},{sl})", f"INDEX(Fixed_Fee_Rates,{m},{sl})"
     # TP rate card first: while the settlement with the TP rates <= the style's TP Limit
     tp_c, tp_f = f"N({R('TP Comm %')})", f"N({R('TP Fixed Fee')})"  # incl GST
-    tp_ok = f'IFERROR(AND(N({R("TP Limit")})>0,{R("Sell Price")}*(1-{tp_c})-{tp_f}<={R("TP Limit")}),FALSE)'
+    tp_ok = f'IFERROR(AND(N({R("TP Limit")})>0,{R("Sell Price")}*(1-{tp_c}-N({R("Extra Charges %")}))-{tp_f}-N({R("Extra Charges Rs")})<={R("TP Limit")}),FALSE)'
     set_col(ws, table, "Comm %", f"IFERROR(IF({tp_ok},{tp_c}/{GST_TXT},IF({ok},{nc},{cs})),0)")
     set_col(ws, table, "Fixed Fee", f"IFERROR(IF({tp_ok},{tp_f}/{GST_TXT},IF({ok},{nf},{fs})),0)")
     set_col(ws, table, "Incentive Status", f'IF(N({R("List Price")})=0,"",IF({tp_ok},"TP Applied",'
@@ -666,7 +755,7 @@ set_col(tp, tp_table, "List Price", list_price_from_sp(f"{TP}[[#This Row],[Brand
 # TP TO SP slab columns: Sell Price for the TP with the net (incentive) rates; if it is above the style's
 # Anchor Max Sell (= Anchor Max LP - GT) the slab uses the standard rates (S01-S30 then solve with them)
 hp = header(tp)
-for need in ("TP", "Return %", "Return Charges", "Marketing.", "Royalty", "Brand-Category", "Anchor Max Sell"):
+for need in ("TP", "Return %", "Return Charges", "Marketing.", "Royalty", "Brand-Category", "Anchor Max Sell", "Extra Charges %", "Extra Charges Rs"):
     if need not in hp:
         raise SystemExit(f"TP TO SP: column '{need}' missing")
 L = {k: get_column_letter(v) for k, v in hp.items()}
@@ -677,8 +766,8 @@ def slot_formulas(r, j):
     m = f"MATCH({a('Brand-Category')},Commission_Keys,0)"
     nf, fs = f"INDEX(Net_FF_Rates,{m},{j})", f"INDEX(Fixed_Fee_Rates,{m},{j})"
     nc, cs = f"INDEX(Net_Comm_Rates,{m},{j})", f"INDEX(Commission_Rates,{m},{j})"
-    sell_inc = (f"({a('TP')}+{nf}*{GST_TXT}/(1-{a('Return %')})+{a('Return Charges')})"
-                f"/(1-{nc}*{GST_TXT}-{a('Marketing.')}-{a('Royalty')}-TDS_TCS)")
+    sell_inc = (f"({a('TP')}+({nf}*{GST_TXT}+N({a('Extra Charges Rs')}))/(1-{a('Return %')})+{a('Return Charges')})"
+                f"/(1-{nc}*{GST_TXT}-{a('Marketing.')}-{a('Royalty')}-TDS_TCS-N({a('Extra Charges %')}))")
     ms = a("Anchor Max Sell")
     ok = f'IFERROR(OR({ms}="",{sell_inc}<={ms}),TRUE)'
     p = f"{L[f'P{j:02d}']}{r}"
@@ -692,10 +781,11 @@ for j in range(1, rate_cols + 1):
 
 # TP rate card in TP TO SP: Sell Price for the TP with the TP rates; used as SP while its settlement <= TP Limit
 R5 = lambda c: f"{TP}[[#This Row],[{c}]]"  # noqa: E731
+TP_K, TP_X = f"N({R5('Extra Charges %')})", f"N({R5('Extra Charges Rs')})"
 TP_C, TP_F = f"N({R5('TP Comm %')})", f"N({R5('TP Fixed Fee')})"  # incl GST
-sell_tp = (f"({R5('TP')}+{TP_F}/(1-{R5('Return %')})+{R5('Return Charges')})"
-           f"/(1-{TP_C}-{R5('Marketing.')}-{R5('Royalty')}-TDS_TCS)")
-set_col(tp, tp_table, "TP Sell", f'IF(N({R5("TP Limit")})=0,"",IFERROR(IF({sell_tp}*(1-{TP_C})-{TP_F}<={R5("TP Limit")},'
+sell_tp = (f"({R5('TP')}+({TP_F}+{TP_X})/(1-{R5('Return %')})+{R5('Return Charges')})"
+           f"/(1-{TP_C}-{R5('Marketing.')}-{R5('Royalty')}-TDS_TCS-{TP_K})")
+set_col(tp, tp_table, "TP Sell", f'IF(N({R5("TP Limit")})=0,"",IFERROR(IF({sell_tp}*(1-{TP_C}-{TP_K})-{TP_F}-{TP_X}<={R5("TP Limit")},'
                                  f'{sell_tp},""),""))')
 # number formats of the helper columns
 for ws in (tp, sp):
@@ -703,7 +793,8 @@ for ws in (tp, sp):
     for r in range(2, ws.max_row + 1):
         if ws.cell(r, 1).value is None:
             continue
-        for col, fmt in (("TP Comm %", "0.00%"), ("TP Fixed Fee", "0.00"), ("TP Limit", "0.00"),
+        for col, fmt in (("Extra Charges %", "0.00%"), ("Extra Charges Rs", "0.00"),
+                         *((CHARGE + n, "0.00") for n in charge_names), ("TP Comm %", "0.00%"), ("TP Fixed Fee", "0.00"), ("TP Limit", "0.00"),
                          ("Anchor Max LP", "0.00"), ("Anchor Max Sell", "0.00"), ("TP Sell", "0.00")):
             if col in h:
                 ws.cell(r, h[col]).number_format = fmt
@@ -713,9 +804,21 @@ if sp_ci is None:
 sp_prefix = f'IF(N({R5("TP Sell")})>0,{R5("TP Sell")},'
 
 
+# eDots, 22 Dec 2026: the first slab whose upper limit the price is under can give a price below that slab (no price pays
+# exactly the TP); its rates do not hold there and the payout fell short of the TP. Then the slab's first price.
+SLOT = f"MATCH(1,INDEX(({TP}[[#This Row],[S01]:[S30]]<Price_Thresholds)*({TP}[[#This Row],[S01]:[S30]]<>\"\"),0),0)"
+PICK = f"INDEX({TP}[[#This Row],[S01]:[S30]],1,{SLOT})"
+FLOOR = f"IF({SLOT}=1,0,INDEX(Price_Thresholds,1,MAX(1,{SLOT}-1)))"
+PICK_IN_SLAB = f"IF({PICK}<{FLOOR},{FLOOR}+1,{PICK})"
+
+
 def wrap_sp(text):
     text = text.lstrip("=")
     inner = text[len(sp_prefix):-1] if text.startswith(sp_prefix) else text
+    if PICK_IN_SLAB not in inner:
+        if inner.count(PICK) != 1:
+            raise SystemExit("TP TO SP: the SP formula is not the one known, slab limit not added")
+        inner = inner.replace(PICK, PICK_IN_SLAB)
     return sp_prefix + inner + ")"
 
 

@@ -14,8 +14,13 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from itertools import combinations
 from pathlib import Path
 
 from ..portals.myntra_pricing import PRICING, Pricing, Refused
@@ -24,6 +29,8 @@ log = logging.getLogger("bindal.myntra_calc.scan")
 
 MIN_SP, MAX_SP, STEP, CHECK_STEP = 100, 2500, 50, 100    # the scanner's CFG
 CONCURRENCY = 4
+CHARGE_THREADS = 8
+RETRY_STYLES, RETRY_WAIT = 5, 10      # a Brand x Category with no answer: other styles, seconds between
 FULFILMENT = "PPMP"
 CLEAN_STYLE_ID = 1
 API = f"{PRICING}/settlement-pricing"
@@ -134,6 +141,153 @@ def anchors_text(pricing: Pricing, recs: list[dict], seller: str, now: datetime)
                                f"optin={1 if x.get('optInStatus') else 0}", f"commission={js(b.get('commissionPercentage'))}",
                                f"fixedfee={js(b.get('fixedFee'))}"]))
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- charges per style (eDots, 22 Dec 2026)
+# Myntra's settlement = Sell Price - commission - fixed fee - whatever else it charges that style. The first such charge
+# was the collection cost; any later one is found the same way and gets its own column by itself (owner, 22 Dec 2026).
+
+CHARGE_SP = (700, 1500, 2900)       # the first finds a charge, the three together its share and its fixed rupees
+SAME = 0.03                         # the portal rounds every part to paise
+OTHER = "Other Charge"
+# parts of the answer that are not a charge off the settlement, or that the calculator has already
+NOT_CHARGES = {"sellingPrice", "sellingPriceExcludeGtaFees", "settlementAmount", "gtaFee", "commissionAmount",
+               "commissionPercentage", "fixedFee", "incentiveAmount", "incentiveCommissionPercentage", "incentiveFixedCost",
+               "logisticsGstRate", "anchorSettlement", "anchorPrice", "tolerance", "calculatedTcsAmount", "calculatedTdsAmount"}
+
+
+def charge_name(field: str) -> str:
+    """collectionCostAmount -> Collection Cost."""
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", re.sub(r"Amount$", "", field))
+    return re.sub(r"[^A-Za-z0-9 ]", " ", words).strip().title() or OTHER
+
+
+def extra_charges(split: dict) -> dict[str, float]:
+    """{name: Rs} of what the settlement lost beyond commission and fixed fee, in one answer. Fields that add up to it give
+    the names; a rest no field explains is OTHER, so the price is right whatever Myntra calls it."""
+    gap = (float(split["sellingPriceExcludeGtaFees"]) - float(split["settlementAmount"])
+           - float(split["commissionAmount"] or 0) - float(split["fixedFee"] or 0))
+    if abs(gap) <= SAME:
+        return {}
+    parts = {k: float(v) for k, v in split.items() if isinstance(v, (int, float)) and not isinstance(v, bool) and v
+             and k not in NOT_CHARGES and not k.startswith("max") and "percent" not in k.lower()}
+    for n in range(len(parts), 0, -1):
+        for some in combinations(sorted(parts), n):
+            if abs(sum(parts[k] for k in some) - gap) <= SAME:
+                return {charge_name(k): parts[k] for k in some}
+    return {OTHER: gap}
+
+
+def fit(points: list[tuple[float, float]]) -> tuple[float, float] | None:
+    """(share of the Sell Price, fixed Rs) of a charge read at three Sell Prices; None when it is not such a charge."""
+    (x1, y1), (x2, y2), (x3, y3) = points
+    share = round((y3 - y1) / (x3 - x1), 5)
+    fixed = round(y3 - share * x3, 2)
+    if abs(fixed) <= 0.05:                              # a plain share: the highest price has the least rounding
+        share, fixed = round(y3 / x3, 5), 0.0
+    return (share, fixed) if abs(y1 - share * x1 - fixed) <= 0.06 and abs(y2 - share * x2 - fixed) <= 0.06 else None
+
+
+NO_LIMIT = 9999
+
+
+def incentive_prices(slabs: dict | None) -> list[int]:
+    """The List Prices at which a Brand x Category's rate card has an incentive (2 rupees off every slab edge)."""
+    if not slabs or not slabs.get("G"):
+        return []
+    step = {k: [(float(x), float(v or 0)) for x, v in (p.split(":") for p in (slabs.get(k) or "0:0").split(","))] for k in "GIJ"}
+
+    def at(k: str, x: float) -> float:
+        return next((v for a, v in reversed(step[k]) if x >= a), step[k][0][1])
+    edges = {a for k in "IJ" for a, _ in step[k]}
+    out = []
+    for lp in range(MIN_SP, MAX_SP + 1):
+        sell = lp - at("G", lp)
+        if (at("I", sell) or at("J", sell)) and all(abs(sell - e) > 2 for e in edges) and at("G", lp - 2) == at("G", lp + 2):
+            out.append(lp)
+    return out
+
+
+def tp_events(path: Path) -> list[dict]:
+    """The TP lines of a portal_anchors file."""
+    return [{"style": int(dict(p.split("=", 1) for p in ln.split("|"))["style"])}
+            for ln in path.read_text(encoding="utf-8").splitlines() if ln.startswith("type=tp|")]
+
+
+def has_incentive(split: dict) -> bool:
+    return bool(split.get("incentiveFixedCost") or split.get("incentiveCommissionPercentage"))
+
+
+def incentive_limit(first: dict, prices: list[int], quote) -> float | None:
+    """Up to which List Price the style keeps the incentive, measured on the portal: Myntra drops it above a style's own
+    price, which the recommendation gives only roughly and not for every style (22 Dec 2026). `first` is the answer at the
+    highest of `prices`; NO_LIMIT when the style still has it there, None when the rate card has no incentive."""
+    if not prices:
+        return None
+    if has_incentive(first):
+        return NO_LIMIT
+    lo, hi = -1, len(prices) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if has_incentive(quote(prices[mid])):
+            lo = mid
+        else:
+            hi = mid
+    return prices[lo] + 0.99 if lo >= 0 else 1      # the portal prices whole rupees: 930.99 is asked as 930
+
+
+def charges(pricing: Pricing, rows: list[tuple[int, str, str]], views: dict, seller: str, folder: Path,
+            now: datetime | None = None, slabs: dict | None = None, skip_limit: frozenset | set = frozenset()) -> dict:
+    """Read every style's own charges from the portal's settlement calculator into portal_charges_<seller>_<date>.txt
+    ("style" or "style|name|share|fixed Rs" lines). The clean style id 1 never shows them, so it is asked per style.
+    The same answers give each style's incentive limit (portal_limits_<seller>_<date>.txt, "style|List Price"), but not for
+    `skip_limit`: a TP event replaces the rate card.
+    Returns {found: {name: styles}, unread: [styles]}; an unread style is left out (the calculator says NOT READ), never 0."""
+    now = now or datetime.now(timezone.utc)
+    styles = {sid: (brand, category) for sid, brand, category in rows}
+    prices = {key: incentive_prices((slabs or {}).get(key)) for key in set(styles.values())}
+    limits: dict[int, float] = {}
+
+    def one(sid: int):
+        try:
+            view = views.get(styles[sid]) or pricing.style(sid)
+            if not view:
+                return sid, None
+            on = [] if sid in skip_limit else prices[styles[sid]]
+            probe = on[-1] if on else CHARGE_SP[0]
+            first = pricing.settlement_at(view, probe, sid)
+            if (limit := incentive_limit(first, on, lambda sp: pricing.settlement_at(view, sp, sid))) is not None:
+                limits[sid] = limit
+            if not extra_charges(first):
+                return sid, {}
+            others = sorted(CHARGE_SP, key=lambda sp: -abs(sp - probe))[:2]
+            quotes = [q for _, q in sorted([(probe, first)] + [(sp, pricing.settlement_at(view, sp, sid)) for sp in others],
+                                           key=lambda x: x[0])]
+            sells, got = [float(q["sellingPriceExcludeGtaFees"]) for q in quotes], [extra_charges(q) for q in quotes]
+            out = {name: fit([(x, g.get(name, 0.0)) for x, g in zip(sells, got)]) for name in sorted({n for g in got for n in g})}
+            if None in out.values():
+                log.warning("style %s: a charge that is no share and no fixed amount: %s", sid, got)
+                return sid, None
+            return sid, out
+        except (Refused, ConnectionError, KeyError, TypeError, ZeroDivisionError) as exc:
+            log.warning("charges of style %s not read: %s", sid, exc)
+            return sid, None
+    with ThreadPoolExecutor(CHARGE_THREADS) as pool:
+        got = dict(pool.map(one, styles))
+    lines = [f"# seller={seller} fetched={iso(now)} styles={len(got)}"]
+    for sid, parts in sorted(got.items()):
+        if parts is not None:
+            lines += [f"{sid}|{name}|{js(share)}|{js(fixed)}" for name, (share, fixed) in parts.items()] or [str(sid)]
+    (folder / f"portal_charges_{seller}_{now.astimezone(timezone.utc):%Y-%m-%d}.txt").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    (folder / f"portal_limits_{seller}_{now.astimezone(timezone.utc):%Y-%m-%d}.txt").write_text(
+        "\n".join([lines[0], *(f"{sid}|{js(x)}" for sid, x in sorted(limits.items()) if got[sid] is not None)]) + "\n",
+        encoding="utf-8", newline="\n")
+    log.info("Incentive limits: %d styles read, %d with a limit", len(limits), sum(x < NO_LIMIT for x in limits.values()))
+    found = Counter(name for parts in got.values() if parts for name in parts)
+    unread = [sid for sid, parts in got.items() if parts is None]
+    log.info("Charges per style: %d styles, %s, %d not read", len(got), dict(found) or "none", len(unread))
+    return {"found": dict(found), "unread": unread}
 
 
 # ---------------------------------------------------------------- 2-4. style details + scan
@@ -265,9 +419,10 @@ def line(r: dict, d: dict | None, status: str | None = None) -> str:
 
 
 def portal_data(pricing: Pricing, seller: str, rows: list[dict], recs: list[dict], folder: Path,
-                now: datetime | None = None) -> dict:
+                now: datetime | None = None, others: dict | None = None) -> dict:
     """Scan `rows` ({brand, category, styleId}, one per Brand x Category) and write the three files into `folder`.
-    Returns {views: {(brand, category): style view}, errors: [...]}."""
+    A Brand x Category without an answer is asked again at the end with `others` ({(brand, category): [style ids]}).
+    Returns {views: {(brand, category): style view}, slabs: {(brand, category): {C, F, I, J, G}}, errors: [...]}."""
     now = now or datetime.now(timezone.utc)
     stamp = f"{now.astimezone(timezone.utc):%Y-%m-%d}"
     folder.mkdir(parents=True, exist_ok=True)
@@ -276,7 +431,13 @@ def portal_data(pricing: Pricing, seller: str, rows: list[dict], recs: list[dict
     s = Scan(pricing, now)
     look_up(pricing, rows, s.errors)
 
-    lines, checks, lock, todo = [], {}, threading.Lock(), list(rows)
+    lines, checks, slabs, failed, lock, todo = [], {}, {}, [], threading.Lock(), list(rows)
+
+    def done(r, d):
+        lines.append(line(r, d))
+        slabs[(r["brand"], r["category"])] = d
+        if d["check"] is not None:
+            checks[f"{r['brand']}|{r['category']}"] = {"style": r["styleId"], "points": d["check"]}
 
     def worker():
         while True:
@@ -295,20 +456,32 @@ def portal_data(pricing: Pricing, seller: str, rows: list[dict], recs: list[dict
                     log.warning("%s | %s: %s, asked again", r["brand"], r["category"], exc)    # with no GT): once more
                     d = s.scan(r)
                 with lock:
-                    lines.append(line(r, d))
-                    if d["check"] is not None:
-                        checks[f"{r['brand']}|{r['category']}"] = {"style": r["styleId"], "points": d["check"]}
+                    done(r, d)
                 log.info("%s | %s (%s) - %d calls", r["brand"], r["category"], r["status"], d["calls"])
-            except Exception as exc:  # noqa: BLE001 - the scanner's ERROR line
+            except Exception as exc:  # noqa: BLE001 - asked again below
                 with lock:
-                    s.errors.append(f"{r['brand']} | {r['category']} | {r['styleId']}: {exc}")
-                    lines.append(line(r, None, "ERROR"))
+                    failed.append(r)
                 log.warning("%s | %s: %s", r["brand"], r["category"], exc)
     threads = [threading.Thread(target=worker) for _ in range(CONCURRENCY)]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
+    for r in failed:        # 22 Dec 2026: DressBerry Shirts had no answer twice and was priced with GT 0
+        why = None
+        for sid in [r["styleId"], *(x for x in (others or {}).get((r["brand"], r["category"]), []) if x != r["styleId"])][:RETRY_STYLES]:
+            time.sleep(RETRY_WAIT)
+            try:
+                again = {**r, "styleId": sid, "view": _post(pricing, f"{API}/view", {"styleId": sid})}
+                done(again, s.scan(again))
+                r["view"] = again["view"]
+                log.info("%s | %s: read with style %s", r["brand"], r["category"], sid)
+                break
+            except Exception as exc:  # noqa: BLE001 - the next style
+                why = exc
+        else:                       # the scanner's ERROR line
+            s.errors.append(f"{r['brand']} | {r['category']} | {r['styleId']}: {why}")
+            lines.append(line(r, None, "ERROR"))
 
     head = (f"# seller={seller} fetched={iso(datetime.now(timezone.utc))} fulfilment={FULFILMENT} min_sp={MIN_SP} "
             f"max_sp={MAX_SP} step={STEP} clean_style={CLEAN_STYLE_ID}")
@@ -317,7 +490,8 @@ def portal_data(pricing: Pricing, seller: str, rows: list[dict], recs: list[dict
     (folder / f"portal_check_{seller}_{stamp}.json").write_text(json.dumps(
         {"seller": str(seller), "fetched": iso(datetime.now(timezone.utc)), "mode": "by_settlement", "styles": checks},
         separators=(",", ":")), encoding="utf-8", newline="\n")
-    return {"views": {(r["brand"], r["category"]): r["view"] for r in rows if r.get("view")}, "errors": s.errors}
+    return {"views": {(r["brand"], r["category"]): r["view"] for r in rows if r.get("view")},
+            "slabs": slabs, "errors": s.errors}
 
 
 # ---------------------------------------------------------------- the rate card export (Rate Cards > Search)

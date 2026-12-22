@@ -5,6 +5,9 @@ Updated: 22 Dec 2026.
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now
   blank and named until a later run fills it (sale, `/sale today`, morning). The Rust sale / morning code does not have this yet
   (off since 21 Dec): port it before either goes back to Rust.
+- Myntra calculator charges (22 Dec, owner): per-style charges (collection cost) are read for every style and priced in; a new
+  Myntra charge gets its own column by itself (`scan.charges`, sheet `Style Charges`). Incentive limits are measured per style, a category without an answer keeps its last GT, and SP
+  never pays less than the TP between two slabs. All 4 accounts: every priced style equal to the portal (22 Dec).
 - Myntra calculator (22 Dec): rows added to MAIN's file shared one array formula range, so Excel repaired the file; fixed
   in `sync_rows` / `own_arrays`, which also puts the old rows right on the next run.
 

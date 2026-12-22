@@ -87,3 +87,93 @@ def test_every_row_has_its_own_array_formula(tmp_path):
     ws = load_workbook(path)["TP TO SP"]
     assert [(ws.cell(r, 8).value.ref, ws.cell(r, 8).value.text) for r in range(2, 6)] == [
         (f"H{r}", f"=SUM(F{r}*2)") for r in range(2, 6)]
+
+
+def split(sell, **more):
+    lost = sum(v for k, v in more.items() if not k.startswith("max"))
+    return {"sellingPriceExcludeGtaFees": sell, "commissionAmount": 10.0, "fixedFee": 20.0, "maxCollectionCostAmount": 9.9,
+            "settlementAmount": round(sell - 30 - lost, 2), **more}
+
+
+def test_a_new_charge_is_named_by_its_field_and_a_nameless_one_is_still_priced():
+    """Owner, 22 Dec 2026: a charge Myntra adds later becomes a column by itself."""
+    assert S.extra_charges(split(500)) == {}
+    assert S.extra_charges(split(500, collectionCostAmount=11.8)) == {"Collection Cost": 11.8}
+    assert S.extra_charges(split(500, collectionCostAmount=11.8, returnShieldFee=7.0)) == {
+        "Collection Cost": 11.8, "Return Shield Fee": 7.0}
+    nameless = {**split(500), "settlementAmount": 465.0}
+    assert S.extra_charges(nameless) == {"Other Charge": 5.0}
+    assert S.extra_charges({**split(500, collectionCostAmount=11.8), "tolerance": 4, "newInfoAmount": 3.0}) == {"Collection Cost": 11.8}
+
+
+def test_charges_are_read_per_style_and_a_refusal_is_not_zero(tmp_path):
+    from edots.workings.portals.myntra_pricing import Refused
+
+    class Portal:
+        def style(self, sid):
+            return {"brand": "B"}
+
+        def settlement_at(self, view, price, sid):
+            if sid == 3:
+                raise Refused("no")
+            more = {1: {"collectionCostAmount": round(price * .0236, 2)},
+                    4: {"collectionCostAmount": round(price * .0236, 2), "packFee": round(5 + price * .01, 2)},
+                    5: {"stepFee": 5.0 if price < 1000 else 50.0}}.get(sid, {})
+            return split(price, **more)
+    rows = [(i, "B", "Tops") for i in (1, 2, 3, 4, 5, 1)]
+    got = S.charges(Portal(), rows, {}, "19170", tmp_path)
+    assert sorted(got["unread"]) == [3, 5] and got["found"] == {"Collection Cost": 2, "Pack Fee": 1}
+    assert next(tmp_path.glob("*.txt")).read_text().splitlines()[1:] == [
+        "1|Collection Cost|0.0236|0", "2", "4|Collection Cost|0.0236|0", "4|Pack Fee|0.01|5"]
+
+
+def test_settlement_and_list_price_take_the_charges():
+    """The portal's own answers of 22 Dec 2026: style 49210396, 2.36 %, level 1, commission 1 %, fee Rs 32."""
+    sys.path.insert(0, str(Path(P.__file__).parent / "v2"))
+    from myntra_common import CalcModel
+    m = CalcModel.__new__(CalcModel)
+    m.gst, m.mode, m.gt_thr, m.slot_thr = 1.18, "Standard", [500], [450]
+    key = ("B", "Shirts")
+    m.gt, m.com, m.ff, m.icom, m.iff = {key: [0] * 5 + [39]}, {key: [0] * 5 + [0.01]}, {key: [0] * 5 + [32]}, {}, {}
+    assert round(m.settlement(key, 484, extra=(0.0236, 0)), 2) == 391.49
+    assert round(m.settlement(key, 484), 2) == 401.99
+    assert round(m.settlement(key, 484, extra=(0.0236, 5)), 2) == 386.49
+    assert round(m.list_price_for(key, 386.487, extra=(0.0236, 5))) == 484
+
+
+def test_the_incentive_limit_is_measured_on_the_portal():
+    """35089215, 22 Dec 2026: the incentive is gone at 934 although the recommendation gave 935.65."""
+    slabs = {"G": "0:39,500:65,750:100,1150:230", "I": "0:0,451:20,701:10,1051:0", "J": "0:0"}
+    prices = S.incentive_prices(slabs)
+    assert 934 in prices and 1300 not in prices and prices[-1] == 1278      # sell 1048 under GT 230
+
+    def quote(sp):
+        return {"incentiveFixedCost": 10 if sp <= 931 else 0}
+    assert S.incentive_limit(quote(prices[-1]), prices, quote) == 931.99
+    assert S.incentive_limit({"incentiveFixedCost": 10}, prices, quote) == S.NO_LIMIT
+    assert S.incentive_limit({}, prices, lambda sp: {}) == 1
+    assert S.incentive_limit({}, [], quote) is None and S.incentive_prices(None) == []
+
+
+def test_a_category_without_an_answer_is_read_with_another_style(tmp_path, monkeypatch):
+    """22 Dec 2026: DressBerry Shirts had no answer and was priced with GT 0."""
+    good = {"C": "0:1", "F": "0:1", "I": "0:0", "J": "0:0", "G": "0:39", "calls": 1, "check": None}
+
+    def answer(self, r):
+        if r["styleId"] == 7:
+            raise ConnectionError("no data")
+        return good
+
+    def look_up(pricing, rows, errors):
+        for r in rows:
+            r.update(view={"gender": "WOMEN"}, status="OK")
+    monkeypatch.setattr(S, "RETRY_WAIT", 0)
+    monkeypatch.setattr(S, "look_up", look_up)
+    monkeypatch.setattr(S, "_post", lambda pricing, url, body: {"gender": "WOMEN"})
+    monkeypatch.setattr(S, "anchors_text", lambda *a: "")
+    monkeypatch.setattr(S.Scan, "scan", answer)
+    rows = [{"brand": "B", "category": "Shirts", "styleId": 7}]
+    got = S.portal_data(None, "1", [dict(rows[0])], [], tmp_path, others={("B", "Shirts"): [7, 8]})
+    assert got["errors"] == [] and got["slabs"][("B", "Shirts")] == good
+    got = S.portal_data(None, "1", [dict(rows[0])], [], tmp_path)
+    assert len(got["errors"]) == 1 and "status=ERROR" in next(tmp_path.glob("portal_slabs*")).read_text()

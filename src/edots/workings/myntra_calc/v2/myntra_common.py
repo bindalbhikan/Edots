@@ -260,6 +260,35 @@ def read_anchors(path):
     return meta, inc, tp
 
 
+def read_charges(path):
+    """eDots, 22 Dec 2026: portal_charges_<seller>_<date>.txt -> {style: {charge: (share of the Sell Price, fixed Rs)}}, incl
+    GST: what Myntra takes off that style's settlement beyond commission and fixed fee. {} = read, no such charge."""
+    out = {}
+    if path:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip() and not line.startswith("#"):
+                    style, *part = line.strip().split("|")
+                    mine = out.setdefault(int(style), {})
+                    if part:
+                        mine[part[0]] = (float(part[1]), float(part[2]))
+    return out
+
+
+def read_limits(path):
+    """eDots, 22 Dec 2026: portal_limits_<seller>_<date>.txt -> {style: highest List Price with the incentive}, measured on
+    the portal; 9999 = no limit."""
+    if not path:
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {int(a): float(b) for a, b in (ln.strip().split("|") for ln in f if ln.strip() and not ln.startswith("#"))}
+
+
+def extra_of(parts):
+    """All of a style's charges together: (share, fixed Rs)."""
+    return sum(s for s, _ in parts.values()), sum(f for _, f in parts.values())
+
+
 def tp_limits(tp, day):
     """style -> (TP settlement, commission, fixed fee) the portal uses on `day`: of the windows that contain the
     day, the latest-starting event wins (a newer event overrides a long-running one); within it the highest
@@ -343,24 +372,24 @@ class CalcModel:
         cs, fs, _c, _f = self.slot_rates(key, _first_index(lp - g, self.slot_thr))
         return cs, fs
 
-    def settlement(self, key, lp, max_lp=None, tp_limit=None, tp=None):
+    def settlement(self, key, lp, max_lp=None, tp_limit=None, tp=None, extra=(0, 0)):
         """Desired Gross Settlement at List Price lp. TP rate card (tp = (commission, fixed fee) incl GST) while
         that settlement is <= tp_limit; else incentive only while lp <= max_lp (style anchor); else standard."""
         g, sell, c, f = self.parts(key, lp)
         if tp_limit is not None and tp is not None:
-            s_tp = sell * (1 - tp[0]) - tp[1]
+            s_tp = sell * (1 - tp[0] - extra[0]) - tp[1] - extra[1]
             if s_tp <= tp_limit + 1e-9:
                 return s_tp
         if max_lp is not None and lp > max_lp:
             c, f = self.standard(key, lp)
-        return sell - (sell * c + f) * self.gst
+        return sell - (sell * c + f) * self.gst - sell * extra[0] - extra[1]  # extra: the style's own charges (eDots)
 
-    def list_price_for(self, key, settlement, max_lp=None, tp_limit=None, tp=None):
+    def list_price_for(self, key, settlement, max_lp=None, tp_limit=None, tp=None, extra=(0, 0)):
         """List Price (not rounded) the portal works out for a gross settlement: the lowest price, over every
         GT band and slab, whose own rates give exactly that settlement (portal then rounds it down)."""
         gts = [g or 0 for g in self.gt[key][5:5 + len(self.gt_thr)]]
         if tp_limit is not None and tp is not None and settlement <= tp_limit + 1e-9:
-            ex = (settlement + tp[1]) / (1 - tp[0])
+            ex = (settlement + tp[1] + extra[1]) / (1 - tp[0] - extra[0])
             for g, thr in zip(gts, self.gt_thr):
                 if ex + g < thr:
                     return ex + g
@@ -372,7 +401,7 @@ class CalcModel:
                 s_lo = self.slot_thr[k - 1] if k else 0
                 cs, fs, cn, fn = self.slot_rates(key, k)
                 for net, c, f in ((True, cn, fn), (False, cs, fs)):
-                    ex = (settlement + f * self.gst) / (1 - c * self.gst)
+                    ex = (settlement + f * self.gst + extra[1]) / (1 - c * self.gst - extra[0])
                     lp = ex + g
                     if not (s_lo <= ex < s_hi and band_lo <= lp < thr):
                         continue
@@ -383,17 +412,17 @@ class CalcModel:
                     best = lp if best is None else min(best, lp)
         if best is None:  # no slab / GT band gives exactly this settlement: first price that reaches it
             for lp in range(1, 10000):
-                if self.settlement(key, lp, max_lp) >= settlement:
+                if self.settlement(key, lp, max_lp, extra=extra) >= settlement:
                     return lp
         return best
 
-    def anchor_price(self, key, settlement, top=10000):
+    def anchor_price(self, key, settlement, top=10000, extra=(0, 0)):
         """Lowest List Price (not rounded) whose settlement with incentive reaches `settlement`."""
         prev = None
         for lp in range(1, top):
-            if self.settlement(key, lp) >= settlement:
+            if self.settlement(key, lp, extra=extra) >= settlement:
                 g, _sell, c, f = self.parts(key, lp)
-                exact = (settlement + f * self.gst) / (1 - c * self.gst) + g
+                exact = (settlement + f * self.gst + extra[1]) / (1 - c * self.gst - extra[0]) + g
                 return round(max(exact, prev if prev is not None else exact), 2)
             prev = lp
         return None

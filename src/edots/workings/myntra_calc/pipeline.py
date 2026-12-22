@@ -134,6 +134,7 @@ def table_rows(path: Path) -> list[tuple[int, str, str]]:
 
 # ---- the calculator's rows (before V2 runs)
 
+KNOWN_CHARGES = {"Collection Cost"}       # a charge per style not in here is named as new on Telegram
 SHADOW_COLS = ("style id", "brand", "category", "gender", "sku", "tp", "return %")    # the cells the Rust shadow checks
 
 
@@ -321,7 +322,13 @@ def fetch(account: str, root: Path, today: date, shared: dict, keep: dict) -> di
             log.warning("%s: %s", account, note)
         lines = ["BRAND NAME,ARTICLE TYPE,STYLE ID"] + [f'"{r["brand"]}","{r["category"]}",{r["styleId"]}' for r in scan_rows]
         (home / "input" / f"styles_{seller}.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        found = scan.portal_data(pricing, str(seller), scan_rows, recs, home / "portal_data")
+        others: dict[tuple[str, str], list[int]] = {}
+        for sid, b, c in live + rows:
+            others.setdefault((b, c), []).append(sid)
+        found = scan.portal_data(pricing, str(seller), scan_rows, recs, home / "portal_data", others=others)
+        tp_styles = {t["style"] for path in (home / "portal_data").glob("portal_anchors_*.txt") for t in scan.tp_events(path)}
+        extra = scan.charges(pricing, rows + live, found["views"], str(seller), home / "portal_data", slabs=found["slabs"],
+                             skip_limit=tp_styles)
         terms = scan.export(home / "input" / f"myntra_commission_{seller}_{today}_to_{today}.xlsx", pricing,
                             found["views"], today)
         if "pdf" not in shared:
@@ -337,7 +344,8 @@ def fetch(account: str, root: Path, today: date, shared: dict, keep: dict) -> di
     counts = sync_rows(calc, live, genders, tp_lookup(ms_rows, sheet), seen)
     if seen is not None:
         _record(account, seen, rows, live, scan_rows, genders, counts, ms_rows, sheet)
-    return {**counts, "styles": len(live), "keys": len(scan_rows), "terms": terms, "errors": found["errors"], "note": note}
+    return {**counts, "styles": len(live), "keys": len(scan_rows), "terms": terms, "errors": found["errors"], "note": note,
+            "charges": extra["found"], "unread": len(extra["unread"])}
 
 
 def keep_history(months: dict, home: Path, seller: str, today: date) -> None:
@@ -484,6 +492,13 @@ def _run(args) -> int:
             lines.append(f"  Portal check: {telegram.esc(verdict)}" + ("" if check.returncode == 0 else " ⚠️"))
             if st["note"]:
                 lines.append(f"  ⚠️ {telegram.esc(st['note'])}")
+            if st["charges"]:
+                lines.append("  Charges per style: " + ", ".join(
+                    f"{'' if n in KNOWN_CHARGES else '🆕 '}{telegram.esc(n)} {c:,} styles" for n, c in sorted(st["charges"].items())))
+            if new := sorted(set(st["charges"]) - KNOWN_CHARGES):
+                lines.append(f"  🆕 New Myntra charge, own column added and priced in: {telegram.esc(', '.join(new))}")
+            if st["unread"]:
+                lines.append(f"  ⚠️ Charges not read for {st['unread']:,} styles (NOT READ in the calculator)")
             if st["errors"]:
                 lines.append("  Scan errors: " + telegram.esc("; ".join(st["errors"])[:400]))
         except Exception as exc:  # noqa: BLE001
