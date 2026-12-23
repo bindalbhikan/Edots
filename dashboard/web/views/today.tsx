@@ -1,6 +1,6 @@
 // The start page: the day at a glance, what needs the owner, what the numbers say, and the conversation beside it.
-import { ArrowDown, ArrowUp, MessageCircle } from 'lucide-react';
-import { useMemo } from 'react';
+import { ArrowDown, ArrowUp, MessageCircle, X } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'wouter';
 import { DayDots, Dot } from '../charts/day.tsx';
 import { dayParts, freshness, greeting, headlines, needs } from '../lib/brief.ts';
@@ -8,11 +8,11 @@ import type { Headline, Need } from '../lib/brief.ts';
 import { answering, can, decide, useCatalog, useChanges, useChat, useMe, useNumbers, useSend, useWorkspace } from '../lib/data.ts';
 import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
-import { useOpen } from '../lib/open.ts';
+import { dockChat, useChatDocked, useOpen } from '../lib/open.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Approval, Run, Workspace } from '../lib/types.ts';
-import { Button, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
+import { Button, IconButton, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
 import { Thread } from './thread.tsx';
 
 /** What needs the owner, for the page and for the count in the tab's title. */
@@ -28,9 +28,11 @@ export function useNeeds() {
 export function Today() {
   const live = useWorkspace(), ws = live.data, me = useMe()!, { marks, list, now } = useNeeds(), open = useOpen();
   const chat = can(me, 'agent.chat'), last = useChat().data?.reduce((a, b) => (b.created_at > a.created_at ? b : a), { created_at: 0 } as NonNullable<ReturnType<typeof useChat>['data']>[number]);
+  const docked = useChatDocked() && chat, reopened = useRef(false);
+  useEffect(() => { if (!docked) reopened.current = true; }, [docked]);
   const show = (m: Mark) => (m.run ? open({ run: m.run.id }) : open({ working: m.slot!.cmd }));
   return (
-    <div className={chat ? 'today with-thread' : 'today'}>
+    <div className={docked ? 'today with-thread' : 'today'}>
       <div className="page">
         <section className="hero" aria-labelledby="hello">
           <h1 id="hello">{greeting(calendar(now).hour)}, {me.name.split(' ')[0]}</h1>
@@ -50,7 +52,7 @@ export function Today() {
           </>
         )}
       </div>
-      {chat ? <aside className="docked"><Thread /></aside> : null}
+      {docked ? <aside className="docked"><header><h2>eDots</h2><IconButton label="Close the chat" onClick={() => dockChat(false)}><X size={20} /></IconButton></header><Thread focus={reopened.current} /></aside> : null}
       {chat ? (
         <button type="button" className="ask-bar" onClick={() => open({ ask: '1' })}><MessageCircle size={20} aria-hidden />
           <span>{last?.id && answering(last) ? `Working on: ${last.question}` : 'Ask, or tell eDots what to do'}</span></button>

@@ -26,7 +26,7 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 
 | Page | What it is for |
 |---|---|
-| **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start, a login that ended), the headline numbers, and one conversation with eDots, typed or spoken |
+| **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start, a login that ended), the headline numbers, and one conversation with eDots, typed or spoken. Its close button gives the page the whole width; the device remembers that, and Ask eDots or `Ctrl K` brings it back |
 | **Numbers** | what each working brought: sale, VMS, AJIO TAT, AJIO SPF, Myntra SPF, returns, ads. A figure that is not known is a dash, and a total without it carries a star; never 0 |
 | **Workings** | every working with its last run; Run opens its settings (dates, accounts, dry run), its start times and last runs. A run shows its steps live, why it failed, and Stop / Run again / Ask for a fix |
 | **Schedule** | every automatic start, India time: pause, resume, move to another of the worker's trigger times |

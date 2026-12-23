@@ -1,6 +1,6 @@
 import { BarCell, BarChart, Figure } from '../../charts/charts.tsx';
 import { partly, saleTotal, sameMonth } from '../../lib/brief.ts';
-import { day, monthName, num, share, short, when } from '../../lib/format.ts';
+import { day, dayStart, monthName, num, share, short, toTime, when } from '../../lib/format.ts';
 import type { Sale, SaleToday } from '../../lib/types.ts';
 import { Change, Notes, Paper, Part } from './parts.tsx';
 
@@ -10,7 +10,8 @@ export function SalePage({ sale, today }: { sale: Sale; today: SaleToday | null 
   const sum = (days: Sale['days'], c: string) => days.reduce((a, d) => a + (d.gross[c] ?? 0), 0);
   const rows = sale.channels.map((c) => { const now = sum(month, c), then = sum(before, c); return { c, now, change: then ? share(now - then, then) : null, part: month.some((d) => d.gross[c] === null) }; });
   const total = rows.reduce((a, r) => a + r.now, 0), then = sale.channels.reduce((a, c) => a + sum(before, c), 0), max = Math.max(1, ...rows.map((r) => r.now)), part = rows.some((r) => r.part);
-  const live = Object.entries(today?.gross || {});
+  // it is counted only when someone asks for it: the count of an earlier day is not today's
+  const live = today && dayStart(toTime(today.at) ?? 0) === dayStart(Date.now()) ? Object.entries(today.gross) : [];
   return (
     <Paper>
       <section data-w={7}><Figure title={`Units a day in ${name}`} sub="By order date, all channels" chart={BarChart} first="Day" label={`Units a day in ${name}`} tick={(v) => short(v ?? 0)} series={[{ key: 'units', name: 'Units', color: 'var(--s1)' }]} height={280}

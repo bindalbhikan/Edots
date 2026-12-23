@@ -28,7 +28,9 @@
 
   /* ---- today */
   .today.with-thread { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; }
-  .docked { position: sticky; top: 0; height: 100dvh; border-left: 1px solid var(--line); background: var(--surface); }
+  .docked { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--surface); }
+  .docked > header { display: flex; align-items: center; justify-content: space-between; padding: .625rem .75rem .625rem 1.25rem; border-bottom: 1px solid var(--line); }
+  .docked > .thread { flex: 1; height: auto; }
   .hero { position: relative; isolation: isolate; overflow: hidden; padding: 1.75rem 2rem 1.25rem; border-radius: 1.5rem; background: var(--deep); color: var(--on-deep); }
   .hero h1 { font-size: clamp(1.875rem, 1.2rem + 2.4cqi, 2.875rem); font-weight: 660; line-height: 1.08; }
   .hero-say { margin-top: .5rem; color: var(--on-deep-2); font-size: 1.0625rem; line-height: 1.6; }
@@ -76,7 +78,7 @@
 
   /* ---- the conversation */
   .thread { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-  .thread-list { flex: 1; min-height: 0; overflow-y: auto; padding: 1.5rem 1.25rem .5rem; display: flex; flex-direction: column; gap: 1.5rem; overscroll-behavior: contain; }
+  .thread-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 1.5rem 1.25rem .5rem; display: flex; flex-direction: column; gap: 1.5rem; overscroll-behavior: contain; }
   .thread-list > :first-child { margin-top: auto; }
   .hello { display: grid; gap: .375rem; padding-bottom: 1rem; }
   .msg { display: grid; gap: .75rem; }
@@ -154,7 +156,7 @@
   .paper > section[data-w="4"] { grid-column: span 4; } .paper > section[data-w="5"] { grid-column: span 5; } .paper > section[data-w="6"] { grid-column: span 6; } .paper > section[data-w="7"] { grid-column: span 7; } .paper > section[data-w="8"] { grid-column: span 8; }
   h4 { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--ink-2); }
   .thirds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem 2.5rem; }
-  .scroll { max-height: 21rem; overflow: auto; overscroll-behavior: contain; margin-right: -.75rem; padding-right: .75rem; }
+  .scroll { position: relative; max-height: 21rem; overflow: auto; margin-right: -.75rem; padding-right: .75rem; }
   .scroll thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
   .scroll td:first-child { white-space: nowrap; }
   .wrap { min-width: 9rem; }

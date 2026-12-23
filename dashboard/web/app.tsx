@@ -1,9 +1,9 @@
 import { Ellipsis, MessageCircle } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wouter';
 import { can, client, useNumbers, useSession, useWorkspace } from './lib/data.ts';
-import { useOpen } from './lib/open.ts';
+import { dockChat, useOpen } from './lib/open.ts';
 import { NAV, settingsFor } from './lib/pages.ts';
 import type { Session, User } from './lib/types.ts';
 import { Button, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
@@ -41,17 +41,23 @@ function Shell({ session }: { session: Session }) {
     scrollTo(0, 0);
     document.getElementById('main')?.focus({ preventScroll: true });
   }, [path]);
+  // to the conversation: the one beside Today where there is room for it, else the panel over the page
+  const talk = useCallback(() => {
+    const box = document.querySelector<HTMLTextAreaElement>('.docked textarea');
+    if (box?.offsetParent) box.focus();
+    else if (path === '/' && window.matchMedia?.('(min-width: 73.5rem)').matches) dockChat(true);
+    else open({ ask: '1' });
+  }, [path, open]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && chat) {
         e.preventDefault();
-        const docked = document.querySelector<HTMLTextAreaElement>('.docked textarea');
-        if (docked?.offsetParent) docked.focus(); else open({ ask: '1' });
+        talk();
       }
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [chat, open]);
+  }, [chat, talk]);
   const item = ({ to, label, icon: Icon }: (typeof NAV)[number], extra?: ReactNode) => (
     <Link key={to} href={to} aria-current={here(to) ? 'page' : undefined}><Icon size={20} aria-hidden /><span>{label}</span>{extra}</Link>
   );
@@ -63,7 +69,7 @@ function Shell({ session }: { session: Session }) {
         <Link href={pages[0]?.to || '/numbers'} className="mark"><img src="/favicon.svg" alt="" width={28} height={28} />eDots</Link>
         {pages.map((p) => item(p))}
         <div className="rail-end">
-          {chat ? <Button icon={<MessageCircle size={18} />} onClick={() => open({ ask: '1' })}>Ask eDots <kbd>Ctrl K</kbd></Button> : null}
+          {chat ? <Button icon={<MessageCircle size={18} />} onClick={talk}>Ask eDots <kbd>Ctrl K</kbd></Button> : null}
           {session.user ? <p><strong>{session.user.name}</strong><span className="faint">{session.user.roleName}</span></p> : <Link href="/sign-in" className="btn btn-line">Sign in</Link>}
         </div>
       </nav>

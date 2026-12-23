@@ -22,7 +22,7 @@ The numbers come from KV `DASH`, one key per working, pushed at the end of its r
 
 | Numbers page | Key(s) | Shows |
 |---|---|---|
-| Sale | `sale`, `sale_today` | daily gross chart, channels vs last month, today so far |
+| Sale | `sale`, `sale_today` | daily gross chart, channels vs last month, today so far (only a count made today: `/sale today` writes it when someone asks) |
 | VMS | `vms`, `vms_erp` | VMS % by SLA date, NO VMS list, ERP vs VMS by packer |
 | TAT | `ajio_tat` | TAT result per day, couriers, pickup pending list |
 | AJIO SPF | `ajio_spf` | open returns by age, run summary, courier pickup, tickets |

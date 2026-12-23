@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../web/app.tsx';
-import { answer, owner } from '../web/dev/mock.ts';
+import { answer, numbers, owner } from '../web/dev/mock.ts';
 import { client } from '../web/lib/data.ts';
 import type { User } from '../web/lib/types.ts';
 
@@ -176,6 +176,15 @@ describe('changing things', () => {
 });
 
 describe('the conversation', () => {
+  test('beside Today it can be closed, and stays closed', async () => {
+    open();
+    await press('Close the chat');
+    expect(screen.queryByRole('log')).toBeNull();
+    cleanup(); open();
+    await screen.findByRole('heading', { name: 'Needs you' });
+    expect(screen.queryByRole('log')).toBeNull();
+    expect(changed()).toEqual([]);
+  });
   test('Enter asks eDots; the wait can be stopped', async () => {
     open();
     const box = await screen.findByRole('combobox', { name: /Ask, or tell eDots/ }) as HTMLTextAreaElement;
@@ -207,6 +216,13 @@ describe('the conversation', () => {
     expect(log.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(within(log).getByRole('link').getAttribute('href')).toBe('https://example.test/a');
   });
+});
+
+test('the count of an earlier day is never shown as today', async () => {
+  instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), sale_today: { at: '2026-11-26T06:40:12', gross: { MYNTRA: 20 } } } } : undefined);
+  open('/numbers/sale');
+  await screen.findByRole('heading', { name: /^Channels/ });
+  expect(screen.queryByRole('heading', { name: 'Today so far' })).toBeNull();
 });
 
 test('a figure that is not known is a dash and a star, never a zero', async () => {

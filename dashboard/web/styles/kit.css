@@ -44,7 +44,7 @@
   .search svg { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; width: 1.125rem; color: var(--ink-3); pointer-events: none; }
   .search .input { padding-left: 2.375rem; }
 
-  .switch { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
+  .switch { position: relative; display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
   .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .switch i { flex: none; width: 2.625rem; height: 1.5rem; margin-top: .0625rem; border-radius: 1rem; background: var(--line-strong); position: relative; transition: background-color .15s; }
   .switch i::after { content: ''; position: absolute; inset: .1875rem auto auto .1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #fff; transition: translate .15s; }
@@ -74,7 +74,7 @@
   .sheet[open] { display: flex; flex-direction: column; animation: from-right .2s ease-out; }
   .sheet header { display: flex; align-items: flex-start; gap: .75rem; padding: 1.25rem 1rem 1rem 1.5rem; }
   .sheet header > div { flex: 1; min-width: 0; padding-top: .25rem; }
-  .sheet-body { flex: 1; overflow-y: auto; padding: 0 1.5rem 1.5rem; display: grid; align-content: start; gap: 1.25rem; overscroll-behavior: contain; }
+  .sheet-body { position: relative; flex: 1; overflow-y: auto; padding: 0 1.5rem 1.5rem; display: grid; align-content: start; gap: 1.25rem; overscroll-behavior: contain; }
   .sheet footer { display: flex; flex-wrap: wrap; gap: .625rem; padding: 1rem 1.5rem calc(1rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
   @keyframes from-right { from { translate: 2rem; opacity: 0; } }
   @keyframes from-below { from { translate: 0 2rem; opacity: 0; } }
