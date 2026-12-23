@@ -13,9 +13,14 @@ beside it, never instead. On a phone, "Add to Home screen" makes it open like an
 | Who | How | Sees |
 |---|---|---|
 | a person | the eDots app's **username and password** (`docs/apps/app-api.md`); stays signed in until 30 days without a visit | what their role allows; the app API checks every single request |
-| a Telegram chat | the link of `/dashboard` (10 minutes, once), as before | the numbers only |
+| a Telegram chat | "Numbers only" of `/dashboard` (10 minutes, once), then 30 days on that device | the numbers only |
 
 A new account waits until an administrator gives it a role (Settings > People), the same as in the app.
+
+The page's server has **no secret of its own**: everything it needs is in `dashboard/wrangler.toml`, so a deploy alone makes it
+work. The Telegram worker makes the links and says what one is worth (`worker/link.js`, asked over the service binding `BOT`),
+since it holds the key and the list of chats. Until 23 Dec 2026 the dashboard had its own copy of that list; it was never
+filled in, so the page answered "Dashboard sign-in is not set up yet" to everyone and nobody was told.
 
 ## The pages
 
@@ -41,7 +46,8 @@ offers to reload.
 
 The page itself is never down for an update: Cloudflare switches to the new version in one step, a build that fails changes
 nothing, and the deploy asks the live address afterwards. When the new version does not answer within a minute, the one before
-it is put back by itself and Telegram is told (`cloudflare-deploy.yml`, "The dashboard answers").
+it is put back by itself and Telegram is told; a broken Telegram link is told too (`cloudflare-deploy.yml`, "The dashboard
+answers"). What could still stop it is Cloudflare itself, or the free plan's 100,000 requests a day, shared by the three workers.
 
 ## Changes: from words to live
 

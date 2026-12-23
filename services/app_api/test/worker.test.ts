@@ -263,7 +263,7 @@ test('secrets are compared through one constant-time helper', async () => {
   assert.equal(await sameSecret(null, 'x'), false);
   // no secret or bearer token is compared with === / !== anywhere else
   const files = ['../../worker/agent.js', '../../worker/index.js', '../../worker/src/worker.js', '../../worker/phone.js',
-    '../../worker/control.js', '../../worker/changes.js', '../../dashboard/src/index.js', 'src/index.ts', 'src/releases.ts'];
+    '../../worker/control.js', '../../worker/changes.js', '../../worker/link.js', '../../dashboard/src/index.js', 'src/index.ts', 'src/releases.ts'];
   for (const f of files) {
     const code = readFileSync(f, 'utf8');
     assert.doesNotMatch(code, /[!=]==\s*[`'"]Bearer|Bearer[^\n]*[`'"]\s*\)?\s*[!=]==|[!=]==\s*env\.\w*(SECRET|TOKEN|KEY|HASH)\b|\b(SECRET|TOKEN|HASH)\s*[!=]==/, f);

@@ -19,6 +19,7 @@ import { makeAgent } from "../agent.js";   // eDots' worker routes (the same for
 import { makeEdots } from "../edots.js";   // eDots' task board, router settings and logs (D1 edots_*)
 import { makeConnectors } from "../connectors.js";   // eDots connectors: sign-ins, encrypted tokens, approved calls
 import { hasBearer, sameSecret } from "../guard.js";
+import { answerLink, newLink } from "../link.js";   // the dashboard's "Numbers only" links
 
 const OWNER = "bindalbhikan";
 // The GitHub repo keeps its name until the owner renames it (docs/RENAME-EDOTS.md); a wrong name makes every
@@ -636,6 +637,7 @@ export default {
     if (path === "/api/portal-token") return savePortalToken(request, env);
     if (path === "/api/portal-token/read") return readPortalToken(request, env);
     if (path.startsWith("/api/phone/")) return phoneApi(request, env, path.slice("/api/phone/".length));
+    if (path === "/api/link") return answerLink(request, env, (chat) => allowedChat(env, chat));
     if (!await sameSecret(request.headers.get("X-Telegram-Bot-Api-Secret-Token"), env.WEBHOOK_SECRET)) {
       return new Response("forbidden", { status: 403 });
     }
@@ -1138,24 +1140,18 @@ const connectors = makeConnectors({ token: (env) => env.DASHBOARD_TOKEN, db: "AG
   dispatch: (env, workflow, inputs) => agent.control.execute(env, { source: "system" }, "workflow.run",
     { action: Object.entries(ACTIONS).find(([, a]) => a.workflow === workflow)?.[0], inputs }, { confirmed: true }) });
 
-// Dashboard sign-in: a link carrying a token signed with SESSION_KEY (shared with the dashboard
-// worker), valid 10 minutes and usable once. Only allowed chats ever reach this.
+// /dashboard: the page itself, which asks for the eDots username, and a link that shows the numbers only (link.js).
+// Only allowed chats ever reach this.
 async function sendDashboardLink(env, chatId, replyTo) {
-  if (!env.SESSION_KEY || !env.DASHBOARD_PAGE) {
-    return sendMessage(env, chatId, "🖥 <b>Dashboard</b>\n\nSign-in is not set up yet.", replyTo);
+  const page = env.DASHBOARD_PAGE?.replace(/\/$/, "");
+  if (!page) return sendMessage(env, chatId, "🖥 <b>Dashboard</b>\n\nIts address is not set up yet.", replyTo);
+  const buttons = [[{ text: "Open dashboard", url: page + "/" }]];
+  let text = "🖥 <b>Dashboard</b>\n\nOpen it and sign in with your eDots app username: numbers, workings, approvals, schedule and changes.";
+  if (env.SESSION_KEY) {
+    buttons.push([{ text: "Numbers only", url: `${page}/login?t=${await newLink(env, chatId)}` }]);
+    text += "\n\n<i>The second button shows the numbers only, without signing in. It works once, for 10 minutes.</i>";
   }
-  const claim = { kind: "login", chat: String(chatId), nonce: crypto.randomUUID(), exp: Date.now() + 10 * 60000 };
-  const body = b64url(new TextEncoder().encode(JSON.stringify(claim)));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SESSION_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
-  const page = env.DASHBOARD_PAGE.replace(/\/$/, "");
-  return sendMessage(env, chatId, "🖥 <b>Dashboard</b>\n\nOpen it and sign in with your eDots app username: numbers, workings, approvals, schedule and changes.\n\n"
-    + "<i>The second button shows the numbers only, without signing in. It works once, for 10 minutes.</i>", replyTo,
-                     { inline_keyboard: [[{ text: "Open dashboard", url: page + "/" }], [{ text: "Numbers only", url: `${page}/login?t=${body}.${b64url(sig)}` }]] });
-}
-
-function b64url(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return sendMessage(env, chatId, text, replyTo, { inline_keyboard: buttons });
 }
 
 // A second try is due when no run of the working today (IST) succeeded: none ran, or the newest finished

@@ -25,7 +25,7 @@ The database is called `ultron`. Its tables come from `services/app_api/migratio
 |---|---|---|
 | `0020_dashboard.sql` | `agent_cache` (GitHub's answers for seconds), `agent_change` (code changes asked for, in the owner's words), `agent_rule` (what may start without asking), `app_chat_job.run_id`, OpenRouter keys in `api_key`, an index for the activity list | the Telegram worker; the app API adds keys and reads the activity |
 | `0013_sms_phone_token.sql` | `sms_phone.token_hash` (SHA-256 of each SMS-only phone's own token) and `approved` (the phones of before stay approved); `request_limit`, requests per client address and window (`worker/guard.js`) | the Telegram worker registers phones and counts; the app API approves |
-| `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the dashboard worker |
+| `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the Telegram worker (`worker/link.js`) |
 | `0015_schedule_ids.sql` | moves `agent_schedule` / `agent_schedule_history` rows from the old keys (a hash of a run's fields) to each run's fixed `id` in `worker/src/worker.js` SCHEDULE | the Telegram worker |
 | `0011_agent_controls.sql` | Shared schedule state/history and control audit events | operations worker; reporting reads its authenticated endpoint |
 | `0010_release_limits.sql` | Durable R2 operation counters and storage reservations; reject before exceeding app cutoffs | app API |

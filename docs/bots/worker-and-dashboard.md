@@ -12,10 +12,11 @@ for the saved Myntra sessions (`?account=main|dbcc|fmcc`). Deploy after every ch
 `ALLOWED_CHAT_IDS`, `EXTRA_CHAT_IDS`, `DASHBOARD_TOKEN`, `SESSION_KEY`.
 
 **Dashboard** `bindal-dashboard` (`dashboard/`): the owner's page for everything (`docs/apps/dashboard.md`): today, the
-numbers, workings, schedule, code changes and settings, signed in with the eDots username. `/dashboard` in Telegram still
-sends a link that shows the numbers only (valid 10 minutes, claimed once in D1 `dashboard_login`, then a 30-day cookie signed
-with `SESSION_KEY`; it works only while its chat is in the dashboard's `ALLOWED_CHAT_IDS` / `EXTRA_CHAT_IDS` secrets, the same
-values as the worker's; changing `SESSION_KEY` ends every link).
+numbers, workings, schedule, code changes and settings, signed in with the eDots username. `/dashboard` in Telegram opens it,
+and its second button, "Numbers only", is a link that shows the numbers without signing in (valid 10 minutes, claimed once in
+D1 `dashboard_login`, then 30 days on that device). The Telegram worker makes and checks these links (`worker/link.js`,
+`POST /api/link`, asked by the dashboard over its service binding `BOT`) with its own `SESSION_KEY` and its own lists of chats:
+a chat taken off them is out at once, a new `SESSION_KEY` ends every link, and the dashboard needs no secret.
 The numbers come from KV `DASH`, one key per working, pushed at the end of its run. The keys the page reads are `KEYS` in
 `dashboard/src/index.js` and must also be in the worker's `DASH_KEYS`; their shapes are in `dashboard/web/lib/types.ts`.
 

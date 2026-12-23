@@ -5,8 +5,9 @@
 //   * the eDots app's username and password. The session token stays in an HttpOnly cookie, so no script on the page can
 //     read it, and every request goes to the app API (service binding API) as that person. Their role is checked there;
 //     nothing is decided here.
-//   * /dashboard in Telegram: a link signed with SESSION_KEY, valid 10 minutes, once (claimed in D1). It shows the
-//     numbers only, for 30 days, while its chat is in ALLOWED_CHAT_IDS / EXTRA_CHAT_IDS (the Telegram worker's secrets).
+//   * "Numbers only" of /dashboard in Telegram: a link that works once, for 10 minutes. It shows the numbers and nothing
+//     else, for 30 days, while its chat may use the bot. The Telegram worker decides that (service binding BOT); this
+//     worker has no secret of its own.
 
 import { clientIp } from "../../worker/guard.js";
 
@@ -109,7 +110,7 @@ async function session(request, env) {
       if (r.status !== 401) return problem(r.status, (await r.json().catch(() => ({}))).error || "The app API did not answer.");
     }
     const old = token ? [gone(PERSON)] : [];
-    return await linkChat(request, env) ? json({ link: true }, 200, ...old) : problem(401, "Sign in to continue.", ...old);
+    return await fromLink(request, env) ? json({ link: true }, 200, ...old) : problem(401, "Sign in to continue.", ...old);
   }
   if (request.method === "POST") {
     if (!env.API) return problem(503, "The dashboard is not connected to the app API.");
@@ -147,81 +148,45 @@ async function numbers(request, env) {
       if (!allowed) return problem(403, "Your role does not show the numbers.");
     }
   }
-  if (!allowed && !await linkChat(request, env)) return problem(401, "Sign in to continue.");
+  if (!allowed && !await fromLink(request, env)) return problem(401, "Sign in to continue.");
   const values = await Promise.all(KEYS.map((k) => env.DASH.get(k, "json")));
   return json(Object.fromEntries(KEYS.map((k, i) => [k, values[i]])));
 }
 
 // ------------------------------------------------------------------ the Telegram link
 
-// GET /login?t=<token>: a page with a Continue button (what fetches link previews never presses it).
-// POST /login: checks the token, claims it once in D1, sets the cookie.
+// What a link, or the session made from it, is worth now. The Telegram worker made it and answers for it (worker/link.js):
+// the key, the list of chats and the one use of each link are there only.
+async function link(env, token, open = false) {
+  if (!token || token.length > 2000 || !env.BOT) return {};
+  const r = await env.BOT.fetch("https://bot.internal/api/link", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, open }), signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`the Telegram worker answered ${r.status}`);
+  return r.json();
+}
+
+const fromLink = async (request, env) => (await link(env, cookie(request, LINK))).kind === "session";
+
+// GET /login?t=<token>: a page with a Continue button (what fetches link previews never presses it). POST: uses the link up.
 async function linkLogin(request, env, url) {
-  if (!env.SESSION_KEY || !allowedChats(env).length) return linkPage("Sign-in links are not set up yet. Sign in with your eDots username instead.", 503);
   const over = (what) => linkPage(`This sign-in link ${what}. Ask the bot for a new one with /dashboard, or sign in with your eDots username.`, 401);
-  if (request.method === "GET") {
-    const t = url.searchParams.get("t") || "", claim = await readSigned(env, t);
-    if (claim?.kind !== "login") return over("has expired");
-    return linkPage("Open the numbers on this device. Changes need your eDots username.", 200,
-      `<form method="post" action="/login"><input type="hidden" name="t" value="${esc(t)}"><button type="submit">Continue</button></form>`);
-  }
-  if (request.method !== "POST") return problem(405, "Not allowed.");
-  const from = request.headers.get("Origin");
-  if (from && from !== url.origin) return problem(403, "This request did not come from the dashboard.");
-  const claim = await readSigned(env, String((await request.formData()).get("t") || ""));
-  if (claim?.kind !== "login" || !allowedChats(env).includes(String(claim.chat))) return over("has expired");
-  // one INSERT claims the link: of two taps at the same moment only one gets a row back
-  const first = await env.AGENT_DB.prepare("INSERT INTO dashboard_login(nonce,expires) VALUES(?,?) ON CONFLICT(nonce) DO NOTHING RETURNING nonce")
-    .bind(String(claim.nonce), claim.exp).first();
-  if (!first) return over("was already used");
-  await env.AGENT_DB.prepare("DELETE FROM dashboard_login WHERE expires<?").bind(Date.now()).run();
-  const value = await sign(env, { kind: "session", chat: claim.chat, exp: Date.now() + DAYS * 86400000 });
-  return new Response(null, { status: 303, headers: cookies({ Location: "/" }, kept(LINK, value)) });
-}
-
-// The chat of a valid link cookie, or null. Taking a chat out of the allowlist signs it out.
-async function linkChat(request, env) {
-  if (!env.SESSION_KEY) return null;
-  const claim = await readSigned(env, cookie(request, LINK));
-  return claim?.kind === "session" && allowedChats(env).includes(String(claim.chat)) ? String(claim.chat) : null;
-}
-
-function allowedChats(env) {
-  return `${env.ALLOWED_CHAT_IDS || ""},${env.EXTRA_CHAT_IDS || ""}`.split(",").map((s) => s.trim()).filter(Boolean);
-}
-
-// Tokens: base64url(JSON) "." base64url(HMAC-SHA256), signed with SESSION_KEY (shared with the Telegram worker, which
-// signs the links). Expired or tampered tokens read as null.
-async function hmacKey(env) {
-  return crypto.subtle.importKey("raw", new TextEncoder().encode(env.SESSION_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
-}
-
-async function sign(env, claim) {
-  const body = b64url(new TextEncoder().encode(JSON.stringify(claim)));
-  const sig = await crypto.subtle.sign("HMAC", await hmacKey(env), new TextEncoder().encode(body));
-  return `${body}.${b64url(new Uint8Array(sig))}`;
-}
-
-async function readSigned(env, token) {
   try {
-    const [body, sig] = String(token || "").split(".");
-    if (!body || !sig) return null;
-    const ok = await crypto.subtle.verify("HMAC", await hmacKey(env), unb64url(sig), new TextEncoder().encode(body));
-    if (!ok) return null;
-    const claim = JSON.parse(new TextDecoder().decode(unb64url(body)));
-    return claim.exp > Date.now() ? claim : null;
-  } catch {
-    return null;
+    if (request.method === "GET") {
+      const t = url.searchParams.get("t") || "";
+      if ((await link(env, t)).kind !== "login") return over("has expired");
+      return linkPage("Open the numbers on this device. Changes need your eDots username.", 200,
+        `<form method="post" action="/login"><input type="hidden" name="t" value="${esc(t)}"><button type="submit">Continue</button></form>`);
+    }
+    if (request.method !== "POST") return problem(405, "Not allowed.");
+    const from = request.headers.get("Origin");
+    if (from && from !== url.origin) return problem(403, "This request did not come from the dashboard.");
+    const { session, used } = await link(env, String((await request.formData()).get("t") || ""), true);
+    if (!session) return over(used ? "was already used" : "has expired");
+    return new Response(null, { status: 303, headers: cookies({ Location: "/" }, kept(LINK, session)) });
+  } catch (error) {
+    console.log(`login link: ${error?.message || error}`);
+    return linkPage("The link could not be checked just now. Try again in a minute, or sign in with your eDots username.", 502);
   }
-}
-
-function b64url(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function unb64url(s) {
-  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "="));
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
 // ------------------------------------------------------------------ cookies and answers

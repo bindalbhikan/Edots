@@ -1,6 +1,8 @@
-// A stand-in for the Telegram worker (bindal-telegram-bot) in the tests: the app API's OPS binding needs it.
+// A stand-in for the Telegram worker (bindal-telegram-bot) in the tests: the app API's OPS binding and the dashboard's BOT need it.
 {
   "name": "bindal-telegram-bot",
   "main": "index.js",
-  "compatibility_date": "2026-11-17"
+  "compatibility_date": "2026-11-17",
+  "vars": { "SESSION_KEY": "dashboard-test-session-key" },
+  "d1_databases": [{ "binding": "AGENT_DB", "database_name": "ultron", "database_id": "8b95a6a1-f6ac-45ed-adcd-a545914c03b2" }]
 }

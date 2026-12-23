@@ -7,17 +7,20 @@ import { join } from 'node:path';
 import { createTestHarness, unstable_readConfig, unstable_splitSqlQuery, type TestHarness } from 'wrangler';
 
 let server: TestHarness, db: D1Database, module: { fetch: (r: Request, e: object) => Promise<Response> };
+let telegram: { fetch: (r: Request, e: object, ctx: object) => Promise<Response> };
 const HOME = 'https://dash.test', KEY = 'dashboard-test-session-key', PASSWORD = 'public-test-password-only';
-const vars = { SESSION_KEY: KEY, ALLOWED_CHAT_IDS: 'owner-chat', EXTRA_CHAT_IDS: 'extra-chat' };
+// the real Telegram worker behind the binding BOT, with settings of its own (the harness runs test/ops_stub instead)
+const botVars = { SESSION_KEY: KEY, ALLOWED_CHAT_IDS: 'owner-chat', EXTRA_CHAT_IDS: 'extra-chat' };
+const bot = (extra: object = {}) => ({ fetch: (url: string, init: RequestInit) => telegram.fetch(new Request(url, init), { ...botVars, AGENT_DB: db, ...extra }, {}) });
 // the same code called here with settings of its own; an app API it must not reach (502 when it does)
 const unreachable = { fetch: async () => { throw new Error('unreachable'); } };
-const withEnv = (request: Request, extra: object) => module.fetch(request, { ...vars, AGENT_DB: db, DASH: { get: async () => null }, API: unreachable, ...extra });
+const withEnv = (request: Request, extra: object) => module.fetch(request, { DASH: { get: async () => null }, API: unreachable, BOT: bot(), ...extra });
 
 before(async () => {
-  const { name, compatibility_date, services, d1_databases, kv_namespaces } = unstable_readConfig({ config: '../../dashboard/wrangler.toml' });
+  const { name, compatibility_date, services, kv_namespaces } = unstable_readConfig({ config: '../../dashboard/wrangler.toml' });
   server = createTestHarness({ workers: [{ configPath: 'wrangler.jsonc', vars: { AUTH_BASE_URL: 'https://api.example.test', APP_ORIGIN: 'https://app.example.test' },
     secrets: { AUTH_SECRET: 'public-dashboard-test-secret-32-characters', WORKER_TOKEN: 'test-worker-token' } }, { configPath: 'test/ops_stub/wrangler.jsonc' },
-    { config: { name, compatibility_date, services, d1_databases, kv_namespaces, vars, main: '../../dashboard/src/index.js' } as any }] });
+    { config: { name, compatibility_date, services, kv_namespaces, main: '../../dashboard/src/index.js' } as any }] });
   await server.listen();
   db = (await server.getWorker<{ DB: D1Database }>().getEnv()).DB;
   for (const f of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort())
@@ -32,6 +35,7 @@ before(async () => {
     await db.prepare("UPDATE app_access SET status='active',role_id=? WHERE user_id=(SELECT id FROM user WHERE username=?)").bind(role, name).run();
   }
   module = (await import('../../../dashboard/src/index.js' as string)).default;
+  telegram = (await import('../../../worker/src/worker.js' as string)).default;
 });
 after(async () => { await server?.close(); });
 
@@ -64,20 +68,56 @@ test('a Telegram link works once, even when it is used twice at the same moment,
   assert.match(set, /^bd_session=.*HttpOnly; Secure; SameSite=Strict$/);
 });
 
-test('a Telegram link shows the numbers and nothing else, and ends when its chat is no longer allowed', async () => {
+test('a Telegram link shows the numbers and nothing else, and ends when its chat may no longer use the bot', async () => {
   const cookie = 'bd_session=' + await signed({ kind: 'session', chat: 'extra-chat', exp: Date.now() + 86400000 });
   assert.deepEqual(await (await call('/api/session', { cookie })).json(), { link: true });
   const shown = await (await call('/api/data', { cookie })).json() as Record<string, unknown>;
   assert.deepEqual(shown.sale, { day: '2026-12-22' });
   assert.equal(shown.vms, null, 'a number that was never pushed is null, not 0');
   for (const path of ['/api/workspace', '/api/agent/control', '/api/agent/chat']) assert.equal((await call(path, { cookie })).status, 401, path);
-  const data = (extra: object) => withEnv(new Request(HOME + '/api/data', { headers: { Cookie: cookie } }), extra);
+  // the Telegram worker itself answers for its links: its key and its lists of chats, nothing of the dashboard's own
+  const data = (extra: object) => withEnv(new Request(HOME + '/api/data', { headers: { Cookie: cookie } }), { BOT: bot(extra) });
   assert.equal((await data({})).status, 200);
   assert.equal((await data({ EXTRA_CHAT_IDS: '' })).status, 401, 'the chat was removed from EXTRA_CHAT_IDS');
   assert.equal((await data({ ALLOWED_CHAT_IDS: '', EXTRA_CHAT_IDS: '' })).status, 401, 'no allowlist');
+  assert.equal((await data({ SESSION_KEY: 'a-new-key' })).status, 401, 'a new key ends every link');
   assert.equal((await call('/api/data', { cookie: 'bd_session=' + await signed({ kind: 'login', chat: 'owner-chat', exp: Date.now() + 86400000 }) })).status, 401, 'a link is not a session');
+  assert.equal((await call('/api/data', { cookie: 'bd_session=' + await signed({ kind: 'session', chat: 'owner-chat', exp: Date.now() - 1 }) })).status, 401, 'over');
   const fresh = await signed({ kind: 'login', chat: 'someone-else', nonce: crypto.randomUUID(), exp: Date.now() + 600000 });
   assert.equal((await send('/login', linkForm(fresh))).status, 401, 'a link for a chat that is not allowed signs no one in');
+});
+
+test('the link the bot sends opens the numbers from its button to the page, once', async () => {
+  let message: any;
+  const real = globalThis.fetch, waiting: Promise<unknown>[] = [];
+  globalThis.fetch = (async (_: unknown, init: RequestInit) => { message = JSON.parse(String(init.body)); return Response.json({ ok: true, result: { message_id: 1 } }); }) as typeof fetch;
+  try {
+    await telegram.fetch(new Request('https://bot.test/', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 'hook' },
+      body: JSON.stringify({ message: { message_id: 1, text: '/dashboard', chat: { id: 'owner-chat' }, from: { id: 1 } } }) }),
+      { ...botVars, AGENT_DB: db, WEBHOOK_SECRET: 'hook', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_PAGE: HOME }, { waitUntil: (p: Promise<unknown>) => waiting.push(p) });
+    await Promise.all(waiting);
+  } finally { globalThis.fetch = real; }
+  const url = new URL(message.reply_markup.inline_keyboard[1][0].url);
+  const page = await send(url.pathname + url.search, { method: 'GET' });
+  assert.equal(page.status, 200);
+  const t = (await page.text()).match(/name="t" value="([^"]+)"/)![1];
+  assert.equal(t, url.searchParams.get('t'));
+  const opened = await send('/login', linkForm(t, { Origin: HOME }));
+  assert.equal(opened.status, 303);
+  assert.equal((await call('/api/data', { cookie: jar(opened) })).status, 200);
+  const again = await send('/login', linkForm(t, { Origin: HOME }));
+  assert.equal(again.status, 401); assert.match(await again.text(), /was already used/);
+  assert.match(await (await send('/login?t=check', { method: 'GET' })).text(), /has expired/);
+});
+
+test('the bot not answering is said, signs no link out, and does not touch who is signed in with a username', async () => {
+  const down = { BOT: unreachable }, link = 'bd_session=' + await signed({ kind: 'session', chat: 'owner-chat', exp: Date.now() + 86400000 });
+  const visitor = await withEnv(new Request(HOME + '/api/session', { headers: { Cookie: link } }), down);
+  assert.equal(visitor.status, 502); assert.deepEqual(visitor.headers.getSetCookie(), []);
+  const login = await withEnv(new Request(HOME + '/login?t=abc.def'), down);
+  assert.equal(login.status, 502); assert.match(login.headers.get('Content-Type')!, /text\/html/); assert.match(await login.text(), /Try again in a minute/);
+  const API = { fetch: async () => Response.json({ user: { permissions: ['reports.read'] } }) };
+  assert.equal((await withEnv(new Request(HOME + '/api/data', { headers: { Cookie: '__Host-edots=token' } }), { ...down, API })).status, 200);
 });
 
 test('the eDots username signs in; the page never sees the token and each request goes on as that person', async () => {
@@ -150,9 +190,12 @@ test('the app API not answering is said, and signs no one out', async () => {
   assert.deepEqual(r.headers.getSetCookie(), []);
 });
 
-test('the address is permanent: the worker keeps its name, and the bot sends people there', () => {
+test('the address is permanent: the worker keeps its name, needs no secret to work, and the bot sends people there', () => {
   const { name, workers_dev } = unstable_readConfig({ config: '../../dashboard/wrangler.toml' });
   assert.deepEqual([name, workers_dev], ['bindal-dashboard', true]);
+  // everything it reads is in wrangler.toml, so a deploy alone makes it work (a missing secret had it down until 23 Dec 2026)
+  const reads = new Set([...readFileSync('../../dashboard/src/index.js', 'utf8').matchAll(/\benv\.([A-Z_]+)/g)].map((m) => m[1]));
+  assert.deepEqual([...reads].sort(), ['API', 'ASSETS', 'BOT', 'DASH']);
   assert.match(readFileSync('../../worker/wrangler.toml', 'utf8'), /^DASHBOARD_PAGE = "https:\/\/bindal-dashboard\.[a-z0-9-]+\.workers\.dev"$/m);
 });
 

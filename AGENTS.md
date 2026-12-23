@@ -163,7 +163,8 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 - Dashboard (owner, 23 Dec 2026: "all changes from the dashboard", always live, one permanent link): `docs/apps/dashboard.md`.
   Never rename the worker `bindal-dashboard` or change its address. The page is `dashboard/web/`
   (React, built by the deploy, never in git), its server `dashboard/src/index.js` decides nothing: every request goes to the
-  app API as the signed-in person. No inline script or style (`web/public/_headers`), no raw HTML, unknown = a dash.
+  app API as the signed-in person. It has no secret of its own (its Telegram links are checked by `worker/link.js`), so a deploy
+  alone makes it work; keep it so. No inline script or style (`web/public/_headers`), no raw HTML, unknown = a dash.
 - App, dashboard and Telegram controls are central (owner, 24-25 Nov 2026): agent.toml generates worker/actions.json;
   The work-schedule job must receive DASHBOARD_URL and DASHBOARD_TOKEN for its shared history read.
   worker/control.js checks permissions and executes operations for both. Preview never starts or changes
