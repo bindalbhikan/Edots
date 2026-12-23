@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import actions from '../../worker/actions.json' with { type: 'json' };
-import { loginId } from '../../worker/logins.js';
+import { loginId, wayOf } from '../../worker/logins.js';
 import { numbers, workspace } from '../web/dev/mock.ts';
 import { allAccounts, daySentence, greeting, growth, headlines, needs, worth } from '../web/lib/brief.ts';
 import { commandsFor, score } from '../web/lib/commands.ts';
-import { stoppedBy } from '../web/lib/connect.ts';
+import { NEEDS, before, stoppedBy } from '../web/lib/connect.ts';
+import addon from '../web/public/connect/manifest.json' with { type: 'json' };
 import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
 import { aboutOf, askFor, calm, inputsOf, plainName } from '../web/lib/names.ts';
 import { onePerPhone } from '../web/lib/phones.ts';
@@ -226,5 +227,19 @@ describe('the forms', () => {
       .toEqual(['date', 'month', 'switch', 'choice', 'long', 'text', 'choice', 'text']);
     expect([plainName('Myntra - Courier OTP'), plainName('Myntra - VMS report'), plainName('Reports - Daily sale'), plainName('OMSGuru - Inventory push', true)]).toEqual(['Myntra courier OTP', 'Myntra VMS report', 'Daily sale', 'Inventory push']);
     expect(inputsOf({ dry_run: '1', accounts: 'MAIN', chat_id: 'secret', from: '' })).toBe('Dry run, Accounts: MAIN');
+  });
+});
+
+describe('the add-on', () => {
+  test('the one to download is new enough for the page', () => {
+    expect([before('1.0', '1.1'), before('1.9', '1.10'), before('1.1', '1.1'), before('2.0', '1.9')]).toEqual([true, true, false, false]);
+    expect(before(addon.version, NEEDS)).toBe(false);
+  });
+  test('it may read every portal a person signs in to, a cookie without the "Secure" mark too', () => {
+    const may = (address: string) => addon.host_permissions.some((p) => { const [, scheme, host] = /^(.+):\/\/\*\.(.+)\/\*$/.exec(p)!; return scheme === '*' && new URL(address).hostname.endsWith(`.${host}`); });
+    for (const id of ['myntra', 'myntra_dbcc', 'myntra_ads']) {
+      const { open, cookies, who } = wayOf(id).window!;
+      for (const address of [open, cookies, who.from, who.url]) expect([address, may(address)]).toEqual([address, true]);
+    }
   });
 });

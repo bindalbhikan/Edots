@@ -107,7 +107,7 @@ needs a small add-on (`/connect.zip`). Today names a login that ended with the w
 ## What stays outside
 
 Repository variables and secrets (live / dry-run switches such as `SPF_DRY_RUN`), the first administrator, and any CAPTCHA
-(the person answers it in the portal's own window).
+(the person answers it in the portal's own window). Variables and secrets come next: `next-parts.md`.
 
 ## How it is built
 

@@ -222,7 +222,7 @@ test('the add-on for Chrome is a whole zip that answers only the page it was dow
   assert.deepEqual(Object.keys(files), ['manifest.json', 'background.js', 'icon-16.png', 'icon-48.png', 'icon-128.png']);
   const manifest = JSON.parse(files['manifest.json'].toString());
   assert.deepEqual(manifest.externally_connectable.matches, [HOME + '/*']);
-  assert.deepEqual([...manifest.permissions, ...manifest.host_permissions], ['cookies', 'scripting', 'https://*.myntrainfo.com/*', 'https://*.myntra.com/*']);
+  assert.deepEqual([...manifest.permissions, ...manifest.host_permissions], ['cookies', 'scripting', '*://*.myntrainfo.com/*', '*://*.myntra.com/*']);
   // every icon and script the manifest names is in the zip, and the page knows the add-on by the id its key gives
   for (const f of [...Object.values(manifest.icons), manifest.background.service_worker]) assert.ok(files[f as string], String(f));
   const id = createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32).replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));

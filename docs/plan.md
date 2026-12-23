@@ -35,6 +35,7 @@ irreversible.
 23 Dec 2026: the **dashboard** is the owner's page for everything (`docs/apps/dashboard.md`): today and what needs the owner, the
 numbers, start / stop / rerun, schedule, one conversation, what may start without asking, settings, and code changes from
 words to live with one tap. Not in it yet: live / dry-run switches kept in GitHub variables, the eDots connectors screen.
+What comes next, in order and with what is decided: `docs/apps/next-parts.md`.
 
 24 Nov app reliability: workspace sections now respect server permissions; approvals use atomic claims;
 overlapping phone jobs have independent storage; model outages fail app chat jobs.

@@ -48,7 +48,7 @@ function InWindow({ login, all, close }: Parts) {
   const again = <Button look="main" onClick={start}>Open the sign-in window</Button>;
   const shown: Record<Step, [ReactNode, ReactNode]> = {
     look: [<Waiting>Looking for the add-on</Waiting>, null],
-    missing: [<AddIt />, null], private: [<AllowIt />, null],
+    missing: [<AddIt />, null], old: [<RenewIt />, null], private: [<AllowIt />, null],
     phone: [<Note><p>A phone's browser cannot take over a login. Open this page in Chrome on a computer and press Connect there.</p></Note>, null],
     other: [<Note><p>This works in Chrome and Edge on a computer. Open this page there and press Connect.</p></Note>, null],
     ready: [<><p>The sign-in page of the portal opens in a window of its own. Sign in there as <strong>{login.name}</strong>; the window closes by itself when you are in.</p><Mine /></>, again],
@@ -135,6 +135,18 @@ const AddIt = () => (
       <li><strong>Press Load unpacked and choose the folder</strong><span className="quiet">It is called eDots-Connect.</span></li>
       <li><strong>Press Details on eDots Connect and switch on {hidden()}</strong><span className="quiet">Then a sign-in for eDots never mixes with your own login in this browser.</span></li>
       <li><strong>Come back here</strong><Ready>I have added it</Ready></li>
+    </ol>
+  </>
+);
+const RenewIt = () => (
+  <>
+    <p>The eDots add-on on this computer is an older one that cannot take over this login. Replace it once.</p>
+    <ol className="how">
+      <li><strong>Download the new one and unpack it</strong><span className="quiet">Open the downloaded file and choose Extract all.</span>
+        <div><a className="btn btn-line btn-small" href="/connect.zip" download><Download size={16} aria-hidden />Download the add-on</a></div></li>
+      <li><strong>Open this address in a new tab</strong><Address of={place()} /></li>
+      <li><strong>Press Load unpacked and choose the new folder</strong><span className="quiet">It takes the place of the old one, and its switches stay as they are.</span></li>
+      <li><strong>Come back here</strong><Ready>I have replaced it</Ready></li>
     </ol>
   </>
 );

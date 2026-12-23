@@ -12,7 +12,7 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   (`docs/apps/portal-logins.md`), saved in the worker KV (`myntra_session`, `myntra_session_<account>`). By hand:
   the `cookie:` request header of a `partnersapi.myntrainfo.com` request with
   `python scripts/myntra/myntra_session.py [ACCOUNT]` (MAIN also into the secret `MYNTRA_SESSION_JSON`).
-  Login cookies `erp.at` (3 h), `erp.rt` (24 h), `session` (30 d) are httpOnly and host-only on
+  Login cookies `erp.at` (3 h), `erp.rt` (24 h), `session` (30 d) are httpOnly, `SameSite=Lax` without `Secure`, and host-only on
   `partnersapi`: page JavaScript and captures (netcap) cannot read them, only a browser add-on that was given that address
   (`chrome.cookies`). Who is signed in: `GET /api/boot/partners` with the app's headers, `sellerId`.
 * **Keeping it alive**: every run that uses a session saves the cookies the portal renewed back

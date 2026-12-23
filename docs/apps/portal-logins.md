@@ -28,10 +28,18 @@ No web page may read another site's login, so the window needs a small add-on fo
 `chrome://extensions`, Developer mode on (**and left on**: Chrome switches such an add-on off without it), Load unpacked,
 then Details > **Allow in Incognito**. The private window keeps eDots' login apart from the person's own: neither ends the other.
 
-- It can reach only `*.myntrainfo.com` and `*.myntra.com`, and only the dashboard's own address may talk to it
+- It can reach only `*.myntrainfo.com` and `*.myntra.com` (written `*://`, never `https://`: Myntra's login cookies carry no
+  `Secure` mark, and Chrome hides such a cookie from an add-on that may only read https; version 1.0 waited for ever at the
+  first real sign-in because of it, 23 Dec 2026), and only the dashboard's own address may talk to it
   (`externally_connectable`; `/connect.zip` puts the address it was downloaded from into `manifest.json`).
 - It does nothing until Connect is pressed: it opens the sign-in page, waits until the login cookies are there, asks the portal
-  who signed in, hands both to the page, clears them from the private window and closes it. It never logs out.
+  who signed in, hands both to the page, clears them from the private window and closes it. It never logs out. If the portal
+  says that someone is in but their login cannot be seen, it says so instead of waiting on.
+- **Every change to it gets a higher `version`** in `manifest.json`. When an older one cannot do the job any more, raise `NEEDS`
+  in `web/lib/connect.ts` too: the page then shows how to replace it before any window opens. Chrome does not update such an
+  add-on by itself; its switches stay on when it is replaced.
+- After a change run `scripts/dashboard/try_connect.py` (its README): the real add-on in a real browser, against a made-up
+  portal that sets its cookies as Myntra does.
 - Its id comes from the `key` in its manifest (`ADDON` in `web/lib/connect.ts`; a test compares them).
 - A phone's browser takes no add-on: there the sign-in belongs to the eDots app.
 - Another portal that needs a person: its facts in `worker/logins.js` (`window`), its hosts in `manifest.json`.
