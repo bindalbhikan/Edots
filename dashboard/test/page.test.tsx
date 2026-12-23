@@ -175,6 +175,23 @@ describe('changing things', () => {
   });
 });
 
+describe('the address', () => {
+  test('Settings > You shows the page address and a Copy button that says Copied', async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    open('/settings/you');
+    expect((await screen.findByText(window.location.origin)).textContent).toBe(window.location.origin);
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy' })); });
+      expect(writeText).toHaveBeenCalledWith(window.location.origin);
+      expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
+      await act(async () => { vi.advanceTimersByTime(2100); });
+      expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('the conversation', () => {
   test('Enter asks eDots; the wait can be stopped', async () => {
     open();

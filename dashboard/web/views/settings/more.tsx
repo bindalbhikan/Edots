@@ -22,9 +22,20 @@ export function You() {
     <>
       <dl className="facts"><dt>Name</dt><dd>{me.name}</dd><dt>Username</dt><dd>{me.username}</dd><dt>Role</dt><dd>{me.roleName}</dd></dl>
       <div className="field"><span>Look</span><Picks label="Look" of={[{ value: 'device', label: 'As the device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} picked={look} pick={choose} /></div>
+      <Address />
       <Password />
       <div><Button look="stop" onClick={signOut}>Sign out on this device</Button></div>
     </>
+  );
+}
+function Address() {
+  const address = window.location.origin, [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard.writeText(address).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => undefined);
+  return (
+    <div className="field"><span>This dashboard's address</span>
+      <p><code style={{ userSelect: 'all', overflowWrap: 'anywhere' }}>{address}</code></p>
+      <div><Button icon={copied ? <Check size={18} /> : <Copy size={18} />} onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button></div>
+    </div>
   );
 }
 function Password() {
