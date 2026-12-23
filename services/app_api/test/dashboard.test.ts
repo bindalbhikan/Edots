@@ -2,8 +2,10 @@
 // API behind the service binding, a local D1 with every migration. No network, and no built page (only the routes are tested).
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { crc32 } from 'node:zlib';
 import { createTestHarness, unstable_readConfig, unstable_splitSqlQuery, type TestHarness } from 'wrangler';
 
 let server: TestHarness, db: D1Database, module: { fetch: (r: Request, e: object) => Promise<Response> };
@@ -202,6 +204,30 @@ test('the phone app is always at the same address, whole, and needs no account',
   // through the real app API, where nothing is published yet; and only reading is allowed
   assert.equal((await call('/api/app')).status, 404);
   assert.equal((await call('/app', { method: 'POST', body: {} })).status, 405);
+});
+
+test('the add-on for Chrome is a whole zip that answers only the page it was downloaded from', async () => {
+  const ASSETS = { fetch: async (r: Request) => { const file = `../../dashboard/web/public${new URL(r.url).pathname}`; return existsSync(file) ? new Response(readFileSync(file)) : new Response('', { status: 404 }); } };
+  const r = await withEnv(new Request(HOME + '/connect.zip'), { ASSETS });
+  assert.deepEqual([r.status, r.headers.get('Content-Type'), r.headers.get('Content-Disposition')], [200, 'application/zip', 'attachment; filename="eDots-Connect.zip"']);
+  const bytes = Buffer.from(await r.arrayBuffer()), files: Record<string, Buffer> = {};
+  let at = bytes.readUInt32LE(bytes.length - 6);
+  for (let i = bytes.readUInt16LE(bytes.length - 12); i > 0; i--) {
+    assert.equal(bytes.readUInt32LE(at), 0x02014b50);
+    const size = bytes.readUInt32LE(at + 24), length = bytes.readUInt16LE(at + 28), local = bytes.readUInt32LE(at + 42), name = bytes.toString('utf8', at + 46, at + 46 + length), start = local + 30 + length;
+    files[name] = bytes.subarray(start, start + size);
+    assert.deepEqual([bytes.readUInt32LE(local), crc32(files[name]), bytes.toString('utf8', local + 30, start)], [0x04034b50, bytes.readUInt32LE(at + 16), name]);
+    at += 46 + length;
+  }
+  assert.deepEqual(Object.keys(files), ['manifest.json', 'background.js', 'icon-16.png', 'icon-48.png', 'icon-128.png']);
+  const manifest = JSON.parse(files['manifest.json'].toString());
+  assert.deepEqual(manifest.externally_connectable.matches, [HOME + '/*']);
+  assert.deepEqual([...manifest.permissions, ...manifest.host_permissions], ['cookies', 'scripting', 'https://*.myntrainfo.com/*', 'https://*.myntra.com/*']);
+  // every icon and script the manifest names is in the zip, and the page knows the add-on by the id its key gives
+  for (const f of [...Object.values(manifest.icons), manifest.background.service_worker]) assert.ok(files[f as string], String(f));
+  const id = createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32).replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
+  assert.ok(readFileSync('../../dashboard/web/lib/connect.ts', 'utf8').includes(`'${id}'`));
+  assert.equal((await withEnv(new Request(HOME + '/connect.zip'), {})).status, 503);
 });
 
 test('the address is permanent: the worker keeps its name, needs no secret to work, and the bot sends people there', () => {

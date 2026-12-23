@@ -212,9 +212,7 @@ impl MyntraAds {
     pub fn new(wire: Arc<dyn Wire>, cookies: &Fields) -> Result<Self> {
         let has = |k: &str| cookies.0.iter().any(|(n, v)| n == k && !v.is_empty());
         if !has("erp.at") && !has("session") {
-            return Err(AdsError::SessionExpired(
-                "no Myntra Ads login saved (python scripts/myntra/myntra_session.py ADS)".into(),
-            ));
+            return Err(AdsError::SessionExpired("no Myntra Ads login saved".into()));
         }
         let session = Session::new(wire, Duration::from_secs(60));
         for (k, v) in [
@@ -306,7 +304,7 @@ impl MyntraAds {
         let mut r = self.send(&ask, 3, 5.0, 30.0)?;
         if matches!(r.status, 401 | 403) {
             return Err(AdsError::SessionExpired(format!(
-                "Myntra Ads login ended (HTTP {} on {path}): sign in again and run python scripts/myntra/myntra_session.py ADS",
+                "Myntra Ads login ended (HTTP {} on {path})",
                 r.status
             )));
         }

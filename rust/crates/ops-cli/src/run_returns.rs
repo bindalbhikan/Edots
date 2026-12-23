@@ -85,9 +85,7 @@ fn request_myntra(ctx: &Ctx, account: &str, sale: Span, parts: &[Span], fresh: b
     let worker = Worker::from_env();
     let text = myntra_session_read(&plain, &worker, account);
     if text.trim().is_empty() {
-        return Err(Failed::Expired(format!(
-            "no {account} session saved (python scripts/myntra/myntra_session.py {account})"
-        )));
+        return Err(Failed::Expired(format!("no {account} session saved")));
     }
     let tz = mp::ist();
     let session = mp::parse_session(&text, tz)?;

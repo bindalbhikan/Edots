@@ -26,8 +26,16 @@ export interface Slot {
 export interface Workspace {
   at: number; today: number; since: number; partial?: boolean; workflows: Working[]; runs: Run[]; approvals: Approval[];
   reports: { id: string; name: string; updated: string | null; notes: string[] }[];
-  connections: { name: string; available: boolean; detail: string }[]; schedule: Slot[]; github?: string;
+  connections: Connection[]; schedule: Slot[]; github?: string;
 }
+/** How the login check found a login: works, runs out soon, signed out, could not be checked, or signs in by itself. */
+export type LoginState = 'ok' | 'soon' | 'ended' | 'unsure' | 'info';
+/** In the live overview: a portal login, or the Agent mode phone (without a state). */
+export interface Connection { id?: string; name: string; available: boolean; detail: string; state?: LoginState; checked?: number; connected?: number }
+/** The portal's own sign-in page, the address whose cookies are the login, and how to ask it who signed in (worker/logins.js). */
+export interface PortalWindow { open: string; cookies: string; need: string[]; who: { from: string; url: string; headers: Record<string, string>; find: string[] } }
+/** `window`: a person signs in in the portal's window. `secrets`: eDots signs in itself, with an ID and password kept under these names. */
+export interface Login { id: string; name: string; state: LoginState; detail: string; todo: string; checked: number; connected: number; by: string; window?: PortalWindow; secrets?: string[] }
 
 export interface Action { workflow: string; inputs: string[]; about: string; auto?: boolean; always_ask?: boolean; fields: Record<string, Field> }
 export interface Catalog { operations: Record<string, { permission: string; changes: boolean; about: string }>; actions: Record<string, Action>; schedule: Slot[]; times: string[] }

@@ -263,9 +263,7 @@ pub(crate) fn myntra_portal(
     let plain: std::sync::Arc<dyn ops_core::wire::Wire> = std::sync::Arc::new(ops_core::wire::Live::new()?);
     let text = ops_portals::services::myntra_session_read(&plain, &ops_portals::services::Worker::from_env(), account);
     if text.is_empty() {
-        return Err(PortalError::SessionExpired(format!(
-            "no {account} session saved (python scripts/myntra/myntra_session.py {account})"
-        )));
+        return Err(PortalError::SessionExpired(format!("no {account} session saved")));
     }
     let portal = MyntraPortal::live(&mp::parse_session(&text, mp::ist())?)?;
     portal.check()?;

@@ -5,7 +5,8 @@ import { useMe } from '../../lib/data.ts';
 import { settingsFor } from '../../lib/pages.ts';
 import { Block, Group, PageHead } from '../../ui/blocks.tsx';
 import { Strip } from '../../ui/kit.tsx';
-import { Activity, Alone, Connections, Memory, Phones, You } from './more.tsx';
+import { Connections } from './connections.tsx';
+import { Activity, Alone, Memory, Phones, You } from './more.tsx';
 import { Keys, Model } from './model.tsx';
 import { People, Roles } from './people.tsx';
 

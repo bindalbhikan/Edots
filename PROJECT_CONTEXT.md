@@ -10,6 +10,10 @@ Updated: 23 Dec 2026.
   by every deploy; the first code change went from words to a checked pull request (#15), which waits for the owner's tap.
   Redesigned 23 Dec (owner: "table to table, block to block proper"): every page is made of the same blocks, rows and tables
   (`web/ui/blocks.tsx`), sample data now has the shape of the real numbers. AJIO TAT sends `ours` (late by us or the courier).
+  Phones (23 Dec): one entry per phone by device id and code (migration 0021); `/app` always downloads the newest app.
+  Portal logins (23 Dec, owner: "Connect directly from the dashboard"): true state per login (D1 `portal_login`, migration 0022,
+  written by the login check) and Connect through the eDots add-on for Chrome (`docs/apps/portal-logins.md`). A browser on
+  GitHub was tried and dropped (Myntra blocks it; the owner refused it). First real sign-in by the owner still to come.
 - `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.
 
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now

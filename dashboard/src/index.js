@@ -10,6 +10,7 @@
 //     worker has no secret of its own.
 
 import { clientIp } from "../../worker/guard.js";
+import { zip } from "./zip.js";
 
 // The numbers the workings push to the Telegram worker (its DASH_KEYS), read here from the same KV namespace.
 const KEYS = ["sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
@@ -18,7 +19,7 @@ const KEYS = ["sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
 const PERSON = "__Host-edots", LINK = "bd_session", DAYS = 30;
 
 // What the page may ask of the app API. Everything else (first setup, releases, internal routes) stays out of reach.
-const ID = "[0-9a-f-]{36}";
+const ID = "[0-9a-f-]{36}", CONNECTION = "/api/edots/connectors/[a-z][a-z0-9_]{1,31}";
 const ROUTES = Object.entries({
   "/api/workspace": "GET",
   "/api/workflows/run": "POST",
@@ -42,6 +43,10 @@ const ROUTES = Object.entries({
   [`/api/admin/phones/${ID}`]: "PATCH DELETE",
   "/api/admin/phone-agents": "GET POST",
   [`/api/admin/phone-agents/${ID}`]: "DELETE",
+  "/api/edots/connectors": "GET",
+  [CONNECTION]: "PUT DELETE",
+  [`${CONNECTION}/secret`]: "PUT",
+  [`${CONNECTION}/(check|oauth|session)`]: "POST",
   "/api/auth/change-password": "POST",
 }).map(([path, methods]) => [new RegExp(`^${path}$`), methods.split(" ")]);
 
@@ -52,6 +57,7 @@ export default {
       if (path === "/login") return await linkLogin(request, env, url);
       if (path === "/logout") return new Response(null, { status: 303, headers: cookies({ Location: "/" }, gone(PERSON), gone(LINK)) });
       if (path === "/app" || path === "/api/app") return await phoneApp(request, env, path);
+      if (path === "/connect.zip") return await addon(request, env, url);
       if (!path.startsWith("/api/")) return env.ASSETS ? await env.ASSETS.fetch(request) : problem(404, "Not found.");
       // a change comes only from this page itself: the cookie is SameSite=Strict, and the browser names where it came from
       if (request.method !== "GET" && request.headers.get("Origin") !== url.origin) return problem(403, "This request did not come from the dashboard.");
@@ -88,6 +94,23 @@ async function phoneApp(request, env, path) {
   const file = await env.API.fetch(`https://app-api.internal/api/releases/files/${objectKey}`, { method: request.method, headers: { "CF-Connecting-IP": clientIp(request) } });
   if (!file.ok) return problem(file.status, file.status === 429 ? "Too many downloads from this connection. Try again in an hour." : "The app cannot be downloaded right now. Try again in a minute.");
   return new Response(file.body, { headers: { "Content-Type": "application/vnd.android.package-archive", "Content-Length": String(size), "Content-Disposition": 'attachment; filename="eDots.apk"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+}
+
+// The eDots add-on for Chrome (web/public/connect/, docs/apps/portal-logins.md), for whoever has the address: the same files
+// for everyone, and it answers only the page at the address it was downloaded from.
+const ADDON = ["manifest.json", "background.js", "icon-16.png", "icon-48.png", "icon-128.png"];
+async function addon(request, env, url) {
+  if (!["GET", "HEAD"].includes(request.method)) return problem(405, "Not allowed.");
+  const files = {};
+  for (const name of ADDON) {
+    const file = env.ASSETS ? await env.ASSETS.fetch(new Request(`${url.origin}/connect/${name}`)) : null;
+    if (!file?.ok) return problem(503, "The add-on cannot be downloaded right now. Try again in a minute.");
+    files[name] = new Uint8Array(await file.arrayBuffer());
+  }
+  const manifest = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
+  manifest.externally_connectable.matches = [`${url.origin}/*`];
+  files["manifest.json"] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
+  return new Response(zip(files), { headers: { ...ANSWER, "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="eDots-Connect.zip"' } });
 }
 
 async function api(request, env, url) {

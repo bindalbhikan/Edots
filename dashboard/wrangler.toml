@@ -9,7 +9,7 @@ workers_dev = true
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/login", "/logout", "/app"]
+run_worker_first = ["/api/*", "/login", "/logout", "/app", "/connect.zip"]
 
 # The app API (services/app_api): sign-in with the eDots username, roles, chat, runs, approvals, settings.
 [[services]]

@@ -31,6 +31,7 @@ from pathlib import Path
 from ..core import dashboard, myntra_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, output_dir
+from ..core.failures import CONNECT
 from ..core.xlsx import ACCENT2_HEADER, write_sheets
 from ..portals import myntra_ads as ma
 
@@ -452,9 +453,8 @@ def _run(args, rec) -> int:
         ads = ma.connect()
     except ma.SessionExpired as exc:
         if not args.no_telegram:
-            telegram.send("🔐 <b>Myntra Ads login needed</b>\n" + telegram.esc(str(exc)) +
-                          "\n\nSign in at advertising.myntra.com in Chrome, copy the Cookie header of any "
-                          "spectrum-advertising-api call and run <code>python scripts/myntra/myntra_session.py ADS</code>.")
+            telegram.send("🔐 <b>Myntra Ads login needed</b>\n" + telegram.esc(str(exc)) + "\n\n" +
+                          telegram.esc(CONNECT.format(login="Myntra Ads")))
         raise
     checks: list[str] = []
     data = []

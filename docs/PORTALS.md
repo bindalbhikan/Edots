@@ -7,13 +7,14 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 * Myntra `settlement-pricing/calculate`: `collectionCostAmount` is a share of the Sell Price per style (0 to 2.36 % incl GST;
   `maxCollectionCostAmount` = the cap) and comes off `settlementAmount`; style id 1 always answers 0, so ask with the real style id.
-* **Login**: has a reCAPTCHA, never bypassed. A login made by hand in Chrome is reused: the
-  `cookie:` request header copied from DevTools (Network → a `partnersapi.myntrainfo.com`
-  request), saved with `python scripts/myntra/myntra_session.py [MAIN|DBCC|FMCC]` (no argument = the
-  files `scripts/myntra/main.txt`, `dbcc.txt`, `fmcc.txt`) to the worker KV (`myntra_session`,
-  `myntra_session_dbcc`, `myntra_session_fmcc`; MAIN also the secret `MYNTRA_SESSION_JSON`).
+* **Login**: has a reCAPTCHA, never bypassed. A person's own sign-in is reused: **Connect** on the dashboard opens
+  the portal in a private window of their browser and the eDots add-on hands the login over
+  (`docs/apps/portal-logins.md`), saved in the worker KV (`myntra_session`, `myntra_session_<account>`). By hand:
+  the `cookie:` request header of a `partnersapi.myntrainfo.com` request with
+  `python scripts/myntra/myntra_session.py [ACCOUNT]` (MAIN also into the secret `MYNTRA_SESSION_JSON`).
   Login cookies `erp.at` (3 h), `erp.rt` (24 h), `session` (30 d) are httpOnly and host-only on
-  `partnersapi`: page JavaScript, captures (netcap) and a Chrome extension cannot read them.
+  `partnersapi`: page JavaScript and captures (netcap) cannot read them, only a browser add-on that was given that address
+  (`chrome.cookies`). Who is signed in: `GET /api/boot/partners` with the app's headers, `sellerId`.
 * **Keeping it alive**: every run that uses a session saves the cookies the portal renewed back
   to the worker (`save_to_worker`); the 7 AM and 3:30 PM runs touch all three accounts. A session
   used twice a day has lasted for days. **Do not log out of the portal** — that ends the bot's
@@ -226,8 +227,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 ## Myntra Ads (Mint Advantage) — `portals/myntra_ads.py`
 
 * `advertising.myntra.com`, API `spectrum-advertising-api.myntra.com/api` (`myntra-ads`). Login = the owner's own
-  sign-in cookies (`erp.at`, `erp.rt`, `session`, `_xsrf`; 30 days from the last use), saved with
-  `scripts/myntra/myntra_session.py ADS` to the worker (KV `myntra_ads_session`). Myntra refuses a bot's sign-in
+  sign-in cookies (`erp.at`, `erp.rt`, `session`, `_xsrf`; 30 days from the last use), taken over with **Connect** on
+  the dashboard (`docs/apps/portal-logins.md`) into the worker (KV `myntra_ads_session`). Myntra refuses a bot's sign-in
   (headless browser: HTTP/2 error; plain HTTP: the login POST hangs; 9 Dec 2026): never worked around.
 * Headers: `x-myntra-app-name: mintadvantage`, `X-Requested-With`, and on every `/mint/` call `ad-account-id` (AA…)
   + `business-account-id` (BA…): without them HTTP 403. The ids come from `GET /boot/mintadvantage`

@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import actions from '../../worker/actions.json' with { type: 'json' };
+import { loginId } from '../../worker/logins.js';
 import { numbers, workspace } from '../web/dev/mock.ts';
 import { allAccounts, daySentence, greeting, growth, headlines, needs, worth } from '../web/lib/brief.ts';
 import { commandsFor, score } from '../web/lib/commands.ts';
+import { stoppedBy } from '../web/lib/connect.ts';
 import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
 import { aboutOf, askFor, calm, inputsOf, plainName } from '../web/lib/names.ts';
 import { onePerPhone } from '../web/lib/phones.ts';
 import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
-import type { Action, Phone, PhoneAgent, Slot, Workspace } from '../web/lib/types.ts';
+import type { Action, LoginState, Phone, PhoneAgent, Slot, Workspace } from '../web/lib/types.ts';
 
 // 23 Dec 2026, a Wednesday; ist('15:40') = that time in India
 const ist = (time: string, date = '2026-12-23') => Date.parse(`${date}T${time}:00+05:30`);
@@ -67,6 +69,7 @@ const now = ist('15:40');
 const base = (more: Partial<Workspace> = {}): Workspace => ({ at: now, today: ist('00:00'), since: 0, github: 'ok', approvals: [], reports: [], connections: [], schedule: [], runs: [],
   workflows: [{ id: 'sale', name: 'Reports - Daily sale', file: 'sale.yml', marketplace: 'All', status: 'completed', updated: null, action: 'sale', auto: true, fields: {} }], ...more });
 const run = (time: string, status: 'completed' | 'failed' | 'running' = 'completed') => ({ id: time, controllable: true, action: 'sale', workflow: 'Reports - Daily sale', marketplace: 'All', status, started: new Date(ist(time)).toISOString(), ended: null, minutes: 3, note: '', url: '' });
+const login = (name: string, state: LoginState, more: { checked?: number; connected?: number } = {}) => ({ id: loginId(name), name, state, available: state !== 'ended', detail: '', checked: ist('08:02'), connected: 0, ...more });
 describe('the day', () => {
   test('a scheduled working that did not start is named; one that did, runs later or may stay out is not', () => {
     const states = (ws: Workspace) => marksOfDay(ws, now).map((m) => m.state);
@@ -86,15 +89,45 @@ describe('the day', () => {
   });
   test('what needs the owner: approvals first, then ready changes, failures not made good since, and lost logins', () => {
     const failing = base({ runs: [run('14:00', 'failed'), run('09:00')], approvals: [{ id: 'a', action: 'sale', inputs: {}, summary: '', workflow: 'sale.yml', at: 1, expires: now + 1 }, { id: 'old', action: 'sale', inputs: {}, summary: '', workflow: 'sale.yml', at: 1, expires: now - 1 }],
-      connections: [{ name: 'Myntra FMCC', available: false, detail: '' }, { name: 'Agent mode phone', available: false, detail: '' }] });
+      connections: [login('Myntra FMCC', 'ended'), login('Slikk', 'info'), login('AJIO SRM', 'unsure'), login('AJIO', 'ok'), { name: 'Agent mode phone', available: false, detail: '' }] });
     failing.workflows[0].status = 'failed';
     const ready = { at: now, lively: false, deploys: [], tests: null, items: [{ key: 'pr-1', state: 'ready', title: 'x', kind: 'asked', updated: 1 }, { key: 'pr-2', state: 'live', title: 'y', kind: 'asked', updated: 1 }] } as any;
-    expect(needs(failing, ready, [], now).map((n) => n.key)).toEqual(['approval-a', 'pr-1', 'run-14:00', 'login-Myntra FMCC']);
+    expect(needs(failing, ready, [], now).map((n) => n.key)).toEqual(['approval-a', 'pr-1', 'login-myntra_fmcc', 'run-14:00']);
     const fixed = base({ runs: [run('15:00'), run('14:00', 'failed')] });
     expect(needs(fixed, undefined, [], now)).toEqual([]);
     // a phone waits until someone lets it in; one that is in, or blocked, needs nothing
     const phone = { id: 'p1', name: 'Desk', firstSeen: now, lastSeen: now, sent: 0, blocked: false, approved: false, appVersion: null, revision: 1 };
     expect(needs(fixed, undefined, [], now, [phone, { ...phone, id: 'p2', approved: true }, { ...phone, id: 'p3', blocked: true }]).map((n) => n.key)).toEqual(['phone-p1']);
+  });
+});
+
+describe('a login that ended', () => {
+  const stop = (cause: string, time = '14:00') => ({ ...run(time, 'failed'), why: { what: '', cause, affected: '' } });
+  const day = (one: ReturnType<typeof stop>, ...logins: ReturnType<typeof login>[]) => { const ws = base({ runs: [one], connections: logins }); ws.workflows[0].status = 'failed'; return needs(ws, undefined, [], now); };
+  test('which login a failed run stopped at, by the reason written down for it', () => {
+    const by = (name: string, cause: string, state = 'ok') => stoppedBy({ name, state }, stop(cause));
+    expect(by('Myntra Ads', 'The Myntra Ads login has ended')).toBe('surely');
+    expect(by('Myntra MAIN', 'The Myntra Ads login has ended')).toBe(false);
+    expect(by('Myntra DBCC', 'No Myntra login is saved for DBCC')).toBe('surely');
+    expect(by('Myntra API EXIM', "OMSGuru's Myntra API token for EXIM has run out")).toBe('surely');
+    expect([by('Myntra EXIM', "OMSGuru's Myntra API token for EXIM has run out"), by('OMSGuru', "OMSGuru's Myntra API token for EXIM has run out")]).toEqual([false, false]);
+    expect([by('AJIO', "SRM refused the bot's login"), by('AJIO', "AJIO refused the bot's login"), by('AJIO SRM', "AJIO refused the bot's login")]).toEqual([false, 'surely', false]);
+    // no account is named: only the accounts known to be signed out
+    expect([by('Myntra MAIN', 'A Myntra partner portal login has ended'), by('Myntra FMCC', 'A Myntra partner portal login has ended', 'ended'), by('Myntra Ads', 'A Myntra partner portal login has ended', 'ended')]).toEqual([false, 'maybe', false]);
+    // a portal that stumbled for a moment, or something else that went wrong
+    expect([by('OMSGuru', 'OMSGuru logged the bot out during the run'), by('Flipkart', "Flipkart's sign-in page failed for a moment"), by('ERP', 'The ERP answered HTTP 500')]).toEqual([false, false, false]);
+  });
+  test('the workings it stopped stand in its line; once someone has signed in they can run again', () => {
+    expect(day(stop('The Myntra Ads login has ended'), login('Myntra Ads', 'ended'))).toMatchObject([{ kind: 'login', id: 'myntra_ads', title: 'Myntra Ads is signed out', detail: 'Daily sale stopped because of it.' }]);
+    // it ended after the last look at the logins: the failed run knows better
+    expect(day(stop('The Myntra Ads login has ended'), login('Myntra Ads', 'ok'))).toMatchObject([{ kind: 'login', ended: true }]);
+    expect(day(stop('The Myntra Ads login has ended'), login('Myntra Ads', 'ended', { connected: now - 60_000 }))).toMatchObject([{ kind: 'failed', login: { name: 'Myntra Ads', is: 'tried' } }]);
+    expect(day(stop('The Myntra Ads login has ended'), login('Myntra Ads', 'ok', { connected: now - 60_000, checked: now - 1000 }))).toMatchObject([{ kind: 'failed', login: { name: 'Myntra Ads', is: 'works' } }]);
+    // the check that should try the new login never answered: the last thing known counts again
+    expect(day(stop('The Myntra Ads login has ended', '09:00'), login('Myntra Ads', 'ended', { connected: now - 20 * 60_000 })).map((n) => n.kind)).toEqual(['login']);
+  });
+  test('one that runs out soon is said before it does; what signs in by itself or could not be looked at needs nobody', () => {
+    expect(day(run('15:00') as any, login('Myntra DBCC', 'soon'), login('Slikk', 'info'), login('ERP', 'unsure')).filter((n) => n.kind === 'login')).toMatchObject([{ id: 'myntra_dbcc', ended: false, title: 'The login of Myntra DBCC runs out soon' }]);
   });
 });
 

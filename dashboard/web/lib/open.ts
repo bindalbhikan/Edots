@@ -2,10 +2,21 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useLocation, useSearchParams } from 'wouter';
 
-export type Panel = { run?: string; working?: string; ask?: string };
+export type Panel = { run?: string; working?: string; ask?: string; connect?: string };
 export function useOpen() {
   const [, set] = useSearchParams();
   return useCallback((panel: Panel = {}) => set(new URLSearchParams(panel as Record<string, string>), { replace: true }), [set]);
+}
+// Pressing Connect starts the sign-in at once; the same panel opened by a reload or a link waits for a press.
+let pressed = '';
+export function useConnect() {
+  const open = useOpen();
+  return useCallback((login: string) => { pressed = login; open({ connect: login }); }, [open]);
+}
+export function pressedConnect(login: string) {
+  const yes = pressed === login;
+  pressed = '';
+  return yes;
 }
 // The conversation beside Today stays open until it is closed there; this device remembers it.
 const CHAT = 'edots-chat', watching = new Set<() => void>();

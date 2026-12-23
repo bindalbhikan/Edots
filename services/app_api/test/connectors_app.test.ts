@@ -139,6 +139,22 @@ test('Check again is forwarded for a session portal and audited', async () => {
   assert.deepEqual(audit.results.map((r) => r.target_id), ['myntra_dbcc']);
 });
 
+test('a sign-in from the portal window goes on with who made it; the record holds no cookie', async () => {
+  const path = '/api/edots/connectors/myntra_dbcc/session', cookies = [{ name: 'session', value: 'secret-cookie-value' }];
+  assert.equal((await call(path, 'POST', { cookies, seller: '1' }, reader)).status, 403);
+  assert.equal((await call(path, 'POST', { cookies, seller: '1' })).status, 401);
+  // a login is longer than other requests may be
+  const long = [...cookies, { name: 'long', value: 'x'.repeat(40_000) }];
+  assert.equal((await read(await call(path, 'POST', { cookies: long, seller: '19170', from: 'phone', by: 'someone else' }, manager))).name, 'Myntra MAIN');
+  const last = (await forwarded()).at(-1)!;
+  assert.deepEqual([last.path, last.body.by, last.body.seller, last.body.cookies.length], [path, 'Test User', '19170', 2]);
+  assert.match((await read(await call(path, 'POST', { cookies, seller: '999' }, manager), 409)).error, /seller 999/);
+  await read(await call(path, 'POST', { cookies: 'x', seller: '1' }, manager), 400);
+  await read(await call(path, 'POST', { cookies: [{ value: 'x'.repeat(120_000) }], seller: '1' }, manager), 413);
+  const { results } = await db.prepare("SELECT target_id,detail FROM app_audit WHERE action='portal.connect'").all();
+  assert.deepEqual(results.map((r) => [r.target_id, JSON.parse(String(r.detail))]), [['myntra', { from: 'phone' }]], 'under the account it was saved for');
+});
+
 test('agent-only routes and bad ids are refused before the worker', async () => {
   const before = (await forwarded()).length;
   for (const [path, method] of [['/api/edots/connectors/google/access', 'POST'], ['/api/edots/connectors/google/tools', 'PUT'],

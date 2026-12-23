@@ -381,6 +381,18 @@ test('a saved login whose body is not a JSON object is refused with 400, not a c
     assert.equal((await save('/api/myntra-session?account=main', body)).status, 400, body);
   }
   assert.equal((await save('/api/myntra-session?account=main', '{"cookies":[{"name":"a","value":"b"}],"source":"bot"}')).status, 200);
+  assert.equal((await save('/api/myntra-session?account=../sale', '{"cookies":[{"name":"a","value":"b"}]}')).status, 404);
+
+  // a run that began before a person signed in again: its older login never replaces the new one
+  const login = (source: string, value: string, expires: number) => JSON.stringify({ source, cookies: [{ name: 'session', value, expires }] });
+  const now = async () => JSON.parse((await kv.get('myntra_session_newone'))!).cookies[0].value;
+  await kv.put('myntra_session_newone', login('window', 'new', 2_000_000_000));
+  assert.equal((await save('/api/myntra-session?account=newone', login('bot', 'old', 1_999_000_000))).status, 200);
+  assert.equal(await now(), 'new');
+  await save('/api/myntra-session?account=newone', login('bot', 'renewed', 2_000_000_300));
+  assert.equal(await now(), 'renewed');
+  await save('/api/myntra-session?account=newone', login('bot', 'later', 1_999_000_000));
+  assert.equal(await now(), 'later', "a bot's own save is replaced as before");
 });
 
 test('a command refuses a date or month that does not exist and a range that runs backwards', async () => {

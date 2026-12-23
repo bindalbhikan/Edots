@@ -1,13 +1,16 @@
 // What the page reads, how long it stays fresh, and how often it is asked again. Nothing is asked while the page is hidden.
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, control, get, post, remove } from './api.ts';
-import type { ApiKey, AuditEvent, Catalog, Changes, Message, Note, Numbers, Person, Phone, PhoneAgent, Role, Rule, Session, Settings, Steps, User, Workspace } from './types.ts';
+import { isTried } from './connect.ts';
+import type { ApiKey, AuditEvent, Catalog, Changes, Login, Message, Note, Numbers, Person, Phone, PhoneAgent, Role, Rule, Session, Settings, Steps, User, Workspace } from './types.ts';
 
 export const client = new QueryClient({
   defaultOptions: { queries: { staleTime: 10_000, retry: (n, e) => n < 2 && (e as ApiError).status >= 500, refetchOnWindowFocus: true } },
 });
 
 export const can = (user: User | undefined, permission: string) => Boolean(user && user.status === 'active' && user.permissions.includes(permission));
+/** Who may make a portal login new. */
+export const mayConnect = (user: User | undefined) => can(user, 'edots.manage') || can(user, 'agent.manage');
 
 export const useSession = () => useQuery({
   queryKey: ['session'], staleTime: 5 * 60_000,
@@ -73,6 +76,12 @@ export const useRoles = simple('roles', 'roles.manage', () => get<{ roles: Role[
 export const useAudit = simple('audit', 'users.manage', () => get<{ events: AuditEvent[] }>('/api/admin/audit'), (r) => r.events);
 export const usePhones = simple('phones', 'phone.manage', () => get<{ phones: Phone[] }>('/api/admin/phones'), (r) => r.phones);
 export const usePhoneAgents = simple('phone-agents', 'phone.manage', () => get<{ agents: PhoneAgent[] }>('/api/admin/phone-agents'), (r) => r.agents);
+/** Every portal login and how it is made new, for whoever may do that. `close`: someone waits for a result right now. */
+export const useLogins = (close = false) => {
+  const me = useMe();
+  return useQuery({ queryKey: ['connections'], enabled: mayConnect(me), queryFn: () => get<{ logins: Login[] }>('/api/edots/connectors'),
+    refetchInterval: ({ state: { data } }) => (close || data?.logins.some((l) => isTried(l, Date.now())) ? 5_000 : 60_000) });
+};
 export const usePeople = (search: string, page: number) => {
   const me = useMe();
   return useQuery({ queryKey: ['people', search, page], enabled: can(me, 'users.manage'), placeholderData: (old) => old,
@@ -94,6 +103,7 @@ export const startWorking = ({ action, inputs }: { action: string; inputs: Recor
   post<Started>('/api/workflows/run', { action, inputs, preview: false });
 export const stopRun = (runId: string) => control('workflow.cancel', { runId });
 export const runAgain = (runId: string) => control('workflow.rerun', { runId });
+export const checkLogin = (id: string) => post(`/api/edots/connectors/${id}/check`);
 export const decide = ({ id, approve }: { id: string; approve: boolean }) => post('/api/approvals/decide', { id, approve });
 export const askAgent = (text: string) => post<{ id: string; run?: string }>('/api/agent/chat', { text });
 export const stopAnswer = () => remove('/api/agent/chat');

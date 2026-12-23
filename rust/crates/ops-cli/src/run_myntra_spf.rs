@@ -142,9 +142,7 @@ fn plain() -> Result<Arc<dyn Wire>> {
 fn portal<'a>(ctx: &'a Ctx, account: &str) -> Result<Live<'a>> {
     let text = services::myntra_session_read(&plain()?, &Worker::from_env(), account);
     if text.trim().is_empty() {
-        return Err(any(PortalError::SessionExpired(format!(
-            "no {account} session saved (python scripts/myntra/myntra_session.py {account})"
-        ))));
+        return Err(any(PortalError::SessionExpired(format!("no {account} session saved"))));
     }
     let session = mp::parse_session(&text, mp::ist()).map_err(any)?;
     let p = MyntraPortal::live(&session).map_err(any)?;

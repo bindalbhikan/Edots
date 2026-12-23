@@ -208,6 +208,8 @@
   .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; } .setting > div:first-child { min-width: 0; overflow-wrap: anywhere; } .setting strong { font-weight: 560; } .setting small { display: block; } .setting time { white-space: nowrap; font-size: .9375rem; }
   .setting > .acts { flex: none; flex-wrap: nowrap; }
   .phones small, .logins small { display: block; }
+  .connect { display: grid; gap: 1.25rem; } .connect .waiting { padding: 0; } .connect .lines { margin: 0; } .connect .lines > li { padding: .625rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .connected { font-size: 1.125rem; font-weight: 560; }
   .order li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3rem; } .order .acts { flex-wrap: nowrap; gap: 0; margin-right: -.625rem; }
 
   /* ---- narrower: the conversation leaves the page and opens as a panel; blocks stand below each other */

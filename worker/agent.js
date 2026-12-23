@@ -39,6 +39,7 @@
 import { makeControl, ControlError, accepted, effectiveSchedule, startedRun } from "./control.js";
 import { makeChanges } from "./changes.js";
 import { clientIp, deviceOf, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
+import { makeLogins } from "./logins.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
 
@@ -682,8 +683,7 @@ export function makeAgent({
     : r.conclusion === "success" ? "completed" : r.conclusion === "cancelled" || r.conclusion === "skipped" ? "partial" : "failed";
   const REPORT_KEYS = { sale: "Sale report", sale_today: "Sale today", vms: "Myntra VMS", vms_erp: "VMS vs ERP", returns: "Returns",
     returns_year: "Returns (year)", ajio_tat: "AJIO TAT", ajio_spf: "AJIO SPF", myntra_spf: "Myntra SPF", ajio_ads: "AJIO ads" };
-  const SESSIONS = { myntra_session: "Myntra MAIN", myntra_session_dbcc: "Myntra DBCC", myntra_session_fmcc: "Myntra FMCC",
-                     myntra_session_exim: "Myntra EXIM" };
+  const logins = makeLogins({ db, kv });
 
   const fileOf = (x) => String(x.path || "").split("/").pop().split("@")[0];
   const DAY = 86_400_000, IST = 19_800_000, HOUR = 3_600_000;
@@ -692,7 +692,7 @@ export function makeAgent({
   const briefRun = (r) => ({ id: String(r.id), workflow: r.workflow_id, file: fileOf(r), name: r.name, status: runStatus(r), note: r.conclusion || r.status,
     started: r.run_started_at || r.created_at, updated: r.updated_at, done: r.status === "completed", url: r.html_url });
 
-  // What changes rarely, read every 5 minutes: the workflows, the reports' times and the saved logins.
+  // What changes rarely, read every 5 minutes: the workflows and the reports' times.
   async function slowPart(env) {
     const kept = await cached(env, "workspace:slow", 300_000);
     if (kept) return kept;
@@ -701,9 +701,7 @@ export function makeAgent({
     const values = (keys) => Promise.all(Object.entries(keys).map(async ([key, name]) => ({ key, name, value: await env[kv].get(key, "json") })));
     const reports = (await values(REPORT_KEYS)).filter((r) => r.value).map(({ key, name, value }) => (
       { id: key, name, updated: value.published_at || null, notes: Array.isArray(value.notes) ? value.notes.slice(0, 5) : [] }));
-    const sessions = (await values(SESSIONS)).map(({ name, value }) => (        // the session's time only: its cookies never leave
-      { name, available: Boolean(value && value.cookies), detail: value?.savedAt ? `session saved ${value.savedAt}` : "no session" }));
-    const out = { workflows, reports, sessions, status: res.status };
+    const out = { workflows, reports, status: res.status };
     if (res.ok) await keep(env, "workspace:slow", out);
     return out;
   }
@@ -757,12 +755,12 @@ export function makeAgent({
     if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     // seconds only: 12 while something runs, else 45
     const kept = await cached(env, "workspace", (v) => v.partial ? 2_000 : v.runs.some((r) => r.status === "running") ? 12_000 : 45_000);
-    if (kept) return Response.json(kept);
+    if (kept) return Response.json({ ...kept, connections: await connections(env) });
     const allowed = actions(env), now = Date.now(), today = dayStart(now);
     // only runs someone or the schedule started: the watcher checks every run with a run of its own, which would fill the page
-    const [slow, rules, runRes, active, approvals, why, phone] = await Promise.all([slowPart(env), control.rules(env),
+    const [slow, rules, runRes, active, approvals, why] = await Promise.all([slowPart(env), control.rules(env),
       github(env, `/repos/${repo}/actions/runs?event=workflow_dispatch&per_page=80&exclude_pull_requests=true`),
-      effectiveSchedule(env[db], schedule), waitingApprovals(env, allowed), incidents(env, now - 3 * DAY), env[kv].get("phone_seen", "json")]);
+      effectiveSchedule(env[db], schedule), waitingApprovals(env, allowed), incidents(env, now - 3 * DAY)]);
     const byFile = Object.fromEntries(rules.map((r) => [r.workflow, { key: r.action, auto: !r.ask, fields: allowed[r.action].fields || {} }]));
     const page = runRes.ok ? ((await runRes.json()).workflow_runs || []).map(briefRun) : [];
     const listed = slow.workflows.filter((w) => !PLUMBING.has(w.file));
@@ -781,14 +779,19 @@ export function makeAgent({
         status: r.status, started: r.started, ended: r.done ? r.updated : null,
         minutes: r.done ? Math.max(0, Math.round((Date.parse(r.updated) - Date.parse(r.started)) / 60000)) : null,
         note: r.note, url: r.url, ...(why[r.id] ? { why: why[r.id] } : {}) }));
-    const connections = [...slow.sessions, { name: "Agent mode phone", available: Boolean(phone && now - phone.at < 15 * 60 * 1000),
-      detail: phone ? `${phone.device || "phone"} · last seen ${new Date(phone.at).toISOString()}` : "never seen" }];
     // every run since `since` is in the list: only from there on can the page say that a scheduled one did not start
     const since = page.length < 80 ? 0 : Math.min(...page.map((r) => Date.parse(r.started)));
-    const out = { at: now, today, since, ...(partial ? { partial } : {}), workflows, runs, approvals, reports: slow.reports, connections, schedule: active,
+    const out = { at: now, today, since, ...(partial ? { partial } : {}), workflows, runs, approvals, reports: slow.reports, schedule: active,
                   github: slow.status === 200 && runRes.ok ? "ok" : `GitHub said ${slow.status}/${runRes.status}` };
     if (runRes.ok) await keep(env, "workspace", out);
-    return Response.json(out);
+    return Response.json({ ...out, connections: await connections(env) });
+  }
+  // The portal logins as the login check found them, and the Agent mode phone: read at each look, so a login made new shows at once.
+  async function connections(env) {
+    const [found, phone] = await Promise.all([logins.states(env), env[kv].get("phone_seen", "json")]);
+    return [...found.map((l) => ({ id: l.id, name: l.name, state: l.state, available: ["ok", "soon", "info"].includes(l.state), detail: l.detail || `checked ${new Date(l.checked).toISOString()}`,
+      checked: l.checked, connected: l.connected })), { name: "Agent mode phone", available: Boolean(phone && Date.now() - phone.at < 15 * 60 * 1000),
+      detail: phone ? `${phone.device || "phone"} · last seen ${new Date(phone.at).toISOString()}` : "never seen" }];
   }
 
   // A run asked by an app user with workflows.run (the app API checked it): their tap is the approval.

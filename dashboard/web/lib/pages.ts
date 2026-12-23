@@ -30,7 +30,7 @@ export const SETTINGS: { id: string; label: string; about: string; permission: s
   { id: 'people', label: 'People', about: 'Who may sign in here and in the app.', permission: 'users.manage', words: 'users accounts add' },
   { id: 'roles', label: 'Roles', about: 'What each role may see and do.', permission: 'roles.manage', words: 'permissions rights' },
   { id: 'phones', label: 'Phones', about: 'Phones with the eDots app. They can pass their SMS on to the SMS sheet, portal codes too, and read a portal that refuses eDots its own connection.', permission: 'phone.manage', words: 'sms otp agent mode' },
-  { id: 'connections', label: 'Connections', about: 'The portal logins eDots uses.', permission: 'connections.read', words: 'logins sessions portals' },
+  { id: 'connections', label: 'Connections', about: 'The portals eDots signs in to. When a login has ended, sign in again here.', permission: 'connections.read', words: 'logins sessions portals connect reconnect sign in myntra ajio flipkart omsguru' },
   { id: 'activity', label: 'Activity', about: 'Who did what, newest first.', permission: 'users.manage', words: 'audit history log' },
 ];
 export const settingsFor = (me?: User) => SETTINGS.filter((p) => !p.permission || can(me, p.permission));

@@ -10,7 +10,7 @@ import { HttpError, identity, PERMISSIONS, requireGrant, requireNotSelf, require
 const json = (value: unknown, status = 200) => Response.json(value, { status });
 const publicAuthPaths = new Set(['/sign-up/email', '/sign-in/email', '/sign-in/username', '/sign-out', '/get-session',
   '/change-password']);
-async function body(request: Request): Promise<Record<string, unknown>> {
+async function body(request: Request, limit = 16384): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new HttpError(415, 'Use JSON.');
   const reader = request.body?.getReader();
   if (!reader) throw new HttpError(400, 'A request body is required.');
@@ -20,7 +20,7 @@ async function body(request: Request): Promise<Record<string, unknown>> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > 16384) { await reader.cancel(); throw new HttpError(413, 'Request too large.'); }
+    if (size > limit) { await reader.cancel(); throw new HttpError(413, 'Request too large.'); }
     chunks.push(value);
   }
   try {

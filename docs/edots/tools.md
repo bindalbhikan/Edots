@@ -149,7 +149,7 @@ check, SPF ...). eDots reads them there, so it answers with a finished report's 
 ## portal_logins
 
 `edots_connectors::tools::PortalLogins`: each portal login (Myntra MAIN / DBCC / FMCC / EXIM, AJIO, Flipkart ...) as
-the last login check saved it on the worker (`PUT /api/edots/connectors/portal-status`): connected, ended or error,
+the last login check saved it on the worker (D1 `portal_login`, `PUT /api/edots/connectors/portal-status`): connected, ended or error,
 what to do, and when it was checked. Read-only; the `logins` action runs a fresh check.
 
 Report sheets are shown compactly (`files::row_text`: trailing empty cells and empty rows left out), and agent

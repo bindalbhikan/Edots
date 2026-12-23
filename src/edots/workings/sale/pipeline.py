@@ -194,9 +194,7 @@ def session_alert(alerts: list[str]) -> str:
         "🔐 <b>Myntra partner portal session</b>",
         *(f"• {telegram.esc(a)}" for a in alerts),
         "",
-        "Renew it: log in on the Myntra partner portal with that account, copy the <code>cookie:</code> "
-        "request header (DevTools > Network > a partnersapi request), then run "
-        "<code>python scripts/myntra/myntra_session.py ACCOUNT</code> (MAIN / DBCC / FMCC).",
+        "Renew it: press Connect beside that account on the dashboard (Settings &gt; Connections).",
     ])
 
 

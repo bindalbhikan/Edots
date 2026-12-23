@@ -27,15 +27,15 @@ class Cause:
     again: bool = False  # True = running the work again is enough (the next run signs in anew)
 
 
-MYNTRA_LOGIN = ("Sign in to that Myntra partner account in Chrome, then run "
-                "python scripts/myntra/myntra_session.py {account} on the PC")
+# the one place a person signs in to a portal again (docs/apps/portal-logins.md)
+CONNECT = "Press Connect beside {login} on the dashboard (Settings > Connections)"
+MYNTRA_LOGIN = CONNECT.format(login="Myntra {account}")
 
 # (pattern, cause); the first pattern that matches wins, so the specific ones come first
 KNOWN: list[tuple[re.Pattern, Cause]] = [(re.compile(p, re.I), c) for p, c in [
     (r"Myntra Ads (login ended|boot call has no user)|no Myntra Ads login saved",
      Cause("Myntra Ads", "The Myntra Ads login has ended",
-           "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run "
-           "python scripts/myntra/myntra_session.py ADS on the PC")),
+           CONNECT.format(login="Myntra Ads"))),
     (r"OMSGuru's Myntra API token for (\w+) expired|OMSGuru channel \S+ \((\w+)\) holds no Myntra API token",
      Cause("Myntra Seller API", "OMSGuru's Myntra API token for {account} has run out",
            "Reconnect the {account} Myntra channel in OMSGuru (its channel settings), so OMSGuru gets a new token")),

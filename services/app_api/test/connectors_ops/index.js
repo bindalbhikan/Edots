@@ -24,7 +24,7 @@ export default {
       // a careless worker would leak these; the app API must strip them
       return Response.json({ connectors: [...connectors.values()].map((c) => ({ ...c, secret_ct: 'xx', access_ct: 'yy' })), catalog });
     }
-    const m = path.match(/^\/api\/edots\/connectors\/([a-z][a-z0-9_]{1,31})(?:\/(secret|oauth|check))?$/);
+    const m = path.match(/^\/api\/edots\/connectors\/([a-z][a-z0-9_]{1,31})(?:\/(secret|oauth|check|session))?$/);
     if (!m) return Response.json({ error: 'not found' }, { status: 404 });
     const [, id, extra] = m;
     const saved = connectors.get(id);
@@ -54,6 +54,10 @@ export default {
       }
       if (id === 'huggingface') return Response.json({ fallback: 'token', error: 'No MCP sign-in; paste a token instead.' });
       return Response.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?state=test-${id}` });
+    }
+    if (extra === 'session' && request.method === 'POST') {
+      if (input.seller === '999') return Response.json({ error: 'This is seller 999' }, { status: 409 });
+      return Response.json({ id: 'myntra', name: 'Myntra MAIN', seller: input.seller, checking: true });
     }
     if (extra === 'check' && request.method === 'POST') {
       if (!['myntra', 'myntra_dbcc', 'ajio', 'flipkart'].includes(id)) {

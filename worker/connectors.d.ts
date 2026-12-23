@@ -27,6 +27,8 @@ export function googleScopes(services?: string[]): string;
 export function makeConnectors(options?: {
   token?: (env: Record<string, unknown>) => string | undefined;
   db?: string;
+  kv?: string;
+  tell?: (env: Record<string, unknown>, login: string, by: string) => Promise<unknown>;
   dispatch?: (env: Record<string, unknown>, workflow: string, inputs: Record<string, string>) => Promise<unknown>;
   fetchImpl?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   bodyLimit?: number;

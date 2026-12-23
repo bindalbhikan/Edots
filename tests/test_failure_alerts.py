@@ -10,9 +10,9 @@ from edots.workings.core.app import failure_message
 
 def test_known_causes_say_what_to_do():
     ads = failures.explain("SessionExpired: Myntra Ads login ended (HTTP 403 on /boot/mintadvantage): sign in again")
-    assert ads and ads.portal == "Myntra Ads" and "myntra_session.py ADS" in ads.todo and not ads.again
-    dbcc = failures.explain("SessionExpired: no DBCC session saved (python scripts/myntra/myntra_session.py DBCC)")
-    assert dbcc and dbcc.portal == "Myntra DBCC" and "myntra_session.py DBCC" in dbcc.todo
+    assert ads and ads.portal == "Myntra Ads" and "Connect beside Myntra Ads" in ads.todo and not ads.again
+    dbcc = failures.explain("SessionExpired: no DBCC session saved")
+    assert dbcc and dbcc.portal == "Myntra DBCC" and "Connect beside Myntra DBCC" in dbcc.todo
     oms = failures.explain("OmsGuruError: Session expired / not logged in (redirected to /login)")
     assert oms and oms.again and not oms.owner
     secret = failures.explain("MissingLogin: AJIO_USERNAME / AJIO_PASSWORD not set")
@@ -26,14 +26,14 @@ def test_known_causes_say_what_to_do():
 def test_the_failure_message_names_the_cause_and_the_step():
     msg = failure_message("Myntra Ads report", RuntimeError("Myntra Ads login ended (HTTP 403 on /boot): sign in"))
     assert "Myntra Ads report failed" in msg and "🔍 Cause: The Myntra Ads login has ended" in msg
-    assert "👉 Do: Sign in at advertising.myntra.com" in msg
+    assert "👉 Do: Press Connect beside Myntra Ads" in msg
     plain = failure_message("Sale", ValueError("bad sheet"))
     assert "Cause" not in plain and "bad sheet" in plain
 
 
 def test_the_watcher_reads_the_known_causes():
     assert config.get().watch_hints == "edots.workings.core.failures"
-    assert "myntra_session.py ADS" in watch.known_hint("ERROR SessionExpired: Myntra Ads login ended (HTTP 403)")
+    assert "Connect beside Myntra Ads" in watch.known_hint("ERROR SessionExpired: Myntra Ads login ended (HTTP 403)")
     assert watch.known_hint("ERROR ValueError: something") == ""
     alert = watch.plain_alert({}, ["conclusion failure"],
                               "3 ERROR lines, 3 shown\n10:00:00 ERROR Myntra Ads login ended (HTTP 403 on /x)", "down")

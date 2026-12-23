@@ -3,9 +3,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../web/app.tsx';
-import { answer, numbers, owner } from '../web/dev/mock.ts';
+import { answer, freshLogins, numbers, owner, workspace } from '../web/dev/mock.ts';
 import { client } from '../web/lib/data.ts';
 import type { User } from '../web/lib/types.ts';
+
+// the afternoon of one Wednesday, whatever the real hour: the sample day's runs are always there
+vi.hoisted(() => vi.setSystemTime(new Date('2026-12-23T15:40:00+05:30')));
 
 type Sent = { method: string; path: string; body: any };
 let sent: Sent[] = [], instead: (r: Sent) => { status: number; value: unknown } | undefined = () => undefined;
@@ -15,6 +18,7 @@ const changed = () => sent.filter((s) => s.method !== 'GET' && !(s.path === '/ap
 beforeEach(() => {
   sent = []; instead = () => undefined;
   answer('POST', '/api/session', {});                  // signed in, unless a test says otherwise
+  freshLogins();
   localStorage.clear(); history.replaceState(null, '', '/');
   // jsdom has no top layer
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -155,13 +159,14 @@ describe('changing things', () => {
     expect(within(row).queryByRole('button', { name: 'Make it live' })).toBeNull();
   });
   test('asking for a change from a failed run brings the cause along', async () => {
+    instead = (r) => (r.path === '/api/workspace' ? { status: 200, value: { ...workspace(), connections: [] } } : undefined);
     open();
     const row = (await screen.findByRole('heading', { name: 'Myntra ads report failed' })).closest('li')!;
     await press('What happened', within(row));
     await press('Ask for a fix');
     const box = await screen.findByRole('textbox', { name: 'What should change?' }) as HTMLTextAreaElement;
     expect(box.value).toContain('Myntra ads report failed');
-    expect(box.value).toContain('The portal asked for a new sign-in, so no report was read.');
+    expect(box.value).toContain('The Myntra Ads login has ended.');
     await press('Ask for it');
     await waitFor(() => expect(changed().map((s) => s.body.operation)).toEqual(['change.ask']));
   });
@@ -253,6 +258,135 @@ describe('the conversation', () => {
     expect(log.querySelector('strong')!.textContent).toBe('this');
     expect(log.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(within(log).getByRole('link').getAttribute('href')).toBe('https://example.test/a');
+  });
+});
+
+describe('a portal login', () => {
+  /** The add-on as the page sees it; `tell` is what it says about the sign-in window. */
+  const addon = (allowed: boolean | null) => {
+    const ports: { to: string; heard: any[]; cut: boolean; tell: (said: object) => Promise<void> }[] = [];
+    vi.stubGlobal('chrome', { runtime: { lastError: allowed === null ? { message: 'nobody there' } : undefined,
+      sendMessage: (_: string, __: object, answered: (a?: object) => void) => queueMicrotask(() => answered(allowed === null ? undefined : { version: '1.0', allowed })),
+      connect: (to: string) => {
+        let hear: (said: object) => void = () => undefined;
+        const one = { to, heard: [] as any[], cut: false, tell: (said: object) => act(async () => { hear(said); }) };
+        ports.push(one);
+        return { postMessage: (m: object) => one.heard.push(m), disconnect: () => { one.cut = true; }, onMessage: { addListener: (f: typeof hear) => { hear = f; } }, onDisconnect: { addListener: () => undefined } };
+      } } });
+    return ports;
+  };
+  const cookies = [{ name: 'erp.at', value: 'made-up', domain: 'example.test', path: '/', httpOnly: true, secure: true, expires: null }];
+  const connect = async (name: string) => { open('/settings/connections'); await press(`Connect ${name}`); return within(await screen.findByRole('dialog', { name: `Connect ${name.replace(/ again$/, '')}` })); };
+
+  test('every login shows how it really is, and each has a way to be made new', async () => {
+    addon(true);
+    open('/settings/connections');
+    const table = within(await screen.findByRole('table', { name: 'Portal logins' })), row = (name: string) => table.getByText(name).closest('tr')!.textContent;
+    expect(row('Myntra MAIN')).toMatch(/^Myntra MAINConnected.+Connect again$/);
+    expect(row('Myntra DBCC')).toMatch(/Runs out soon.+Connect$/);
+    expect(row('Myntra FMCC')).toMatch(/^Myntra FMCCAsha signed in /);
+    expect(row('Myntra Ads')).toMatch(/Signed out.+Connect$/);
+    expect(row('AJIO SRM')).toMatch(/Could not be checked.+Connect$/);
+    expect(row('Slikk')).toMatch(/Signs in by itself/);
+    // the ones that wait for someone stand first
+    expect(table.getAllByRole('row').slice(1).map((r) => r.querySelector('strong')!.textContent)).toEqual(['Myntra API EXIM', 'Myntra Ads', 'ERP', 'Myntra DBCC', 'AJIO SRM', 'Myntra MAIN', 'Myntra FMCC', 'Myntra EXIM', 'Myntra API MAIN', 'OMSGuru', 'AJIO', 'Flipkart', 'Slikk']);
+    await press('Check all');
+    expect(asked('/api/edots/connectors/all/check', 'POST')).toHaveLength(1);
+  });
+  test('Connect opens the sign-in window at once, and hands the login over when the person is in', async () => {
+    const ports = addon(true), sheet = await connect('Myntra Ads');
+    await sheet.findByText('Waiting for you to sign in');
+    expect(ports[0].to).toBe('hfgedkplniabniiloonebdgakgmpempo');
+    expect(ports[0].heard).toEqual([{ do: 'sign-in', portal: expect.objectContaining({ open: 'https://advertising.myntra.com/', need: ['erp.at', 'erp.rt'] }) }]);
+    expect(changed()).toEqual([]);
+    await ports[0].tell({ at: 'open' });
+    await ports[0].tell({ at: 'in', seller: '', cookies });
+    expect(asked('/api/edots/connectors/myntra_ads/session', 'POST').map((s) => s.body)).toEqual([{ seller: '', cookies, from: 'chrome' }]);
+    await sheet.findByText('Myntra Ads is connected');
+    // what had stopped because of it runs again with one press
+    const stopped = within(sheet.getByText('Myntra ads report', { exact: false }).closest('li')!);
+    await press('Run again', stopped);
+    expect(changed().at(-1)!.body).toMatchObject({ operation: 'workflow.rerun' });
+    await stopped.findByRole('button', { name: 'Started' });
+  });
+  test('a window that was closed changes nothing and can be opened again; closing the sheet closes the window', async () => {
+    const ports = addon(true), sheet = await connect('Myntra MAIN again');
+    await sheet.findByText('Waiting for you to sign in');
+    await ports[0].tell({ at: 'closed' });
+    await sheet.findByText('The window was closed before the sign-in was done. Nothing has changed.');
+    await press('Open the sign-in window', sheet);
+    await press('Cancel', sheet);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect([ports.length, ports[1].cut, changed()]).toEqual([2, true, []]);
+  });
+  test('signed in as another account: that one is made new, and it says so', async () => {
+    const ports = addon(true), sheet = await connect('Myntra DBCC');
+    await sheet.findByText('Waiting for you to sign in');
+    instead = (r) => (r.path.endsWith('/session') ? { status: 200, value: { id: 'myntra', name: 'Myntra MAIN', seller: '1001', checking: true } } : undefined);
+    await ports[0].tell({ at: 'in', seller: '1001', cookies });
+    expect((await sheet.findByText(/^You signed in as/)).textContent).toBe('You signed in as Myntra MAIN, so that is the login that was made new. Myntra DBCC still needs its own.');
+    expect(sheet.getByRole('button', { name: 'Sign in as Myntra DBCC' })).toBeTruthy();
+  });
+  test('a login the server refuses says why', async () => {
+    const ports = addon(true), sheet = await connect('Myntra DBCC');
+    await sheet.findByText('Waiting for you to sign in');
+    instead = (r) => (r.path.endsWith('/session') ? { status: 409, value: { error: 'This is seller 5, and eDots has no account with that number. Nothing was saved.' } } : undefined);
+    await ports[0].tell({ at: 'in', seller: '5', cookies });
+    await sheet.findByText('This is seller 5, and eDots has no account with that number. Nothing was saved.');
+    await press('Open the sign-in window', sheet);
+    await sheet.findByText('Waiting for you to sign in');
+  });
+  test('without the add-on it says how to add it, and with one switch missing only that', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0 Safari/537.36');
+    addon(null);
+    let sheet = await connect('Myntra Ads');
+    expect((await sheet.findByRole('link', { name: 'Download the add-on' })).getAttribute('href')).toBe('/connect.zip');
+    expect(sheet.getByText('chrome://extensions')).toBeTruthy();
+    cleanup();
+    addon(false);
+    sheet = await connect('Myntra Ads');
+    await sheet.findByText('Switch on Allow in Incognito');
+    expect(sheet.queryByRole('link', { name: 'Download the add-on' })).toBeNull();
+  });
+  test('a browser that takes no add-on says where it works', async () => {
+    const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15) Chrome/140.0.0.0 Mobile Safari/537.36');
+    await (await connect('Myntra Ads')).findByText(/^A phone's browser cannot take over a login/);
+    cleanup();
+    agent.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0');
+    await (await connect('Myntra Ads')).findByText(/^This works in Chrome and Edge on a computer/);
+  });
+  test('a login with a saved password is tried at once; one that comes from somewhere else says where first', async () => {
+    let sheet = await connect('ERP');
+    expect(asked('/api/edots/connectors/erp/check', 'POST')).toHaveLength(1);
+    await sheet.findByText("The ERP refused the bot's login");
+    cleanup();
+    sheet = await connect('Myntra API EXIM');
+    await sheet.findByText(/^Reconnect the EXIM Myntra channel in OMSGuru/);
+    expect(asked('/api/edots/connectors/myntra_api_exim/check', 'POST')).toHaveLength(0);
+    await press('Check again', sheet);
+    expect(asked('/api/edots/connectors/myntra_api_exim/check', 'POST')).toHaveLength(1);
+  });
+  test('a reload with the sheet open does not open a window by itself', async () => {
+    const ports = addon(true);
+    open('/settings/connections?connect=myntra');
+    await screen.findByRole('button', { name: 'Open the sign-in window' });
+    expect(ports).toHaveLength(0);
+  });
+  test('someone who may only look sees the states and no button', async () => {
+    as({ permissions: ['app.access', 'connections.read', 'workflows.read'] });
+    open('/settings/connections?connect=myntra');
+    expect((await screen.findByText('Myntra Ads')).closest('tr')!.textContent).toMatch(/Signed out/);
+    expect(screen.queryByRole('button', { name: /^(Connect|Check)/ })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(asked('/api/edots/connectors')).toHaveLength(0);
+  });
+  test('Today names a login that ended, with the button that makes it new', async () => {
+    const ports = addon(true);
+    open();
+    const line = within((await screen.findByRole('heading', { name: 'Myntra Ads is signed out' })).closest('li')!);
+    await press('Connect Myntra Ads', line);
+    await within(await screen.findByRole('dialog', { name: 'Connect Myntra Ads' })).findByText('Waiting for you to sign in');
+    expect(ports).toHaveLength(1);
   });
 });
 

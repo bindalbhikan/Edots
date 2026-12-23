@@ -551,11 +551,11 @@
    "step": "num"
   },
   {
-   "error": "Myntra Ads login ended (HTTP 403 on /boot/mintadvantage): sign in again and run python scripts/myntra/myntra_session.py ADS",
+   "error": "Myntra Ads login ended (HTTP 403 on /boot/mintadvantage)",
    "step": "expired"
   },
   {
-   "error": "no Myntra Ads login saved (python scripts/myntra/myntra_session.py ADS)",
+   "error": "no Myntra Ads login saved",
    "step": "no_login"
   },
   {

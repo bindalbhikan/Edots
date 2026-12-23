@@ -4,33 +4,33 @@
   "cause": {
    "portal": "Myntra",
    "cause": "A Myntra partner portal login has ended",
-   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)",
+   "todo": "Press Connect beside Myntra <ACCOUNT> on the dashboard (Settings > Connections) (Telegram: Myntra > Login check says which account)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)."
+  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Press Connect beside Myntra <ACCOUNT> on the dashboard (Settings > Connections) (Telegram: Myntra > Login check says which account)."
  },
  {
   "text": "RuntimeError: no Myntra Ads login saved",
   "cause": {
    "portal": "Myntra Ads",
    "cause": "The Myntra Ads login has ended",
-   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC",
+   "todo": "Press Connect beside Myntra Ads on the dashboard (Settings > Connections)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: The Myntra Ads login has ended. What to do: Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC."
+  "hint": "Known cause: The Myntra Ads login has ended. What to do: Press Connect beside Myntra Ads on the dashboard (Settings > Connections)."
  },
  {
   "text": "RuntimeError: Myntra Ads boot call has no user",
   "cause": {
    "portal": "Myntra Ads",
    "cause": "The Myntra Ads login has ended",
-   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC",
+   "todo": "Press Connect beside Myntra Ads on the dashboard (Settings > Connections)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: The Myntra Ads login has ended. What to do: Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC."
+  "hint": "Known cause: The Myntra Ads login has ended. What to do: Press Connect beside Myntra Ads on the dashboard (Settings > Connections)."
  },
  {
   "text": "RuntimeError: OMSGuru's Myntra API token for FMCC expired",
@@ -59,22 +59,22 @@
   "cause": {
    "portal": "Myntra PPMP",
    "cause": "No Myntra login is saved for PPMP",
-   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py PPMP on the PC",
+   "todo": "Press Connect beside Myntra PPMP on the dashboard (Settings > Connections)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: No Myntra login is saved for PPMP. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py PPMP on the PC."
+  "hint": "Known cause: No Myntra login is saved for PPMP. What to do: Press Connect beside Myntra PPMP on the dashboard (Settings > Connections)."
  },
  {
   "text": "ValueError: Myntra session JSON not understood",
   "cause": {
    "portal": "Myntra",
    "cause": "A Myntra partner portal login has ended",
-   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)",
+   "todo": "Press Connect beside Myntra <ACCOUNT> on the dashboard (Settings > Connections) (Telegram: Myntra > Login check says which account)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)."
+  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Press Connect beside Myntra <ACCOUNT> on the dashboard (Settings > Connections) (Telegram: Myntra > Login check says which account)."
  },
  {
   "text": "RuntimeError: Session expired / not logged in",
@@ -256,11 +256,11 @@
   "cause": {
    "portal": "Myntra Ads",
    "cause": "The Myntra Ads login has ended",
-   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC",
+   "todo": "Press Connect beside Myntra Ads on the dashboard (Settings > Connections)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: The Myntra Ads login has ended. What to do: Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC."
+  "hint": "Known cause: The Myntra Ads login has ended. What to do: Press Connect beside Myntra Ads on the dashboard (Settings > Connections)."
  },
  {
   "text": "TimeoutError: read timed out",
@@ -277,11 +277,11 @@
   "cause": {
    "portal": "Myntra",
    "cause": "A Myntra partner portal login has ended",
-   "todo": "Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)",
+   "todo": "Press Connect beside Myntra <ACCOUNT> on the dashboard (Settings > Connections) (Telegram: Myntra > Login check says which account)",
    "owner": true,
    "again": false
   },
-  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Sign in to that Myntra partner account in Chrome, then run python scripts/myntra/myntra_session.py <ACCOUNT> on the PC (Telegram: Myntra > Login check says which account)."
+  "hint": "Known cause: A Myntra partner portal login has ended. What to do: Press Connect beside Myntra <ACCOUNT> on the dashboard (Settings > Connections) (Telegram: Myntra > Login check says which account)."
  },
  {
   "text": "portal answered HTTP 403\nlogged out",

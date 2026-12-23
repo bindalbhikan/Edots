@@ -74,13 +74,11 @@ Secrets never go in git: `.env`, `service_account.json` and all workbooks are ig
   already have a ticket?" check stops that ticket instead of raising a duplicate.
 - Myntra SJIT: the partner portal login has a reCAPTCHA, so the bot never logs in. It reuses a
   login made by hand in Chrome, one per seller account: MAIN (19170, SJIT), DBCC (32207),
-  FMCC (35426). To give it a new one: logged in on the portal with that account, DevTools (F12)
-  > Network > any `partnersapi.myntrainfo.com` request > Request Headers > copy the `cookie:`
-  value, then run `python scripts/myntra/myntra_session.py MAIN` (or `DBCC` / `FMCC`; it reads the
-  clipboard, or a file given after the account). It checks the login is that account and saves it
-  to the Telegram worker (the copy the bots read); MAIN also to the GitHub secret
-  `MYNTRA_SESSION_JSON`. The login cookies are httpOnly: browser JavaScript and page captures
-  (netcap) cannot read them. Do not log out of the portal afterwards: that ends the bot's session
+  FMCC (35426), EXIM (109704). To give it a new one: Connect beside that account on the dashboard
+  (Settings > Connections, `docs/apps/portal-logins.md`), sign in in the window it opens. The login
+  is saved on the Telegram worker (the copy the bots read) for the account it really is. By hand:
+  `python scripts/myntra/myntra_session.py MAIN` (from a copied `cookie:` header); it also writes
+  MAIN to the GitHub secret `MYNTRA_SESSION_JSON`. Do not log out of the portal afterwards: that ends the bot's session
   too. The 7:00 AM and 3:30 PM runs use every saved session and save the renewed cookies, which
   keeps them alive.
   The sale run first uses `Seller_Orders_Report`s already on the portal (newest per day; also

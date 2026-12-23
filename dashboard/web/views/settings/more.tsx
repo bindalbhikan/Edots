@@ -10,7 +10,7 @@ import { onePerPhone } from '../../lib/phones.ts';
 import type { OnePhone } from '../../lib/phones.ts';
 import type { AuditEvent, Phone } from '../../lib/types.ts';
 import { Block, Table, useMore } from '../../ui/blocks.tsx';
-import { Button, Field, Pending, Picks, SearchBox, Sheet, State, Switch, useDo, useNow, useOver } from '../../ui/kit.tsx';
+import { Button, Field, Pending, Picks, SearchBox, Sheet, Switch, useDo, useNow, useOver } from '../../ui/kit.tsx';
 import { signOut } from '../sign-in.tsx';
 
 // ------------------------------------------------------------------ you
@@ -163,20 +163,12 @@ function AddPhone({ close }: { close: () => void }) {
   );
 }
 
-// ------------------------------------------------------------------ connections and activity
-export function Connections() {
-  const live = useWorkspace(), now = useNow();
-  if (!live.data) return <Pending query={live} what="the connections" />;
-  // the time in the text comes as ISO; the rest of the sentence is the server's
-  const said = (detail: string) => detail.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, (t) => when(t, now).replace(/^Yesterday/, 'yesterday')).replace(/^\w/, (c) => c.toUpperCase());
-  return <Block title="Portal logins"><Table folds label="Portal logins"><thead><tr><th>Login</th><th>State</th><th>What is known</th></tr></thead><tbody>{live.data.connections.map((c) => <tr key={c.name}><td><strong>{c.name}</strong></td><td><State of={c.available ? 'done' : 'stopped'}>{c.available ? 'Connected' : 'Not connected'}</State></td><td className="quiet">{said(c.detail)}</td></tr>)}</tbody></Table></Block>;
-}
-
+// ------------------------------------------------------------------ activity
 const DID: Record<string, string> = {
   'workflow.run': 'started', 'workflow.cancel': 'stopped a run', 'workflow.rerun': 'ran a working again', 'schedule.set': 'changed the schedule of', 'rules.set': 'changed whether eDots asks before', 'approval.decide': 'decided an approval',
   'change.ask': 'asked for a change to eDots', 'change.check': 'had a change checked', 'change.live': 'made a change live', 'change.undo': 'took a change back', 'change.drop': 'threw a change away',
   'agent.settings': 'changed the model settings', 'agent.key.add': 'added a model key', 'agent.key.remove': 'removed a model key', 'agent.forget': 'removed a note from the memory', 'user.create': 'added', 'user.access': 'changed the access of',
-  'role.save': 'changed the role', 'phone.block': 'changed the access of an SMS phone', 'phone.agent': 'added a phone that reads portals', 'phone.agent.revoke': 'stopped a phone reading portals', 'phone.remove': 'removed a phone', 'setup.first_admin': 'set up eDots',
+  'role.save': 'changed the role', 'phone.block': 'changed the access of an SMS phone', 'phone.agent': 'added a phone that reads portals', 'phone.agent.revoke': 'stopped a phone reading portals', 'phone.remove': 'removed a phone', 'portal.connect': 'signed in to a portal,', 'edots.connector.check': 'had a portal login checked,', 'setup.first_admin': 'set up eDots',
 };
 export function Activity() {
   const audit = useAudit(), people = usePeople('', 0), ws = useWorkspace().data, now = useNow(), [shown, more] = useMore(audit.data || [], 25);

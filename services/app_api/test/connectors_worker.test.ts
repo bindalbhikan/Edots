@@ -34,12 +34,13 @@ const fetchImpl = async (input: string | URL | Request, init: RequestInit = {}) 
   return got;
 };
 const dispatched: { workflow: string; inputs: Record<string, string> }[] = [];
+const told: string[][] = [], stored = new Map<string, string>();
 const connectors = makeConnectors({ trimChance: 1, fetchImpl,
-  dispatch: async (_env, workflow, inputs) => { dispatched.push({ workflow, inputs }); } });
+  dispatch: async (_env, workflow, inputs) => { dispatched.push({ workflow, inputs }); }, tell: async (_env: unknown, ...said: string[]) => { told.push(said); } });
 
 const SECRET = 'connectors-test-secret';
 let extra: Record<string, unknown> = {};
-const env = () => ({ AGENT_DB: db, DASHBOARD_TOKEN: 'edots-token', CONNECTORS_SECRET: SECRET, ...extra } as Record<string, unknown>);
+const env = () => ({ AGENT_DB: db, DASH: { put: async (k: string, v: string) => { stored.set(k, v); } }, DASHBOARD_TOKEN: 'edots-token', CONNECTORS_SECRET: SECRET, ...extra } as Record<string, unknown>);
 const call = (path: string, method = 'GET', body?: unknown, auth = 'Bearer edots-token', e = env()) => connectors.route(
   new Request('https://worker.test' + path, { method, headers: { Authorization: auth, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }),
@@ -161,7 +162,7 @@ test('the tool list the agent read is saved, cut to size, and a locked tool stop
 test('the login check updates the session portal rows', async () => {
   const res = await call('/api/edots/connectors/portal-status', 'PUT', { logins: [
     { name: 'Myntra MAIN', state: 'ok', detail: '', todo: '' },
-    { name: 'Myntra DBCC', state: 'ended', detail: 'portal answered HTTP 401', todo: 'Run python scripts/myntra/myntra_session.py DBCC on the PC' },
+    { name: 'Myntra DBCC', state: 'ended', detail: 'portal answered HTTP 401', todo: 'Press Connect' },
     { name: 'Myntra FMCC', state: 'soon', detail: 'expires 16 Dec', todo: 'Sign in again before then' },
     { name: 'Myntra Ads', state: 'ended', detail: 'x', todo: 'y' },
     { name: 'Myntra API DBCC', state: 'ok' },
@@ -174,7 +175,7 @@ test('the login check updates the session portal rows', async () => {
   const by = Object.fromEntries(list.map((c: any) => [c.id, c]));
   assert.deepEqual([by.myntra.status, by.myntra.last_error, by.myntra.auth, by.myntra.revision], ['connected', '', 'session', 1]);
   assert.equal(by.myntra_dbcc.status, 'ended');
-  assert.equal(by.myntra_dbcc.last_error, 'portal answered HTTP 401 - Run python scripts/myntra/myntra_session.py DBCC on the PC');
+  assert.equal(by.myntra_dbcc.last_error, 'portal answered HTTP 401 - Press Connect');
   assert.equal(by.myntra_dbcc.name, 'Myntra seller (DBCC)');
   assert.ok(by.myntra_dbcc.checked > 0);
   assert.deepEqual([by.myntra_fmcc.status, by.myntra_fmcc.last_error], ['connected', 'expires 16 Dec - Sign in again before then']);
@@ -187,6 +188,72 @@ test('the login check updates the session portal rows', async () => {
   assert.equal(access.status, 'ended');
   assert.equal(access.token, undefined);
   assert.equal((await call('/api/edots/connectors/portal-status', 'PUT', { logins: 'x' })).status, 400);
+});
+
+const logins = async () => (await json(call('/api/edots/connectors'))).logins as any[];
+const status = (names: Record<string, Record<string, string>>, full = false) => call('/api/edots/connectors/portal-status', 'PUT', { full, logins: Object.entries(names).map(([name, l]) => ({ name, state: 'ok', detail: '', todo: '', ...l })) });
+const NAMES = { 'Myntra MAIN': { seller: '19170' }, 'Myntra DBCC': { seller: '32207', state: 'ended', detail: 'logged out' }, 'Myntra Ads': { state: 'ended' }, OMSGuru: {}, 'Myntra API MAIN': {}, 'AJIO SRM': {}, Slikk: { state: 'info', detail: 'by SMS code' } };
+const cookie = (name: string, value = 'v', more: object = {}) => ({ name, value, domain: 'partnersapi.myntrainfo.com', path: '/', httpOnly: true, secure: true, expires: null, ...more });
+const LOGIN = [cookie('erp.at', 'at-1', { expires: 1_900_000_000 }), cookie('erp.rt', 'rt-1', { expires: 1_900_000_000 }), cookie('session', 's-1', { expires: 4_000_000_000.7 })];
+
+test('every login is listed as the login check found it, and how it is signed in again', async () => {
+  assert.equal((await status({ ...NAMES, 'Myntra GONE': {} }, true)).status, 200);
+  assert.equal((await status(NAMES, true)).status, 200);
+  const list = await logins(), by = Object.fromEntries(list.map((l) => [l.id, l]));
+  assert.deepEqual(list.map((l) => l.id), ['myntra', 'myntra_dbcc', 'myntra_ads', 'omsguru', 'myntra_api_main', 'ajio_srm', 'slikk'], "in the login check's order, and one that is gone is gone");
+  assert.deepEqual([by.myntra_dbcc.name, by.myntra_dbcc.state, by.myntra_dbcc.detail, by.myntra_dbcc.connected], ['Myntra DBCC', 'ended', 'logged out', 0]);
+  assert.ok(Date.now() - by.myntra.checked < 60_000);
+  assert.deepEqual([by.myntra.window.open, by.myntra_ads.window.open], ['https://partners.myntrainfo.com/', 'https://advertising.myntra.com/']);
+  assert.deepEqual([by.omsguru.secrets, by.ajio_srm.secrets], [['OMSGURU_EMAIL', 'OMSGURU_PASSWORD', 'OMSGURU_OTP'], ['SRM_USERNAME', 'SRM_PASSWORD']]);
+  for (const id of ['myntra_api_main', 'slikk']) assert.deepEqual([by[id].window, by[id].secrets], [undefined, undefined], id);
+  // a look at one login changes that one only, and the whole portal failing keeps the accounts' names
+  await status({ 'Myntra DBCC': {} });
+  assert.deepEqual((await logins()).slice(0, 3).map((l) => [l.id, l.state]), [['myntra', 'ok'], ['myntra_dbcc', 'ok'], ['myntra_ads', 'ended']]);
+  await status({ Myntra: { state: 'unsure', detail: 'the check itself failed' } });
+  assert.deepEqual((await logins()).slice(0, 3).map((l) => [l.name, l.state]), [['Myntra MAIN', 'unsure'], ['Myntra DBCC', 'unsure'], ['Myntra Ads', 'ended']]);
+});
+
+test("a sign-in from the portal's own window is saved as the workings read it, and looked at right away", async () => {
+  await status(NAMES, true);
+  dispatched.length = 0; told.length = 0; stored.clear();
+  const post = (id: string, body: object) => call(`/api/edots/connectors/${id}/session`, 'POST', body);
+  const strange = [cookie('other', 'x', { domain: 'elsewhere.test' }), cookie('wide', 'w', { domain: '.myntrainfo.com', httpOnly: false }), cookie('bad', 'a;b'), cookie('all', 'x', { domain: 'com' }), null];
+  assert.deepEqual(await json(post('myntra_dbcc', { cookies: [...LOGIN, ...strange], seller: '32207', by: 'Asha' })), { id: 'myntra_dbcc', name: 'Myntra DBCC', seller: '32207', checking: true });
+  const saved = JSON.parse(stored.get('myntra_session_dbcc')!);
+  assert.equal(saved.source, 'window');
+  assert.ok(Date.now() - Date.parse(saved.savedAt) < 60_000);
+  // only `session` tells how long the login lasts; the short ones would read as "runs out today"
+  assert.deepEqual(saved.cookies.map((c: any) => [c.name, c.value, c.domain, c.expires, c.httpOnly]), [['erp.at', 'at-1', 'partnersapi.myntrainfo.com', -1, true], ['erp.rt', 'rt-1', 'partnersapi.myntrainfo.com', -1, true],
+    ['session', 's-1', 'partnersapi.myntrainfo.com', 4_000_000_000, true], ['wide', 'w', '.myntrainfo.com', -1, false]]);
+  assert.deepEqual([dispatched, told], [[{ workflow: 'login-check.yml', inputs: { only: 'myntra dbcc' } }], [['Myntra DBCC', 'Asha']]]);
+  const row = (await logins()).find((l) => l.id === 'myntra_dbcc');
+  assert.deepEqual([row.by, row.connected > row.checked, JSON.stringify(row).includes('at-1')], ['Asha', true, false], 'and no cookie comes back');
+
+  // signed in as the other account: saved where it belongs, never over the wrong one; both are looked at
+  assert.equal((await json(post('myntra_dbcc', { cookies: LOGIN, seller: '19170', by: '' }))).id, 'myntra');
+  assert.ok(stored.has('myntra_session'));
+  assert.deepEqual(dispatched.at(-1)!.inputs, { only: 'myntra main,myntra dbcc' });
+  stored.clear();
+  const nobody = await post('myntra_dbcc', { cookies: LOGIN, seller: '999' });
+  assert.equal(nobody.status, 409);
+  assert.match((await nobody.json() as any).error, /seller 999.*Nothing was saved/);
+  for (const body of [{ cookies: LOGIN.slice(1), seller: '32207' }, { cookies: LOGIN, seller: '' }, { cookies: 'x', seller: '32207' }, { cookies: LOGIN.map((c) => ({ ...c, domain: 'elsewhere.test' })), seller: '32207' }])
+    assert.equal((await post('myntra_dbcc', body)).status, 400, JSON.stringify(body).slice(0, 80));
+  for (const id of ['omsguru', 'slikk', 'unknown_one']) assert.equal((await post(id, { cookies: LOGIN, seller: '1' })).status, 404, id);
+  assert.equal(stored.size, 0);
+
+  const ads = [...LOGIN, cookie('_xsrf', 'x-1'), cookie('_ga', 'g')].map((c) => ({ ...c, domain: c.name === '_xsrf' ? '.myntra.com' : 'spectrum-advertising-api.myntra.com' }));
+  assert.equal((await json(post('myntra_ads', { cookies: ads, seller: 'yes', by: 'Asha' }))).name, 'Myntra Ads');
+  assert.equal(JSON.parse(stored.get('myntra_ads_session')!).cookie, 'erp.at=at-1; erp.rt=rt-1; session=s-1; _xsrf=x-1');
+});
+
+test('one login or all of them can be looked at again', async () => {
+  await status(NAMES, true);
+  dispatched.length = 0;
+  for (const id of ['omsguru', 'myntra_dbcc', 'all']) assert.deepEqual(await json(call(`/api/edots/connectors/${id}/check`, 'POST')), { started: true }, id);
+  assert.deepEqual(dispatched.map((d) => d.inputs), [{ only: 'omsguru' }, { only: 'myntra dbcc' }, {}]);
+  assert.equal((await call('/api/edots/connectors/unknown_one/check', 'POST')).status, 404);
+  assert.equal((await call('/api/edots/connectors/all', 'PUT', { kind: 'custom', revision: 0 })).status, 404);
 });
 
 test('Check again starts the login check for that portal; Meesho and Nykaa have no client yet', async () => {

@@ -1,9 +1,10 @@
 // One run, live: its steps, why it failed, and what can be done about it.
 import { ExternalLink, RotateCcw, Square, WandSparkles } from 'lucide-react';
-import { can, runAgain, stopRun, useMe, useSend, useSteps, useWorkspace } from '../lib/data.ts';
+import { heldBy, loginsOf } from '../lib/connect.ts';
+import { can, mayConnect, runAgain, stopRun, useMe, useSend, useSteps, useWorkspace } from '../lib/data.ts';
 import { clock, took, when } from '../lib/format.ts';
 import { plainName } from '../lib/names.ts';
-import { useAskForChange } from '../lib/open.ts';
+import { useAskForChange, useConnect } from '../lib/open.ts';
 import type { Run, Step, Steps } from '../lib/types.ts';
 import { Button, Note, Pending, Sheet, State, useDo, useNow, useOver } from '../ui/kit.tsx';
 
@@ -43,17 +44,19 @@ function said(run: Run, now: number) {
   return `${word} ${when(run.ended || run.started, now).replace(/^Yesterday/, 'yesterday')}${run.minutes ? `, took ${run.minutes} min` : ''}`;
 }
 function Acts({ run, close }: { run: Run; close: () => void }) {
-  const me = useMe(), { sure } = useOver(), act = useDo(), stop = useSend(stopRun, 'workspace', 'steps'), again = useSend(runAgain, 'workspace', 'steps'), change = useAskForChange();
+  const me = useMe(), { sure } = useOver(), act = useDo(), stop = useSend(stopRun, 'workspace', 'steps'), again = useSend(runAgain, 'workspace', 'steps'), change = useAskForChange(), connect = useConnect();
+  const held = heldBy(run, loginsOf(useWorkspace().data?.connections || []), Date.now()), gone = held?.is === 'ended' && mayConnect(me) ? held.login : null;
   const may = run.controllable && can(me, 'workflows.run'), name = plainName(run.workflow);
   return (
     <>
       {may && run.status === 'running' ? <Button look="stop" icon={<Square size={16} />} busy={stop.isPending} onClick={async () => {
         if (await sure({ title: `Stop ${name}?`, text: 'What it has already done stays done. The rest is not done.', yes: 'Stop it', stop: true })) act(() => stop.mutateAsync(run.id), 'Stopping. This can take a minute.');
       }}>Stop</Button> : null}
-      {may && run.status !== 'running' ? <Button look={run.status === 'failed' ? 'main' : 'line'} icon={<RotateCcw size={16} />} busy={again.isPending} onClick={async () => {
+      {gone ? <Button look="main" onClick={() => connect(gone.id)}>Connect {gone.name}</Button> : null}
+      {may && run.status !== 'running' ? <Button look={run.status === 'failed' && !gone ? 'main' : 'line'} icon={<RotateCcw size={16} />} busy={again.isPending} onClick={async () => {
         if (await sure({ title: `Run ${name} again?`, text: 'It starts now, with the same settings as before.', yes: 'Run again' })) act(() => again.mutateAsync(run.id), `${name} is starting again.`);
       }}>Run again</Button> : null}
-      {run.status === 'failed' && can(me, 'agent.manage') ? <Button icon={<WandSparkles size={16} />} onClick={() => {
+      {run.status === 'failed' && !held && can(me, 'agent.manage') ? <Button icon={<WandSparkles size={16} />} onClick={() => {
         close();
         change(`${name} failed on ${when(run.started, 0).split(',')[0]}. ${run.why?.cause ? `${run.why.cause.replace(/\.$/, '')}. ` : ''}Find the cause (run ${run.id}) and fix it, so that it does not fail like this again.`);
       }}>Ask for a fix</Button> : null}

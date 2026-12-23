@@ -97,10 +97,17 @@ than once** lists what phones left behind before they had a code (switched off, 
 day later); one press removes them. A phone is added from the phone: `<dashboard>/app` always downloads the newest app, and
 `GET /api/app` says which build that is (version, build, size, SHA-256). Both work without signing in.
 
+## Portal logins
+
+Settings > Connections shows how the login check found every portal login, and **Connect** makes one new: the portal's sign-in
+page opens in a window of the person's own browser, they sign in, and the login is saved and tried. Once per computer that
+needs a small add-on (`/connect.zip`). Today names a login that ended with the workings it stopped. The whole story:
+`docs/apps/portal-logins.md`.
+
 ## What stays outside
 
-Repository variables and secrets (live / dry-run switches such as `SPF_DRY_RUN`), the first administrator, a portal's own
-login and any CAPTCHA.
+Repository variables and secrets (live / dry-run switches such as `SPF_DRY_RUN`), the first administrator, and any CAPTCHA
+(the person answers it in the portal's own window).
 
 ## How it is built
 

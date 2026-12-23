@@ -42,10 +42,9 @@ and the dashboard's Ads tab (`myntra_ads`). Read only: nothing is changed on Myn
   are shown only when Myntra's revenue data is updated past the end of yesterday (`last_updated_revenue_metrics`),
   else "-" and named. The style view is paged and adds up; the downloadable "consolidated product report" is
   not used: it stops at 1,000 rows (a month's file was cut, 9 Dec 2026).
-* Login: Myntra refuses a bot's own sign-in and it is never worked around. The owner signs in on
-  advertising.myntra.com in Chrome once, copies the Cookie header of a `spectrum-advertising-api` request, and runs
-  `python scripts/myntra/myntra_session.py ADS` (from `scripts/myntra/ads.txt` or the clipboard). It goes to the
-  worker (KV `myntra_ads_session`, `/api/portal-token?portal=myntra_ads`); each run renews it (boot call) and saves
+* Login: Myntra refuses a bot's own sign-in and it is never worked around. The owner presses **Connect** beside Myntra
+  Ads on the dashboard and signs in on advertising.myntra.com in the window it opens (`docs/apps/portal-logins.md`). It
+  goes to the worker (KV `myntra_ads_session`, `/api/portal-token?portal=myntra_ads`); each run renews it (boot call) and saves
   it back, so it lasts while the bot runs (30 days from the last use). An ended login (HTTP 403
   "Forbidden:Unauthorized") fails the run with a Telegram message asking for a new one. The bot never signs out.
 * First run 9 Dec 2026 (local, test): 1 of 3 ad accounts with spend, 449 styles (all matched in the MasterSheet),

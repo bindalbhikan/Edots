@@ -11,17 +11,21 @@
 //
 // Bearer DASHBOARD_TOKEN on every /api/edots/connectors* route; /oauth/callback is checked by its single-use state.
 //
-//   GET    /api/edots/connectors                    {connectors, catalog} (session portals always listed)
+//   GET    /api/edots/connectors                    {connectors, catalog, logins} (session portals always listed; logins:
+//                                                   every portal login and its true state, worker/logins.js)
 //   PUT    /api/edots/connectors/<id>               add or edit {kind, name, url, header, config, tools, enabled,
 //                                                   revision} (0 for new) -> {connector}; 409 {error, revision}
 //   DELETE /api/edots/connectors/<id>[?revision=]   disconnect (Google token revoked, best effort) -> {deleted}
 //   PUT    /api/edots/connectors/<id>/secret        {token}: a pasted token (MCP kinds) -> {connector}
 //   POST   /api/edots/connectors/<id>/oauth         {shop?} -> {url} | {fallback: "token", error} | {connected}
-//   POST   /api/edots/connectors/<id>/check         session portals: starts login-check.yml -> {started}
+//   POST   /api/edots/connectors/<id>/check         a portal login, or all: starts login-check.yml -> {started}
+//   POST   /api/edots/connectors/<id>/session       {cookies, seller, by}: a login made in the portal's own window ->
+//                                                   {id, name, seller, checking}
 //   GET    /oauth/callback                          the providers' redirect; a small HTML page
 //   POST   /api/edots/connectors/<id>/access        agent: {kind, url, header, token, expires, config}
 //   PUT    /api/edots/connectors/<id>/tools         agent: {tools, error} -> {ok}
-//   PUT    /api/edots/connectors/portal-status      agent (login check): {logins: [{name, state, detail, todo}]}
+//   PUT    /api/edots/connectors/portal-status      agent (login check): {full, logins: [{name, state, detail, todo,
+//                                                   seller}]}
 //   POST   /api/edots/connectors/calls              agent: {connector, tool, args, summary, task_id, chat} -> {id}
 //   GET    /api/edots/connectors/calls/<id>         agent: {call}
 //   POST   /api/edots/connectors/calls/<id>/claim   agent: pending -> running once -> {call}; 409 after
@@ -31,9 +35,10 @@
 //      connectors.route(request, env, path) -> Promise<Response> | null (null: not a connectors path)
 
 import { hasBearer } from "./guard.js";
+import { makeLogins } from "./logins.js";
 
 const ID = /^[a-z][a-z0-9_]{1,31}$/;
-const RESERVED_IDS = new Set(["calls"]);
+const RESERVED_IDS = new Set(["calls", "all"]);
 const TOOL = /^[A-Za-z0-9_.:-]{1,128}$/;
 const HEADER = /^[A-Za-z0-9-]{1,64}$/;
 const CALL_ID = /^[a-f0-9]{16}$/;
@@ -92,7 +97,7 @@ export const CATALOG = [
     description: "Orders, products and inventory through the Shopify Admin API" },
   { kind: "myntra", name: "Myntra seller", type: "session", auth: "session", default_url: "", multiple: true,
     services: [], workings: WORKINGS.myntra, status: "available",
-    description: "eDots' Myntra workings on the session captured on the PC (MAIN, DBCC, FMCC, EXIM)" },
+    description: "eDots' Myntra workings, one login per account: Connect on the dashboard opens the partner portal to sign in" },
   { kind: "ajio", name: "AJIO seller", type: "session", auth: "session", default_url: "", multiple: false,
     services: [], workings: WORKINGS.ajio, status: "available",
     description: "eDots' AJIO workings, signed in with the workings' GitHub secrets" },
@@ -246,7 +251,9 @@ class OAuthError extends Error {}
 export function makeConnectors({
   token = (env) => env.DASHBOARD_TOKEN,  // bearer token of the agents and the app API
   db = "AGENT_DB",                       // D1 binding name
+  kv = "DASH",                           // KV binding name: the logins the workings read
   dispatch,                              // (env, workflow, inputs) => Promise: starts a GitHub Actions workflow
+  tell,                                  // (env, login, by) => Promise: says that a person signed in to a portal
   fetchImpl = (...args) => fetch(...args),
   bodyLimit = 100_000,                   // characters of a JSON body (tool lists and calls have their own)
   callKeepDays = 30,
@@ -255,6 +262,7 @@ export function makeConnectors({
   const bad = (why, status = 400, extra = {}) => Response.json({ error: why, ...extra }, { status });
   const nowSec = () => Math.floor(Date.now() / 1000);
   const trimNow = () => Math.random() < trimChance;
+  const logins = makeLogins({ db, kv, tell, check: (env, inputs) => dispatch(env, "login-check.yml", inputs) });
 
   async function jsonBody(request, limit = bodyLimit) {
     const text = await request.text();
@@ -347,7 +355,7 @@ export function makeConnectors({
     const saved = results.map(publicRow);
     const have = new Set(saved.map((r) => r.id));
     const virtual = SESSION_ROWS.filter((v) => !have.has(v.id)).map(virtualRow);
-    return Response.json({ connectors: [...saved, ...virtual], catalog: CATALOG });
+    return Response.json({ connectors: [...saved, ...virtual], catalog: CATALOG, logins: await logins.list(env) });
   }
 
   function toolModes(v, cache) {
@@ -979,10 +987,11 @@ export function makeConnectors({
 
   async function portalStatus(env, body) {
     if (!Array.isArray(body.logins) || body.logins.length > 200) return bad("logins must be a list");
+    if (!body.logins.every(isObject)) return bad("each login must be an object");
+    await logins.report(env, body.logins, body.full === true, portalIds);
     const now = nowSec();
     const rows = new Map();
     for (const l of body.logins) {
-      if (!isObject(l)) return bad("each login must be an object");
       const state = String(l.state || "");
       const status = state === "ok" || state === "soon" ? "connected" : state === "ended" ? "ended" : "error";
       const detail = str(l.detail, 1000), todo = str(l.todo, 900);
@@ -1005,11 +1014,13 @@ export function makeConnectors({
   async function check(env, id) {
     const row = await getRow(env, id);
     const kind = row?.kind ?? SESSION_ROW[id]?.kind;
-    if (!kind) return bad("not found", 404);
-    if (!SESSION_KINDS.has(kind)) return bad("Check again is for the session portals (Myntra, AJIO, Flipkart)");
-    if (!CHECKABLE.has(kind)) return bad(`${KIND[kind].name}: no client yet`);
+    if (kind && !SESSION_KINDS.has(kind)) return bad("Check again is for the session portals (Myntra, AJIO, Flipkart)");
+    if (kind && !CHECKABLE.has(kind)) return bad(`${KIND[kind].name}: no client yet`);
     if (typeof dispatch !== "function") return bad("The login check cannot be started from here.", 503);
     try {
+      const looking = await logins.look(env, id);
+      if (looking) return looking;
+      if (!kind) return bad("not found", 404);
       await dispatch(env, "login-check.yml", { only: kind });
     } catch (e) {
       return bad(str(e && e.message ? e.message : "The login check did not start.", 300), 502);
@@ -1087,6 +1098,8 @@ export function makeConnectors({
         if (rest.length === 2 && m === "GET") return await getCall(env, rest[1]);
         if (rest.length === 2 && m === "PUT") return await finishCall(env, rest[1], await jsonBody(request, 20_000));
         if (rest.length === 3 && rest[2] === "claim" && m === "POST") return await claimCall(env, rest[1]);
+      } else if (rest[0] === "all") {
+        if (rest.length === 2 && rest[1] === "check" && m === "POST") return await check(env, "all");
       } else if (ID.test(rest[0]) && !RESERVED_IDS.has(rest[0])) {
         const [id, extra] = rest;
         if (rest.length === 1 && m === "PUT") return await putConnector(env, id, await jsonBody(request));
@@ -1094,6 +1107,7 @@ export function makeConnectors({
         if (rest.length === 2 && extra === "secret" && m === "PUT") return await putSecret(env, id, await jsonBody(request));
         if (rest.length === 2 && extra === "oauth" && m === "POST") return await startOauth(request, env, id, await jsonBody(request));
         if (rest.length === 2 && extra === "check" && m === "POST") return await check(env, id);
+        if (rest.length === 2 && extra === "session" && m === "POST") return await logins.signedIn(env, id, await jsonBody(request));
         if (rest.length === 2 && extra === "access" && m === "POST") return await access(env, id);
         if (rest.length === 2 && extra === "tools" && m === "PUT") return await putTools(env, id, await jsonBody(request, 400_000));
       }

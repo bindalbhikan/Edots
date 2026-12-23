@@ -71,7 +71,7 @@ src/edots/workings/
                             worker/package.json (its worker routes)
 agent.toml                  this seller's agent setup: company, channel names, actions, tools
 scripts/                    manual tools, one folder per job, each with a README (scripts/README.md):
-  myntra/                     myntra_session.py: save a Myntra login (when a session expires)
+  myntra/                     myntra_session.py: save a Myntra login by hand (the usual way is Connect on the dashboard)
   github/                     ci_run.sh (every workflow), run_output.py (read a run's encrypted log)
   google/                     oauth_token.py: the Drive owner's OAuth refresh token
   local/                      run_local.bat: run a bot on this PC

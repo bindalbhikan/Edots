@@ -31,8 +31,8 @@ only when it did not succeed. By hand: run the workflow with a run id. The same 
   logged in", "Got the login page instead of the order page"; AJIO's sign-in page failing for a moment) counts as a
   passing cause too: the next attempt signs in anew.
 * **Known causes** (14 Dec 2026, `[watch] hints` = `workings/core/failures.py`): the cause and the one thing to do
-  for the failures seen in practice (a Myntra partner or Ads login that ended and the exact `myntra_session.py`
-  command, OMSGuru's Myntra API token run out, a login OMSGuru / AJIO / Flipkart / SRM / ERP refused, a secret not
+  for the failures seen in practice (a Myntra partner or Ads login that ended and where to press
+  Connect, OMSGuru's Myntra API token run out, a login OMSGuru / AJIO / Flipkart / SRM / ERP refused, a secret not
   set, a run stopped at its time limit). The model gets it in its task; the plain alert ends with it. The bot's own
   failure message (`core/app.py`) carries the same 🔍 Cause / 👉 Do lines, so the first message already says what to do.
 * **Time limit** (14 Dec 2026): a successful run that used `[watch] near_limit` (0.8) of its time limit

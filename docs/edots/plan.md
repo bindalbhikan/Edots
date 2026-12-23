@@ -306,7 +306,7 @@ Every failure ends in a clear state on the task, never silence.
 | A model call (limit, error, timeout) | Next model in the chain; the task notes which model answered |
 | A runner fails with a known passing cause (portal timeout, 5xx, connection reset) | Runs it again once, as the watcher does today |
 | A runner fails for another reason | Runs sub-agent reads the log and explains; the task shows the cause and what would fix it |
-| A portal login ended | Task waits on you with the exact step (for example: sign in to Myntra Ads and run `myntra_session.py ADS`) |
+| A portal login ended | Task waits on you with the exact step (for example: press Connect beside Myntra Ads on the dashboard) |
 | A sub-agent loops or runs too long | Step limit (for example 25 tool calls) and token cap per sub-agent; it stops and reports what it has |
 | A sub-agent’s report fails the check | Sent back once with the reason; a second failure goes to you |
 | Two tasks want the same portal | Portal lock: the second waits its turn and says so |

@@ -24,6 +24,7 @@ The database is called `ultron`. Its tables come from `services/app_api/migratio
 | Migration | Tables | Used by |
 |---|---|---|
 | `0021_phone_device.sql` | one phone, one entry: `device_hash` (SHA-256 of the phone's device id, unique) and `code` (what a person sees of it) on `sms_phone` and `phone_agent`, and `sms_phone.model` | the Telegram worker (`worker/guard.js` `deviceOf`) and the app API |
+| `0022_portal_login.sql` | `portal_login`: how the login check found each portal login, whose account it is, and when a person last signed in (`docs/apps/portal-logins.md`) | the Telegram worker (`worker/logins.js`) |
 | `0020_dashboard.sql` | `agent_cache` (GitHub's answers for seconds), `agent_change` (code changes asked for, in the owner's words), `agent_rule` (what may start without asking), `app_chat_job.run_id`, OpenRouter keys in `api_key`, an index for the activity list | the Telegram worker; the app API adds keys and reads the activity |
 | `0013_sms_phone_token.sql` | `sms_phone.token_hash` (SHA-256 of each SMS-only phone's own token) and `approved` (the phones of before stay approved); `request_limit`, requests per client address and window (`worker/guard.js`) | the Telegram worker registers phones and counts; the app API approves |
 | `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the Telegram worker (`worker/link.js`) |

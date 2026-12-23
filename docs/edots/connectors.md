@@ -26,14 +26,15 @@ added once per account or store.
 | `custom` | Any MCP server | remote MCP, owner's https URL | One tap when the server supports MCP OAuth; else a token or none | yes | that server's tools |
 | `amazon` | Amazon Seller (India) | built-in, Selling Partner API (EU endpoint, marketplace `A21TJRUUN4KGV`) | One tap: Seller Central consent (SP-API OAuth) | yes | Amazon tools below |
 | `shopify` | Shopify store | built-in, Admin GraphQL API | One tap: Shopify app install (OAuth) after the owner types the store's `.myshopify.com` name | yes | Shopify tools below |
-| `myntra` | Myntra seller | session portal (eDots' existing login) | Reconnect guide: the PC session capture (`scripts/myntra/myntra_session.py <ACCOUNT>`); Check again starts the login check | yes (MAIN, DBCC, FMCC, EXIM) | eDots' Myntra workings |
+| `myntra` | Myntra seller | session portal (eDots' existing login) | **Connect** on the dashboard: the partner portal opens in the person's own browser (`docs/apps/portal-logins.md`) | yes (MAIN, DBCC, FMCC, EXIM) | eDots' Myntra workings |
 | `ajio` | AJIO seller | session portal (eDots' sign-in from GitHub secrets) | Reconnect guide (update the GitHub secrets), Check again | no | eDots' AJIO workings |
 | `flipkart` | Flipkart seller | session portal (eDots' sign-in from GitHub secrets) | Reconnect guide, Check again | no | eDots' Flipkart workings |
 | `meesho` | Meesho supplier | session portal, **no eDots client yet** | Shown as "coming": no tools until a client is built | no | none yet |
 | `nykaa` | Nykaa seller | session portal, **no eDots client yet** | Shown as "coming" | no | none yet |
 
 eDots never stores a portal password. AJIO and Flipkart sign in with the credentials that are already GitHub
-secrets of the workings; Myntra uses the session the owner captures on the PC. No anti-bot bypass anywhere.
+secrets of the workings; for Myntra a person signs in in the portal's own window (Connect on the dashboard,
+`docs/apps/portal-logins.md`). No anti-bot bypass anywhere.
 
 ## Design
 
@@ -112,16 +113,17 @@ the first group through the app API; "agent" routes are refused there.
 
 | Route | Who | Does |
 |---|---|---|
-| `GET /api/edots/connectors` | app | `{connectors: [Connector], catalog: [Kind]}`; no secret ever |
+| `GET /api/edots/connectors` | app | `{connectors: [Connector], catalog: [Kind], logins: [Login]}`; no secret ever. `logins`: every portal login of the login check and how it is made new |
 | `PUT /api/edots/connectors/<id>` | app | Add or edit `{kind, name, url, header, config, tools, enabled, revision}` (`revision` 0 for new; 409 with the current one) |
 | `DELETE /api/edots/connectors/<id>` | app | Disconnect: Google token revoked (best effort), row deleted |
 | `PUT /api/edots/connectors/<id>/secret` | app | `{token}`: token paste (MCP kinds), encrypted; status `connected` |
 | `POST /api/edots/connectors/<id>/oauth` | app | `{shop?}` → `{url}` (provider page) or `{fallback: "token", error}` |
-| `POST /api/edots/connectors/<id>/check` | app | Session portals: starts `login-check.yml` for that portal → `{started: true}` |
+| `POST /api/edots/connectors/<id>/check` | app | A portal login, or `all`: starts `login-check.yml` for it → `{started: true}` |
+| `POST /api/edots/connectors/<id>/session` | app | `{cookies, seller, from}` from a person's own sign-in window: saved for the account it is, then checked → `{id, name, seller, checking}`; 409 for a seller nobody knows |
 | `GET /oauth/callback` | browser | The providers' redirect (Google, MCP, Amazon `spapi_oauth_code`, Shopify with HMAC check); state checked; HTML answer |
 | `POST /api/edots/connectors/<id>/access` | agent | `{kind, url, header, token, expires, config}`; refreshed when under 5 minutes left; session kinds get `{kind, config, status}` |
 | `PUT /api/edots/connectors/<id>/tools` | agent | `{tools: [{name, description, read_only, locked}], error}` |
-| `PUT /api/edots/connectors/portal-status` | agent (login check) | `{logins: [{name, state, detail, todo}]}`: session portal rows updated (`ok`/`soon` → connected, `ended` → ended, other → error) |
+| `PUT /api/edots/connectors/portal-status` | agent (login check) | `{logins: [{name, state, detail, todo, seller}], full}`: `portal_login` and the session portal rows updated (`ok`/`soon` → connected, `ended` → ended, other → error); `full` = every portal was looked at, so a login it does not name is gone |
 | `POST /api/edots/connectors/calls` | agent | `{connector, tool, args, summary, task_id, chat}` → `{id}` |
 | `GET /api/edots/connectors/calls/<id>` | agent | The call |
 | `POST /api/edots/connectors/calls/<id>/claim` | agent | `pending` → `running` once → `{call}`; 409 after |
@@ -133,7 +135,7 @@ overrides it).
 ## App API (`services/app_api/src/connectors.ts`)
 
 `GET /api/edots/connectors` (edots.read, edots.manage, agent.manage); `PUT`/`DELETE /{id}`, `PUT /{id}/secret`,
-`POST /{id}/oauth`, `POST /{id}/check` (edots.manage, agent.manage). Forwarded to the worker; `/access`, `/tools`,
+`POST /{id}/oauth`, `POST /{id}/check`, `POST /{id}/session` (edots.manage, agent.manage; the last up to 100 KB). Forwarded to the worker; `/access`, `/tools`,
 `/calls*`, `portal-status` refused (404); secret keys stripped from every answer.
 
 ## The approved call
@@ -204,9 +206,9 @@ If it ever refuses, paste a Read token from <https://huggingface.co/settings/tok
 
 ### Myntra, AJIO, Flipkart
 
-Nothing new to set up: they show the 8 AM login check's result. Myntra Reconnect: on the PC run
-`python scripts/myntra/myntra_session.py MAIN` (or DBCC, FMCC, EXIM), sign in in the window it opens, then Check
-again. AJIO / Flipkart Reconnect: update the portal's GitHub secrets if the password changed, then Check again.
+Nothing new to set up: they show the 8 AM login check's result. Myntra: **Connect** on the dashboard (Settings >
+Connections) opens the partner portal; sign in there and the login is saved and tried (`docs/apps/portal-logins.md`).
+AJIO / Flipkart: update the portal's GitHub secrets if the password changed, then Connect tries it.
 
 ### Meesho, Nykaa
 

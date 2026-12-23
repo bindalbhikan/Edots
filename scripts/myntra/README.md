@@ -1,4 +1,7 @@
-# Myntra login session
+# Myntra login session, by hand
+
+**The usual way is Connect on the dashboard** (Settings > Connections, `docs/apps/portal-logins.md`): it opens the
+portal's sign-in window and saves the login by itself. This script is for the day the dashboard cannot be used.
 
 The Myntra partner portal login has a reCAPTCHA, so the bots cannot log in themselves. They reuse
 a login you make in Chrome. Each seller account has its own login:

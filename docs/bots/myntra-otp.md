@@ -14,8 +14,8 @@
 * A courier with no trip today has no code ("-"): normal, not an error.
 * `--retry` (11:40 AM): a courier often has no trip yet at 11 AM, so the codes are read again;
   Telegram hears only when there is a code the sheet did not have (or no code of today at all).
-* Failures: a logged-out account ("session expired") needs a new login
-  (`python scripts/myntra/myntra_session.py [MAIN|DBCC|FMCC|EXIM]`); one account failing does not stop the others.
+* Failures: a logged-out account ("session expired") needs a new login (Connect beside it on the dashboard,
+  `docs/apps/portal-logins.md`); one account failing does not stop the others.
   EXIM (BINDAL EXIM, partner 109704) joined on 23 Nov 2026 (`portals/myntra.py` `ACCOUNTS`), its login saved that day.
 * **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the run records the codes as read, the OTP sheet as read and its answers (`output/shadow/myntra-otp/bundle.json`, `MYNTRA_SHADOW`, on); the prebuilt Rust `edots-ops` reruns the sheet rows, the 11:40 AM send decision and the message on them and compares. It sends nothing and never fails the run; the
   public log shows counts only, the differences are in the encrypted output.

@@ -1,5 +1,6 @@
 // What Today says: the few things that need the owner, and the numbers worth a look. Every line comes from live data; what is
 // not known is left out, never guessed.
+import { heldBy, isTried, loginsOf } from './connect.ts';
 import { clock, day, dayStart, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
 import { behindTheScenes, plainName } from './names.ts';
 import type { Mark } from './schedule.ts';
@@ -9,28 +10,34 @@ export type Need =
   | { kind: 'approval'; key: string; approval: Approval }
   | { kind: 'change'; key: string; change: Change }
   | { kind: 'phone'; key: string; phone: Phone }
-  | { kind: 'failed'; key: string; title: string; run: Run }
+  | { kind: 'failed'; key: string; title: string; run: Run; login?: { name: string; is: 'tried' | 'works' } }
   | { kind: 'missed'; key: string; title: string; mark: Mark }
-  | { kind: 'login'; key: string; title: string; detail: string };
+  | { kind: 'login'; key: string; id: string; title: string; detail: string; ended: boolean };
 
 export function needs(ws: Workspace, changes: Changes | undefined, marks: Mark[], now: number, phones: Phone[] = []): Need[] {
   const out: Need[] = [...ws.approvals].filter((a) => a.expires > now).sort((a, b) => a.expires - b.expires)
     .map((approval) => ({ kind: 'approval', key: `approval-${approval.id}`, approval }));
   for (const change of changes?.items || []) if (change.state === 'ready') out.push({ kind: 'change', key: change.key, change });
   for (const phone of phones) if (!phone.approved && !phone.blocked) out.push({ kind: 'phone', key: `phone-${phone.id}`, phone });
-  // a working that failed and has not worked since, for two days
+  // a working that failed and has not worked since, for two days; the ones that stopped at an ended login belong to that login
+  const logins = loginsOf(ws.connections), stopped = new Map<string, string[]>(), failed: Need[] = [];
   for (const w of ws.workflows) {
     if (w.status !== 'failed' || behindTheScenes(w.name)) continue;
-    const run = ws.runs.find((r) => r.workflow === w.name);
-    if (run?.status === 'failed' && now - Date.parse(run.started) < 2 * 86_400_000) out.push({ kind: 'failed', key: `run-${run.id}`, title: `${plainName(w.name)} failed`, run });
+    const run = ws.runs.find((r) => r.workflow === w.name), held = run && heldBy(run, logins, now);
+    if (run?.status !== 'failed') continue;
+    if (held?.is === 'ended') stopped.set(held.login.id, [...(stopped.get(held.login.id) || []), plainName(w.name)]);
+    else if (now - Date.parse(run.started) < 2 * 86_400_000) failed.push({ kind: 'failed', key: `run-${run.id}`, title: `${plainName(w.name)} failed`, run, ...(held ? { login: { name: held.login.name, is: held.is } } : {}) });
   }
+  for (const l of logins) {
+    const names = stopped.get(l.id), ended = Boolean(names) || (l.state === 'ended' && !isTried(l, now));
+    if (ended) out.push({ kind: 'login', key: `login-${l.id}`, id: l.id, ended, title: `${l.name} is signed out`, detail: names ? `${list(names)} stopped because of it.` : 'What needs this login stops until someone signs in again.' });
+    else if (l.state === 'soon' && !isTried(l, now)) out.push({ kind: 'login', key: `login-${l.id}`, id: l.id, ended, title: `The login of ${l.name} runs out soon`, detail: 'Sign in again before it does, and nothing stops.' });
+  }
+  out.push(...failed);
   for (const mark of marks) if (mark.state === 'missed') out.push({ kind: 'missed', key: `missed-${mark.key}`, title: `${plainName(mark.name)} did not start at ${clock(mark.at)}`, mark });
-  // the phone is off when nobody needs it; a saved portal login that is gone stops that account's reports
-  for (const c of ws.connections) {
-    if (!c.available && !/phone/i.test(c.name)) out.push({ kind: 'login', key: `login-${c.name}`, title: `${c.name} is signed out`, detail: 'Its reports stop until the login is saved again.' });
-  }
   return out;
 }
+const list = (names: string[]) => (names.length < 2 ? names.join() : names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${num(names.length - 2)} more` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 /** The sentence under the greeting, in parts: each count carries the mark it counts, so it also explains the panel. */
 export function dayParts(marks: Mark[]): { state?: Mark['state']; text: string }[] {

@@ -39,7 +39,7 @@ def myntra_login_status() -> str:
         lines.append(f"{account}: logged in ({who})"
                      + (f", saved {saved:%d %b %Y %H:%M}" if saved else "")
                      + (f", cookies run out {ends:%d %b %Y %H:%M}" if ends else ", cookie expiry unknown"))
-    lines.append("A logged-out account needs a new login: python scripts/myntra/myntra_session.py on the owner's PC.")
+    lines.append("A logged-out account needs a new login: the owner presses Connect beside it on the dashboard (Settings > Connections).")
     return "\n".join(lines)
 
 

@@ -2,13 +2,14 @@ import { Ellipsis, MessageCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wouter';
-import { can, client, useNumbers, useSession, useWorkspace } from './lib/data.ts';
+import { can, client, mayConnect, useNumbers, useSession, useWorkspace } from './lib/data.ts';
 import { dockChat, useOpen } from './lib/open.ts';
 import { NAV, settingsFor } from './lib/pages.ts';
 import type { Session, User } from './lib/types.ts';
 import { Block, PageHead } from './ui/blocks.tsx';
 import { Button, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
 import { Changes } from './views/changes.tsx';
+import { ConnectSheet } from './views/connect.tsx';
 import { Numbers } from './views/numbers/index.tsx';
 import { RunSheet } from './views/run.tsx';
 import { Schedule } from './views/schedule.tsx';
@@ -96,6 +97,7 @@ function Shell({ session }: { session: Session }) {
       </nav>
       {params.get('run') ? <RunSheet key={params.get('run')} id={params.get('run')!} close={() => open()} />
         : params.get('working') ? <WorkingSheet key={params.get('working')} action={params.get('working')!} close={() => open()} />
+        : params.get('connect') && mayConnect(session.user) ? <ConnectSheet key={params.get('connect')} id={params.get('connect')!} close={() => open()} />
         : params.get('ask') && chat ? <Sheet title="eDots" close={() => open()}><Thread focus /></Sheet> : null}
     </div>
   );

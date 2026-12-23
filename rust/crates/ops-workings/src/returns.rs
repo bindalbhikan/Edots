@@ -1206,12 +1206,7 @@ pub fn session_alert(alerts: &[String]) -> String {
     let mut out = vec!["🔐 <b>Myntra partner portal session</b>".to_string()];
     out.extend(alerts.iter().map(|a| format!("• {}", esc(a))));
     out.push(String::new());
-    out.push(
-        "Renew it: log in on the Myntra partner portal with that account, copy the <code>cookie:</code> request header \
-         (DevTools > Network > a partnersapi request), then run <code>python scripts/myntra/myntra_session.py ACCOUNT</code> \
-         (MAIN / DBCC / FMCC)."
-            .into(),
-    );
+    out.push("Renew it: press Connect beside that account on the dashboard (Settings &gt; Connections).".into());
     out.join("\n")
 }
 

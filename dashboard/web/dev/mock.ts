@@ -1,7 +1,8 @@
 // Made-up data for `npm run dev` and the tests: no real order, amount, name or account. Runs in Node, never in the page.
 import actions from '../../../worker/actions.json' with { type: 'json' };
+import { loginId, wayOf } from '../../../worker/logins.js';
 import { dayStart } from '../lib/format.ts';
-import type { Action, Changes, Message, Numbers, Phone, PhoneAgent, Run, Slot, Working, Workspace } from '../lib/types.ts';
+import type { Action, Changes, Login, LoginState, Message, Numbers, Phone, PhoneAgent, Run, Slot, Working, Workspace } from '../lib/types.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const iso = (at: number) => new Date(at).toISOString();
@@ -52,7 +53,7 @@ export function workspace(now = Date.now()): Workspace {
     const minutes = whole(i, 1, 14), over = at + minutes * MINUTE < now, failed = s.cmd === 'myntraads' || (s.cmd === 'invretry' && s.clock === '10:15');
     runs.push({ id: String(5000 + i), controllable: true, action: s.cmd, workflow: NAMES[s.cmd], marketplace: portal(NAMES[s.cmd]), status: !over ? 'running' : failed ? 'failed' : 'completed',
       started: iso(at), ended: over ? iso(at + minutes * MINUTE) : null, minutes: over ? minutes : null, note: over ? (failed ? 'failure' : 'success') : 'in_progress', url: 'https://github.com/',
-      ...(failed && over ? { why: { what: 'The run stopped after 2 min', cause: 'The portal asked for a new sign-in, so no report was read', affected: 'Two accounts have no figures for today' } } : {}) });
+      ...(failed && over ? { why: { what: 'The run stopped after 2 min', cause: s.cmd === 'myntraads' ? 'The Myntra Ads login has ended' : 'The portal answered with an error page three times', affected: 'Two accounts have no figures for today' } } : {}) });
   });
   runs.unshift(...started.map((r) => (now - Date.parse(r.started) > 40_000 && r.status === 'running' ? { ...r, status: 'completed' as const, ended: iso(Date.parse(r.started) + 40_000), minutes: 1 } : r)));
   runs.sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
@@ -62,7 +63,24 @@ export function workspace(now = Date.now()): Workspace {
       action, auto: !(rules.get(action) ?? !catalog[action].auto), fields: catalog[action].fields };
   });
   return { at: now, today, since: 0, workflows, runs, approvals, schedule: slots(), github: 'ok', reports: [],
-    connections: [{ name: 'Myntra MAIN', available: true, detail: 'session saved 21 Dec' }, { name: 'Myntra DBCC', available: true, detail: 'session saved 21 Dec' }, { name: 'Myntra FMCC', available: false, detail: 'no session' }, { name: 'Agent mode phone', available: false, detail: 'last seen yesterday' }] };
+    connections: [...looked().map(({ id, name, state, detail, checked, connected }) => ({ id, name, state, available: state !== 'ended', detail, checked, connected })), { name: 'Agent mode phone', available: false, detail: `last seen ${iso(now - 20 * HOUR)} · for Myntra buyer pages` }] };
+}
+
+// Portal logins in every state a person can meet. A look at one takes a few seconds here, and then it works.
+const SECONDS = process.env.VITEST ? 0 : 6;
+const login = (name: string, state: LoginState, detail = '', todo = '', more: Partial<Login> = {}): Login => { const id = loginId(name), { window, secrets } = wayOf(id); return { id, name, state, detail, todo, checked: Date.now() - 5 * HOUR, connected: 0, by: '', ...(window ? { window } : {}), ...(secrets ? { secrets } : {}), ...more }; };
+const sampleLogins = () => [
+  login('Myntra MAIN', 'ok'), login('Myntra DBCC', 'soon', 'runs out on 25 Dec, 9:10 AM', 'Press Connect beside Myntra DBCC on the dashboard (Settings > Connections)'), login('Myntra FMCC', 'ok', '', '', { connected: Date.now() - 3 * DAY, by: 'Asha' }), login('Myntra EXIM', 'ok'),
+  login('Myntra API MAIN', 'ok'), login('Myntra API EXIM', 'ended', "OMSGuru's Myntra API token for EXIM has run out", 'Reconnect the EXIM Myntra channel in OMSGuru (its channel settings), so OMSGuru gets a new token'), login('Myntra Ads', 'ended', 'The Myntra Ads login has ended', 'Press Connect beside Myntra Ads on the dashboard (Settings > Connections)'),
+  login('OMSGuru', 'ok'), login('AJIO', 'ok'), login('AJIO SRM', 'unsure', 'ReadTimeout after 60 s'), login('Flipkart', 'ok'), login('ERP', 'ended', "The ERP refused the bot's login", 'Check that ERP_USERNAME / ERP_PASSWORD / ERP_USER_TOKEN (GitHub secrets and .env) still work'), login('Slikk', 'info', 'signs in by SMS code with its next run'),
+];
+let logins = sampleLogins();
+const looks = new Map<string, number>();
+/** As they were at the start, for the next test. */
+export const freshLogins = () => { logins = sampleLogins(); looks.clear(); };
+function looked() {
+  for (const [id, at] of looks) if (Date.now() - at >= SECONDS * 1000) { looks.delete(id); logins = logins.map((l) => (l.id === id ? { ...l, checked: Math.max(Date.now(), l.connected + 1), ...(l.state === 'info' || (l.state === 'ended' && !l.window) ? {} : { state: 'ok', detail: '', todo: '' }) } : l)); }
+  return logins;
 }
 
 let messages: Message[] = [
@@ -189,6 +207,15 @@ export function answer(method: string, url: string, body: Body): { status: numbe
   if (path === '/api/agent/keys') return ok({ providers: settings.providers.filter((p) => p !== 'cloudflare'), keys: [{ id: 'k1', provider: 'google', label: 'Main', last4: 'a1b2', position: 0, status: 'limit', restingUntil: Date.now() + HOUR, lastError: 'daily limit reached', lastUsed: Date.now() - HOUR, createdAt: 0 }, { id: 'k2', provider: 'openrouter', label: '', last4: '9f3c', position: 0, status: 'ok', restingUntil: 0, lastError: '', lastUsed: Date.now() - 5 * MINUTE, createdAt: 0 }] });
   if (path.startsWith('/api/agent/models')) return ok({ models: { google: { ids: ['gemini-pro-latest', 'gemini-2.5-flash'], updatedAt: Date.now() }, openrouter: { ids: ['example/free-model'], updatedAt: Date.now() } } });
   if (path === '/api/agent/memory') return ok({ notes: [{ id: 'abc123', kind: 'preference', text: 'Send the sale summary in English, shortest first.', tags: ['sale'], source: 'chat', uses: 12, created: 1766000000, updated: 1766400000 }, { id: 'abc124', kind: 'known_issue', text: 'The courier file sometimes arrives after 11 AM.', tags: [], source: 'watch', uses: 3, created: 1766000000, updated: 1766300000 }], counts: {}, kinds: [] });
+  if (path === '/api/edots/connectors') return ok({ connectors: [], logins: looked() });
+  const portalLogin = /^\/api\/edots\/connectors\/(\w+)\/(check|session)$/.exec(path);
+  if (portalLogin && method === 'POST') {
+    const [, id, what] = portalLogin, of = logins.find((l) => l.id === id);
+    if (!of && id !== 'all') return { status: 404, value: { error: 'Unknown connector.' } };
+    for (const l of id === 'all' ? logins : [of!]) looks.set(l.id, Date.now());
+    if (what === 'session') logins = logins.map((l) => (l.id === id ? { ...l, connected: Date.now(), by: 'Asha' } : l));
+    return ok(what === 'session' ? { id, name: of!.name, seller: String(body!.seller), checking: true } : { started: true });
+  }
   if (path === '/api/admin/users') return ok({ users: people, hasMore: false, page: 0 });
   if (path === '/api/admin/roles') return ok({ roles, permissions: PERMISSIONS });
   if (path === '/api/admin/audit') return ok({ events: [{ id: 'e1', actorId: 'u1', action: 'workflow.run', targetId: 'sale', detail: {}, createdAt: Date.now() - HOUR }, { id: 'e2', actorId: 'u1', action: 'agent.settings', targetId: 'agent', detail: { model: 'auto' }, createdAt: Date.now() - DAY }] });

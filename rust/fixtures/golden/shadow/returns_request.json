@@ -5,7 +5,7 @@
  "bot": "returns",
  "fresh": true,
  "messages": [
-  "🔐 <b>Myntra partner portal session</b>\n• Myntra DBCC session expired (logged out)\n\nRenew it: log in on the Myntra partner portal with that account, copy the <code>cookie:</code> request header (DevTools > Network > a partnersapi request), then run <code>python scripts/myntra/myntra_session.py ACCOUNT</code> (MAIN / DBCC / FMCC).",
+  "🔐 <b>Myntra partner portal session</b>\n• Myntra DBCC session expired (logged out)\n\nRenew it: press Connect beside that account on the dashboard (Settings &gt; Connections).",
   "📦 <b>Return Analysis · report request</b>\n<i>the report run will try again</i>\n\n• Myntra FMCC: RuntimeError:   \n• Flipkart: Seller Hub answered 502 &lt;html&gt;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
  ],
  "mode": "request",

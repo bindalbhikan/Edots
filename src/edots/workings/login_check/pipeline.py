@@ -28,7 +28,7 @@ from edots.core import http
 from ..core import clients, rust_shadow, telegram
 from ..core.app import run_bot
 from ..core.config import env, num
-from ..core.failures import explain
+from ..core.failures import CONNECT, explain
 
 log = logging.getLogger("bindal.login_check")
 
@@ -64,11 +64,14 @@ def _judged(name: str, exc: BaseException) -> Login:
                  "Look again later; if the day's runs of this portal fail too, its site may be down")
 
 
-def myntra_accounts(now: datetime) -> list[Login]:
+def myntra_accounts(now: datetime, only: set[str] | None = None) -> list[Login]:
+    """Every account of ACCOUNTS, or the ones named in `only` ("myntra dbcc")."""
     from ..portals import myntra
     warn = num("MYNTRA_SESSION_WARN_DAYS", 3)
     out = []
     for account, partner in myntra.ACCOUNTS.items():
+        if only and "myntra" not in only and f"myntra {account.lower()}" not in only:
+            continue
         name = f"Myntra {account}"
         try:
             text = myntra.from_worker(env, account)
@@ -86,11 +89,11 @@ def myntra_accounts(now: datetime) -> list[Login]:
             continue
         if got is not None and got != partner:
             out.append(Login(name, ENDED, f"the saved login opens seller {got}, not {partner}",
-                             f"Sign in to the {account} account and run python scripts/myntra/myntra_session.py {account} on the PC"))
+                             CONNECT.format(login=name)))
             continue
         soon = myntra.expiry_warning(session, warn, now)
         if soon:
-            out.append(Login(name, SOON, soon, f"Sign in again before then: python scripts/myntra/myntra_session.py {account} on the PC"))
+            out.append(Login(name, SOON, soon, "Before then: " + CONNECT.format(login=name)))
         else:
             out.append(Login(name, OK))
     return out
@@ -150,13 +153,22 @@ CHECKS: list[tuple[str, Callable[..., list[Login]]]] = [
 ]
 
 
+def _wanted(only: set[str]) -> set[str]:
+    """The checks that look at the logins named in `only`: a check's own name, "myntra dbcc" (one account of the
+    partner portal) or "myntra api dbcc" (the Seller API is asked for every account together)."""
+    from ..portals import myntra
+    accounts = {f"myntra {a.lower()}" for a in myntra.ACCOUNTS}
+    return {"myntra" if o in accounts else "myntra api" if o.startswith("myntra api ") else o for o in only}
+
+
 def check_all(now: datetime, only: set[str] | None = None) -> list[Login]:
     out: list[Login] = []
+    wanted = _wanted(only) if only else None
     for name, check in CHECKS:
-        if only and name.lower() not in only:
+        if wanted and name.lower() not in wanted:
             continue
         try:
-            out += check(now) if check is myntra_accounts else check()
+            out += check(now, only) if check is myntra_accounts else check()
         except Exception as exc:  # noqa: BLE001 - one portal's failure is its line, the others are still checked
             log.warning("Login check %s: %s", name, exc)
             out.append(judged(name, exc))
@@ -189,17 +201,20 @@ def message(logins: list[Login], now: datetime) -> str:
     return "\n".join(lines).rstrip()
 
 
-def send_portal_status(logins: list[Login]) -> bool:
-    """Best effort: the results go to eDots's Connectors screen (worker/connectors.js, PUT
-    /api/edots/connectors/portal-status), which shows each Myntra account, AJIO and Flipkart as connected, ended
-    or not checked. Never fails the run: without the settings, or on any error, it only logs."""
+def send_portal_status(logins: list[Login], full: bool = True) -> bool:
+    """Best effort: the results go to the dashboard's Connections page (worker/logins.js, PUT
+    /api/edots/connectors/portal-status): each login as it is, with the seller's number it must be for, so a new
+    sign-in is never saved for another account. full: every portal was looked at (a login not named is gone).
+    Never fails the run: without the settings, or on any error, it only logs."""
+    from ..portals import myntra
+    sellers = {f"Myntra {account}": str(partner) for account, partner in myntra.ACCOUNTS.items()}
     url, token = env("DASHBOARD_URL"), env("DASHBOARD_TOKEN")
     if not url or not token:
         log.info("Dashboard not configured (DASHBOARD_URL / DASHBOARD_TOKEN) - connector status not sent")
         return False
     try:
         r = http.request("PUT", f"{url.rstrip('/')}/api/edots/connectors/portal-status", timeout=30,
-                         json={"logins": [asdict(x) for x in logins]},
+                         json={"full": full, "logins": [{**asdict(x), "seller": sellers.get(x.name, "")} for x in logins]},
                          headers={"Authorization": f"Bearer {token}"})
         if not http.ok(r):
             log.warning("Connector status not sent: HTTP %s", r.status_code)
@@ -215,7 +230,7 @@ def run(args) -> int:
     only = {p.strip().lower() for p in args.only.split(",") if p.strip()} if args.only else None
     rec = rust_shadow.start("login-check")
     logins = check_all(now, only)
-    send_portal_status(logins)
+    send_portal_status(logins, full=not only)
     text = message(logins, now)
     rec.put("now", now)
     rec.put("logins", [asdict(x) for x in logins])
@@ -233,6 +248,6 @@ def run(args) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="run.py login-check", description="Check every portal login the workings use")
-    p.add_argument("--only", default="", help="comma-separated portals to check, e.g. 'myntra,myntra ads' (default all)")
+    p.add_argument("--only", default="", help="comma-separated logins to check, e.g. 'myntra dbcc,myntra ads' (default all)")
     p.add_argument("--no-telegram", action="store_true", help="print the message instead of sending it")
     return run_bot("Login check", p, run, argv, key="login_check")

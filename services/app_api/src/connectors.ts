@@ -2,6 +2,7 @@
 // checked here, then the call goes to the Telegram worker's /api/edots/connectors* routes (worker/connectors.js)
 // through the OPS service binding, and the worker's status and JSON come back. The agent-only routes (/access,
 // /tools, /calls*, portal-status) are refused, and no token or encrypted secret is ever sent back to the app.
+// The portal logins (docs/apps/portal-logins.md) come with the list and are made new through /check and /session.
 import type { Env } from './auth';
 import { HttpError, type Identity, type Permission } from './access';
 import { requireAny } from './edots';
@@ -10,7 +11,7 @@ type WorkerRaw = (env: Env, path: string, init?: RequestInit) =>
   Promise<{ status: number; ok: boolean; data: Record<string, unknown> }>;
 export interface ConnectorDeps {
   workerRaw: WorkerRaw;
-  body: (request: Request) => Promise<Record<string, unknown>>;
+  body: (request: Request, limit?: number) => Promise<Record<string, unknown>>;
 }
 
 const READ: Permission[] = ['edots.read', 'edots.manage', 'agent.manage'];
@@ -116,6 +117,16 @@ export async function connectorsRoute(request: Request, env: Env, user: Identity
     requireAny(user, MANAGE);
     const response = await forward(env, `${path}/check`, { method: 'POST', body: '{}' }, deps);
     if (response.ok) await audit(env, user, 'edots.connector.check', id);
+    return response;
+  }
+  // a login the person made in the portal's own window (the add-on for Chrome or the eDots app): its cookies go on to the
+  // worker and nowhere else; the audit says who, which login and from where
+  if (extra === 'session' && m === 'POST') {
+    requireAny(user, MANAGE);
+    const input = await deps.body(request, 100_000), from = input.from === 'phone' ? 'phone' : 'chrome';
+    if (!Array.isArray(input.cookies) || typeof input.seller !== 'string') throw new HttpError(400, 'The sign-in was not complete. Try again.');
+    const response = await forward(env, `${path}/session`, { method: 'POST', body: JSON.stringify({ cookies: input.cookies, seller: input.seller, by: user.name }) }, deps);
+    if (response.ok) await audit(env, user, 'portal.connect', String((await response.clone().json() as Record<string, unknown>).id || id), { from });
     return response;
   }
   // /access, /tools and anything else: agent-only or unknown

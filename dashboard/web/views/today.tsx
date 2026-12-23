@@ -6,10 +6,10 @@ import { DayDots, Dot } from '../charts/day.tsx';
 import { dayParts, freshness, greeting, headlines, needs } from '../lib/brief.ts';
 import type { Need } from '../lib/brief.ts';
 import { patch } from '../lib/api.ts';
-import { answering, can, decide, useCatalog, useChanges, useChat, useMe, useNumbers, usePhones, useSend, useWorkspace } from '../lib/data.ts';
+import { answering, can, decide, mayConnect, runAgain, useCatalog, useChanges, useChat, useMe, useNumbers, usePhones, useSend, useWorkspace } from '../lib/data.ts';
 import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
-import { dockChat, useChatDocked, useOpen } from '../lib/open.ts';
+import { dockChat, useChatDocked, useConnect, useOpen } from '../lib/open.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Approval, Phone, Run, Workspace } from '../lib/types.ts';
@@ -64,7 +64,7 @@ export function Today() {
 }
 
 function One({ n, ws, now }: { n: Need; ws: Workspace; now: number }) {
-  const open = useOpen(), me = useMe(), mayRun = can(me, 'workflows.run');
+  const open = useOpen(), connect = useConnect(), me = useMe(), mayRun = can(me, 'workflows.run');
   if (n.kind === 'approval') return <Approve a={n.approval} ws={ws} now={now} />;
   if (n.kind === 'phone') return <LetIn phone={n.phone} />;
   if (n.kind === 'change') {
@@ -73,6 +73,7 @@ function One({ n, ws, now }: { n: Need; ws: Workspace; now: number }) {
   }
   if (n.kind === 'failed') {
     const why = n.run.why;
+    if (n.login) return <FailedAtLogin n={n} login={n.login} now={now} />;
     return <><State of="failed" bare /><div><h3>{n.title}</h3><p className="quiet">{why?.cause ? `${why.cause.replace(/\.$/, '')}. ` : ''}{why?.affected ? `${why.affected.replace(/\.$/, '')}. ` : ''}<span className="faint">{when(n.run.ended || n.run.started, now)}</span></p></div>
       <div className="acts"><Button small onClick={() => open({ run: n.run.id })}>What happened</Button></div></>;
   }
@@ -80,7 +81,16 @@ function One({ n, ws, now }: { n: Need; ws: Workspace; now: number }) {
     return <><State of="missed" bare /><div><h3>{n.title}</h3><p className="quiet">No run was started for it. You can start it now.</p></div>
       <div className="acts">{mayRun ? <Button small onClick={() => open({ working: n.mark.slot!.cmd })}>Start it</Button> : null}</div></>;
   }
-  return <><State of="failed" bare /><div><h3>{n.title}</h3><p className="quiet">{n.detail}</p></div></>;
+  return <><State of={n.ended ? 'failed' : 'asks'} bare /><div><h3>{n.title}</h3><p className="quiet">{n.detail}</p></div>
+    <div className="acts">{mayConnect(me) ? <Button look={n.ended ? 'main' : 'line'} small aria-label={`Connect ${n.title.replace(/ is signed out$|^The login of | runs out soon$/g, '')}`} onClick={() => connect(n.id)}>Connect</Button> : null}</div></>;
+}
+
+/** A working that stopped at a login someone has signed in to since: it only has to run again. */
+function FailedAtLogin({ n, login, now }: { n: Extract<Need, { kind: 'failed' }>; login: { name: string; is: 'tried' | 'works' }; now: number }) {
+  const send = useSend(runAgain, 'workspace', 'steps'), run = useDo(), open = useOpen(), me = useMe(), name = plainName(n.run.workflow);
+  return <><State of="failed" bare /><div><h3>{n.title}</h3><p className="quiet">{login.name} was signed out. {login.is === 'tried' ? 'eDots is trying the new login now. ' : 'That login works again, so it can run now. '}<span className="faint">{when(n.run.ended || n.run.started, now)}</span></p></div>
+    <div className="acts">{login.is === 'works' && n.run.controllable && can(me, 'workflows.run') ? <Button look="main" small busy={send.isPending} onClick={() => run(() => send.mutateAsync(n.run.id), `${name} is starting again.`)}>Run again</Button> : null}
+      <Button small onClick={() => open({ run: n.run.id })}>What happened</Button></div></>;
 }
 
 /** A phone that sent its first SMS: until someone lets it in, nothing it sends is used. */

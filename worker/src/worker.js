@@ -19,6 +19,7 @@ import { makeAgent } from "../agent.js";   // eDots' worker routes (the same for
 import { makeEdots } from "../edots.js";   // eDots' task board, router settings and logs (D1 edots_*)
 import { makeConnectors } from "../connectors.js";   // eDots connectors: sign-ins, encrypted tokens, approved calls
 import { deviceOf, hasBearer, sameSecret, sha256Hex } from "../guard.js";
+import { olderLogin, partnerKey } from "../logins.js";   // the portal logins: whose, how they are, how they are made new
 import { answerLink, newLink } from "../link.js";   // the dashboard's "Numbers only" links
 
 const OWNER = "bindalbhikan";
@@ -701,7 +702,7 @@ export default {
             console.log(`cron ${event.cron} -> ${cmd.workflow} started`);
           } catch (e) {
             console.log(`cron ${s.cmd} failed: ${e.stack || e}`);
-            const chat = String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
+            const chat = ownerChat(env);
             if (chat) {
               await sendMessage(env, chat, `❌ <b>${s.label || cmd.name} did not start</b>\n<i>auto run, ${s.ist}</i>\n\n<code>${esc(e.message)}</code>`);
             }
@@ -990,13 +991,11 @@ async function pushDashboard(request, env, key) {
   return new Response("stored");
 }
 
-// Myntra partner portal login cookies, one per seller account (?account=main|dbcc|fmcc|exim; main =
-// the SJIT report's account). Saved by scripts/myntra_session.py when someone pastes a new login
-// (announced on Telegram) and by the bot's runs with the cookies the portal renewed (quiet).
+// Myntra partner portal login cookies, one per seller account (?account=main, or its name in lower case; the accounts are
+// those of src/edots/workings/portals/myntra.py). Saved by a person's sign-in on the dashboard or in the app (logins.js), by
+// scripts/myntra/myntra_session.py (both told on Telegram) and by the bot's runs with the cookies the portal renewed (quiet).
 // Same DASHBOARD_TOKEN; kept in KV under keys the dashboard never reads.
-// exim: BINDAL EXIM PVT LTD (partner 109704), added 23 Nov 2026 (src/edots/workings/portals/myntra.py SELLERS)
-const MYNTRA_ACCOUNTS = { main: "myntra_session", dbcc: "myntra_session_dbcc", fmcc: "myntra_session_fmcc",
-                          exim: "myntra_session_exim" };
+const ownerChat = (env) => String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
 const myntraAccount = (request) => new URL(request.url).searchParams.get("account") || "main";
 
 function authorised(request, env) {
@@ -1020,14 +1019,15 @@ async function loginBody(request, max) {
 async function saveMyntraSession(request, env) {
   if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
   const account = myntraAccount(request);
-  const key = MYNTRA_ACCOUNTS[account];
+  const key = partnerKey(account);
   if (!key) return new Response("unknown account", { status: 404 });
   const read = await loginBody(request, 100_000);
   if (read instanceof Response) return read;
   const { body, data } = read;
   if (!Array.isArray(data.cookies) || !data.cookies.length) return new Response("no cookies", { status: 400 });
+  if (data.source === "bot" && olderLogin(await env.DASH.get(key, "json"), data)) return new Response("a newer login is saved");
   await env.DASH.put(key, body);
-  const chat = String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
+  const chat = ownerChat(env);
   if (chat && data.source !== "bot") {   // the bot saving renewed cookies after a run stays quiet
     const ends = data.expiresAt ? new Date(data.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata",
       day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "not given";
@@ -1039,7 +1039,7 @@ async function saveMyntraSession(request, env) {
 
 async function readMyntraSession(request, env) {
   if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
-  const key = MYNTRA_ACCOUNTS[myntraAccount(request)];
+  const key = partnerKey(myntraAccount(request));
   if (!key) return new Response("unknown account", { status: 404 });
   const body = await env.DASH.get(key);
   return body ? new Response(body, { headers: { "Content-Type": "application/json" } }) : new Response("none", { status: 404 });
@@ -1145,7 +1145,9 @@ const edots = makeEdots({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB" })
 // eDots connectors (docs/edots/connectors.md); "Check again" starts the login check like a scheduled run.
 const connectors = makeConnectors({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB",
   dispatch: (env, workflow, inputs) => agent.control.execute(env, { source: "system" }, "workflow.run",
-    { action: Object.entries(ACTIONS).find(([, a]) => a.workflow === workflow)?.[0], inputs }, { confirmed: true }) });
+    { action: Object.entries(ACTIONS).find(([, a]) => a.workflow === workflow)?.[0], inputs }, { confirmed: true }),
+  tell: async (env, login, by) => { const chat = ownerChat(env);
+    if (chat) await sendMessage(env, chat, `🔐 <b>${esc(login)} is signed in again</b>\n${by ? `By ${esc(by)}. ` : ""}eDots tries the new login now.`); } });
 
 // /dashboard: the page itself, which asks for the eDots username, and a link that shows the numbers only (link.js).
 // Only allowed chats ever reach this.

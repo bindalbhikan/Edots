@@ -6,7 +6,7 @@
     "detail": "The Myntra Ads login has ended",
     "name": "Myntra Ads",
     "state": "ended",
-    "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC"
+    "todo": "Press Connect beside Myntra Ads on the dashboard (Settings > Connections)"
    },
    "message": "no Myntra Ads login saved",
    "name": "Myntra Ads",
@@ -29,7 +29,7 @@
    "detail": "The Myntra Ads login has ended",
    "name": "Myntra Ads",
    "state": "ended",
-   "todo": "Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC"
+   "todo": "Press Connect beside Myntra Ads on the dashboard (Settings > Connections)"
   },
   {
    "detail": "The ERP login now asks for an OTP, which the bot cannot answer",
@@ -45,6 +45,6 @@
   }
  ],
  "now": "2026-12-15 08:00:05.000000",
- "text": "🔐 <b>Portal logins · 15 Dec, 08:00 AM</b>\n<i>2 ended</i>\n\n❌ <b>Myntra Ads</b>: The Myntra Ads login has ended\n👉 Sign in at advertising.myntra.com in Chrome, copy the Cookie header of an API call, then run python scripts/myntra/myntra_session.py ADS on the PC\n\n❌ <b>ERP</b>: The ERP login now asks for an OTP, which the bot cannot answer\n👉 Turn off the OTP for the bot&#x27;s ERP user, or give the bot a user without one\n\nℹ️ <i>Slikk: token ended; the next sale run signs in again by SMS code by itself</i>",
+ "text": "🔐 <b>Portal logins · 15 Dec, 08:00 AM</b>\n<i>2 ended</i>\n\n❌ <b>Myntra Ads</b>: The Myntra Ads login has ended\n👉 Press Connect beside Myntra Ads on the dashboard (Settings &gt; Connections)\n\n❌ <b>ERP</b>: The ERP login now asks for an OTP, which the bot cannot answer\n👉 Turn off the OTP for the bot&#x27;s ERP user, or give the bot a user without one\n\nℹ️ <i>Slikk: token ended; the next sale run signs in again by SMS code by itself</i>",
  "version": 1
 }

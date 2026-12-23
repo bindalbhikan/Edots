@@ -2,9 +2,11 @@
 
 **When**: 8 AM IST daily (`login-check.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`),
 before the day's runs need the logins. By hand: `/logins` or All channels > 🔐 Login check in Telegram, or run the
-workflow (input `only`: some portals, e.g. `myntra,myntra ads`).
+workflow (input `only`: some logins, e.g. `myntra,myntra ads`, or one account, `myntra dbcc`). After someone signed in with
+**Connect** on the dashboard it runs for that login at once (`docs/apps/portal-logins.md`).
 
-**Result**: a Telegram message only when a login needs the owner; nothing is written. Built on 14 Dec 2026 (owner):
+**Result**: a Telegram message only when a login needs the owner, and the state of every login for the dashboard (D1
+`portal_login`, Settings > Connections; nothing is written on any portal or on Drive). Built on 14 Dec 2026 (owner):
 the Myntra Ads report failed on 13 and 14 Dec because its login had ended, and it was seen only later.
 
 * Every check is read-only: one sign-in or one question per portal, nothing changed on any portal.
