@@ -140,6 +140,86 @@ test('an SMS needs the phone token issued at registration, only an approved phon
   assert.ok(refused >= 2, `refused ${refused}`);
 });
 
+test('one phone is one entry: installed again it gets its own entry back, and an entry of before learns its phone', async () => {
+  const e = { ...env(), SMS_WEBAPP_URL: 'https://sheet.example.test/exec', SMS_WEBAPP_KEY: 'sheet-key' };
+  answer = (url) => url.startsWith('https://sheet.example.test') ? new Response('ok') : undefined;
+  const post = (path: string, body: object, token = '') => agent.route(new Request('https://worker.test' + path, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.44', ...(token && { Authorization: 'Bearer ' + token }) },
+    body: JSON.stringify(body) }), e, path) as Promise<Response>;
+  type Registered = { phone: string; token: string; approved: boolean; blocked: boolean };
+  const register = async (phone: string, device_id?: string) =>
+    (await post('/api/sms/register', { phone, name: 'Return desk', version: '0.2.1', model: 'Maker One', device_id })).json() as Promise<Registered>;
+  const uuid = (n: number) => `b0b0b0b0-2222-4333-8444-${String(n).padStart(12, '0')}`;
+  const all = async () => (await db.prepare("SELECT id,code,model,device_hash,approved FROM sms_phone WHERE id LIKE 'b0b0b0b0%' ORDER BY id").all<Record<string, unknown>>()).results;
+  const device = 'a1'.repeat(16), other = 'c3'.repeat(16);
+
+  const first = await register(uuid(1), device);
+  assert.equal(first.phone, uuid(1)); assert.equal(first.approved, false);
+  const [row] = await all();
+  assert.match(String(row.code), /^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  assert.equal(row.model, 'Maker One');
+  assert.ok(!JSON.stringify(row).includes(device), 'the device id itself is not kept');
+  await db.prepare('UPDATE sms_phone SET approved=1 WHERE id=?').bind(first.phone).run();
+
+  // the app is installed again: a new random id, the same device
+  const again = await register(uuid(2), device);
+  assert.equal(again.phone, uuid(1)); assert.equal(again.approved, true); assert.notEqual(again.token, first.token);
+  assert.equal((await all()).length, 1);
+  assert.equal((await post('/api/sms', { phone: uuid(1), name: 'Return desk', body: 'old token' }, first.token)).status, 401);
+  assert.equal((await post('/api/sms', { phone: uuid(1), name: 'Return desk', body: 'new token' }, again.token)).status, 200);
+  // a blocked phone stays blocked however often it is installed
+  await db.prepare('UPDATE sms_phone SET blocked=1 WHERE id=?').bind(first.phone).run();
+  assert.equal((await register(uuid(3), device)).blocked, true);
+  await db.prepare('UPDATE sms_phone SET blocked=0 WHERE id=?').bind(first.phone).run();
+
+  // another phone is another entry
+  assert.equal((await register(uuid(4), other)).phone, uuid(4));
+  // an app of before the ids makes an entry of its own; once updated it says which device it is on, and is the phone from then on
+  const before = await register(uuid(5));
+  await db.prepare('UPDATE sms_phone SET approved=1 WHERE id=?').bind(before.phone).run();
+  assert.equal((await post('/api/sms', { phone: uuid(5), name: 'Return desk', body: 'Your OTP is 9', device_id: device, model: 'Maker One' }, before.token)).status, 200);
+  const rows = await all();
+  assert.equal(rows.find((r) => r.id === uuid(1))!.device_hash, null); assert.equal(rows.find((r) => r.id === uuid(1))!.code, '');
+  assert.equal(rows.find((r) => r.id === uuid(5))!.code, row.code);
+  assert.equal((await register(uuid(6), device)).phone, uuid(5));
+  // something that is not a device id is no id
+  assert.equal((await register(uuid(7), 'not-a-device')).phone, uuid(7));
+  assert.equal((await all()).find((r) => r.id === uuid(7))!.device_hash, null);
+});
+
+test('a phone asks whether its SMS are taken, and only its own token gets an answer', async () => {
+  const post = (path: string, body: object, token = '') => route(path, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: 'Bearer ' + token, 'CF-Connecting-IP': '198.51.100.45' } });
+  const phone = 'd0d0d0d0-2222-4333-8444-000000000001', device_id = 'e5'.repeat(16);
+  const { token } = await (await post('/api/sms/register', { phone, name: 'Gate' })).json() as { token: string };
+  assert.equal((await post('/api/sms/state', { phone }, 'x'.repeat(43))).status, 401);
+  const waiting = await post('/api/sms/state', { phone, device_id, model: 'Maker Two', version: '0.2.2' }, token);
+  assert.deepEqual(await waiting.json(), { phone, name: 'Gate', sent: 0, approved: false, blocked: false });
+  const row = await db.prepare('SELECT code,model,app_version FROM sms_phone WHERE id=?').bind(phone).first<Record<string, string>>();
+  assert.match(row!.code, /^.{4}-.{4}$/); assert.equal(row!.model, 'Maker Two'); assert.equal(row!.app_version, '0.2.2');
+  await db.prepare('UPDATE sms_phone SET approved=1,sent=3 WHERE id=?').bind(phone).run();
+  assert.deepEqual(await (await post('/api/sms/state', { phone }, token)).json(), { phone, name: 'Gate', sent: 3, approved: true, blocked: false });
+});
+
+test('an Agent mode phone of before the device ids says which device it is with its next look for work', async () => {
+  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const { sha256Hex, deviceOf } = await import('../../../worker/guard.js');
+  const add = async (id: string, token: string) => db.prepare('INSERT INTO phone_agent(id,token_hash,device,created_at) VALUES(?,?,?,1)').bind(id, await sha256Hex(token), 'Maker Three').run();
+  await add('agent-old', 'o'.repeat(43)); await add('agent-new', 'n'.repeat(43));
+  const look = (token: string, device_id?: string) => telegramWorker.fetch(new Request('https://worker.test/api/phone/next', { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ device: 'Maker Three', battery: 80, device_id }) }),
+    { DASHBOARD_TOKEN: 'test-token', AGENT_DB: db, DASH: kv, ALLOWED_CHAT_IDS: 'owner-chat' }, { waitUntil: () => {} }) as Promise<Response>;
+  const device = 'f7'.repeat(16), code = (await deviceOf(device)).code;
+  const codes = async () => Object.fromEntries((await db.prepare("SELECT id,code FROM phone_agent WHERE id LIKE 'agent-%'").all<{ id: string; code: string }>()).results.map((r) => [r.id, r.code]));
+  assert.equal((await look('x'.repeat(43), device)).status, 403);
+  assert.equal((await look('o'.repeat(43))).status, 200);
+  assert.deepEqual(await codes(), { 'agent-old': '', 'agent-new': '' });
+  assert.equal((await look('o'.repeat(43), device)).status, 200);
+  assert.deepEqual(await codes(), { 'agent-old': code, 'agent-new': '' });
+  assert.equal((await look('n'.repeat(43), device)).status, 200);
+  assert.deepEqual(await codes(), { 'agent-old': '', 'agent-new': code }, 'the entry in use is the phone');
+  await db.prepare("DELETE FROM phone_agent WHERE id LIKE 'agent-%'").run();
+});
+
 test('a command is obeyed only from an allowed sender, when senders are listed, and only when it is addressed to this bot', async () => {
   const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
   const standalone = (await import('../../../worker/index.js' as string)).default;

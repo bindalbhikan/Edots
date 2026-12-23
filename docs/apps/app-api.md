@@ -23,6 +23,7 @@ The database is called `ultron`. Its tables come from `services/app_api/migratio
 
 | Migration | Tables | Used by |
 |---|---|---|
+| `0021_phone_device.sql` | one phone, one entry: `device_hash` (SHA-256 of the phone's device id, unique) and `code` (what a person sees of it) on `sms_phone` and `phone_agent`, and `sms_phone.model` | the Telegram worker (`worker/guard.js` `deviceOf`) and the app API |
 | `0020_dashboard.sql` | `agent_cache` (GitHub's answers for seconds), `agent_change` (code changes asked for, in the owner's words), `agent_rule` (what may start without asking), `app_chat_job.run_id`, OpenRouter keys in `api_key`, an index for the activity list | the Telegram worker; the app API adds keys and reads the activity |
 | `0013_sms_phone_token.sql` | `sms_phone.token_hash` (SHA-256 of each SMS-only phone's own token) and `approved` (the phones of before stay approved); `request_limit`, requests per client address and window (`worker/guard.js`) | the Telegram worker registers phones and counts; the app API approves |
 | `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the Telegram worker (`worker/link.js`) |
@@ -68,8 +69,9 @@ own access or role (`requireGrant`, `requireNotSelf` in `src/access.ts`; 403 oth
 | `GET/POST/DELETE /api/agent/chat` (text) | `agent.chat` | last 30 private questions / queue a question of 1-2000 characters / stop the one being answered; identity comes from the session, never the body; the existing Python agent answers asynchronously |
 | `GET /api/agent/memory?kind=&search=` | `agent.tools.read` | the agent's notes, newest first (200), and the count of each kind |
 | `DELETE /api/agent/memory/<id>` | `memory.manage` | drop one note (audited) |
-| `GET /api/admin/phones` | `phone.manage` | the SMS-only phones, newest first: name, first / last seen, SMS sent, app version, blocked, approved (false: registered, waiting to be allowed) |
-| `GET` / `POST /api/admin/phone-agents`, `DELETE /api/admin/phone-agents/<id>` | `phone.manage` | Agent mode phones: list; make a token for this phone (shown once, only its SHA-256 kept); revoke one. The worker's `/api/phone/next` and `/result` accept it until revoked |
+| `GET /api/admin/phones` | `phone.manage` | the SMS-only phones, newest first: name, first / last seen, SMS sent, app version, blocked, approved (false: registered, waiting to be allowed), the phone's code and model |
+| `DELETE /api/admin/phones/<id>` | `phone.manage` | the phone's entry goes for good (audited with its name). A phone still in use is refused from then on, asks again and waits to be let in; to keep one out, block it |
+| `GET` / `POST /api/admin/phone-agents`, `DELETE /api/admin/phone-agents/<id>` | `phone.manage` | Agent mode phones: list; make a token for this phone (`device`, `device_id`; shown once, only its SHA-256 kept): the same phone again keeps its entry and gets a new token; remove one, which ends its token. The worker's `/api/phone/next` and `/result` accept it until then |
 | `PATCH /api/admin/phones/<id>` | `phone.manage` | block or unblock one (revision checked, audited); the worker then refuses its SMS (403). Unblocking a phone waiting for approval allows it (the app's **Allow**) |
 
 The app API reaches the worker through the `OPS` service binding (in `wrangler.jsonc`) with the secret

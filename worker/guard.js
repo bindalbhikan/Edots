@@ -21,6 +21,16 @@ export async function sha256Hex(text) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// A phone's own id, which the eDots app makes from the device: the same after the app is installed again, so one phone
+// stays one entry. Whoever holds it may take over that phone's entry, so it is kept only as its SHA-256 and never sent
+// back. `code` is the short name people see for the phone; the app makes the same one (Device.kt). No id: null and "".
+const CODE = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export async function deviceOf(id) {
+  if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) return { hash: null, code: "" };
+  const letters = (await sha256Hex("edots-code:" + id)).slice(0, 16).match(/../g).map((b) => CODE[parseInt(b, 16) & 31]).join("");
+  return { hash: await sha256Hex(id), code: letters.slice(0, 4) + "-" + letters.slice(4) };
+}
+
 // A new random token (32 bytes, base64url).
 export function newToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));

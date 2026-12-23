@@ -1,13 +1,16 @@
 import { Check, Copy, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { control, patch, post, remove, sentence } from '../../lib/api.ts';
+import type { ApiError } from '../../lib/api.ts';
+import { control, patch, post, remove } from '../../lib/api.ts';
 import { can, useAudit, useMe, useNotes, usePeople, usePhoneAgents, usePhones, useRules, useSend, useWorkspace } from '../../lib/data.ts';
-import { day, grouped, num, plural, when } from '../../lib/format.ts';
+import { day, grouped, plural, when } from '../../lib/format.ts';
 import { GROUPS, aboutOf, groupOf, groupTitle, plainName, sentenceCase } from '../../lib/names.ts';
+import { onePerPhone } from '../../lib/phones.ts';
+import type { OnePhone } from '../../lib/phones.ts';
 import type { AuditEvent, Phone } from '../../lib/types.ts';
 import { Block, Table, useMore } from '../../ui/blocks.tsx';
-import { Button, Empty, Field, Note, Pending, Picks, SearchBox, Sheet, State, Switch, useDo, useNow, useOver } from '../../ui/kit.tsx';
+import { Button, Field, Pending, Picks, SearchBox, Sheet, State, Switch, useDo, useNow, useOver } from '../../ui/kit.tsx';
 import { signOut } from '../sign-in.tsx';
 
 // ------------------------------------------------------------------ you
@@ -97,36 +100,65 @@ export function Memory() {
 
 // ------------------------------------------------------------------ phones
 export function Phones() {
-  const phones = usePhones(), agents = usePhoneAgents(), run = useDo(), { sure } = useOver(), now = useNow(), [adding, setAdding] = useState(false);
-  const block = useSend((p: Phone & { to: boolean }) => patch(`/api/admin/phones/${p.id}`, { blocked: p.to, revision: p.revision }), 'phones', 'audit'), revoke = useSend((id: string) => remove(`/api/admin/phone-agents/${id}`), 'phone-agents', 'audit');
+  const sms = usePhones(), agents = usePhoneAgents(), run = useDo(), { sure } = useOver(), now = useNow(), [open, setOpen] = useState('');
+  const { phones, before } = useMemo(() => onePerPhone(sms.data, agents.data), [sms.data, agents.data]), one = phones.find((p) => p.key === open);
+  const access = useSend((p: Phone & { to: boolean }) => patch(`/api/admin/phones/${p.id}`, { blocked: p.to, revision: p.revision }), 'phones', 'audit');
+  const clear = useSend((all: OnePhone[]) => all.reduce<Promise<unknown>>((done, p) => done.then(() => forget(p)), Promise.resolve()), 'phones', 'phone-agents', 'audit');
+  const [shown, more] = useMore(before, 3);
+  if (!sms.data || !agents.data) return <Pending query={sms.data ? agents : sms} what="the phones" />;
   return (
     <>
-      <Block title="SMS phones" sub="They pass on portal codes. A new phone waits until you let it in.">
-        {!phones.data ? <Pending query={phones} what="the phones" /> : phones.data.length ? <ul className="rows">{phones.data.map((p) => (
-          <li key={p.id} className="setting"><div><strong>{p.name}</strong><small className="quiet">{p.blocked ? 'Blocked' : p.approved ? `${num(p.sent)} messages, last seen ${when(p.lastSeen, now).replace(/^Yesterday/, 'yesterday')}` : 'Waiting to be let in'}{p.appVersion ? `, app ${p.appVersion}` : ''}</small></div>
-            {p.approved && !p.blocked ? <Button look="stop" small onClick={async () => { if (await sure({ title: `Block ${p.name}?`, text: 'Codes from this phone are not used any more until you let it in again.', yes: 'Block it', stop: true })) run(() => block.mutateAsync({ ...p, to: true }), `${p.name} is blocked.`); }}>Block</Button>
-              : <Button look="main" small onClick={() => run(() => block.mutateAsync({ ...p, to: false }), `${p.name} is let in.`)}>Let in</Button>}</li>
-        ))}</ul> : <Empty><p>No phone has sent a code yet.</p></Empty>}</Block>
-      <Block title="Phones that read portals" sub="Agent mode in the app: eDots uses the phone's connection where a portal refuses its own.">
-        {!agents.data ? <Pending query={agents} what="these phones" /> : agents.data.length ? <ul className="rows">{agents.data.map((a) => (
-          <li key={a.id} className="setting"><div><strong>{a.device}</strong><small className="quiet">{a.revoked ? 'Switched off' : a.lastSeen ? `Last seen ${when(a.lastSeen, now).replace(/^Yesterday/, 'yesterday')}` : 'Not connected yet'}</small></div>
-            {a.revoked ? null : <Button look="stop" small onClick={async () => { if (await sure({ title: `Switch ${a.device} off?`, text: 'It cannot read portals for eDots any more. To use it again you add it again.', yes: 'Switch off', stop: true })) run(() => revoke.mutateAsync(a.id), `${a.device} is switched off.`); }}>Switch off</Button>}</li>
-        ))}</ul> : <Empty><p>No phone reads portals for eDots.</p></Empty>}
-        <div><Button icon={<Plus size={18} />} onClick={() => setAdding(true)}>Add a phone</Button></div></Block>
-      {adding ? <AddPhone close={() => setAdding(false)} /> : null}
+      <Block title={phones.length ? plural(phones.length, 'phone') : 'No phone yet'} end={<Button small icon={<Plus size={16} />} onClick={() => setOpen('new')}>Add a phone</Button>}>
+        {phones.length ? <Table folds className="phones" label="Phones"><thead><tr><th>Phone</th><th>Passes on SMS</th><th>Reads portals</th><th>Last seen</th><th className="do"><span className="sr">Change it</span></th></tr></thead><tbody>{phones.map((p) => (
+          <tr key={p.key}><td><strong>{p.name}</strong>{p.model || p.code ? <small className="quiet">{[p.model, p.code].filter(Boolean).join(', ')}</small> : null}</td>
+            <td data-label="Passes on SMS">{!p.sms ? <span className="faint">No</span> : p.sms.blocked ? <span className="faint">Blocked</span> : p.waiting ? <strong className="warned">Waiting to be let in</strong> : p.sms.sent ? plural(p.sms.sent, 'message') : 'Yes, none so far'}</td>
+            <td data-label="Reads portals">{!p.agent ? <span className="faint">No</span> : p.agent.lastSeen ? 'Yes' : 'Not connected yet'}</td><td data-label="Last seen">{when(p.seen, now)}</td>
+            <td className="do">{p.waiting ? <Button small look="main" busy={access.isPending} onClick={() => run(() => access.mutateAsync({ ...p.sms!, to: false }), `${p.name} is let in.`)}>Let in</Button> : <Button small aria-label={`Change ${p.name}`} onClick={() => setOpen(p.key)}>Change</Button>}</td></tr>
+        ))}</tbody></Table> : null}
+      </Block>
+      {before.length ? (
+        <Block title="Added more than once" sub="Before, a phone got a new entry each time the app was set up on it. These are such entries, or switched off, and nothing uses them." end={<Button small look="stop" busy={clear.isPending} onClick={async () => { if (await sure({ title: `Remove ${before.length === 1 ? 'this entry' : `these ${before.length} entries`}?`, text: 'The phones in the list above stay as they are.', yes: 'Remove', stop: true })) run(() => clear.mutateAsync(before), 'The old entries are gone.'); }}>Remove {before.length === 1 ? 'it' : `all ${before.length}`}</Button>}>
+          <Table folds label="Entries of before"><thead><tr><th>Phone</th><th>What it did</th><th>Last seen</th></tr></thead><tbody>{shown.map((p) => <tr key={p.key}><td>{p.name}</td><td className="quiet" data-label="What it did">{p.sms ? 'Passed on SMS' : 'Read portals'}</td><td className="quiet" data-label="Last seen">{when(p.seen, now)}</td></tr>)}</tbody></Table>{more}
+        </Block>
+      ) : null}
+      {open === 'new' ? <AddPhone close={() => setOpen('')} /> : one ? <ThisOne p={one} close={() => setOpen('')} access={(to) => access.mutateAsync({ ...one.sms!, to })} busy={access.isPending} now={now} /> : null}
     </>
   );
 }
-function AddPhone({ close }: { close: () => void }) {
-  const [device, setDevice] = useState(''), [copied, setCopied] = useState(false), add = useSend((name: string) => post<{ token: string }>('/api/admin/phone-agents', { device: name }), 'phone-agents', 'audit');
-  const token = add.data?.token, save = () => { if (device.trim().length > 1) add.mutate(device.trim()); };
+/** Both entries of a phone go; one that is already gone is what was wanted. */
+const gone = (path: string) => remove(path).catch((e: ApiError) => { if (e.status !== 404) throw e; });
+const forget = async (p: OnePhone) => { if (p.sms) await gone(`/api/admin/phones/${p.sms.id}`); if (p.agent) await gone(`/api/admin/phone-agents/${p.agent.id}`); };
+
+function ThisOne({ p, close, access, busy, now }: { p: OnePhone; close: () => void; access: (block: boolean) => Promise<unknown>; busy: boolean; now: number }) {
+  const run = useDo(), { sure } = useOver(), off = useSend((id: string) => gone(`/api/admin/phone-agents/${id}`), 'phone-agents', 'audit'), all = useSend(() => forget(p), 'phones', 'phone-agents', 'audit');
+  const ask = async (q: Parameters<typeof sure>[0], work: () => Promise<unknown>, done: string, leave?: boolean) => { if (await sure({ stop: true, ...q })) { const r = await run(() => work().then(() => true), done); if (r && leave) close(); } };
   return (
-    <Sheet title="Add a phone" close={close} foot={token ? <Button look="main" onClick={close}>Done</Button> : <Button look="main" disabled={device.trim().length < 2} busy={add.isPending} onClick={save}>Make its code</Button>}>
-      {token ? (
-        <><p>In the eDots app on {device}, open Agent mode and enter this code. It is shown only now.</p><code className="token">{token}</code>
-          <div><Button icon={copied ? <Check size={18} /> : <Copy size={18} />} onClick={() => navigator.clipboard.writeText(token).then(() => setCopied(true), () => undefined)}>{copied ? 'Copied' : 'Copy the code'}</Button></div></>
-      ) : <form onSubmit={(e) => { e.preventDefault(); save(); }}><Field label="Which phone is it?"><input className="input" maxLength={60} value={device} onChange={(e) => setDevice(e.target.value)} placeholder="Office phone" /></Field></form>}
-      {add.error ? <Note tone="bad"><p role="alert">{sentence(add.error)}</p></Note> : null}
+    <Sheet title={p.name} sub={p.model || undefined} close={close} foot={<>
+      {p.sms ? p.sms.blocked ? <Button look="main" busy={busy} onClick={() => run(() => access(false), `${p.name} is let in.`)}>Let in again</Button>
+        : <Button busy={busy} onClick={() => ask({ title: `Block ${p.name}?`, text: 'Its SMS are not used any more until you let it in again.', yes: 'Block it' }, () => access(true), `${p.name} is blocked.`)}>Block its SMS</Button> : null}
+      <Button look="stop" busy={all.isPending} onClick={() => ask({ title: `Remove ${p.name}?`, text: 'Use this for a phone you do not have any more. One that still has the app on comes back here and waits to be let in.', yes: 'Remove it' }, () => all.mutateAsync(undefined), `${p.name} is removed.`, true)}>Remove</Button></>}>
+      <dl className="facts">
+        {p.code ? <><dt>Code of the phone</dt><dd><strong>{p.code}</strong><br /><small className="quiet">The app shows the same code under Settings, This phone.</small></dd></> : null}
+        <dt>Passes on SMS</dt><dd>{!p.sms ? 'No' : p.sms.blocked ? 'Blocked' : plural(p.sms.sent, 'message')}</dd>
+        <dt>Reads portals</dt><dd>{!p.agent ? 'No' : p.agent.lastSeen ? 'Yes' : 'Switched on, not connected yet'}</dd>
+        <dt>Last seen</dt><dd>{when(p.seen, now)}</dd>
+        {p.sms?.appVersion ? <><dt>App</dt><dd>{p.sms.appVersion}</dd></> : null}
+        <dt>Added</dt><dd>{when(Math.min(...[p.sms?.firstSeen, p.agent?.createdAt].filter((t): t is number => Boolean(t))), now)}</dd>
+      </dl>
+      {p.agent && p.sms ? <div><Button small busy={off.isPending} onClick={() => ask({ title: `Stop ${p.name} reading portals?`, text: 'It goes on passing on its SMS. To let it read portals again, switch Agent mode on in the app.', yes: 'Stop it' }, () => off.mutateAsync(p.agent!.id), `${p.name} does not read portals any more.`)}>Stop reading portals</Button></div> : null}
+    </Sheet>
+  );
+}
+function AddPhone({ close }: { close: () => void }) {
+  const address = `${location.origin}/app`, [copied, setCopied] = useState(false);
+  return (
+    <Sheet title="Add a phone" close={close} foot={<Button look="main" onClick={close}>Done</Button>}>
+      <ol className="how">
+        <li><strong>Open this address on the phone and install the app</strong><code className="token">{address}</code>
+          <div><Button small icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true), () => undefined)}>{copied ? 'Copied' : 'Copy the address'}</Button></div></li>
+        <li><strong>Open eDots there and sign in</strong><span className="quiet">A phone that only passes on SMS needs no account: choose SMS only instead.</span></li>
+        <li><strong>Let it in</strong><span className="quiet">It shows up in this list with its own code. Until you press Let in, nothing it sends is used.</span></li>
+      </ol>
     </Sheet>
   );
 }
@@ -144,7 +176,7 @@ const DID: Record<string, string> = {
   'workflow.run': 'started', 'workflow.cancel': 'stopped a run', 'workflow.rerun': 'ran a working again', 'schedule.set': 'changed the schedule of', 'rules.set': 'changed whether eDots asks before', 'approval.decide': 'decided an approval',
   'change.ask': 'asked for a change to eDots', 'change.check': 'had a change checked', 'change.live': 'made a change live', 'change.undo': 'took a change back', 'change.drop': 'threw a change away',
   'agent.settings': 'changed the model settings', 'agent.key.add': 'added a model key', 'agent.key.remove': 'removed a model key', 'agent.forget': 'removed a note from the memory', 'user.create': 'added', 'user.access': 'changed the access of',
-  'role.save': 'changed the role', 'phone.block': 'changed the access of an SMS phone', 'phone.agent': 'added a phone that reads portals', 'phone.agent.revoke': 'switched off a phone that reads portals', 'setup.first_admin': 'set up eDots',
+  'role.save': 'changed the role', 'phone.block': 'changed the access of an SMS phone', 'phone.agent': 'added a phone that reads portals', 'phone.agent.revoke': 'stopped a phone reading portals', 'phone.remove': 'removed a phone', 'setup.first_admin': 'set up eDots',
 };
 export function Activity() {
   const audit = useAudit(), people = usePeople('', 0), ws = useWorkspace().data, now = useNow(), [shown, more] = useMore(audit.data || [], 25);

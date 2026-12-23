@@ -88,10 +88,19 @@ never in the job where the AI works. Its commits carry `[skip ci]`, so nothing o
 asking changes that for one working (D1 `agent_rule`, no row = what `agent.toml` says). Actions with `always_ask`
 (code change, deploy, connector calls) always ask. The schedule and the owner's own taps are not affected.
 
+## Phones
+
+Settings > Phones shows **one line per phone** (`web/lib/phones.ts`): its name, model and code, whether it passes on SMS and
+whether it reads portals (Agent mode). Both entries of a phone carry the same code, made from its device id, so setting the
+app up again never adds a second line. A new phone waits here and on Today until someone presses **Let in**. **Added more
+than once** lists what phones left behind before they had a code (switched off, or the same name or model seen elsewhere a
+day later); one press removes them. A phone is added from the phone: `<dashboard>/app` always downloads the newest app, and
+`GET /api/app` says which build that is (version, build, size, SHA-256). Both work without signing in.
+
 ## What stays outside
 
-Repository variables and secrets (live / dry-run switches such as `SPF_DRY_RUN`), the first administrator, a phone's Agent
-mode token (made here, typed in on the phone), a portal's own login and any CAPTCHA.
+Repository variables and secrets (live / dry-run switches such as `SPF_DRY_RUN`), the first administrator, a portal's own
+login and any CAPTCHA.
 
 ## How it is built
 

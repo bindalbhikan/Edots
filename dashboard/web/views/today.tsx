@@ -5,13 +5,14 @@ import { Link } from 'wouter';
 import { DayDots, Dot } from '../charts/day.tsx';
 import { dayParts, freshness, greeting, headlines, needs } from '../lib/brief.ts';
 import type { Need } from '../lib/brief.ts';
-import { answering, can, decide, useCatalog, useChanges, useChat, useMe, useNumbers, useSend, useWorkspace } from '../lib/data.ts';
+import { patch } from '../lib/api.ts';
+import { answering, can, decide, useCatalog, useChanges, useChat, useMe, useNumbers, usePhones, useSend, useWorkspace } from '../lib/data.ts';
 import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
 import { dockChat, useChatDocked, useOpen } from '../lib/open.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
-import type { Approval, Run, Workspace } from '../lib/types.ts';
+import type { Approval, Phone, Run, Workspace } from '../lib/types.ts';
 import { Block, Facts, Row } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
 import { Button, IconButton, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
@@ -19,12 +20,12 @@ import { Thread } from './thread.tsx';
 
 /** What needs the owner, for the page and for the count in the tab's title. */
 export function useNeeds() {
-  const ws = useWorkspace().data, me = useMe(), changes = useChanges().data, now = useNow();
+  const ws = useWorkspace().data, me = useMe(), changes = useChanges().data, phones = usePhones().data, now = useNow();
   return useMemo(() => {
     const marks = ws ? marksOfDay(ws, now) : [];
-    const list = ws ? needs(ws, can(me, 'agent.manage') ? changes : undefined, marks, now).filter((n) => n.kind !== 'approval' || can(me, 'approvals.read')) : [];
+    const list = ws ? needs(ws, can(me, 'agent.manage') ? changes : undefined, marks, now, phones).filter((n) => n.kind !== 'approval' || can(me, 'approvals.read')) : [];
     return { marks, list, now };
-  }, [ws, changes, me, now]);
+  }, [ws, changes, phones, me, now]);
 }
 
 export function Today() {
@@ -65,6 +66,7 @@ export function Today() {
 function One({ n, ws, now }: { n: Need; ws: Workspace; now: number }) {
   const open = useOpen(), me = useMe(), mayRun = can(me, 'workflows.run');
   if (n.kind === 'approval') return <Approve a={n.approval} ws={ws} now={now} />;
+  if (n.kind === 'phone') return <LetIn phone={n.phone} />;
   if (n.kind === 'change') {
     return <><State of="change" bare /><div><h3>{n.change.title}</h3><p className="quiet">This change to eDots is built and checked. It goes live when you say so.</p></div>
       <div className="acts"><Link href={`/changes?open=${n.change.key}`} className="btn btn-main btn-small">Look at it</Link></div></>;
@@ -79,6 +81,13 @@ function One({ n, ws, now }: { n: Need; ws: Workspace; now: number }) {
       <div className="acts">{mayRun ? <Button small onClick={() => open({ working: n.mark.slot!.cmd })}>Start it</Button> : null}</div></>;
   }
   return <><State of="failed" bare /><div><h3>{n.title}</h3><p className="quiet">{n.detail}</p></div></>;
+}
+
+/** A phone that sent its first SMS: until someone lets it in, nothing it sends is used. */
+function LetIn({ phone }: { phone: Phone }) {
+  const send = useSend(() => patch(`/api/admin/phones/${phone.id}`, { blocked: false, revision: phone.revision }), 'phones', 'audit'), run = useDo();
+  return <><State of="asks" bare /><div><h3>{phone.name} wants to pass on its SMS</h3><p className="quiet">{[phone.model, phone.code].filter(Boolean).join(', ') || 'A phone with the eDots app'}. Let it in only if you know this phone.</p></div>
+    <div className="acts"><Button look="main" small busy={send.isPending} onClick={() => run(() => send.mutateAsync(undefined), `${phone.name} is let in.`)}>Let in</Button><Link href="/settings/phones" className="btn btn-line btn-small">Look at it</Link></div></>;
 }
 
 function Approve({ a, ws, now }: { a: Approval; ws: Workspace; now: number }) {

@@ -188,6 +188,12 @@ test('SMS-only phones are listed and an administrator blocks one',async()=>{
   assert.equal((await db.prepare('SELECT approved,blocked FROM sms_phone WHERE id=?').bind(fresh).first<{approved:number}>())!.approved,1);
   const viewerToken=await signin2('manager','a-long-public-test-pass');
   assert.equal((await call('/api/admin/phones','GET',undefined,viewerToken)).status,200);   // managers have phone.manage
+  // an entry no longer needed goes; the activity list keeps its name
+  assert.equal((await call(`/api/admin/phones/${fresh}`,'DELETE',undefined,adminToken)).status,200);
+  assert.equal((await call(`/api/admin/phones/${fresh}`,'DELETE',undefined,adminToken)).status,404);
+  assert.equal(await db.prepare('SELECT id FROM sms_phone WHERE id=?').bind(fresh).first(),null);
+  const {results:noted}=await db.prepare("SELECT detail FROM app_audit WHERE action='phone.remove' AND target_id=?").bind(fresh).all<{detail:string}>();
+  assert.deepEqual(noted.map((n)=>JSON.parse(n.detail)),[{name:'New phone'}]);
 });
 
 test('an eight-character password and a username are enough; a bad username is refused',async()=>{
@@ -214,6 +220,16 @@ test('an administrator turns a phone into an agent with a token kept only as a h
   assert.equal((await call(`/api/admin/phone-agents/${id}`,'DELETE',undefined,adminToken)).status,200);
   assert.equal((await call(`/api/admin/phone-agents/${id}`,'DELETE',undefined,adminToken)).status,404);
   assert.equal((await call('/api/admin/phone-agents','POST',{device:'x'},adminToken)).status,400);
+  // the same phone turned on again keeps its one entry, with a new token
+  const device_id='9d'.repeat(16);
+  const on=async(name:string,by?:string)=>(await call('/api/admin/phone-agents','POST',{device:name,device_id:by},adminToken)).json() as Promise<{id:string;token:string}>;
+  const one=await on('Maker A1',device_id), two=await on('Maker A1',device_id), apart=await on('Maker A1');
+  assert.equal(two.id,one.id); assert.notEqual(two.token,one.token); assert.notEqual(apart.id,one.id);
+  const now=(await (await call('/api/admin/phone-agents','GET',undefined,adminToken)).json() as {agents:{id:string;code:string;device:string}[]}).agents;
+  assert.equal(now.filter((a)=>a.device==='Maker A1').length,2);
+  assert.match(now.find((a)=>a.id===one.id)!.code,/^.{4}-.{4}$/); assert.equal(now.find((a)=>a.id===apart.id)!.code,'');
+  assert.ok(!JSON.stringify(now).includes(device_id));
+  for(const made of [one,apart]) assert.equal((await call(`/api/admin/phone-agents/${made.id}`,'DELETE',undefined,adminToken)).status,200);
   const viewerToken=await signin2('owner.two','Eight@8c');            // a viewer: no phone.manage
   assert.equal((await call('/api/admin/phone-agents','POST',{device:'Some phone'},viewerToken)).status,403);
 });

@@ -39,7 +39,7 @@ const ROUTES = Object.entries({
   "/api/admin/roles/[a-z0-9-]{1,40}": "PUT",
   "/api/admin/audit": "GET",
   "/api/admin/phones": "GET",
-  [`/api/admin/phones/${ID}`]: "PATCH",
+  [`/api/admin/phones/${ID}`]: "PATCH DELETE",
   "/api/admin/phone-agents": "GET POST",
   [`/api/admin/phone-agents/${ID}`]: "DELETE",
   "/api/auth/change-password": "POST",
@@ -51,6 +51,7 @@ export default {
     try {
       if (path === "/login") return await linkLogin(request, env, url);
       if (path === "/logout") return new Response(null, { status: 303, headers: cookies({ Location: "/" }, gone(PERSON), gone(LINK)) });
+      if (path === "/app" || path === "/api/app") return await phoneApp(request, env, path);
       if (!path.startsWith("/api/")) return env.ASSETS ? await env.ASSETS.fetch(request) : problem(404, "Not found.");
       // a change comes only from this page itself: the cookie is SameSite=Strict, and the browser names where it came from
       if (request.method !== "GET" && request.headers.get("Origin") !== url.origin) return problem(403, "This request did not come from the dashboard.");
@@ -73,6 +74,20 @@ function ask(request, env, path, { token, method = "GET", body } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   return env.API.fetch(`https://app-api.internal${path}`, { method, headers, body, signal: AbortSignal.timeout(65000) });
+}
+
+// The phone app, for anyone who has the address: /app is always the newest build, /api/app says which one that is (the app
+// compares it with its own). It is the same file the app API publishes; its hash and size let the phone check what it got.
+async function phoneApp(request, env, path) {
+  if (!["GET", "HEAD"].includes(request.method)) return problem(405, "Not allowed.");
+  const newest = env.API ? await ask(request, env, "/api/releases/latest?platform=android") : null;
+  if (!newest?.ok) return problem(newest?.status === 404 ? 404 : 503, "The app cannot be downloaded right now. Try again in a minute.");
+  const { version, build, size, sha256, published, objectKey } = await newest.json();
+  if (path === "/api/app") return json({ version, build, size, sha256, published });
+  // no time limit here: on a slow connection the download takes minutes
+  const file = await env.API.fetch(`https://app-api.internal/api/releases/files/${objectKey}`, { method: request.method, headers: { "CF-Connecting-IP": clientIp(request) } });
+  if (!file.ok) return problem(file.status, file.status === 429 ? "Too many downloads from this connection. Try again in an hour." : "The app cannot be downloaded right now. Try again in a minute.");
+  return new Response(file.body, { headers: { "Content-Type": "application/vnd.android.package-archive", "Content-Length": String(size), "Content-Disposition": 'attachment; filename="eDots.apk"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
 
 async function api(request, env, url) {

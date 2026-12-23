@@ -3,19 +3,21 @@
 import { clock, day, dayStart, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
 import { behindTheScenes, plainName } from './names.ts';
 import type { Mark } from './schedule.ts';
-import type { Approval, Change, Changes, Claim, MyntraAccount, Numbers, Run, Sale, Vms, Workspace } from './types.ts';
+import type { Approval, Change, Changes, Claim, MyntraAccount, Numbers, Phone, Run, Sale, Vms, Workspace } from './types.ts';
 
 export type Need =
   | { kind: 'approval'; key: string; approval: Approval }
   | { kind: 'change'; key: string; change: Change }
+  | { kind: 'phone'; key: string; phone: Phone }
   | { kind: 'failed'; key: string; title: string; run: Run }
   | { kind: 'missed'; key: string; title: string; mark: Mark }
   | { kind: 'login'; key: string; title: string; detail: string };
 
-export function needs(ws: Workspace, changes: Changes | undefined, marks: Mark[], now: number): Need[] {
+export function needs(ws: Workspace, changes: Changes | undefined, marks: Mark[], now: number, phones: Phone[] = []): Need[] {
   const out: Need[] = [...ws.approvals].filter((a) => a.expires > now).sort((a, b) => a.expires - b.expires)
     .map((approval) => ({ kind: 'approval', key: `approval-${approval.id}`, approval }));
   for (const change of changes?.items || []) if (change.state === 'ready') out.push({ kind: 'change', key: change.key, change });
+  for (const phone of phones) if (!phone.approved && !phone.blocked) out.push({ kind: 'phone', key: `phone-${phone.id}`, phone });
   // a working that failed and has not worked since, for two days
   for (const w of ws.workflows) {
     if (w.status !== 'failed' || behindTheScenes(w.name)) continue;

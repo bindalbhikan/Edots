@@ -175,6 +175,44 @@ describe('changing things', () => {
   });
 });
 
+describe('phones', () => {
+  test('a new phone is let in from Today', async () => {
+    open();
+    const line = (await screen.findByRole('heading', { name: 'Warehouse wants to pass on its SMS' })).closest('li')!;
+    expect(line.textContent).toContain('Example Two, H4TN-9WCB');
+    await press('Let in', within(line));
+    expect(changed().at(-1)).toEqual({ method: 'PATCH', path: '/api/admin/phones/p2', body: { blocked: false, revision: 2 } });
+  });
+  test('one line per phone; the leftovers go in one step, and only they', async () => {
+    open('/settings/phones');
+    const list = await screen.findByRole('table', { name: 'Phones' }), names = () => within(screen.getByRole('table', { name: 'Phones' })).getAllByRole('row').slice(1).map((r) => r.querySelector('td')!.textContent);
+    expect(names().filter((n) => n!.startsWith('Packing desk'))).toEqual(['Packing deskExample One 12, K7QM-2XRD']);
+    expect(list.textContent).toContain('412 messages');
+    const before = names();
+    await press('Remove all 6');
+    await press('Remove', within(await screen.findByRole('dialog')));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Added more than once' })).toBeNull());
+    expect(changed().map((s) => `${s.method} ${s.path}`).sort()).toEqual(['g2', 'g3', 'g4', 'g5'].map((id) => `DELETE /api/admin/phone-agents/${id}`).concat(['p4', 'p5'].map((id) => `DELETE /api/admin/phones/${id}`)));
+    expect(names()).toEqual(before);
+  });
+  test('removing a phone takes both its entries, also when one is gone already', async () => {
+    open('/settings/phones');
+    await press('Change Packing desk');
+    expect((await screen.findByRole('dialog')).textContent).toContain('K7QM-2XRD');
+    instead = (r) => (r.path === '/api/admin/phones/p1' && r.method === 'DELETE' ? { status: 404, value: { error: 'This phone is already gone.' } } : undefined);
+    await press('Remove', within(screen.getByRole('dialog')));
+    await press('Remove it');
+    await waitFor(() => expect(asked('/api/admin/phone-agents/g1', 'DELETE')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Packing desk is removed.')).toBeTruthy();
+  });
+  test('adding a phone gives the address of the app', async () => {
+    open('/settings/phones');
+    await press('Add a phone');
+    expect(within(await screen.findByRole('dialog')).getByText(`${location.origin}/app`)).toBeTruthy();
+  });
+});
+
 describe('the conversation', () => {
   test('beside Today it can be closed, and stays closed', async () => {
     open();

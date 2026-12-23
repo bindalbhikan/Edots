@@ -14,7 +14,9 @@
 //   GET /api/keys       the model API keys added in the app (D1 api_key, AES-GCM with KEYS_SECRET), decrypted
 //                       for the Python agent only; POST /api/keys/report marks one at its limit or refused
 //   PUT /api/models     the models each provider offers, as the agent read them (the app's model picker)
-//   POST /api/sms/register  a phone in the app's "SMS only" mode (no account) gets its own token, once
+//   POST /api/sms/register  a phone in the app's "SMS only" mode (no account) gets its own token; the same phone
+//                       again (its device id) gets a new one for the entry it has
+//   POST /api/sms/state the phone asks whether it is allowed, with its token
 //   POST /api/sms       one SMS from such a phone, with its token (allowed in the control panel): the
 //                       worker records the phone (D1 sms_phone), and passes the SMS to the SMS sheet's
 //                       Apps Script with SMS_WEBAPP_URL / SMS_WEBAPP_KEY (worker secrets), the phone's
@@ -36,7 +38,7 @@
 
 import { makeControl, ControlError, accepted, effectiveSchedule, startedRun } from "./control.js";
 import { makeChanges } from "./changes.js";
-import { clientIp, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
+import { clientIp, deviceOf, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
 
@@ -496,14 +498,18 @@ export function makeAgent({
     return Response.json(Object.fromEntries(results.map((r) => [r.key, JSON.parse(r.value)])));
   }
 
-  // "SMS only" phones: no account. A phone registers once (POST /api/sms/register, its random id and the name its
-  // person typed) and gets its own token, kept here only as a SHA-256; an administrator allows it in the control
-  // panel (app API, phones.block). An SMS carries that token: an unknown token is refused (401), a phone not yet
-  // allowed waits (423, the phone keeps the SMS and tries again), a blocked one is refused (403), and so are too
-  // many SMS in an hour from one phone or one address (429). The phone never holds the sheet's secret.
+  // "SMS only" phones: no account. A phone registers (POST /api/sms/register, a random id and the name its person
+  // typed) and gets its own token, kept here only as a SHA-256; an administrator allows it in the control panel (app
+  // API, phones.block). An SMS carries that token: an unknown token is refused (401), a phone not yet allowed waits
+  // (423, the phone keeps the SMS and tries again), a blocked one is refused (403), and so are too many SMS in an hour
+  // from one phone or one address (429). The phone never holds the sheet's secret.
+  // One phone is one entry: with its device id (`device_id`, guard.js deviceOf) a phone installed again gets its own
+  // entry back, allowed or blocked as it was. An entry of before the ids learns its phone's with the next SMS.
   const PHONE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const SMS_FIELDS = ["from", "body", "time", "sim", "pdf", "pdftext", "pdferror", "html", "rework"];
   const phoneName = (m) => String(m.name || "").replace(/\s+/g, " ").trim();
+  const phoneModel = (m) => String(m.model || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const phoneToken = (request) => (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
   async function smsRegister(request, env) {
     if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
     if (!await withinLimit(env[db], "sms-register:" + clientIp(request), smsRegistrationsPerHour, 3600)) {
@@ -514,20 +520,46 @@ export function makeAgent({
     const id = String(m.phone || "").toLowerCase(), name = phoneName(m);
     if (!PHONE_ID.test(id)) return bad("bad phone id");
     if (name.length < 2 || name.length > 40) return bad("a name of 2 to 40 characters");
-    const token = newToken(), now = Date.now();
-    // a new phone starts waiting for approval; a phone of before the tokens (no token yet) keeps its approval;
-    // a phone that has a token already is never given another one here
-    const row = await env[db].prepare(`INSERT INTO sms_phone(id,name,first_seen,last_seen,app_version,token_hash,approved)
-      VALUES(?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,name=excluded.name,
-      last_seen=excluded.last_seen WHERE sms_phone.token_hash IS NULL RETURNING approved,blocked`)
-      .bind(id, name, now, now, String(m.version || "").slice(0, 20), await sha256Hex(token)).first();
+    const token = newToken(), now = Date.now(), device = await deviceOf(m.device_id);
+    // a new phone starts waiting for approval; a phone known by its device gets its own entry back; one of before the
+    // tokens (no token yet) keeps its approval; an entry that has a token is never given another one by its id alone
+    const row = await env[db].prepare(`INSERT INTO sms_phone(id,name,first_seen,last_seen,app_version,token_hash,approved,device_hash,code,model)
+      VALUES(?,?,?,?,?,?,0,?,?,?)
+      ON CONFLICT(device_hash) WHERE device_hash IS NOT NULL DO UPDATE SET token_hash=excluded.token_hash,name=excluded.name,
+        last_seen=excluded.last_seen,app_version=excluded.app_version,model=excluded.model
+      ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,name=excluded.name,last_seen=excluded.last_seen,
+        device_hash=excluded.device_hash,code=excluded.code,model=excluded.model WHERE sms_phone.token_hash IS NULL
+      RETURNING id,approved,blocked`)
+      .bind(id, name, now, now, String(m.version || "").slice(0, 20), await sha256Hex(token), device.hash, device.code, phoneModel(m)).first();
     if (!row) return bad("this phone is registered already", 409);
-    return Response.json({ token, approved: Boolean(row.approved), blocked: Boolean(row.blocked) });
+    return Response.json({ phone: row.id, token, approved: Boolean(row.approved), blocked: Boolean(row.blocked) });
+  }
+  // The entry of this token learns which device it is on. The device's older entry, if it had one, gives it up: the one
+  // in use is the phone.
+  async function learnDevice(env, m, row) {
+    const device = await deviceOf(m.device_id);
+    if (!device.hash || device.hash === row.device_hash) return;
+    await env[db].batch([
+      env[db].prepare("UPDATE sms_phone SET device_hash=NULL,code='' WHERE device_hash=? AND id<>?").bind(device.hash, row.id),
+      env[db].prepare("UPDATE sms_phone SET device_hash=?,code=?,model=? WHERE id=?").bind(device.hash, device.code, phoneModel(m), row.id)]);
+  }
+  // Whether this phone's SMS are taken: the app shows it, and tells the entry which device it is on.
+  async function smsState(request, env) {
+    if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+    if (!await withinLimit(env[db], "sms-state:" + clientIp(request), smsPerAddressHour, 3600)) return bad("too many questions from this address, try again in an hour", 429);
+    const m = await jsonBody(request).catch((e) => e);
+    if (m instanceof Response) return m;
+    const row = await env[db].prepare(`UPDATE sms_phone SET last_seen=?,app_version=COALESCE(NULLIF(?,''),app_version)
+      WHERE id=? AND token_hash=? RETURNING id,name,sent,blocked,approved,device_hash`)
+      .bind(Date.now(), String(m.version || "").slice(0, 20), String(m.phone || "").toLowerCase(), await sha256Hex(phoneToken(request))).first();
+    if (!row) return bad("unknown phone or token, register this phone again", 401);
+    await learnDevice(env, m, row);
+    return Response.json({ phone: row.id, name: row.name, sent: row.sent, approved: Boolean(row.approved), blocked: Boolean(row.blocked) });
   }
   async function sms(request, env) {
     if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
     if (!env.SMS_WEBAPP_URL || !env.SMS_WEBAPP_KEY) return bad("the SMS sheet is not set up on the worker", 503);
-    const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+    const token = phoneToken(request);
     if (token.length < 40) return new Response("error: register this phone first", { status: 401 });
     if (!await withinLimit(env[db], "sms:" + clientIp(request), smsPerAddressHour, 3600)) {
       return new Response("error: too many SMS from this address this hour", { status: 429 });
@@ -547,9 +579,10 @@ export function makeAgent({
     const row = await env[db].prepare(`UPDATE sms_phone SET name=?,last_seen=?,
       app_version=COALESCE(NULLIF(?,''),app_version),
       hour_count=CASE WHEN hour=? THEN hour_count+1 ELSE 1 END,hour=?
-      WHERE id=? AND token_hash=? RETURNING blocked,approved,hour_count`)
+      WHERE id=? AND token_hash=? RETURNING id,device_hash,blocked,approved,hour_count`)
       .bind(name, now, String(m.version || "").slice(0, 20), hour, hour, id, await sha256Hex(token)).first();
     if (!row) return new Response("error: unknown phone or token, register this phone again", { status: 401 });
+    await learnDevice(env, m, row);
     if (row.blocked) return new Response("blocked", { status: 403 });
     if (!row.approved) return new Response("error: waiting for approval in the control panel", { status: 423 });
     if (row.hour_count > smsPerHour) return new Response("error: too many SMS this hour", { status: 429 });
@@ -947,6 +980,7 @@ export function makeAgent({
     if (path === "/api/settings" && request.method === "GET") return settings(request, env);
     if (path === "/api/sms") return sms(request, env);
     if (path === "/api/sms/register") return smsRegister(request, env);
+    if (path === "/api/sms/state") return smsState(request, env);
     if (path === "/api/run" && request.method === "POST") return runNow(request, env);
     if (path === "/api/change/result" && request.method === "POST") return changeResult(request, env);
     if (path === "/api/app/workspace" && request.method === "GET") return workspace(request, env);

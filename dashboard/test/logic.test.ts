@@ -5,8 +5,9 @@ import { allAccounts, daySentence, greeting, growth, headlines, needs, worth } f
 import { commandsFor, score } from '../web/lib/commands.ts';
 import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
 import { aboutOf, askFor, calm, inputsOf, plainName } from '../web/lib/names.ts';
+import { onePerPhone } from '../web/lib/phones.ts';
 import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
-import type { Action, Slot, Workspace } from '../web/lib/types.ts';
+import type { Action, Phone, PhoneAgent, Slot, Workspace } from '../web/lib/types.ts';
 
 // 23 Dec 2026, a Wednesday; ist('15:40') = that time in India
 const ist = (time: string, date = '2026-12-23') => Date.parse(`${date}T${time}:00+05:30`);
@@ -91,6 +92,9 @@ describe('the day', () => {
     expect(needs(failing, ready, [], now).map((n) => n.key)).toEqual(['approval-a', 'pr-1', 'run-14:00', 'login-Myntra FMCC']);
     const fixed = base({ runs: [run('15:00'), run('14:00', 'failed')] });
     expect(needs(fixed, undefined, [], now)).toEqual([]);
+    // a phone waits until someone lets it in; one that is in, or blocked, needs nothing
+    const phone = { id: 'p1', name: 'Desk', firstSeen: now, lastSeen: now, sent: 0, blocked: false, approved: false, appVersion: null, revision: 1 };
+    expect(needs(fixed, undefined, [], now, [phone, { ...phone, id: 'p2', approved: true }, { ...phone, id: 'p3', blocked: true }]).map((n) => n.key)).toEqual(['phone-p1']);
   });
 });
 
@@ -142,6 +146,31 @@ describe('the box', () => {
   test('nothing is offered that the role may not do', () => {
     expect(ask('run vms', { mayRun: false, mayChange: false, mayAsk: false })).toEqual([]);
     expect(score('zzz', 'Myntra VMS')).toBe(0);
+  });
+});
+
+describe('one line per phone', () => {
+  const now = ist('12:00'), DAY = 86_400_000;
+  const sms = (id: string, name: string, days: number, more: Partial<Phone> = {}): Phone => ({ id, name, firstSeen: now - 90 * DAY, lastSeen: now - days * DAY, sent: 5, blocked: false, approved: true, appVersion: null, revision: 1, code: '', model: '', ...more });
+  const agent = (id: string, device: string, days: number, more: Partial<PhoneAgent> = {}): PhoneAgent => ({ id, device, createdAt: now - days * DAY, lastSeen: now - days * DAY, revoked: false, code: '', ...more });
+  const keys = (r: ReturnType<typeof onePerPhone>) => ({ phones: r.phones.map((p) => p.key), before: r.before.map((p) => p.key) });
+
+  test('the two entries of a phone become one line, by its code and not by its name', () => {
+    const { phones, before } = onePerPhone([sms('a', 'Desk', 1, { code: 'K7QM-2XRD', model: 'One 12' }), sms('b', 'Desk', 2, { code: 'H4TN-9WCB' })], [agent('c', 'One 12', 0, { code: 'K7QM-2XRD' })]);
+    expect(phones.map((p) => [p.key, p.sms?.id, p.agent?.id, p.model])).toEqual([['a', 'a', 'c', 'One 12'], ['b', 'b', undefined, '']]);
+    expect(phones[0].seen).toBe(now);
+    expect(before).toEqual([]);
+  });
+  test('what the same phone left behind stands apart; a second phone in use does not', () => {
+    // the real case: the same phone added seven times, five of them switched off
+    expect(keys(onePerPhone([sms('new', 'Asha', 0), sms('old', 'asha ', 40), sms('older', 'Asha', 60), sms('other', 'Ravi', 50)], [agent('g1', 'One 12', 1), ...[5, 6, 7, 8, 9].map((d) => agent(`off${d}`, 'One 12', d, { revoked: true })), agent('g2', 'One 12', 12), agent('x', 'Two', 30)])))
+      .toEqual({ phones: ['new', 'g1', 'x', 'other'], before: ['off5', 'off6', 'off7', 'off8', 'off9', 'g2', 'old', 'older'] });
+    // two seen on the same day may be two phones; one with a code is never taken for a leftover
+    expect(keys(onePerPhone([sms('a', 'Asha', 0), sms('b', 'Asha', .5), sms('c', 'Asha', 40, { code: 'H4TN-9WCB' })])).before).toEqual([]);
+  });
+  test('one that waits comes first, and is never put away', () => {
+    expect(keys(onePerPhone([sms('in', 'Asha', 0), sms('wait', 'Asha', 3, { approved: false }), sms('no', 'Asha', 9, { blocked: true })]))).toEqual({ phones: ['wait', 'in', 'no'], before: [] });
+    expect(onePerPhone([sms('no', 'Asha', 9, { blocked: true, approved: false })]).phones[0].waiting).toBe(false);
   });
 });
 

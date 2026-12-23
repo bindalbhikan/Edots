@@ -18,7 +18,7 @@ import { phoneJobs } from "../phone.js";
 import { makeAgent } from "../agent.js";   // eDots' worker routes (the same for every seller)
 import { makeEdots } from "../edots.js";   // eDots' task board, router settings and logs (D1 edots_*)
 import { makeConnectors } from "../connectors.js";   // eDots connectors: sign-ins, encrypted tokens, approved calls
-import { hasBearer, sameSecret } from "../guard.js";
+import { deviceOf, hasBearer, sameSecret, sha256Hex } from "../guard.js";
 import { answerLink, newLink } from "../link.js";   // the dashboard's "Numbers only" links
 
 const OWNER = "bindalbhikan";
@@ -1085,27 +1085,34 @@ const PHONE_SEEN = "phone_seen";
 
 // An Agent mode phone of the eDots app: its own token, made by the app API (services/app_api, phone_agent
 // table, only the SHA-256 kept) when an administrator turned the phone on; revoked there. It opens only the
-// phone's own routes (next, result), never queueing or collecting jobs.
+// phone's own routes (next, result), never queueing or collecting jobs. The row, or null.
 async function phoneAgent(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
-  if (token.length < 40 || !env.AGENT_DB) return false;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const row = await env.AGENT_DB.prepare("SELECT id,last_seen FROM phone_agent WHERE token_hash=? AND revoked=0").bind(hash).first();
-  if (!row) return false;
-  if (Date.now() - row.last_seen > 10 * 60 * 1000) {
+  if (token.length < 40 || !env.AGENT_DB) return null;
+  const row = await env.AGENT_DB.prepare("SELECT id,last_seen,device_hash FROM phone_agent WHERE token_hash=? AND revoked=0").bind(await sha256Hex(token)).first();
+  if (row && Date.now() - row.last_seen > 10 * 60 * 1000) {
     await env.AGENT_DB.prepare("UPDATE phone_agent SET last_seen=? WHERE id=?").bind(Date.now(), row.id).run();
   }
-  return true;
+  return row;
+}
+
+// An Agent mode phone of before the device ids says which device it is with its next look for work; an older entry of the
+// same device gives the id up (the one in use is the phone), as for the SMS phones (agent.js learnDevice).
+async function learnDevice(env, id, row) {
+  const device = await deviceOf(id);
+  if (!device.hash || device.hash === row.device_hash) return;
+  await env.AGENT_DB.batch([
+    env.AGENT_DB.prepare("UPDATE phone_agent SET device_hash=NULL,code='' WHERE device_hash=? AND id<>?").bind(device.hash, row.id),
+    env.AGENT_DB.prepare("UPDATE phone_agent SET device_hash=?,code=? WHERE id=?").bind(device.hash, device.code, row.id)]);
 }
 
 async function phoneApi(request, env, action) {
-  if (!await authorised(request, env) && !(["next", "result"].includes(action) && await phoneAgent(request, env))) {
-    return new Response("forbidden", { status: 403 });
-  }
+  const owner = await authorised(request, env), phone = !owner && ["next", "result"].includes(action) ? await phoneAgent(request, env) : null;
+  if (!owner && !phone) return new Response("forbidden", { status: 403 });
   const json = (data) => new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
   if (action === "next") {
     const me = await request.json().catch(() => ({}));
+    if (phone) await learnDevice(env, me?.device_id, phone);
     const seen = JSON.parse((await env.DASH.get(PHONE_SEEN)) || "{}");
     if (Date.now() - (seen.at || 0) > 10 * 60 * 1000) {
       await env.DASH.put(PHONE_SEEN, JSON.stringify({ at: Date.now(), device: String(me?.device || "").slice(0,100), battery: me?.battery ?? null, version: String(me?.version || "").slice(0,50) }));

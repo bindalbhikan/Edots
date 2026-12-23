@@ -190,6 +190,20 @@ test('the app API not answering is said, and signs no one out', async () => {
   assert.deepEqual(r.headers.getSetCookie(), []);
 });
 
+test('the phone app is always at the same address, whole, and needs no account', async () => {
+  const release = { version: '0.2.7', build: 1007, size: 4, sha256: 'ab'.repeat(32), published: 5, objectKey: 'releases/1007/android/x/eDots.apk', url: 'https://app-api.internal/x' };
+  const asked: Request[] = [], API = { fetch: async (url: string, init: RequestInit) => { const r = new Request(url, init); asked.push(r); return r.url.includes('/latest') ? Response.json(release) : new Response('APK!'); } };
+  assert.deepEqual(await (await withEnv(new Request(HOME + '/api/app'), { API })).json(), { version: '0.2.7', build: 1007, size: 4, sha256: 'ab'.repeat(32), published: 5 });
+  const r = await withEnv(new Request(HOME + '/app', { headers: { Range: 'bytes=0-1', 'CF-Connecting-IP': '203.0.113.9' } }), { API });
+  assert.deepEqual([r.status, await r.text(), r.headers.get('Content-Length'), r.headers.get('Content-Disposition')], [200, 'APK!', '4', 'attachment; filename="eDots.apk"']);
+  assert.equal(asked.at(-1)!.url, 'https://app-api.internal/api/releases/files/releases/1007/android/x/eDots.apk');
+  assert.deepEqual([asked.at(-1)!.headers.get('Range'), asked.at(-1)!.headers.get('CF-Connecting-IP')], [null, '203.0.113.9']);
+  assert.equal((await withEnv(new Request(HOME + '/app'), { API: { fetch: async () => Response.json({ error: 'none' }, { status: 404 }) } })).status, 404);
+  // through the real app API, where nothing is published yet; and only reading is allowed
+  assert.equal((await call('/api/app')).status, 404);
+  assert.equal((await call('/app', { method: 'POST', body: {} })).status, 405);
+});
+
 test('the address is permanent: the worker keeps its name, needs no secret to work, and the bot sends people there', () => {
   const { name, workers_dev } = unstable_readConfig({ config: '../../dashboard/wrangler.toml' });
   assert.deepEqual([name, workers_dev], ['bindal-dashboard', true]);

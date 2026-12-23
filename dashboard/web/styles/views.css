@@ -207,6 +207,7 @@
   .account .block-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; align-items: start; } .account .block-body > :not(form) { grid-column: 1; } .account form { grid-column: 2; grid-row: 1 / span 6; } .account form h3 { margin-top: -.125rem; }
   .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; } .setting > div:first-child { min-width: 0; overflow-wrap: anywhere; } .setting strong { font-weight: 560; } .setting small { display: block; } .setting time { white-space: nowrap; font-size: .9375rem; }
   .setting > .acts { flex: none; flex-wrap: nowrap; }
+  .phones small, .logins small { display: block; }
   .order li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3rem; } .order .acts { flex-wrap: nowrap; gap: 0; margin-right: -.625rem; }
 
   /* ---- narrower: the conversation leaves the page and opens as a panel; blocks stand below each other */
@@ -230,12 +231,15 @@
     .facts-row[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .facts-row[data-n="3"] > li { border-left: 1px solid var(--line); border-top: 1px solid var(--line); } .facts-row[data-n="3"] > :nth-child(odd) { border-left: 0; } .facts-row[data-n="3"] > :nth-child(-n + 2) { border-top: 0; }
     .facts-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    /* the words under a title take the whole width, also where a button stands beside it */
+    .block-head:has(> div + *) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .block-head:has(> div + *) > div { display: contents; } .block-head > div + * { grid-row: 1; grid-column: 2; } .block-head:has(> div + *) p { grid-column: 1 / -1; }
     /* a line of a table with words becomes a small card: its name first, what can be done at the end */
     .folds thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .folds table, .folds tbody { display: block; } .folds tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .0625rem 1rem; padding: .75rem var(--pad); border-top: 1px solid var(--line); }
     .folds tbody tr:first-child { border-top: 0; padding-top: .25rem; }
     .folds tr > td, .folds tr > td:first-child, .folds tr > td:last-child { display: block; width: auto; padding: 0; border: 0; grid-column: 1; text-align: left; white-space: normal; } .folds td:empty { display: none !important; }
     .folds tr > td.do { grid-column: 2; grid-row: 1 / span 5; align-self: center; } .folds tr:hover > td { background: none; }
+    .folds td[data-label]::before { content: attr(data-label) ': '; color: var(--ink-3); }
   }
   @media (max-width: 52rem) {
     :root { --gap: .75rem; --pad: 1rem; }

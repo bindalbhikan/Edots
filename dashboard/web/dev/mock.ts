@@ -1,7 +1,7 @@
 // Made-up data for `npm run dev` and the tests: no real order, amount, name or account. Runs in Node, never in the page.
 import actions from '../../../worker/actions.json' with { type: 'json' };
 import { dayStart } from '../lib/format.ts';
-import type { Action, Changes, Message, Numbers, Run, Slot, Working, Workspace } from '../lib/types.ts';
+import type { Action, Changes, Message, Numbers, Phone, PhoneAgent, Run, Slot, Working, Workspace } from '../lib/types.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const iso = (at: number) => new Date(at).toISOString();
@@ -138,6 +138,14 @@ export function numbers(now = Date.now()): Numbers {
 const PERMISSIONS = ['app.access', 'reports.read', 'workflows.read', 'workflows.run', 'approvals.read', 'approvals.decide', 'analytics.read', 'connections.read', 'phone.manage', 'schedule.read', 'agent.chat', 'agent.tools.read', 'agent.tools.execute', 'users.manage', 'roles.manage', 'agent.manage', 'memory.manage', 'edots.read', 'edots.manage'];
 export const owner = { id: 'u1', name: 'Asha Rao', username: 'asha', email: 'asha@example.test', status: 'active' as const, roleId: 'admin', roleName: 'Administrator', revision: 3, permissions: PERMISSIONS };
 let session: unknown = process.env.MOCK_SESSION === 'link' ? { link: true } : process.env.MOCK_SESSION === 'out' ? null : { user: owner };
+// one phone in both lists (the same code), one that waits, and what was left over from before phones had a code
+const smsPhone = (id: string, name: string, hours: number, more: Partial<Phone> = {}): Phone => ({ id, name, firstSeen: Date.now() - (hours + 700) * HOUR, lastSeen: Date.now() - hours * HOUR, sent: 412, blocked: false, approved: true, appVersion: '0.2.4', revision: 2, code: '', model: '', ...more });
+const agent = (id: string, device: string, days: number, more: Partial<PhoneAgent> = {}): PhoneAgent => ({ id, device, createdAt: Date.now() - (days + 3) * DAY, lastSeen: Date.now() - days * DAY, revoked: false, code: '', ...more });
+let phones: Phone[] = [
+  smsPhone('p1', 'Packing desk', .3, { code: 'K7QM-2XRD', model: 'Example One 12' }), smsPhone('p2', 'Warehouse', 0, { code: 'H4TN-9WCB', model: 'Example Two', sent: 0, approved: false, firstSeen: Date.now() - 4 * MINUTE }),
+  smsPhone('p3', 'Office', 5), smsPhone('p4', 'Packing desk', 600, { sent: 96 }), smsPhone('p5', 'Packing desk', 1100, { sent: 14 }),
+];
+let phoneAgents: PhoneAgent[] = [agent('g1', 'Example One 12', .01, { code: 'K7QM-2XRD' }), ...[9, 12, 15, 21].map((d, i) => agent(`g${i + 2}`, 'Example One 12', d, { revoked: i < 3 }))];
 let settings = { model: 'auto', tier: 'smart', order: ['cloudflare', 'openrouter', 'google'], revision: 8, providers: ['anthropic', 'openai', 'google', 'nvidia', 'groq', 'openrouter', 'cloudflare'], tiers: ['smart', 'fast'] };
 const roles = [{ id: 'admin', name: 'Administrator', permissions: PERMISSIONS, revision: 1 }, { id: 'operator', name: 'Operator', permissions: PERMISSIONS.slice(0, 6), revision: 2 }, { id: 'viewer', name: 'Viewer', permissions: ['app.access', 'reports.read'], revision: 1 }, { id: 'pending', name: 'Waiting', permissions: [], revision: 1 }];
 const people = [{ ...owner }, { ...owner, id: 'u2', name: 'Ravi Shah', username: 'ravi', email: 'ravi@users.edots.invalid', roleId: 'operator', roleName: 'Operator' }, { ...owner, id: 'u3', name: 'New person', username: 'new.person', email: 'new@example.test', roleId: 'pending', roleName: 'Waiting', status: 'pending' }];
@@ -184,7 +192,10 @@ export function answer(method: string, url: string, body: Body): { status: numbe
   if (path === '/api/admin/users') return ok({ users: people, hasMore: false, page: 0 });
   if (path === '/api/admin/roles') return ok({ roles, permissions: PERMISSIONS });
   if (path === '/api/admin/audit') return ok({ events: [{ id: 'e1', actorId: 'u1', action: 'workflow.run', targetId: 'sale', detail: {}, createdAt: Date.now() - HOUR }, { id: 'e2', actorId: 'u1', action: 'agent.settings', targetId: 'agent', detail: { model: 'auto' }, createdAt: Date.now() - DAY }] });
-  if (path === '/api/admin/phones') return ok({ phones: [{ id: 'p1', name: 'Packing desk', firstSeen: 1766000000000, lastSeen: Date.now() - 20 * MINUTE, sent: 412, blocked: false, approved: true, appVersion: '1.0.32', revision: 2 }, { id: 'p2', name: 'New phone', firstSeen: Date.now(), lastSeen: Date.now(), sent: 0, blocked: false, approved: false, appVersion: '1.0.32', revision: 1 }] });
-  if (path === '/api/admin/phone-agents') return ok({ agents: [{ id: 'g1', device: 'Office phone', createdAt: 1766000000000, lastSeen: Date.now() - DAY, revoked: false }] });
+  const one = /^\/api\/admin\/(phones|phone-agents)\/(.+)$/.exec(path);
+  if (one && method === 'DELETE') { phones = phones.filter((p) => p.id !== one[2]); phoneAgents = phoneAgents.filter((a) => a.id !== one[2]); return ok(one[1] === 'phones' ? { phones } : { agents: phoneAgents }); }
+  if (one && method === 'PATCH') { phones = phones.map((p) => (p.id === one[2] ? { ...p, blocked: body!.blocked, approved: p.approved || !body!.blocked, revision: p.revision + 1 } : p)); return ok({ phones }); }
+  if (path === '/api/admin/phones') return ok({ phones });
+  if (path === '/api/admin/phone-agents') return ok({ agents: phoneAgents });
   return { status: method === 'GET' ? 404 : 200, value: method === 'GET' ? { error: 'Not found.' } : { saved: true } };
 }

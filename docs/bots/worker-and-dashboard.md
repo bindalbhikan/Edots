@@ -61,6 +61,13 @@ Other routes of the worker:
   random id and name and gets its own token (only its SHA-256 is kept in D1 `sms_phone`); a new phone waits until
   an administrator allows it in the control panel (Control > SMS phones > Allow). An id that already has a token
   is refused (409; the app then makes a new id). At most 10 registrations an hour from one client address.
+  **One phone, one entry** (23 Dec 2026): the app also sends `device_id` (32 hex characters made from the phone's own
+  Android id, the same after a new installation) and `model`. The same phone gets its own entry back with a new token,
+  still let in or still blocked, and the answer's `phone` is the id to use from then on. The server keeps the id's
+  SHA-256 and a short code (`K7QM-2XRD`, `worker/guard.js` `deviceOf`) that the app and the dashboard both show. An entry
+  of before learns its phone with the next SMS (`device_id` on `POST /api/sms`, for Agent mode on `/api/phone/next`).
+* `POST /api/sms/state` (the phone's token; `phone`, `device_id`, `model`, `version`): whether this phone is let in, its
+  name and how many SMS arrived, so the app can say it before the first SMS. An unknown token: 401.
 * `POST /api/sms` (`Authorization: Bearer <the phone's token>`): one SMS from such a phone. The body is JSON:
   `phone` (the app's random UUID), `name` (2-40 characters, typed once on the phone), `from`, `body`, `time`, `sim`,
   and the POD fields `pdf`, `pdftext`, `pdferror`, `html`. An unknown token is refused (401: the app registers

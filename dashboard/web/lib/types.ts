@@ -63,8 +63,9 @@ export interface ApiKey {
 export interface Note { id: string; kind: string; text: string; tags: string[]; source: string; uses: number; created: number; updated: number }
 export interface Person { id: string; name: string; username: string; email: string; status: User['status']; roleId: string; roleName: string; revision: number }
 export interface Role { id: string; name: string; permissions: string[]; revision: number }
-export interface Phone { id: string; name: string; firstSeen: number; lastSeen: number; sent: number; blocked: boolean; approved: boolean; appVersion: string | null; revision: number }
-export interface PhoneAgent { id: string; device: string; createdAt: number; lastSeen: number | null; revoked: boolean }
+/** code: made from the phone's own device id (worker/guard.js), the same on every entry of one phone; '' on an entry of before. */
+export interface Phone { id: string; name: string; firstSeen: number; lastSeen: number; sent: number; blocked: boolean; approved: boolean; appVersion: string | null; revision: number; code?: string; model?: string }
+export interface PhoneAgent { id: string; device: string; createdAt: number; lastSeen: number | null; revoked: boolean; code?: string }
 export interface AuditEvent { id: string; actorId: string | null; action: string; targetId: string; detail: Record<string, unknown>; createdAt: number }
 
 // The numbers the workings push (src/edots/workings/*/dash.py). null = not known: its source failed. Never shown as 0.
