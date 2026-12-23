@@ -68,7 +68,8 @@ answers"). What could still stop it is Cloudflare itself, or the free plan's 100
 - The other pull requests to main (`ci-fix.yml`'s fixes, one made by hand) are listed too, with the same buttons.
 - GitHub starts nothing for a push made with a workflow's own token. So `code-change.yml` starts the checks of its branch,
   and `change_live.py` starts the push workflows whose paths fit (`scripts/github/push_triggers.json`, written by
-  `scripts/docs/sync_controls.py`).
+  `scripts/docs/sync_controls.py`). On GitHub such a pull request also shows two runs "waiting for approval": they hold no
+  checks and need nothing, the ones that count were started by `code-change.yml`.
 
 ### CHANGE_TOKEN (optional, once)
 

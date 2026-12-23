@@ -6,6 +6,8 @@ Updated: 23 Dec 2026.
   (`docs/apps/dashboard.md`). Username sign-in through the app API, today / needs you, numbers, workings, schedule, chat, code
   changes from words to live, settings. Migration 0020; worker, app API and dashboard deploy together. Open: `CHANGE_TOKEN`
   (owner, only for new workflow files), live / dry-run switches and connectors not in it yet.
+  Live and verified 23 Dec: sign-in, overview and conversation used on the real page; the Telegram link and the page are checked
+  by every deploy; the first code change went from words to a checked pull request (#15), which waits for the owner's tap.
 - `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.
 
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now
