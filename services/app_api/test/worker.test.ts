@@ -173,6 +173,14 @@ test('a command is obeyed only from an allowed sender, when senders are listed, 
   assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 0);
   await post(standalone, listed, message('owner-user', 'how many orders yesterday?'));
   assert.equal(sent.filter((s) => s.url.includes('api.github.com')).length, 1);
+
+  // /dashboard: the page itself, which asks for the eDots username, and a one-time link that shows the numbers only
+  sent = [];
+  await post(telegramWorker, { ...listed, SESSION_KEY: 'links', DASHBOARD_PAGE: 'https://dash.test/' }, message('owner-user', '/dashboard'));
+  const buttons = sent.find((s) => s.url.endsWith('/sendMessage'))!.body.reply_markup.inline_keyboard.flat() as { text: string; url: string }[];
+  assert.deepEqual(buttons.map((b) => b.text), ['Open dashboard', 'Numbers only']);
+  assert.equal(buttons[0].url, 'https://dash.test/');
+  assert.match(buttons[1].url, /^https:\/\/dash\.test\/login\?t=[\w-]+\.[\w-]+$/);
 });
 
 test('/status reads the runs in one GitHub call, shows the live schedule, and every message fits Telegram', async () => {
@@ -255,7 +263,7 @@ test('secrets are compared through one constant-time helper', async () => {
   assert.equal(await sameSecret(null, 'x'), false);
   // no secret or bearer token is compared with === / !== anywhere else
   const files = ['../../worker/agent.js', '../../worker/index.js', '../../worker/src/worker.js', '../../worker/phone.js',
-    '../../dashboard/src/index.js', 'src/index.ts', 'src/releases.ts'];
+    '../../worker/control.js', '../../worker/changes.js', '../../dashboard/src/index.js', 'src/index.ts', 'src/releases.ts'];
   for (const f of files) {
     const code = readFileSync(f, 'utf8');
     assert.doesNotMatch(code, /[!=]==\s*[`'"]Bearer|Bearer[^\n]*[`'"]\s*\)?\s*[!=]==|[!=]==\s*env\.\w*(SECRET|TOKEN|KEY|HASH)\b|\b(SECRET|TOKEN|HASH)\s*[!=]==/, f);

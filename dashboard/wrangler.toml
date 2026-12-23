@@ -1,13 +1,20 @@
 name = "bindal-dashboard"
 main = "src/index.js"
-compatibility_date = "2025-09-01"
+compatibility_date = "2026-11-17"
 workers_dev = true
 
-# The page is bundled as text.
-[[rules]]
-type = "Text"
-globs = ["**/*.html"]
-fallthrough = true
+# The page: built by `npm run build` from web/ into dist/ (the Cloudflare deploy workflow does it). Cloudflare serves it
+# itself, without a worker request; a page address (/numbers/sale) gets index.html. Only these paths reach src/index.js.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/login", "/logout"]
+
+# The app API (services/app_api): sign-in with the eDots username, roles, chat, runs, approvals, settings.
+[[services]]
+binding = "API"
+service = "ultron-app-api"
 
 # Same namespace the Telegram worker writes the bots' numbers into.
 [[kv_namespaces]]
@@ -22,6 +29,6 @@ database_name = "ultron"
 database_id = "8b95a6a1-f6ac-45ed-adcd-a545914c03b2"
 migrations_dir = "../services/app_api/migrations"
 
-# Secrets (wrangler secret put / bulk), the same values as in the Telegram worker: SESSION_KEY (signs
-# the sign-in links), ALLOWED_CHAT_IDS and EXTRA_CHAT_IDS (a session works only while its chat is in
-# them). Without SESSION_KEY or the chat ids the dashboard serves nothing.
+# Secrets (wrangler secret put / bulk), the same values as in the Telegram worker, only for the /dashboard links of
+# Telegram: SESSION_KEY (signs them), ALLOWED_CHAT_IDS and EXTRA_CHAT_IDS (a link's session works only while its chat is
+# in them). Without them the links are off; the eDots username still signs in.

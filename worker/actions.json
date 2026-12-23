@@ -790,6 +790,7 @@
       "call_id"
     ],
     "about": "eDots: run one connector call the owner approves (send a mail, create an event or doc, change a GitHub, Shopify or Amazon item). The call itself is saved in D1; only its id is passed",
+    "always_ask": true,
     "chat": false,
     "fields": {
       "call_id": {
@@ -805,6 +806,7 @@
       "request"
     ],
     "about": "Make a working permanent or change the code: a coding agent writes it (code, tests, docs) and opens a pull request for the owner to merge; nothing goes live until merged. inputs: request (what to build, in plain words)",
+    "always_ask": true,
     "chat": true,
     "fields": {
       "request": {
@@ -820,6 +822,7 @@
       "targets"
     ],
     "about": "Deploy the Cloudflare parts from main: D1 migrations, app API, Telegram worker, dashboard. inputs: targets (all, or a comma list of migrations, app-api, worker, dashboard)",
+    "always_ask": true,
     "chat": true,
     "fields": {
       "targets": {

@@ -11,7 +11,12 @@ name: Agent - Code change (opens a PR)
 #   build    read-only token, no persisted credentials: the agent edits and tests; the change leaves the job only as
 #            a patch artifact (git apply later refuses paths under .git/ and through symlinks).
 #   propose  a fresh checkout that runs no repository code: applies the patch, pushes only its own ai-change/<run id>
-#            branch and opens the PR; the write token is only in that one step's env. Telegram hears either way.
+#            branch, opens the PR and starts its checks (GitHub starts none for a workflow's own push); the write token is
+#            only in that one step's env. Telegram and the dashboard's Changes page (docs/apps/dashboard.md) hear either way.
+# A new working needs a workflow file, and GitHub lets no workflow's own token push one. With the optional repository secret
+# CHANGE_TOKEN (a fine-grained token for this repository only: Contents, Pull requests and Workflows read and write) such a
+# change is pushed too, marked [skip ci] so nothing of it runs before the owner makes it live; without the secret the agent
+# is told not to touch workflow files.
 # Every git command after the agent ran ignores the checkout's fsmonitor and hooks (-c core.fsmonitor= ...).
 on:
   workflow_dispatch:
@@ -42,23 +47,40 @@ jobs:
       TZ: Asia/Kolkata
       HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && '1' || '' }}
       HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' && '1' || '' }}
-      # the request reaches the shell only as a variable, never pasted into the script
-      IN_REQUEST: ${{ inputs.request }}
+      HAS_CHANGE_TOKEN: ${{ secrets.CHANGE_TOKEN != '' && '1' || '' }}
       GIT_SAFE: -c core.fsmonitor= -c core.hooksPath=/dev/null
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # the dashboard and the app API: the agent may check and test them too
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "{dashboard,services/app_api}/package-lock.json"
+      - name: Node packages
+        run: |
+          npm ci --no-audit --no-fund --prefix dashboard &
+          npm ci --no-audit --no-fund --prefix services/app_api
+          wait $!
 
       - name: Write the task
         id: task
         run: |
           mkdir -p .code-change
-          printf '%s\n' "$IN_REQUEST" > .code-change/request.md
+          # read from the event file: as an env variable the owner's words would stand in this public log
+          jq -r '.inputs.request' "$GITHUB_EVENT_PATH" > .code-change/request.md
           {
             echo 'prompt<<PROMPT_END'
             cat .github/code-change/prompt.md
+            if [ -z "$HAS_CHANGE_TOKEN" ]; then
+              echo
+              echo "This run cannot push changes to .github/workflows/: do not touch that folder. When the request needs a new or"
+              echo "changed workflow file, change nothing and answer: NOT DONE: it needs a new GitHub workflow file, so add the"
+              echo "CHANGE_TOKEN secret first (docs/apps/dashboard.md)"
+            fi
             echo 'PROMPT_END'
           } >> "$GITHUB_OUTPUT"
 
@@ -73,7 +95,7 @@ jobs:
           github_token: ${{ github.token }}
           claude_args: >-
             --max-turns 80
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m py_compile:*),Bash(python -m pytest:*),Bash(python -m ruff check:*),Bash(python scripts/docs/sync_docs.py),Bash(python scripts/docs/sync_controls.py),Bash(git diff:*),Bash(git log:*),Bash(git status:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m py_compile:*),Bash(python -m pytest:*),Bash(python -m ruff check:*),Bash(python scripts/docs/sync_docs.py),Bash(python scripts/docs/sync_controls.py),Bash(npm --prefix dashboard run check),Bash(npm --prefix dashboard test),Bash(npm --prefix dashboard run build),Bash(npm --prefix services/app_api run check),Bash(npm --prefix services/app_api test),Bash(git diff:*),Bash(git log:*),Bash(git status:*)"
           prompt: ${{ steps.task.outputs.prompt }}
 
       - name: Claude gave no result - undo its half-done edits
@@ -97,6 +119,8 @@ jobs:
                                   "run_shell_command(python -m ruff check)",
                                   "run_shell_command(python scripts/docs/sync_docs.py)",
                                   "run_shell_command(python scripts/docs/sync_controls.py)",
+                                  "run_shell_command(npm --prefix dashboard run check)", "run_shell_command(npm --prefix dashboard test)",
+                                  "run_shell_command(npm --prefix services/app_api run check)", "run_shell_command(npm --prefix services/app_api test)",
                                   "run_shell_command(git diff)", "run_shell_command(git log)"]}
             }
           prompt: ${{ steps.task.outputs.prompt }}
@@ -139,6 +163,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write            # only to start the checks of the new branch
     env:
       TZ: Asia/Kolkata
       GIT_SAFE: -c core.fsmonitor= -c core.hooksPath=/dev/null
@@ -160,14 +185,23 @@ jobs:
           WHO: ${{ needs.build.outputs.who }}
           RESULT_B64: ${{ needs.build.outputs.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          # the write token only here, never in the job env and never in .git/config
+          # the write tokens only here, never in the job env and never in .git/config
           GH_TOKEN: ${{ github.token }}
+          CHANGE_TOKEN: ${{ secrets.CHANGE_TOKEN }}
         run: |
           printf '%s' "$RESULT_B64" | base64 -d > "$RUNNER_TEMP/result.md" 2>/dev/null || true
           first=$(head -n 1 "$RUNNER_TEMP/result.md")
           first=${first:-NOT DONE: no AI agent could build it (Claude and Gemini both unavailable)}
           patch="$RUNNER_TEMP/change/change.patch"
           if [ -z "$WHO" ] || [ ! -s "$patch" ]; then echo "first=$first" >> "$GITHUB_OUTPUT"; exit 0; fi
+          push_token=$GH_TOKEN; quiet=""
+          if grep -qE '^diff --git .*\.github/workflows/' "$patch"; then
+            if [ -z "$CHANGE_TOKEN" ]; then
+              echo "first=NOT DONE: it needs a new or changed GitHub workflow file, so add the CHANGE_TOKEN secret first (docs/apps/dashboard.md)" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+            push_token=$CHANGE_TOKEN; quiet=" [skip ci]"      # a push with this token would run the new files at once
+          fi
           if ! git $GIT_SAFE apply --index --whitespace=nowarn "$patch"; then
             echo "first=$first (the change could not be applied: no PR, see the run)" >> "$GITHUB_OUTPUT"
             exit 1
@@ -182,8 +216,8 @@ jobs:
             footer='Proposed by Gemini CLI (fallback: Claude Code was not available).'
           fi
           git $GIT_SAFE -c user.name="ai-change[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "${first#DONE: }" -m "Requested through the agent: $RUN_URL" -m "$trailer"
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            commit -q -m "${first#DONE: }$quiet" -m "Requested through the agent: $RUN_URL" -m "$trailer"
+          auth=$(printf 'x-access-token:%s' "$push_token" | base64 -w0)
           echo "::add-mask::$auth"
           # only this run's own branch: an explicit refspec, never main
           git $GIT_SAFE -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
@@ -193,6 +227,26 @@ jobs:
                 --body "$(printf 'Built by %s on the agent'"'"'s codechange request: %s\n\n%s\n\nCheck the change before merging.\n\n%s' "$WHO" "$RUN_URL" "$detail" "$footer")" \
                 || echo "https://github.com/$GITHUB_REPOSITORY/compare/$branch")
           echo "url=$url" >> "$GITHUB_OUTPUT"
+          # a dispatch runs the branch's own workflow file: one the change touched is never started before the owner looked
+          if grep -qE '^diff --git .*\.github/(actions/|workflows/(tests|lint)\.yml)' "$patch"; then
+            echo "The change touches its own checks: not started"
+          else
+            for checks in tests.yml lint.yml; do gh workflow run "$checks" --ref "$branch"; done
+          fi
+
+      # the dashboard shows what became of the request; the owner's words are kept there, not here
+      - name: Tell the dashboard
+        if: always()
+        continue-on-error: true
+        env:
+          FIRST: ${{ steps.pr.outputs.first }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+          DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+        run: |
+          [ -n "$DASHBOARD_URL" ] || exit 0
+          jq -n --arg run "$GITHUB_RUN_ID" --arg note "${FIRST:-NOT DONE: the run stopped before a result}" '{run: $run, note: $note}' |
+            curl -sf -o /dev/null -X POST "${DASHBOARD_URL%/}/api/change/result" -H "Authorization: Bearer $DASHBOARD_TOKEN" \
+              -H "Content-Type: application/json" --data-binary @-
 
       - name: Telegram
         if: always()
@@ -204,7 +258,7 @@ jobs:
           # an app conversation is private: the owner's chat hears that a PR is waiting, without the conversation
           TELEGRAM_CHAT_ID: ${{ (inputs.chat_id != '' && !startsWith(inputs.chat_id, 'app:')) && inputs.chat_id || secrets.TELEGRAM_CHAT_ID }}
         run: |
-          text=$(printf '🛠️ Code change%s\n\n%s\n\n%s' "${WHO:+ (built by $WHO)}" "${FIRST:-NOT DONE: the run failed before a result}" "${PR_URL:+PR to check and merge: $PR_URL}")
+          text=$(printf '🛠️ Code change%s\n\n%s\n\n%s' "${WHO:+ (built by $WHO)}" "${FIRST:-NOT DONE: the run failed before a result}" "${PR_URL:+Look at it and make it live on the dashboard (Changes), or merge it on GitHub: $PR_URL}")
           IFS=',' read -ra chats <<< "$TELEGRAM_CHAT_ID"
           for chat in "${chats[@]}"; do
             curl -s -o /dev/null "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \

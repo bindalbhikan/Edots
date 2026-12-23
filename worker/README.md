@@ -16,7 +16,7 @@ and approvals in KV.
 | 🛒 Flipkart | orders yesterday and due today (eDots), sale report, return analysis |
 | 📦 All channels | sale (yesterday / today / 7 days / month / sheet photo), morning, SLA, stock-out, labels, listing health, inventory push (dry / now, asks first), evening |
 | 📊 Reports & MIS | weekly review, monthly MIS, return analysis, dead stock, AJIO ads gap |
-| 📋 Status · 🖥 Dashboard · 🤖 Help | last run of every report, portal by portal; sign-in link; every command |
+| 📋 Status · 🖥 Dashboard · 🤖 Help | last run of every report, portal by portal; the dashboard (docs/apps/dashboard.md); every command |
 
 A report started from the menu or a command comes back to the chat that asked (workflows with a
 `chat_id` input), else to the main chat.

@@ -1,6 +1,12 @@
 # Project context
 
-Updated: 22 Dec 2026.
+Updated: 23 Dec 2026.
+
+- Dashboard (23 Dec, owner: "like Claude Duet, live, all changes from the dashboard"): new page on the same address
+  (`docs/apps/dashboard.md`). Username sign-in through the app API, today / needs you, numbers, workings, schedule, chat, code
+  changes from words to live, settings. Migration 0020; worker, app API and dashboard deploy together. Open: `CHANGE_TOKEN`
+  (owner, only for new workflow files), live / dry-run switches and connectors not in it yet.
+- `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.
 
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now
   blank and named until a later run fills it (sale, `/sale today`, morning). The Rust sale / morning code does not have this yet

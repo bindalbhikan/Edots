@@ -1,0 +1,70 @@
+name: Agent - Change live, undo or throw away
+run-name: "Change #${{ inputs.pr }}: ${{ inputs.mode }}"
+
+# The dashboard's Changes page (docs/apps/dashboard.md): the owner tapped Make it live, Take it back or Throw away on a pull
+# request. Only that tap starts this: the chat agent and extra Telegram chats are refused (worker/control.js, own), so an AI
+# never merges its own change. scripts/github/change_live.py checks everything again before it merges: this repository's own
+# pull request, the very commit the owner looked at, every check passed.
+# The job runs main as it was before the change, never code of the pull request.
+# CHANGE_TOKEN (optional, code-change.yml): only for a change that touches workflow files, which GitHub refuses otherwise.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+      mode:
+        description: "live (merge it), undo (revert a merged one) or drop (close it)"
+        required: true
+        type: choice
+        options: [live, undo, drop]
+      sha:
+        description: "live: the commit the owner looked at (the pull request's newest)"
+        default: ""
+
+concurrency:
+  group: change-live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  change:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The change
+        id: change
+        env:
+          IN_PR: ${{ inputs.pr }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_SHA: ${{ inputs.sha }}
+          # the write tokens only in this step
+          GH_TOKEN: ${{ github.token }}
+          CHANGE_TOKEN: ${{ secrets.CHANGE_TOKEN }}
+        run: python3 -I scripts/github/change_live.py --pr "$IN_PR" --mode "$IN_MODE" --sha "$IN_SHA"
+      - name: Telegram
+        if: always()
+        env:
+          SAID: ${{ steps.change.outputs.said }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          text=$(printf '%s\n%s' "${SAID:-❌ The change was not worked: the run stopped early.}" "$RUN_URL")
+          IFS=',' read -ra chats <<< "$TELEGRAM_CHAT_ID"
+          for chat in "${chats[@]}"; do
+            curl -s -o /dev/null "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+              --data-urlencode "chat_id=${chat// /}" --data-urlencode "text=$text"
+          done

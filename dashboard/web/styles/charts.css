@@ -1,0 +1,32 @@
+@layer charts {
+  figure { display: grid; gap: .75rem; align-content: start; min-width: 0; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .head > div:first-child { min-width: 0; }
+  .head p { font-size: .9375rem; }
+  .head > .btn-text { margin-right: -.5rem; }
+  .chart { position: relative; border-radius: var(--round); touch-action: pan-y; }
+  .chart svg { max-width: 100%; height: auto; overflow: visible; }
+  .chart text { fill: var(--ink-3); font-size: .8125rem; font-stretch: 90%; font-variant-numeric: tabular-nums; }
+  .chart .name { fill: var(--ink-2); font-weight: 560; }
+  .chart .grid { stroke: var(--line); } .chart .axis { stroke: var(--line-strong); }
+  .chart .band { fill: var(--mint); opacity: .7; }
+  .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .point { stroke: var(--surface); stroke-width: 2; }
+
+  .tip { position: absolute; top: .25rem; z-index: 2; max-width: 16rem; padding: .625rem .875rem; border: 1px solid var(--line); border-radius: var(--round); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font-size: .875rem; pointer-events: none; opacity: 0; transition: opacity .1s; }
+  .tip[data-on] { opacity: 1; }
+  .tip p { font-weight: 600; white-space: nowrap; } .tip p.faint { font-weight: 400; white-space: normal; }
+  .tip dl { display: grid; gap: .125rem; margin-top: .25rem; }
+  .tip dl div { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: .625rem; }
+  .tip dt { display: inline-flex; align-items: center; gap: .375rem; color: var(--ink-2); white-space: nowrap; }
+  .tip dt i { width: .625rem; height: .1875rem; border-radius: 1px; }
+  .tip dd { font-weight: 640; min-width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; color: var(--ink-2); font-size: .9375rem; }
+  .legend li { display: inline-flex; align-items: center; gap: .5rem; }
+  .legend i { width: .75rem; height: .75rem; border-radius: 3px; }
+
+  .barcell { width: 38%; min-width: 4rem; }
+  .n + .barcell { padding-left: .5rem; }
+  .barcell i { display: block; height: .625rem; border-radius: 0 4px 4px 0; }
+}

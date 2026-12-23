@@ -1,0 +1,149 @@
+import { describe, expect, test } from 'vitest';
+import actions from '../../worker/actions.json' with { type: 'json' };
+import { numbers, workspace } from '../web/dev/mock.ts';
+import { allAccounts, daySentence, greeting, headlines, needs, worth } from '../web/lib/brief.ts';
+import { commandsFor, score } from '../web/lib/commands.ts';
+import { clock, dayStart, grouped, num, percent, rupees, short, toTime, until, when } from '../web/lib/format.ts';
+import { aboutOf, askFor, inputsOf, plainName } from '../web/lib/names.ts';
+import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
+import type { Action, Slot, Workspace } from '../web/lib/types.ts';
+
+// 23 Dec 2026, a Wednesday; ist('15:40') = that time in India
+const ist = (time: string, date = '2026-12-23') => Date.parse(`${date}T${time}:00+05:30`);
+
+describe('numbers and times', () => {
+  test('what is not known is a dash, never 0', () => {
+    for (const show of [num, rupees, percent]) { expect(show(null)).toBe('—'); expect(show(undefined)).toBe('—'); expect(show(0)).toMatch(/0/); }
+    expect([num(1234567), rupees(99.6), percent(12.345), short(123456), short(9400), short(25_000), short(31_200_000)]).toEqual(['12,34,567', '₹100', '12.3%', '1.2 L', '9,400', '25K', '3.1 Cr']);
+  });
+  test('every time is India time, also one the workings wrote without a zone', () => {
+    expect(toTime('2026-12-23T10:05:00')).toBe(ist('10:05'));
+    expect(toTime('2026-12-23')).toBe(ist('00:00'));
+    expect(toTime('2026-12-23T04:35:00Z')).toBe(ist('10:05'));
+    expect(toTime('not a time')).toBeNull();
+    expect(clock(ist('15:34'))).toBe('3:34 PM');
+    expect(dayStart(ist('00:10'))).toBe(ist('00:00'));
+    expect([when(ist('09:00'), ist('15:00')), when(ist('23:50', '2026-12-22'), ist('00:10')), when(ist('09:00', '2026-12-20'), ist('15:00'))]).toEqual(['9:00 AM', 'Yesterday, 11:50 PM', '20 Dec, 9:00 AM']);
+    expect([until(ist('15:25'), ist('15:00')), until(ist('20:00'), ist('15:00'))]).toEqual(['in 25 min', 'in 5 h']);
+  });
+});
+
+const slot = (more: Partial<Slot>): Slot => ({ id: 's', ist: '', clock: '10:00', cron: '30 4 * * *', enabled: true, revision: 0, cmd: 'sale', name: 'Sale', workflow: 'sale.yml', portal: 'all', ...more });
+test('what is still to come is said in minutes only below an hour', () => {
+  expect([0, 25, 59, 63, 47 * 60, 72 * 60].map((m) => until(m * 60_000, 0))).toEqual(['now', 'in 25 min', 'in 59 min', 'in 1 h', 'in 47 h', 'in 3 days']);
+  expect([...grouped([3, 4, 5], (n) => n % 2)]).toEqual([[1, [3, 5]], [0, [4]]]);
+});
+
+describe('the schedule', () => {
+  test('the next start follows the day rules of the scheduler', () => {
+    expect(nextStart(slot({}), ist('09:00'))).toBe(ist('10:00'));
+    expect(nextStart(slot({}), ist('10:00'))).toBe(ist('10:00', '2026-12-24'));
+    expect(nextStart(slot({ weekdays: [1] }), ist('09:00'))).toBe(ist('10:00', '2026-12-28'));
+    expect(nextStart(slot({ day: 3 }), ist('09:00'))).toBe(ist('10:00', '2027-01-03'));
+    expect(nextStart(slot({ enabled: false }), ist('09:00'))).toBeNull();
+    // 1:00 AM India time belongs to that India day, though it is still the day before in UTC
+    expect(nextStart(slot({ clock: '01:00', weekdays: [3] }), ist('00:30'))).toBe(ist('01:00'));
+  });
+  test('the days are said in words', () => {
+    expect([daysOf(slot({})), daysOf(slot({ day: 3 })), daysOf(slot({ day: 11 })), daysOf(slot({ day: 22 })), daysOf(slot({ weekdays: [3, 6] })), daysOf(slot({ weekdays: [1, 2, 3, 4, 5, 6] }))])
+      .toEqual(['Every day', 'On the 3rd', 'On the 11th', 'On the 22nd', 'Wednesday and Saturday', 'Every day except Sunday']);
+  });
+});
+
+const now = ist('15:40');
+const base = (more: Partial<Workspace> = {}): Workspace => ({ at: now, today: ist('00:00'), since: 0, github: 'ok', approvals: [], reports: [], connections: [], schedule: [], runs: [],
+  workflows: [{ id: 'sale', name: 'Reports - Daily sale', file: 'sale.yml', marketplace: 'All', status: 'completed', updated: null, action: 'sale', auto: true, fields: {} }], ...more });
+const run = (time: string, status: 'completed' | 'failed' | 'running' = 'completed') => ({ id: time, controllable: true, action: 'sale', workflow: 'Reports - Daily sale', marketplace: 'All', status, started: new Date(ist(time)).toISOString(), ended: null, minutes: 3, note: '', url: '' });
+describe('the day', () => {
+  test('a scheduled working that did not start is named; one that did, runs later or may stay out is not', () => {
+    const states = (ws: Workspace) => marksOfDay(ws, now).map((m) => m.state);
+    expect(states(base({ schedule: [slot({})] }))).toEqual(['missed']);
+    expect(states(base({ schedule: [slot({})], runs: [run('10:01')] }))).toEqual(['done']);
+    expect(states(base({ schedule: [slot({ clock: '15:30' })] }))).toEqual([]);                        // 10 minutes late: too early to say
+    expect(states(base({ schedule: [slot({ clock: '17:30' })] }))).toEqual(['next']);
+    expect(states(base({ schedule: [slot({ ifFailedToday: true }), slot({ enabled: false }), slot({ day: 24 })] }))).toEqual([]);
+    expect(states(base({ schedule: [slot({})], since: ist('11:00') }))).toEqual([]);                   // not in the list any more
+    expect(states(base({ schedule: [slot({})], github: 'GitHub said 502/502' }))).toEqual([]);         // GitHub did not answer
+  });
+  test('the sentence counts what is on the panel', () => {
+    const ws = base({ schedule: [slot({ clock: '17:30' })], runs: [run('09:00'), run('10:00', 'failed'), run('15:38', 'running')] });
+    expect(daySentence(marksOfDay(ws, now))).toBe('1 done and 1 failed so far, 1 running now and 1 still to come.');
+    expect(daySentence([])).toBe('Nothing has run yet today and nothing more is planned today.');
+    expect([5, 13, 18, 2].map(greeting)).toEqual(['Good morning', 'Good afternoon', 'Good evening', 'Good night']);
+  });
+  test('what needs the owner: approvals first, then ready changes, failures not made good since, and lost logins', () => {
+    const failing = base({ runs: [run('14:00', 'failed'), run('09:00')], approvals: [{ id: 'a', action: 'sale', inputs: {}, summary: '', workflow: 'sale.yml', at: 1, expires: now + 1 }, { id: 'old', action: 'sale', inputs: {}, summary: '', workflow: 'sale.yml', at: 1, expires: now - 1 }],
+      connections: [{ name: 'Myntra FMCC', available: false, detail: '' }, { name: 'Agent mode phone', available: false, detail: '' }] });
+    failing.workflows[0].status = 'failed';
+    const ready = { at: now, lively: false, deploys: [], tests: null, items: [{ key: 'pr-1', state: 'ready', title: 'x', kind: 'asked', updated: 1 }, { key: 'pr-2', state: 'live', title: 'y', kind: 'asked', updated: 1 }] } as any;
+    expect(needs(failing, ready, [], now).map((n) => n.key)).toEqual(['approval-a', 'pr-1', 'run-14:00', 'login-Myntra FMCC']);
+    const fixed = base({ runs: [run('15:00'), run('14:00', 'failed')] });
+    expect(needs(fixed, undefined, [], now)).toEqual([]);
+  });
+});
+
+describe('the headline figures', () => {
+  test('a day with a channel not known is marked and not compared', () => {
+    const n = numbers(now), days = [{ date: '2026-12-21', gross: { A: 100 } }, { date: '2026-12-22', gross: { A: 80, B: null } }];
+    const sale = (d: typeof days) => headlines({ ...n, sale: { day: '2026-12-22', channels: ['A'], days: d } } as any, now)[0];
+    expect(sale(days)).toMatchObject({ value: '80*', trend: undefined, note: '180 this month' });
+    expect(sale([days[0], { date: '2026-12-22', gross: { A: 80 } as any }])).toMatchObject({ value: '80', trend: 'down', note: '20.0% less than the day before. 180 this month' });
+  });
+  test('nothing pushed yet gives no figure, not a zero', () => {
+    const none = Object.fromEntries(Object.keys(numbers(now)).map((k) => [k, null])) as any;
+    expect(headlines(none, now)).toEqual([]);
+  });
+  test('all accounts together are the sum of each', () => {
+    const { accounts } = numbers(now).myntra_spf!, all = allAccounts(Object.values(accounts)), sum = (f: (a: (typeof accounts)[string]) => number) => Object.values(accounts).reduce((t, a) => t + f(a), 0);
+    expect(all.rows).toBe(sum((a) => a.rows));
+    expect(all.claims.ELIGIBLE).toEqual({ count: sum((a) => a.claims.ELIGIBLE.count), value: sum((a) => a.claims.ELIGIBLE.value), valued: sum((a) => a.claims.ELIGIBLE.valued!) });
+    expect(all.months.map((m) => m.returns)).toEqual(Object.values(accounts)[0].months.map((m) => m.returns * 3));
+  });
+});
+
+test('a claim without a known order amount has no value, not ₹0', () => {
+  expect(worth({ count: 4, value: 0, valued: 0 })).toBe('—');
+  expect(worth({ count: 4, value: 0 })).toBe('—');
+  expect(worth({ count: 4, value: 1200, valued: 1 })).toBe('₹1,200');
+  expect([worth({ count: 0, value: 0, valued: 0 }), worth(undefined)]).toEqual(['₹0', '₹0']);
+});
+
+describe('the box', () => {
+  const pages = [{ to: '/numbers/returns', label: 'Returns', words: 'return rate' }];
+  const ask = (text: string, more = {}) => commandsFor(text, { workings: workspace(now).workflows, pages, mayRun: true, mayChange: true, mayAsk: true, ...more }).map((c) => `${c.kind}: ${c.label}`);
+  test('a question always comes first; a working or page is offered when its name is typed', () => {
+    expect(ask('run vms')).toEqual(['ask: run vms', 'run: Run Myntra VMS report']);
+    expect(ask('vms')).toEqual(['ask: vms', 'run: Run Myntra VMS report']);
+    expect(ask('returns')[0]).toBe('ask: returns');
+    expect(ask('returns')).toContain('page: Open Returns');
+    expect(ask('why did the sale fall yesterday')).toEqual(['ask: why did the sale fall yesterday', 'change: why did the sale fall yesterday']);
+    expect(ask('stock update chalao')).toContain('run: Run Stock update');
+    expect(ask('')).toEqual([]);
+  });
+  test('nothing is offered that the role may not do', () => {
+    expect(ask('run vms', { mayRun: false, mayChange: false, mayAsk: false })).toEqual([]);
+    expect(score('zzz', 'Myntra VMS')).toBe(0);
+  });
+});
+
+describe('the forms', () => {
+  const all = actions as unknown as Record<string, Action>;
+  test('every input of every working gets a control and words of its own', () => {
+    for (const [name, action] of Object.entries(all)) {
+      for (const [input, field] of Object.entries(action.fields)) {
+        const ask = askFor(input, field);
+        expect(ask.label.length, `${name}.${input}`).toBeGreaterThan(1);
+        expect(ask.label, `${name}.${input}`).not.toMatch(/^1 =|YYYY/);
+        if (ask.kind === 'choice') expect(ask.options.some((o) => o.value === field.default), `${name}.${input}`).toBe(true);
+      }
+      expect(aboutOf(action), name).not.toMatch(/inputs?:/i);
+    }
+  });
+  test('dates, months, switches and choices are told apart', () => {
+    const kind = (action: string, input: string) => askFor(input, all[action].fields[input]).kind;
+    expect([kind('sale', 'from'), kind('returns', 'month'), kind('invpush', 'dry_run'), kind('myntrazerotd', 'runner'), kind('codechange', 'request'), kind('myntraexp', 'months'), kind('grouping', 'submit'), kind('mycalc', 'accounts')])
+      .toEqual(['date', 'month', 'switch', 'choice', 'long', 'text', 'choice', 'text']);
+    expect([plainName('Myntra - Courier OTP'), plainName('Myntra - VMS report'), plainName('Reports - Daily sale'), plainName('OMSGuru - Inventory push', true)]).toEqual(['Myntra courier OTP', 'Myntra VMS report', 'Daily sale', 'Inventory push']);
+    expect(inputsOf({ dry_run: '1', accounts: 'MAIN', chat_id: 'secret', from: '' })).toBe('Dry run, Accounts: MAIN');
+  });
+});

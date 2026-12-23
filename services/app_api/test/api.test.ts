@@ -251,7 +251,8 @@ test('workspace, run and decide check the role, then reach the operations servic
   // the OPS binding reaches the stand-in worker (test/ops_stub) with WORKER_TOKEN; a refused user gets 403 first
   const ws=await call('/api/workspace','GET',undefined,adminToken);
   assert.equal(ws.status,200);
-  assert.equal(((await ws.json()) as {github:string}).github,'ok');
+  const seen=await ws.json() as {github:string;today:number};
+  assert.deepEqual([seen.github,seen.today],['ok',100]);
   assert.equal((await call('/api/workflows/run','POST',{action:'sale'},adminToken)).status,400);
   const run=await call('/api/workflows/run','POST',{action:'sale',preview:false},adminToken);
   assert.equal(run.status,200);
@@ -282,6 +283,7 @@ test('app chat binds requests to the authenticated user and validates message le
   assert.equal((await call('/api/agent/chat','POST',{text:' '.repeat(3)},token)).status,400);
   assert.equal((await call('/api/agent/chat','POST',{text:'x'.repeat(2001)},token)).status,400);
   assert.equal((await call('/api/agent/chat')).status,401);
+  assert.equal((await (await call('/api/agent/chat','DELETE',undefined,token)).json() as {stopped:string}).stopped,actor!.id);
 });
 
 test('real chat routes isolate users, serialize requests and persist answers exactly once',async()=>{
@@ -387,4 +389,26 @@ test('only an administrator hands out or edits the rights that manage accounts, 
   assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'disabled',roleId:'helper',revision:await rev(targetId)},lead)).status,200);
   // an administrator may do all of it
   assert.equal((await call(`/api/admin/users/${targetId}`,'PATCH',{status:'active',roleId:'people',revision:await rev(targetId)},adminToken)).status,200);
+});
+
+test('the activity list joins what was done here with the shared controls, newest first, and names no Telegram chat',async()=>{
+  const adminToken=await signin('admin@example.test');
+  const adminId=(await db.prepare("SELECT id FROM user WHERE email='admin@example.test'").first<{id:string}>())!.id;
+  const later=Date.now()+60_000;
+  await db.batch([
+    ['e1',adminId,'schedule.set','sale-day'],
+    ['e2','telegram:777000111','workflow.run','sale'],
+    ['e3','scheduler','workflow.run','vms'],               // no one did this
+    ['e4',adminId,'model.set','agent'],                    // listed once already, as agent.settings
+  ].map((row,i)=>db.prepare("INSERT INTO agent_control_event(id,actor,operation,target,status,created_at) VALUES(?,?,?,?,'completed',?)").bind(...row,later+i)));
+  const said=await (await call('/api/admin/audit','GET',undefined,adminToken)).text();
+  const {events}=JSON.parse(said) as {events:{actorId:string;action:string;targetId:string;detail:object;createdAt:number}[]};
+  assert.deepEqual(events.slice(0,2).map((e)=>[e.actorId,e.action,e.targetId,e.detail]),
+    [['telegram','workflow.run','sale',{status:'completed'}],[adminId,'schedule.set','sale-day',{status:'completed'}]]);
+  assert.ok(!said.includes('777000111'),'a chat number never leaves the server');
+  assert.ok(!events.some((e)=>e.actorId==='scheduler'||e.action==='model.set'));
+  assert.ok(events.some((e)=>e.action==='user.create'));
+  assert.equal(events.filter((e)=>e.action==='workflow.run').length,1,'a run started here is listed by the shared controls alone');
+  assert.deepEqual(events.map((e)=>e.createdAt),events.map((e)=>e.createdAt).sort((a,b)=>b-a));
+  assert.equal((await call('/api/admin/audit','GET',undefined,await signin2('manager','a-long-public-test-pass'))).status,403);
 });

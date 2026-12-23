@@ -576,7 +576,7 @@ const BOT_COMMANDS = [
   ["ajiotat", "AJIO TAT (optional: days)"], ["ajiospf", "AJIO SPF (optional: dry, master)"],
   ["myntraspf", "Myntra SPF master"], ["returns", "Return analysis (optional: YYYY-MM)"],
   ["invretry", "OMSGuru failed listings: push again (optional: dry)"],
-  ["dashboard", "Dashboard sign-in link (10 min)"], ["help", "All commands, and how to ask eDots"],
+  ["dashboard", "Open the dashboard"], ["help", "All commands, and how to ask eDots"],
 ].map(([command, description]) => ({ command, description }));
 
 function dateRange(args) {
@@ -611,7 +611,7 @@ function helpText() {
     "Anything eDots would run, it asks first with Approve / Reject.",
     "",
     ...blocks.flatMap((b) => [b, ""]),
-    "🖥 <code>/dashboard</code> sign-in link, valid 10 min · 📋 <code>/status</code> last runs",
+    "🖥 <code>/dashboard</code> open the dashboard · 📋 <code>/status</code> last runs",
   ].join("\n");
 }
 
@@ -1148,9 +1148,10 @@ async function sendDashboardLink(env, chatId, replyTo) {
   const body = b64url(new TextEncoder().encode(JSON.stringify(claim)));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SESSION_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
-  const link = `${env.DASHBOARD_PAGE.replace(/\/$/, "")}/login?t=${body}.${b64url(sig)}`;
-  return sendMessage(env, chatId, "🖥 <b>Dashboard</b>\n\nTap below to sign in on this device.\n<i>Link works once, for 10 minutes.</i>", replyTo,
-                     { inline_keyboard: [[{ text: "Open dashboard", url: link }]] });
+  const page = env.DASHBOARD_PAGE.replace(/\/$/, "");
+  return sendMessage(env, chatId, "🖥 <b>Dashboard</b>\n\nOpen it and sign in with your eDots app username: numbers, workings, approvals, schedule and changes.\n\n"
+    + "<i>The second button shows the numbers only, without signing in. It works once, for 10 minutes.</i>", replyTo,
+                     { inline_keyboard: [[{ text: "Open dashboard", url: page + "/" }], [{ text: "Numbers only", url: `${page}/login?t=${body}.${b64url(sig)}` }]] });
 }
 
 function b64url(bytes) {

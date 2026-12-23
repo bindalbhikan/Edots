@@ -5,7 +5,7 @@ for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, 
 (`src/edots/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-20.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-23.<!-- /AUTO:synced -->
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
 > name is left in the code: Python package `edots`, Rust workings `edots-ops`, app `com.bindal.edots`, variables
@@ -77,7 +77,9 @@ Keep PROJECT_CONTEXT.md current with the active task and verified state.
   existing phone route (the eDots app's Agent mode), for when GitHub's runner gets 403.
 - **Myntra SPF tickets**: never close one; a claim stays alive until the return is received or the SPF
   is paid (`docs/bots/myntra-spf.md`, disputes).
-- Never merge to main by yourself from CI; propose a PR (`ci-fix.yml`).
+- Never merge to main by yourself from CI; propose a PR (`ci-fix.yml`). The one way in is the owner's own tap on the
+  dashboard's Changes page (`change-live.yml`: the commit the owner looked at, every check passed); keep `change.live` /
+  `change.undo` / `change.drop` / `rules.set` refused for the chat agent and extra chats (`own` in `worker/control.js`).
 - **Best-in-class libraries, built for any seller's scale** (owner, 16 Nov 2026): eDots is sold to sellers
   far bigger than Bindal, so every library added or kept is the top choice for the job, not the familiar one.
   Tables: **Polars** only (pandas is out of the project since 22 Nov 2026: never add it back); Excel read with
@@ -158,7 +160,11 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   keeping goes through the `codechange` action: a PR, never merged by CI. `docs/ARCHITECTURE.md` Dynamic workings.
 - Approval decisions claim D1 before dispatch; ambiguous failures cannot dispatch again automatically.
   Phone jobs/results use independent D1 rows rather than a shared KV job slot.
-- App and Telegram controls are central (owner, 24-25 Nov 2026): agent.toml generates worker/actions.json;
+- Dashboard (owner, 23 Dec 2026: "all changes from the dashboard", always live, one permanent link): `docs/apps/dashboard.md`.
+  Never rename the worker `bindal-dashboard` or change its address. The page is `dashboard/web/`
+  (React, built by the deploy, never in git), its server `dashboard/src/index.js` decides nothing: every request goes to the
+  app API as the signed-in person. No inline script or style (`web/public/_headers`), no raw HTML, unknown = a dash.
+- App, dashboard and Telegram controls are central (owner, 24-25 Nov 2026): agent.toml generates worker/actions.json;
   The work-schedule job must receive DASHBOARD_URL and DASHBOARD_TOKEN for its shared history read.
   worker/control.js checks permissions and executes operations for both. Preview never starts or changes
   anything. Runtime schedules preserve revision history, which work-schedule reporting also reads.
@@ -190,7 +196,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 - Deploy without a PC: the **Cloudflare deploy** workflow (`cloudflare-deploy.yml`, Actions tab or the agent's `deploy`
   action after approval) applies the D1 migrations, then deploys the app API, worker and dashboard from main.
 - Deploy the worker from `worker/`, the dashboard from `dashboard/` and the app API from `services/app_api/`
-  (`npx wrangler deploy`); the repo root has no `wrangler.toml`. The SMS sheet's Apps Script (`services/sms_sheet/
+  (`npx wrangler deploy`; the dashboard first `npm ci` and `npm run build`); the repo root has no `wrangler.toml`. The SMS sheet's Apps Script (`services/sms_sheet/
   Code.gs`): clasp (`npx @google/clasp`), a new version of the same web app deployment so its URL stays (ids in the
   agent memory, not in this public repo); compare the live code with the repo before pushing.
 - **`.env` = GitHub** (owner, 23 Nov 2026: "kabhi manual run karna hua to env hi kaam aayegi"): every repository

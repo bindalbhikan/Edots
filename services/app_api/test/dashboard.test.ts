@@ -1,33 +1,37 @@
-// The dashboard worker (dashboard/src/index.js) against a local D1 with every migration. No network.
+// The dashboard worker (dashboard/src/index.js) as Cloudflare runs it: its own bindings (dashboard/wrangler.toml), the real app
+// API behind the service binding, a local D1 with every migration. No network, and no built page (only the routes are tested).
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
-import { createTestHarness, unstable_splitSqlQuery, type TestHarness } from 'wrangler';
+import { join } from 'node:path';
+import { createTestHarness, unstable_readConfig, unstable_splitSqlQuery, type TestHarness } from 'wrangler';
 
-// wrangler bundles page.html as text ([[rules]] in dashboard/wrangler.toml); node is taught the same
-register('data:text/javascript,' + encodeURIComponent(`export async function load(url, context, next) {
-  if (!url.endsWith('.html')) return next(url, context);
-  const { readFileSync } = await import('node:fs');
-  return { format: 'module', shortCircuit: true, source: 'export default ' + JSON.stringify(readFileSync(new URL(url), 'utf8')) };
-}`));
+let server: TestHarness, db: D1Database, module: { fetch: (r: Request, e: object) => Promise<Response> };
+const HOME = 'https://dash.test', KEY = 'dashboard-test-session-key', PASSWORD = 'public-test-password-only';
+const vars = { SESSION_KEY: KEY, ALLOWED_CHAT_IDS: 'owner-chat', EXTRA_CHAT_IDS: 'extra-chat' };
+// the same code called here with settings of its own; an app API it must not reach (502 when it does)
+const unreachable = { fetch: async () => { throw new Error('unreachable'); } };
+const withEnv = (request: Request, extra: object) => module.fetch(request, { ...vars, AGENT_DB: db, DASH: { get: async () => null }, API: unreachable, ...extra });
 
-let server: TestHarness, db: D1Database, dashboard: { fetch: (r: Request, e: object) => Promise<Response> };
-// Workers KV is eventually consistent: a write may not be seen by another location for up to a minute.
-// This stub serves reads as such a location does: writes made during the test are not seen yet.
-const kv = {
-  get: async (_k: string) => null,
-  put: async (_k: string, _v: string) => {},
-};
-const KEY = 'dashboard-test-session-key';
 before(async () => {
-  server = createTestHarness({ workers: [{ configPath: 'wrangler.jsonc', secrets: { AUTH_SECRET: 'public-dashboard-test-secret-32-characters' } },
-    { configPath: 'test/ops_stub/wrangler.jsonc' }] });
+  const { name, compatibility_date, services, d1_databases, kv_namespaces } = unstable_readConfig({ config: '../../dashboard/wrangler.toml' });
+  server = createTestHarness({ workers: [{ configPath: 'wrangler.jsonc', vars: { AUTH_BASE_URL: 'https://api.example.test', APP_ORIGIN: 'https://app.example.test' },
+    secrets: { AUTH_SECRET: 'public-dashboard-test-secret-32-characters', WORKER_TOKEN: 'test-worker-token' } }, { configPath: 'test/ops_stub/wrangler.jsonc' },
+    { config: { name, compatibility_date, services, d1_databases, kv_namespaces, vars, main: '../../dashboard/src/index.js' } as any }] });
   await server.listen();
   db = (await server.getWorker<{ DB: D1Database }>().getEnv()).DB;
   for (const f of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort())
     await db.batch(unstable_splitSqlQuery(readFileSync('migrations/' + f, 'utf8')).map((sql) => db.prepare(sql)));
-  dashboard = (await import('../../../dashboard/src/index.js' as string)).default;
+  // what a working pushed last; the others were never written
+  await (await server.getWorker<{ DASH: KVNamespace }>('bindal-dashboard').getEnv()).DASH.put('sale', '{"day":"2026-12-22"}');
+  await db.prepare(`INSERT INTO app_role(id,name,permissions) VALUES('door','Door only','["app.access"]')`).run();
+  for (const [i, [name, role]] of [['owner', 'admin'], ['helper', 'door'], ['mover', 'admin']].entries()) {
+    const r = await server.fetch('https://api.example.test/api/auth/sign-up/email', { method: 'POST',
+      headers: { Origin: 'https://app.example.test', 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.' + i }, body: JSON.stringify({ name, username: name, password: PASSWORD }) } as any);
+    assert.equal(r.status, 200);
+    await db.prepare("UPDATE app_access SET status='active',role_id=? WHERE user_id=(SELECT id FROM user WHERE username=?)").bind(role, name).run();
+  }
+  module = (await import('../../../dashboard/src/index.js' as string)).default;
 });
 after(async () => { await server?.close(); });
 
@@ -37,69 +41,123 @@ async function signed(claim: object) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return body + '.' + b64(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body))));
 }
-const env = (extra: object = {}) => ({ SESSION_KEY: KEY, DASH: kv, AGENT_DB: db, ALLOWED_CHAT_IDS: 'owner-chat', EXTRA_CHAT_IDS: 'extra-chat', ...extra });
-const login = (t: string, e: object) => dashboard.fetch(new Request('https://dash.test/login', { method: 'POST', body: new URLSearchParams({ t }) }), e);
+const send = (path: string, init: RequestInit) => server.getWorker('bindal-dashboard').fetch(HOME + path, { redirect: 'manual', ...init } as any) as unknown as Promise<Response>;
+const linkForm = (t: string, headers: Record<string, string> = {}) => ({ method: 'POST', body: new URLSearchParams({ t }).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers } });
+type Options = { method?: string; body?: unknown; cookie?: string; ip?: string; headers?: Record<string, string> };
+const options = ({ method = 'GET', body, cookie, ip = '192.0.2.1', headers = {} }: Options = {}): RequestInit => ({ method,
+  headers: { ...(method === 'GET' ? {} : { Origin: HOME }), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(cookie ? { Cookie: cookie } : {}), 'CF-Connecting-IP': ip, ...headers },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+const call = (path: string, o: Options = {}) => send(path, options(o));
+const jar = (r: Response) => r.headers.getSetCookie().filter((c) => !c.includes('Max-Age=0')).map((c) => c.split(';')[0]).join('; ');
+async function signIn(username: string, ip: string, password = PASSWORD) {
+  const r = await call('/api/session', { method: 'POST', body: { username, password }, ip });
+  return { r, cookie: jar(r) };
+}
 
-test('a sign-in link works once, even when it is used twice at the same moment', async () => {
+test('a Telegram link works once, even when it is used twice at the same moment, and never from another site', async () => {
   const t = await signed({ kind: 'login', chat: 'owner-chat', nonce: crypto.randomUUID(), exp: Date.now() + 600000 });
-  const both = await Promise.all([login(t, env()), login(t, env())]);
+  assert.equal((await send('/login', linkForm(t, { Origin: 'https://elsewhere.test' }))).status, 403);
+  const both = await Promise.all([send('/login', linkForm(t)), send('/login', linkForm(t, { Origin: HOME }))]);
   assert.deepEqual(both.map((r) => r.status).sort(), [303, 401]);
-  assert.equal((await login(t, env())).status, 401);
+  assert.equal((await send('/login', linkForm(t))).status, 401);
+  const set = both.find((r) => r.status === 303)!.headers.getSetCookie()[0];
+  assert.match(set, /^bd_session=.*HttpOnly; Secure; SameSite=Strict$/);
 });
 
-test('a session stops working once its chat is no longer allowed', async () => {
-  const session = await signed({ kind: 'session', chat: 'extra-chat', exp: Date.now() + 86400000 });
-  const data = (e: object) => dashboard.fetch(new Request('https://dash.test/api/data', { headers: { Cookie: 'bd_session=' + session } }), e);
-  assert.equal((await data(env())).status, 200);
-  assert.equal((await data(env({ EXTRA_CHAT_IDS: '' }))).status, 401, 'the chat was removed from EXTRA_CHAT_IDS');
-  assert.equal((await data(env({ ALLOWED_CHAT_IDS: '', EXTRA_CHAT_IDS: '' }))).status, 503, 'no allowlist: nothing is served');
+test('a Telegram link shows the numbers and nothing else, and ends when its chat is no longer allowed', async () => {
+  const cookie = 'bd_session=' + await signed({ kind: 'session', chat: 'extra-chat', exp: Date.now() + 86400000 });
+  assert.deepEqual(await (await call('/api/session', { cookie })).json(), { link: true });
+  const shown = await (await call('/api/data', { cookie })).json() as Record<string, unknown>;
+  assert.deepEqual(shown.sale, { day: '2026-12-22' });
+  assert.equal(shown.vms, null, 'a number that was never pushed is null, not 0');
+  for (const path of ['/api/workspace', '/api/agent/control', '/api/agent/chat']) assert.equal((await call(path, { cookie })).status, 401, path);
+  const data = (extra: object) => withEnv(new Request(HOME + '/api/data', { headers: { Cookie: cookie } }), extra);
+  assert.equal((await data({})).status, 200);
+  assert.equal((await data({ EXTRA_CHAT_IDS: '' })).status, 401, 'the chat was removed from EXTRA_CHAT_IDS');
+  assert.equal((await data({ ALLOWED_CHAT_IDS: '', EXTRA_CHAT_IDS: '' })).status, 401, 'no allowlist');
+  assert.equal((await call('/api/data', { cookie: 'bd_session=' + await signed({ kind: 'login', chat: 'owner-chat', exp: Date.now() + 86400000 }) })).status, 401, 'a link is not a session');
   const fresh = await signed({ kind: 'login', chat: 'someone-else', nonce: crypto.randomUUID(), exp: Date.now() + 600000 });
-  assert.equal((await login(fresh, env())).status, 401, 'a link for a chat that is not allowed signs no one in');
+  assert.equal((await send('/login', linkForm(fresh))).status, 401, 'a link for a chat that is not allowed signs no one in');
 });
 
-test('the page never puts a pushed value into its HTML unescaped', async () => {
-  const vm = await import('node:vm');
-  const page = readFileSync('../../dashboard/src/page.html', 'utf8');
-  const script = page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>'));
-  const P = '<img src=x onerror=alert(1)>';
-  const written: string[] = [];
-  let tab = 'sale';
-  const element = (): any => new Proxy({ dataset: { tab }, style: {}, hidden: false, clientWidth: 600, value: '' }, {
-    get(t: any, k) {
-      if (k in t) return t[k];
-      if (k === 'querySelector') return () => element();
-      if (k === 'querySelectorAll') return () => [];
-      return () => element();
-    },
-    set(t: any, k, v) { if (k === 'innerHTML') written.push(String(v)); t[k] = v; return true; },
-  });
-  const documentElement = element();
-  const context: any = {
-    document: { documentElement, querySelector: (s: string) => { const e = element(); e.dataset.tab = tab; return e; },
-      querySelectorAll: () => [], createElement: () => element(), getElementById: () => element() },
-    localStorage: { getItem: () => null, setItem: () => {} }, matchMedia: () => ({ matches: false }),
-    getComputedStyle: () => ({ getPropertyValue: () => '#000' }), addEventListener: () => {}, setInterval: () => {},
-    setTimeout: () => {}, clearTimeout: () => {}, innerWidth: 800, Intl, Math, Date, JSON, Object, String, Number, Array, Set, Map,
-    fetch: async () => ({ ok: true, json: async () => ({}) }), navigator: {},
-  };
-  vm.createContext(context);
-  vm.runInContext(script, context);
-  const day = '2026-12-10';
-  const data = {
-    vms: { day, days: [{ date: day, codes: { [P]: [2, 1] } }], codes: [P], no_vms: [{ awb: 'A1', code: P, date: day }], label_errors: P },
-    vms_erp: { codes: [P], total: { [P]: [1, 0] }, from: day, to: day, days: [], missing: [{ awb: 'A2', code: P, packed_by: 'x', date: day, skus: 's' }] },
-    ajio_tat: { days: [], couriers: [], pickup_pending: [], lookup_errors: P },
-    ajio_spf: { date: day, open: 1, open_with_ticket: 0, open_by_age: [{ age: P, count: 1, value: 1 }], returns: 1, received: 0, raised: [], replies: [], pickup: {} },
-    myntra_spf: { day, accounts: { [P]: { rows: 1, final: { Open: 1 }, received_by: {}, claims: {}, open_age: { [P]: { count: 1, value: 1 } }, months: [] } } },
-    returns_year: { year: P, portals: [{ portal: 'ALL PORTAL', sold: 1, returned: 0, rate: 0 }], details: {} },
-    myntra_ads: { date: day, accounts: [{ name: 'a', yesterday: { SPEND: 1, UNITS: P }, week: { SPEND: 1 }, month: { SPEND: 1 } }],
-      styles: { total: P, pause: P, low_roi: P, boost: P } },
-  };
-  context.__data = data;
-  for (tab of ['vms', 'tat', 'spf', 'mspf', 'ret', 'ads']) {
-    written.length = 0;
-    vm.runInContext('DATA = __data; render();', context);
-    assert.ok(written.length, tab);
-    for (const html of written) assert.ok(!html.includes('<img'), `${tab}: ${html.slice(Math.max(0, html.indexOf('<img') - 80), html.indexOf('<img') + 40)}`);
+test('the eDots username signs in; the page never sees the token and each request goes on as that person', async () => {
+  assert.equal((await call('/api/session')).status, 401);
+  assert.equal((await signIn('owner', '192.0.2.10', 'not-the-password')).r.status, 401);
+  const { r, cookie } = await signIn('Owner', '192.0.2.10');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.getSetCookie()[0], /^__Host-edots=.*; Path=\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict$/);
+  const token = decodeURIComponent(cookie.slice('__Host-edots='.length));
+  const said = await r.text();
+  assert.ok(token.length > 20 && !said.includes(token) && !said.includes(token.split('.')[0]), 'the token is only in the cookie');
+  assert.equal(JSON.parse(said).user.roleId, 'admin');
+  assert.equal((await (await call('/api/session', { cookie })).json() as any).user.username, 'Owner'.toLowerCase());
+  assert.deepEqual((await (await call('/api/data', { cookie })).json() as any).sale, { day: '2026-12-22' });
+  const workspace = await (await call('/api/workspace', { cookie })).json() as any;
+  assert.deepEqual([workspace.github, workspace.today], ['ok', 100]);
+  assert.equal((await call('/api/workflows/run', { method: 'POST', cookie, body: { action: 'sale', preview: false } })).status, 200);
+  assert.equal((await (await call('/api/agent/chat', { method: 'DELETE', cookie })).json() as any).stopped, JSON.parse(said).user.id, 'the user comes from the session');
+});
+
+test('a role that may not see or start something is refused here too', async () => {
+  const { cookie } = await signIn('helper', '192.0.2.11');
+  assert.equal((await call('/api/session', { cookie })).status, 200);
+  assert.equal((await call('/api/data', { cookie })).status, 403);
+  assert.equal((await call('/api/workflows/run', { method: 'POST', cookie, body: { action: 'sale', preview: false } })).status, 403);
+  assert.deepEqual((await (await call('/api/workspace', { cookie })).json() as any).runs, []);
+});
+
+test('a change must come from the page itself, as JSON, and only to what the page needs', async () => {
+  const cookie = '__Host-edots=some-token';
+  // the app API behind these calls cannot be reached: a request that got through would answer 502
+  const answer = async (path: string, o: Options = {}) => (await withEnv(new Request(HOME + path, options({ cookie, ...o })), {})).status;
+  const run = { method: 'POST', body: { action: 'sale', preview: false } };
+  assert.equal(await answer('/api/workflows/run', run), 502, 'this one goes through');
+  for (const headers of [{ Origin: 'https://elsewhere.test' }, { Origin: 'null' }]) assert.equal(await answer('/api/workflows/run', { ...run, headers }), 403);
+  assert.equal((await withEnv(new Request(HOME + '/api/workflows/run', { method: 'POST', headers: { Cookie: cookie }, body: '{}' }), {})).status, 403, 'no Origin at all');
+  assert.equal(await answer('/api/workflows/run', { ...run, headers: { 'Content-Type': 'text/plain' } }), 415);
+  for (const path of ['/api/setup', '/api/internal/control', '/api/auth/sign-up/email', '/api/auth/get-session', '/api/releases', '/api/edots/tasks', '/api/agent/chat/files/../../../me']) {
+    assert.equal(await answer(path), 404, path);
   }
+  assert.equal(await answer('/api/workspace', { method: 'DELETE' }), 405);
+});
+
+test('wrong passwords are counted per address, so one stranger cannot lock the owner out', async () => {
+  const codes = [];
+  for (let i = 0; i < 6; i++) codes.push((await signIn('owner', '192.0.2.99', 'wrong-password-' + i)).r.status);
+  assert.deepEqual(codes, [401, 401, 401, 401, 401, 429]);
+  assert.equal((await signIn('owner', '192.0.2.13')).r.status, 200);
+});
+
+test('signing out ends the session itself, not only the cookie; a new password can end the other sessions', async () => {
+  const one = await signIn('mover', '192.0.2.14'), two = await signIn('mover', '192.0.2.15');
+  assert.equal((await call('/api/session', { method: 'DELETE', cookie: one.cookie })).status, 200);
+  const again = await call('/api/session', { cookie: one.cookie });
+  assert.equal(again.status, 401);
+  assert.match(again.headers.getSetCookie()[0], /^__Host-edots=; .*Max-Age=0/);
+  const three = await signIn('mover', '192.0.2.16');
+  assert.equal((await call('/api/auth/change-password', { method: 'POST', cookie: two.cookie, body: { currentPassword: 'wrong-password', newPassword: 'another-password-1' } })).status, 400);
+  const changed = await call('/api/auth/change-password', { method: 'POST', cookie: two.cookie, body: { currentPassword: PASSWORD, newPassword: 'another-password-1', revokeOtherSessions: true } });
+  assert.deepEqual(await changed.json(), { saved: true });
+  assert.equal((await call('/api/session', { cookie: jar(changed) })).status, 200, 'this browser stays signed in');
+  assert.equal((await call('/api/session', { cookie: three.cookie })).status, 401, 'the other one does not');
+  assert.equal((await signIn('mover', '192.0.2.17', 'another-password-1')).r.status, 200);
+});
+
+test('the app API not answering is said, and signs no one out', async () => {
+  const session = (extra: object) => withEnv(new Request(HOME + '/api/session', { headers: { Cookie: '__Host-edots=some-token' } }), extra);
+  const r = await session({});
+  assert.equal(r.status, 502);
+  assert.deepEqual(r.headers.getSetCookie(), []);
+});
+
+test('the address is permanent: the worker keeps its name, and the bot sends people there', () => {
+  const { name, workers_dev } = unstable_readConfig({ config: '../../dashboard/wrangler.toml' });
+  assert.deepEqual([name, workers_dev], ['bindal-dashboard', true]);
+  assert.match(readFileSync('../../worker/wrangler.toml', 'utf8'), /^DASHBOARD_PAGE = "https:\/\/bindal-dashboard\.[a-z0-9-]+\.workers\.dev"$/m);
+});
+
+test('the page never writes HTML of its own from what it is given', () => {
+  const files = readdirSync('../../dashboard/web', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
+  assert.ok(files.length > 10);
+  for (const f of files) assert.doesNotMatch(readFileSync(join('../../dashboard/web', f), 'utf8'), /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function\(/, f);
 });

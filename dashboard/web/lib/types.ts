@@ -1,0 +1,122 @@
+// What the app API answers (services/app_api, worker/agent.js, worker/control.js, worker/changes.js).
+export interface User {
+  id: string; name: string; username: string; email: string; status: 'active' | 'pending' | 'disabled';
+  roleId: string; roleName: string; revision: number; permissions: string[];
+}
+export type Session = { user: User; link?: undefined } | { link: true; user?: undefined };
+
+export type RunState = 'running' | 'completed' | 'partial' | 'failed';
+export interface Run {
+  id: string; controllable: boolean; action: string | null; workflow: string; marketplace: string; status: RunState;
+  started: string; ended: string | null; minutes: number | null; note: string; url: string;
+  why?: { what: string; cause: string; affected: string };
+}
+export interface Field { description: string; default: string; type: string }
+export interface Working {
+  id: string; name: string; file: string; marketplace: string; status: RunState | 'none'; updated: string | null;
+  action: string | null; auto: boolean; fields: Record<string, Field>;
+}
+export interface Approval {
+  id: string; action: string; inputs: Record<string, string>; summary: string; workflow: string; at: number | null; expires: number;
+}
+export interface Slot {
+  id: string; ist: string; clock: string; cron: string; enabled: boolean; revision: number; cmd: string; name: string;
+  workflow: string; portal: string; day?: number; weekdays?: number[]; ifFailedToday?: boolean; label?: string;
+}
+export interface Workspace {
+  at: number; today: number; since: number; partial?: boolean; workflows: Working[]; runs: Run[]; approvals: Approval[];
+  reports: { id: string; name: string; updated: string | null; notes: string[] }[];
+  connections: { name: string; available: boolean; detail: string }[]; schedule: Slot[]; github?: string;
+}
+
+export interface Action { workflow: string; inputs: string[]; about: string; auto?: boolean; always_ask?: boolean; fields: Record<string, Field> }
+export interface Catalog { operations: Record<string, { permission: string; changes: boolean; about: string }>; actions: Record<string, Action>; schedule: Slot[]; times: string[] }
+export interface Rule { action: string; about: string; workflow: string; usual: boolean; ask: boolean; fixed: boolean }
+
+export type StepState = 'running' | 'waiting' | 'done' | 'skipped' | 'stopped' | 'failed';
+export interface Step { name: string; state: StepState; started: string | null; ended: string | null }
+export interface Steps { runId: string; jobs: (Step & { steps: Step[] })[] }
+
+export interface ChatFile { id: string; name: string; mime: string; size: number; caption: string }
+export interface Message {
+  id: string; question: string; answer: string | null; status: 'queued' | 'running' | 'completed' | 'failed';
+  created_at: number; updated_at: number; run?: string | null; files?: ChatFile[];
+}
+
+export type ChangeState = 'building' | 'not_done' | 'checking' | 'failed' | 'clash' | 'ready' | 'going_live' | 'live' | 'undoing' | 'undone' | 'dropped';
+export interface BriefRun { id: string; title: string; state: 'running' | 'done' | 'stopped' | 'failed'; started: string; ended: string | null; url: string }
+export interface Change {
+  key: string; state: ChangeState; title: string; request?: string; by?: string; at?: number; note?: string;
+  kind: 'asked' | 'fix' | 'undo' | 'other'; updated: number; undoneBy?: number | null; run?: BriefRun | null;
+  pull?: {
+    number: number; url: string; sha: string; summary: string; files?: number; added?: number; removed?: number; clash?: boolean;
+    checks?: { state: 'none' | 'running' | 'failed' | 'passed'; list: { name: string; url: string; state: string }[] };
+  };
+}
+export interface Changes { at: number; items: Change[]; deploys: BriefRun[]; tests: BriefRun | null; lively: boolean }
+
+export interface Settings { model: string; tier: 'smart' | 'fast'; order: string[]; revision: number; providers: string[]; tiers: string[] }
+export interface ApiKey {
+  id: string; provider: string; label: string; last4: string; position: number; status: 'ok' | 'limit' | 'bad';
+  restingUntil: number; lastError: string; lastUsed: number; createdAt: number;
+}
+export interface Note { id: string; kind: string; text: string; tags: string[]; source: string; uses: number; created: number; updated: number }
+export interface Person { id: string; name: string; username: string; email: string; status: User['status']; roleId: string; roleName: string; revision: number }
+export interface Role { id: string; name: string; permissions: string[]; revision: number }
+export interface Phone { id: string; name: string; firstSeen: number; lastSeen: number; sent: number; blocked: boolean; approved: boolean; appVersion: string | null; revision: number }
+export interface PhoneAgent { id: string; device: string; createdAt: number; lastSeen: number | null; revoked: boolean }
+export interface AuditEvent { id: string; actorId: string | null; action: string; targetId: string; detail: Record<string, unknown>; createdAt: number }
+
+// The numbers the workings push (src/edots/workings/*/dash.py). null = not known: its source failed. Never shown as 0.
+export type Pair = [number, number];
+export interface Sale { day: string; days: { date: string; gross: Record<string, number | null> }[]; channels: string[]; notes?: string[]; published_at?: string }
+export interface SaleToday { at: string; gross: Record<string, number | null>; published_at?: string }
+export interface Vms {
+  day: string; codes: string[]; days: { date: string; codes: Record<string, Pair> }[];
+  no_vms?: { awb: string; code: string; date: string }[]; label_errors?: number | string; published_at?: string;
+}
+export interface Missing { awb: string; code: string; date: string; packed_by: string; skus: string }
+export interface VmsErp {
+  codes: string[]; from: string; to: string; total: Record<string, Pair>; days?: { date: string; codes: Record<string, Pair> }[];
+  missing: Missing[]; missing_count?: number; published_at?: string;
+}
+export interface Pickup { awb: string; courier: string; ready: string | null; over: boolean }
+export interface AjioTat {
+  days: { date: string; orders: number; correct: number; not_correct: number; pending: number }[];
+  couriers: { courier: string; orders: number; done: number; pend: number; due: number; proc: number }[];
+  pickup_pending: Pickup[]; lookup_errors?: number | string; published_at?: string;
+}
+export interface AjioSpf {
+  date: string; dry?: boolean; open: number; open_with_ticket: number; returns: number; received: number;
+  open_by_age: { age: string; count: number; value: number }[]; pickup?: Record<string, number>;
+  raised: { return_order: string; type: string; amount: number; result: string; reason: string }[]; replies: unknown[];
+  soon?: { dispute?: number; transit?: number }; errors?: string[]; published_at?: string;
+}
+export interface Claim { count: number; value: number; valued?: number }
+export interface MyntraAccount {
+  rows: number; not_worked?: number; final: Record<string, number>; received_by: Record<string, number>; claims: Record<string, Claim>;
+  open_age: Record<string, { count: number; value: number }>; months: { month: string; returns: number; open: number; received: number }[];
+}
+export interface MyntraSpf { day?: string; accounts: Record<string, MyntraAccount>; notes?: string[]; published_at?: string }
+export interface Split { name: string; sold: number; returned: number; rate: number }
+export interface ReturnDetail {
+  sold: number; returned: number; rate: number; reasons?: { name: string; qty: number; share: number }[]; brands?: Split[];
+  categories?: Split[]; states?: Split[]; months?: { month: string; sold: number; returned: number; rate: number }[];
+}
+export interface Returns {
+  month?: string; year?: number | string; portals?: { portal: string; sold: number; returned: number; rate: number }[];
+  details?: Record<string, ReturnDetail>; sale?: [string, string]; returns?: [string, string]; notes?: string[]; published_at?: string;
+}
+export interface AjioAds { from: string; to: string; months: { month: string; g4: number; total: number | null; pct: number | null; status?: string }[]; published_at?: string }
+export interface AdsRow { SPEND: number; REVENUE?: number | null; ROI?: number | null; UNITS?: number | null }
+export interface MyntraAds {
+  date: string; accounts: { name: string; yesterday: AdsRow; week: AdsRow; month: AdsRow; fresh?: boolean; wallet?: number | null; pla_credit?: number | null }[];
+  styles?: { total?: number; pause?: number; pause_spend?: number; low_roi?: number; boost?: number }; checks?: string[]; published_at?: string;
+}
+export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads';
+export type Numbers = {
+  sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
+  ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
+  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null;
+} & { [K in `run_${Bot}`]: BotRun | null };

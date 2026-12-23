@@ -123,7 +123,7 @@ def test_charges_are_read_per_style_and_a_refusal_is_not_zero(tmp_path):
     rows = [(i, "B", "Tops") for i in (1, 2, 3, 4, 5, 1)]
     got = S.charges(Portal(), rows, {}, "19170", tmp_path)
     assert sorted(got["unread"]) == [3, 5] and got["found"] == {"Collection Cost": 2, "Pack Fee": 1}
-    assert next(tmp_path.glob("*.txt")).read_text().splitlines()[1:] == [
+    assert next(tmp_path.glob("portal_charges_*.txt")).read_text().splitlines()[1:] == [
         "1|Collection Cost|0.0236|0", "2", "4|Collection Cost|0.0236|0", "4|Pack Fee|0.01|5"]
 
 

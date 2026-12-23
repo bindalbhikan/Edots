@@ -1,0 +1,91 @@
+/* The look of the page: colours, type, and the plain elements. Emerald and mint are eDots' own colours (apps/edots_app).
+   One loud thing only, the day panel on Today; everything else stays quiet. */
+@layer base, kit, charts, views;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --ground: #f1f6f3; --surface: #fff; --raised: #f7faf8; --mint: #dff1e8; --line: #d6e2dc; --line-strong: #b4c7be;
+    --ink: #172622; --ink-2: #455a52; --ink-3: #5b7068;
+    --brand: #007b57; --brand-hover: #006548; --on-brand: #fff;
+    --good: #14774c; --warn: #c08414; --crit: #b0413a; --warn-text: #865a0a; --crit-text: #a43831; --good-text: #0f6a42;
+    --crit-wash: #fbeceb; --warn-wash: #fbf2df;
+    /* charts: checked for contrast and colour blindness on --surface, in this order */
+    --s1: #007b57; --s2: #3f6fc4; --s3: #c2661a; --rest: #b4c7be;
+    --a1: #8fc9b2; --a2: #4fa585; --a3: #1b805c; --a4: #004d3c;
+    /* the day panel keeps its own colours in both looks */
+    --deep: #004d3c; --deep-later: #003e31; --deep-line: #1f6b57; --on-deep: #ecf8f2; --on-deep-2: #a9d5c4;
+    --dot-done: #8ee0bd; --dot-fail: #ff9d8a; --dot-stop: #6c9c8b;
+    --shadow: 0 1px 2px rgb(0 45 33 / .06), 0 12px 32px -12px rgb(0 45 33 / .22);
+    --round: 10px; --round-big: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --ground: #0e1815; --surface: #14221d; --raised: #1a2b25; --mint: #1f3b31; --line: #263a33; --line-strong: #43594f;
+      --ink: #e6f0eb; --ink-2: #b1c5bc; --ink-3: #93a89f;
+      --brand: #7dd9b3; --brand-hover: #98e5c6; --on-brand: #06231a;
+      --good: #2c8f62; --warn: #c2952f; --crit: #d0504e; --warn-text: #e3bd6a; --crit-text: #f0a099; --good-text: #84d6ae;
+      --crit-wash: #35211f; --warn-wash: #33291a;
+      --s1: #2fa57c; --s2: #6e97e6; --s3: #d9813a; --rest: #43594f;
+      --a1: #a5e3ca; --a2: #63bf99; --a3: #2fa57c; --a4: #1d6e53;
+      --deep: #0a4637; --deep-later: #0a372c; --deep-line: #21614f;
+      --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 16px 40px -12px rgb(0 0 0 / .6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #0e1815; --surface: #14221d; --raised: #1a2b25; --mint: #1f3b31; --line: #263a33; --line-strong: #43594f;
+    --ink: #e6f0eb; --ink-2: #b1c5bc; --ink-3: #93a89f;
+    --brand: #7dd9b3; --brand-hover: #98e5c6; --on-brand: #06231a;
+    --good: #2c8f62; --warn: #c2952f; --crit: #d0504e; --warn-text: #e3bd6a; --crit-text: #f0a099; --good-text: #84d6ae;
+    --crit-wash: #35211f; --warn-wash: #33291a;
+    --s1: #2fa57c; --s2: #6e97e6; --s3: #d9813a; --rest: #43594f;
+    --a1: #a5e3ca; --a2: #63bf99; --a3: #2fa57c; --a4: #1d6e53;
+    --deep: #0a4637; --deep-later: #0a372c; --deep-line: #21614f;
+    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 16px 40px -12px rgb(0 0 0 / .6);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font: 400 1rem/1.5 'Anek Latin Variable', system-ui, sans-serif; font-synthesis: none;
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; border: 0; }
+  ul, ol { list-style: none; }
+  h1 { font-size: 1.75rem; line-height: 1.15; font-weight: 640; font-stretch: 112%; letter-spacing: -.012em; text-wrap: balance; }
+  h2 { font-size: 1.1875rem; line-height: 1.3; font-weight: 620; font-stretch: 106%; letter-spacing: -.004em; }
+  h3 { font-size: 1rem; line-height: 1.4; font-weight: 600; }
+  p { text-wrap: pretty; }
+  a { color: var(--brand); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  svg { display: block; flex: none; }
+  small { font-size: .875rem; }
+  .quiet { color: var(--ink-2); }
+  .faint { color: var(--ink-3); }
+  .bad { color: var(--crit-text); }
+  .good { color: var(--good-text); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .9375rem; font-stretch: 92%; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: .875rem; }
+  th, td { padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th:last-child, td:last-child { padding-right: 0; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  .n { text-align: right; white-space: nowrap; }
+  tr.sum > * { font-weight: 620; border-top: 1px solid var(--line-strong); }
+
+  @keyframes turn { to { transform: rotate(1turn); } }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .turning { animation: turn 1.1s linear infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+}

@@ -1,6 +1,6 @@
 # Project context — BINDAL EXPORTS report bots
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-21.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-23.<!-- /AUTO:synced -->
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
@@ -154,6 +154,10 @@ Preview must never dispatch or mutate state. App chat uses its claimed job's cur
 changes wait for approval except allowed automatic reports. Runtime schedule revisions are shared with
 reporting, not copied into separate client configurations. See docs/apps/shared-controls.md.
 
+The dashboard is the owner's page for everything, code changes included (owner, 23 Dec 2026): docs/apps/dashboard.md. Only the
+owner's own tap there (or `/control execute` from an owner chat) merges, takes back or closes a code change; the chat agent
+and extra chats are refused.
+
 ## Settings and secrets — never in git
 
 - **Public repo**: every workflow runs its bot through `scripts/github/ci_run.sh` (public log = exit code
@@ -175,6 +179,8 @@ reporting, not copied into separate client configurations. See docs/apps/shared-
 - Cloudflare worker secrets: see `docs/bots/worker-and-dashboard.md`.
 - Cloudflare deploy from GitHub (`cloudflare-deploy.yml`, agent action `deploy`): secret `CLOUDFLARE_API_TOKEN`
   (Workers Scripts, D1, Workers KV, R2: Edit) and, for a token that reaches several accounts, `CLOUDFLARE_ACCOUNT_ID`.
+- Code changes from the dashboard: optional secret `CHANGE_TOKEN` (a fine-grained GitHub token for this repository only:
+  Contents, Pull requests, Workflows), needed only when a change adds or edits a workflow file (`docs/apps/dashboard.md`).
 - New Drive files need the owner's OAuth token (the service account cannot create files): `docs/PORTALS.md`.
 
 ## Hand-run tools the workings came from (still in their Drive folders)

@@ -5,8 +5,9 @@
 //   GET  /api/models    the Workers AI models allowed, in the OpenAI list shape (core/models.py auto-select)
 //   POST /api/approval  edots.agents.chat proposes an action: saved in KV, Approve / Reject buttons sent
 //   POST /api/run       edots.agents.chat runs an action at once: only one marked auto (it only makes a report)
-//   GET  /api/app/workspace   the eDots app's workflows, runs, approvals, reports and connections (live, 2 min cache)
+//   GET  /api/app/workspace   the app's and dashboard's workflows, runs, approvals, reports and connections (live)
 //   POST /api/app/run, /api/app/decide   a signed-in app user's run / approval decision (the app API checked their role)
+//   POST /api/change/result   what the coding agent said at the end of a code change (code-change.yml, changes.js)
 //   /api/memory/notes[/<id>]    the agent's long-term notes (edots.core.memory): GET all, PUT one, DELETE one
 //   /api/memory/chats/<chat>    the last messages of a chat: GET, POST one, DELETE all
 //   GET /api/settings   the model settings the app's control panel saved (core/llm.settings)
@@ -33,7 +34,8 @@
 //      agent.route(request, env, path) -> Response | null;  agent.ask(env, chatId, messageId, text);
 //      agent.isTap(data) / agent.decide(env, cb, data)
 
-import { makeControl, ControlError, effectiveSchedule } from "./control.js";
+import { makeControl, ControlError, accepted, effectiveSchedule, startedRun } from "./control.js";
+import { makeChanges } from "./changes.js";
 import { clientIp, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
                             "@cf/openai/gpt-oss-20b"];
@@ -125,10 +127,47 @@ export function makeAgent({
     return typeof a === "string" ? JSON.parse(a) : (a || {});
   };
 
-  const dispatch = async (env, workflow, inputs) => github(env, `/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
-    method: "POST", body: JSON.stringify({ ref, inputs: await prepareInputs(env, workflow, { ...inputs }) }),
+  // return_run_details: GitHub names the run it started (control.js startedRun), so the dashboard follows that very run
+  const dispatch = async (env, workflow, inputs, branch = ref) => github(env, `/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+    method: "POST", body: JSON.stringify({ ref: branch, inputs: await prepareInputs(env, workflow, { ...inputs }), return_run_details: true }),
   });
 
+  // Answers made from GitHub and KV, kept for seconds in D1 (agent_cache, migration 0020). Not in KV: its free plan
+  // writes and lists 1,000 times a day, which an open dashboard would use up. The cache only saves calls: reading or
+  // writing it never fails an answer.
+  async function cached(env, key, maxAge) {
+    try {
+      const row = await env[db].prepare("SELECT value,at FROM agent_cache WHERE key=?").bind(key).first();
+      if (!row) return null;
+      const value = JSON.parse(row.value);
+      return Date.now() - row.at < (typeof maxAge === "function" ? maxAge(value) : maxAge) ? value : null;
+    } catch (e) { console.log(`cache ${key} not read: ${e && e.message || e}`); return null; }
+  }
+  async function keep(env, key, value) {
+    try {
+      await env[db].prepare("INSERT INTO agent_cache(key,value,at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,at=excluded.at")
+        .bind(key, JSON.stringify(value), Date.now()).run();
+    } catch (e) { console.log(`cache ${key} not saved: ${e && e.message || e}`); }
+  }
+  // after a change of the owner's: the next look is read fresh
+  const forget = async (env) => {
+    try { await env[db].prepare("DELETE FROM agent_cache WHERE key IN ('workspace','changes')").run(); }
+    catch (e) { console.log(`cache not cleared: ${e && e.message || e}`); }
+  };
+
+  // A waiting approval is saved twice: in KV, which ends it by itself, and in D1, which lists it (workspace) and lets
+  // only one tap decide it (resolveApproval).
+  async function holdApproval(env, id, saved) {
+    await env[kv].put("approval:" + id, JSON.stringify(saved), { expirationTtl: approvalHours * 3600 });
+    if (env[db]) await env[db].prepare("INSERT OR IGNORE INTO agent_approval(id,payload,status,expires) VALUES(?,?,'pending',?)")
+      .bind(id, JSON.stringify(saved), saved.at + approvalHours * 3600000).run();
+    await forget(env);
+  }
+  async function dropApproval(env, id) {
+    await env[kv].delete("approval:" + id);
+    if (env[db]) await env[db].prepare("DELETE FROM agent_approval WHERE id=? AND status='pending'").bind(id).run();
+    await forget(env);
+  }
 
   async function delegateControl(env, who, operation, args) {
     if (!env.APP) throw new ControlError(503, "The account control service is unavailable.");
@@ -147,21 +186,20 @@ export function makeAgent({
     const chat = (!toOwner && who.chatId) || String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim();
     const saved = { action: args.action || operation, inputs: args.inputs || {}, chat, at: Date.now(),
       summary: operation + (args.action ? ": " + args.action : ""), control: { operation, args, actor: context } };
-    await env[kv].put("approval:" + id, JSON.stringify(saved), { expirationTtl: approvalHours * 3600 });
-    await env[kv].delete("app:workspace");
+    await holdApproval(env, id, saved);
     if (chat) {
       const res = await send(env, chat, "Approve agent control: <b>" + esc(clip(saved.summary, 3000)) + "</b>",
         undefined, { inline_keyboard: [[{ text: "Approve", callback_data: "ap:" + id }, { text: "Reject", callback_data: "rj:" + id }]] });
       if (!res.ok) {
-        await env[kv].delete("approval:" + id);
+        await dropApproval(env, id);
         throw new ControlError(502, "Telegram did not take the approval message; nothing is waiting.");
       }
     }
     return { proposed: id, operation, message: "Waiting for approval in Approvals or Telegram. Nothing has run yet." };
   }
-  const control = makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat, schedule,
-    database: (env) => env[db], invalidate: (env) => env[kv].delete("app:workspace"),
-    delegate: delegateControl, propose: proposeControl });
+  const changes = makeChanges({ repo, github, dispatch, database: (env) => env[db], cached, keep });
+  const control = makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat, schedule, changes,
+    database: (env) => env[db], invalidate: forget, delegate: delegateControl, propose: proposeControl });
   async function controlRoute(request, env) {
     if (!await authorised(request, env)) return bad("forbidden", 403);
     const input = await jsonBody(request).catch((e) => e);
@@ -190,7 +228,7 @@ export function makeAgent({
       const res = edotsMode === "live"
         ? await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "live", reply_to: inputs.reply_to })
         : await dispatch(env, chatWorkflow, inputs);
-      if (res.status !== 204) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      if (!accepted(res)) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
       await send(env, chatId, edotsMode === "live" ? "🤖 On it… (a few minutes)" : "🤖 On it… (about 1-2 minutes)", messageId);
     } catch (e) {
       await send(env, chatId, `❌ <b>The agent did not start</b>\n<code>${esc(e.message)}</code>`, messageId);
@@ -214,10 +252,14 @@ export function makeAgent({
     }
     const chat = String(req.chat_id || "");
     if (!allowedChat(env, chat)) return Response.json({ error: "chat not allowed" }, { status: 400 });
+    // the owner said this one may start without asking (rules.set on the dashboard)
+    if (ownerChat(env, chat) && await control.mayStart(env, req.action)) {
+      try { return Response.json(await control.execute(env, { source: "telegram", chatId: chat }, "workflow.run", { action: req.action, inputs }, { confirmed: true })); }
+      catch (e) { return bad(e.message || "The run did not start.", e.status || 502); }
+    }
     const id = crypto.randomUUID().slice(0, 12);
     const summary = clip(String(req.summary || ""), 600);
-    await env[kv].put(`approval:${id}`, JSON.stringify({ action: req.action, inputs, chat, summary, at: Date.now() }),
-                      { expirationTtl: approvalHours * 3600 });
+    await holdApproval(env, id, { action: req.action, inputs, chat, summary, at: Date.now() });
     // Telegram takes at most 4,096 characters: the summary (600) and the inputs (2,800) are cut to fit;
     // the saved approval keeps the inputs whole, so what runs is what the agent asked for
     const args = clip(Object.entries(inputs).map(([k, v]) => `${k} = ${v}`).join("\n") || "(no inputs)", 2800);
@@ -226,7 +268,7 @@ export function makeAgent({
       `<b>Run:</b> ${esc(clip(action.workflow, 200))}\n<code>${esc(args)}</code>\n\n<i>Expires in ${approvalHours} hours.</i>`,
       undefined, { inline_keyboard: [[{ text: "✅ Approve", callback_data: `ap:${id}` }, { text: "✖️ Reject", callback_data: `rj:${id}` }]] });
     if (!res.ok) {           // no buttons reached the owner: the approval is withdrawn, the agent is told
-      await env[kv].delete(`approval:${id}`);
+      await dropApproval(env, id);
       return Response.json({ error: `Telegram did not take the approval message (${res.status}); nothing is waiting.` }, { status: 502 });
     }
     return Response.json({ id });
@@ -285,7 +327,7 @@ export function makeAgent({
         await database.prepare("UPDATE agent_approval SET status='uncertain' WHERE id=?").bind(id).run();
         return { status: 502, error: "GitHub returned a server error. Check run history; this approval will not dispatch again." };
       }
-      if (res.status !== 204) {
+      if (!accepted(res)) {
         await database.prepare("UPDATE agent_approval SET status='pending' WHERE id=?").bind(id).run();
         return { status: 502, error: `GitHub refused the dispatch (${res.status}). The approval is kept; try again.` };
       }
@@ -295,7 +337,7 @@ export function makeAgent({
     await database.prepare("UPDATE edots_approval SET status=? WHERE id=? AND status='pending'")
       .bind(approve ? "approved" : "rejected", id).run().catch(() => {});
     await env[kv].delete(key);
-    await env[kv].delete("app:workspace");
+    await forget(env);
     return { status: 200, saved, workflow: action?.workflow || saved.control?.operation };
   }
 
@@ -582,15 +624,16 @@ export function makeAgent({
     return Response.json({ ok: true });
   }
 
-  // An action the owner asked for that only makes a report (AGENT_ACTIONS auto = true): started at once, inputs
-  // limited to its list. Anything else is refused here, whatever the agent says: it goes through an approval.
+  // An action the owner lets start without asking (AGENT_ACTIONS auto = true: it only makes a report; or their own rule,
+  // rules.set): started at once, inputs limited to its list. Anything else is refused here, whatever the agent says: it
+  // goes through an approval.
   async function runNow(request, env) {
     if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
     const req = await jsonBody(request).catch((e) => e);
     if (req instanceof Response) return req;
     const action = actions(env)[req.action];
     if (!action) return bad("unknown action");
-    if (!action.auto) return bad("this action needs the owner's approval", 403);
+    if (!await control.mayStart(env, req.action)) return bad("this action needs the owner's approval: call propose_action", 403);
     const inputs = Object.fromEntries(Object.entries(req.inputs || {})
       .filter(([k]) => (action.inputs || []).includes(k)).map(([k, v]) => [k, String(v)]));
     try { return Response.json(await control.execute(env,{source:"telegram",chatId:req.chat_id || String(env.ALLOWED_CHAT_IDS || "").split(",")[0].trim()},
@@ -600,7 +643,7 @@ export function makeAgent({
 
   // ---- the eDots app (services/app_api calls these with this worker's token, after checking the user's role)
   const PLUMBING = new Set(["tests.yml", "lint.yml", "docs-sync.yml", "ci-fix.yml", "agent-chat.yml", "agent-watch.yml",
-                            "flutter-app.yml", "branch-cleanup.yml"]);
+                            "flutter-app.yml", "branch-cleanup.yml", "change-live.yml"]);
   const portalOf = (name) => /myntra/i.test(name) ? "Myntra" : /ajio/i.test(name) ? "AJIO" : /flipkart|fk/i.test(name) ? "Flipkart" : "All";
   const runStatus = (r) => r.status !== "completed" ? "running"
     : r.conclusion === "success" ? "completed" : r.conclusion === "cancelled" || r.conclusion === "skipped" ? "partial" : "failed";
@@ -609,70 +652,109 @@ export function makeAgent({
   const SESSIONS = { myntra_session: "Myntra MAIN", myntra_session_dbcc: "Myntra DBCC", myntra_session_fmcc: "Myntra FMCC",
                      myntra_session_exim: "Myntra EXIM" };
 
+  const fileOf = (x) => String(x.path || "").split("/").pop().split("@")[0];
+  const DAY = 86_400_000, IST = 19_800_000, HOUR = 3_600_000;
+  const dayStart = (now) => Math.floor((now + IST) / DAY) * DAY - IST;        // 12:00 AM India time
+  // what of a GitHub run is kept: its own answer is 13 KB a run
+  const briefRun = (r) => ({ id: String(r.id), workflow: r.workflow_id, file: fileOf(r), name: r.name, status: runStatus(r), note: r.conclusion || r.status,
+    started: r.run_started_at || r.created_at, updated: r.updated_at, done: r.status === "completed", url: r.html_url });
+
+  // What changes rarely, read every 5 minutes: the workflows, the reports' times and the saved logins.
+  async function slowPart(env) {
+    const kept = await cached(env, "workspace:slow", 300_000);
+    if (kept) return kept;
+    const res = await github(env, `/repos/${repo}/actions/workflows?per_page=100`);
+    const workflows = res.ok ? ((await res.json()).workflows || []).filter((w) => w.state === "active").map((w) => ({ id: w.id, name: w.name, file: fileOf(w) })) : [];
+    const values = (keys) => Promise.all(Object.entries(keys).map(async ([key, name]) => ({ key, name, value: await env[kv].get(key, "json") })));
+    const reports = (await values(REPORT_KEYS)).filter((r) => r.value).map(({ key, name, value }) => (
+      { id: key, name, updated: value.published_at || null, notes: Array.isArray(value.notes) ? value.notes.slice(0, 5) : [] }));
+    const sessions = (await values(SESSIONS)).map(({ name, value }) => (        // the session's time only: its cookies never leave
+      { name, available: Boolean(value && value.cookies), detail: value?.savedAt ? `session saved ${value.savedAt}` : "no session" }));
+    const out = { workflows, reports, sessions, status: res.status };
+    if (res.ok) await keep(env, "workspace:slow", out);
+    return out;
+  }
+
+  // The latest run of each workflow that has none on the first page of runs, remembered between looks (one GitHub call
+  // each otherwise). A remembered run is asked again after an hour, or when so many runs came since that a newer one
+  // may have gone past.
+  async function latestRuns(env, workflows, page) {
+    const now = Date.now(), seen = (await cached(env, "workspace:latest", 7 * DAY)) || {};
+    const oldest = page.length ? Math.min(...page.map((r) => Date.parse(r.started))) : now;
+    const latest = {};
+    for (const r of page) if (!latest[r.workflow]) latest[r.workflow] = r;
+    const missing = workflows.filter((w) => !latest[w.id] && !(seen[w.id]?.at >= oldest && now - seen[w.id].at < HOUR))
+      .sort((a, b) => (seen[a.id]?.at || 0) - (seen[b.id]?.at || 0));
+    const partial = missing.length > 25;           // one request may make 50 calls: the rest come with the next look
+    const asked = Object.fromEntries(await Promise.all(missing.slice(0, 25).map(async (w) => {
+      const r = await github(env, `/repos/${repo}/actions/workflows/${w.id}/runs?per_page=1&exclude_pull_requests=true`);
+      const one = r.ok ? ((await r.json()).workflow_runs || [])[0] : undefined;
+      return [w.id, r.ok ? { run: one ? briefRun(one) : null, at: now } : seen[w.id]];
+    })));
+    const known = Object.fromEntries(workflows.map((w) => [w.id, latest[w.id] ? { run: latest[w.id], at: now } : asked[w.id] || seen[w.id]]).filter(([, v]) => v));
+    if (missing.length || page.some((r) => seen[r.workflow]?.run?.id !== latest[r.workflow].id)) await keep(env, "workspace:latest", known);
+    return { latest: Object.fromEntries(Object.entries(known).map(([id, v]) => [id, v.run])), partial };
+  }
+
+  // Why a run went wrong, as the watcher noted it (src/edots/agents/watch.py note_incident): {run id: {what, cause, affected}}
+  async function incidents(env, since) {
+    const { results } = await env[db].prepare("SELECT text FROM agent_note WHERE kind='incident' AND updated>? ORDER BY updated DESC LIMIT 80")
+      .bind(Math.floor(since / 1000)).all();
+    const out = {};
+    for (const { text } of results) {
+      const m = /^\S+: \d{1,2} \w{3} run (\d+): (.*)$/s.exec(text);
+      if (!m || out[m[1]]) continue;
+      const [what, rest = ""] = m[2].split("🔍 Cause:"), [cause, affected = ""] = rest.split("📦 Affected:");
+      out[m[1]] = { what: what.replace(/^❌\s*/, "").trim(), cause: cause.trim(), affected: affected.trim() };
+    }
+    return out;
+  }
+
+  async function waitingApprovals(env, allowed) {
+    const { results } = await env[db].prepare("SELECT id,payload,expires FROM agent_approval WHERE status='pending' AND expires>? ORDER BY expires DESC LIMIT 50")
+      .bind(Date.now()).all();
+    return results.map((r) => {
+      const a = JSON.parse(r.payload);
+      return { id: r.id, action: a.action, inputs: a.inputs || {}, summary: a.summary || "", workflow: a.control?.operation || allowed[a.action]?.workflow || "",
+               at: a.at || null, expires: r.expires };
+    });
+  }
+
   async function workspace(request, env) {
     if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
-    const cached = await env[kv].get("app:workspace", "json");
-    if (cached && Date.now() - cached.at < 120_000) return Response.json(cached);
-    const allowed = actions(env);
-    const activeSchedule = await effectiveSchedule(env[db], schedule);
-    const byFile = Object.fromEntries(Object.entries(allowed).map(([k, a]) => [a.workflow, { key: k, auto: Boolean(a.auto), fields: a.fields || {} }]));
-    const [wfRes, runRes] = await Promise.all([
-      github(env, `/repos/${repo}/actions/workflows?per_page=100`),
-      github(env, `/repos/${repo}/actions/runs?per_page=80&exclude_pull_requests=true`),
-    ]);
-    const wfs = wfRes.ok ? (await wfRes.json()).workflows || [] : [];
-    const runs = runRes.ok ? (await runRes.json()).workflow_runs || [] : [];
-    const latest = {};
-    for (const r of runs) if (!latest[r.workflow_id]) latest[r.workflow_id] = r;
-    const file = (w) => String(w.path || "").split("/").pop();
-    // a working whose last run is older than this page of runs: its own latest run (one call each, then cached)
-
-    await Promise.all(wfs.filter((w) => w.state === "active" && !PLUMBING.has(file(w)) && !latest[w.id]).map(async (w) => {
-      const r = await github(env, `/repos/${repo}/actions/workflows/${w.id}/runs?per_page=1&exclude_pull_requests=true`);
-      const one = r.ok ? ((await r.json()).workflow_runs || [])[0] : null;
-      if (one) { latest[w.id] = one; runs.push(one); }
-    }));
-    runs.sort((x, y) => Date.parse(y.run_started_at || y.created_at) - Date.parse(x.run_started_at || x.created_at));
-    const workflows = wfs.filter((w) => w.state === "active" && !PLUMBING.has(file(w))).map((w) => {
-      const r = latest[w.id];
-      return { id: file(w).replace(/\.ya?ml$/, ""), name: w.name, file: file(w), marketplace: portalOf(w.name),
-               status: r ? runStatus(r) : "none", updated: r ? r.updated_at : null,
-               action: byFile[file(w)]?.key || null, auto: byFile[file(w)]?.auto || false, fields: byFile[file(w)]?.fields || {} };
+    // seconds only: 12 while something runs, else 45
+    const kept = await cached(env, "workspace", (v) => v.partial ? 2_000 : v.runs.some((r) => r.status === "running") ? 12_000 : 45_000);
+    if (kept) return Response.json(kept);
+    const allowed = actions(env), now = Date.now(), today = dayStart(now);
+    // only runs someone or the schedule started: the watcher checks every run with a run of its own, which would fill the page
+    const [slow, rules, runRes, active, approvals, why, phone] = await Promise.all([slowPart(env), control.rules(env),
+      github(env, `/repos/${repo}/actions/runs?event=workflow_dispatch&per_page=80&exclude_pull_requests=true`),
+      effectiveSchedule(env[db], schedule), waitingApprovals(env, allowed), incidents(env, now - 3 * DAY), env[kv].get("phone_seen", "json")]);
+    const byFile = Object.fromEntries(rules.map((r) => [r.workflow, { key: r.action, auto: !r.ask, fields: allowed[r.action].fields || {} }]));
+    const page = runRes.ok ? ((await runRes.json()).workflow_runs || []).map(briefRun) : [];
+    const listed = slow.workflows.filter((w) => !PLUMBING.has(w.file));
+    const { latest, partial } = runRes.ok ? await latestRuns(env, listed, page) : { latest: {}, partial: false };
+    const workflows = listed.map((w) => {
+      const r = latest[w.id], a = byFile[w.file];
+      return { id: w.file.replace(/\.ya?ml$/, ""), name: w.name, file: w.file, marketplace: portalOf(w.name), status: r ? r.status : "none",
+               updated: r ? r.updated : null, action: a?.key || null, auto: a?.auto || false, fields: a?.fields || {} };
     }).sort((a, b) => a.name.localeCompare(b.name));
-    const names = Object.fromEntries(wfs.map((w) => [w.id, w.name]));
-    const recent = runs.filter((r) => !PLUMBING.has(String(r.path || "").split("/").pop())).slice(0, 40).map((r) => ({
-      id: String(r.id), controllable: Boolean(byFile[String(r.path || "").split("/").pop().split("@")[0]]), workflow: names[r.workflow_id] || r.name, marketplace: portalOf(r.name), status: runStatus(r),
-      started: r.run_started_at || r.created_at,
-      minutes: r.status === "completed" ? Math.max(0, Math.round((Date.parse(r.updated_at) - Date.parse(r.run_started_at || r.created_at)) / 60000)) : null,
-      note: r.conclusion || r.status, url: r.html_url }));
-    const approvals = [];
-    for (const k of (await env[kv].list({ prefix: "approval:" })).keys) {
-      const a = await env[kv].get(k.name, "json");
-      if (!a) continue;
-      const state = await env[db].prepare("SELECT status FROM agent_approval WHERE id=?").bind(k.name.slice("approval:".length)).first();
-      if (state && state.status !== "pending") continue;
-      approvals.push({ id: k.name.slice("approval:".length), action: a.action, inputs: a.inputs || {}, summary: a.summary || "",
-                       workflow: a.control?.operation || allowed[a.action]?.workflow || "", at: a.at || null,
-                       expires: k.expiration ? k.expiration * 1000 : null });
-    }
-    const reports = [];
-    for (const [key, name] of Object.entries(REPORT_KEYS)) {
-      const v = await env[kv].get(key, "json");
-      if (v) reports.push({ id: key, name, updated: v.published_at || null, notes: Array.isArray(v.notes) ? v.notes.slice(0, 5) : [] });
-    }
-    const connections = [];
-    for (const [key, name] of Object.entries(SESSIONS)) {       // the session's time only: its cookies never leave
-      const v = await env[kv].get(key, "json");
-      connections.push({ name, available: Boolean(v && v.cookies), detail: v?.savedAt ? `session saved ${v.savedAt}` : "no session" });
-    }
-    const phone = await env[kv].get("phone_seen", "json");
-    connections.push({ name: "Agent mode phone", available: Boolean(phone && Date.now() - phone.at < 15 * 60 * 1000),
-                       detail: phone ? `${phone.device || "phone"} · last seen ${new Date(phone.at).toISOString()}` : "never seen" });
-    const out = { at: Date.now(), workflows, runs: recent, approvals, reports, connections, schedule: activeSchedule,
-                  github: wfRes.ok && runRes.ok ? "ok" : `GitHub said ${wfRes.status}/${runRes.status}` };
-    // the cache only saves GitHub calls: a failed write (KV's daily write limit) never fails the answer
-    try { await env[kv].put("app:workspace", JSON.stringify(out), { expirationTtl: 600 }); }
-    catch (e) { console.log(`workspace cache not saved: ${e && e.message || e}`); }
+    const names = Object.fromEntries(slow.workflows.map((w) => [w.id, w.name]));
+    const all = new Map([...page, ...Object.values(latest).filter(Boolean)].filter((r) => !PLUMBING.has(r.file)).map((r) => [r.id, r]));
+    // the whole day (the dashboard draws it), and at least the last 40
+    const runs = [...all.values()].sort((x, y) => Date.parse(y.started) - Date.parse(x.started))
+      .filter((r, i) => i < 40 || Date.parse(r.started) >= today).map((r) => ({
+        id: r.id, controllable: Boolean(byFile[r.file]), action: byFile[r.file]?.key || null, workflow: names[r.workflow] || r.name, marketplace: portalOf(r.name),
+        status: r.status, started: r.started, ended: r.done ? r.updated : null,
+        minutes: r.done ? Math.max(0, Math.round((Date.parse(r.updated) - Date.parse(r.started)) / 60000)) : null,
+        note: r.note, url: r.url, ...(why[r.id] ? { why: why[r.id] } : {}) }));
+    const connections = [...slow.sessions, { name: "Agent mode phone", available: Boolean(phone && now - phone.at < 15 * 60 * 1000),
+      detail: phone ? `${phone.device || "phone"} · last seen ${new Date(phone.at).toISOString()}` : "never seen" }];
+    // every run since `since` is in the list: only from there on can the page say that a scheduled one did not start
+    const since = page.length < 80 ? 0 : Math.min(...page.map((r) => Date.parse(r.started)));
+    const out = { at: now, today, since, ...(partial ? { partial } : {}), workflows, runs, approvals, reports: slow.reports, connections, schedule: active,
+                  github: slow.status === 200 && runRes.ok ? "ok" : `GitHub said ${slow.status}/${runRes.status}` };
+    if (runRes.ok) await keep(env, "workspace", out);
     return Response.json(out);
   }
 
@@ -789,11 +871,19 @@ export function makeAgent({
       WHERE user_id=? AND status IN ('queued','running') AND created_at<=?`).bind(now, userId, now - 30 * 60000).run();
     if (path === "/api/app/chat/history") {
       await database.prepare("DELETE FROM app_chat_file WHERE created_at<?").bind(now - FILE_DAYS * 86400000).run();
-      const { results } = await database.prepare(`SELECT id,question,answer,status,created_at,updated_at,
+      const { results } = await database.prepare(`SELECT id,question,answer,status,created_at,updated_at,run_id AS run,
         (SELECT json_group_array(json_object('id',f.id,'name',f.name,'mime',f.mime,'size',f.size,'caption',f.caption))
            FROM app_chat_file f WHERE f.job_id=app_chat_job.id) AS files
         FROM app_chat_job WHERE user_id=? ORDER BY created_at DESC,rowid DESC LIMIT 30`).bind(userId).all();
       return Response.json({ messages: results.reverse().map((m) => ({ ...m, files: JSON.parse(m.files || "[]") })) });
+    }
+    if (path === "/api/app/chat/stop") {
+      // the question is closed first, so an answer that comes a moment later is refused (409) and nothing overwrites it
+      const job = await database.prepare(`UPDATE app_chat_job SET status='failed',answer='Stopped.',updated_at=?
+        WHERE user_id=? AND status IN ('queued','running') RETURNING id,run_id AS run`).bind(now, userId).first();
+      if (!job) return bad("There is no question being answered.", 409);
+      if (job.run) await github(env, `/repos/${repo}/actions/runs/${job.run}/cancel`, { method: "POST" }).catch(() => null);
+      return Response.json({ stopped: job.id });
     }
     if (typeof input.text !== "string" || !input.text.trim() || input.text.trim().length > 2000) return bad("Enter a message of 1 to 2000 characters.");
     const requestId = crypto.randomUUID();
@@ -813,18 +903,30 @@ export function makeAgent({
       await dispatch(env, "edots-chat.yml", { text: input.text.trim().slice(0, 1500), chat_id: edotsChat, mode: "shadow" })
         .catch((e) => console.log(`edots shadow run not started: ${e}`));
     }
-    let started = false;
+    let started = false, run = null;
     try {
-      started = (edotsMode === "live"
+      const res = edotsMode === "live"
         ? await dispatch(env, "edots-chat.yml", { text: input.text.trim().slice(0, 1500), chat_id: edotsChat, mode: "live" })
-        : await dispatch(env, chatWorkflow, { app_request: requestId, chat_id: `app:${requestId}` })).status === 204;
+        : await dispatch(env, chatWorkflow, { app_request: requestId, chat_id: `app:${requestId}` });
+      started = accepted(res);
+      run = started ? await startedRun(res) : null;
     } catch { /* mark the request failed below */ }
     if (!started) {
       await database.prepare("UPDATE app_chat_job SET status='failed',answer='The agent could not start. Please try again.',updated_at=? WHERE id=?")
         .bind(Date.now(), requestId).run();
       return bad("The agent could not start. Please try again.", 502);
     }
-    return Response.json({ id: requestId, status: "queued" }, { status: 202 });
+    if (run) await database.prepare("UPDATE app_chat_job SET run_id=? WHERE id=?").bind(run, requestId).run();
+    return Response.json({ id: requestId, status: "queued", ...(run ? { run } : {}) }, { status: 202 });
+  }
+
+  async function changeResult(request, env) {
+    if (!await authorised(request, env)) return bad("forbidden", 403);
+    const input = await jsonBody(request).catch((e) => e);
+    if (input instanceof Response) return input;
+    const out = await changes.result(env, input);
+    await forget(env);
+    return out;
   }
 
   async function scheduleForReports(request, env) {
@@ -835,7 +937,7 @@ export function makeAgent({
   function route(request, env, path) {
     if (path === "/api/control/schedule" && request.method === "GET") return scheduleForReports(request,env);
     if (path === "/api/control" && request.method === "POST") return controlRoute(request, env);
-    if ((path === "/api/app/chat" || path === "/api/app/chat/history") && request.method === "POST"
+    if (["/api/app/chat", "/api/app/chat/history", "/api/app/chat/stop"].includes(path) && request.method === "POST"
         || path.startsWith("/api/app/chat/job/") || path.startsWith("/api/app/chat/report/")) return appChat(request, env, path);
     if (path === "/api/ai" || path === "/api/chat/completions") return runAI(request, env);
     if (path === "/api/models" && request.method === "GET") return listModels(request, env);
@@ -846,6 +948,7 @@ export function makeAgent({
     if (path === "/api/sms") return sms(request, env);
     if (path === "/api/sms/register") return smsRegister(request, env);
     if (path === "/api/run" && request.method === "POST") return runNow(request, env);
+    if (path === "/api/change/result" && request.method === "POST") return changeResult(request, env);
     if (path === "/api/app/workspace" && request.method === "GET") return workspace(request, env);
     if (path === "/api/app/run" && request.method === "POST") return appRun(request, env);
     if (path === "/api/app/decide" && request.method === "POST") return appDecide(request, env);

@@ -136,6 +136,8 @@ action = "stock"
 mastersheet = { workflow = "master-sheet.yml", inputs = ["no_upload"], about = "Build the shared SKU MasterSheet" }
 # auto = true: only makes a report, so the agent runs it at once when asked; the rest change something
 # outside (tickets, inventory, OTP sheet, portal requests) and wait for the owner's Approve tap.
+# The owner can change that per action on the dashboard (rules.set, worker/control.js), except for the ones marked
+# always_ask = true: they change code or systems outside the portals, so they ask every time.
 sale = { workflow = "sale.yml", inputs = ["from", "to", "today", "sjit_request", "snapshot"], about = "Daily sale report into the SALE REPORT sheet. inputs: from, to (YYYY-MM-DD) or today=1; snapshot=current or YYYY-MM for a picture of that month's sheet instead", auto = true }
 vms = { workflow = "vms.yml", inputs = ["from", "to", "snapshot", "erp_only"], about = "Myntra VMS report. inputs: from, to (YYYY-MM-DD); erp_only=1 for ERP vs VMS text on Telegram; snapshot=current or YYYY-MM for a MON-YY VMS sheet picture, snapshot + erp_only=1 for the ERP VS VMS sheet picture", auto = true }
 ajiotat = { workflow = "ajio-tat.yml", inputs = ["days", "orders"], about = "AJIO TAT master update. inputs: days (OMSGuru window), orders (FN/EX/seller order numbers to add, comma separated)" }
@@ -179,6 +181,6 @@ myntrahistory = { workflow = "myntra-history.yml", inputs = ["from", "to"], abou
 businessreport = { workflow = "business-report.yml", inputs = ["portals", "from", "to", "no_upload"], about = "Build business reports from saved portal reports" }
 portalreports = { workflow = "portal-reports.yml", inputs = ["month", "from", "to", "kinds", "portals", "fresh", "no_upload"], about = "Save portal reports" }
 portalsale = { workflow = "portal-sale.yml", inputs = ["from", "to", "no_upload"], about = "Portal sale report from saved data" }
-connector = { workflow = "edots-connector.yml", inputs = ["call_id"], about = "eDots: run one connector call the owner approves (send a mail, create an event or doc, change a GitHub, Shopify or Amazon item). The call itself is saved in D1; only its id is passed" }
-codechange = { workflow = "code-change.yml", inputs = ["request"], about = "Make a working permanent or change the code: a coding agent writes it (code, tests, docs) and opens a pull request for the owner to merge; nothing goes live until merged. inputs: request (what to build, in plain words)" }
-deploy = { workflow = "cloudflare-deploy.yml", inputs = ["targets"], about = "Deploy the Cloudflare parts from main: D1 migrations, app API, Telegram worker, dashboard. inputs: targets (all, or a comma list of migrations, app-api, worker, dashboard)" }
+connector = { workflow = "edots-connector.yml", inputs = ["call_id"], about = "eDots: run one connector call the owner approves (send a mail, create an event or doc, change a GitHub, Shopify or Amazon item). The call itself is saved in D1; only its id is passed", always_ask = true }
+codechange = { workflow = "code-change.yml", inputs = ["request"], about = "Make a working permanent or change the code: a coding agent writes it (code, tests, docs) and opens a pull request for the owner to merge; nothing goes live until merged. inputs: request (what to build, in plain words)", always_ask = true }
+deploy = { workflow = "cloudflare-deploy.yml", inputs = ["targets"], about = "Deploy the Cloudflare parts from main: D1 migrations, app API, Telegram worker, dashboard. inputs: targets (all, or a comma list of migrations, app-api, worker, dashboard)", always_ask = true }

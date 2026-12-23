@@ -11,18 +11,15 @@ for the saved Myntra sessions (`?account=main|dbcc|fmcc`). Deploy after every ch
 `cd worker && npx wrangler deploy`. Secrets: `TELEGRAM_BOT_TOKEN`, `GITHUB_TOKEN`, `WEBHOOK_SECRET`,
 `ALLOWED_CHAT_IDS`, `EXTRA_CHAT_IDS`, `DASHBOARD_TOKEN`, `SESSION_KEY`.
 
-**Dashboard** `bindal-dashboard` (`dashboard/`): reads KV `DASH`; sign-in through `/dashboard` in
-Telegram (one-time link valid 10 minutes, claimed once in D1 `dashboard_login`, then a 30-day cookie,
-signed with `SESSION_KEY`). The cookie works only while its chat is in the dashboard's
-`ALLOWED_CHAT_IDS` / `EXTRA_CHAT_IDS` secrets (the same values as the worker's): removing a chat signs
-it out; changing `SESSION_KEY` signs everyone out. **After deploying this (12 Dec 2026)**: apply
-migration `0014_dashboard_login.sql`, then `cd dashboard && npx wrangler secret put ALLOWED_CHAT_IDS`
-and `EXTRA_CHAT_IDS` (same values as the worker), then deploy; until both are set the dashboard
-serves nothing.
-Sections per bot from the pushed numbers (see `dashboard/src/page.html`); the data keys it reads
-are `KEYS` in `dashboard/src/index.js` and must also be in the worker's `DASH_KEYS`.
+**Dashboard** `bindal-dashboard` (`dashboard/`): the owner's page for everything (`docs/apps/dashboard.md`): today, the
+numbers, workings, schedule, code changes and settings, signed in with the eDots username. `/dashboard` in Telegram still
+sends a link that shows the numbers only (valid 10 minutes, claimed once in D1 `dashboard_login`, then a 30-day cookie signed
+with `SESSION_KEY`; it works only while its chat is in the dashboard's `ALLOWED_CHAT_IDS` / `EXTRA_CHAT_IDS` secrets, the same
+values as the worker's; changing `SESSION_KEY` ends every link).
+The numbers come from KV `DASH`, one key per working, pushed at the end of its run. The keys the page reads are `KEYS` in
+`dashboard/src/index.js` and must also be in the worker's `DASH_KEYS`; their shapes are in `dashboard/web/lib/types.ts`.
 
-| Tab | Key(s) | Shows |
+| Numbers page | Key(s) | Shows |
 |---|---|---|
 | Sale | `sale`, `sale_today` | daily gross chart, channels vs last month, today so far |
 | VMS | `vms`, `vms_erp` | VMS % by SLA date, NO VMS list, ERP vs VMS by packer |
@@ -30,15 +27,24 @@ are `KEYS` in `dashboard/src/index.js` and must also be in the worker's `DASH_KE
 | AJIO SPF | `ajio_spf` | open returns by age, run summary, courier pickup, tickets |
 | Myntra SPF | `myntra_spf` | per account / total: final status, received source (ERP / OMSGuru / manual), claim status + value (and how many values are known), open by age, returns per month |
 | Returns | `returns`, `returns_year` | return % per portal (month / year), % by month, top reasons, brands, categories, states (`src/edots/workings/return_analysis/dash.py`) |
-| Ads | `ajio_ads` | G4 per month, charge, charge / G4 %, pending months |
+| Ads | `myntra_ads`, `ajio_ads` | Myntra: wallet, spend, ad sale, ROI per account, styles to pause / push; AJIO: G4 per month, charge, charge / G4 %, pending months |
 
 Operations reliability (24 Nov): approval decisions use atomic D1 claims shared by app/Telegram.
 Explicit GitHub client refusals retain the request; network/server ambiguity blocks another dispatch.
 Phone jobs/results have independent D1 rows (worker/phone.js, migration 0008), so Zero TD and Grouping cannot overwrite each other.
 Next claims atomically with a 30-minute lease; collection needs every part. The current KV job is imported during deployment.
 
-KPIs: sale, VMS %, AJIO pickup pending, AJIO open returns, Myntra claims eligible, last month's
-return %. The run strip shows every bot's last run (`run_<key>`, pushed by `core/app.py`).
+Today shows the headline of each: sale, VMS %, AJIO pickups past their time, AJIO open returns, Myntra claims eligible, last
+month's return %. A number page says when its working's last run failed (`run_<key>`, pushed by `core/app.py`).
+
+Other routes of the worker:
+
+* `/api/app/workspace`, `/api/app/run`, `/api/app/decide`, `/api/app/chat`, `/api/app/chat/history`, `/api/app/chat/stop`,
+  `/api/control` (`DASHBOARD_TOKEN`): what the app API asks for the app and the dashboard. The workspace holds every run of
+  today and at least the last 40, why a failed one failed (the watcher's note), and `since`: from there on every run is in
+  the list, so a scheduled start without a run really did not happen. GitHub's answers are kept for seconds in D1
+  `agent_cache` (`docs/apps/dashboard.md`), not in KV: its free plan writes and lists only 1,000 times a day.
+* `POST /api/change/result` (`DASHBOARD_TOKEN`): `code-change.yml` says what became of a code change that was asked for.
 * `POST /api/chat/completions` (also `/api/ai`) and `GET /api/models` (`DASHBOARD_TOKEN`): Workers AI in the
   OpenAI shape for eDots (`edots.core.llm`, the OpenAI SDK; routes in `worker/agent.js`), only its
   `FREE_MODELS`, on the free daily allocation (`[ai]` binding).

@@ -23,7 +23,8 @@ is in `docs/bots/`, the outside systems in `docs/PORTALS.md`.
                                                       │    SRM, OMSGuru, ERP, couriers, VMS
                                                       └──▶ Google Drive: workbooks (service
                                                            account; new files via OAuth)    
- Dashboard worker  bindal-dashboard  reads KV "DASH" (sign-in link from /dashboard)
+ Dashboard worker  bindal-dashboard  the owner's page: numbers from KV "DASH"; everything else (runs, approvals,
+   chat, schedule, code changes, settings) through the app API as the signed-in person -> the Telegram worker
 ```
 
 * **Scheduler = the Telegram worker** (`worker/`). Its cron triggers start GitHub workflows
@@ -41,7 +42,8 @@ is in `docs/bots/`, the outside systems in `docs/PORTALS.md`.
   every Drive call runs as the owner, so `DriveFolder.put()` creates new files directly.
 * **Telegram** gets every report, failure (`core/app.py` sends the error) and alert.
 * **Dashboard**: every run posts its numbers to the worker (`/api/push/<key>`, `DASHBOARD_TOKEN`);
-  the key must be listed in `DASH_KEYS` in `worker/src/worker.js`.
+  the key must be listed in `DASH_KEYS` in `worker/src/worker.js`. The page itself (`docs/apps/dashboard.md`) shows them
+  and is where the owner starts, stops, approves, schedules and changes things, code included.
 
 ## Code layout
 
@@ -73,7 +75,9 @@ scripts/                    manual tools, one folder per job, each with a README
   github/                     ci_run.sh (every workflow), run_output.py (read a run's encrypted log)
   google/                     oauth_token.py: the Drive owner's OAuth refresh token
   local/                      run_local.bat: run a bot on this PC
-worker/                     Telegram bot + scheduler (Cloudflare);  dashboard/  the dashboard
+worker/                     Telegram bot + scheduler (Cloudflare); control.js (shared controls), changes.js (code changes)
+services/app_api/           the app API: users, roles, D1 migrations;  apps/edots_app/  the app (Flutter)
+dashboard/                  the dashboard: web/ the page (React, Vite), src/index.js its server
 docs/                       this file, PORTALS.md, bots/<bot>.md
 ```
 
@@ -120,7 +124,9 @@ Telegram and the app (25 Nov 2026):
    a picture inline, any file opening by a one-use 5-minute link. A run's file is sent the same way
    (`run:<run id>/<path>`): never a GitHub artifact link, those are encrypted.
 4. **Make it permanent**: the `codechange` action (`code-change.yml`, approval first) has Claude Code (fallback
-   Gemini CLI) build it as a real working with its page, tests and docs, and open a PR the owner merges.
+   Gemini CLI) build it as a real working with its page, tests and docs, and open a PR. The owner makes it live, takes it
+   back or throws it away on the dashboard's Changes page (`docs/apps/dashboard.md`), or merges it on GitHub. A new working
+   needs a workflow file, so the optional secret `CHANGE_TOKEN` (same page).
    The agent works in a job with a read-only token and no stored credentials; its change leaves that job only
    as a patch, and a second job that runs no repository code applies it, pushes only its own `ai-change/<run id>`
    branch and opens the PR (`ci-fix.yml` the same, with `ai-fix/...`). Git there ignores the checkout's
@@ -147,7 +153,8 @@ dashboard or Drive, so the rule that connected numbers agree is untouched.
    command and a command with no button), `SCHEDULE` entries on the **existing** cron triggers (add the UTC hour to a
    trigger's list; use `day` / `weekdays`), the same task in `TASKS`, the dashboard keys in `DASH_KEYS`; then `cd worker && npx wrangler deploy`
    (an undeployed change does not run).
-6. Dashboard: a section in `dashboard/src/page.html` for its pushed numbers; deploy `dashboard/`.
+6. Dashboard: a number page for what it pushes (`docs/apps/dashboard.md`, "A new working's numbers"); its runs, form and
+   schedule appear by themselves. Deploy with the Cloudflare deploy workflow (it builds the page).
 7. Docs: `docs/bots/<name>.md` (with a `**When**:` line), a row in `README.md`; then
    `python scripts/docs/sync_docs.py` (the `docs/CONTEXT.md` table and the gaps list in `AGENTS.md`).
 9. Test run first: `--no-upload --no-telegram` locally or the workflow's test input, check the

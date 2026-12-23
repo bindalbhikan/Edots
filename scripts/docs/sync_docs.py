@@ -30,8 +30,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 # bots whose workflow is not <bot>.yml, or that run on an event rather than a schedule
 WORKFLOW = {"work-schedule": "agent-watch.yml"}
 # plumbing, not a working: no Telegram command needed
-NO_COMMAND = {"agent-chat.yml", "branch-cleanup.yml", "agent-watch.yml", "ci-fix.yml", "code-change.yml", "cloudflare-deploy.yml", "docs-sync.yml", "lint.yml", "tests.yml", "flutter-app.yml", "rust.yml", "rust-release.yml", "edots.yml", "edots-release.yml", "edots-chat.yml", "edots-scrape.yml"}
-NOT_WATCHED = {"agent-watch.yml", "branch-cleanup.yml", "agent-chat.yml", "ci-fix.yml", "code-change.yml", "cloudflare-deploy.yml", "docs-sync.yml",
+NO_COMMAND = {"agent-chat.yml", "branch-cleanup.yml", "agent-watch.yml", "ci-fix.yml", "code-change.yml", "change-live.yml", "cloudflare-deploy.yml", "docs-sync.yml", "lint.yml", "tests.yml", "flutter-app.yml", "rust.yml", "rust-release.yml", "edots.yml", "edots-release.yml", "edots-chat.yml", "edots-scrape.yml"}
+NOT_WATCHED = {"agent-watch.yml", "branch-cleanup.yml", "agent-chat.yml", "ci-fix.yml", "code-change.yml", "change-live.yml", "cloudflare-deploy.yml", "docs-sync.yml",
                "tests.yml", "lint.yml", "flutter-app.yml", "myntra-history.yml", "sms-catchup.yml", "rust.yml", "rust-release.yml", "edots.yml", "edots-release.yml", "edots-chat.yml", "edots-scrape.yml"}
 
 
@@ -186,11 +186,9 @@ def main(argv=None) -> int:
     p.add_argument("--check", action="store_true", help="exit 1 when a file would change; write nothing")
     p.add_argument("--quiet", action="store_true", help="print only what changed")
     args = p.parse_args(argv)
-    from sync_controls import build as controls_build
-    import json
+    from sync_controls import generated
     changed = []
-    generated = {ROOT / "worker" / "actions.json": json.dumps(controls_build(), indent=2, ensure_ascii=False) + chr(10)}
-    for path, new in {**build(), **generated}.items():
+    for path, new in {**build(), **generated()}.items():
         old = path.read_text(encoding="utf-8") if path.is_file() else None
         if new != old:
             changed.append(path.relative_to(ROOT).as_posix())

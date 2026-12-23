@@ -1,4 +1,9 @@
-"""Generate the shared Worker action registry from agent.toml and workflow input declarations."""
+"""Generate from the code what other parts need of it:
+
+* worker/actions.json                  the shared action registry, from agent.toml and the workflows' input declarations
+* scripts/github/push_triggers.json    the workflows a push to main starts and their path filters, for change_live.py: GitHub
+                                       starts none of them when a workflow's own token merges
+"""
 from __future__ import annotations
 
 import json
@@ -9,15 +14,34 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def triggers(path: Path) -> dict:
+    workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=Loader)
+    on = workflow.get("on", workflow.get(True, {})) or {}
+    return on if isinstance(on, dict) else {name: None for name in ([on] if isinstance(on, str) else on)}
+
+
+def push_triggers() -> dict[str, list[str]]:
+    """{workflow file: its path filters, [] = every push}, of the workflows that run on a push to main and by hand."""
+    out = {}
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        on = triggers(path)
+        push = on.get("push") or {}
+        if "push" not in on or "main" not in push.get("branches", ["main"]):
+            continue
+        if "workflow_dispatch" not in on:
+            raise ValueError(f"{path.name}: runs on a push to main but has no workflow_dispatch, so a change made live on the "
+                             "dashboard could not start it")
+        out[path.name] = list(push.get("paths", []))
+    return out
 
 
 def build() -> dict:
     actions = tomllib.loads((ROOT / "agent.toml").read_text(encoding="utf-8"))["actions"]
     for name, action in actions.items():
-        workflow = yaml.load((ROOT / ".github/workflows" / action["workflow"]).read_text(encoding="utf-8"),
-                             Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
-        trigger = workflow.get("on", workflow.get(True, {})) or {}
-        definition = trigger.get("workflow_dispatch") or {}
+        definition = triggers(ROOT / ".github/workflows" / action["workflow"]).get("workflow_dispatch") or {}
         declared = definition.get("inputs", {}) or {}
         unknown = set(action.get("inputs", [])) - set(declared)
         if unknown:
@@ -31,16 +55,21 @@ def build() -> dict:
     return actions
 
 
+def generated() -> dict[Path, str]:
+    """{file: its content}; sync_docs.py writes them too."""
+    return {ROOT / name: json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+            for name, value in (("worker/actions.json", build()), ("scripts/github/push_triggers.json", push_triggers()))}
+
+
 def main() -> int:
-    target = ROOT / "worker/actions.json"
-    content = json.dumps(build(), indent=2, ensure_ascii=False) + chr(10)
-    if "--check" in sys.argv:
-        if not target.exists() or target.read_text(encoding="utf-8") != content:
-            print("Run python scripts/docs/sync_controls.py; shared action registry is stale.")
-            return 1
-    else:
-        target.write_text(content, encoding="utf-8")
-    return 0
+    stale = False
+    for target, content in generated().items():
+        if "--check" not in sys.argv:
+            target.write_text(content, encoding="utf-8", newline="\n")
+        elif not target.exists() or target.read_text(encoding="utf-8") != content:
+            print(f"Run python scripts/docs/sync_controls.py; {target.relative_to(ROOT).as_posix()} is stale.")
+            stale = True
+    return int(stale)
 
 
 if __name__ == "__main__":

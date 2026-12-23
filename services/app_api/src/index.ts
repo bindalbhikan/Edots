@@ -42,7 +42,7 @@ function cleanName(value: unknown) {
   }
   return value.trim();
 }
-const PROVIDERS = ['anthropic', 'openai', 'google', 'nvidia', 'groq', 'cloudflare'] as const;
+const PROVIDERS = ['anthropic', 'openai', 'google', 'nvidia', 'groq', 'openrouter', 'cloudflare'] as const;
 const TIERS = ['smart', 'fast'] as const;
 const KINDS = ['preference', 'fact', 'known_issue', 'decision', 'incident'] as const;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,63}$/;
@@ -246,7 +246,7 @@ async function firstAdmin(request: Request, env: Env) {
 
 // The agent's model API keys (api_key): several per provider, tried in order; a key at its limit rests, a
 // refused one is marked bad (the agent reports both). The app sees only the last four characters.
-const KEY_PROVIDERS = ['anthropic', 'openai', 'google', 'nvidia', 'groq'] as const;
+const KEY_PROVIDERS = ['anthropic', 'openai', 'google', 'nvidia', 'groq', 'openrouter'] as const;   // api_key's CHECK too
 async function apiKeys(env: Env) {
   const { results } = await env.DB.prepare(`SELECT id,provider,label,last4,position,status,resting_until AS restingUntil,
     last_error AS lastError,last_used AS lastUsed,created_at AS createdAt FROM api_key ORDER BY provider,position,created_at`).all();
@@ -318,6 +318,7 @@ const MODEL_LIST: Record<string, string> = {
   google: 'https://generativelanguage.googleapis.com/v1beta/openai/models',
   nvidia: 'https://integrate.api.nvidia.com/v1/models',
   groq: 'https://api.groq.com/openai/v1/models',
+  openrouter: 'https://openrouter.ai/api/v1/models',
 };
 const NOT_CHAT = /embed|tts|whisper|audio|image|dall-e|moderation|realtime|transcribe|search|rerank|guard/i;
 // MODEL_LIST_ORIGIN (optional var) reads every list from <origin>/<provider> instead: the tests point it
@@ -404,6 +405,9 @@ async function appChat(request: Request, env: Env, actor: Identity) {
   requirePermission(actor, 'agent.chat');
   if (request.method === 'GET') {
     return json(await worker(env, '/api/app/chat/history', { method: 'POST', body: JSON.stringify({ userId: actor.id }) }));
+  }
+  if (request.method === 'DELETE') {          // stop the question being answered
+    return json(await worker(env, '/api/app/chat/stop', { method: 'POST', body: JSON.stringify({ userId: actor.id }) }));
   }
   const input = await body(request);
   if (typeof input.text !== 'string' || !input.text.trim() || input.text.trim().length > 2000) {
@@ -667,7 +671,7 @@ async function route(request: Request, env: Env) {
     requirePermission(user, 'app.access');
     const data = await worker(env, '/api/app/workspace');
     const allowed = (p: Permission) => user.permissions.includes(p);
-    return json({ at: data.at,
+    return json({ at: data.at, today: data.today, since: data.since, ...(data.partial ? { partial: true } : {}),
       workflows: allowed('workflows.read') ? data.workflows : [],
       runs: allowed('workflows.read') || allowed('analytics.read') ? data.runs : [],
       approvals: allowed('approvals.read') ? data.approvals : [],
@@ -678,7 +682,7 @@ async function route(request: Request, env: Env) {
     });
   }
   if (path === '/api/workflows/run' && request.method === 'POST') return workflowRun(request, env, user);
-  if (path === '/api/agent/chat' && ['GET', 'POST'].includes(request.method)) return appChat(request, env, user);
+  if (path === '/api/agent/chat' && ['GET', 'POST', 'DELETE'].includes(request.method)) return appChat(request, env, user);
   const fileMatch = path.match(/^\/api\/agent\/chat\/files\/([0-9a-f-]{36})(\/link)?$/);
   if (fileMatch && request.method === 'GET' && !fileMatch[2]) return fileResponse(await ownFile(env, user, fileMatch[1]));
   if (fileMatch && request.method === 'POST' && fileMatch[2]) return fileLink(request, env, user, fileMatch[1]);
@@ -697,7 +701,14 @@ async function route(request: Request, env: Env) {
   if (roleMatch && request.method === 'PUT') return saveRole(request, env, user, roleMatch[1]);
   if (path === '/api/admin/audit' && request.method === 'GET') {
     requirePermission(user, 'users.manage');
-    const { results } = await env.DB.prepare('SELECT id,actor_id AS actorId,action,target_id AS targetId,detail,created_at AS createdAt FROM app_audit ORDER BY created_at DESC,rowid DESC LIMIT 100').all();
+    // What was done here, and through the shared controls (runs, schedule, rules, code changes) from the page, the app, a
+    // chat or Telegram. The scheduler's own starts are no one's doing; a Telegram chat's number stays on the server.
+    const { results } = await env.DB.prepare(`SELECT * FROM (SELECT id,actor_id AS actorId,action,target_id AS targetId,detail,created_at AS createdAt
+        FROM app_audit WHERE action<>'workflow.run' ORDER BY created_at DESC,rowid DESC LIMIT 100)
+      UNION ALL SELECT * FROM (SELECT id,CASE WHEN actor LIKE 'telegram:%' THEN 'telegram' ELSE actor END,operation,target,json_object('status',status),created_at
+        FROM agent_control_event WHERE actor<>'scheduler' AND substr(operation,1,instr(operation,'.')) IN ('workflow.','schedule.','rules.','change.')
+        ORDER BY created_at DESC LIMIT 100)
+      ORDER BY createdAt DESC LIMIT 100`).all();
     return json({ events: results.map((row) => ({ ...row, detail: JSON.parse(String(row.detail)) })) });
   }
   // Explicit fail-closed gates for future operational adapters. No generic proxy or shared token reaches clients.

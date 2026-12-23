@@ -32,6 +32,10 @@ irreversible.
 | 3. What ran / was missed | every scheduled task ticked per day | ✅ Drive work-schedule sheet (`work-schedule`); a weekly "what failed / was fixed" message is not built |
 | 4. Cross-platform control app | Emerald Flutter frontend, required login and Phone Work | ✅ Live username auth/API, secure sessions and Android SMS/Agent mode migrated (23 Nov); private in-app chat connected (24 Nov), with central permission-checked controls shared by app/Telegram (25 Nov). Native runtime checks still require devices (`docs/apps/edots-app.md`) |
 
+23 Dec 2026: the **dashboard** is the owner's page for everything (`docs/apps/dashboard.md`): today and what needs the owner, the
+numbers, start / stop / rerun, schedule, one conversation, what may start without asking, settings, and code changes from
+words to live with one tap. Not in it yet: live / dry-run switches kept in GitHub variables, the eDots connectors screen.
+
 24 Nov app reliability: workspace sections now respect server permissions; approvals use atomic claims;
 overlapping phone jobs have independent storage; model outages fail app chat jobs.
 Provider/model selection stays visible in Auto mode. In-app update implementation is added; Cloudflare R2 is connected with a 2 GB storage reservation ceiling and operation cutoffs below the free allowance.

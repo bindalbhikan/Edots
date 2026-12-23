@@ -6,6 +6,7 @@ export const CONTROL_OPERATIONS = {
   "workflow.run": { permission: "workflows.run", changes: true, about: "Start an allowed working", fields: ["action", "inputs"] },
   "workflow.cancel": { permission: "workflows.run", changes: true, about: "Cancel a running working", fields: ["runId"] },
   "workflow.rerun": { permission: "workflows.run", changes: true, about: "Run a completed working again", fields: ["runId"] },
+  "workflow.steps": { permission: "workflows.read", changes: false, about: "Read the steps of one run", fields: ["runId"] },
   "schedule.list": { permission: "schedule.read", changes: false, about: "Read the effective schedule", fields: [] },
   "schedule.set": { permission: "agent.manage", changes: true, about: "Pause, resume or move a scheduled task to an existing trigger time", fields: ["id", "enabled", "cron", "revision"] },
   "model.get": { permission: "agent.tools.read", changes: false, about: "Read the shared model settings", fields: [] },
@@ -21,7 +22,25 @@ export const CONTROL_OPERATIONS = {
   "phones.block": { permission: "phone.manage", changes: true, about: "Block or unblock an SMS phone", fields: ["id", "blocked", "revision"] },
   "phoneAgents.list": { permission: "phone.manage", changes: false, about: "Read Agent mode phones", fields: [] },
   "phoneAgents.revoke": { permission: "phone.manage", changes: true, about: "Revoke an Agent mode phone", fields: ["id"] },
+  "rules.list": { permission: "agent.tools.read", changes: false, about: "Read which workings may start without asking", fields: [] },
+  // own: only the owner's own tap or command does it. A chat request (a model's words) and an extra chat are refused, they
+  // cannot even propose it (worker/changes.js, docs/apps/dashboard.md)
+  "rules.set": { permission: "agent.manage", changes: true, own: true, about: "Let a working start without asking, or make it ask first", fields: ["action", "ask"] },
+  "change.list": { permission: "agent.tools.read", changes: false, about: "Read the code changes: being built, ready, live", fields: [] },
+  "change.ask": { permission: "agent.manage", changes: true, about: "Ask for a code change; it comes back as a pull request", fields: ["request"] },
+  "change.check": { permission: "agent.manage", changes: true, about: "Run the checks of a code change", fields: ["pr"] },
+  "change.live": { permission: "agent.manage", changes: true, own: true, about: "Make a checked code change live", fields: ["pr", "sha"] },
+  "change.undo": { permission: "agent.manage", changes: true, own: true, about: "Take a live code change back", fields: ["pr"] },
+  "change.drop": { permission: "agent.manage", changes: true, own: true, about: "Throw a code change away", fields: ["pr"] },
 };
+
+// GitHub answers a start with 200 and the run's id (return_run_details), or with 204 where it does not name the run.
+export const accepted = (res) => res.status === 200 || res.status === 204;
+export async function startedRun(res) {
+  if (res.status !== 200) return null;
+  const id = String((await res.json().catch(() => null))?.workflow_run_id || "");
+  return /^[1-9][0-9]{0,19}$/.test(id) ? id : null;
+}
 
 export async function effectiveSchedule(database, schedule) {
   const { results } = await database.prepare("SELECT id,enabled,cron,revision FROM agent_schedule").all();
@@ -46,7 +65,7 @@ export async function effectiveSchedule(database, schedule) {
 // proposed to the owner chat; reads of keys, notes, models and phones are refused.
 export const EXTRA_CHAT_PERMISSIONS = ["workflows.read", "workflows.run", "schedule.read", "approvals.read", "approvals.decide"];
 
-export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose }) {
+export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose, changes }) {
   const fail = (status, message) => { throw new ControlError(status, message); };
   const ids = schedule.map((s) => s.id);
   if (ids.some((id) => typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) || new Set(ids).size !== ids.length) {
@@ -75,6 +94,20 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     return { source: "app", id: row.id, userId: row.id, name: row.name, permissions };
   }
   const can = (who, permission) => who.permissions.includes("*") || who.permissions.includes(permission);
+  // May this action start without asking? The owner's own rule (agent_rule), else agent.toml's `auto`. An action marked
+  // always_ask there (code changes, deploys, outside connector calls) always asks.
+  async function mayStart(env, name) {
+    const action = actions(env)[name];
+    if (!action || action.always_ask) return false;
+    const rule = await database(env)?.prepare("SELECT ask FROM agent_rule WHERE action=?").bind(name).first();
+    return rule ? !rule.ask : Boolean(action.auto);
+  }
+  async function rules(env) {
+    const { results } = await database(env).prepare("SELECT action,ask FROM agent_rule").all();
+    const own = new Map(results.map((r) => [r.action, Boolean(r.ask)]));
+    return Object.entries(actions(env)).map(([action, a]) => ({ action, about: a.about || "", workflow: a.workflow,
+      usual: a.always_ask || !a.auto, ask: Boolean(a.always_ask) || (own.get(action) ?? !a.auto), fixed: Boolean(a.always_ask) }));
+  }
   async function catalog(env, context) {
     const who = await actor(env, context);
     return {
@@ -103,7 +136,20 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
       out.auto = Boolean(action.auto);
       out.chat = Boolean(action.chat);
     }
-    if (["workflow.cancel", "workflow.rerun"].includes(operation) && !/^[1-9][0-9]{0,19}$/.test(String(args.runId || ""))) fail(400, "Choose a valid run.");
+    if (["workflow.cancel", "workflow.rerun", "workflow.steps"].includes(operation) && !/^[1-9][0-9]{0,19}$/.test(String(args.runId || ""))) fail(400, "Choose a valid run.");
+    if (operation === "rules.set") {
+      const available = actions(env), action = Object.hasOwn(available, args.action || "") ? available[args.action] : null;
+      if (!action) fail(400, "This working is not in the shared action catalog.");
+      if (typeof args.ask !== "boolean") fail(400, "Choose whether it asks first.");
+      if (action.always_ask) fail(400, "This one always asks first.");
+    }
+    if (operation === "change.ask") {
+      if (typeof args.request !== "string" || args.request.trim().length < 10 || args.request.trim().length > 4000) {
+        fail(400, "Describe the change in 10 to 4,000 characters.");
+      }
+    }
+    if (["change.check", "change.live", "change.undo", "change.drop"].includes(operation) && (!Number.isSafeInteger(args.pr) || args.pr < 1)) fail(400, "Choose a change from the list.");
+    if (operation === "change.live" && !/^[0-9a-f]{40}$/.test(String(args.sha || ""))) fail(400, "Refresh the change before making it live.");
     if (operation === "schedule.set") {
       if (!schedule.some((s) => s.id === args.id)) fail(400, "Unknown scheduled task.");
       if (typeof args.enabled !== "boolean" || !Number.isSafeInteger(args.revision) || args.revision < 0) fail(400, "Choose enabled state and current revision.");
@@ -115,12 +161,14 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     let who = await actor(env, context);
     const definition = CONTROL_OPERATIONS[operation];
     if (!definition) fail(403, "Your role does not allow this operation.");
+    if (definition.own && (context?.source === "job" || who.asksOwner)) fail(403, "Only you can do this yourself, on the dashboard.");
     if (!can(who, definition.permission)) {
       // a change an extra chat asked for runs only once someone allowed to make it approved it
       if (who.asksOwner && options.approver && can(options.approver, definition.permission)) who = options.approver;
       else if (!(who.asksOwner && definition.changes)) fail(403, "Your role does not allow this operation.");
     }
     const prepared = plan(env, operation, args);
+    if (operation === "workflow.run") prepared.auto = await mayStart(env, args.action);
     if (options.preview) return { preview: true, plan: prepared, message: "Preview only. Nothing was started or changed." };
     const toOwner = !can(who, definition.permission);
     if (definition.changes && (toOwner || !options.confirmed && !(operation === "workflow.run" && prepared.auto))) {
@@ -129,7 +177,7 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     }
     const event = crypto.randomUUID();
     if (definition.changes) await database(env).prepare("INSERT INTO agent_control_event(id,actor,operation,target,status,created_at) VALUES(?,?,?,?,'processing',?)")
-      .bind(event, who.id, operation, String(args.action || args.runId || args.id || operation), Date.now()).run();
+      .bind(event, who.id, operation, String(args.action || args.runId || args.id || args.pr || operation), Date.now()).run();
     try {
       let result;
       if (operation === "workflow.run") {
@@ -139,12 +187,14 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
           inputs.chat_id = `report:${event}`;
         }
         const r = await dispatch(env, prepared.workflow, inputs);
-        if (r.status !== 204) {
+        if (!accepted(r)) {
           const error = new ControlError(502,"GitHub did not confirm the run (" + r.status + "). Check run history before retrying.");
           error.retryable = r.status >= 400 && r.status < 500;
           throw error;
         }
-        result = { started: prepared.workflow, inputs: prepared.inputs };
+        const run = await startedRun(r);
+        result = { started: prepared.workflow, inputs: prepared.inputs, ...(run ? { run } : {}) };
+        await changes?.remember(env, who, prepared, run);
       } else if (["workflow.cancel", "workflow.rerun"].includes(operation)) {
         const r = await github(env, "/repos/" + repo + "/actions/runs/" + args.runId);
         if (!r.ok) fail(404, "The run could not be found.");
@@ -158,6 +208,27 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
         const changed = await github(env, "/repos/" + repo + "/actions/runs/" + args.runId + "/" + verb, { method: "POST" });
         if (![201, 202].includes(changed.status)) fail(502, "GitHub did not confirm " + verb + ". Check run history before retrying.");
         result = { [verb]: String(args.runId) };
+      } else if (operation === "workflow.steps") {
+        const r = await github(env, "/repos/" + repo + "/actions/runs/" + args.runId + "/jobs?per_page=30");
+        if (!r.ok) fail(r.status === 404 ? 404 : 502, "The run's steps could not be read.");
+        const state = (x) => x.status !== "completed" ? (x.status === "in_progress" ? "running" : "waiting")
+          : x.conclusion === "success" ? "done" : x.conclusion === "skipped" ? "skipped" : x.conclusion === "cancelled" ? "stopped" : "failed";
+        result = { runId: String(args.runId), jobs: ((await r.json()).jobs || []).map((j) => ({ name: j.name, state: state(j),
+          started: j.started_at || null, ended: j.completed_at || null,
+          steps: (j.steps || []).map((s) => ({ name: s.name, state: state(s), started: s.started_at || null, ended: s.completed_at || null })) })) };
+      } else if (operation === "rules.list") {
+        result = { rules: await rules(env) };
+      } else if (operation === "rules.set") {
+        const usual = !actions(env)[args.action].auto;
+        await (args.ask === usual
+          ? database(env).prepare("DELETE FROM agent_rule WHERE action=?").bind(args.action)
+          : database(env).prepare(`INSERT INTO agent_rule(action,ask,updated_at,updated_by) VALUES(?,?,?,?) ON CONFLICT(action)
+              DO UPDATE SET ask=excluded.ask,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
+            .bind(args.action, args.ask ? 1 : 0, Date.now(), who.id)).run();
+        result = { saved: true, action: args.action, ask: args.ask };
+      } else if (operation.startsWith("change.")) {
+        if (!changes) fail(503, "Code changes are not set up on this worker.");
+        result = await changes.run(env, who, operation, args);
       } else if (operation === "schedule.list") {
         result = { schedule: await effectiveSchedule(database(env), schedule) };
       } else if (operation === "schedule.set") {
@@ -182,5 +253,5 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
       throw error;
     }
   }
-  return { actor, catalog, execute, plan, can };
+  return { actor, catalog, execute, plan, can, mayStart, rules };
 }

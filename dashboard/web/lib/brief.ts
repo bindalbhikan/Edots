@@ -1,0 +1,112 @@
+// What Today says: the few things that need the owner, and the numbers worth a look. Every line comes from live data; what is
+// not known is left out, never guessed.
+import { clock, day, dayStart, monthOf, num, percent, rupees, share, toTime, when } from './format.ts';
+import { behindTheScenes, plainName } from './names.ts';
+import type { Mark } from './schedule.ts';
+import type { Approval, Change, Changes, Claim, MyntraAccount, Numbers, Run, Sale, Vms, Workspace } from './types.ts';
+
+export type Need =
+  | { kind: 'approval'; key: string; approval: Approval }
+  | { kind: 'change'; key: string; change: Change }
+  | { kind: 'failed'; key: string; title: string; run: Run }
+  | { kind: 'missed'; key: string; title: string; mark: Mark }
+  | { kind: 'login'; key: string; title: string; detail: string };
+
+export function needs(ws: Workspace, changes: Changes | undefined, marks: Mark[], now: number): Need[] {
+  const out: Need[] = [...ws.approvals].filter((a) => a.expires > now).sort((a, b) => a.expires - b.expires)
+    .map((approval) => ({ kind: 'approval', key: `approval-${approval.id}`, approval }));
+  for (const change of changes?.items || []) if (change.state === 'ready') out.push({ kind: 'change', key: change.key, change });
+  // a working that failed and has not worked since, for two days
+  for (const w of ws.workflows) {
+    if (w.status !== 'failed' || behindTheScenes(w.name)) continue;
+    const run = ws.runs.find((r) => r.workflow === w.name);
+    if (run?.status === 'failed' && now - Date.parse(run.started) < 2 * 86_400_000) out.push({ kind: 'failed', key: `run-${run.id}`, title: `${plainName(w.name)} failed`, run });
+  }
+  for (const mark of marks) if (mark.state === 'missed') out.push({ kind: 'missed', key: `missed-${mark.key}`, title: `${plainName(mark.name)} did not start at ${clock(mark.at)}`, mark });
+  // the phone is off when nobody needs it; a saved portal login that is gone stops that account's reports
+  for (const c of ws.connections) {
+    if (!c.available && !/phone/i.test(c.name)) out.push({ kind: 'login', key: `login-${c.name}`, title: `${c.name} is signed out`, detail: 'Its reports stop until the login is saved again.' });
+  }
+  return out;
+}
+
+/** The sentence under the greeting, in parts: each count carries the mark it counts, so it also explains the panel. */
+export function dayParts(marks: Mark[]): { state?: Mark['state']; text: string }[] {
+  const said = (states: [Mark['state'], (n: number) => string][]) => states.map(([state, text]) => ({ state, n: marks.filter((m) => m.state === state).length, text })).filter((p) => p.n).map((p) => ({ state: p.state, text: p.text(p.n) }));
+  const joined = (parts: { state?: Mark['state']; text: string }[]) => parts.flatMap((p, i) => (i ? [{ text: i === parts.length - 1 ? ' and ' : ', ' }, p] : [p]));
+  const past = said([['done', (n) => `${num(n)} done`], ['failed', (n) => `${num(n)} failed`], ['missed', (n) => `${num(n)} did not start`], ['stopped', (n) => `${num(n)} stopped`]]);
+  const rest = said([['running', (n) => `${num(n)} running now`], ['next', (n) => `${num(n)} still to come`]]);
+  if (!marks.some((m) => m.state === 'next')) rest.push({ text: 'nothing more is planned today' } as (typeof rest)[number]);
+  return [...(past.length ? [...joined(past), { text: ' so far' }] : [{ text: 'Nothing has run yet today' }]), { text: rest.length > 1 ? ', ' : ' and ' }, ...joined(rest), { text: '.' }];
+}
+export const daySentence = (marks: Mark[]) => dayParts(marks).map((p) => p.text).join('');
+export const greeting = (hour: number) => (hour < 4 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
+
+// ------------------------------------------------------------------ headline figures (Today and the top of Numbers)
+
+export interface Headline { key: string; topic: string; label: string; value: string; note: string; trend?: 'up' | 'down' }
+export const saleTotal = (d: Sale['days'][number]) => Object.values(d.gross || {}).reduce<number>((a, v) => a + (v ?? 0), 0);
+export const partly = (d: Sale['days'][number]) => Object.values(d.gross || {}).some((v) => v == null);
+export const vmsTotals = (codes: Vms['days'][number]['codes']) => Object.values(codes).reduce<[number, number]>((a, [o, v]) => [a[0] + o, a[1] + v], [0, 0]);
+export const sameMonth = (a: string, b: string) => a.slice(0, 7) === b.slice(0, 7);
+
+export function headlines(n: Numbers, now: number): Headline[] {
+  const out: Headline[] = [];
+  const sold = n.sale?.days?.filter((d) => saleTotal(d) > 0);
+  if (n.sale && sold?.length) {
+    const last = sold.at(-1)!, before = sold.at(-2), change = before && !partly(last) && !partly(before) ? share(saleTotal(last) - saleTotal(before), saleTotal(before)) : null;
+    const month = n.sale.days.filter((d) => sameMonth(d.date, n.sale!.day)).reduce((a, d) => a + saleTotal(d), 0);
+    out.push({ key: 'sale', topic: 'sale', label: `Units sold on ${day(last.date)}`, value: num(saleTotal(last)) + (partly(last) ? '*' : ''), trend: change === null ? undefined : change < 0 ? 'down' : 'up',
+      note: `${change === null ? '' : `${percent(Math.abs(change))} ${change < 0 ? 'less' : 'more'} than the day before. `}${num(month)} this month` });
+  }
+  const scan = n.vms?.days?.at(-1);
+  if (n.vms && scan) {
+    const [orders, seen] = vmsTotals(scan.codes), month = n.vms.days.filter((d) => sameMonth(d.date, n.vms!.day)).map((d) => vmsTotals(d.codes));
+    out.push({ key: 'vms', topic: 'vms', label: `VMS on ${day(scan.date)}`, value: percent(share(seen, orders)),
+      note: `${num(seen)} of ${num(orders)} orders have a packing video. ${percent(share(month.reduce((a, m) => a + m[1], 0), month.reduce((a, m) => a + m[0], 0)))} this month` });
+  }
+  if (n.ajio_tat) {
+    const late = n.ajio_tat.pickup_pending.filter((p) => p.over).length, due = n.ajio_tat.pickup_pending.length - late;
+    out.push({ key: 'pickup', topic: 'ajio-tat', label: 'AJIO pickups past their time', value: num(late), note: `${num(due)} more are due` });
+  }
+  if (n.ajio_spf) {
+    out.push({ key: 'ajio-spf', topic: 'ajio-spf', label: 'AJIO returns still open', value: num(n.ajio_spf.open),
+      note: `${rupees(n.ajio_spf.open_by_age.reduce((a, b) => a + b.value, 0))} invoice value, ${num(n.ajio_spf.open_with_ticket)} with a ticket` });
+  }
+  const accounts = Object.values(n.myntra_spf?.accounts || {});
+  if (accounts.length) {
+    const all = allAccounts(accounts), claim = all.claims.ELIGIBLE || { count: 0, value: 0 };
+    const part = claim.valued != null && claim.valued < claim.count ? ` for ${num(claim.valued)} of them` : '', value = worth(claim);
+    out.push({ key: 'myntra-spf', topic: 'myntra-spf', label: 'Myntra returns to claim now', value: num(claim.count), note: `${value === '—' ? 'Their order value is not known yet' : `${value} order value${part}`}. ${num(all.final.Open || 0)} returns open` });
+  }
+  const all = n.returns?.portals?.find((p) => p.portal === 'ALL PORTAL');
+  if (n.returns && all) {
+    out.push({ key: 'returns', topic: 'returns', label: `Return rate, ${/^\d{4}-\d{2}$/.test(n.returns.month || '') ? monthOf(n.returns.month!) : n.returns.month || day(now)}`, value: percent(all.rate), note: `${num(all.returned)} of ${num(all.sold)} units, all portals` });
+  }
+  return out;
+}
+
+/** What a group of claims is worth: a dash when not one of its order amounts is known, never ₹0. */
+export const worth = (c?: Claim) => (c?.count && (c.valued === 0 || !c.value) ? '—' : rupees(c?.value || 0));
+
+/** Every Myntra account added up. */
+export function allAccounts(accounts: MyntraAccount[]): MyntraAccount {
+  const t: MyntraAccount = { rows: 0, not_worked: 0, final: {}, received_by: {}, claims: {}, open_age: {}, months: [] };
+  const months = new Map<string, MyntraAccount['months'][number]>();
+  for (const a of accounts) {
+    t.rows += a.rows; t.not_worked! += a.not_worked || 0;
+    for (const [k, v] of Object.entries(a.final)) t.final[k] = (t.final[k] || 0) + v;
+    for (const [k, v] of Object.entries(a.received_by)) t.received_by[k] = (t.received_by[k] || 0) + v;
+    for (const [k, v] of Object.entries(a.claims)) { const c = (t.claims[k] ||= { count: 0, value: 0, valued: 0 }); c.count += v.count; c.value += v.value; c.valued = (c.valued || 0) + (v.valued ?? 0); }
+    for (const [k, v] of Object.entries(a.open_age)) { const c = (t.open_age[k] ||= { count: 0, value: 0 }); c.count += v.count; c.value += v.value; }
+    for (const m of a.months) { const c = months.get(m.month) || { month: m.month, returns: 0, open: 0, received: 0 }; months.set(m.month, { month: m.month, returns: c.returns + m.returns, open: c.open + m.open, received: c.received + m.received }); }
+  }
+  t.months = [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
+  return t;
+}
+
+/** "Updated yesterday, 3:34 PM"; a day report more than a day and a half old is marked. */
+export function freshness(published: string | undefined, now: number) {
+  const at = toTime(published);
+  return at === null ? null : { text: `Updated ${when(at, now).replace(/^(Yesterday)/, (m) => m.toLowerCase())}`, old: now - at > 36 * 3_600_000 && dayStart(at) < dayStart(now) };
+}

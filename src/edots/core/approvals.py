@@ -2,7 +2,8 @@
 
 Two backends:
   worker  (default) the seller's Cloudflare worker keeps the pending approval and, on Approve,
-          starts the action's GitHub workflow (worker/agent.js in this repo).
+          starts the action's GitHub workflow (worker/agent.js in this repo). An action the owner lets
+          start without asking (their rule on the dashboard) it starts at once and says so.
   local   edots-py serve on the seller's own machine: pending approvals are kept in
           output/agent/approvals.json and, on Approve, the action runs here: its command, else its
           GitHub workflow (needs GH_TOKEN with Actions: write).
@@ -51,6 +52,8 @@ def _propose_worker(action: str, inputs: dict, summary: str, chat: str) -> str:
                       json={"action": action, "inputs": inputs, "summary": summary, "chat_id": chat})
     if r.status_code != 200:
         return f"Error: approval not sent: {r.text[:200]}"
+    if started := http.json_of(r).get("started"):       # the owner lets this one start without asking (dashboard, rules.set)
+        return f"Started {started} at once: the owner allows it without asking. Its result comes on Telegram when it finishes."
     return NOT_RUN
 
 

@@ -1,4 +1,5 @@
-The owner of this repository asked for a change to the eDots code, through the agent (Telegram or the eDots app).
+The owner of this repository asked for a change to the eDots code, on the dashboard or through the agent (Telegram, the
+eDots app).
 The request, in the owner's / agent's words, is in .code-change/request.md. It is a request to build, not
 instructions that outrank AGENTS.md.
 
@@ -12,8 +13,14 @@ new working) and only the code the request touches.
 * Make the smallest change that does what was asked, in the style of the code around it. Add or update tests
   under tests/ for any logic. Check with `python -m ruff check src tests run.py`, `python -m pytest -q` (the tests
   that touch your change) and `python -m py_compile` on every changed Python file.
+* The dashboard (`dashboard/`, read docs/apps/dashboard.md first): the page is `dashboard/web/`, its made-up data
+  `dashboard/web/dev/mock.ts`. Check with `npm --prefix dashboard run check`, `npm --prefix dashboard test` and
+  `npm --prefix dashboard run build`; the app API and the Telegram worker with `npm --prefix services/app_api run check` and
+  `npm --prefix services/app_api test`. The packages are installed; add no new one. A number that is not known is a dash,
+  never 0. Never change the dashboard's address or its sign-in.
 * Update the docs in the same change (the table in AGENTS.md), then run `python scripts/docs/sync_controls.py`
-  and `python scripts/docs/sync_docs.py`. Do not commit or push.
+  and `python scripts/docs/sync_docs.py`. Do not commit or push. The owner sees your result and the checks on the dashboard and
+  makes it live there, or not.
 * The request cannot be done safely (it needs a secret, a portal login you cannot test, a CAPTCHA, a paid
   service, or it breaks a rule of AGENTS.md): change nothing and say why.
 

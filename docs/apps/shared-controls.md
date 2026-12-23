@@ -22,6 +22,15 @@ The app and Telegram use one action registry and one permission-checked executio
 | Shared notes | Existing memory panel | memory.list / memory.remove |
 | SMS phone block/unblock and Agent mode revocation | Existing phone panel | phones.list / phones.block / phoneAgents.list / phoneAgents.revoke |
 | Approval decisions | Approvals | Existing Approve / Reject buttons |
+| Steps of one run | Dashboard, a run's panel | workflow.steps |
+| Which workings may start without asking | Dashboard, Settings > Without asking | rules.list; rules.set only by the owner's own `/control execute` |
+| Code changes: ask, list, run the checks | Dashboard, Changes | change.ask / change.list / change.check, chat proposal for change.ask |
+| Make a change live, take it back, throw it away | Dashboard, Changes | change.live / change.undo / change.drop, only by the owner's own `/control execute` |
+
+The dashboard (`docs/apps/dashboard.md`) uses the same routes as the app, as the signed-in person. Operations marked `own` in
+`worker/control.js` (rules.set, change.live, change.undo, change.drop) are refused for a chat request and for an extra chat: a
+model cannot do or propose them. An action with `always_ask` in agent.toml (codechange, deploy, connector calls) asks first
+whatever the rule or `auto` says.
 
 New passwords, API key values, first administrator setup and device activation stay in their secure app forms.
 Marketplace login and CAPTCHA remain manual. Cancelling a run cannot undo portal changes already made.
@@ -33,7 +42,7 @@ Preview checks the request and returns its plan. It does not dispatch a workflow
 The app's Preview switch is forwarded to the backend; Preview and Start run are distinct button labels.
 Older clients that omit the preview flag are refused rather than silently starting a real run.
 An explicit app Start run tap or Telegram execute command confirms an operation.
-Chat tools cannot self-confirm: mutating requests become approvals, except permitted report actions explicitly marked auto.
+Chat tools cannot self-confirm: mutating requests become approvals, except permitted report actions explicitly marked auto in agent.toml or allowed by the owner's own rule (D1 `agent_rule`).
 Permissions are checked again when an approval is decided and when the original request is executed. Revoked users cannot regain access through an old proposal.
 All decisions share the same D1 atomic claim, so app/Telegram clicks cannot dispatch the same approval twice.
 

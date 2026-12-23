@@ -1,0 +1,218 @@
+// The page as a person uses it: signing in, reading, and every kind of change. The server is web/dev/mock.ts.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { App } from '../web/app.tsx';
+import { answer, owner } from '../web/dev/mock.ts';
+import { client } from '../web/lib/data.ts';
+import type { User } from '../web/lib/types.ts';
+
+type Sent = { method: string; path: string; body: any };
+let sent: Sent[] = [], instead: (r: Sent) => { status: number; value: unknown } | undefined = () => undefined;
+const asked = (path: string, method = 'GET') => sent.filter((s) => s.path.split('?')[0] === path && s.method === method);
+const changed = () => sent.filter((s) => s.method !== 'GET' && !(s.path === '/api/agent/control' && /\.(list|steps)$/.test(s.body.operation)));
+
+beforeEach(() => {
+  sent = []; instead = () => undefined;
+  answer('POST', '/api/session', {});                  // signed in, unless a test says otherwise
+  localStorage.clear(); history.replaceState(null, '', '/');
+  // jsdom has no top layer
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  HTMLElement.prototype.showPopover = HTMLElement.prototype.hidePopover = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    const r: Sent = { method: init.method || 'GET', path, body: init.body ? JSON.parse(String(init.body)) : undefined };
+    sent.push(r);
+    const { status, value } = instead(r) || answer(r.method, path, r.body);
+    return new Response(JSON.stringify(value), { status });
+  });
+  vi.spyOn(console, 'error').mockImplementation((...a) => { throw new Error(`console.error: ${a.join(' ')}`); });
+});
+afterEach(() => { cleanup(); client.clear(); vi.unstubAllGlobals(); });
+
+const open = (at = '/') => { history.replaceState(null, '', at); return render(<QueryClientProvider client={client}><App /></QueryClientProvider>); };
+const as = (user: Partial<User> | null, link = false) => { instead = (r) => (r.path === '/api/session' && r.method === 'GET' ? (link ? { status: 200, value: { link: true } } : user ? { status: 200, value: { user: { ...owner, ...user } } } : { status: 401, value: { error: 'Sign in to continue.' } }) : undefined); };
+const press = async (name: RegExp | string, where: ReturnType<typeof within> | typeof screen = screen) => { const b = await where.findByRole('button', { name }); await act(async () => { fireEvent.click(b); }); };
+const rail = () => within(screen.getAllByRole('navigation', { name: 'Pages' })[0]);
+
+describe('the door', () => {
+  test('a wrong password says so, the right one opens Today', async () => {
+    as(null);
+    open();
+    fireEvent.change(await screen.findByLabelText('Username'), { target: { value: ' asha ' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
+    await press('Sign in');
+    expect((await screen.findByRole('alert')).textContent).toBe('The username or password is not right.');
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'right one' } });
+    await press('Sign in');
+    expect(await screen.findByRole('heading', { level: 1, name: /Asha$/ })).toBeTruthy();
+    expect(asked('/api/session', 'POST').at(-1)!.body).toEqual({ username: 'asha', password: 'right one' });
+    fireEvent.click(rail().getByText('Settings'));
+    await press('Sign out on this device');
+    expect(await screen.findByLabelText('Username')).toBeTruthy();
+    expect(client.getQueryCache().getAll().map((q) => q.queryKey[0])).toEqual(['session']);      // nothing of theirs is left
+  });
+  test('a Telegram link shows the numbers and nothing else', async () => {
+    as(null, true);
+    open('/workings');
+    expect(await screen.findByText('Units a day in', { exact: false })).toBeTruthy();
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Numbers', 'Sign in']);
+    expect(new Set(sent.map((s) => s.path))).toEqual(new Set(['/api/session', '/api/data']));
+  });
+  test('someone without a role waits', async () => {
+    as({ status: 'pending', permissions: [], roleId: 'pending' });
+    open();
+    expect(await screen.findByRole('heading', { name: 'Almost there' })).toBeTruthy();
+    expect(sent).toHaveLength(1);
+  });
+  test('a role sees and asks only for what it may', async () => {
+    as({ permissions: ['app.access', 'reports.read', 'workflows.read', 'schedule.read'] });
+    open('/workings');
+    await screen.findByRole('heading', { name: 'Daily sale' });
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', 'Numbers', 'Workings', 'Schedule', 'Settings']);
+    expect(screen.queryByRole('button', { name: /^Run / })).toBeNull();
+    fireEvent.click(rail().getByText('Schedule'));
+    await screen.findByRole('heading', { name: '10:00 AM' });
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(sent.some((s) => /chat|settings|keys|admin/.test(s.path) || s.method !== 'GET')).toBe(false);
+  });
+});
+
+test('every page and panel opens without an error, with one title and a name on every control', async () => {
+  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+    ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
+  for (const at of pages) {
+    open(at);
+    await waitFor(() => { expect(screen.queryAllByRole('status', { hidden: true }).filter((s) => /^Loading/.test(s.textContent || ''))).toEqual([]); expect(document.querySelectorAll('h1')).toHaveLength(1); }, { timeout: 3000 });
+    for (const control of document.querySelectorAll('button, a, input, select, textarea')) {
+      if ((control as HTMLElement).hidden) continue;
+      const name = control.getAttribute('aria-label') || control.textContent || (control as HTMLInputElement).labels?.[0]?.textContent;
+      expect(name?.trim(), `${at}: ${control.outerHTML.slice(0, 120)}`).toBeTruthy();
+    }
+    cleanup();
+  }
+  expect(changed()).toEqual([]);                       // looking around never changes anything
+});
+
+describe('what needs you', () => {
+  test('approving answers that one request, once', async () => {
+    open();
+    expect(document.title).toBeDefined();
+    const row = (await screen.findByRole('heading', { name: 'OMSGuru inventory push asks to start' })).closest('li')!;
+    await press('Approve', within(row));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'OMSGuru inventory push asks to start' })).toBeNull());
+    expect(changed()).toEqual([{ method: 'POST', path: '/api/approvals/decide', body: { id: 'aa11bb22cc33', approve: true } }]);
+  });
+  test('a refusal is shown in the server\'s words', async () => {
+    instead = (r) => (r.path === '/api/workflows/run' ? { status: 409, value: { error: 'It is running already.' } } : undefined);
+    open('/?working=sale');
+    await press('Start');
+    expect(await screen.findByText('It is running already.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
+  });
+});
+
+describe('changing things', () => {
+  test('a working starts with the settings filled in, and then shows its run', async () => {
+    open('/workings');
+    await press('Run Daily sale');
+    const from = await screen.findByLabelText(/^From/);
+    expect(from.getAttribute('type')).toBe('date');
+    fireEvent.change(from, { target: { value: '2026-12-01' } });
+    await press('Start');
+    await waitFor(() => expect(location.search).toMatch(/^\?run=\d+$/));
+    expect(await screen.findByText('Run the working')).toBeTruthy();
+    expect(changed()).toEqual([{ method: 'POST', path: '/api/workflows/run', body: { action: 'sale', inputs: { from: '2026-12-01' }, preview: false } }]);
+  });
+  test('pausing asks first, resuming does not; both carry the revision seen', async () => {
+    open('/schedule');
+    const sale = await screen.findByRole('switch', { name: 'Daily sale at 3:30 PM' });
+    fireEvent.click(sale);
+    await press('Cancel');
+    expect(changed()).toEqual([]);
+    fireEvent.click(sale);
+    await press('Pause it');
+    await waitFor(() => expect((screen.getByRole('switch', { name: 'Daily sale at 3:30 PM' }) as HTMLInputElement).checked).toBe(false));
+    fireEvent.click(screen.getByRole('switch', { name: 'Daily sale at 3:30 PM' }));
+    await waitFor(() => expect((screen.getByRole('switch', { name: 'Daily sale at 3:30 PM' }) as HTMLInputElement).checked).toBe(true));
+    expect(changed().map((s) => [s.body.operation, s.body.args.enabled, s.body.args.revision, s.body.confirmed])).toEqual([['schedule.set', false, 0, true], ['schedule.set', true, 1, true]]);
+  });
+  test('a change goes live only after a second yes, and exactly as it was checked', async () => {
+    open('/changes');
+    await press('Make it live');
+    await press('Cancel');
+    expect(changed()).toEqual([]);
+    await press('Make it live');
+    await press('Make it live', within(screen.getByRole('dialog', { name: 'Make it live?' })));
+    await waitFor(() => expect(changed()).toHaveLength(1));
+    expect(changed()[0].body).toEqual({ operation: 'change.live', args: { pr: 12, sha: 'c0ffee'.padEnd(40, '0') }, preview: false, confirmed: true });
+  });
+  test('a change that failed its checks cannot be made live', async () => {
+    open('/changes?open=pr-11');
+    const row = (await screen.findByText('Read the new column of the courier file')).closest('li')!;
+    await within(row).findByRole('button', { name: 'Run the checks again' });
+    expect(within(row).queryByRole('button', { name: 'Make it live' })).toBeNull();
+  });
+  test('asking for a change from a failed run brings the cause along', async () => {
+    open();
+    const row = (await screen.findByRole('heading', { name: 'Myntra ads report failed' })).closest('li')!;
+    await press('What happened', within(row));
+    await press('Ask for a fix');
+    const box = await screen.findByLabelText('What should change?') as HTMLTextAreaElement;
+    expect(box.value).toContain('Myntra ads report failed');
+    expect(box.value).toContain('The portal asked for a new sign-in, so no report was read.');
+    await press('Ask for it');
+    await waitFor(() => expect(changed().map((s) => s.body.operation)).toEqual(['change.ask']));
+  });
+  test('a working that posts on a portal may start alone only after a clear yes', async () => {
+    open('/settings/alone');
+    const name = /OMSGuru inventory push may start without asking/;
+    fireEvent.click(await screen.findByRole('switch', { name }));
+    await press('Let it start');
+    await waitFor(() => expect(changed().map((s) => s.body.args)).toEqual([{ action: 'invpush', ask: false }]));
+    expect(screen.queryByRole('switch', { name: /Code change/ })).toBeNull();           // that one always asks
+  });
+});
+
+describe('the conversation', () => {
+  test('Enter asks eDots; the wait can be stopped', async () => {
+    open();
+    const box = await screen.findByRole('combobox', { name: /Ask, or tell eDots/ }) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'How was yesterday?' } });
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    expect(await screen.findByText(/Working on it|Starting/)).toBeTruthy();
+    expect(box.value).toBe('');
+    await press('Stop');
+    await waitFor(() => expect(screen.getByText('Stopped.')).toBeTruthy());
+    expect(changed().map((s) => [s.method, s.path, s.body?.text])).toEqual([['POST', '/api/agent/chat', 'How was yesterday?'], ['DELETE', '/api/agent/chat', undefined]]);
+  });
+  test('a working named in the box opens its form and starts nothing', async () => {
+    open();
+    const box = await screen.findByRole('combobox', { name: /Ask, or tell eDots/ });
+    await screen.findByRole('heading', { name: 'Needs you' });
+    fireEvent.change(box, { target: { value: 'vms' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Run Myntra VMS report/ }));
+    expect(await screen.findByRole('dialog', { name: 'Myntra VMS report' })).toBeTruthy();
+    expect(changed()).toEqual([]);
+  });
+  test('an answer is text: markup in it never becomes part of the page', async () => {
+    const now = Date.now();
+    instead = (r) => (r.path === '/api/agent/chat' ? { status: 200, value: { messages: [{ id: 'x', question: '<b>hi</b>', answer: 'See **this**:\n- <img src=x onerror=alert(1)>\n- `a<b`\nhttps://example.test/a.', status: 'completed', created_at: now, updated_at: now }] } } : undefined);
+    open('/?ask=1');
+    const log = (await screen.findAllByRole('log'))[0];
+    await within(log).findByText('this');
+    expect(log.querySelector('img, script, b')).toBeNull();
+    expect(log.querySelector('strong')!.textContent).toBe('this');
+    expect(log.textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(within(log).getByRole('link').getAttribute('href')).toBe('https://example.test/a');
+  });
+});
+
+test('a figure that is not known is a dash and a star, never a zero', async () => {
+  open('/numbers/sale');
+  const today = (await screen.findByRole('heading', { name: 'Today so far' })).closest('section')!;
+  expect(within(today).getByText('MEESHO').closest('tr')!.textContent).toBe('MEESHO—');
+  const month = screen.getByRole('heading', { name: /^Channels/ }).closest('section')!;
+  expect(within(month).getByText('MEESHO').closest('tr')!.textContent).toMatch(/^MEESHO[\d,]+\*/);
+});

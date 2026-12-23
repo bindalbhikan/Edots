@@ -13,7 +13,7 @@ Once an administrator exists the route answers 409 for good. Or, from the owner'
 It asks for the name, username and password (hidden), registers through the API, then promotes the account with
 wrangler. The password never reaches a file or a log.
 
-A Cloudflare Worker (TypeScript) that the Flutter app (`apps/edots_app`) talks to. It runs on Cloudflare's
+A Cloudflare Worker (TypeScript) that the Flutter app (`apps/edots_app`) and the dashboard (`docs/apps/dashboard.md`, by service binding) talk to. It runs on Cloudflare's
 own runtime (workerd), never on Node; Node only runs the tools on a PC or in CI (wrangler, tsc, tests).
 
 ## One D1 database, two workers
@@ -23,6 +23,7 @@ The database is called `ultron`. Its tables come from `services/app_api/migratio
 
 | Migration | Tables | Used by |
 |---|---|---|
+| `0020_dashboard.sql` | `agent_cache` (GitHub's answers for seconds), `agent_change` (code changes asked for, in the owner's words), `agent_rule` (what may start without asking), `app_chat_job.run_id`, OpenRouter keys in `api_key`, an index for the activity list | the Telegram worker; the app API adds keys and reads the activity |
 | `0013_sms_phone_token.sql` | `sms_phone.token_hash` (SHA-256 of each SMS-only phone's own token) and `approved` (the phones of before stay approved); `request_limit`, requests per client address and window (`worker/guard.js`) | the Telegram worker registers phones and counts; the app API approves |
 | `0014_dashboard_login.sql` | `dashboard_login`, the one-time dashboard sign-in links already used (claimed with one INSERT) | the dashboard worker |
 | `0015_schedule_ids.sql` | moves `agent_schedule` / `agent_schedule_history` rows from the old keys (a hash of a run's fields) to each run's fixed `id` in `worker/src/worker.js` SCHEDULE | the Telegram worker |
@@ -55,16 +56,16 @@ through this API, with a signed-in user's session and permissions.
 Only an administrator gives the admin role or a role with `users.manage` / `roles.manage`, takes it away
 from someone, or edits a role that has (or would get) those rights; only an administrator changes their
 own access or role (`requireGrant`, `requireNotSelf` in `src/access.ts`; 403 otherwise).
-| `GET /api/admin/audit` | `users.manage` | the last 100 changes |
+| `GET /api/admin/audit` | `users.manage` | the last 100 things people did: `app_audit` here, and the shared controls' `agent_control_event` (runs, schedule, rules, code changes; not the scheduler's own starts). A Telegram chat is only `telegram`, never its number |
 | `GET /api/agent/settings` | `agent.tools.read` | model (`auto` or `provider:model`), tier (`smart` / `fast`), provider order, revision |
 | `PUT /api/agent/settings` | `agent.manage` | save them; a stale revision is refused (409) |
 | `GET /api/agent/keys`; `POST` (provider, key, label); `PATCH /<id>` (move up / down, reset); `DELETE /<id>` | `agent.tools.read` to list, `agent.manage` to change | the agent's model API keys, several per provider; listed by their last four characters only |
 | `GET /api/agent/models` | `agent.tools.read` | each provider's models (the model picker). The app API reads them from the provider's own `GET /models` with one of its keys: at once when a key is added, again when the list is a day old. The list is replaced, so a new model appears and a retired one goes; only chat models are kept |
 | `POST /api/agent/models/refresh` | `agent.manage` | read every provider's list again now (the **Refresh models** button) |
-| `GET /api/workspace` | `app.access` | the live workspace from the Telegram worker (`worker/agent.js` `/api/app/workspace`, 2 minute cache): GitHub workflows with their last run, the last 40 runs, pending approvals, the reports' publish times, portal sessions and the Agent mode phone (time only, never cookies), and the cron schedule |
+| `GET /api/workspace` | `app.access` | the live workspace from the Telegram worker (`worker/agent.js` `/api/app/workspace`, kept 12 seconds while something runs, else 45): GitHub workflows with their last run, every run of today and at least the last 40 (with why a failed one failed), pending approvals, the reports' publish times, portal sessions and the Agent mode phone (time only, never cookies), and the cron schedule |
 | `POST /api/workflows/run` (action) | `workflows.run` | start a working in the worker's `AGENT_ACTIONS`; the tap is the approval; Telegram is told who started it; audited |
 | `POST /api/approvals/decide` (id, approve) | `approvals.decide` | approve or decline a pending agent proposal, as a tap on Telegram would; audited |
-| `GET/POST /api/agent/chat` (text) | `agent.chat` | last 30 private questions / queue a question of 1-2000 characters; identity comes from the session, never the body; the existing Python agent answers asynchronously |
+| `GET/POST/DELETE /api/agent/chat` (text) | `agent.chat` | last 30 private questions / queue a question of 1-2000 characters / stop the one being answered; identity comes from the session, never the body; the existing Python agent answers asynchronously |
 | `GET /api/agent/memory?kind=&search=` | `agent.tools.read` | the agent's notes, newest first (200), and the count of each kind |
 | `DELETE /api/agent/memory/<id>` | `memory.manage` | drop one note (audited) |
 | `GET /api/admin/phones` | `phone.manage` | the SMS-only phones, newest first: name, first / last seen, SMS sent, app version, blocked, approved (false: registered, waiting to be allowed) |

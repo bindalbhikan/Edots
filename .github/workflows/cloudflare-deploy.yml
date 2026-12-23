@@ -44,7 +44,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: services/app_api/package-lock.json
+          cache-dependency-path: |
+            services/app_api/package-lock.json
+            dashboard/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: services/app_api
       - name: What to deploy
@@ -82,10 +84,37 @@ jobs:
             openssl rand -hex 32 | "$w" secret put CONNECTORS_SECRET > /dev/null
             echo "CONNECTORS_SECRET made and set"
           fi
+      # the page is built here (dashboard/web -> dashboard/dist, never in git), then sent with its Worker
       - name: Dashboard
         if: steps.want.outputs.dashboard == '1'
         working-directory: dashboard
-        run: ../services/app_api/node_modules/.bin/wrangler deploy
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          ../services/app_api/node_modules/.bin/wrangler deploy
+      # The owner's page answers at all times (owner, 23 Dec 2026). A new version that does not is taken back at once: the one
+      # before it is live again, this run fails, and Telegram says so. A made-up session answers 401 only when the page's
+      # server and the app API behind it are both up.
+      - name: The dashboard answers
+        if: steps.want.outputs.dashboard == '1' || steps.want.outputs.app_api == '1'
+        working-directory: dashboard
+        env:
+          NEW_PAGE: ${{ steps.want.outputs.dashboard }}
+          NEW_API: ${{ steps.want.outputs.app_api }}
+        run: |
+          page=$(sed -n 's/^DASHBOARD_PAGE *= *"\(.*\)"/\1/p' ../worker/wrangler.toml)
+          mark='<div id="root">'
+          if [ "$NEW_PAGE" = 1 ]; then mark=$(grep -o '/assets/index-[^"]*\.js' dist/index.html | head -n 1); fi
+          for try in $(seq 12); do
+            sleep 5
+            code=$(curl -s -o /dev/null --max-time 15 -w '%{http_code}' -H 'Cookie: __Host-edots=check' "$page/api/session") || true
+            if curl -sf --max-time 15 "$page/" | grep -qF -- "$mark" && [ "$code" = 401 ]; then echo "It answers (try $try)"; exit 0; fi
+          done
+          echo "::error::The new version does not answer (last answer: $code). The one before it is put back."
+          wrangler=$PWD/../services/app_api/node_modules/.bin/wrangler
+          if [ "$NEW_PAGE" = 1 ]; then "$wrangler" rollback --yes -m "It did not answer after the deploy" || true; fi
+          if [ "$NEW_API" = 1 ]; then (cd ../services/app_api && "$wrangler" rollback --yes -m "It did not answer after the deploy") || true; fi
+          exit 1
       - name: Telegram
         if: always()
         env:
