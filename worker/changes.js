@@ -88,7 +88,7 @@ export function makeChanges({ repo, github, dispatch, database, cached, keep }) 
     }
     for (const run of built) {
       if (shown.has(run.id) || asks.has(run.id)) continue;
-      items.push({ key: `run-${run.id}`, state: run.state === "running" ? "building" : "not_done", title: "A code change asked outside the dashboard",
+      items.push({ key: `run-${run.id}`, state: run.state === "running" ? "building" : "not_done", title: "A change asked in a chat or on GitHub",
         kind: "asked", at: Date.parse(run.started), updated: Date.parse(run.ended || run.started), run });
     }
     items.sort((a, b) => b.updated - a.updated);

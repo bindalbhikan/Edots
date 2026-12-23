@@ -6,6 +6,7 @@ import { can, client, useNumbers, useSession, useWorkspace } from './lib/data.ts
 import { dockChat, useOpen } from './lib/open.ts';
 import { NAV, settingsFor } from './lib/pages.ts';
 import type { Session, User } from './lib/types.ts';
+import { Block, PageHead } from './ui/blocks.tsx';
 import { Button, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
 import { Changes } from './views/changes.tsx';
 import { Numbers } from './views/numbers/index.tsx';
@@ -103,10 +104,9 @@ function Shell({ session }: { session: Session }) {
 /** On a phone: the pages that do not fit the bar. */
 const More = ({ pages, me }: { pages: typeof NAV; me?: User }) => (
   <div className="page">
-    <h1>More</h1>
-    <ul className="rows paper-list">{pages.filter((p) => p.to === '/schedule').map(({ to, label, icon: Icon }) => <li key={to}><Link href={to} className="row-link"><Icon size={20} aria-hidden />{label}</Link></li>)}</ul>
-    <h2>Settings</h2>
-    <ul className="rows paper-list">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack">{s.label}<small className="quiet">{s.about}</small></span></Link></li>)}</ul>
+    <PageHead title="More" />
+    {pages.some((p) => p.to === '/schedule') ? <Block title="Pages"><ul className="lines">{pages.filter((p) => p.to === '/schedule').map(({ to, label, icon: Icon }) => <li key={to}><Link href={to} className="row-link"><Icon size={20} aria-hidden /><strong>{label}</strong></Link></li>)}</ul></Block> : null}
+    <Block title="Settings"><ul className="lines">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack"><strong>{s.label}</strong><small className="quiet">{s.about}</small></span></Link></li>)}</ul></Block>
   </div>
 );
 

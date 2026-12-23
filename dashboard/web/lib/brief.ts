@@ -1,6 +1,6 @@
 // What Today says: the few things that need the owner, and the numbers worth a look. Every line comes from live data; what is
 // not known is left out, never guessed.
-import { clock, day, dayStart, monthOf, num, percent, rupees, share, toTime, when } from './format.ts';
+import { clock, day, dayStart, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
 import { behindTheScenes, plainName } from './names.ts';
 import type { Mark } from './schedule.ts';
 import type { Approval, Change, Changes, Claim, MyntraAccount, Numbers, Run, Sale, Vms, Workspace } from './types.ts';
@@ -47,10 +47,21 @@ export const greeting = (hour: number) => (hour < 4 ? 'Good night' : hour < 12 ?
 export interface Headline { key: string; topic: string; label: string; value: string; note: string; trend?: 'up' | 'down' }
 export const saleTotal = (d: Sale['days'][number]) => Object.values(d.gross || {}).reduce<number>((a, v) => a + (v ?? 0), 0);
 export const partly = (d: Sale['days'][number]) => Object.values(d.gross || {}).some((v) => v == null);
+/** Two months side by side, only over the days and channels known in both: what is not known on one side would look like
+    growth or a fall. null: less than half of the days can be compared. */
+export function growth(now: Sale['days'], before: Sale['days'], channels: string[]): number | null {
+  const then = new Map(before.map((d) => [d.date.slice(8), d]));
+  let a = 0, b = 0, both = 0;
+  for (const d of now) for (const c of channels) {
+    const x = d.gross[c], y = then.get(d.date.slice(8))?.gross[c];
+    if (x != null && y != null) { a += x; b += y; both++; }
+  }
+  return b && both * 2 >= now.length * channels.length ? ((a - b) / b) * 100 : null;
+}
 export const vmsTotals = (codes: Vms['days'][number]['codes']) => Object.values(codes).reduce<[number, number]>((a, [o, v]) => [a[0] + o, a[1] + v], [0, 0]);
 export const sameMonth = (a: string, b: string) => a.slice(0, 7) === b.slice(0, 7);
 
-export function headlines(n: Numbers, now: number): Headline[] {
+export function headlines(n: Numbers): Headline[] {
   const out: Headline[] = [];
   const sold = n.sale?.days?.filter((d) => saleTotal(d) > 0);
   if (n.sale && sold?.length) {
@@ -81,7 +92,7 @@ export function headlines(n: Numbers, now: number): Headline[] {
   }
   const all = n.returns?.portals?.find((p) => p.portal === 'ALL PORTAL');
   if (n.returns && all) {
-    out.push({ key: 'returns', topic: 'returns', label: `Return rate, ${/^\d{4}-\d{2}$/.test(n.returns.month || '') ? monthOf(n.returns.month!) : n.returns.month || day(now)}`, value: percent(all.rate), note: `${num(all.returned)} of ${num(all.sold)} units, all portals` });
+    out.push({ key: 'returns', topic: 'returns', label: `Return rate, ${monthTitle(n.returns.month)}`, value: percent(all.rate), note: `${num(all.returned)} of ${num(all.sold)} units, all portals` });
   }
   return out;
 }

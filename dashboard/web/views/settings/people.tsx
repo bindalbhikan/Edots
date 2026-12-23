@@ -2,19 +2,23 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { patch, post, put } from '../../lib/api.ts';
 import { useMe, usePeople, useRoles, useSend } from '../../lib/data.ts';
+import { plural } from '../../lib/format.ts';
 import type { Person, Role } from '../../lib/types.ts';
-import { Button, Empty, Field, Note, Pending, SearchBox, Sheet, Switch, useDo, useOver } from '../../ui/kit.tsx';
+import { Block, None, Table } from '../../ui/blocks.tsx';
+import { Button, Field, Note, Pending, SearchBox, Sheet, Switch, useDo, useOver } from '../../ui/kit.tsx';
 
 export function People() {
   const [search, setSearch] = useState(''), [page, setPage] = useState(0), people = usePeople(search, page), roles = useRoles(), me = useMe(), [open, setOpen] = useState<Person | 'new' | null>(null);
   return (
     <>
-      <div className="acts between"><SearchBox label="Find a person" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /><Button icon={<Plus size={18} />} onClick={() => setOpen('new')}>Add a person</Button></div>
-      {!people.data ? <Pending query={people} what="the people" /> : people.data.users.length ? <ul className="rows">{people.data.users.map((p) => (
-        <li key={p.id} className="setting"><div><strong>{p.name}{p.id === me?.id ? ' (you)' : ''}</strong><small className="quiet">{p.username}, {p.status === 'active' ? p.roleName : p.status === 'pending' ? <b>waiting for a role</b> : 'switched off'}</small></div>
-          <Button small look={p.status === 'pending' ? 'main' : 'line'} disabled={p.id === me?.id} title={p.id === me?.id ? 'Another administrator can change your own access' : undefined} onClick={() => setOpen(p)}>{p.status === 'pending' ? 'Let in' : 'Change'}</Button></li>
-      ))}</ul> : <Empty><p>No one matches “{search}”.</p></Empty>}
+      <Block title="Who may sign in" end={<Button small icon={<Plus size={16} />} onClick={() => setOpen('new')}>Add a person</Button>}>
+      <div className="filters"><SearchBox label="Find a person" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
+      {!people.data ? <Pending query={people} what="the people" /> : <Table folds label="Who may sign in"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th className="do"><span className="sr">Change it</span></th></tr></thead><tbody>{people.data.users.length ? people.data.users.map((p) => (
+        <tr key={p.id}><td><strong>{p.name}{p.id === me?.id ? ' (you)' : ''}</strong></td><td>{p.username}</td><td>{p.status === 'active' ? p.roleName : p.status === 'pending' ? <strong className="warned">Waiting for a role</strong> : <span className="faint">Switched off</span>}</td>
+          <td className="do"><Button small look={p.status === 'pending' ? 'main' : 'line'} disabled={p.id === me?.id} title={p.id === me?.id ? 'Another administrator can change your own access' : undefined} onClick={() => setOpen(p)}>{p.status === 'pending' ? 'Let in' : 'Change'}</Button></td></tr>
+      )) : <None of={4}>No one matches “{search}”.</None>}</tbody></Table>}
       {people.data && (page || people.data.hasMore) ? <div className="acts"><Button small disabled={!page} onClick={() => setPage(page - 1)}>Newer</Button><Button small disabled={!people.data.hasMore} onClick={() => setPage(page + 1)}>Older</Button></div> : null}
+      </Block>
       {open === 'new' ? <Add roles={roles.data?.roles} close={() => setOpen(null)} /> : open ? <Change p={open} roles={roles.data?.roles} close={() => setOpen(null)} /> : null}
     </>
   );
@@ -60,9 +64,11 @@ export function Roles() {
   if (!roles.data) return <Pending query={roles} what="the roles" />;
   return (
     <>
-      <ul className="rows">{usable(roles.data.roles).map((r) => <li key={r.id} className="setting"><div><strong>{r.name}</strong><small className="quiet">{r.id === 'admin' ? 'May do everything' : `${r.permissions.length} of ${roles.data!.permissions.length} permissions`}</small></div>
-        <Button small onClick={() => setOpen(r)}>{r.id === 'admin' ? 'Look' : 'Change'}</Button></li>)}</ul>
-      <div><Button icon={<Plus size={18} />} onClick={() => setOpen('new')}>Add a role</Button></div>
+      <Block title={plural(usable(roles.data.roles).length, 'role')} end={<Button small icon={<Plus size={16} />} onClick={() => setOpen('new')}>Add a role</Button>}>
+        <Table folds className="rules" label="Roles"><thead><tr><th>Role</th><th>May</th><th className="do"><span className="sr">Change it</span></th></tr></thead><tbody>{usable(roles.data.roles).map((r) => <tr key={r.id}><td><strong>{r.name}</strong></td>
+          <td className="quiet">{r.id === 'admin' ? 'Everything' : `${r.permissions.slice(0, 5).map((p, i) => (i ? (MAY[p] || p).replace(/^./, (c) => c.toLowerCase()) : MAY[p] || p)).join(', ')}${r.permissions.length > 5 ? `, and ${r.permissions.length - 5} more` : ''}` || 'Nothing yet'}</td>
+          <td className="do"><Button small aria-label={`${r.id === 'admin' ? 'Look at' : 'Change'} ${r.name}`} onClick={() => setOpen(r)}>{r.id === 'admin' ? 'Look' : 'Change'}</Button></td></tr>)}</tbody></Table>
+      </Block>
       {open ? <EditRole role={open === 'new' ? null : open} all={roles.data.permissions} close={() => setOpen(null)} /> : null}
     </>
   );

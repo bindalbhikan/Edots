@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, Check, CircleCheck, CircleDashed, CircleDot, Circle
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { ApiError, sentence } from '../lib/api.ts';
+import { tied } from '../lib/format.ts';
 
 // ------------------------------------------------------------------ buttons
 type Look = 'main' | 'line' | 'text' | 'stop' | 'icon';
@@ -29,7 +30,7 @@ const GLYPHS: Record<string, typeof Check> = {
   none: CircleDashed, waiting: CircleDashed, next: Clock3, ready: CircleDot, asks: CircleHelp, change: WandSparkles, not_done: Ban, dropped: Ban, undone: Undo2,
 };
 export function State({ of, children, bare }: { of: string; children?: ReactNode; bare?: boolean }) {
-  const Glyph = GLYPHS[of] || LoaderCircle, word = children ?? WORDS[of] ?? of;
+  const Glyph = GLYPHS[of] || LoaderCircle, word = tied(children ?? WORDS[of] ?? of);
   return <span className={`state state-${of}`}><Glyph aria-hidden className={GLYPHS[of] ? '' : 'turning'} /><span className={bare ? 'sr' : ''}>{word}</span></span>;
 }
 

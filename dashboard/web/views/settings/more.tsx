@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { control, patch, post, remove, sentence } from '../../lib/api.ts';
 import { can, useAudit, useMe, useNotes, usePeople, usePhoneAgents, usePhones, useRules, useSend, useWorkspace } from '../../lib/data.ts';
-import { grouped, num, when } from '../../lib/format.ts';
-import { GROUPS, aboutOf, groupOf, groupTitle, plainName } from '../../lib/names.ts';
+import { day, grouped, num, plural, when } from '../../lib/format.ts';
+import { GROUPS, aboutOf, groupOf, groupTitle, plainName, sentenceCase } from '../../lib/names.ts';
 import type { AuditEvent, Phone } from '../../lib/types.ts';
+import { Block, Table, useMore } from '../../ui/blocks.tsx';
 import { Button, Empty, Field, Note, Pending, Picks, SearchBox, Sheet, State, Switch, useDo, useNow, useOver } from '../../ui/kit.tsx';
 import { signOut } from '../sign-in.tsx';
 
@@ -57,15 +58,17 @@ export function Alone() {
   };
   return (
     <>
-      <Note><p>This is about conversations here, in the app and on Telegram. The schedule and your own taps are not affected.</p></Note>
-      <SearchBox label="Find a working" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="filters"><p className="quiet">For conversations here, in the app and on Telegram. The schedule and your own taps are not affected.</p><SearchBox label="Find a working" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       {[...groups].sort(([a], [b]) => GROUPS.indexOf(a) - GROUPS.indexOf(b)).map(([group, items]) => (
-        <section key={group}><h3>{groupTitle(group)}</h3><ul className="rows">{items.map((r) => (
-          <li key={r.action} className="setting"><div><strong>{plainName(r.name, true)}</strong><small className="quiet">{aboutOf({ about: r.about } as never)}</small></div>
-            {r.fixed ? <span className="tag">Always asks</span> : <Switch hideLabel label={`${plainName(r.name)} may start without asking`} on={!r.ask} disabled={!may || (send.isPending && send.variables?.action === r.action)} set={(on) => set(r, on)} />}</li>
-        ))}</ul></section>
+        <Block key={group} title={groupTitle(group)}>
+          <Table folds className="rules" label={groupTitle(group)}><thead><tr><th>Working</th><th>What it does</th><th className="do">Without asking</th></tr></thead>
+            <tbody>{items.map((r) => (
+              <tr key={r.action}><td><strong>{plainName(r.name, true)}</strong></td><td className="quiet">{aboutOf({ about: r.about } as never)}</td>
+                <td className="do">{r.fixed ? <span className="tag">Always asks</span> : <Switch hideLabel label={`${plainName(r.name)} may start without asking`} on={!r.ask} disabled={!may || (send.isPending && send.variables?.action === r.action)} set={(on) => set(r, on)} />}</td></tr>
+            ))}</tbody></Table>
+        </Block>
       ))}
-      {list.length ? null : <Empty><p>No working matches “{search}”.</p></Empty>}
+      {list.length ? null : <Block title={`No working matches “${search}”`} />}
     </>
   );
 }
@@ -73,15 +76,21 @@ export function Alone() {
 // ------------------------------------------------------------------ memory
 const KINDS = [{ value: '', label: 'All' }, { value: 'preference', label: 'How you like it' }, { value: 'fact', label: 'Facts' }, { value: 'decision', label: 'Decisions' }, { value: 'known_issue', label: 'Known problems' }, { value: 'incident', label: 'What went wrong' }];
 export function Memory() {
-  const [kind, setKind] = useState(''), [search, setSearch] = useState(''), notes = useNotes(kind, search.trim()), me = useMe(), run = useDo(), { sure } = useOver(), now = useNow();
+  const [kind, setKind] = useState(''), [search, setSearch] = useState(''), notes = useNotes(kind, search.trim()), me = useMe(), run = useDo(), { sure } = useOver();
   const drop = useSend((id: string) => remove(`/api/agent/memory/${id}`), 'notes');
+  const all = notes.data || [], [shown, more] = useMore(all, 15), may = can(me, 'memory.manage');
   return (
     <>
-      <SearchBox label="Find a note" value={search} onChange={(e) => setSearch(e.target.value)} /><Picks label="Kind of note" of={KINDS} picked={kind} pick={setKind} />
-      {!notes.data ? <Pending query={notes} what="the notes" /> : notes.data.length ? <ul className="rows">{notes.data.map((n) => (
-        <li key={n.id} className="setting"><div><p>{n.text}</p><small className="faint">{KINDS.find((k) => k.value === n.kind)?.label || n.kind}, {when(n.updated < 1e12 ? n.updated * 1000 : n.updated, now).replace(/^Yesterday/, 'yesterday')}{n.uses ? `, used ${num(n.uses)} times` : ''}</small></div>
-          {can(me, 'memory.manage') ? <Button look="text" small onClick={async () => { if (await sure({ title: 'Forget this?', text: <p>“{n.text}”</p>, yes: 'Forget it', stop: true })) run(() => drop.mutateAsync(n.id), 'Forgotten.'); }}>Forget</Button> : null}</li>
-      ))}</ul> : <Empty><p>{search || kind ? 'No note matches.' : 'Nothing is remembered yet. Tell eDots “remember that …” in the conversation.'}</p></Empty>}
+      <div className="filters"><Picks label="Kind of note" of={KINDS} picked={kind} pick={setKind} /><SearchBox label="Find a note" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+      <Block title={notes.data ? plural(all.length, 'note') : 'Notes'}>
+        {!notes.data ? <Pending query={notes} what="the notes" /> : all.length ? (
+          <Table folds className="memory" label="Notes"><thead><tr><th>Note</th><th>Kind</th><th>Changed</th><th className="n">Used</th>{may ? <th className="do"><span className="sr">Forget it</span></th> : null}</tr></thead>
+            <tbody>{shown.map((n) => (
+              <tr key={n.id}><td><p>{n.text}</p></td><td>{KINDS.find((k) => k.value === n.kind)?.label || n.kind}</td><td>{day(n.updated < 1e12 ? n.updated * 1000 : n.updated)}</td><td className="n">{n.uses ? plural(n.uses, 'time') : <span className="faint">Not yet</span>}</td>
+                {may ? <td className="do"><Button look="text" small onClick={async () => { if (await sure({ title: 'Forget this?', text: <p>“{n.text}”</p>, yes: 'Forget it', stop: true })) run(() => drop.mutateAsync(n.id), 'Forgotten.'); }}>Forget</Button></td> : null}</tr>
+            ))}</tbody></Table>
+        ) : <p className="quiet">{search || kind ? 'No note matches.' : 'Nothing is remembered yet. Tell eDots “remember that …” in the conversation.'}</p>}{more}
+      </Block>
     </>
   );
 }
@@ -92,18 +101,18 @@ export function Phones() {
   const block = useSend((p: Phone & { to: boolean }) => patch(`/api/admin/phones/${p.id}`, { blocked: p.to, revision: p.revision }), 'phones', 'audit'), revoke = useSend((id: string) => remove(`/api/admin/phone-agents/${id}`), 'phone-agents', 'audit');
   return (
     <>
-      <section><h3>SMS phones</h3><p className="quiet">They pass on portal codes. A new phone waits until you let it in.</p>
+      <Block title="SMS phones" sub="They pass on portal codes. A new phone waits until you let it in.">
         {!phones.data ? <Pending query={phones} what="the phones" /> : phones.data.length ? <ul className="rows">{phones.data.map((p) => (
           <li key={p.id} className="setting"><div><strong>{p.name}</strong><small className="quiet">{p.blocked ? 'Blocked' : p.approved ? `${num(p.sent)} messages, last seen ${when(p.lastSeen, now).replace(/^Yesterday/, 'yesterday')}` : 'Waiting to be let in'}{p.appVersion ? `, app ${p.appVersion}` : ''}</small></div>
             {p.approved && !p.blocked ? <Button look="stop" small onClick={async () => { if (await sure({ title: `Block ${p.name}?`, text: 'Codes from this phone are not used any more until you let it in again.', yes: 'Block it', stop: true })) run(() => block.mutateAsync({ ...p, to: true }), `${p.name} is blocked.`); }}>Block</Button>
               : <Button look="main" small onClick={() => run(() => block.mutateAsync({ ...p, to: false }), `${p.name} is let in.`)}>Let in</Button>}</li>
-        ))}</ul> : <Empty><p>No phone has sent a code yet.</p></Empty>}</section>
-      <section><h3>Phones that read portals</h3><p className="quiet">Agent mode in the app: eDots uses the phone's connection where a portal refuses its own.</p>
+        ))}</ul> : <Empty><p>No phone has sent a code yet.</p></Empty>}</Block>
+      <Block title="Phones that read portals" sub="Agent mode in the app: eDots uses the phone's connection where a portal refuses its own.">
         {!agents.data ? <Pending query={agents} what="these phones" /> : agents.data.length ? <ul className="rows">{agents.data.map((a) => (
           <li key={a.id} className="setting"><div><strong>{a.device}</strong><small className="quiet">{a.revoked ? 'Switched off' : a.lastSeen ? `Last seen ${when(a.lastSeen, now).replace(/^Yesterday/, 'yesterday')}` : 'Not connected yet'}</small></div>
             {a.revoked ? null : <Button look="stop" small onClick={async () => { if (await sure({ title: `Switch ${a.device} off?`, text: 'It cannot read portals for eDots any more. To use it again you add it again.', yes: 'Switch off', stop: true })) run(() => revoke.mutateAsync(a.id), `${a.device} is switched off.`); }}>Switch off</Button>}</li>
         ))}</ul> : <Empty><p>No phone reads portals for eDots.</p></Empty>}
-        <div><Button icon={<Plus size={18} />} onClick={() => setAdding(true)}>Add a phone</Button></div></section>
+        <div><Button icon={<Plus size={18} />} onClick={() => setAdding(true)}>Add a phone</Button></div></Block>
       {adding ? <AddPhone close={() => setAdding(false)} /> : null}
     </>
   );
@@ -128,7 +137,7 @@ export function Connections() {
   if (!live.data) return <Pending query={live} what="the connections" />;
   // the time in the text comes as ISO; the rest of the sentence is the server's
   const said = (detail: string) => detail.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, (t) => when(t, now).replace(/^Yesterday/, 'yesterday')).replace(/^\w/, (c) => c.toUpperCase());
-  return <ul className="rows">{live.data.connections.map((c) => <li key={c.name} className="setting"><div><strong>{c.name}</strong><small className="quiet">{said(c.detail)}</small></div><State of={c.available ? 'done' : 'stopped'}>{c.available ? 'Connected' : 'Not connected'}</State></li>)}</ul>;
+  return <Block title="Portal logins"><Table folds label="Portal logins"><thead><tr><th>Login</th><th>State</th><th>What is known</th></tr></thead><tbody>{live.data.connections.map((c) => <tr key={c.name}><td><strong>{c.name}</strong></td><td><State of={c.available ? 'done' : 'stopped'}>{c.available ? 'Connected' : 'Not connected'}</State></td><td className="quiet">{said(c.detail)}</td></tr>)}</tbody></Table></Block>;
 }
 
 const DID: Record<string, string> = {
@@ -138,12 +147,17 @@ const DID: Record<string, string> = {
   'role.save': 'changed the role', 'phone.block': 'changed the access of an SMS phone', 'phone.agent': 'added a phone that reads portals', 'phone.agent.revoke': 'switched off a phone that reads portals', 'setup.first_admin': 'set up eDots',
 };
 export function Activity() {
-  const audit = useAudit(), people = usePeople('', 0), ws = useWorkspace().data, now = useNow();
+  const audit = useAudit(), people = usePeople('', 0), ws = useWorkspace().data, now = useNow(), [shown, more] = useMore(audit.data || [], 25);
   if (!audit.data) return <Pending query={audit} what="the activity" />;
   const who = new Map(people.data?.users.map((u) => [u.id, u.name])), name = (action: string) => { const w = ws?.workflows.find((x) => x.action === action); return w ? plainName(w.name) : action; };
   const said = (e: AuditEvent) => `${DID[e.action] || e.action.replace(/[._]/g, ' ')}${{ 'workflow.run': ` ${name(e.targetId)}`, 'rules.set': ` ${name(e.targetId)}`, 'schedule.set': ` ${name(ws?.schedule.find((s) => s.id === e.targetId)?.cmd || e.targetId)}`, 'role.save': ` ${e.targetId}`,
     'user.create': ` ${who.get(e.targetId) || 'a person'}`, 'user.access': ` ${who.get(e.targetId) || 'a person'}` }[e.action] || ''}`;
-  return audit.data.length ? <ul className="rows">{audit.data.map((e) => (
-    <li key={e.id} className="setting"><div><p><strong>{e.actorId === 'telegram' ? 'You on Telegram' : e.actorId ? who.get(e.actorId) || 'Someone' : 'eDots'}</strong> {said(e)}{e.detail.status === 'uncertain' ? <span className="bad"> (it did not work)</span> : null}</p></div><time className="faint">{when(e.createdAt, now)}</time></li>
-  ))}</ul> : <Empty><p>Nothing yet.</p></Empty>;
+  return (
+    <Block title={audit.data.length ? 'What was done' : 'Nothing yet'}>
+      {audit.data.length ? <Table folds className="activity" label="What was done"><thead><tr><th>Who</th><th>What</th><th className="n">When</th></tr></thead>
+        <tbody>{shown.map((e) => (
+          <tr key={e.id}><td><strong>{e.actorId === 'telegram' ? 'You on Telegram' : e.actorId ? who.get(e.actorId) || 'Someone' : 'eDots'}</strong></td><td>{sentenceCase(said(e))}{e.detail.status === 'uncertain' ? <span className="bad"> (it did not work)</span> : null}</td><td className="n"><time>{when(e.createdAt, now)}</time></td></tr>
+        ))}</tbody></Table> : null}{more}
+    </Block>
+  );
 }

@@ -8,6 +8,8 @@ Updated: 23 Dec 2026.
   (owner, only for new workflow files), live / dry-run switches and connectors not in it yet.
   Live and verified 23 Dec: sign-in, overview and conversation used on the real page; the Telegram link and the page are checked
   by every deploy; the first code change went from words to a checked pull request (#15), which waits for the owner's tap.
+  Redesigned 23 Dec (owner: "table to table, block to block proper"): every page is made of the same blocks, rows and tables
+  (`web/ui/blocks.tsx`), sample data now has the shape of the real numbers. AJIO TAT sends `ours` (late by us or the courier).
 - `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.
 
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now

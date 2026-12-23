@@ -101,6 +101,7 @@
   .note-bad { background: var(--crit-wash); color: var(--ink); } .note-bad svg { color: var(--crit); }
   .note-warn { background: var(--warn-wash); color: var(--ink); } .note-warn svg { color: var(--warn); }
   .note > div { display: grid; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
+  .note summary { cursor: pointer; width: fit-content; text-decoration: underline; text-underline-offset: .2em; } .note details p { margin-top: .375rem; font-size: .9375rem; }
   .empty { display: grid; justify-items: start; gap: .5rem; padding: 1.25rem 0; color: var(--ink-2); }
   .waiting { display: flex; align-items: center; gap: .625rem; padding: 1.5rem 0; color: var(--ink-2); }
 

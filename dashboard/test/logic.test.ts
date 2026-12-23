@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import actions from '../../worker/actions.json' with { type: 'json' };
 import { numbers, workspace } from '../web/dev/mock.ts';
-import { allAccounts, daySentence, greeting, headlines, needs, worth } from '../web/lib/brief.ts';
+import { allAccounts, daySentence, greeting, growth, headlines, needs, worth } from '../web/lib/brief.ts';
 import { commandsFor, score } from '../web/lib/commands.ts';
-import { clock, dayStart, grouped, num, percent, rupees, short, toTime, until, when } from '../web/lib/format.ts';
-import { aboutOf, askFor, inputsOf, plainName } from '../web/lib/names.ts';
+import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
+import { aboutOf, askFor, calm, inputsOf, plainName } from '../web/lib/names.ts';
 import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
 import type { Action, Slot, Workspace } from '../web/lib/types.ts';
 
@@ -25,6 +25,18 @@ describe('numbers and times', () => {
     expect(dayStart(ist('00:10'))).toBe(ist('00:00'));
     expect([when(ist('09:00'), ist('15:00')), when(ist('23:50', '2026-12-22'), ist('00:10')), when(ist('09:00', '2026-12-20'), ist('15:00'))]).toEqual(['9:00 AM', 'Yesterday, 11:50 PM', '20 Dec, 9:00 AM']);
     expect([until(ist('15:25'), ist('15:00')), until(ist('20:00'), ist('15:00'))]).toEqual(['in 25 min', 'in 5 h']);
+  });
+  test('a share of nothing is not known, and a month is written out however the working names it', () => {
+    expect([rate(1, 4), rate(0, 4), rate(0, 0)]).toEqual([25, 0, null]);
+    expect([monthTitle('NOV-26'), monthTitle('2026-11'), monthTitle('SEP-26'), monthTitle('a season'), monthTitle(undefined)]).toEqual(['November 2026', 'November 2026', 'September 2026', 'a season', '—']);
+    expect([monthBefore('2026-12-05'), monthBefore('2026-01-31')]).toEqual(['2026-11', '2025-12']);
+  });
+  test('a date or time never breaks at the end of a line; other words may', () => {
+    expect(tied('Of 1,034, 22 Dec and 23 Dec, 5:40 PM, in 3 h')).toBe('Of 1,034, 22\u00a0Dec and 23\u00a0Dec, 5:40\u00a0PM, in 3\u00a0h');
+    expect([tied('145 of 159 orders'), tied(7), tied(null)]).toEqual(['145 of 159 orders', 7, null]);
+  });
+  test('a name in capitals is written calmly, a code stays a code', () => {
+    expect(['MYNTRA COMBINED', 'ALL PORTAL', 'FLIPKART', 'MYNTRA EXIM', 'AJIO', 'FBF'].map(calm)).toEqual(['Myntra, all accounts', 'All portals', 'Flipkart', 'Myntra EXIM', 'AJIO', 'FBF']);
   });
 });
 
@@ -85,19 +97,26 @@ describe('the day', () => {
 describe('the headline figures', () => {
   test('a day with a channel not known is marked and not compared', () => {
     const n = numbers(now), days = [{ date: '2026-12-21', gross: { A: 100 } }, { date: '2026-12-22', gross: { A: 80, B: null } }];
-    const sale = (d: typeof days) => headlines({ ...n, sale: { day: '2026-12-22', channels: ['A'], days: d } } as any, now)[0];
+    const sale = (d: typeof days) => headlines({ ...n, sale: { day: '2026-12-22', channels: ['A'], days: d } } as any)[0];
     expect(sale(days)).toMatchObject({ value: '80*', trend: undefined, note: '180 this month' });
     expect(sale([days[0], { date: '2026-12-22', gross: { A: 80 } as any }])).toMatchObject({ value: '80', trend: 'down', note: '20.0% less than the day before. 180 this month' });
   });
   test('nothing pushed yet gives no figure, not a zero', () => {
     const none = Object.fromEntries(Object.keys(numbers(now)).map((k) => [k, null])) as any;
-    expect(headlines(none, now)).toEqual([]);
+    expect(headlines(none)).toEqual([]);
+  });
+  test('two months are compared only over what is known in both', () => {
+    const month = (m: string, of: (number | null)[]) => of.map((a, i) => ({ date: `2026-${m}-0${i + 1}`, gross: { A: a, B: 10 } }));
+    expect(growth(month('12', [30, 30]), month('11', [20, 20]), ['A'])).toBe(50);
+    expect(growth(month('12', [30, 30]), month('11', [null, 20]), ['A'])).toBe(50);              // not 200: the first day is not known
+    expect(growth(month('12', [30, 30, 30]), month('11', [null, null, 20]), ['A'])).toBeNull();     // too little to compare
+    expect(growth(month('12', [30]), [], ['A', 'B'])).toBeNull();
   });
   test('all accounts together are the sum of each', () => {
     const { accounts } = numbers(now).myntra_spf!, all = allAccounts(Object.values(accounts)), sum = (f: (a: (typeof accounts)[string]) => number) => Object.values(accounts).reduce((t, a) => t + f(a), 0);
     expect(all.rows).toBe(sum((a) => a.rows));
     expect(all.claims.ELIGIBLE).toEqual({ count: sum((a) => a.claims.ELIGIBLE.count), value: sum((a) => a.claims.ELIGIBLE.value), valued: sum((a) => a.claims.ELIGIBLE.valued!) });
-    expect(all.months.map((m) => m.returns)).toEqual(Object.values(accounts)[0].months.map((m) => m.returns * 3));
+    expect(all.months.map((m) => m.returns)).toEqual(Object.values(accounts)[0].months.map((_, i) => sum((a) => a.months[i]?.returns ?? 0)));
   });
 });
 

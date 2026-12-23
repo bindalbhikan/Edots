@@ -205,7 +205,7 @@ pub fn dashboard_data(rows: &[Row], now: Dt, today: NaiveDate, track_days: i64) 
     let picked = |r: &Row| r.pickup_status.as_deref().is_some_and(|s| PICKED.contains(&s));
     let not_proc = |r: &Row| r.process_status.as_deref() == Some("Not Processed");
     let is = |v: &Option<String>, t: &str| v.as_deref() == Some(t);
-    let mut by_day: BTreeMap<Dt, [i64; 9]> = BTreeMap::new();
+    let mut by_day: BTreeMap<Dt, [i64; 10]> = BTreeMap::new();
     for (r, d) in &live {
         let Some(d) = d.filter(|d| *d >= today - TimeDelta::days(44)) else {
             continue;
@@ -221,6 +221,8 @@ pub fn dashboard_data(rows: &[Row], now: Dt, today: NaiveDate, track_days: i64) 
             is(&r.tat_result, "CORRECT"),
             is(&r.tat_result, "NOT CORRECT"),
             is(&r.tat_result, "PENDING"),
+            // packed late by us; the other NOT CORRECT ones are the courier's pickup (as in the scorecard)
+            is(&r.tat_result, "NOT CORRECT") && !is(&r.process_status, "On Time"),
         ];
         for (slot, yes) in e.iter_mut().zip(add) {
             *slot += i64::from(yes);
@@ -236,6 +238,7 @@ pub fn dashboard_data(rows: &[Row], now: Dt, today: NaiveDate, track_days: i64) 
         "correct",
         "not_correct",
         "pending",
+        "ours",
     ];
     let days: Vec<Value> = by_day
         .iter()

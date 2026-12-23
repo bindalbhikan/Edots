@@ -6,10 +6,11 @@ import { can, startWorking, useCatalog, useMe, useSend, useWorkspace } from '../
 import { score } from '../lib/commands.ts';
 import { grouped, list, until, when } from '../lib/format.ts';
 import { GROUPS, aboutOf, askFor, findWorking, groupOf, groupTitle, plainName } from '../lib/names.ts';
+import { Block, PageHead, Table } from '../ui/blocks.tsx';
 import { useOpen } from '../lib/open.ts';
 import { daysOf, nextStart } from '../lib/schedule.ts';
 import type { Field as Input, Working } from '../lib/types.ts';
-import { Button, Empty, Field, Note, Pending, SearchBox, Sheet, State, Switch, useDo, useNow } from '../ui/kit.tsx';
+import { Button, Field, Note, Pending, SearchBox, Sheet, State, Switch, useDo, useNow } from '../ui/kit.tsx';
 
 export function Workings() {
   const live = useWorkspace(), ws = live.data, catalog = useCatalog().data, open = useOpen(), me = useMe(), now = useNow(), [search, setSearch] = useState('');
@@ -18,22 +19,28 @@ export function Workings() {
     const names = [...new Set([...GROUPS, ...list.map((w) => groupOf(w.name))])];
     return names.map((name) => ({ name, list: list.filter((w) => groupOf(w.name) === name).sort((a, b) => a.name.localeCompare(b.name)) })).filter((g) => g.list.length);
   }, [ws, catalog, search]);
-  if (!ws) return <div className="page"><h1>Workings</h1><Pending query={live} what="the workings" /></div>;
-  const mayRun = can(me, 'workflows.run');
+  const about = 'Everything eDots does by itself or when you start it.';
+  if (!ws) return <div className="page"><PageHead title="Workings" sub={about} /><Pending query={live} what="the workings" /></div>;
+  const mayRun = can(me, 'workflows.run'), said = (at: string | number | null) => when(at, now).replace(/^(Yesterday|Tomorrow)/, (d) => d.toLowerCase());
+  const next = (w: Working) => { const at = Math.min(...ws.schedule.filter((s) => s.workflow === w.file).map((s) => nextStart(s, now) ?? Infinity)); return Number.isFinite(at) ? when(at, now) : null; };
   const row = (w: Working) => (
-    <li key={w.id} className="working">
-      <State of={w.status} bare />
-      <div><h3>{plainName(w.name, true)}</h3>{aboutOf(catalog?.actions[w.action || '']) ? <p className="quiet">{aboutOf(catalog?.actions[w.action || ''])}</p> : null}
-        <small className="faint">{w.status === 'running' ? 'Running now' : w.status === 'none' ? 'Not run yet' : `${{ completed: 'Done', failed: 'Failed', partial: 'Stopped', running: '' }[w.status]} ${when(w.updated, now).replace(/^Yesterday/, 'yesterday')}`}</small></div>
-      {w.action ? <Button small icon={mayRun ? <Play size={15} aria-hidden /> : undefined} aria-label={`${mayRun ? 'Run' : 'Look at'} ${plainName(w.name)}`} onClick={() => open({ working: w.action! })}>{mayRun ? 'Run' : 'Details'}</Button> : null}
-    </li>
+    <tr key={w.id}>
+      <td><h3>{plainName(w.name, true)}</h3></td>
+      <td className="quiet">{aboutOf(catalog?.actions[w.action || ''])}</td>
+      <td><State of={w.status}>{w.status === 'running' ? 'Running now' : w.status === 'none' ? 'Not run yet' : `${{ completed: 'Done', failed: 'Failed', partial: 'Stopped' }[w.status]} ${said(w.updated)}`}</State></td>
+      <td>{next(w) ?? <span className="faint">When you start it</span>}</td>
+      <td className="do">{w.action ? <Button small icon={mayRun ? <Play size={15} aria-hidden /> : undefined} aria-label={`${mayRun ? 'Run' : 'Look at'} ${plainName(w.name)}`} onClick={() => open({ working: w.action! })}>{mayRun ? 'Run' : 'Details'}</Button> : null}</td>
+    </tr>
   );
   return (
     <div className="page">
-      <header className="page-head"><div><h1>Workings</h1><p className="quiet">Everything eDots does by itself or when you start it.</p></div>
-        <SearchBox label="Find a working" value={search} onChange={(e) => setSearch(e.target.value)} /></header>
-      {groups.length ? <div className="groups">{groups.map((g) => <section key={g.name} aria-labelledby={`g-${g.name}`}><h2 id={`g-${g.name}`}>{groupTitle(g.name)}</h2><ul className="rows">{g.list.map(row)}</ul></section>)}</div>
-        : <Empty><p>No working matches “{search}”.</p><Button onClick={() => setSearch('')}>Show all</Button></Empty>}
+      <PageHead title="Workings" sub={about}><SearchBox label="Find a working" value={search} onChange={(e) => setSearch(e.target.value)} /></PageHead>
+      {groups.map((g) => (
+        <Block key={g.name} title={groupTitle(g.name)}>
+          <Table folds className="works" label={groupTitle(g.name)}><thead><tr><th>Working</th><th>What it does</th><th>Last run</th><th>Next start</th><th className="do"><span className="sr">Start it</span></th></tr></thead><tbody>{g.list.map(row)}</tbody></Table>
+        </Block>
+      ))}
+      {groups.length ? null : <Block title={`No working matches “${search}”`}><div><Button onClick={() => setSearch('')}>Show all</Button></div></Block>}
     </div>
   );
 }

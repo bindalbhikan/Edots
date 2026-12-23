@@ -1,11 +1,7 @@
 @layer charts {
-  figure { display: grid; gap: .75rem; align-content: start; min-width: 0; }
-  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-  .head > div:first-child { min-width: 0; }
-  .head p { font-size: .9375rem; }
-  .head > .btn-text { margin-right: -.5rem; }
-  .chart { position: relative; border-radius: var(--round); touch-action: pan-y; }
-  .chart svg { max-width: 100%; height: auto; overflow: visible; }
+  /* a chart takes the room its block has left; the drawing itself never makes the block bigger */
+  .chart { position: relative; flex: 1; border-radius: var(--round); touch-action: pan-y; }
+  .chart svg { position: absolute; inset: 0; overflow: visible; }
   .chart text { fill: var(--ink-3); font-size: .8125rem; font-stretch: 90%; font-variant-numeric: tabular-nums; }
   .chart .name { fill: var(--ink-2); font-weight: 560; }
   .chart .grid { stroke: var(--line); } .chart .axis { stroke: var(--line-strong); }
@@ -26,7 +22,6 @@
   .legend li { display: inline-flex; align-items: center; gap: .5rem; }
   .legend i { width: .75rem; height: .75rem; border-radius: 3px; }
 
-  .barcell { width: 38%; min-width: 4rem; }
-  .n + .barcell { padding-left: .5rem; }
+  .barcell { width: 34%; min-width: 3.5rem; }
   .barcell i { display: block; height: .625rem; border-radius: 0 4px 4px 0; }
 }

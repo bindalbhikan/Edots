@@ -159,7 +159,7 @@ describe('changing things', () => {
     const row = (await screen.findByRole('heading', { name: 'Myntra ads report failed' })).closest('li')!;
     await press('What happened', within(row));
     await press('Ask for a fix');
-    const box = await screen.findByLabelText('What should change?') as HTMLTextAreaElement;
+    const box = await screen.findByRole('textbox', { name: 'What should change?' }) as HTMLTextAreaElement;
     expect(box.value).toContain('Myntra ads report failed');
     expect(box.value).toContain('The portal asked for a new sign-in, so no report was read.');
     await press('Ask for it');
@@ -228,7 +228,39 @@ test('the count of an earlier day is never shown as today', async () => {
 test('a figure that is not known is a dash and a star, never a zero', async () => {
   open('/numbers/sale');
   const today = (await screen.findByRole('heading', { name: 'Today so far' })).closest('section')!;
-  expect(within(today).getByText('MEESHO').closest('tr')!.textContent).toBe('MEESHO—');
+  expect(within(today).getByText('Meesho').closest('div')!.textContent).toBe('Meesho—');
   const month = screen.getByRole('heading', { name: /^Channels/ }).closest('section')!;
-  expect(within(month).getByText('MEESHO').closest('tr')!.textContent).toMatch(/^MEESHO[\d,]+\*/);
+  expect(within(month).getByText('Meesho').closest('tr')!.textContent).toMatch(/^Meesho[\d,]+\*/);
+});
+
+describe('the numbers add up on the page itself', () => {
+  const figures = (row: Element) => [...row.querySelectorAll('td')].slice(1).map((td) => Number(td.textContent!.replace(/[,₹%*]/g, '')));
+  const block = async (name: RegExp) => (await screen.findByRole('heading', { name })).closest('section')!;
+  test('AJIO TAT: every column of the chart is the orders of its day, with the parcels nobody timed', async () => {
+    open('/numbers/ajio-tat');
+    const chart = await block(/^Handed over in time/);
+    await press('Show table', within(chart));
+    const rows = [...chart.querySelectorAll('tbody tr')].map(figures);
+    expect(rows.length).toBeGreaterThan(5);
+    for (const row of rows) expect(row.slice(0, -1).reduce((a, b) => a + b, 0)).toBe(row.at(-1));
+  });
+  test('AJIO SPF: the open returns without an age have a line of their own', async () => {
+    open('/numbers/ajio-spf');
+    const ages = await block(/^Open returns, by age/), all = [...ages.querySelectorAll('tbody tr')].map((r) => Number(r.querySelectorAll('td')[2].textContent!.replace(/,/g, '')));
+    expect(all.reduce((a, b) => a + b, 0)).toBe(numbers().ajio_spf!.open);
+    expect(within(ages).getByText('Cancelled, or no date')).toBeTruthy();
+  });
+  test('Returns: the accounts of a portal, then the portal, and everything together at the end', async () => {
+    open('/numbers/returns');
+    const table = await block(/^Return rate by portal/);
+    expect([...table.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['Myntra MAIN', 'Myntra DBCC', 'Myntra FMCC', 'Myntra EXIM', 'Myntra, all accounts', 'Flipkart', 'AJIO', 'All portals']);
+    expect([...(await block(/^States$/)).querySelectorAll('tbody tr')].at(-1)!.firstElementChild!.textContent).toBe('Not given');
+  });
+  test('a long list opens in place, whole', async () => {
+    open('/numbers/vms');
+    const list = await screen.findByRole('list', { name: 'Orders without a video' });
+    expect(list.children).toHaveLength(24);
+    await press('Show all 234');
+    expect(list.children).toHaveLength(234);
+  });
 });

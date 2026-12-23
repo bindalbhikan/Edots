@@ -2,9 +2,10 @@ import { ArrowDown, ArrowUp, Plus, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { patch, post, put, remove } from '../../lib/api.ts';
 import { can, useKeys, useMe, useModels, useSend, useSettings } from '../../lib/data.ts';
-import { grouped, until, when } from '../../lib/format.ts';
+import { until, when } from '../../lib/format.ts';
 import type { ApiKey, Settings } from '../../lib/types.ts';
-import { Button, Empty, Field, IconButton, Pending, Picks, Sheet, useDo, useNow, useOver } from '../../ui/kit.tsx';
+import { Block, None, Row, Table } from '../../ui/blocks.tsx';
+import { Button, Field, IconButton, Pending, Picks, Sheet, useDo, useNow, useOver } from '../../ui/kit.tsx';
 
 export const PROVIDERS: Record<string, string> = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google Gemini', nvidia: 'NVIDIA', groq: 'Groq', openrouter: 'OpenRouter', cloudflare: 'Cloudflare Workers AI' };
 const nameOf = (p: string) => PROVIDERS[p] || p;
@@ -18,8 +19,9 @@ export function Model() {
   const changed = JSON.stringify(draft) !== JSON.stringify(saved.data), move = (i: number, by: number) => { const order = [...draft.order]; [order[i], order[i + by]] = [order[i + by], order[i]]; setDraft({ ...draft, order }); };
   const off = draft.providers.filter((p) => !draft.order.includes(p)), known = Object.entries(models.data || {}).filter(([, m]) => m.ids.length);
   return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => save.mutateAsync(draft), 'Saved. The next answer uses it.'); }}>
-      <Field label="Model" hint="“Best available” goes through the list below and takes the first that answers.">
+    <form className="group" onSubmit={(e) => { e.preventDefault(); run(() => save.mutateAsync(draft), 'Saved. The next answer uses it.'); }}>
+      <Row><Block w={6} title="Which one answers">
+      <Field label="Model" hint="“Best available” goes through the order and takes the first that answers.">
         <select className="input" disabled={!may} value={draft.model} onChange={(e) => setDraft({ ...draft, model: e.target.value })}>
           <option value="auto">Best available</option>
           {draft.model !== 'auto' && !known.some(([p, m]) => m.ids.some((id) => `${p}/${id}` === draft.model)) ? <option value={draft.model}>{draft.model}</option> : null}
@@ -28,15 +30,15 @@ export function Model() {
       </Field>
       <div className="field"><span>How it thinks</span><Picks label="How it thinks" of={[{ value: 'smart', label: 'Careful' }, { value: 'fast', label: 'Quick' }]} picked={draft.tier} pick={(tier) => may && setDraft({ ...draft, tier })} />
         <small>{draft.tier === 'smart' ? 'The better model of each company. Slower, for real questions.' : 'The smaller model of each company. Faster, for simple questions.'}</small></div>
-      <div className="field"><span>Order</span>
-        <ol className="rows order">{draft.order.map((p, i) => (
+      </Block><Block w={6} title="Order" sub="The next one steps in when one does not answer">
+        <ol className="lines order">{draft.order.map((p, i) => (
           <li key={p}><span>{i + 1}. {nameOf(p)}</span>{may ? <span className="acts">
             <IconButton label={`Move ${nameOf(p)} up`} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={18} /></IconButton>
             <IconButton label={`Move ${nameOf(p)} down`} disabled={i === draft.order.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></IconButton>
             <IconButton label={`Leave ${nameOf(p)} out`} disabled={draft.order.length === 1} onClick={() => setDraft({ ...draft, order: draft.order.filter((x) => x !== p) })}><X size={18} /></IconButton></span> : null}</li>
         ))}</ol>
         {may && off.length ? <div className="picks">{off.map((p) => <button key={p} type="button" className="pick" onClick={() => setDraft({ ...draft, order: [...draft.order, p] })}>Add {nameOf(p)}</button>)}</div> : null}
-      </div>
+      </Block></Row>
       {may ? <div className="acts"><Button type="submit" look="main" disabled={!changed} busy={save.isPending}>Save</Button>{changed ? <Button onClick={() => setDraft(saved.data!)}>Undo</Button> : null}
         <Button look="text" icon={<RefreshCw size={16} />} busy={refresh.isPending} onClick={() => run(() => refresh.mutateAsync(undefined), 'The list of models is up to date.')}>Read the list of models again</Button></div> : null}
     </form>
@@ -47,19 +49,18 @@ export function Keys() {
   const keys = useKeys(), me = useMe(), may = can(me, 'agent.manage'), run = useDo(), { sure } = useOver(), now = useNow(), [adding, setAdding] = useState(false);
   const change = useSend(({ id, body }: { id: string; body: object }) => patch(`/api/agent/keys/${id}`, body), 'keys'), drop = useSend((id: string) => remove(`/api/agent/keys/${id}`), 'keys');
   if (!keys.data) return <Pending query={keys} what="the keys" />;
-  const groups = grouped(keys.data.keys, (k) => k.provider);
+  const list = [...keys.data.keys].sort((a, b) => nameOf(a.provider).localeCompare(nameOf(b.provider)) || a.position - b.position), first = (k: ApiKey) => list.find((x) => x.provider === k.provider) === k;
   const state = (k: ApiKey) => k.status === 'bad' ? <span className="bad">Refused{k.lastError ? `: ${k.lastError}` : ''}</span> : k.restingUntil > now ? <>Limit reached, used again {until(k.restingUntil, now)}</> : k.lastUsed ? <>Last used {when(k.lastUsed, now).replace(/^Yesterday/, 'yesterday')}</> : <>Not used yet</>;
   return (
     <>
-      {groups.size ? [...groups].map(([provider, list]) => (
-        <section key={provider}><h3>{nameOf(provider)}</h3><ul className="rows">{[...list].sort((a, b) => a.position - b.position).map((k, i) => (
-          <li key={k.id} className="setting"><div><strong>{k.label || 'Key'} ending in {k.last4}</strong><small className="quiet">{state(k)}</small></div>
-            {may ? <div className="acts">{i ? <Button look="text" small onClick={() => run(() => change.mutateAsync({ id: k.id, body: { move: 'up' } }))}>Use earlier</Button> : null}
+      <Block title="Saved keys" sub="Cloudflare Workers AI needs none" end={may ? <Button small icon={<Plus size={16} />} onClick={() => setAdding(true)}>Add a key</Button> : null}>
+        <Table folds label="Saved keys"><thead><tr><th>Company</th><th>Key</th><th>State</th>{may ? <th className="do"><span className="sr">Change it</span></th> : null}</tr></thead><tbody>{list.length ? list.map((k) => (
+          <tr key={k.id}><td><strong>{nameOf(k.provider)}</strong></td><td>{k.label ? `${k.label}, ending` : 'Ending'} in {k.last4}</td><td className="quiet">{state(k)}</td>
+            {may ? <td className="do"><div className="acts">{!first(k) ? <Button look="text" small onClick={() => run(() => change.mutateAsync({ id: k.id, body: { move: 'up' } }))}>Use earlier</Button> : null}
               {k.status !== 'ok' ? <Button look="text" small onClick={() => run(() => change.mutateAsync({ id: k.id, body: { reset: true } }), 'It is tried again with the next answer.')}>Try again</Button> : null}
-              <Button look="stop" small onClick={async () => { if (await sure({ title: 'Remove this key?', text: `The ${nameOf(provider)} key ending in ${k.last4} is deleted here. It stays valid at ${nameOf(provider)} until you revoke it there.`, yes: 'Remove it', stop: true })) run(() => drop.mutateAsync(k.id), 'Removed.'); }}>Remove</Button></div> : null}</li>
-        ))}</ul></section>
-      )) : <Empty><p>No keys are saved here. Cloudflare Workers AI needs none.</p></Empty>}
-      {may ? <div><Button icon={<Plus size={18} />} onClick={() => setAdding(true)}>Add a key</Button></div> : null}
+              <Button look="stop" small onClick={async () => { if (await sure({ title: 'Remove this key?', text: `The ${nameOf(k.provider)} key ending in ${k.last4} is deleted here. It stays valid at ${nameOf(k.provider)} until you revoke it there.`, yes: 'Remove it', stop: true })) run(() => drop.mutateAsync(k.id), 'Removed.'); }}>Remove</Button></div></td> : null}</tr>
+        )) : <None of={may ? 4 : 3}>No keys are saved here.</None>}</tbody></Table>
+      </Block>
       {adding ? <AddKey providers={keys.data.providers} close={() => setAdding(false)} /> : null}
     </>
   );

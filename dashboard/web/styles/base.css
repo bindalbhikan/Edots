@@ -11,13 +11,15 @@
     --good: #14774c; --warn: #c08414; --crit: #b0413a; --warn-text: #865a0a; --crit-text: #a43831; --good-text: #0f6a42;
     --crit-wash: #fbeceb; --warn-wash: #fbf2df;
     /* charts: checked for contrast and colour blindness on --surface, in this order */
-    --s1: #007b57; --s2: #3f6fc4; --s3: #c2661a; --rest: #b4c7be;
+    --s1: #007b57; --s2: #3f6fc4; --s3: #c2661a; --s4: #a34a8f; --rest: #b4c7be;
     --a1: #8fc9b2; --a2: #4fa585; --a3: #1b805c; --a4: #004d3c;
     /* the day panel keeps its own colours in both looks */
     --deep: #004d3c; --deep-later: #003e31; --deep-line: #1f6b57; --on-deep: #ecf8f2; --on-deep-2: #a9d5c4;
     --dot-done: #8ee0bd; --dot-fail: #ff9d8a; --dot-stop: #6c9c8b;
     --shadow: 0 1px 2px rgb(0 45 33 / .06), 0 12px 32px -12px rgb(0 45 33 / .22);
-    --round: 10px; --round-big: 18px;
+    --round: 10px; --round-big: 16px;
+    /* between two blocks, and inside one */
+    --gap: 1rem; --pad: 1.25rem;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -27,7 +29,7 @@
       --brand: #7dd9b3; --brand-hover: #98e5c6; --on-brand: #06231a;
       --good: #2c8f62; --warn: #c2952f; --crit: #d0504e; --warn-text: #e3bd6a; --crit-text: #f0a099; --good-text: #84d6ae;
       --crit-wash: #35211f; --warn-wash: #33291a;
-      --s1: #2fa57c; --s2: #6e97e6; --s3: #d9813a; --rest: #43594f;
+      --s1: #2fa57c; --s2: #6e97e6; --s3: #d9813a; --s4: #cf7fb8; --rest: #43594f;
       --a1: #a5e3ca; --a2: #63bf99; --a3: #2fa57c; --a4: #1d6e53;
       --deep: #0a4637; --deep-later: #0a372c; --deep-line: #21614f;
       --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 16px 40px -12px rgb(0 0 0 / .6);
@@ -40,7 +42,7 @@
     --brand: #7dd9b3; --brand-hover: #98e5c6; --on-brand: #06231a;
     --good: #2c8f62; --warn: #c2952f; --crit: #d0504e; --warn-text: #e3bd6a; --crit-text: #f0a099; --good-text: #84d6ae;
     --crit-wash: #35211f; --warn-wash: #33291a;
-    --s1: #2fa57c; --s2: #6e97e6; --s3: #d9813a; --rest: #43594f;
+    --s1: #2fa57c; --s2: #6e97e6; --s3: #d9813a; --s4: #cf7fb8; --rest: #43594f;
     --a1: #a5e3ca; --a2: #63bf99; --a3: #2fa57c; --a4: #1d6e53;
     --deep: #0a4637; --deep-later: #0a372c; --deep-line: #21614f;
     --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 16px 40px -12px rgb(0 0 0 / .6);
@@ -76,7 +78,8 @@
 
   table { width: 100%; border-collapse: collapse; font-size: .9375rem; font-stretch: 92%; font-variant-numeric: tabular-nums; }
   th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: .875rem; }
-  th, td { padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th, td { padding: .5rem .875rem .5rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  thead th { vertical-align: bottom; padding-block: .25rem .4375rem; }
   th:last-child, td:last-child { padding-right: 0; }
   tbody tr:last-child > * { border-bottom: 0; }
   .n { text-align: right; white-space: nowrap; }

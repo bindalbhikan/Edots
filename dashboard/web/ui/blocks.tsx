@@ -1,0 +1,69 @@
+// How every page is laid out: white blocks on the ground, side by side in rows. The blocks of a row are equally high and
+// their first lines stand at the same height; one that is alone takes the whole width, so no row has a hole. Every table
+// in them is the same table: its lines run from edge to edge, its numbers stand under each other.
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Children, createContext, useContext, useId, useState } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { Link } from 'wouter';
+import { num, tied } from '../lib/format.ts';
+
+/** How many of twelve columns a block takes in its row. */
+export type Wide = 4 | 5 | 6 | 7 | 8 | 12;
+const Level = createContext<2 | 3>(2);
+
+/** The top of a page: its name, what it is for, and at the end what can be done on it. */
+export const PageHead = ({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) => (
+  <header className="page-head"><div><h1>{title}</h1>{sub ? <p className="quiet">{sub}</p> : null}</div>{children}</header>
+);
+
+/** Blocks side by side. One that has nothing to show is left out here (null), or its place would stay empty.
+    `slim`: short lines only, so they stay side by side on a narrower page too. */
+export function Row({ children, slim }: { children: ReactNode; slim?: boolean }) {
+  const wide = Children.toArray(children).map((c) => (c as ReactElement<{ w?: Wide }>).props.w || 12);
+  return <div className={slim ? 'row slim' : 'row'} data-n={wide.length} style={{ '--cols': wide.map((w) => `minmax(0, ${w}fr)`).join(' ') } as CSSProperties}>{children}</div>;
+}
+/** Two blocks on top of each other beside a tall one. */
+export const Stack = ({ children }: { w?: Wide; children: ReactNode }) => <div className="stacked">{children}</div>;
+
+export interface Head { title: ReactNode; sub?: ReactNode; end?: ReactNode; w?: Wide }
+export function Block({ title, sub, end, children, className = '' }: Head & { children?: ReactNode; className?: string }) {
+  const id = useId(), Title = `h${useContext(Level)}` as 'h2' | 'h3';
+  return (
+    <section className={`block ${className}`} aria-labelledby={id}>
+      <header className="block-head"><div><Title id={id}>{title}</Title>{sub ? <p className="quiet">{tied(sub)}</p> : null}</div>{end}</header>
+      {children ? <div className="block-body">{children}</div> : null}
+    </section>
+  );
+}
+
+/** Rows that belong together, where a page has two sources: each says when it was read. */
+export function Group({ title, sub, end, children }: { title: string; sub?: ReactNode; end?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return <section className="group" aria-labelledby={id}><header><div><h2 id={id}>{title}</h2>{sub ? <p className="quiet">{sub}</p> : null}</div>{end}</header><Level value={3}>{children}</Level></section>;
+}
+
+/** `bars`: a column of bars takes the room that is left. `folds`: on a phone each line becomes a small card of its own. */
+export const Table = ({ children, label, bars, folds, className = '' }: { children: ReactNode; label?: string; bars?: boolean; folds?: boolean; className?: string }) => (
+  <div className={`table ${folds ? 'folds' : ''} ${className}`}><table aria-label={label} className={bars ? 'bars' : undefined}>{children}</table></div>
+);
+export const None = ({ of, children = 'Nothing here.' }: { of: number; children?: ReactNode }) => <tr><td colSpan={of} className="quiet">{children}</td></tr>;
+
+/** The first ones of a long list, and the button that shows them all. No list scrolls inside the page. */
+export function useMore<T>(all: T[], first = 10) {
+  const [open, setOpen] = useState(false), more = all.length > first + 2;
+  return [open || !more ? all : all.slice(0, first), more
+    ? <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${num(all.length)}`}</button> : null] as const;
+}
+
+export interface Fact { key?: string; label: string; value: ReactNode; note?: ReactNode; trend?: 'up' | 'down'; to?: string }
+/** The figures that matter most, in one block of equal cells. */
+export function Facts({ of, label, across = 4 }: { of: Fact[]; label: string; across?: 3 | 4 }) {
+  return (
+    <ul className="facts-row" data-n={Math.min(of.length, across)} aria-label={label}>{of.map((f) => {
+      const inside = <><span className="quiet">{tied(f.label)}</span>
+        <strong>{f.value}{f.trend ? <span className={f.trend === 'down' ? 'bad' : 'good'}>{f.trend === 'down' ? <ArrowDown size={20} aria-label="Down" /> : <ArrowUp size={20} aria-label="Up" />}</span> : null}</strong>
+        {f.note ? <small className="quiet">{tied(f.note)}</small> : null}</>;
+      return <li key={f.key || f.label}>{f.to ? <Link href={f.to}>{inside}</Link> : <div>{inside}</div>}</li>;
+    })}</ul>
+  );
+}

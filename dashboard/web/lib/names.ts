@@ -13,6 +13,8 @@ export function plainName(name: string, inGroup = false) {
   if (inGroup || ['Reports', 'Ops', 'Agent', 'Dev'].includes(group)) return rest;
   return `${group} ${/^[A-Z][a-z]+(\s|$)/.test(rest) ? rest[0].toLowerCase() + rest.slice(1) : rest}`;
 }
+/** "MYNTRA COMBINED" as "Myntra, all accounts", "FLIPKART" as "Flipkart"; short words are codes and stay: AJIO, DBCC. */
+export const calm = (text: string) => text.replace(/^(\w+) COMBINED$/, '$1, all accounts').replace(/^ALL PORTALS?$/, 'All portals').replace(/\b[A-Z]{5,}\b/g, (w) => w[0] + w.slice(1).toLowerCase());
 /** Not the owner's daily work: these never ask for attention on Today. */
 export const behindTheScenes = (name: string) => /^(Dev|Agent) - /.test(name);
 
@@ -30,7 +32,7 @@ const LABELS: Record<string, string> = {
   orders: 'Orders to add', only: 'Only these', portals: 'Portals', kinds: 'Kinds', accounts: 'Accounts', runner: 'Runs on', targets: 'What to deploy',
   request: 'Request', backfill_year: 'Rebuild a year', backfill_portals: 'Only these portals', call_id: 'Call',
 };
-const sentenceCase = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+export const sentenceCase = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export function askFor(name: string, field: Field): Ask {
   const text = field.description.trim(), label = LABELS[name] || sentenceCase(name.replaceAll('_', ' '));
   const choices = text.split(/;\s*/).map((part) => /^(\S+) = (.+)$/.exec(part));

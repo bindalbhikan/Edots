@@ -27,7 +27,7 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 | Page | What it is for |
 |---|---|
 | **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start, a login that ended), the headline numbers, and one conversation with eDots, typed or spoken. Its close button gives the page the whole width; the device remembers that, and Ask eDots or `Ctrl K` brings it back |
-| **Numbers** | what each working brought: sale, VMS, AJIO TAT, AJIO SPF, Myntra SPF, returns, ads. A figure that is not known is a dash, and a total without it carries a star; never 0 |
+| **Numbers** | what each working brought: sale, VMS, AJIO TAT, AJIO SPF, Myntra SPF, returns, ads. A figure that is not known is a dash, and a total without it carries a star; never 0. Two months are compared only over the days and channels known in both |
 | **Workings** | every working with its last run; Run opens its settings (dates, accounts, dry run), its start times and last runs. A run shows its steps live, why it failed, and Stop / Run again / Ask for a fix |
 | **Schedule** | every automatic start, India time: pause, resume, move to another of the worker's trigger times |
 | **Changes** | say what should be different; eDots builds it, tests it and shows it here. Below |
@@ -107,6 +107,15 @@ mode token (made here, typed in on the phone), a portal's own login and any CAPT
   The page puts every text in as text; there is no raw HTML anywhere (a test checks it).
 - Cloudflare serves the page's files itself, outside the 100,000 free requests a day; only `/api/*`, `/login` and `/logout`
   reach the worker.
+
+**How a page is laid out** (`ui/blocks.tsx`; every page uses only these pieces, so they all look alike): a `Block` is white on
+the ground, with its title, what it says and, at the end, what can be done. Blocks stand in a `Row` (twelve columns), end at the
+same height, and one that has nothing to show is left out, so no row has a hole. `Facts` are the figures that matter most, at the
+top. A `Table` runs from edge to edge of its block, its numbers under each other; `folds` makes each line a small card on a phone.
+A long list shows its first lines and "Show all" (`useMore`): nothing scrolls inside the page. A chart is a `Figure` with its
+own table behind "Show table", and columns that are parts of a whole always add up to it. Look at a change in the sample page at
+390, 1024, 1366 and 1700 pixels, light and dark, and Today with the chat open: the sample data has the shape of the real
+numbers (11 channels, gaps, an empty account, long names, lists of hundreds) because five neat rows hide a page's faults.
 
 **A new working's numbers**: its key in `DASH_KEYS` (`worker/src/worker.js`) and `KEYS` (`dashboard/src/index.js`), its shape
 in `web/lib/types.ts`, a topic in `web/lib/pages.ts`, its view in `web/views/numbers/`, made-up data in `web/dev/mock.ts`.

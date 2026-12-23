@@ -1,10 +1,10 @@
 // The start page: the day at a glance, what needs the owner, what the numbers say, and the conversation beside it.
-import { ArrowDown, ArrowUp, MessageCircle, X } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'wouter';
 import { DayDots, Dot } from '../charts/day.tsx';
 import { dayParts, freshness, greeting, headlines, needs } from '../lib/brief.ts';
-import type { Headline, Need } from '../lib/brief.ts';
+import type { Need } from '../lib/brief.ts';
 import { answering, can, decide, useCatalog, useChanges, useChat, useMe, useNumbers, useSend, useWorkspace } from '../lib/data.ts';
 import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
@@ -12,6 +12,8 @@ import { dockChat, useChatDocked, useOpen } from '../lib/open.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Approval, Run, Workspace } from '../lib/types.ts';
+import { Block, Facts, Row } from '../ui/blocks.tsx';
+import type { Head } from '../ui/blocks.tsx';
 import { Button, IconButton, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
 import { Thread } from './thread.tsx';
 
@@ -43,12 +45,11 @@ export function Today() {
         {!ws ? <Pending query={live} what="today" /> : (
           <>
             {ws.github && ws.github !== 'ok' ? <Note tone="warn"><p>GitHub, where the workings run, did not answer completely. Runs may be missing here for a moment.</p></Note> : null}
-            <section aria-labelledby="needs">
-              <h2 id="needs">{list.length ? `Needs you` : 'Nothing needs you right now'}</h2>
-              {list.length ? <ul className="needs">{list.map((n) => <li key={n.key}><One n={n} ws={ws} now={now} /></li>)}</ul> : <p className="quiet">Approvals, failed workings and changes that are ready show up here.</p>}
-            </section>
+            <Block title={list.length ? 'Needs you' : 'Nothing needs you right now'} sub={list.length ? undefined : 'Approvals, failed workings and changes that are ready show up here.'}>
+              {list.length ? <ul className="needs">{list.map((n) => <li key={n.key}><One n={n} ws={ws} now={now} /></li>)}</ul> : null}
+            </Block>
             <Figures now={now} />
-            <div className="pair"><Working ws={ws} now={now} /><Coming marks={marks} now={now} /></div>
+            <Row slim><Latest ws={ws} now={now} /><Coming marks={marks} now={now} /></Row>
           </>
         )}
       </div>
@@ -97,30 +98,26 @@ function Approve({ a, ws, now }: { a: Approval; ws: Workspace; now: number }) {
 }
 
 function Figures({ now }: { now: number }) {
-  const numbers = useNumbers(), list = numbers.data ? headlines(numbers.data, now) : [];
+  const numbers = useNumbers(), list = numbers.data ? headlines(numbers.data) : [], fresh = numbers.data ? freshness(latest(numbers.data), now) : null;
   if (numbers.fetchStatus === 'idle' && numbers.isPending) return null;
   return (
-    <section aria-labelledby="figures"><h2 id="figures">The numbers</h2>
-      {!numbers.data ? <Pending query={numbers} what="the numbers" /> : list.length ? <ul className="figures">{list.map((h) => <li key={h.key}><Figure h={h} /></li>)}</ul> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}
-      {numbers.data?.sale?.published_at ? <p className="faint"><small>{freshness(latest(numbers.data), now)?.text}. Each working brings its own numbers after its run.</small></p> : null}
-    </section>
+    <Block title="The numbers" sub="Each working brings its own after its run" end={fresh ? <p className="fresh">{fresh.text}</p> : undefined}>
+      {!numbers.data ? <Pending query={numbers} what="the numbers" /> : list.length ? <Facts across={3} label="The numbers in short" of={list.map(({ topic, ...h }) => ({ ...h, to: `/numbers/${topic}` }))} /> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}
+    </Block>
   );
 }
 const latest = (n: object) => Object.values(n).map((v) => (v as { published_at?: string } | null)?.published_at).filter((x): x is string => Boolean(x)).sort().at(-1);
-const Figure = ({ h }: { h: Headline }) => (
-  <Link href={`/numbers/${h.topic}`}><span className="quiet">{h.label}</span>
-    <strong>{h.value}{h.trend ? <span className={h.trend === 'down' ? 'bad' : 'good'}>{h.trend === 'down' ? <ArrowDown size={22} aria-label="Down" /> : <ArrowUp size={22} aria-label="Up" />}</span> : null}</strong>
-    <small className="quiet">{h.note}</small></Link>
-);
 
-function Working({ ws, now }: { ws: Workspace; now: number }) {
-  const open = useOpen(), running = ws.runs.filter((r) => r.status === 'running');
+/** What is running, and what ran just before: never an empty block. */
+function Latest({ ws, now }: { ws: Workspace; now: number } & Partial<Head>) {
+  const open = useOpen(), running = ws.runs.filter((r) => r.status === 'running'), list = [...running, ...ws.runs.filter((r) => r.status !== 'running').slice(0, Math.max(0, 5 - running.length))];
+  const said = (r: Run) => (r.status === 'running' ? `${took(now - Date.parse(r.started))} so far${usual(ws.runs, r)}` : `${{ completed: 'Done', failed: 'Failed', partial: 'Stopped' }[r.status]} ${when(r.ended || r.started, now).replace(/^Yesterday/, 'yesterday')}`);
   return (
-    <section aria-labelledby="working"><h2 id="working">Working now</h2>
-      {running.length ? <ul className="rows">{running.map((r) => (
-        <li key={r.id}><button type="button" className="row-link" onClick={() => open({ run: r.id })}><State of="running" bare /><span><strong>{plainName(r.workflow)}</strong><small className="quiet">{took(now - Date.parse(r.started))} so far{usual(ws.runs, r)}</small></span></button></li>
-      ))}</ul> : <p className="quiet">Nothing is running.</p>}
-    </section>
+    <Block title={running.length ? 'Working now' : 'Last runs'} end={<Link href="/workings">All workings</Link>}>
+      {list.length ? <ul className="lines">{list.map((r) => (
+        <li key={r.id}><button type="button" className="row-link" onClick={() => open({ run: r.id })}><State of={r.status} bare /><span><strong>{plainName(r.workflow)}</strong><small className="quiet">{said(r)}</small></span></button></li>
+      ))}</ul> : <p className="quiet">Nothing has run yet.</p>}
+    </Block>
   );
 }
 /** ", usually 4 min": the middle of its finished runs in the list. */
@@ -128,13 +125,13 @@ function usual(runs: Run[], of: Run) {
   const minutes = runs.filter((r) => r.workflow === of.workflow && r.status === 'completed' && r.minutes).map((r) => r.minutes!).sort((a, b) => a - b);
   return minutes.length ? `, usually ${minutes[Math.floor(minutes.length / 2)]} min` : '';
 }
-function Coming({ marks, now }: { marks: Mark[]; now: number }) {
+function Coming({ marks, now }: { marks: Mark[]; now: number } & Partial<Head>) {
   const open = useOpen(), next = marks.filter((m) => m.state === 'next');
   return (
-    <section aria-labelledby="coming"><div className="head"><h2 id="coming">Coming up</h2><Link href="/schedule">Whole schedule</Link></div>
-      {next.length ? <ul className="rows">{next.slice(0, 4).map((m) => (
+    <Block title="Coming up" end={<Link href="/schedule">Whole schedule</Link>}>
+      {next.length ? <ul className="lines">{next.slice(0, 5).map((m) => (
         <li key={m.key}><button type="button" className="row-link" onClick={() => open({ working: m.slot!.cmd })}><time>{clock(m.at)}</time><span><strong>{plainName(m.name)}</strong><small className="quiet">{until(m.at, now)}</small></span></button></li>
       ))}</ul> : <p className="quiet">Nothing more is planned today.</p>}
-    </section>
+    </Block>
   );
 }

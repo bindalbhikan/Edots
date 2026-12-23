@@ -82,7 +82,8 @@ export interface VmsErp {
 }
 export interface Pickup { awb: string; courier: string; ready: string | null; over: boolean }
 export interface AjioTat {
-  days: { date: string; orders: number; correct: number; not_correct: number; pending: number }[];
+  // on_time / late: packed in time or not; ours: of the not correct ones, those we packed late (else the pickup was late)
+  days: { date: string; orders: number; correct: number; not_correct: number; pending: number; on_time?: number; late?: number; ours?: number }[];
   couriers: { courier: string; orders: number; done: number; pend: number; due: number; proc: number }[];
   pickup_pending: Pickup[]; lookup_errors?: number | string; published_at?: string;
 }

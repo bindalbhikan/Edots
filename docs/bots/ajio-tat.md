@@ -49,6 +49,9 @@
   model (left out when it is not available). Pickups pending: a ready-to-copy mail with the AWB
   table when it fits in one message; with more AWBs the mail comes alone and every AWB (courier,
   Over / Due, order time, RTS, deadline) is in the attached `AJIO_pickup_pending_*.xlsx`.
+* Dashboard (`ajio_tat`): the last 45 order days without cancelled orders, the month by courier, and every parcel that waits.
+  Each day counts `correct`, `not_correct`, `pending` and, of the not correct ones, `ours` (packed late by us, the scorecard's
+  rule); the rest is the courier's late pickup. What is left up to `orders` was picked up without a known time.
 * **Pickup tickets** (on by default, `AJIO_PICKUP_TICKETS`): ONE AJIO "pickup not done" ticket per
   courier (since 27 Oct 2026; 23-26 Oct it was one per order, 317 tickets), every order of that
   courier's pickup pending list (Over and Due alike; `TICKET_ONLY_OVER=1` goes back to orders

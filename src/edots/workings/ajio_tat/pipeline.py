@@ -852,7 +852,8 @@ def courier_scorecard(df: pl.DataFrame, now: datetime | None = None) -> str:
 
 def dashboard_data(df: pl.DataFrame) -> dict:
     """Day-wise TAT for the last 45 order days, the month's courier table, and every AWB
-    still waiting for pickup."""
+    still waiting for pickup. `ours`: the NOT CORRECT ones packed late by us, the rest is the courier's pickup
+    (the same rule as courier_scorecard)."""
     now = datetime.now()
     today = _today()
     live = (df.filter((pl.col("Pickup Status") != "Cancelled").fill_null(True))
@@ -865,7 +866,8 @@ def dashboard_data(df: pl.DataFrame) -> dict:
              .agg(pl.len().alias("orders"), count("Process Status", "On Time").alias("on_time"), count("Process Status", "Late").alias("late"),
                   count("Process Status", "Not Processed").alias("not_processed"), picked.sum().alias("picked"),
                   over.sum().alias("pickup_overdue"), count("TAT Result", "CORRECT").alias("correct"),
-                  count("TAT Result", "NOT CORRECT").alias("not_correct"), count("TAT Result", "PENDING").alias("pending"))
+                  count("TAT Result", "NOT CORRECT").alias("not_correct"), count("TAT Result", "PENDING").alias("pending"),
+                  ((pl.col("TAT Result") == "NOT CORRECT").fill_null(False) & (pl.col("Process Status") != "On Time").fill_null(True)).sum().alias("ours"))
              .sort("_day"))
     days = [{"date": r["_day"].date(), **{k: int(v) for k, v in r.items() if k != "_day"}} for r in g.iter_rows(named=True)]
     month = live.filter((pl.col("_day") >= today.replace(day=1)).fill_null(False))

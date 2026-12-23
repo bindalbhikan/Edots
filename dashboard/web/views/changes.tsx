@@ -6,7 +6,8 @@ import { control } from '../lib/api.ts';
 import { can, useChanges, useMe, useSend, useSteps } from '../lib/data.ts';
 import { num, plural, took, when } from '../lib/format.ts';
 import type { Change, ChangeState, Changes as All } from '../lib/types.ts';
-import { Button, Empty, Note, Pending, State, useDo, useNow, useOver } from '../ui/kit.tsx';
+import { Block, Group, PageHead } from '../ui/blocks.tsx';
+import { Button, Note, Pending, State, useDo, useNow, useOver } from '../ui/kit.tsx';
 import { Rich } from '../ui/rich.tsx';
 import { StepList, stepsOf } from './run.tsx';
 
@@ -20,14 +21,14 @@ export function Changes() {
   const items = list.data?.items || [], open = items.filter((c) => OPEN.includes(c.state)), done = items.filter((c) => !OPEN.includes(c.state)), wanted = params.get('open');
   return (
     <div className="page">
-      <header className="page-head"><div><h1>Changes</h1><p className="quiet">Say what should be different. eDots builds it, tests it and shows it here. Nothing goes live until you say so.</p></div></header>
+      <PageHead title="Changes" sub="Say what should be different. eDots builds it, tests it and shows it here. Nothing goes live until you say so." />
       {may ? <AskBox start={params.get('text') || ''} asked={() => setParams(new URLSearchParams(), { replace: true })} /> : null}
       {!list.data ? <Pending query={list} what="the changes" /> : (
         <>
-          <Site all={list.data} now={now} />
-          <section aria-labelledby="open-changes"><h2 id="open-changes">On the way</h2>
-            {open.length ? <ul className="changes">{open.map((c) => <One key={c.key} c={c} now={now} may={may} start={c.key === wanted || c.state === 'ready'} />)}</ul> : <Empty><p>No change is being made.</p></Empty>}</section>
-          {done.length ? <section aria-labelledby="past-changes"><h2 id="past-changes">Before</h2><ul className="changes">{done.map((c) => <One key={c.key} c={c} now={now} may={may} start={c.key === wanted} />)}</ul></section> : null}
+          <Trouble all={list.data} />
+          <Group title={open.length ? 'On the way' : 'Nothing is on the way'} end={<Site all={list.data} now={now} />}>
+            {open.length ? <ul className="changes">{open.map((c) => <One key={c.key} c={c} now={now} may={may} start={c.key === wanted || c.state === 'ready'} />)}</ul> : null}</Group>
+          {done.length ? <Block title="Before" sub="What went live, was taken back or was not done"><ul className="past">{done.map((c) => <One key={c.key} c={c} now={now} may={may} start={c.key === wanted} />)}</ul></Block> : null}
         </>
       )}
     </div>
@@ -39,26 +40,29 @@ function AskBox({ start, asked }: { start: string; asked: () => void }) {
   useEffect(() => { if (start) { setText(start); box.current?.focus(); } }, [start]);
   const ready = text.trim().length >= 10;
   return (
+    <Block title={<label htmlFor="wish">What should change?</label>}>
     <form className="ask-change" onSubmit={async (e) => {
       e.preventDefault();
       if (ready && await run(() => send.mutateAsync(text.trim()), 'eDots is building it. This usually takes 5 to 20 minutes.')) { setText(''); asked(); }
     }}>
-      <label htmlFor="wish">What should change?</label>
       <textarea ref={box} id="wish" className="input" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="For example: every Monday at 10 AM, send me the return rate of each brand for last week" />
       <div className="acts"><Button type="submit" look="main" busy={send.isPending} disabled={!ready}>Ask for it</Button>
         <small className="faint">The finished code is public on GitHub, your words here are not. Leave out passwords and customer details.</small></div>
     </form>
+    </Block>
   );
 }
 
 /** Is a change on its way to the live system, and did the last one arrive? */
 function Site({ all, now }: { all: All; now: number }) {
-  const last = all.deploys[0], broken = all.tests?.state === 'failed';
-  if (!last && !broken) return null;
+  const last = all.deploys[0];
   const word = !last ? '' : last.state === 'running' ? `The live system is being updated, since ${took(now - Date.parse(last.started))}.` : last.state === 'done' ? `The live system was last updated ${when(last.ended || last.started, now).replace(/^Yesterday/, 'yesterday')}.` : '';
+  return word ? <p className="site"><State of={last!.state} bare />{word}</p> : null;
+}
+function Trouble({ all }: { all: All }) {
+  const last = all.deploys[0], broken = all.tests?.state === 'failed';
   return (
     <>
-      {word ? <p className="site"><State of={last!.state} bare />{word}</p> : null}
       {last && ['failed', 'stopped'].includes(last.state) ? <Note tone="bad"><p>The last update of the live system did not finish, so it may still run the version before. <a href={last.url} target="_blank" rel="noreferrer">See why on GitHub</a></p></Note> : null}
       {broken ? <Note tone="warn"><p>The tests of the live version fail. New changes may fail their checks for that reason. <a href={all.tests!.url} target="_blank" rel="noreferrer">See which on GitHub</a></p></Note> : null}
     </>
@@ -68,22 +72,26 @@ function Site({ all, now }: { all: All; now: number }) {
 function One({ c, now, may, start }: { c: Change; now: number; may: boolean; start: boolean }) {
   const [open, setOpen] = useState(start), ref = useRef<HTMLLIElement>(null), [params] = useSearchParams();
   useEffect(() => { if (params.get('open') === c.key) { setOpen(true); ref.current?.scrollIntoView({ block: 'nearest' }); } }, [params, c.key]);
-  const pull = c.pull, live = c.run?.state === 'running';
+  const pull = c.pull, live = c.run?.state === 'running', by = c.kind === 'fix' ? 'a fix eDots proposes' : c.kind !== 'asked' || !c.by ? '' : c.by === 'Telegram' ? 'asked on Telegram' : `asked by ${c.by}`;
+  // the builder's own last word: only what the rest does not say already
+  const note = c.note && (c.state === 'not_done' || !pull) ? c.note.replace(/^NOT DONE:\s*/, 'Not done: ').replace(/^DONE:\s*/, '') : '', left = Boolean((c.request && c.request !== c.title) || note || pull?.summary || (live && c.run));
   return (
     <li ref={ref} className="change" data-state={c.state}>
       <button type="button" className="change-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span><strong>{c.title}</strong><small className="quiet"><State of={c.state} /><span>{live ? `for ${took(now - Date.parse(c.run!.started))}` : when(c.updated, now)}</span>{c.by && c.kind === 'asked' ? <span>asked by {c.by}</span> : c.kind === 'fix' ? <span>a fix eDots proposes</span> : null}</small></span>
+        <span><strong>{c.title}</strong><small className="quiet"><State of={c.state} /><span>{live ? `for ${took(now - Date.parse(c.run!.started))}` : when(c.updated, now)}</span>{by ? <span>{by}</span> : null}</small></span>
         <Stages state={c.state} />
       </button>
       {open ? (
         <div className="change-body">
-          {c.request && c.request !== c.title ? <blockquote>{c.request}</blockquote> : null}
-          {c.note ? <Note tone={c.state === 'not_done' ? 'warn' : undefined}><p>{c.note.replace(/^NOT DONE:\s*/, 'Not done: ')}</p></Note> : null}
-          {pull?.summary ? <Rich text={pull.summary} /> : null}
-          {live && c.run ? <Building id={c.run.id} now={now} /> : null}
+          {left ? <div>
+            {c.request && c.request !== c.title ? <blockquote>{c.request}</blockquote> : null}
+            {note ? <Note tone={c.state === 'not_done' ? 'warn' : undefined}><p>{note}</p></Note> : null}
+            {pull?.summary ? <Rich text={pull.summary} /> : null}
+            {live && c.run ? <Building id={c.run.id} now={now} /> : null}</div> : null}
+          {pull ? <div>
           {pull?.checks?.list.length ? <ul className="checks" aria-label="Checks">{pull.checks.list.map((k) => <li key={k.name}><State of={k.state}>{CHECKS[k.name.split(/[ (/]/)[0]] || k.name}</State>{k.state === 'failed' && k.url ? <a href={k.url} target="_blank" rel="noreferrer">See why</a> : null}</li>)}</ul> : null}
           {pull ? <p className="faint"><small>{pull.files != null ? `${plural(pull.files, 'file')}, ${num(pull.added)} lines added and ${num(pull.removed)} removed. ` : ''}<a href={`${pull.url}/files`} target="_blank" rel="noreferrer">Read the code<ExternalLink size={13} aria-hidden /></a></small></p> : null}
-          {may ? <Acts c={c} /> : null}
+          {may ? <Acts c={c} /> : null}</div> : left ? null : <p className="quiet">Nothing more is known about it.</p>}
         </div>
       ) : null}
     </li>

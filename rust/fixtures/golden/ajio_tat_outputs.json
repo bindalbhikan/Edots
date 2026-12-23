@@ -17,7 +17,8 @@
     "pickup_overdue": 1,
     "correct": 0,
     "not_correct": 1,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-05",
@@ -29,7 +30,8 @@
     "pickup_overdue": 0,
     "correct": 0,
     "not_correct": 1,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-07",
@@ -41,7 +43,8 @@
     "pickup_overdue": 0,
     "correct": 0,
     "not_correct": 1,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-10",
@@ -53,7 +56,8 @@
     "pickup_overdue": 1,
     "correct": 0,
     "not_correct": 1,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-11",
@@ -65,7 +69,8 @@
     "pickup_overdue": 1,
     "correct": 0,
     "not_correct": 1,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-12",
@@ -77,7 +82,8 @@
     "pickup_overdue": 1,
     "correct": 0,
     "not_correct": 1,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-13",
@@ -89,7 +95,8 @@
     "pickup_overdue": 1,
     "correct": 0,
     "not_correct": 3,
-    "pending": 0
+    "pending": 0,
+    "ours": 0
    },
    {
     "date": "2026-12-14",
@@ -101,7 +108,8 @@
     "pickup_overdue": 1,
     "correct": 1,
     "not_correct": 2,
-    "pending": 1
+    "pending": 1,
+    "ours": 0
    }
   ],
   "couriers": [
