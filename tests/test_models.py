@@ -180,6 +180,15 @@ def test_cloudflare_falls_back_to_the_other_worker_model(tmp_path):
     assert [c.model for c in got] == ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"]
 
 
+def test_openrouter_answers_when_cloudflare_is_first_and_google_last(tmp_path):
+    """Owner, 23 Dec 2026: Gemini alone answered 503 and the chat had no other model; Workers AI, then OpenRouter."""
+    lists = ModelLists(tmp_path / "models.json", lambda _: ["openrouter/free", "openai/gpt-5"])
+    got = candidates(None, ("cloudflare", "openrouter", "google"), "smart", True, lists,
+                     {"openrouter": ["env"], "google": ["env"]})
+    assert [c.provider for c in got] == ["cloudflare", "cloudflare", "openrouter", "google"]
+    assert got[2] == Choice("openrouter", "openrouter/free", "env")
+
+
 def test_watcher_recognizes_log_severity():
     import re
     from edots.agents.watch import ERROR_LINES

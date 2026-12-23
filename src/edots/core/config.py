@@ -85,7 +85,7 @@ class Config:
     knowledge: tuple[str, ...] = ("docs/knowledge", "docs/PORTALS.md")
     memory: MemorySettings = field(default_factory=lambda: MemorySettings())
     model_tier: str = "smart"
-    model_order: tuple[str, ...] = ("anthropic", "openai", "google", "nvidia", "groq", "cloudflare")
+    model_order: tuple[str, ...] = ("anthropic", "openai", "google", "nvidia", "groq", "openrouter", "cloudflare")
 
     @property
     def output(self) -> Path:
@@ -157,7 +157,7 @@ def parse(path: Path) -> Config:
         knowledge=tuple(raw.get("knowledge", {}).get("paths", ["docs/knowledge", "docs/PORTALS.md"])),
         memory=MemorySettings(**{k: v for k, v in mem.items() if k in MemorySettings.__dataclass_fields__}),
         model_tier=model.get("tier", "smart"),
-        model_order=tuple(model.get("order", ("anthropic", "openai", "google", "nvidia", "groq", "cloudflare"))),
+        model_order=tuple(model.get("order", ("anthropic", "openai", "google", "nvidia", "groq", "openrouter", "cloudflare"))),
     )
 
 

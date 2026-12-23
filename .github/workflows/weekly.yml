@@ -56,6 +56,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       AGENT_MODEL_TIER: ${{ vars.AGENT_MODEL_TIER }}
       AGENT_MODEL_ORDER: ${{ vars.AGENT_MODEL_ORDER }}
       AGENT_MODEL: ${{ vars.AGENT_MODEL }}

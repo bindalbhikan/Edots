@@ -9,6 +9,7 @@ tool_calls), each at its own OpenAI-compatible address:
     nvidia      https://integrate.api.nvidia.com/v1                   NVIDIA_API_KEY
     groq        https://api.groq.com/openai/v1                        GROQ_API_KEY (free plan: about 30 requests a
                 minute, 1,000 a day, 8,000 tokens a minute; a bigger request goes to the next provider)
+    openrouter  https://openrouter.ai/api/v1                          OPENROUTER_API_KEY (its free router picks a free model)
     cloudflare  <worker>/api (Workers AI on the account's free daily allocation)   the worker's url / token
 
 `[model]` in agent.toml (or the control panel, docs/agent/models.md):
@@ -75,12 +76,16 @@ PROVIDERS: dict[str, Provider] = {p.name: p for p in (
     Provider("groq", "Groq", "https://api.groq.com/openai/v1", ("GROQ_API_KEY",),
              {"smart": (r"^openai/gpt-oss-120b$",), "fast": (r"^openai/gpt-oss-20b$",)},
              {"smart": "openai/gpt-oss-120b", "fast": "openai/gpt-oss-20b"}),
+    Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", ("OPENROUTER_API_KEY",),
+             # single free models are retired without notice; the free router picks one that can do the request
+             {"smart": (r"^openrouter/free$",), "fast": (r"^openrouter/free$",)},
+             {"smart": "openrouter/free", "fast": "openrouter/free"}),
     Provider("cloudflare", "Cloudflare Workers AI", "", (),
              {"smart": (r"^@cf/openai/gpt-oss-120b$", r"^@cf/nvidia/nemotron"),
               "fast": (r"^@cf/openai/gpt-oss-20b$",)},
              {"smart": "@cf/openai/gpt-oss-120b", "fast": "@cf/openai/gpt-oss-20b"}),
 )}
-DEFAULT_ORDER = ("anthropic", "openai", "google", "nvidia", "groq", "cloudflare")
+DEFAULT_ORDER = ("anthropic", "openai", "google", "nvidia", "groq", "openrouter", "cloudflare")
 
 
 @dataclass(frozen=True)

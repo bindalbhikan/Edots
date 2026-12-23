@@ -23,9 +23,10 @@ token_env = "DASHBOARD_TOKEN"
 # AGENT_MODEL / AGENT_MODEL_TIER / AGENT_MODEL_ORDER override these.
 name = "auto"
 tier = "smart"          # smart | fast
-# keys: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY (Google AI Studio), NVIDIA_API_KEY, GROQ_API_KEY;
+# keys: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY (Google AI Studio), NVIDIA_API_KEY, GROQ_API_KEY,
+# OPENROUTER_API_KEY;
 # cloudflare = Workers AI through the worker (free daily allocation), always last as the safety net
-order = ["anthropic", "openai", "google", "nvidia", "groq", "cloudflare"]
+order = ["anthropic", "openai", "google", "nvidia", "groq", "openrouter", "cloudflare"]
 
 [model.prices]   # US$ per million tokens (input, output), for the cost line in the log
 "@cf/openai/gpt-oss-120b" = [0.35, 0.75]

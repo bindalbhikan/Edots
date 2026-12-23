@@ -16,6 +16,7 @@ OpenAI-compatible address:
 | `google` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), Google AI Studio | newest `gemini-…-flash` (21 Dec 2026: the Pro models answer 429 at once on a free key, no free quota) | newest `gemini-…-flash` |
 | `nvidia` | `NVIDIA_API_KEY` | newest Nemotron Super (`nvidia/nemotron-3.5-super-vl-120b-a12b`; NVIDIA still lists the retired gpt-oss models, which answer 410) | the same |
 | `groq` | `GROQ_API_KEY` | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
+| `openrouter` | `OPENROUTER_API_KEY` | `openrouter/free` (its router picks a free model that can do the request; single free models are retired without notice) | the same |
 | `cloudflare` | none: the worker (`DASHBOARD_URL` / `DASHBOARD_TOKEN`) | `@cf/openai/gpt-oss-120b` | `@cf/openai/gpt-oss-20b` |
 
 * **Auto-select:** each provider's model list (`GET /models`) is read once a day and kept in
@@ -28,7 +29,9 @@ OpenAI-compatible address:
 * **Groq free plan** (late 2026, third-party figures): about 30 requests a minute, 1,000 a day,
   8,000 tokens a minute and 200,000 a day for gpt-oss. A request bigger than 8,000 tokens is refused and
   goes to the next provider.
-* **Cloudflare** stays last as the free safety net: the worker's `/api/chat/completions` and
+* **Bindal's order** (owner, 23 Dec 2026): `AGENT_MODEL=auto`, `AGENT_MODEL_ORDER=cloudflare,openrouter,google`. It was Gemini
+  alone, so a chat message got no answer when Google said 503. The run watcher stays on `cloudflare` only.
+* **Cloudflare** is last in the default order, the free safety net: the worker's `/api/chat/completions` and
   `/api/models` (OpenAI shape; `/api/ai` is the same route, for older agents).
 
 ### API keys: several per provider, rotated

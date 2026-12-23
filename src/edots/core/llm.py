@@ -1,5 +1,5 @@
 """The agent's model: chat completions (messages, tools, tool_calls) through the OpenAI SDK, at
-whichever provider has a key: Anthropic, OpenAI, Google AI Studio, NVIDIA, Groq, or the seller's
+whichever provider has a key: Anthropic, OpenAI, Google AI Studio, NVIDIA, Groq, OpenRouter, or the seller's
 Cloudflare worker (Workers AI, free daily allocation). core/models.py picks the model; when one
 fails (no credit, rate limit, down, a request it refuses) the next one is tried, and every
 fallback is logged.
@@ -210,7 +210,7 @@ def chat(messages: list[dict], tools: Sequence[Callable] = (), model: str = "", 
             tried = [*pinned, *[c for c in tried if c not in pinned]]
     if not tried:
         cfg = config.get()
-        raise LLMError("no model: set a key (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, NVIDIA_API_KEY, GROQ_API_KEY) "
+        raise LLMError("no model: set a key (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, NVIDIA_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY) "
                        f"or the worker ({cfg.worker_url_env} / {cfg.worker_token_env})")
     failed = []
     for choice in tried:
