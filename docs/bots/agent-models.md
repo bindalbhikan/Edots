@@ -29,15 +29,17 @@ OpenAI-compatible address:
 * **Groq free plan** (late 2026, third-party figures): about 30 requests a minute, 1,000 a day,
   8,000 tokens a minute and 200,000 a day for gpt-oss. A request bigger than 8,000 tokens is refused and
   goes to the next provider.
-* **Bindal's order** (owner, 23 Dec 2026): `AGENT_MODEL=auto`, `AGENT_MODEL_ORDER=cloudflare,openrouter,google`. It was Gemini
-  alone, so a chat message got no answer when Google said 503. The run watcher stays on `cloudflare` only.
+* **Bindal's order** (owner, 23 Dec 2026): auto, Workers AI, then OpenRouter, then Gemini, saved in the control panel (the
+  dashboard's Settings > Model, or the app), so it is changed there. The repository variables `AGENT_MODEL` and
+  `AGENT_MODEL_ORDER` were removed the same day: they come first and would make the panel do nothing. It was Gemini alone
+  before, so a chat message got no answer when Google said 503. The run watcher stays on `cloudflare` only.
 * **Cloudflare** is last in the default order, the free safety net: the worker's `/api/chat/completions` and
   `/api/models` (OpenAI shape; `/api/ai` is the same route, for older agents).
 
 ### API keys: several per provider, rotated
 
 Keys come from two places, tried in this order for each provider: the env var (GitHub secret) first, then the keys
-added in the app (**Control -> Brain: API keys**), in the order set there. A key that hits its limit (HTTP 402 / 429)
+added on the dashboard (**Settings > Keys**) or in the app (**Control -> Brain: API keys**), in the order set there. A key that hits its limit (HTTP 402 / 429)
 rests until the provider's `retry-after` (else an hour) and the next key of the same provider answers at once; a
 refused key (401 / 403) rests a day and shows *Refused* in the app until someone taps *Try again now* or removes it.
 The agent reports both to the app (worker `POST /api/keys/report`), so the app shows *Limit · back HH:MM*.
@@ -51,8 +53,8 @@ sends a fresh list to the worker's `PUT /api/models`; D1 `agent_model`), or a fe
 
 ### Settings, in the order they count
 
-1. `AGENT_MODEL`, `AGENT_MODEL_TIER`, `AGENT_MODEL_ORDER` (repository variables / env)
-2. the app's **Control panel** (D1 `agent_setting`, read through the worker's `GET /api/settings`
+1. `AGENT_MODEL`, `AGENT_MODEL_TIER`, `AGENT_MODEL_ORDER` (repository variables / env); leave them unset, or the panel does nothing
+2. the **control panel** of the dashboard and the app (D1 `agent_setting`, read through the worker's `GET /api/settings`
    every 5 minutes; `docs/apps/app-api.md`)
 3. `[model]` in `agent.toml`: `name` (`auto` or `provider:model`), `tier` (`smart` | `fast`), `order`
 
