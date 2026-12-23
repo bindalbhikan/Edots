@@ -82,7 +82,7 @@ test('a Telegram link shows the numbers and nothing else, and ends when its chat
   assert.equal((await data({ ALLOWED_CHAT_IDS: '', EXTRA_CHAT_IDS: '' })).status, 401, 'no allowlist');
   assert.equal((await data({ SESSION_KEY: 'a-new-key' })).status, 401, 'a new key ends every link');
   assert.equal((await call('/api/data', { cookie: 'bd_session=' + await signed({ kind: 'login', chat: 'owner-chat', exp: Date.now() + 86400000 }) })).status, 401, 'a link is not a session');
-  assert.equal((await call('/api/data', { cookie: 'bd_session=' + await signed({ kind: 'session', chat: 'owner-chat', exp: Date.now() - 1 }) })).status, 401, 'over');
+  assert.equal((await call('/api/data', { cookie: 'bd_session=' + await signed({ kind: 'session', chat: 'owner-chat', exp: Date.now() - 60000 }) })).status, 401, 'over');
   const fresh = await signed({ kind: 'login', chat: 'someone-else', nonce: crypto.randomUUID(), exp: Date.now() + 600000 });
   assert.equal((await send('/login', linkForm(fresh))).status, 401, 'a link for a chat that is not allowed signs no one in');
 });

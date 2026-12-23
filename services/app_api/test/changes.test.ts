@@ -99,8 +99,13 @@ test('some things always ask, and no model or extra chat can change a rule or ma
   assert.equal((await db.prepare('SELECT COUNT(*) n FROM agent_approval').first<{ n: number }>())!.n, 1, 'only the code change waits');
 });
 
-const ghRun = (id: number, file: string, more: object = {}) => ({ id, workflow_id: file === 'report.yml' ? 1 : file === 'inventory.yml' ? 2 : 3, path: '.github/workflows/' + file, name: file,
-  status: 'completed', conclusion: 'success', created_at: new Date().toISOString(), run_started_at: new Date().toISOString(), updated_at: new Date().toISOString(), html_url: 'https://github.test/' + id, ...more });
+// as on GitHub, a run with a higher number started later (a second here), whatever the clock does while the test is written down
+const START = Date.now() - 1000_000;
+const ghRun = (id: number, file: string, more: object = {}) => {
+  const at = new Date(START + id * 1000).toISOString();
+  return { id, workflow_id: file === 'report.yml' ? 1 : file === 'inventory.yml' ? 2 : 3, path: '.github/workflows/' + file, name: file,
+    status: 'completed', conclusion: 'success', created_at: at, run_started_at: at, updated_at: at, html_url: 'https://github.test/' + id, ...more };
+};
 const workflows = [['Reports - Report', 'report.yml'], ['Ops - Inventory', 'inventory.yml'], ['Dev - Tests', 'tests.yml'], ['Old - One', 'old.yml']]
   .map(([name, file], i) => ({ id: file === 'old.yml' ? 3 : file === 'tests.yml' ? 9 : i + 1, name, path: '.github/workflows/' + file, state: 'active' }));
 
