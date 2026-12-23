@@ -59,7 +59,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: "{dashboard,services/app_api}/package-lock.json"
+          cache-dependency-path: |
+            services/app_api/package-lock.json
+            dashboard/package-lock.json
       - name: Node packages
         run: |
           npm ci --no-audit --no-fund --prefix dashboard &
@@ -183,6 +185,7 @@ jobs:
         id: pr
         env:
           WHO: ${{ needs.build.outputs.who }}
+          BUILT: ${{ needs.build.result }}
           RESULT_B64: ${{ needs.build.outputs.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           # the write tokens only here, never in the job env and never in .git/config
@@ -191,7 +194,9 @@ jobs:
         run: |
           printf '%s' "$RESULT_B64" | base64 -d > "$RUNNER_TEMP/result.md" 2>/dev/null || true
           first=$(head -n 1 "$RUNNER_TEMP/result.md")
-          first=${first:-NOT DONE: no AI agent could build it (Claude and Gemini both unavailable)}
+          nobody="NOT DONE: no AI agent could build it (Claude and Gemini both unavailable)"
+          if [ "$BUILT" != success ]; then nobody="NOT DONE: the run stopped before the work was finished, so nothing was changed. Ask again, or see the run"; fi
+          first=${first:-$nobody}
           patch="$RUNNER_TEMP/change/change.patch"
           if [ -z "$WHO" ] || [ ! -s "$patch" ]; then echo "first=$first" >> "$GITHUB_OUTPUT"; exit 0; fi
           push_token=$GH_TOKEN; quiet=""

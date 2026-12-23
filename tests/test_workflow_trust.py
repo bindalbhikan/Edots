@@ -98,3 +98,14 @@ def test_every_workflow_names_its_token_permissions():
     for path in sorted(WF.glob("*.yml")):
         wf = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert "permissions" in wf or all("permissions" in j for j in wf["jobs"].values()), path.name
+
+
+def test_every_cache_names_files_that_exist():
+    """GitHub stops the run when the file a cache goes by is not found, and it does not know {a,b} (23 Dec 2026: the first
+    code change ever asked ended there)."""
+    root = WF.parents[1]
+    for path in WF.glob("*.yml"):
+        for job in load(path.name).get("jobs", {}).values():
+            for step in job.get("steps", []):
+                for name in str((step.get("with") or {}).get("cache-dependency-path", "")).split("\n"):
+                    assert not name.strip() or list(root.glob(name.strip())), f"{path.name}: {name}"
