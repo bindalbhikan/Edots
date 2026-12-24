@@ -242,6 +242,8 @@ const COMMANDS = {
          examples: ["/mis", "/mis 2026-10-02"], inputs: oneDate("day", "/mis or /mis YYYY-MM-DD") },
   deadstock: { workflow: "deadstock.yml", icon: "🪦", name: "Dead stock", portal: "reports", minutes: 6,
                examples: ["/deadstock"], inputs: none("/deadstock") },
+  reorder: { workflow: "reorder.yml", icon: "🧵", name: "Reorder list", portal: "reports", minutes: 12,
+             examples: ["/reorder"], inputs: none("/reorder") },
   ratingreview: { workflow: "rating-review.yml", icon: "⭐", name: "Rating review master", portal: "reports", minutes: 30,
                   examples: ["/ratingreview"], inputs: none("/ratingreview") },
 };
@@ -337,6 +339,8 @@ const SCHEDULE = [
   // before 10 AM, on the 14th only (owner, 15 Dec 2026)
   { id: "ratingreview", ist: "9:00 AM on the 14th", cron: "30 3 * * *", day: 14, cmd: "ratingreview" },
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
+  // what to make, which size, how many (owner, 24 Dec 2026), after the 10 AM stock update
+  { id: "reorder", ist: "11:00 AM Monday", cron: "30 5 * * *", weekdays: [1], cmd: "reorder" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
   // (return reports: the return analysis on the 10th / 15th)
@@ -517,6 +521,7 @@ const SCREENS = {
     rows: [
       [["📅 Weekly review", "r:weekly"], ["📆 Monthly MIS", "r:mis"]],
       [["↩️ Return analysis", "m:returns"], ["🪦 Dead stock", "r:deadstock"]],
+      [["🧵 Reorder list", "r:reorder"]],
       [["📑 Business report", "m:business"], ["🗂 Portal reports", "c:portalreports"]],
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
@@ -977,7 +982,7 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 }
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
-const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
+const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio"]);
 
 async function pushDashboard(request, env, key) {

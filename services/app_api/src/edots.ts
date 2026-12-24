@@ -80,9 +80,9 @@ export const BUILTIN_AGENTS = [
     [...RUN, 'read_file', 'write_xlsx'],
     ['sale', 'morning', 'evening', 'weekly', 'mis', 'returns', 'ratingreview', 'reports', 'mastersheet'],
     ['myntra', 'ajio', 'flipkart']),
-  builtin('stock', 'Stock: stock-out alert, ready stock, inventory push and retry, dead and slow stock, listing health.',
+  builtin('stock', 'Stock: stock-out alert, ready stock, inventory push and retry, dead and slow stock, reorder list, listing health.',
     [...RUN, 'read_file'],
-    ['stock', 'readystock', 'invpush', 'invretry', 'deadstock', 'stockupdate', 'listings', 'sla', 'labels'], ['omsguru']),
+    ['stock', 'readystock', 'invpush', 'invretry', 'deadstock', 'reorder', 'stockupdate', 'listings', 'sla', 'labels'], ['omsguru']),
   builtin('runs', 'Runs: reads finished runs, explains a failure and its fix, checks the portal logins.',
     ['run_status', 'wait_run', 'start_runner', 'knowledge_search', 'recall'], ['logins'], []),
   builtin('analyst', 'Analyst: answers a question no working covers from saved files, public web pages and searches, '
@@ -115,7 +115,7 @@ const TOOL_IDS = new Set(TOOLS.map((t) => t.id));
 const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];
 // agent.toml [actions] (test/edots_app.test.ts checks this list against agent.toml)
 export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
-  'sla', 'logins', 'labels', 'stock', 'evening', 'weekly', 'deadstock', 'ratingreview', 'listings', 'mis', 'myntratat',
+  'sla', 'logins', 'labels', 'stock', 'evening', 'weekly', 'deadstock', 'reorder', 'ratingreview', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
   'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn',
   'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'codechange', 'deploy'];

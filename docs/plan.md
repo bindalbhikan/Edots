@@ -92,6 +92,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | W7 | Listing health | ✅ | `listings` 11:30 AM |
 | W9 | Myntra ads report (spend, ROI per style / campaign / placement, wallet) | ✅ (9 Dec 2026) on the owner's saved login; TACoS in the MIS still open; keyword / search-term report waits for a keyword-targeting campaign (10 Dec 2026: every ad group is Auto Targeting, nothing to report) (`docs/knowledge/myntra-ads.md`) | `myntra-ads` 11 AM daily |
 | W10 | Myntra monthly payment per account to Telegram (owner, 10 Dec 2026) | ✅ (10 Dec 2026) payment-history per account, MAIN Nov checked against the portal | `myntra-payment` 9 AM on the 3rd |
+| W12 | Reorder list: what to make, which size, how many (owner, 24 Dec 2026) | 🟡 (24 Dec 2026) built, first live run still to be checked; the owner's making days and the pieces already being made are open (`docs/bots/reorder.md`) | `reorder` Monday 11 AM |
 | W11 | Myntra monthly expense: invoices merged to PDF per account + yearly summary workbook (owner, 11 Dec 2026) | ✅ (11 Dec 2026) Invoicer list + PDFs per account, Nov 2026 run locally (86 documents) | `myntra-expense` 9 AM on the 7th |
 | W8 | Marketplace notices / penalties / rating drop | ❌ Myntra's calls are known (announcements, tasks, seller-performance: `docs/knowledge/myntra-partner.md`); Flipkart's seller tier + notifications calls are known too (`docs/knowledge/flipkart-seller.md`); AJIO still needs a capture. Wanted (24 Dec 2026): section 9 item 7 | |
 
@@ -190,7 +191,7 @@ public file: they are in each portal's PAYMENT RECON workbook on Drive.
 | 3 | Bank match | ❌ nothing reads the Tally bank file | what each portal says it paid against the owner's monthly Tally bank file | where the file is kept, a sample |
 | 4 | Return reconciliation | 🟡 Myntra and AJIO only, through SPF | returns the portal calls delivered that never reached the warehouse, for every portal | a return delivery source for each other portal |
 | 5 | Fee check | ❌ the recon takes the portal's own fees as right; the Myntra and Flipkart calculators already read portal rates | commission and shipping charged against the agreed rates | the owner's rate cards |
-| 6 | Reorder list | 🟡 `stock` and `deadstock` show stock against sale pace | what to make, which size, how many, from sales speed, stock and returns | |
+| 6 | Reorder list | 🟡 `reorder` is built (W12, `docs/bots/reorder.md`), not run on live data yet | check the first live list | the days a style takes to make; the pieces already being made |
 | 7 | Penalties and notices | ❌ W8 | portal warnings, penalties and rating drops in one place | AJIO capture |
 | 8 | GST and TCS / TDS file | ❌ TCS / TDS are only columns of the business report | a monthly summary per portal for the accountant | the accountant's format |
 

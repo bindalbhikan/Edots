@@ -21,6 +21,7 @@ sale, morning, evening, weekly, monthly and business reports.
 |---|---|
 | Business reporting | `business-report.yml` |
 | Dead stock | `deadstock.yml` |
+| Reorder list | `reorder.yml` |
 | Evening summary | `evening.yml` |
 | Monthly MIS | `mis.yml` |
 | Morning | `morning.yml` |

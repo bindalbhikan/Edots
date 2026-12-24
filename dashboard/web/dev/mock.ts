@@ -15,7 +15,7 @@ const whole = (seed: number, from: number, to: number) => Math.round(pick(seed, 
 const NAMES: Record<string, string> = {
   sale: 'Reports - Daily sale', vms: 'Myntra - VMS report', ajiotat: 'AJIO - TAT daily update', ajiospf: 'AJIO - SPF run', myntraspf: 'Myntra - SPF master',
   invpush: 'OMSGuru - Inventory push', invretry: 'OMSGuru - Failed listing retry', morning: 'Reports - Morning brief', sla: 'Ops - SLA warning', logins: 'Ops - Login check',
-  labels: 'Ops - Label check', stock: 'Ops - Stock-out alert', evening: 'Reports - Evening summary', weekly: 'Reports - Weekly review', deadstock: 'Reports - Dead stock',
+  labels: 'Ops - Label check', stock: 'Ops - Stock-out alert', evening: 'Reports - Evening summary', weekly: 'Reports - Weekly review', deadstock: 'Reports - Dead stock', reorder: 'Reports - Reorder list',
   listings: 'Ops - Listing health', mis: 'Reports - Monthly MIS', myntratat: 'Myntra - Courier scorecard', fktat: 'Flipkart - TAT daily update', returns: 'Reports - Return analysis',
   ajioads: 'AJIO - Ads TOT gap', myntraotp: 'Myntra - Courier OTP', reports: 'Reports - Morning reports batch', myntrazerotd: 'Myntra - Zero TD', myntraads: 'Myntra - Ads report',
   fkprice: 'Flipkart - Final TP update', fkcalc: 'Flipkart - Calculator', mycalc: 'Myntra - Calculator', stockupdate: 'Ops - Stock update', mastersheet: 'OMSGuru - MasterSheet rebuild',
@@ -26,7 +26,7 @@ const PLAN: [string, string, Partial<Slot>?][] = [
   ['ajioads', '09:00', { day: 3 }], ['morning', '10:00'], ['stockupdate', '10:00'], ['myntraspf', '10:00'], ['ajiospf', '10:00'], ['myntrazerotd', '10:00'], ['invretry', '10:15'], ['weekly', '10:15', { weekdays: [1] }],
   ['stock', '10:30'], ['myntraotp', '11:00'], ['myntraads', '11:00'], ['myntrazerotd', '11:00', { weekdays: [1, 2, 3, 4, 5, 6] }], ['listings', '11:30'], ['sla', '12:00'], ['invpush', '12:00'],
   ['reports', '12:30', { ifFailedToday: true }], ['invretry', '15:00'], ['sla', '15:00'], ['invpush', '15:00'], ['sale', '15:30'], ['portalsale', '17:30'], ['vms', '17:30'], ['ajiotat', '18:00'],
-  ['labels', '18:00'], ['fktat', '18:00'], ['invpush', '18:00'], ['myntratat', '18:30'], ['evening', '20:00'], ['grouping', '20:00'], ['invpush', '21:00'], ['returns', '09:50', { day: 10 }], ['deadstock', '11:00', { day: 1 }],
+  ['labels', '18:00'], ['fktat', '18:00'], ['invpush', '18:00'], ['myntratat', '18:30'], ['evening', '20:00'], ['grouping', '20:00'], ['invpush', '21:00'], ['returns', '09:50', { day: 10 }], ['deadstock', '11:00', { day: 1 }], ['reorder', '11:00', { weekdays: [1] }],
   // the rest of the day: what runs every hour or two
   ...['invpush', 'myntraotp', 'sla', 'invretry'].flatMap((cmd) => ['04:30', '07:30', '08:30', '10:30', '12:30', '13:30', '14:30', '16:30', '18:30'].map((clock): [string, string] => [cmd, clock])),
 ];
@@ -150,6 +150,8 @@ export function numbers(now = Date.now()): Numbers {
     listings: { at: iso(now - 26 * HOUR), listings: 41230, not_listed: 312, over: 4, capped: 11, failed: 90, failed_tab: 12, unmanaged: 5021, days: 7, channels: [{ channel: 'MEESHO', not_listed: 201 }] },
     labels: { at: iso(now - 20 * HOUR), since: day(2), printed: 610, cancelled: 3, not_rts: 8, no_label: 1 },
     deadstock: { date: day(20), days: 90, dead: 184, dead_units: 2210, slow: 96, slow_units: 5120 },
+    reorder: { date: day(1), days: 30, lead: 15, cover: 30, pieces: row(48, (i) => 3 * (240 - i * 4)).reduce((a, b) => a + b, 0), skus: 144, out: 48, styles_count: 48, published_at: iso(now - 22 * HOUR), notes: ['Enough for 15 days of making and 30 days of sale after it, at the pace of the last 30 days'],
+      styles: row(48, (i) => ({ style: `COORD-AE-${i + 1}-N${10 + i}`, pieces: 3 * (240 - i * 4), per_day: Math.round(240 - i * 4) / 10, sizes: ['M', 'L', 'XL'].map((size, k) => ({ size, make: 240 - i * 4, stock: k * 6 })) })) },
     myntra_payment: { month: day(30).slice(0, 7), accounts: { MAIN: { total: 1_835_291 }, DBCC: { total: 611_020 } }, failed: {} },
     brief: { date: day(1), against: day(8), published_at: iso(Math.max(today, Math.min(now, today + 10 * HOUR + 2 * MINUTE))), rows: ([['FLIPKART', 195, 183, 21], ['Myntra MAIN', 96, 97, 9], ['AJIO', 34, 84, 5], ['MEESHO', 43, 30, 2]] as [string, number, number, number][]).map(([channel, sold, before, cancelled]) => ({ channel, sold, before, cancelled })),
       due: { orders: 41, over: 6 }, failed: ['Myntra - Ads'], drops: ['AJIO: down 60% (84 → 34)'], take: 'AJIO fell by more than half against last week. **Check its listings first.**', notes: ['FBF not published by Flipkart yet for 22 Dec'] },
@@ -171,7 +173,7 @@ export function numbers(now = Date.now()): Numbers {
     ajio_ads: { from: '2026-02-01', to: day(1), published_at: iso(now - 20 * DAY), months: row(11, (i) => ({ month: `2026-${String(i + 2).padStart(2, '0')}`, g4: 610_000 + (i % 5) * 172_000, total: i < 9 ? 18_600 + (i % 5) * 5300 : null, pct: i < 9 ? [2.9, 3, 3, 3, 2.9, 3, 3, 3, 3.3][i] : null, status: i < 9 ? '' : 'charged next month' })) },
     myntra_ads: { date: day(7), published_at: iso(now - 7 * DAY), checks: ['EXIM: the ads page has no account of this name'], accounts: [{ name: 'Example Trading Company Private Limited, Seller 100200', fresh: false, wallet: 18_400, pla_credit: 2_000, yesterday: { SPEND: 3_120, REVENUE: null, ROI: null, UNITS: null }, week: { SPEND: 21_400, REVENUE: 112_800, ROI: 5.27, UNITS: 131 }, month: { SPEND: 46_100, REVENUE: 241_000, ROI: 5.23, UNITS: 302 } }], styles: { total: 321, pause: 17, pause_spend: 8_752, low_roi: 25, boost: 25 } },
     recon_myntra: recon('MYNTRA', 1), recon_flipkart: recon('FLIPKART', 2), recon_ajio: recon('AJIO', 3),
-    run_sale: run(15.5, 4), run_vms: run(17.5, 6), run_ajio_tat: run(18, 5), run_ajio_spf: run(10, 11), run_returns: { ...run(9.8, 38), started_at: iso(now - 13 * DAY) }, run_myntra_spf: run(10, 14), run_ajio_ads: null, run_myntra_ads: run(11, 2, false),
+    run_reorder: { ...run(11, 9), started_at: iso(now - 22 * HOUR) }, run_sale: run(15.5, 4), run_vms: run(17.5, 6), run_ajio_tat: run(18, 5), run_ajio_spf: run(10, 11), run_returns: { ...run(9.8, 38), started_at: iso(now - 13 * DAY) }, run_myntra_spf: run(10, 14), run_ajio_ads: null, run_myntra_ads: run(11, 2, false),
   };
 }
 
