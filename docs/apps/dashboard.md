@@ -169,3 +169,7 @@ npm run build    # dist/
 Never on the Google Drive checkout (it holds source only). Its server is tested in `services/app_api/test/dashboard.test.ts`
 on Cloudflare's own runtime. Deploy: the **Cloudflare deploy** workflow (target `dashboard`) builds and sends it;
 the migration `0020_dashboard.sql` and the app API and worker of the same commit go first.
+
+**A blank page after a deploy** (24 Dec 2026): while a version spreads, a Cloudflare server may not have the new script yet. It
+answered with `index.html`, which the browser kept for a year as the script. `/assets/*` now goes through `src/index.js`, which
+makes that a 404 nobody keeps, and `theme.js` loads the page again (three times at the most). Keep both.

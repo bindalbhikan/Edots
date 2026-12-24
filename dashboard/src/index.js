@@ -59,6 +59,7 @@ export default {
       if (path === "/logout") return new Response(null, { status: 303, headers: cookies({ Location: "/" }, gone(PERSON), gone(LINK)) });
       if (path === "/app" || path === "/api/app") return await phoneApp(request, env, path);
       if (path === "/connect.zip") return await addon(request, env, url);
+      if (path.startsWith("/assets/")) return await asset(request, env);
       if (!path.startsWith("/api/")) return env.ASSETS ? await env.ASSETS.fetch(request) : problem(404, "Not found.");
       // a change comes only from this page itself: the cookie is SameSite=Strict, and the browser names where it came from
       if (request.method !== "GET" && request.headers.get("Origin") !== url.origin) return problem(403, "This request did not come from the dashboard.");
@@ -113,6 +114,13 @@ async function addon(request, env, url) {
   manifest.externally_connectable.matches = [`${url.origin}/*`];
   files["manifest.json"] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
   return new Response(zip(files), { headers: { ...ANSWER, "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="eDots-Connect.zip"' } });
+}
+
+/** A script, style or font of the page. While a new version spreads, a Cloudflare server may not have the file yet and
+    answers with index.html; kept by the browser for a year, that was a blank page (24 Dec 2026). So: not found, not kept. */
+async function asset(request, env) {
+  const file = env.ASSETS ? await env.ASSETS.fetch(request) : null;
+  return file && !/^text\/html/i.test(file.headers.get("Content-Type") || "") ? file : problem(404, "Not found.");
 }
 
 async function api(request, env, url) {

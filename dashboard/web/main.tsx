@@ -8,5 +8,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.tsx';
 import { client } from './lib/data.ts';
+import { Whole } from './ui/broken.tsx';
 
-createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={client}><App /></QueryClientProvider></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><Whole><QueryClientProvider client={client}><App /></QueryClientProvider></Whole></StrictMode>);
