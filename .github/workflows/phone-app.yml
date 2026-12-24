@@ -1,0 +1,43 @@
+name: Dev - Phone app
+
+# The native eDots app for Android (apps/edots_app/android): its tests, Android's own checks and a build. Being built on the
+# branch phone-app (docs/apps/next-parts.md): this publishes nothing and holds no secret, so the app on the phones stays.
+on:
+  push:
+    branches: [phone-app]
+    paths: ['apps/edots_app/android/**', '.github/workflows/phone-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/edots_app/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Tests, checks and both builds
+        run: gradle --no-daemon --stacktrace testDebugUnitTest lintDebug assembleDebug assembleRelease -Pedots.build=${{ github.run_number }}
+      - name: What Android's checks said
+        if: failure()
+        run: cat app/build/reports/lint-results-debug.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eDots-test-app
+          path: apps/edots_app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

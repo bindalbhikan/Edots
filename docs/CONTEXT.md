@@ -1,6 +1,6 @@
 # Project context — BINDAL EXPORTS report bots
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-23.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-24.<!-- /AUTO:synced -->
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
@@ -71,8 +71,10 @@ Gaps the sync found:
 - `dev-probe-myntra.yml` (Dev - Rust Myntra probe) belongs to no bot of `run.py`
 - `edots-connector.yml` (Agent - eDots connector call) belongs to no bot of `run.py`
 - `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
+- `phone-app.yml` (Dev - Phone app) belongs to no bot of `run.py`
 - `dev-probe-myntra.yml` (Dev - Rust Myntra probe) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 - `edots-connector.yml` (Agent - eDots connector call) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
+- `phone-app.yml` (Dev - Phone app) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 <!-- /AUTO:gaps -->
 
 ## The agent's folder: Drive `BINDAL EXPORTS/AGENT WORK`

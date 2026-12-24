@@ -30,6 +30,10 @@ class SmsReceiver : BroadcastReceiver() {
                 SmsPrefs.addLog(context, "Skipped $from ($sim; this phone sends ${SmsPrefs.sim(context)})")
                 return@forEach
             }
+            if (!SmsPrefs.senderAllowed(context, from)) {
+                SmsPrefs.addLog(context, "Skipped $from (not one of the chosen senders)")
+                return@forEach
+            }
             instant.add(Triple(from, body, msgParts.first().timestampMillis) to sim)
         }
         if (instant.isEmpty()) return

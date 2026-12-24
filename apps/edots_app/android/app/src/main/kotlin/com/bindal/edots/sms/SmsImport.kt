@@ -5,7 +5,7 @@ import android.provider.Telephony
 import android.telephony.SubscriptionManager
 
 /**
- * "Send old SMS": the inbox of the last [days] days (the SIM choice applies) queued to the sheet like new
+ * "Send old SMS": the inbox of the last [days] days (the SIM and sender choices apply) queued to the sheet like new
  * ones, oldest first, each with its SIM. The sheet skips any already there, so a second run adds only what is new.
  */
 object SmsImport {
@@ -21,6 +21,7 @@ object SmsImport {
             while (c.moveToNext()) {
                 val sim = simOf(c.getInt(3))
                 if (!SmsPrefs.simAllowed(context, sim)) continue
+                if (!SmsPrefs.senderAllowed(context, c.getString(0) ?: "")) continue
                 SmsUpload.enqueue(context, c.getString(0) ?: "", c.getString(1) ?: "", c.getLong(2), sim)
                 n++
             }

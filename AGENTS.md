@@ -5,7 +5,7 @@ for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, 
 (`src/edots/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-23.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-24.<!-- /AUTO:synced -->
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
 > name is left in the code: Python package `edots`, Rust workings `edots-ops`, app `com.bindal.edots`, variables
@@ -124,8 +124,10 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 - `dev-probe-myntra.yml` (Dev - Rust Myntra probe) belongs to no bot of `run.py`
 - `edots-connector.yml` (Agent - eDots connector call) belongs to no bot of `run.py`
 - `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
+- `phone-app.yml` (Dev - Phone app) belongs to no bot of `run.py`
 - `dev-probe-myntra.yml` (Dev - Rust Myntra probe) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 - `edots-connector.yml` (Agent - eDots connector call) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
+- `phone-app.yml` (Dev - Phone app) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 <!-- /AUTO:gaps -->
 
 ## Working on this machine (owner's Windows PC)

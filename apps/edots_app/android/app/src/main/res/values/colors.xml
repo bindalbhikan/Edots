@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the page's own colours, for what is seen before and without it -->
+<resources>
+    <color name="ground">#EFF6F3</color>
+    <color name="ink">#10231C</color>
+    <color name="quiet">#4A6157</color>
+    <color name="brand">#00503C</color>
+    <color name="on_brand">#FFFFFF</color>
+</resources>

@@ -9,6 +9,12 @@ Already live: the redesign, one entry per phone, every portal login's true state
 
 ## 1. One phone app: the dashboard, plus what only a phone can do
 
+**Where it stands (24 Dec 2026), on the branch `phone-app`, nothing of it on main or on a phone:** the native app is written and
+builds on GitHub (`phone-app.yml`: tests, lint, debug and release build; it publishes nothing): the page in a WebView, `Bridge.kt`,
+`Device.kt`, `PortalActivity.kt`, updates from `/api/app` and `/app`, the sender filter, the test SMS. Never run on a phone yet.
+**Next, in order:** `web/lib/phone.ts` and the page's parts below; `/api/releases` stays as it is; the emulator run; the publishing
+workflow and taking the Flutter project away; then main.
+
 Owner: change the mobile APK the same way, with SMS and the old app's functions; Flutter may go, but it has to be proper and the
 same in both places.
 
