@@ -124,7 +124,7 @@ def _day(raw: pl.DataFrame, name: str) -> pl.Expr:
 def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) -> pl.DataFrame:
     """One row per RAW DATA line in the same columns for every portal:
     ACCOUNT, ORDER DATE, ORDER MONTH, DELIVERED DATE, ORDER ID, LINE ID, SKU, STATUS, QTY, SALE VALUE, SHOULD DELIVERED (what a delivered line
-    should get, null when not known), RETURN FEES, RECEIVED (null: no payment line), TAKEN BACK (refund / reverse /
+    should get, null when not known), RETURN FEES, RECEIVED (null: no payment line), SALE PAID (the sale itself is in it), TAKEN BACK (refund / reverse /
     credit note, 0 or minus), EVENT DATE (return / RTO), PAY DATE, NOT DISPATCHED, BACK (item back: True / False / null not known),
     COVERED (an SPF claim paid it), KNOWN (payment known), and _ROW when raw has it (the orders master finds the line again by it)."""
     status = pl.col("FINAL STATUS").cast(pl.Utf8)
@@ -158,6 +158,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             (_col(raw, "SALE PRICE (FINAL AMOUNT)") - _col(raw, "CUSTOMER PAID")).alias("COUPON"),
             _abs0(raw, "FWD LOGISTICS", "RETURN LOGISTICS FEE").alias("RETURN FEES"),
             _col(raw, "NET SETTLEMENT").alias("RECEIVED"),
+            paid.is_not_null().alias("SALE PAID"),
             pl.min_horizontal(_col(raw, "REVERSE SETTLED AMT").fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
             pl.coalesce(_day(raw, "RETURN CREATED DATE"), _day(raw, "RTO DATE")).alias("EVENT DATE"),
             pl.max_horizontal(_day(raw, "FWD PAYMENT DATE"), _day(raw, "REVERSE PAYMENT DATE")).alias("PAY DATE"),
@@ -181,6 +182,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             # the marketplace fee already holds the reverse shipping fee; GST on it is charged on top (its Taxes)
             (_abs0(raw, "MARKETPLACE FEE") * (1 + GST_ON_FEES) + _abs0(raw, "TCS", "TDS")).alias("RETURN FEES"),
             received.alias("RECEIVED"),
+            # the settlement's own sale row (SALE VALUE may come from the tax report); a refund row has no sale amount
+            (_col(raw, "SETTLED SALE") > 0).fill_null(False).alias("SALE PAID"),
             refund.alias("TAKEN BACK"),
             _day(raw, "RETURN DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
@@ -209,6 +212,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             # the SRM ledger itself: G4 received + IC reversed
             pl.when(invoice_paid.is_not_null() | credit.is_not_null())
               .then(invoice_paid.fill_null(0) + credit.fill_null(0)).alias("RECEIVED"),
+            invoice_paid.is_not_null().alias("SALE PAID"),
             pl.min_horizontal(credit.fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
             _day(raw, "RETURN CREATED DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
@@ -341,9 +345,12 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
     due = (pl.col("ORDER DATE") <= pl.lit(as_of).dt.offset_by(f"-{due_days(portal)}d")) if as_of else pl.lit(False)
     status, recv = pl.col("STATUS"), pl.col("RECEIVED")
     window = claim_days(portal)
-    # settled before DUE_DAYS: judged now, or its claim window would be over first. A return only once its sale is paid too:
-    # Myntra now and then takes the money back some days before it pays the sale
-    settled = recv.is_not_null() & pl.col("PAY DATE").is_not_null() & (pl.col("SHOULD DELIVERED").is_not_null() | status.is_in([RTO, CANCELLED]))
+    # settled before DUE_DAYS: judged now, or its claim window would be over first. Money taken back only once its sale is paid too:
+    # Myntra and Flipkart now and then take it back some days before they pay the sale (Flipkart NOV-26: 7 days in the middle)
+    settled = recv.is_not_null() & pl.col("PAY DATE").is_not_null() & (
+        pl.when(status == RTO).then(pl.col("SALE PAID") | (pl.col("TAKEN BACK") >= -TOLERANCE))
+          .when(status == RETURN).then(pl.col("SALE PAID") & pl.col("SHOULD DELIVERED").is_not_null())
+          .otherwise(pl.col("SHOULD DELIVERED").is_not_null() | (status == CANCELLED)))
     missed = (status == DELIVERED) & recv.is_null() & (pl.col("_CAME") < pl.lit(as_of, dtype=pl.Date))
     early = ((settled | missed).fill_null(False) & ~due.fill_null(False)) if window is not None and as_of else pl.lit(False)
     ret = status.is_in([RETURN, RTO])

@@ -94,6 +94,21 @@ def test_a_return_taken_back_before_its_sale_is_paid_is_not_charged_too_much_yet
         "back": ("Charged more than return fee", "Open", date(2026, 12, 29), recon.OWN_DAY)}
 
 
+def test_flipkart_money_taken_back_before_its_sale_is_paid_is_not_charged_too_much_yet():
+    base = {"ORDER DATE": at(10), "ORDER MONTH": at(1), "QTY": 1, "SKU": "S", "SALE VALUE": 440.0, "SETTLED SALE": 440.0, "DELIVERED DATE": at(14),
+            "RETURN DATE": at(16), "PAYMENT DATE": at(21), "MARKETPLACE FEE": -50.0, "REVERSE SHIPPING FEE": 0.0, "REFUND": -400.0,
+            "TCS": 0.0, "TDS": 0.0, "NET SETTLEMENT": -360.0, "PAYMENT STATUS": "Settled"}
+    raw = lambda **more: pl.DataFrame([{**base, "ORDER ID": s, "ORDER ITEM ID": s, "FINAL STATUS": s, **more}   # noqa: E731
+                                       for s in ("Customer Return", "RTO")], infer_schema_length=None)
+    assert by_order(recon.reconcile("FLIPKART", raw(**{"SETTLED SALE": None}), TODAY)) == {}      # its sale value known from the tax report
+    assert by_order(recon.reconcile("FLIPKART", raw(), TODAY)) == {
+        "Customer Return": ("Charged more than return fee", "Open", date(2026, 12, 28), recon.OWN_DAY),
+        "RTO": ("Charged more than RTO fee", "Open", date(2026, 12, 28), recon.OWN_DAY)}
+    # an RTO charge with no money taken back needs no sale payment
+    fee = raw(**{"SETTLED SALE": None, "REFUND": 0.0, "NET SETTLEMENT": -200.0})
+    assert list(by_order(recon.reconcile("FLIPKART", fee, TODAY))) == ["RTO"]
+
+
 def test_ajio_has_no_window():
     raw = pl.DataFrame([{"ORDER DATE": at(5, 9), "ORDER MONTH": at(1, 9), "CUST ORDER NO": "A", "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 600.0,
                          "INVOICE VALUE": 500.0, "INVOICE PAID": 400.0, "CREDIT NOTE DEBIT": None, "PAYMENT DATE": at(20), "OMS STATUS": "",

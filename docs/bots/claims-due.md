@@ -44,7 +44,8 @@ No day is read from both a saved report and the portal, so no settlement counts 
 * An account whose settlements, orders or returns cannot be read is named and none of its lines is judged: a returned order would look unpaid.
   Its orders of the last list stay until their last date. The run then ends failed, so the watcher sees it.
 * Myntra payouts that come without their order lines are named with their amount: an order in them may look not paid.
-* A return whose money was taken back before its sale is paid is not judged yet (Myntra does this now and then).
+* A return or RTO whose money was taken back before its sale is paid is not judged yet: Myntra and Flipkart do this now and then, and the sale's
+  payment follows some days later (Flipkart NOV-26: 7 days in the middle). Until then it only looks charged too much.
 
 **On the dashboard**: key `claims_due` (the 300 nearest last dates of each portal) and `run_claims_due`. FIRST LISTED is kept from the last file.
 

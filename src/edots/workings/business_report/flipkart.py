@@ -438,6 +438,8 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
           .otherwise(pl.lit("Not Applicable")).alias("PAYMENT STATUS"),
         # not in the workbook: "Lost" on the way back, and the AWB it comes back on
         pl.col("r.return_completion_type").alias("RETURN COMPLETION"), pl.col("r.reverse_logistics_tracking_id").alias("RETURN AWB"),
+        # nor this: the Sale Amount of the settlement alone, empty while Flipkart has only taken the money back (payment_recon)
+        pl.col("s.SALE VALUE").alias("SETTLED SALE"),
         "_row",
     ).sort(["ORDER DATE", "ORDER ITEM ID", "_row"], nulls_last=True).drop("_row")
     return d
