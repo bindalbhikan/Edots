@@ -148,12 +148,14 @@ def test_the_portal_reports_as_lines():
 
 
 def test_first_listed_is_kept_and_not_paid_comes_from_the_payment_recon():
-    problems = pl.DataFrame({"ORDER DATE": ["2026-11-01", "2026-11-02"], "ORDER ID": ["P1", "P2"], "SKU": ["S", "S"], "STATUS": ["Delivered"] * 2,
-                             "SALE VALUE": ["700", "800"], "PROBLEM": ["Not paid", "Short paid"]})
+    problems = pl.DataFrame({"ORDER DATE": ["2026-11-01", "2026-11-02", "2026-11-03"], "ORDER ID": ["P1", "P2", "P3"], "SKU": ["S"] * 3,
+                             "STATUS": ["Delivered"] * 3, "SALE VALUE": ["700", "800", "900"],
+                             "PROBLEM": ["Not paid", "Short paid", "Not paid, payout missing"]})
     part = steps.unpaid_rows("FLIPKART", problems, TODAY)
     first = steps.finish([part], None, ago(3))
     again = steps.finish([part], first.select(*steps.ID, "FIRST LISTED"), TODAY)
-    assert again.select("STUCK AT", "CHANNEL", "PORTAL ORDER ID", "VALUE", "FIRST LISTED").rows() == [(steps.NOT_PAID, "Flipkart", "P1", 700.0, ago(3))]
+    assert again.select("STUCK AT", "CHANNEL", "PORTAL ORDER ID", "VALUE", "FIRST LISTED").rows() == [
+        (steps.NOT_PAID, "Flipkart", "P1", 700.0, ago(3)), (steps.NOT_PAID, "Flipkart", "P3", 900.0, ago(3))]
 
 
 class Folder:

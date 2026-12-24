@@ -229,7 +229,8 @@ def unpaid_rows(portal: str, problems: pl.DataFrame, today: date) -> pl.DataFram
         raise ValueError(f"PROBLEM LIST has no column {', '.join(sorted(missing))}")
     day = pany_date(pl.col("ORDER DATE")).dt.date()
     account = pl.col("ACCOUNT") if "ACCOUNT" in problems.columns else pl.lit("")
-    d = problems.filter(pl.col("PROBLEM").str.strip_chars() == "Not paid")
+    # "Not paid", also with its kind behind it ("Not paid, payout missing")
+    d = problems.filter(pl.col("PROBLEM").str.strip_chars().str.starts_with("Not paid"))
     return _rows(d.select(pl.lit(NOT_PAID).alias("STATE"),
                           pl.concat_str([pl.lit(portal.title()), account.fill_null("")], separator=" ").str.strip_chars().alias("CHANNEL"),
                           pl.lit(None, dtype=pl.Utf8).alias("ORDER"), pl.col("ORDER ID").alias("PORTAL ORDER ID"),
