@@ -3,7 +3,7 @@ import actions from '../../../worker/actions.json' with { type: 'json' };
 import names from '../../../worker/settings.json' with { type: 'json' };
 import { loginId, wayOf } from '../../../worker/logins.js';
 import { dayStart } from '../lib/format.ts';
-import type { Action, Changes, Github, GithubName, Login, LoginState, Message, Numbers, Phone, PhoneAgent, Run, Slot, Working, Workspace } from '../lib/types.ts';
+import type { Action, Changes, Github, GithubName, Login, LoginState, Message, Numbers, Phone, PhoneAgent, Recon, Run, Slot, Working, Workspace } from '../lib/types.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const iso = (at: number) => new Date(at).toISOString();
@@ -132,6 +132,14 @@ export function numbers(now = Date.now()): Numbers {
     const orders = whole(i, 54, 168), ours = i < 24 ? Math.round(orders * pick(i + 3, 0.2, 0.7)) : 0, open = i === 44 ? Math.round(orders * 0.6) : i === 43 ? 9 : 0, rest = orders - ours - open, correct = Math.min(rest, whole(i + 7, 0, 5)), noTime = Math.min(rest - correct, whole(i + 9, 0, 6));
     return { date: d, orders, on_time: orders - ours - (i === 44 ? open : 0), late: ours, not_processed: i === 44 ? open : 0, picked: orders - open, pickup_overdue: i > 41 ? 4 : 0, correct, not_correct: rest - correct - noTime + ours, pending: open, ours };
   });
+  const recon = (portal: string, seed: number): Recon => {
+    const orders = row(seed === 3 ? 7 : 180, (i) => ({ account: seed === 1 ? codes[i % 3] : '', order: `TEST-ORDER-${seed}${10_000 + i}`, sku: `KS-${1200 + i}-RED-M`, date: day(60 + i * 2), problem: i % 5 ? 'Not paid' : i % 2 ? 'Short paid' : 'Charged more than return fee', amount: Math.round(90_000 / (i + 90)), estimated: Boolean(i % 5) })), amount = orders.reduce((a, o) => a + o.amount, 0);
+    const lost = seed === 1 ? [{ account: 'MAIN', day: day(200), count: 132, amount: 45_394 }, { account: 'MAIN', day: day(199), count: 80, amount: 27_446 }] : [], sum = lost.reduce((a, d) => a + d.amount, 0);
+    return { portal, date: day(3), paid_to: day(24), published_at: iso(now - 3 * DAY), left_out: seed === 3 ? 214 : 0, left_out_months: seed === 3 ? 'Apr-26, May-26' : '', file: 'https://drive.google.com/', orders,
+      claim: { count: orders.length + (seed === 2 ? 4 : 0), valued: orders.length, amount, estimated: orders.filter((o) => o.estimated).length }, missing: { count: lost.reduce((a, d) => a + d.count, 0), valued: lost.reduce((a, d) => a + d.count, 0), amount: sum, days: lost },
+      problems: [{ name: 'Not paid', todo: 'Ask portal for payment', count: 144, valued: 140, amount: 71_204 }, ...(seed === 1 ? [{ name: 'Not paid, payout missing', todo: 'Check the payout in the portal first', count: 212, valued: 212, amount: sum }] : []), { name: 'Charged more than return fee', todo: 'Raise payment ticket', count: 18, valued: 18, amount: 9_120 }, { name: 'Not dispatched in 7 days', todo: 'Dispatch or cancel', count: 3, valued: 0, amount: null }],
+      months: months.map((month, i) => ({ month, should: 2_400_000 - i * 9000, received: 2_391_000 - i * 9500, claim: Math.round(amount / 7), missing: i ? 0 : sum, not_due: i > 5 ? 900 : 0, orders: 13_000 + i * 90 })) };
+  };
   const run = (hour: number, minutes: number, ok = true) => ({ ok, started_at: iso(today + hour * HOUR - (today + hour * HOUR > now ? DAY : 0)), minutes, ...(ok ? {} : { error: 'the portal asked for a new sign-in' }) });
   return {
     day: { at: iso(Math.max(today, woke - 40 * MINUTE, ...started.filter((r) => r.action === 'sla' && now - Date.parse(r.started) > 40_000).map((r) => Date.parse(r.started)))), sale: { against: day(7), cancelled: 14, rows: ([['FLIPKART', 88, 71], ['Myntra MAIN', 41, 52], ['MYNTRA DRESSBERRY CC', 26, 24], ['AJIO API', 31, 44], ['MEESHO', 19, 12], ['NYKAA FASHION', 6, 0]] as [string, number, number][]).map(([channel, now, before]) => ({ channel, now, before })) },
@@ -162,6 +170,7 @@ export function numbers(now = Date.now()): Numbers {
     returns_year: { year: 2026, portals: portals(10), details: details(10, true), notes: ['FLIPKART: January is not in the saved reports'], published_at: iso(now - 9 * DAY) },
     ajio_ads: { from: '2026-02-01', to: day(1), published_at: iso(now - 20 * DAY), months: row(11, (i) => ({ month: `2026-${String(i + 2).padStart(2, '0')}`, g4: 610_000 + (i % 5) * 172_000, total: i < 9 ? 18_600 + (i % 5) * 5300 : null, pct: i < 9 ? [2.9, 3, 3, 3, 2.9, 3, 3, 3, 3.3][i] : null, status: i < 9 ? '' : 'charged next month' })) },
     myntra_ads: { date: day(7), published_at: iso(now - 7 * DAY), checks: ['EXIM: the ads page has no account of this name'], accounts: [{ name: 'Example Trading Company Private Limited, Seller 100200', fresh: false, wallet: 18_400, pla_credit: 2_000, yesterday: { SPEND: 3_120, REVENUE: null, ROI: null, UNITS: null }, week: { SPEND: 21_400, REVENUE: 112_800, ROI: 5.27, UNITS: 131 }, month: { SPEND: 46_100, REVENUE: 241_000, ROI: 5.23, UNITS: 302 } }], styles: { total: 321, pause: 17, pause_spend: 8_752, low_roi: 25, boost: 25 } },
+    recon_myntra: recon('MYNTRA', 1), recon_flipkart: recon('FLIPKART', 2), recon_ajio: recon('AJIO', 3),
     run_sale: run(15.5, 4), run_vms: run(17.5, 6), run_ajio_tat: run(18, 5), run_ajio_spf: run(10, 11), run_returns: { ...run(9.8, 38), started_at: iso(now - 13 * DAY) }, run_myntra_spf: run(10, 14), run_ajio_ads: null, run_myntra_ads: run(11, 2, false),
   };
 }

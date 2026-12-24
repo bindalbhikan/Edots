@@ -2,8 +2,10 @@
 
 Updated: 24 Dec 2026.
 
-- Plan (24 Dec, owner): eight reconciliation and finance works added in order, `docs/plan.md` section 9. First: payment
-  reconciliation (unpaid orders have no amount, Myntra's total is wrong); its lists do not go to a portal before that. Not started.
+- Payment reconciliation (24 Dec, owner): plan.md section 9 item 1 built for Myntra, Flipkart, AJIO: Myntra's return cost corrected, unpaid
+  orders estimated, missing payouts apart, claim file, dashboard Numbers > Payments. Checked on real MAIN files (Apr, May 2025, Sep 2026)
+  and AJIO's report; open: the first full `business-report` run, then the owner looks at the missing payouts.
+- Plan (24 Dec, owner): seven more reconciliation and finance works, in order, `docs/plan.md` section 9.
 - Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its
   account's portal, and the Myntra OTP bot inserts its rows (it had written over 11 rows of 20-21 Dec on 22 Dec). The chat answers a day's
   returns with `daily_returns`.
