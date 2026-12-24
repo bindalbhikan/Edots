@@ -57,6 +57,15 @@ def flipkart_orders(today: date) -> str:
     return f"Flipkart Orders {first:%d %b} to {last:%d %b} saved ({saved})"
 
 
+def up_to(parts: list, last: date, days: int = 7) -> list:
+    """AJIO answers "No records found" for a window that has only just begun, and no file comes for it: the newest file then
+    holds every record up to `last`, and its name says so. Until 24 Dec 2026 those days looked like a report that was not
+    saved, and the AJIO SPF run stopped raising tickets. A longer gap, or one between two files, stays open and is named."""
+    if parts and timedelta(0) < last - parts[-1][1] <= timedelta(days=days):
+        parts = [*parts[:-1], (parts[-1][0], last, parts[-1][2])]
+    return parts
+
+
 def ajio_reports(today: date) -> str:
     """AJIO's returns and credit note reports (the AJIO SPF master's windows, to today) and order reports (the
     portal sale's days), saved; what was done, in a few words. A kind already saved for its days is not asked
@@ -84,6 +93,7 @@ def ajio_reports(today: date) -> str:
                 path = work / f"{kind}-{i}.xlsx"
                 path.write_bytes(blob)
                 parts.append((a, b, path))
+            parts = up_to(parts, last)
             daily_reports.save_set("AJIO", kind, parts)
             done.append(f"AJIO {kind} {first:%d %b} to {last:%d %b} saved ({len(parts)} files)")
 

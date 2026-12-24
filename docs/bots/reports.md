@@ -36,3 +36,7 @@ A new set of a kind moves the older files of that kind to the Drive trash (`dail
 * The parts' code is loaded before they start side by side (`load_parts`): on 15 Dec 2026 two parts imported openpyxl
   at the same moment, it broke, and the Flipkart and AJIO files were missing that day.
 * `--only myntra|flipkart|ajio`: one part; `--date YYYY-MM-DD`: another report day (yesterday by default).
+
+**A window that has only just begun** (24 Dec 2026): AJIO answers "No records found" for it and no file comes. The newest file then
+holds every record up to the last day and its name says so (`up_to`, at most 7 days); a longer gap or one in the middle stays named as
+missing. Before that the AJIO SPF run waited 30 minutes, called the report missing and paused its tickets in the first days of every window.

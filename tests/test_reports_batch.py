@@ -273,3 +273,13 @@ def test_the_parts_are_loaded_before_they_run_side_by_side():
             "assert seen == [True, True], seen\n")
     got = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert got.returncode == 0, got.stderr[-800:]
+
+
+def test_a_window_that_has_only_just_begun_is_held_by_the_newest_file():
+    """24 Dec 2026: AJIO had no credit note yet for the week of 20 Dec, the SPF run read it as a missing report."""
+    one, two = Path("a.xlsx"), Path("b.xlsx")
+    parts = [(D(2026, 12, 6), D(2026, 12, 12), one), (D(2026, 12, 13), D(2026, 12, 19), two)]
+    assert batch.up_to(parts, D(2026, 12, 24)) == [parts[0], (D(2026, 12, 13), D(2026, 12, 24), two)]
+    assert batch.up_to(parts, D(2026, 12, 19)) == parts
+    assert batch.up_to(parts, D(2026, 12, 27)) == parts          # longer than a window: named as missing
+    assert batch.up_to([], D(2026, 12, 24)) == []
