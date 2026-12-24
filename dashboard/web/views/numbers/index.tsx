@@ -13,6 +13,7 @@ import { Ads } from './ads.tsx';
 import { AjioSpfPage, AjioTatPage } from './ajio.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
 import { Fresh } from './parts.tsx';
+import { PaymentsPage } from './payments.tsx';
 import { ReturnsPage } from './returns.tsx';
 import { SalePage } from './sale.tsx';
 import { VmsPage } from './vms.tsx';
@@ -27,6 +28,7 @@ const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactN
   'ajio-spf': { has: (n) => n.ajio_spf, view: (n) => <AjioSpfPage spf={n.ajio_spf!} />, at: (n) => n.ajio_spf?.published_at },
   'myntra-spf': { has: (n) => Object.keys(n.myntra_spf?.accounts || {}).length, view: (n) => <MyntraSpfPage spf={n.myntra_spf!} />, at: (n) => n.myntra_spf?.published_at },
   returns: { has: (n) => n.returns || n.returns_year, view: (n) => <ReturnsPage month={n.returns} year={n.returns_year} />, at: (n) => n.returns?.published_at || n.returns_year?.published_at, monthly: true },
+  payments: { has: (n) => n.recon_myntra || n.recon_flipkart || n.recon_ajio, view: (n) => <PaymentsPage of={[n.recon_myntra, n.recon_flipkart, n.recon_ajio].filter((r) => r != null)} /> },
   ads: { has: (n) => n.myntra_ads?.accounts?.length || n.ajio_ads?.months?.length, view: (n) => <Ads myntra={n.myntra_ads} ajio={n.ajio_ads} /> },
 };
 const SOURCE: Record<string, string> = { myntra_ads: 'Myntra ads: the', ajio_ads: 'AJIO ads: the' };

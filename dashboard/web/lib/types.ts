@@ -151,6 +151,16 @@ export interface Listings { at: string; listings: number; not_listed: number; ov
 export interface Labels { at: string; since: string; printed: number; cancelled: number; not_rts: number; no_label: number; published_at?: string }
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }
 export interface MyntraPayment { month: string; accounts: Record<string, { total: number }>; failed: Record<string, string>; published_at?: string }
+/** amount: of the `valued` ones; null = none of them is known. */
+export interface Owed { count: number; valued: number; amount: number | null }
+export interface Recon {
+  portal: string; date: string; paid_to: string | null; claim: Owed & { estimated: number };
+  missing: Owed & { days: { account: string; day: string; count: number; amount: number }[] };
+  problems: (Owed & { name: string; todo: string })[];
+  months: { month: string; should: number; received: number; claim: number; missing: number; not_due: number; orders: number }[];
+  orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean }[];
+  left_out: number; left_out_months: string; file?: string; published_at?: string;
+}
 export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
 export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads';
 export type Numbers = {
@@ -158,5 +168,5 @@ export type Numbers = {
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null;
+  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

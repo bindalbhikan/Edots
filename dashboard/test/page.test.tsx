@@ -142,7 +142,7 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
     ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
@@ -669,4 +669,15 @@ describe('in the app on a phone', () => {
     await waitFor(() => expect(asked('/api/account', 'POST').map((s) => s.body)).toEqual([{ name: 'Ravi', username: 'ravi.k', password: 'made-up-123' }]));
     expect(asked('/api/session', 'POST').at(-1)!.body).toEqual({ username: 'ravi.k', password: 'made-up-123' });
   });
+});
+
+test('payments: the money to claim of each portal, a missing payout apart from it, an unknown amount marked', async () => {
+  open('/numbers/payments');
+  const all = await screen.findByRole('table', { name: 'Money to claim, by portal' });
+  expect(within(all).getAllByRole('row')).toHaveLength(4);
+  expect(screen.getByText(/seem to belong to a payout that is not in the payment reports/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Flipkart' }));
+  expect(screen.queryByText(/seem to belong to a payout/)).toBeNull();
+  expect(screen.getByText(/the amount of 4 is not known/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: /Open the claim file/ })).toBeTruthy();
 });
