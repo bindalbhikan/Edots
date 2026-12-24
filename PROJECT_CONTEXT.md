@@ -4,6 +4,8 @@ Updated: 24 Dec 2026.
 
 - Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
   run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.
+- Plan (24 Dec, owner): eight reconciliation and finance works added in order, `docs/plan.md` section 9. First: payment
+  reconciliation (unpaid orders have no amount, Myntra's total is wrong); its lists do not go to a portal before that. Not started.
 - Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its
   account's portal, and the Myntra OTP bot inserts its rows (it had written over 11 rows of 20-21 Dec on 22 Dec). The chat answers a day's
   returns with `daily_returns`.
