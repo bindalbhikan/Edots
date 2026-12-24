@@ -133,6 +133,8 @@ export function numbers(now = Date.now()): Numbers {
   });
   const run = (hour: number, minutes: number, ok = true) => ({ ok, started_at: iso(today + hour * HOUR - (today + hour * HOUR > now ? DAY : 0)), minutes, ...(ok ? {} : { error: 'the portal asked for a new sign-in' }) });
   return {
+    brief: { date: day(1), against: day(8), published_at: iso(Math.max(today, Math.min(now, today + 10 * HOUR + 2 * MINUTE))), rows: ([['FLIPKART', 195, 183, 21], ['Myntra MAIN', 96, 97, 9], ['AJIO', 34, 84, 5], ['MEESHO', 43, 30, 2]] as [string, number, number, number][]).map(([channel, sold, before, cancelled]) => ({ channel, sold, before, cancelled })),
+      due: { orders: 41, over: 6 }, failed: ['Myntra - Ads'], drops: ['AJIO: down 60% (84 → 34)'], take: 'AJIO fell by more than half against last week. **Check its listings first.**', notes: ['FBF not published by Flipkart yet for 22 Dec'] },
     sale: { day: last, channels, published_at: published, days: sold.map((d, i) => ({ date: d, gross: Object.fromEntries(channels.map((c, k) => [c, unknown(c, i) ? null : Math.round(sizes[c] * pick(i * 7 + k, 0.55, 1.5))])) })),
       notes: ['MEESHO: 2 orders came after the day closed, they are counted on the day they were placed', 'SLIKK: the sign-in code did not arrive in time, so the days before 21 Nov are not known; the working asks again with its next run and fills them in', 'RETURN: 3 cells differ from the team sheet and were left as they are'] },
     sale_today: { at: iso(Math.max(today, now - 40 * MINUTE)), gross: { MYNTRA: 131, SJIT: 48, FLIPKART: 77, FBF: 21, AJIO: 34, AMAZON: 12, MEESHO: null }, published_at: published },

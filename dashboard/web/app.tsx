@@ -1,4 +1,4 @@
-import { Ellipsis, MessageCircle } from 'lucide-react';
+import { Ellipsis, LogOut, MessageCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wouter';
@@ -8,7 +8,7 @@ import { NAV, settingsFor } from './lib/pages.ts';
 import { followLook, inApp, usePhone } from './lib/phone.ts';
 import type { Session, User } from './lib/types.ts';
 import { Block, PageHead } from './ui/blocks.tsx';
-import { Button, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
+import { Button, IconButton, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
 import { Changes } from './views/changes.tsx';
 import { ConnectSheet } from './views/connect.tsx';
 import { Numbers } from './views/numbers/index.tsx';
@@ -16,7 +16,7 @@ import { NewerApp, SmsOnly } from './views/phone.tsx';
 import { RunSheet } from './views/run.tsx';
 import { Schedule } from './views/schedule.tsx';
 import { Settings } from './views/settings/index.tsx';
-import { AskForAccount, SignIn, WaitingForRole } from './views/sign-in.tsx';
+import { AskForAccount, SignIn, WaitingForRole, signOut } from './views/sign-in.tsx';
 import { Thread } from './views/thread.tsx';
 import { Today, useNeeds } from './views/today.tsx';
 import { WorkingSheet, Workings } from './views/workings.tsx';
@@ -80,7 +80,7 @@ function Shell({ session }: { session: Session }) {
         {pages.map((p) => item(p))}
         <div className="rail-end">
           {chat ? <Button icon={<MessageCircle size={18} />} onClick={talk}>Ask eDots <kbd>Ctrl K</kbd></Button> : null}
-          {session.user ? <p><strong>{session.user.name}</strong><span className="faint">{session.user.roleName}</span></p> : <Link href="/sign-in" className="btn btn-line">Sign in</Link>}
+          {session.user ? <div className="who"><p><strong>{session.user.name}</strong><span className="faint">{session.user.roleName}</span></p><IconButton label="Sign out" onClick={signOut}><LogOut size={20} /></IconButton></div> : <Link href="/sign-in" className="btn btn-line">Sign in</Link>}
         </div>
       </nav>
       <main id="main" tabIndex={-1}>
@@ -118,6 +118,7 @@ const More = ({ pages, me }: { pages: typeof NAV; me?: User }) => (
     <PageHead title="More" />
     {pages.some((p) => p.to === '/schedule') ? <Block title="Pages"><ul className="lines">{pages.filter((p) => p.to === '/schedule').map(({ to, label, icon: Icon }) => <li key={to}><Link href={to} className="row-link"><Icon size={20} aria-hidden /><strong>{label}</strong></Link></li>)}</ul></Block> : null}
     <Block title="Settings"><ul className="lines">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack"><strong>{s.label}</strong><small className="quiet">{s.about}</small></span></Link></li>)}</ul></Block>
+    {me ? <Block title={me.name} sub={me.roleName} end={<Button look="stop" icon={<LogOut size={18} />} onClick={signOut}>Sign out</Button>} /> : null}
   </div>
 );
 

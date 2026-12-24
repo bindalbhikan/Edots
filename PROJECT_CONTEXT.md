@@ -2,6 +2,8 @@
 
 Updated: 24 Dec 2026.
 
+- Morning brief (24 Dec, owner): the 10 AM morning report also has the orders due today and what failed since last evening, and is on
+  the dashboard's and app's first page (`brief`); a message Telegram refuses fails the run. Sign out is in the side bar and under More.
 - Phone app (24 Dec): the dashboard's own page in a native Android app, live since version 0.2.10 (build 1010); the Flutter project is
   gone. Built, tried on an emulator and published by `phone-app.yml` (`docs/apps/edots-app.md`). Open: a portal's sign-in in the
   app on a real phone. The Workings page has the reports and real run statistics.

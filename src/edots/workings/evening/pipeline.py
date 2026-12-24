@@ -124,7 +124,10 @@ def run(args) -> int:
         log.warning("No comment: %s", exc)
     text = "\n".join(out)
     log.info("Evening: %d units today, %d due not RTS, %d bots, %d failed runs", total, len(risk), len(bots), len(failed_links))
-    print(text) if args.no_telegram else telegram.send(text)
+    if args.no_telegram:
+        print(text)
+    elif not telegram.send(text):
+        raise RuntimeError("Telegram did not take the evening summary")
     return 0
 
 

@@ -192,7 +192,7 @@
     "inputs": [
       "day"
     ],
-    "about": "Morning sale report. inputs: day (YYYY-MM-DD)",
+    "about": "Morning brief: yesterday's sale, orders due today, what failed overnight. inputs: day (YYYY-MM-DD)",
     "auto": true,
     "chat": true,
     "fields": {

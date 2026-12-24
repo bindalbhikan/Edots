@@ -133,9 +133,14 @@ export interface MyntraAds {
   date: string; accounts: { name: string; yesterday: AdsRow; week: AdsRow; month: AdsRow; fresh?: boolean; wallet?: number | null; pla_credit?: number | null }[];
   styles?: { total?: number; pause?: number; pause_spend?: number; low_roi?: number; boost?: number }; checks?: string[]; published_at?: string;
 }
+export interface Brief {
+  date: string; against: string; rows: { channel: string; sold: number; before: number; cancelled: number }[];
+  due: { orders: number; over: number } | null; failed: string[] | null; drops: string[]; take: string; notes: string[]; published_at?: string;
+}
 export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
 export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads';
 export type Numbers = {
+  brief: Brief | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
   ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null;

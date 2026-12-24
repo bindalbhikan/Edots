@@ -42,6 +42,30 @@ const as = (user: Partial<User> | null, link = false) => { instead = (r) => (r.p
 const press = async (name: RegExp | string, where: ReturnType<typeof within> | typeof screen = screen) => { const b = await where.findByRole('button', { name }); await act(async () => { fireEvent.click(b); }); };
 const rail = () => within(screen.getAllByRole('navigation', { name: 'Pages' })[0]);
 
+describe('the morning brief', () => {
+  test('Today shows it, an unread figure is a dash, and yesterday\'s brief is gone', async () => {
+    open();
+    const block = within(await screen.findByRole('region', { name: 'Morning brief' }));
+    expect(block.getByText('368')).toBeTruthy();
+    expect(block.getByText('AJIO: down 60% (84 → 34)')).toBeTruthy();
+    cleanup(); client.clear();
+    instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), brief: { ...(numbers() as any).brief, due: null } } } : undefined);
+    open();
+    expect(within(await screen.findByRole('region', { name: 'Morning brief' })).getByText('Could not be read')).toBeTruthy();
+    cleanup(); client.clear();
+    instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), brief: { ...(numbers() as any).brief, published_at: '2026-12-22T10:02:00' } } } : undefined);
+    open();
+    await screen.findByRole('heading', { name: 'The numbers' });
+    expect(screen.queryByRole('region', { name: 'Morning brief' })).toBeNull();
+  });
+  test('Sign out is beside the name and on the phone\'s More page', async () => {
+    open('/more');
+    expect((await screen.findAllByRole('button', { name: 'Sign out' })).length).toBe(2);
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[1]); });
+    expect(await screen.findByLabelText('Username')).toBeTruthy();
+  });
+});
+
 describe('the door', () => {
   test('a wrong password says so, the right one opens Today', async () => {
     as(null);

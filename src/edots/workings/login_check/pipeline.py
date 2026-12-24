@@ -243,4 +243,4 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="run.py login-check", description="Check every portal login the workings use")
     p.add_argument("--only", default="", help="comma-separated logins to check, e.g. 'myntra dbcc,myntra ads' (default all)")
     p.add_argument("--no-telegram", action="store_true", help="print the message instead of sending it")
-    return run_bot("Login check", p, run, argv, key="login_check")
+    return run_bot("Login check", p, run, argv)

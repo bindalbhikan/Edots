@@ -7,7 +7,7 @@ import { dayParts, freshness, greeting, headlines, needs } from '../lib/brief.ts
 import type { Need } from '../lib/brief.ts';
 import { patch } from '../lib/api.ts';
 import { answering, can, decide, mayConnect, runAgain, useCatalog, useChanges, useChat, useMe, useNumbers, usePhones, useSend, useWorkspace } from '../lib/data.ts';
-import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
+import { calendar, clock, day, dayStart, longDay, num, percent, share, toTime, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
 import { dockChat, useChatDocked, useConnect, useOpen } from '../lib/open.ts';
 import { marksOfDay } from '../lib/schedule.ts';
@@ -16,6 +16,7 @@ import type { Approval, Phone, Run, Workspace } from '../lib/types.ts';
 import { Block, Facts, Row } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
 import { Button, IconButton, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
+import { Rich } from '../ui/rich.tsx';
 import { Thread } from './thread.tsx';
 
 /** What needs the owner, for the page and for the count in the tab's title. */
@@ -49,6 +50,7 @@ export function Today() {
             <Block title={list.length ? 'Needs you' : 'Nothing needs you right now'} sub={list.length ? undefined : 'Approvals, failed workings and changes that are ready show up here.'}>
               {list.length ? <ul className="needs">{list.map((n) => <li key={n.key}><One n={n} ws={ws} now={now} /></li>)}</ul> : null}
             </Block>
+            <Morning now={now} />
             <Figures now={now} />
             <Row slim><Latest ws={ws} now={now} /><Coming marks={marks} now={now} /></Row>
           </>
@@ -113,6 +115,27 @@ function Approve({ a, ws, now }: { a: Approval; ws: Workspace; now: number }) {
         <div className="acts"><Button look="main" small busy={send.isPending && send.variables?.approve} disabled={send.isPending} onClick={() => answer(true)}>Approve</Button>
           <Button small busy={send.isPending && !send.variables?.approve} disabled={send.isPending} onClick={() => answer(false)}>Reject</Button></div>
       ) : null}</>
+  );
+}
+
+/** What the 10 AM brief said, the whole day: the same words and figures as its Telegram message. */
+function Morning({ now }: { now: number }) {
+  const b = useNumbers().data?.brief, at = toTime(b?.published_at);
+  if (!b || at === null || dayStart(at) !== dayStart(now)) return null;
+  const add = (of: 'sold' | 'before' | 'cancelled') => b.rows.reduce((a, r) => a + r[of], 0), sold = add('sold'), before = add('before'), change = share(sold - before, before);
+  const facts = [
+    { label: `Sold on ${day(b.date)}`, value: num(sold), trend: before && sold !== before ? (sold < before ? 'down' as const : 'up' as const) : undefined, note: `${num(before)} on ${day(b.against)}${before ? `, ${percent(Math.abs(change ?? 0))} ${sold < before ? 'less' : 'more'} now` : ''}`, to: '/numbers/sale' },
+    { label: 'Cancelled', value: num(add('cancelled')), note: sold ? `${percent(share(add('cancelled'), sold))} of what was sold` : undefined },
+    { label: 'Due today, not ready to ship', value: b.due ? num(b.due.orders) : '—', note: b.due ? `${num(b.due.over)} already past their time` : 'Could not be read' },
+    { label: 'Failed since last evening', value: b.failed ? num(b.failed.length) : '—', note: b.failed ? b.failed.join(', ') || 'Everything worked' : 'Could not be read' },
+  ];
+  return (
+    <Block title="Morning brief" end={<p className="fresh">As it was at {clock(at)}</p>}>
+      <Facts label="The morning brief in short" of={facts} />
+      {b.drops.length ? <ul className="brief-drops">{b.drops.map((d) => <li key={d}>{d}</li>)}</ul> : null}
+      {b.take ? <Rich text={b.take} /> : null}
+      {b.notes.length ? <p className="quiet"><small>{b.notes.join('. ')}.</small></p> : null}
+    </Block>
   );
 }
 

@@ -217,7 +217,7 @@ WORK = {
     "Portal reports fresh": "Last month's portal reports again, made anew (not the 2nd's), replaced in AGENT WORK/PORTAL REPORTS; business reporting follows the 1 PM return analysis",
     "Portal sale report": "Real sale per order date (each day's orders with their own returns and cancels) in the SALE REPORT layout, with a monthly summary, into PORTAL SALE REPORT.xlsx, Telegram table",
     "Monthly MIS": "Last month vs the month before per channel: order value, units, cancel % (Telegram)",
-    "Morning report": "Yesterday's sale in units per channel vs the same day last week, cancels (Telegram)",
+    "Morning report": "Yesterday's sale in units per channel vs the same day last week, cancels, orders due today, failed workings (Telegram, dashboard)",
     "Myntra SPF master": "Myntra SPF master (MAIN / DBCC / FMCC returns, claims) updated from the portal reports the 9 AM reports batch asked for",
     "Myntra VMS report": "Myntra orders vs VMS packing scans per SLA date, ERP vs VMS sheets in the VMS workbook",
     "Myntra colour grouping": "Colour groups of the GROUPING SHEET checked on myntra.com in every account; MYNTRA GROUPING MASTER.xlsx and the pending groups' upload files in AGENT WORK/MYNTRA/LISTING GROUPING",

@@ -133,7 +133,7 @@ const COMMANDS = {
           inputs: (args) => (args.length === 1 && args[0].toLowerCase() === "today" ? { today: "1" } : dateRange(args)) },
   salepic: { workflow: "sale.yml", icon: "🖼", name: "Sale sheet photo", portal: "all", picture: true, minutes: 4,
              examples: ["/salepic", "/salepic last", "/salepic 2026-09"], inputs: monthArg },
-  morning: { workflow: "morning.yml", icon: "🌅", name: "Morning report", portal: "all", minutes: 2,
+  morning: { workflow: "morning.yml", icon: "🌅", name: "Morning brief", portal: "all", minutes: 2,
              examples: ["/morning", "/morning 2026-10-23"], inputs: oneDate("day", "/morning or /morning YYYY-MM-DD") },
   sla: { workflow: "sla.yml", icon: "⏰", name: "SLA warning", portal: "all", minutes: 2,
          examples: ["/sla"], inputs: none("/sla") },
@@ -476,7 +476,7 @@ const SCREENS = {
   all: {
     title: "📦 <b>All channels</b>\n<i>OMSGuru: every marketplace</i>\n\nWhat do you need?",
     rows: [
-      [["📈 Sale", "m:sale"], ["🌅 Morning report", "r:morning"]],
+      [["📈 Sale", "m:sale"], ["🌅 Morning brief", "r:morning"]],
       [["⏰ SLA warning", "r:sla"], ["📉 Stock-out", "r:stock"]],
       [["🏷 Label check", "r:labels"], ["🧩 Listing health", "r:listings"]],
       [["🔄 Inventory push", "m:inv"], ["❌ Failed listings", "m:invfailed"]],
@@ -976,7 +976,7 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 }
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
-const DASH_KEYS = new Set(["sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
+const DASH_KEYS = new Set(["brief", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense"]);
 
 async function pushDashboard(request, env, key) {

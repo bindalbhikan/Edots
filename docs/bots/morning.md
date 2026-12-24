@@ -1,11 +1,15 @@
-# Morning report — `python run.py morning`
+# Morning brief — `python run.py morning`
 
 **When**: 10 AM IST daily (since 15 Dec 2026; 9:30 AM before: it now starts after the 9 AM `reports` batch has made the Myntra order report) (`morning.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). By hand: run the workflow, optionally with a `day`.
 
-**Result**: one Telegram message, nothing written anywhere: yesterday's sale in units per channel
+**Result** (a brief since 24 Dec 2026, owner; before it was only the sale): one Telegram message, and the same on the
+dashboard's and the app's first page (key `brief`, the whole day). A message Telegram does not take makes the run fail. In it: yesterday's sale in units per channel
 against the same weekday a week before, with the change in % (a rise of 100% or more as a multiple, `4.2x`, so the 28-wide phone table keeps its
 columns), the total and yesterday's cancels.
 
+* **Due today, not ready to ship**: counted as the SLA warning counts it (`sla`), with those already past their time.
+* **Failed since last evening** (8 PM): workings whose last run failed; one that worked again is not named. Both are left out for a
+  run with a `day`; one that cannot be read is named, never shown as 0.
 * OMSGuru: every channel on its own line, the Myntra accounts apart (MAIN = channel MYNTRA, PPMP,
   DBCC = DressBerry CC, FMCC = Fashfun Murcia CC); units by order date, each day read on its own
   (`units_by_channel`, shared with the sale report; a window near the list's ~3,000-line limit is
