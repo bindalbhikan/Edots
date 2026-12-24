@@ -86,3 +86,25 @@ def test_a_lost_bulk_claim_answer_is_read_back_not_resent(monkeypatch, tmp_path:
     portal = _Claims(made=False)
     lines = tk.raise_claims(portal, "MAIN", {tk.RNR: ["11"]}, tmp_path, live=True)
     assert portal.posts == 1 and any("1 not seen yet" in ln for ln in lines)
+
+
+@pytest.mark.parametrize("error", ["Timeout", "ConnectionError"])
+def test_no_answer_at_all_is_asked_again_for_a_read_only(monkeypatch, error):
+    """24 Dec 2026: one 60 s time-out on the login's check left MAIN out of the SPF run."""
+    from curl_cffi.requests import exceptions
+    p, _ = _portal([], monkeypatch)
+    seen = []
+
+    class _Http:
+        def request(self, method, url, **kw):
+            seen.append(method)
+            if len(seen) == 1:
+                raise getattr(exceptions, error)("no answer")
+            return _Answer(200, OK)
+    p.http = _Http()
+    p.check()
+    assert seen == ["GET", "GET"]
+    seen.clear()
+    with pytest.raises(mp.PortalUnsure):
+        p._call("POST", f"{mp.SPF_API}/createRnrBulkTickets", json={})
+    assert seen == ["POST"]

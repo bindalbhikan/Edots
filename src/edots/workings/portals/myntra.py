@@ -77,7 +77,8 @@ class SessionExpired(RuntimeError):
 
 class PortalDown(RuntimeError):
     """The portal itself failed (HTTP 5xx, its gateway's error page, "Internal server error"): not a logout. 11 Dec
-    2026: a 503 / 504 page was read as "logged out" and MAIN / DBCC / FMCC reports and payments were left out."""
+    2026: a 503 / 504 page was read as "logged out" and MAIN / DBCC / FMCC reports and payments were left out. No answer
+    at all (time-out, broken connection) counts too: 24 Dec 2026 one 60 s time-out left MAIN out of the SPF run."""
 
 
 class PortalUnsure(PortalDown):
@@ -385,8 +386,14 @@ class MyntraPortal:
             time.sleep(pause)
 
     def _call_once(self, method: str, path: str, **kw) -> dict:
+        from curl_cffi.requests.exceptions import ConnectionError as NoConnection
+        from curl_cffi.requests.exceptions import IncompleteRead, Timeout
+
         url = path if path.startswith("http") else f"{API}{path}"
-        r = self.http.request(method, url, headers=HEADERS, timeout=self.timeout, **kw)
+        try:
+            r = self.http.request(method, url, headers=HEADERS, timeout=self.timeout, **kw)
+        except (Timeout, NoConnection, IncompleteRead) as exc:      # no answer: as passing as a 503
+            raise PortalDown(f"portal gave no answer: {type(exc).__name__}") from exc
         if r.status_code in (401, 403):
             raise SessionExpired(f"portal answered HTTP {r.status_code}: logged out")
         try:

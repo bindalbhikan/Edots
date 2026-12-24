@@ -6,7 +6,7 @@ Updated: 24 Dec 2026.
   `day`, `stock`, `listings`, `labels`, `flipkart_tat`, `myntra_tat`, `deadstock` fill at each working's next run; `myntra_payment` is shown.
 - AJIO SPF raises no ticket while a source is missing (24 Dec): the credit notes gap is fixed (`up_to` in `reports`); the two hand
   sheets' Drive ids (`SPF_MANUAL_DRIVE_FILE_ID`, `SPF_OMS_DRIVE_FILE_ID`) pointed to files that are gone and now name the kept copies.
-  **Open**: read the dry run of 24 Dec and tell the owner the number of tickets before Saturday's full run.
+  Dry run of 24 Dec: no source error, 7 tickets waiting (1 delivery dispute, 6 in transit).
 - Morning brief (24 Dec, owner): the 10 AM morning report also has the orders due today and what failed since last evening, and is on
   the dashboard's and app's first page (`brief`); a message Telegram refuses fails the run. Sign out is in the side bar and under More.
 - Phone app (24 Dec): the dashboard's own page in a native Android app, live since version 0.2.10 (build 1010); the Flutter project is
