@@ -18,6 +18,10 @@ python scripts/dashboard/look.py shots "today|/|1366x900" "today-phone|/|390x844
 `name|path|size`, with ` dark` after the size for the dark look and `|button > button` for what to press first. Keep the
 pictures out of the project folder.
 
+## Icons: `icons.py`
+
+`python scripts/dashboard/icons.py` draws the PNG icons of the dashboard and the add-on from the mark in `favicon.svg`.
+
 ## Connect in a real browser: `try_connect.py`
 
 The add-on (`dashboard/web/public/connect`) signs in to a made-up Myntra on this computer (`docs/apps/portal-logins.md`). Run

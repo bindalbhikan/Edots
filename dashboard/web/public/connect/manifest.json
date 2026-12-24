@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "eDots Connect",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Connects eDots to your seller portals: press Connect on the eDots page and sign in to the portal yourself.",
   "minimum_chrome_version": "120",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtja36DBLF3hjE8htdzNvSVDGh/6f5D/rmhFjVKT5Q43lRyXd+rvI+9UE0ABx++BiejGKQoBhwDDEuG+tIcdoBpE4lb9V96HujBjUDWUA0AbZR3Jy6evwvybZVMV+W6Oj0zQWIoJqRuRLjbIDh6aZk1PyX8Hl7+7peNHZIzgPUj22c774FIkwgtLz2MdDp0xgAgMRQdKFbZhyekwJbHItynu1iVPDtHEVJZ1vcceqsLgmtVL9ZY91gyZqWI9V03+BOY6DmQDtJpoUAoAhJ/ucUb4gjHv2lqBZgno6P6ShxY6SFp+z4j70aN6xPpQGPhQA3huRIEzIKbeIboQvbPyY+wIDAQAB",
