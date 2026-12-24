@@ -754,6 +754,28 @@
       }
     }
   },
+  "bankmatch": {
+    "workflow": "bank-match.yml",
+    "inputs": [
+      "dry_run",
+      "if_new"
+    ],
+    "about": "Bank match now: every payout Myntra, Flipkart and AJIO say they paid against the Tally bank files in Drive AGENT WORK/BANK REMIDANCE/INPUT; lists the payouts not in the bank. Asks no portal for anything. inputs: dry_run=1 for a trial that saves and sends nothing, if_new=1 to do nothing when no file changed since the last result",
+    "auto": true,
+    "chat": false,
+    "fields": {
+      "dry_run": {
+        "description": "1 = a trial: nothing on Telegram, Drive or the dashboard (the result is in the encrypted run output)",
+        "default": "",
+        "type": "string"
+      },
+      "if_new": {
+        "description": "1 = end at once when the bank files and payment reports are those of the last result (the daily run)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "portalreports": {
     "workflow": "portal-reports.yml",
     "inputs": [

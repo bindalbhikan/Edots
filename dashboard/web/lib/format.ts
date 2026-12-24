@@ -27,6 +27,8 @@ export function calendar(at: number) {
 /** null and undefined mean "not known" and never show as 0. */
 export const num = (v: number | null | undefined) => (v == null ? '—' : whole.format(Math.round(v)));
 export const rupees = (v: number | null | undefined) => (v == null ? '—' : `₹${whole.format(Math.round(v))}`);
+/** With the paise, where an amount is looked for in a bank statement. */
+export const paise = (v: number | null | undefined) => (v == null ? '—' : `₹${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)}`);
 export const percent = (v: number | null | undefined) => (v == null ? '—' : `${(Math.round(v * 10) / 10).toFixed(1)}%`);
 export const share = (part: number, of: number) => (of ? (part / of) * 100 : 0);
 /** The same where nothing to divide by means "not known", not 0%. */

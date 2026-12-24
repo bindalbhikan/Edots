@@ -23,6 +23,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | ajio-ads | `python run.py ajio-ads` | AJIO ads / TOT gap | `ajio-ads.yml` AJIO - Ads TOT gap | 9:00 AM monthly (3rd); 9:00 AM monthly (5th) | `docs/bots/ajio-ads.md` |
 | ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO - SPF run | 10:00 AM weekly (wed, sat); 10:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
 | ajio-tat | `python run.py ajio-tat` | AJIO dispatch TAT | `ajio-tat.yml` AJIO - TAT daily update | 6:00 PM daily | `docs/bots/ajio-tat.md` |
+| bank-match | `python run.py bank-match` | Bank match | `bank-match.yml` Reports - Bank match | 7:00 PM daily | `docs/bots/bank-match.md` |
 | business-report | `python run.py business-report` | Business reporting | `business-report.yml` Reports - Business reporting | after every `portal-reports` run | `docs/bots/business-report.md` |
 | deadstock | `python run.py deadstock` | Dead stock report | `deadstock.yml` Reports - Dead stock | 11:00 AM monthly (1st) | `docs/bots/deadstock.md` |
 | erp-oms-return | `python run.py erp-oms-return` | ERP to OMSGuru returns | `erp-oms-return.yml` OMSGuru - Returns from ERP | 8:00 PM daily | `docs/bots/erp-oms-return.md` |
@@ -102,6 +103,8 @@ AGENT WORK/
   PENALTIES AND NOTICES/ PENALTIES AND NOTICES.xlsx: every portal's penalties, announcements and ratings, and the bot's memory (notices)
   RETURN RECON/      RETURN RECONCILIATION.xlsx: returns delivered back that the warehouse never booked in, every portal (return-recon)
   ORDER RECON/       ORDER RECON.xlsx, the orders stuck between two steps, portal to payment (order-recon, daily; across portals)
+  BANK REMIDANCE/    INPUT/ the owner's monthly Tally bank files (read only, never changed), OUTPUT/ BANK MATCH.xlsx (bank-match) beside
+                     the owner's own summary
   SPF CLAIMS/        the final SPF master sheets only: AJIO MASTER.xlsx, MYNTRA SPF MASTER.xlsx, MYNTRA SJIT SPF
                      MASTER.xlsx (SJIT / FBM returns and claims, own file: owner, 25 Nov 2026) (owner, 24 Nov 2026:
                      kept only here; core/drive.py spf_master). Their hand inputs stay in Drive SPF/AJIO/input and

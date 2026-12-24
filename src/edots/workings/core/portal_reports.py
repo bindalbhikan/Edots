@@ -138,3 +138,21 @@ def month_slice(files: list[Path], month: date, date_cols: list[str], out: Path,
         return None
     write_sheets(out, {sheet or "Sheet1": (df.columns, df.rows())}, bold_header=True)
     return out, df.height
+
+
+def listing(portal: str, months: list[date], kind: str) -> dict[date, dict[str, dict]]:
+    """month -> {file name: its Drive entry} of the portal's <kind> reports, PARTIAL ones too; every folder is listed once.
+    A month with no report is empty."""
+    root = agent_folder(ROOT)
+    top = root.subfolder(portal.upper()) if root else None
+    years: dict[int, dict[str, dict]] = {}
+    out: dict[date, dict[str, dict]] = {}
+    for m in months:
+        if m.year not in years:
+            year = top.subfolder(f"{m:%Y}") if top else None
+            years[m.year] = year.children() if year else {}
+        found = years[m.year].get(label(m))
+        files = DriveFolder(found["id"], top.http).children() if found and top else {}
+        pat = re.compile(rf"^{re.escape(portal.upper())} (\w+ )?{KINDS[kind]} {label(m).upper()}( PARTIAL)?\.")
+        out[m] = {n: meta for n, meta in files.items() if pat.match(n)}
+    return out

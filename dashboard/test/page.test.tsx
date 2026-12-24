@@ -142,7 +142,7 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/bank', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
     ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
@@ -600,6 +600,17 @@ describe('the numbers add up on the page itself', () => {
     await screen.findByRole('heading', { name: 'Fees AJIO charged' });
     expect(screen.queryByText('Orders charged more')).toBeNull();
     expect(screen.getByText(/No calculator has AJIO's rate/)).toBeTruthy();
+  });
+  test('Bank match: a portal with no whole payment report shows a dash, never 0, and the total is the bank file\'s', async () => {
+    open('/numbers/bank');
+    const table = await screen.findByRole('table', { name: 'Bank match by portal' }), cells = (portal: string) => [...within(table).getByText(portal).closest('tr')!.cells].map((c) => c.textContent);
+    expect(cells('AJIO').slice(1, 5)).toEqual(['—', '—', '—', '—']);
+    expect(cells('Myntra')[4]).toBe('₹18,250');
+    const bank = numbers().bank_match!, month = bank.months.at(-1)!.month;
+    expect(cells('Total')[5]!.replace(/\D/g, '')).toBe(String(Math.round(bank.months.filter((m) => m.month === month).reduce((a, m) => a + m.received, 0))));
+    const check = screen.getByRole('table', { name: 'Bank entries and payouts to check' });
+    expect(within(check).getByText('₹18,250.40')).toBeTruthy();
+    expect(within(check).getByText('Voucher 118')).toBeTruthy();
   });
   test('a long list opens in place, whole', async () => {
     open('/numbers/vms');

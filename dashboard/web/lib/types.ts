@@ -181,6 +181,16 @@ export interface Fees {
   list: { account: string; order: string; sku: string | null; date: string; why: string; amount: number }[];
   file?: string; published_at?: string;
 }
+/** One portal in one month of the Tally bank file; null: its payment report is missing or not whole, so nothing was checked. */
+export interface BankMonth {
+  month: string; portal: string; payouts: number | null; paid: number | null; found: number | null; missing_count: number | null; missing: number | null;
+  soon: number | null; received: number; unknown: number | null; state: string;
+}
+export interface BankMatch {
+  from: string; to: string; months: BankMonth[]; check_count: number;
+  check: { date: string; portal: string; account: string; kind: string; ref: string; amount: number; in_bank: boolean; todo: string }[];
+  notes: string[]; file?: string; published_at?: string;
+}
 export interface ReconPortal {
   portal: string; delivered: number; received: number; missing: number; claimed: number; value: number | null; valued: number;
   oms_only: number; check: number; waiting: number; ages: Record<string, number>;
@@ -202,11 +212,11 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices' | 'return_recon' | 'order_recon';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; notices: Notices | null; return_recon: ReturnRecon | null;
+  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; bank_match: BankMatch | null; notices: Notices | null; return_recon: ReturnRecon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

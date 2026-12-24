@@ -232,6 +232,14 @@ const COMMANDS = {
                       return { ...(portals[0] && { portals: portals[0].toUpperCase() }),
                                ...(months[0] && { from: months[0] }), ...(months[1] && { to: months[1] }) };
                     } },
+  // what the portals say they paid against the owner's Tally bank file (owner, 24 Dec 2026)
+  bankmatch: { workflow: "bank-match.yml", icon: "🏦", name: "Bank match", portal: "reports", minutes: 4,
+               examples: ["/bankmatch dry", "/bankmatch"],
+               inputs: (args) => {
+                 if (args.length === 0) return {};
+                 if (args.length === 1 && args[0].toLowerCase() === "dry") return { dry_run: "1" };
+                 return "Use /bankmatch or /bankmatch dry";
+               } },
   // the morning reports batch (9 AM): every report the workings read (Myntra jobs, Flipkart Orders, AJIO files)
   reports: { workflow: "reports.yml", icon: "🗃", name: "Morning reports batch", portal: "reports", minutes: 45,
              examples: ["/reports", "/reports 2026-12-14", "/reports flipkart"], inputs: (args) => {
@@ -384,6 +392,8 @@ const SCHEDULE = [
   ...[["9:00 AM", 3], ["12:00 PM", 6], ["3:00 PM", 9], ["6:00 PM", 12], ["9:00 PM", 15]].map(([ist, h]) => (
     { id: `smscatchup-${h}`, ist: `${ist} daily`, cron: `30 ${h} * * *`, cmd: "smscatchup" })),
   { id: "myntratat", ist: "6:30 PM daily", cron: "0 13 * * *", cmd: "myntratat" },
+  // the owner saves the Tally bank file some day after the month: a run that finds nothing new ends at once, in silence
+  { id: "bankmatch", ist: "7:00 PM daily", cron: "30 13 * * *", cmd: "bankmatch", inputs: { if_new: "1" } },
   { id: "evening", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
   { id: "ticketfollowup", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
   { id: "erpomsreturn", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
@@ -546,7 +556,7 @@ const SCREENS = {
       [["🔎 Returns not received", "r:returnrecon"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
       [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
-      [["🧭 Stuck orders", "r:orderrecon"]],
+      [["🧭 Stuck orders", "r:orderrecon"], ["🏦 Bank match", "r:bankmatch"]],
       back(),
     ],
   },
@@ -1006,7 +1016,7 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio", "fee_myntra", "fee_flipkart", "fee_ajio",
                            "notices", "run_notices",
-                           "return_recon", "run_return_recon", "order_recon", "run_order_recon"]);
+                           "return_recon", "run_return_recon", "order_recon", "run_order_recon", "bank_match", "run_bank_match"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });

@@ -57,7 +57,7 @@ def ajio(items: list[dict]) -> list[dict]:
     return out
 
 
-def _table(path: Path, sheet: str) -> list[dict]:
+def settled_table(path: Path, sheet: str) -> list[dict]:
     """A sheet of Settled Transactions, whose names are in the row that starts with "NEFT ID" under a group row."""
     from ..core.tables import read_excel_text
     rows = read_excel_text(path, sheet, header=None).rows()
@@ -80,12 +80,12 @@ def flipkart(path: Path) -> list[dict]:
     if "Fines" not in sheet_names(path):
         raise ValueError(f"{path.name}: no sheet 'Fines' (Flipkart changed the layout?)")
     out = []
-    fines = _table(path, "Fines")
+    fines = settled_table(path, "Fines")
     _need(fines, path, "Settlement Value(Rs.)", "Payment Date", "Transaction ID", "Transaction Date")
     for r in fines:
         out.append(_row(_day(r["Payment Date"]), "FLIPKART", "", FINE, -float(r["Settlement Value(Rs.)"]), r["Transaction ID"],
                         f"Fine of {_day(r['Transaction Date']) or 'an unknown day'}"))
-    orders = _table(path, "Orders")
+    orders = settled_table(path, "Orders")
     _need(orders, path, "Product Cancellation Fee (Rs.)", "Payment Date", "Order item ID")
     for r in orders:
         fee = float(r["Product Cancellation Fee (Rs.)"] or 0)

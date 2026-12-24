@@ -11,6 +11,7 @@ import type { Numbers as All } from '../../lib/types.ts';
 import { Note, Pending, Strip, useNow } from '../../ui/kit.tsx';
 import { Ads } from './ads.tsx';
 import { AjioSpfPage, AjioTatPage } from './ajio.tsx';
+import { BankPage } from './bank.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
 import { NoticesPage } from './notices.tsx';
 import { OrdersPage } from './orders.tsx';
@@ -34,6 +35,7 @@ const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactN
   'myntra-spf': { has: (n) => Object.keys(n.myntra_spf?.accounts || {}).length, view: (n) => <MyntraSpfPage spf={n.myntra_spf!} />, at: (n) => n.myntra_spf?.published_at },
   returns: { has: (n) => n.returns || n.returns_year, view: (n) => <ReturnsPage month={n.returns} year={n.returns_year} />, at: (n) => n.returns?.published_at || n.returns_year?.published_at, monthly: true },
   payments: { has: (n) => n.recon_myntra || n.recon_flipkart || n.recon_ajio, view: (n) => <PaymentsPage of={[n.recon_myntra, n.recon_flipkart, n.recon_ajio].filter((r) => r != null)} fees={[n.fee_myntra, n.fee_flipkart, n.fee_ajio].filter((f) => f != null)} /> },
+  bank: { has: (n) => n.bank_match?.months.length, view: (n) => <BankPage b={n.bank_match!} />, at: (n) => n.bank_match?.published_at, monthly: true },
   reorder: { has: (n) => n.reorder, view: (n) => <ReorderPage r={n.reorder!} />, at: (n) => n.reorder?.published_at, monthly: true },
   'return-recon': { has: (n) => n.return_recon, view: (n) => <ReturnReconPage recon={n.return_recon!} />, at: (n) => n.return_recon?.published_at },
   ads: { has: (n) => n.myntra_ads?.accounts?.length || n.ajio_ads?.months?.length, view: (n) => <Ads myntra={n.myntra_ads} ajio={n.ajio_ads} /> },

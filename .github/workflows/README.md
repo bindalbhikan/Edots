@@ -20,6 +20,7 @@ sale, morning, evening, weekly, monthly and business reports.
 | Workflow | File |
 |---|---|
 | Business reporting | `business-report.yml` |
+| Bank match | `bank-match.yml` |
 | Dead stock | `deadstock.yml` |
 | Reorder list | `reorder.yml` |
 | Return reconciliation | `return-recon.yml` |
