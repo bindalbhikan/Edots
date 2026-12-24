@@ -28,6 +28,7 @@ is the line's own last payment date plus 7. A line never paid has no settlement 
 delivery day together, so its settlement is the payout that paid that day's other lines (`payout_day`), LAST DATE FROM says which. CLAIM
 WINDOW: Open, Over, or Not known. So that a claim is seen inside its window, a line of these portals is also due before DUE_DAYS once it is settled,
 or once the payout of its delivery day has come without it.
+With no delivery date the last date is taken from the order date and the longest usual payout time.
 
 PROBLEM per order line (the first that fits):
   Delivered        Not paid (no payment line), Not paid, payout missing (so many of the lines delivered that day have no
@@ -90,7 +91,7 @@ TODO = {
     "Charged on cancelled order": "Raise payment ticket",
 }
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
-OWN_DAY, PEERS_DAY = "Its own settlement", "The payout of its delivery day"
+OWN_DAY, PEERS_DAY, ORDER_DAY = "Its own settlement", "The payout of its delivery day", "Its order date and the longest usual payout time"
 CLAIM = ("Ask portal for payment", "Raise payment ticket")    # what the claim file holds; SPF claims go through the SPF bots
 
 
@@ -303,7 +304,9 @@ def payout_day(m: pl.DataFrame) -> pl.DataFrame:
     """m with _PAYOUT, the day the portal paid the Delivered lines of the line's account and delivery day, and _CAME, that day when it is
     sure enough to call a line without a payment missed. A day of PAYOUT_LINES or more lines: when PAYOUT_SHARE of them were
     paid (checked on three order months of Myntra: all but a few lines of a day are paid on one date). A smaller day: the delivery day plus the
-    days nine of ten paid lines of the account took. A day whose payout has not come has no _CAME."""
+    days nine of ten paid lines of the account took. A day whose payout has not come has no _CAME.
+    _LONGEST, for a line with no delivery date: its order date plus the days 99 of 100 paid lines of the account took from the order,
+    so an old order is not shown as one that can still be claimed. It never makes a line a claim (not in _CAME)."""
     key = ["ACCOUNT", "DELIVERED DATE"]
     done = m.filter((pl.col("STATUS") == DELIVERED) & pl.col("DELIVERED DATE").is_not_null())
     days = (done.group_by(key).agg(pl.len().alias("_n"), pl.col("PAY DATE").drop_nulls().sort().alias("_paid"))
@@ -313,13 +316,20 @@ def payout_day(m: pl.DataFrame) -> pl.DataFrame:
     usual = (done.filter(pl.col("PAY DATE").is_not_null()).group_by("ACCOUNT")
                  .agg(took.quantile(0.9, "higher").cast(pl.Int64).alias("_took"), pl.len().alias("_known"))
                  .filter(pl.col("_known") >= USUAL_LINES).select("ACCOUNT", "_took"))
+    whole = (pl.col("PAY DATE") - pl.col("ORDER DATE")).dt.total_days()
+    longest = (m.filter((pl.col("STATUS") == DELIVERED) & pl.col("PAY DATE").is_not_null() & pl.col("ORDER DATE").is_not_null())
+                .group_by("ACCOUNT").agg(whole.quantile(0.99, "higher").cast(pl.Int64).alias("_whole"), pl.len().alias("_known"))
+                .filter(pl.col("_known") >= USUAL_LINES).select("ACCOUNT", "_whole"))
     many = pl.col("_n") >= PAYOUT_LINES
     return (m.join(days, on=key, how="left", nulls_equal=True, maintain_order="left")
              .join(usual, on="ACCOUNT", how="left", nulls_equal=True, maintain_order="left")
-             .with_columns((pl.col("DELIVERED DATE") + pl.duration(days=pl.col("_took"))).cast(pl.Date).alias("_usual"))
+             .join(longest, on="ACCOUNT", how="left", nulls_equal=True, maintain_order="left")
+             .with_columns((pl.col("DELIVERED DATE") + pl.duration(days=pl.col("_took"))).cast(pl.Date).alias("_usual"),
+                           pl.when(pl.col("DELIVERED DATE").is_null())
+                             .then((pl.col("ORDER DATE") + pl.duration(days=pl.col("_whole"))).cast(pl.Date)).alias("_LONGEST"))
              .with_columns(pl.when(many).then("_peers").otherwise("_usual").alias("_CAME"),
                            pl.when(many).then(pl.coalesce("_peers", "_usual")).otherwise("_usual").alias("_PAYOUT"))
-             .drop("_n", "_peers", "_took", "_usual"))
+             .drop("_n", "_peers", "_took", "_usual", "_whole"))
 
 
 def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None = None) -> Recon:
@@ -371,15 +381,16 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
                             (pl.lit(today) - pl.col("ORDER DATE")).dt.total_days().alias("DAYS"))
               .with_columns(pl.when(pl.col("WHAT TO DO").is_in(CLAIM) & pl.col("PROBLEM").is_not_null())
                               .then(-pl.col("DIFFERENCE")).alias("CLAIM AMOUNT"))
-              .with_columns(pl.when(pl.col("CLAIM AMOUNT").is_not_null()).then(pl.coalesce("PAY DATE", "_PAYOUT")).alias("_FROM"))
+              .with_columns(pl.when(pl.col("CLAIM AMOUNT").is_not_null()).then(pl.coalesce("PAY DATE", "_PAYOUT", "_LONGEST")).alias("_FROM"))
               .with_columns(last_date(window).alias("LAST DATE"),
                             pl.when(pl.col("_FROM").is_not_null() & (window is not None))
-                              .then(pl.when(pl.col("PAY DATE").is_not_null()).then(pl.lit(OWN_DAY)).otherwise(pl.lit(PEERS_DAY)))
+                              .then(pl.when(pl.col("PAY DATE").is_not_null()).then(pl.lit(OWN_DAY))
+                                      .when(pl.col("_PAYOUT").is_not_null()).then(pl.lit(PEERS_DAY)).otherwise(pl.lit(ORDER_DAY)))
                               .alias("LAST DATE FROM"))
               .with_columns(pl.when(pl.col("CLAIM AMOUNT").is_null() | (window is None)).then(None)
                               .when(pl.col("LAST DATE").is_null()).then(pl.lit(NOT_KNOWN_DAY))
                               .when(pl.col("LAST DATE") < pl.lit(today)).then(pl.lit(OVER)).otherwise(pl.lit(OPEN)).alias("CLAIM WINDOW"))
-              .drop("_MISSING", "_EARLY", "_CAME", "_PAYOUT", "_FROM"))
+              .drop("_MISSING", "_EARLY", "_CAME", "_PAYOUT", "_LONGEST", "_FROM"))
     months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
     no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null()
                             & pl.col("SHOULD GET").is_null()).height

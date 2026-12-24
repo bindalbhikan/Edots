@@ -17,6 +17,8 @@ dashboard. Nothing is sent to a portal.
 * **Never paid**: such an order has no settlement. The portal pays the orders of one delivery day together, so the date counts from the payout that
   paid the account's other orders delivered that day (80 % of them paid; checked on three order months of Myntra MAIN: nearly every order of a
   delivery day is paid on one date, 14 to 16 days later). A day with fewer than 5 deliveries: the delivery day plus what 9 of 10 paid orders of the account took.
+  An order with no delivery date in the reports: its order date plus what 99 of 100 paid orders of the account took from the order, so an old
+  order is not shown as still claimable; this guess alone never makes an order a claim.
   LAST DATE FROM says which. It is our reading of the rule: the portal may count differently.
 * An order whose day's payout is the latest one read is listed a day later: it may still come with it.
 * AJIO: no such limit is known, so it is not here; its claims are in the monthly file.

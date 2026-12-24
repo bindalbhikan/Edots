@@ -60,6 +60,17 @@ def test_an_order_never_paid_counts_from_the_payout_of_the_other_orders_of_its_d
     assert rec.claims["CLAIM AMOUNT"].item() == 800.0
 
 
+def test_an_order_with_no_delivery_date_counts_from_its_order_date_and_the_longest_usual_time():
+    lost = {"DELIVERED DATE": None, **NONE}
+    raw = myntra(paid(5, 25, **{"FWD PAYMENT DATE": at(20)}) + [                    # 19 days from the order
+        {"STORE ORDER ID": "old", "ORDER DATE": at(1, 9), "ORDER MONTH": at(1, 9), **lost},
+        {"STORE ORDER ID": "new", "ORDER DATE": at(1), **lost}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    # the old one is over, the recent one is not a claim yet: a guessed day never makes a claim
+    assert by_order(rec) == {"old": ("Not paid", "Over", date(2026, 9, 27), recon.ORDER_DAY)}
+    assert rec.claims.height == 0 and rec.too_late["ORDER ID"].to_list() == ["old"]
+
+
 def test_a_day_with_few_deliveries_takes_the_accounts_usual_days_and_no_history_means_not_known():
     history = paid(1, 25, **{"FWD PAYMENT DATE": at(16)})                         # 15 days
     lone = {"STORE ORDER ID": "lone", "DELIVERED DATE": at(4), **NONE}
