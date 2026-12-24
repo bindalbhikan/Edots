@@ -54,6 +54,14 @@ function otpRowsOf(sheet) {
   const notes = range.getNotes();
   return range.getDisplayValues().map((r, i) => r.concat([notes[i][5]]));
 }
+// The sheet row where rows[i] is now: the team and the Myntra OTP bot add and move rows while a POD is being saved, so
+// the row is looked at again right before it is changed or deleted. 0: it is not there any more.
+function rowNow(sheet, rows, i) {
+  const same = (r) => [0, 1, 3, 4].every(c => String(r[c]) === String(rows[i][c]));
+  if (i + 2 <= sheet.getLastRow() && same(sheet.getRange(i + 2, 1, 1, 6).getDisplayValues()[0])) return i + 2;
+  const k = otpRowsOf(sheet).findIndex(same);
+  return k < 0 ? 0 : k + 2;
+}
 const OTP_DAYS = 2;
 const TZ = 'Asia/Kolkata';
 
@@ -189,7 +197,7 @@ function parseSms(from, body) {
 }
 
 const PORTALS = [[/AJIO/i, 'Ajio'], [/NYKAA/i, 'Nykaa'], [/MEESHO/i, 'Meesho'], [/MYNTRA/i, 'Myntra'],
-                 [/FLIPKART/i, 'Flipkart']];
+                 [/FLIPKART/i, 'Flipkart'], [/AMAZON/i, 'Amazon']];      // Delhivery's client AMAZONCRETURNS
 const EKART_SELLERS = { NKF: 'Nykaa', MYE: 'Myntra', MYS: 'Myntra' };
 const COURIER_LABEL = { Delhivery: 'Delivery', Shadowfax: 'Shadowfax', Xpressbees: 'Xpressbees', Ekart: 'Ekart' };
 
@@ -199,9 +207,22 @@ function portalOf(client) {
   return c ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : 'Unknown';
 }
 
-// The team's sheet name of a portal's courier: Ajio_Shadowfax, Nykaa_Delivery; Flipkart alone.
+// The team's sheet name of a portal's courier, as in the PORTAL column's own list there: Ajio_Shadowfax,
+// Nykaa_Delivery; Flipkart and Amazon alone; the list spells Meesho's Xpressbees 'Meesho_Xpressbess'.
+const SHEET_NAMES = { Meesho_Xpressbees: 'Meesho_Xpressbess' };
 function sheetPortal(portal, courier) {
-  return portal === 'Flipkart' ? 'Flipkart' : portal + '_' + (COURIER_LABEL[courier] || courier);
+  if (portal === 'Flipkart' || portal === 'Amazon') return portal;
+  const name = portal + '_' + (COURIER_LABEL[courier] || courier);
+  return SHEET_NAMES[name] || name;
+}
+
+// The portal of a return SMS whose POD could not be read, by the account it is addressed to. Only an account whose
+// every return POD was one portal's (Fashfun_DV00: all 35 read by 24 Dec 2026 were Ajio); any other stays Unknown.
+const RETURN_ACCOUNTS = [[/^Dear Fashfun_DV00\b/i, 'Xpressbees', 'Ajio']];
+function accountPortal(body, sms) {
+  if (sms.status !== 'RETURN') return '';
+  const hit = RETURN_ACCOUNTS.find(([re, courier]) => courier === sms.courier && re.test(body.trim()));
+  return hit ? hit[2] : '';
 }
 
 // The POD's shipments: {dispatch, awbs: [{awb, type, status, portal}]}, read from the text of the PDF.
@@ -299,7 +320,9 @@ function returns(from, body, deviceTime, p) {
     const top = pod.awbs.sort((a, b) => b.hits - a.hits)[0];
     groups[top.portal] = [];
   } else {
-    const portal = sms.courier === 'Ekart' ? (EKART_SELLERS[sms.seller] || 'Ekart ' + sms.seller) : 'Unknown';
+    // at the second look only (rework=1: the POD was tried): the first send of every SMS comes before its POD
+    const portal = sms.courier === 'Ekart' ? (EKART_SELLERS[sms.seller] || 'Ekart ' + sms.seller)
+      : (p.rework === '1' && accountPortal(body, sms)) || 'Unknown';
     groups[portal] = [];
   }
 
@@ -332,12 +355,16 @@ function returns(from, body, deviceTime, p) {
   // The app sends a courier SMS at once, before its POD is read (owner, 25 Nov 2026: the OTP in real time), so
   // its code was filed under the portal "Unknown"; the same SMS sent again with the POD (rework=1) names the
   // portals: our Unknown row of that code and its log entry give way to them.
-  if (p.rework === '1' && named.length && !groups.Unknown && sms.otp) {
+  if (p.rework === '1' && !groups.Unknown && sms.otp) {
     const ph = sheetPortal('Unknown', sms.courier);
     const phRef = [sms.courier, 'Unknown', sms.status, day].join('|');
     for (let i = otpRows.length - 1; otpSheet && i >= 0; i--) {
       const r = otpRows[i];
-      if (r[0] === day && r[1] === ph && r[3] === sms.otp && ours(r)) { otpSheet.deleteRow(i + 2); otpRows.splice(i, 1); }
+      if (r[0] === day && r[1] === ph && r[3] === sms.otp && ours(r)) {
+        const n = rowNow(otpSheet, otpRows, i);
+        if (n) otpSheet.deleteRow(n);
+        otpRows.splice(i, 1);
+      }
     }
     for (let i = logRows.length - 1; i >= 0; i--) {
       if (logRows[i][0] === phRef && logRows[i][4] === sms.otp) { logTab.deleteRow(i + 2); logRows.splice(i, 1); }
@@ -418,14 +445,17 @@ function putOtp(sheet, rows, day, portal, status, otp, count, logged, write, use
   if (old >= 0 && write) {
     const team = rows.findIndex((r, i) => i !== old && r[0] === day && r[1] === portal && r[3] === otp && r[4].toUpperCase() === status);
     if (team >= 0 && ours(rows[old])) {                // the team already wrote the new code: ours goes
-      sheet.deleteRow(old + 2);
+      const n = rowNow(sheet, rows, old);
+      if (n) sheet.deleteRow(n);
       rows.splice(old, 1);
       return 'resent, ' + otp + ' already in the sheet (removed our ' + logged[4] + ')';
     }
     if (!ours(rows[old])) {                              // a row the team wrote: never changed
       return logged[4] === otp ? 'already in the sheet' : 'resent ' + otp + ': not written, the team\'s row has ' + logged[4];
     }
-    sheet.getRange(old + 2, 3, 1, 2).setValues([[count, otp]]);
+    const n = rowNow(sheet, rows, old);
+    if (!n) return 'not in the sheet';
+    sheet.getRange(n, 3, 1, 2).setValues([[count, otp]]);
     rows[old][2] = count;
     rows[old][3] = otp;
     return logged[4] === otp ? 'count updated' : 'resent, replaced ' + logged[4];

@@ -17,6 +17,12 @@ before still read `Agent · <name>` and count as the agent's too. The team's row
 (found by portal and courier tag, not by name) are never changed. Version 18 is deployed at the same URL (clasp,
 script id in `.clasp.json` is not kept here: Extensions -> Apps Script -> Project Settings).
 
+24 Dec 2026 (owner: portal and courier names were wrong): names written into the Daily OTP sheet are those of the PORTAL
+column's own list (Amazon alone, `Meesho_Xpressbess` as spelled there); a return SMS whose POD could not be read takes
+the portal of its account when every return of that account was one portal's (`RETURN_ACCOUNTS`), else `Unknown_...`; a
+row is looked at again right before it is changed or deleted (`rowNow`), as the team moves rows meanwhile.
+Test: `tests/test_sms_sheet_names.py`.
+
 1. A Google Sheet -> Extensions -> Apps Script, the code of `apps-script/Code.gs`.
 2. In `setupSecret()` put a long random key, run it once, allow the permissions. In Project Settings ->
    Script Properties add `OTP_SHEET_ID` and `AGENT_WORK_ID` (the same ids as the GitHub variables

@@ -141,7 +141,9 @@ def write_sheet(rows, now: datetime, notes: list[str] | None = None) -> tuple[in
     for row, otc in replace.items():
         ws.update([[otc]], f"D{row}", value_input_option="RAW")   # the OTP cell only; RAW: its leading zeros stay
     if new:
-        ws.append_rows(new, value_input_option="RAW")       # RAW: an OTP keeps its leading zeros
+        # RAW: an OTP keeps its leading zeros. INSERT_ROWS: new rows only; the default (OVERWRITE) wrote over 11 filled
+        # rows on 22 Dec 2026, when Google took the table to end above them
+        ws.append_rows(new, value_input_option="RAW", insert_data_option="INSERT_ROWS")
     return len(new) + len(replace), had_today
 
 

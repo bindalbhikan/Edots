@@ -25,6 +25,9 @@ conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the
 * The model: the best of every provider with a key (Anthropic, OpenAI, Google AI Studio, NVIDIA, Groq),
   Cloudflare Workers AI last as the free fallback; the next one answers when one fails
   (`docs/bots/agent-models.md`). The control panel or `AGENT_MODEL*` variables override `agent.toml`.
+* A day's returns ("kal ka portal return"): `daily_returns` (`workings/agent_tools.py`), by portal and courier from the
+  team's Daily OTP sheet with the sale report's own rules (`sale/returns.py`), up to 31 days; a missing count or an
+  unknown portal is named. `business_numbers` only knows whole months up to the last business report.
 * Business questions: `business_numbers` (sale, cancelled, RTO, returns, net qty / value, GMV, by portal / month /
   account / brand, any period: "Oct-26", "2026-10-01 to 2026-10-15", "last month") and `business_query` (one read-only
   SQL over the same facts: brand, category, design, top N ...). The facts are the business report's own order lines

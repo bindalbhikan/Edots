@@ -106,6 +106,8 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
     period, from the business report's own order lines. Use it for any question about sale / returns / GMV / net qty.
     Gross qty = cancelled + RTO + customer return + in transit + net qty (in transit: not delivered, cancelled or
     returned yet when the order report was saved; give it whenever you give the others, so the numbers add up).
+    Months up to the last report only. For the returns received on a day ("kal ka return", yesterday, this week) use
+    daily_returns when you have it. Return % is of delivered + returned units, never of the gross qty.
 
     Args:
         period: e.g. "Oct-26", "2026-10", "2026-10-01 to 2026-10-15", "last month", "this month", "last 7 days".
@@ -143,7 +145,7 @@ def business_numbers(period: str, portal: str = "all", by: str = "portal") -> st
     not_known = sorted({(p, m, k) for p, m, ks in no.select("PORTAL", "ORDER MONTH", "NOT KNOWN").unique().iter_rows()
                         for k in ks.split(",") if k in NAMES})
     lines = [f"Orders placed {start:%d %b %Y} to {end:%d %b %Y} (by order date, the business report's numbers):",
-             " | ".join([*keys, "Gross qty", "GMV", "Cancelled", "RTO", "RTO %", "Cust. return", "Return %",
+             " | ".join([*keys, "Gross qty", "GMV", "Cancelled", "RTO", "RTO %", "Cust. return", "Return % (of delivered + returned)",
                          "Return value", "In transit", "Net qty", "Net sale value"])]
     for r in agg.iter_rows(named=True):
         nk: set[str] = set(r["nk"] or ())

@@ -2,6 +2,9 @@
 
 Updated: 24 Dec 2026.
 
+- Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its
+  account's portal, and the Myntra OTP bot inserts its rows (it had written over 11 rows of 20-21 Dec on 22 Dec). The chat answers a day's
+  returns with `daily_returns`.
 - Today page (24 Dec, owner: "many numbers and analysis missing"): the day so far, Worth a look, channels, stock running out. New keys
   `day`, `stock`, `listings`, `labels`, `flipkart_tat`, `myntra_tat`, `deadstock` fill at each working's next run; `myntra_payment` is shown.
 - AJIO SPF raises no ticket while a source is missing (24 Dec): the credit notes gap is fixed (`up_to` in `reports`); the two hand

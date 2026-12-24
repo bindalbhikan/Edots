@@ -140,4 +140,57 @@ def master_sheet_query(sql: str) -> str:
     return _table(out)
 
 
-TOOLS = [myntra_login_status, sku_lookup, master_sheet_query]
+@tool
+def daily_returns(period: str = "yesterday") -> str:
+    """Return units handed over by the couriers on a day, by portal and courier, from the team's Daily OTP sheet: the
+    same rows and rules as RETURN in the daily sale report. Use it for "kal ka return", "portal return", today's or any
+    recent day's returns; business_numbers is for whole months by order date.
+
+    Args:
+        period: "yesterday", "today", a date YYYY-MM-DD, "YYYY-MM-DD to YYYY-MM-DD" or "last 7 days" (31 days at most).
+    """
+    from collections import Counter
+    from datetime import timedelta
+
+    from edots.tools.business import span
+
+    from .sale.returns import blank_counts, otp_rows, portal_block, returns_by_day
+    try:
+        start, end = span(period)
+    except ValueError as exc:
+        return f"Error: {exc}"
+    days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+    if not 1 <= len(days) <= 31:
+        return "Error: ask for 1 to 31 days."
+    try:
+        rows = otp_rows()
+    except Exception as exc:  # noqa: BLE001 - the model reads it
+        return f"The Daily OTP sheet could not be read ({type(exc).__name__}: {str(exc)[:200]}); the returns are not known."
+    myntra = ("MYNTRA EXIM",)                 # its own block in the sale report
+    values, notes = returns_by_day(rows, days, myntra)
+    blank = blank_counts(rows, days, myntra)
+    lines = [f"Returns received {start:%a %d %b %Y}" + (f" to {end:%a %d %b %Y}" if end != start else "")
+             + " (units, Daily OTP sheet):"]
+    names = {f"{d:%d-%m-%Y}": d for d in days}
+    couriers: dict[str, Counter] = {}
+    for row in rows:
+        row = [str(v).strip() for v in row] + [""] * 5
+        block = portal_block(row[1], myntra)
+        if row[4].upper() == "RETURN" and row[0] in names and block and row[2].isdigit() \
+                and (names[row[0]], block) not in blank:
+            couriers.setdefault(block, Counter())[row[1]] += int(row[2])
+    per = Counter()
+    for (_, block), n in values.items():
+        per[block] += n
+    for block, n in per.most_common():
+        lines.append(f"{block}: {n} (" + ", ".join(f"{c} {q}" for c, q in couriers[block].most_common()) + ")")
+    lines.append(f"Total: {sum(per.values())}" if per else "No return row with a count is in the sheet for this period.")
+    seen = {d for d, _ in values} | {d for d, _ in blank}
+    if per and len(seen) < len(days):
+        lines.append("No return row on: " + ", ".join(f"{d:%d %b}" for d in days if d not in seen))
+    if blank:
+        lines.append("So the total is not complete: a count is still missing for the portals below.")
+    return "\n".join(lines + notes)
+
+
+TOOLS = [myntra_login_status, sku_lookup, master_sheet_query, daily_returns]
