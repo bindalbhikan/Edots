@@ -252,6 +252,7 @@ def test_the_run_from_a_folder_to_the_workbook(monkeypatch, tmp_path):
     rows = {r[0]: r for r in sheets["SUMMARY"]}
     assert rows["MYNTRA"][1:7] == [1, 1000, 2, 300, -1, 700] and rows["MEESHO"][1] == "—" and "NO FILE" in str(rows["MEESHO"][-1]) and rows["TOTAL"][6] == 700
     assert any("what is this.txt" in r[0] for r in sheets["NOTES"])
+    assert ["MYNTRA", "MAIN"] in [r[:2] for r in sheets["TCS TDS"]] and all(c == c.strip() for r in sheets["TCS TDS"] for c in r if isinstance(c, str))
 
 
 def test_two_companies_in_one_workbook_stop_the_run(monkeypatch, tmp_path):

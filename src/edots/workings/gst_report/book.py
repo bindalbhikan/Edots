@@ -118,6 +118,7 @@ class Book:
         self.wb = xlsxwriter.Workbook(str(path), {"strings_to_numbers": False, "strings_to_formulas": False, "strings_to_urls": False, "nan_inf_to_errors": True})
         f = self.wb.add_format
         self.head_right, self.dash = f({**ACCENT2_HEADER, "align": "right"}), f({"align": "right"})
+        self.head_in, self.text_in = f({**ACCENT2_HEADER, "indent": 1}), f({"indent": 1})
         self.head, self.bold, self.title = f(ACCENT2_HEADER), f({"bold": True}), f({"bold": True, "font_size": 14})
         self.money, self.qty = f({"num_format": "#,##0.00"}), f({"num_format": "#,##0"})
         self.money_total, self.qty_total = f({"num_format": "#,##0.00", "bold": True, "top": 1}), f({"num_format": "#,##0", "bold": True, "top": 1})
@@ -183,14 +184,13 @@ class Sheet:
         # figures and their names stand on the right; the last column is free to run on over the empty cells after it
         figure = {n for n in names if any(isinstance(r.get(n), (int, float)) for r in rows)}
         for c, n in enumerate(names):
-            self.ws.write_string(self.row, c, n if n in figure or c == 0 else f"  {n}", self.book.head_right if n in figure else self.book.head)
+            self.ws.write_string(self.row, c, n, self.book.head_right if n in figure else self.book.head_in if c else self.book.head)
             self.widths[c] = max(self.widths.get(c, 0), len(n) + 2)
         self.row += 1
         kept = dict(self.widths)
         for r in rows:
             for c, n in enumerate(names):
-                v = cell(r, n)
-                self._put(c, f"  {v}" if n not in figure and c and v not in (None, "") else v, self.book.money, self.book.qty, self.book.dash if n in figure else None)
+                self._put(c, cell(r, n), self.book.money, self.book.qty, self.book.dash if n in figure else self.book.text_in if c else None)
             self.row += 1
         if names[-1] not in figure:
             self.widths[len(names) - 1] = kept.get(len(names) - 1, 0)
