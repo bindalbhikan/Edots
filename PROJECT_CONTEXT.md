@@ -2,6 +2,9 @@
 
 Updated: 24 Dec 2026.
 
+- Return reconciliation (24 Dec, `return-recon`, 9 PM daily): returns delivered back that the ERP has no GRN for, every portal; reads only. The 9 AM
+  batch now also asks Flipkart for its Returns report. Matching checked on saved Flipkart and AJIO files; check Myntra, EXIM and the other
+  channels on the first live run.
 - Plan (24 Dec, owner): eight reconciliation and finance works added in order, `docs/plan.md` section 9. First: payment
   reconciliation (unpaid orders have no amount, Myntra's total is wrong); its lists do not go to a portal before that. Not started.
 - Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its

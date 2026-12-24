@@ -33,6 +33,7 @@
   myntra-grouping Myntra colour grouping master + upload templates  python run.py myntra-grouping --help
   ticket-followup 8 PM: ticket master + daily follow-up  python run.py ticket-followup --help
   erp-oms-return  8 PM: a return booked in the ERP accepted in OMSGuru, as Good  python run.py erp-oms-return --help
+  return-recon    9 PM: returns delivered per the portal that the warehouse never booked in  python run.py return-recon --help
   portal-reports 2nd (+ fresh 15th): last month's order + payment reports into PORTAL REPORTS  python run.py portal-reports --help
   portal-sale 5:30 PM daily, real sale per order date with its returns + cancels  python run.py portal-sale --help
   myntra-zero-td every 2 h 7 AM-7 PM + 10 AM daily, styles live at MRP  python run.py myntra-zero-td --help
@@ -71,6 +72,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "myntra-grouping": "edots.workings.myntra_grouping.pipeline",
         "ticket-followup": "edots.workings.ticket_followup.pipeline",
         "erp-oms-return": "edots.workings.erp_oms_return.pipeline",
+        "return-recon": "edots.workings.return_recon.pipeline",
         "work-schedule": "edots.workings.work_schedule.pipeline",
         "myntra-history": "edots.workings.myntra_history.pipeline",
         "flipkart-price": "edots.workings.flipkart_price.pipeline",

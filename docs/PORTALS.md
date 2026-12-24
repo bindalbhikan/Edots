@@ -146,6 +146,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   or start mid-month — also when requested by hand. Such a month is left out (never shown as
   0 % returns). The Sales Report carries Return events but cannot split RTO from customer returns
   and has no reasons, so it is not used for returns.
+* **Returns report columns the return reconciliation reads** (sheet `Returns`): `return_status` (`completed` = delivered back),
+  `return_completion_date` (dd/mm/yyyy), `return_completion_type` (`lost`), `reverse_logistics_tracking_id` (`RTr:` before the
+  AWB), `fulfilment_type` (`FBF` goes to Flipkart's warehouse), `return_type` (`courier_return` = RTO). An order (`OD...`) and
+  its items (`OI:...`) share the first 16 digits.
 * The local `.env` `FLIPKART_PASSWORD` was stale on 2026-10-18 (GitHub's secret works).
 * **Listings and prices** (`flipkart-price`, tested live 14 Nov 2026; `fk-csrf-token` header):
   * `POST /napi/listing/listingsDataForStates` `{"search_text":"","search_filters":{"internal_state":"ACTIVE"},

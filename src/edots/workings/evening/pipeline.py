@@ -28,7 +28,7 @@ BOTS = {"morning.yml": "Morning report", "stock.yml": "Stock-out alert", "sla.ym
         "returns.yml": "Return analysis", "ajio-ads.yml": "AJIO ads", "inv-push.yml": "Inventory push", "stock-update.yml": "Stock update",
         "myntra-reports.yml": "Myntra reports", "reports.yml": "Morning reports", "flipkart-tat.yml": "Flipkart TAT", "myntra-tat.yml": "Myntra courier scorecard",
         "myntra-otp.yml": "Myntra OTP", "myntra-zero-td.yml": "Myntra zero TD", "myntra-grouping.yml": "Myntra grouping",
-        "ticket-followup.yml": "Ticket follow-up", "erp-oms-return.yml": "ERP to OMSGuru returns", "portal-sale.yml": "Portal sale",
+        "ticket-followup.yml": "Ticket follow-up", "erp-oms-return.yml": "ERP to OMSGuru returns", "return-recon.yml": "Return reconciliation", "portal-sale.yml": "Portal sale",
         "portal-reports.yml": "Portal reports", "business-report.yml": "Business reporting", "listings.yml": "Listing health",
         "deadstock.yml": "Dead stock", "rating-review.yml": "Rating review master", "weekly.yml": "Weekly review", "mis.yml": "Monthly MIS", "sms-catchup.yml": "Returns SMS catch-up",
         "agent-watch.yml": "Agent checks"}

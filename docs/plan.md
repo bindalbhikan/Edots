@@ -180,7 +180,7 @@ OMSGuru failed inventory retry runs daily at 10:15 AM and 3 PM IST via inv-retry
 
 ## 9. Reconciliation and finance (owner, 24 Dec 2026)
 
-Planned in the owner's order; nothing here is built yet beyond what "Today" says. No order counts or rupee totals in this
+Planned in the owner's order; nothing here is built beyond what "Today" says. No order counts or rupee totals in this
 public file: they are in each portal's PAYMENT RECON workbook on Drive.
 
 | # | Work | Today | To build | Needs |
@@ -188,7 +188,7 @@ public file: they are in each portal's PAYMENT RECON workbook on Drive.
 | 1 | Payment reconciliation, done properly | 🟡 M2: a workbook per portal (Myntra, Flipkart, AJIO) with the business report; not on the dashboard | the fixes below, then a dashboard page: money stuck per portal, the order list, a ready claim file | |
 | 2 | Order reconciliation, daily | ❌ no single report; parts only: `sla`, `labels`, `vms`, the TAT bots, `erp-oms-return`, M2 | follow each order: portal, OMSGuru, ERP, packing video, courier pickup, delivery or return, payment; list only the orders stuck between two steps | item 1 for the payment step |
 | 3 | Bank match | ❌ nothing reads the Tally bank file | what each portal says it paid against the owner's monthly Tally bank file | where the file is kept, a sample |
-| 4 | Return reconciliation | 🟡 Myntra and AJIO only, through SPF | returns the portal calls delivered that never reached the warehouse, for every portal | a return delivery source for each other portal |
+| 4 | Return reconciliation | ✅ `return-recon`, 9 PM daily: every portal, workbook, Telegram and dashboard (`docs/bots/return-recon.md`) | check the first live runs (Myntra, EXIM and the channels read through courier tracking were not run before) | |
 | 5 | Fee check | ❌ the recon takes the portal's own fees as right; the Myntra and Flipkart calculators already read portal rates | commission and shipping charged against the agreed rates | the owner's rate cards |
 | 6 | Reorder list | 🟡 `stock` and `deadstock` show stock against sale pace | what to make, which size, how many, from sales speed, stock and returns | |
 | 7 | Penalties and notices | ❌ W8 | portal warnings, penalties and rating drops in one place | AJIO capture |

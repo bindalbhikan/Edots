@@ -78,7 +78,7 @@ export const BUILTIN_AGENTS = [
     ['fktat', 'fkprice', 'fklisting', 'fkcalc'], ['flipkart']),
   builtin('reports', 'Reports: sale, business report, P&L, payment recon, MIS, return analysis and rating review.',
     [...RUN, 'read_file', 'write_xlsx'],
-    ['sale', 'morning', 'evening', 'weekly', 'mis', 'returns', 'ratingreview', 'reports', 'mastersheet'],
+    ['sale', 'morning', 'evening', 'weekly', 'mis', 'returns', 'returnrecon', 'ratingreview', 'reports', 'mastersheet'],
     ['myntra', 'ajio', 'flipkart']),
   builtin('stock', 'Stock: stock-out alert, ready stock, inventory push and retry, dead and slow stock, listing health.',
     [...RUN, 'read_file'],
@@ -117,7 +117,7 @@ const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];
 export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
   'sla', 'logins', 'labels', 'stock', 'evening', 'weekly', 'deadstock', 'ratingreview', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
-  'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn',
+  'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn', 'returnrecon',
   'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'codechange', 'deploy'];
 
 // ---- shapes ----

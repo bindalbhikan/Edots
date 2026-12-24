@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import polars as pl
+import pytest
 
 from edots.workings.core import daily_reports as dr
 from edots.workings.portal_sale import pipeline as ps
@@ -84,7 +85,7 @@ def test_a_failed_part_is_named_and_the_other_is_still_done(monkeypatch, capsys)
     done = []
     monkeypatch.setattr(batch, "myntra_reports", lambda args: done.append("myntra") or 0)
     monkeypatch.setattr(batch, "ajio_reports", lambda today: done.append("ajio") or "saved")
-    monkeypatch.setattr(batch, "flipkart_orders", lambda today: (_ for _ in ()).throw(RuntimeError("quota used up")))
+    monkeypatch.setattr(batch, "flipkart_reports", lambda today: (_ for _ in ()).throw(RuntimeError("quota used up")))
     code = batch.run(argparse.Namespace(date=None, only=None, no_telegram=True))
     assert code == 1 and sorted(done) == ["ajio", "myntra"]
     assert "Flipkart: quota used up" in capsys.readouterr().out
@@ -93,7 +94,7 @@ def test_a_failed_part_is_named_and_the_other_is_still_done(monkeypatch, capsys)
 def test_only_one_part_runs_when_asked(monkeypatch):
     done = []
     monkeypatch.setattr(batch, "myntra_reports", lambda args: done.append("myntra") or 0)
-    monkeypatch.setattr(batch, "flipkart_orders", lambda today: done.append(today) or "saved")
+    monkeypatch.setattr(batch, "flipkart_reports", lambda today: done.append(today) or "saved")
     assert batch.run(argparse.Namespace(date="2026-12-14", only="flipkart", no_telegram=True)) == 0
     assert done == [D(2026, 12, 15)]
 
@@ -266,7 +267,7 @@ def test_the_parts_are_loaded_before_they_run_side_by_side():
     import subprocess
     import sys
     code = ("import sys\nfrom edots.workings.reports import pipeline as b\nseen = []\n"
-            "b.flipkart_orders = b.ajio_reports = lambda today: seen.append('openpyxl.styles' in sys.modules"
+            "b.flipkart_reports = b.ajio_reports = lambda today: seen.append('openpyxl.styles' in sys.modules"
             " and 'edots.workings.ajio_spf.pipeline' in sys.modules) or 'saved'\n"
             "b.myntra_reports = lambda args: 0\n"
             "assert b.run(__import__('argparse').Namespace(date=None, only=None, no_telegram=True)) == 0\n"
@@ -283,3 +284,22 @@ def test_a_window_that_has_only_just_begun_is_held_by_the_newest_file():
     assert batch.up_to(parts, D(2026, 12, 19)) == parts
     assert batch.up_to(parts, D(2026, 12, 27)) == parts          # longer than a window: named as missing
     assert batch.up_to([], D(2026, 12, 24)) == []
+
+
+def test_flipkart_asks_for_both_reports_and_names_the_one_that_failed(monkeypatch):
+    """24 Dec 2026: the Returns report joined the batch for the return reconciliation."""
+    def flipkart_orders(today):
+        raise RuntimeError("quota used up")
+    monkeypatch.setattr(batch, "flipkart_orders", flipkart_orders)
+    done = []
+    monkeypatch.setattr(batch, "flipkart_returns", lambda today: done.append(today) or "returns saved")
+    with pytest.raises(RuntimeError, match="^orders: quota used up$"):
+        batch.flipkart_reports(D(2026, 12, 15))
+    assert done == [D(2026, 12, 15)]
+
+
+def test_the_flipkart_returns_report_is_not_asked_for_twice_a_day(monkeypatch):
+    asked = []
+    monkeypatch.setattr(batch.daily_reports, "have", lambda portal, kind, first, last: asked.append((kind, first, last)) or True)
+    assert "already saved" in batch.flipkart_returns(D(2026, 12, 15))
+    assert asked == [("returns", D(2026, 10, 31), D(2026, 12, 14))]

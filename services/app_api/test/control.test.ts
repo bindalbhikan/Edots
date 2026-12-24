@@ -197,7 +197,7 @@ test('a paused run stays paused when its time is changed in the code, and the ol
   const sql = readFileSync('migrations/' + migration, 'utf8');
   // every run moves to its id; checked by id, since a run's time may change after the migration (its id stays).
   // A run added after the migration never had an old key: it is listed here, and only it may be missing.
-  const addedAfter = new Set(['logins', 'reports', 'reports-retry', 'ratingreview']);   // 14 Dec 2026; ratingreview 15 Dec 2026
+  const addedAfter = new Set(['logins', 'reports', 'reports-retry', 'ratingreview', 'returnrecon']);   // 14 Dec 2026; ratingreview 15 Dec, returnrecon 24 Dec 2026
   for (const s of SCHEDULE) {
     const moved = sql.includes(`UPDATE agent_schedule SET id='${s.id}' WHERE`);
     assert.ok(moved !== addedAfter.has(s.id), `${s.id}: ${moved ? 'in the migration and listed as added after it' : 'not in the migration'}`);

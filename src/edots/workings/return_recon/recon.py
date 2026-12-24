@@ -1,0 +1,192 @@
+"""The matching of the return reconciliation, no portal and no Drive in it: each return a portal calls delivered to us against
+the pieces the warehouse booked in (the ERP's GRN lines).
+
+A GRN piece answers one return only: an AWB with two returned pieces and one piece booked leaves one missing. A return finds its
+piece by its return AWB, its forward AWB (an RTO comes back on it), then its order with the same SKU.
+"""
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from dataclasses import asdict, dataclass, field
+from datetime import date
+
+MISSING = "NOT RECEIVED"                    # delivered per the portal, in no register of ours: to look for, then to claim
+SHORT = "FEWER PIECES BOOKED"               # its AWB / order was booked in, with fewer pieces than came back
+LOST = "LOST PER PORTAL"                    # the portal itself says it was lost on the way back
+OMS_ONLY = "IN OMSGURU, NOT IN ERP"         # someone received it in OMSGuru, the ERP has no GRN: to book, not to claim
+CHECK = "TO CHECK"                          # not known: no delivery date, or OMSGuru could not be asked
+WAITING = "WAITING FOR GRN"                 # delivered in the last GRACE days: the GRN follows
+RECEIVED = "RECEIVED"
+CLAIMABLE = (MISSING, SHORT, LOST)          # what counts as missing
+AGES = ((7, "0-7"), (30, "8-30"), (60, "31-60"), (10**6, "over 60"))
+
+
+@dataclass
+class Return:
+    """One return line a portal calls delivered back to us."""
+    portal: str
+    order: str = ""
+    item: str = ""
+    return_id: str = ""
+    sku: str = ""
+    qty: int = 1
+    return_awb: str = ""
+    forward_awb: str = ""
+    kind: str = ""                          # Customer return / RTO
+    delivered: date | None = None
+    value: float | None = None              # None = not known, never 0
+    ticket: str = ""
+    ticket_status: str = ""
+    source: str = ""
+    received: bool = False                  # the portal's own master already found it (GRN, OMSGuru, POD, by hand)
+    lost: bool = False
+    status: str = ""
+    missing: int = 0
+    note: str = ""
+    since: date | None = None               # only a piece booked in after this day answers it (from_row)
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.portal, self.return_id or self.item or f"{self.return_awb or self.forward_awb} {self.sku}"
+
+
+@dataclass
+class Piece:
+    """One piece of a GRN line."""
+    sku: str
+    day: date | None
+    used: bool = False
+
+
+@dataclass
+class Register:
+    """The pieces the warehouse booked in, by AWB and by order."""
+    by_awb: dict[str, list[Piece]] = field(default_factory=lambda: defaultdict(list))
+    by_order: dict[str, list[Piece]] = field(default_factory=lambda: defaultdict(list))
+
+    def add(self, awbs, order: str, sku: str, qty: int, day: date | None) -> None:
+        for _ in range(qty):
+            piece = Piece(sku.upper(), day)
+            for awb in {clean_awb(a) for a in awbs} - {""}:
+                self.by_awb[awb].append(piece)
+            if order_key(order):
+                self.by_order[order_key(order)].append(piece)
+
+
+def clean_awb(value) -> str:
+    """An AWB in capitals; Flipkart writes its own as "RTr:FMPP..."."""
+    text = re.sub(r"^RTr:", "", str(value or "").strip(), flags=re.I).upper()
+    return "" if text in ("-", "NAN", "NONE", "NULL", "0") else text
+
+
+def order_key(value) -> str:
+    """An order id as both sides write it. Flipkart's order (OD438873348484860100) and its items (OI:438873348484860103) share
+    the first 16 digits: checked on every return of Nov-26 that has both."""
+    text = str(value or "").strip().upper()
+    m = re.fullmatch(r"(?:OD|OI:?)(\d{16})\d*", text)
+    return f"OD{m.group(1)}" if m else text
+
+
+def same_sku(portal_sku: str, ours: str) -> bool:
+    """The portal's SKU can have a brand prefix (LEA-, FSH- ...) the ERP's does not."""
+    a, b = portal_sku.upper(), ours.upper()
+    return bool(a and b) and (a == b or a.endswith("-" + b))
+
+
+def take(r: Return, reg: Register) -> tuple[int, bool]:
+    """(the pieces of the return found and used up, whether its AWB was booked in at all)."""
+    on_awb = [p for a in (r.return_awb, r.forward_awb) if a for p in reg.by_awb.get(a, ())]
+    on_order = [p for p in reg.by_order.get(order_key(r.order), ()) if same_sku(r.sku, p.sku)] if r.order else []
+    got = 0
+    # the same SKU on the AWB first, then anything on the AWB (a wrong item is still a parcel that came), then the order
+    for p in [*(p for p in on_awb if same_sku(r.sku, p.sku)), *on_awb, *on_order]:
+        if got >= r.qty:
+            break
+        if not p.used and not (r.since and (p.day is None or p.day <= r.since)):
+            p.used = True
+            got += 1
+    return got, bool(on_awb or on_order)
+
+
+def match(returns: list[Return], reg: Register, today: date, grace: int) -> None:
+    """Sets status and missing on every return. The ones a master already found take their pieces first."""
+    for r in sorted(returns, key=lambda r: (not r.received, r.delivered or date.max)):
+        got, known = take(r, reg)
+        r.missing = 0
+        if r.received or got >= r.qty:
+            r.status = RECEIVED
+            continue
+        r.missing = r.qty - got
+        if r.lost:
+            r.status = LOST
+        elif r.delivered is None:
+            r.status, r.note = CHECK, "The portal gives no delivery date"
+        elif (today - r.delivered).days <= grace:
+            r.status = WAITING
+        else:
+            r.status = SHORT if known or r.since else MISSING
+
+
+def days(r: Return, today: date) -> int | None:
+    return (today - r.delivered).days if r.delivered else None
+
+
+def age(r: Return, today: date) -> str:
+    n = days(r, today)
+    return "no date" if n is None else next(name for top, name in AGES if n <= top)
+
+
+def summary(returns: list[Return], today: date) -> list[dict]:
+    """Per portal: pieces delivered, received, waiting, to check, missing (its value where known), claimed or not. Pieces, not
+    lines; a value covers the missing pieces only."""
+    groups: dict[str, list[Return]] = defaultdict(list)
+    for r in returns:
+        groups[r.portal].append(r)
+    out = []
+    for portal, rs in groups.items():
+        gone = [r for r in rs if r.status in CLAIMABLE]
+        known = [r for r in gone if r.value is not None]
+        ages = dict.fromkeys([name for _, name in AGES], 0)
+        for r in gone:
+            a = age(r, today)
+            ages[a] = ages.get(a, 0) + r.missing
+        def left(status):
+            return sum(r.missing for r in rs if r.status == status)
+        delivered = sum(r.qty for r in rs)
+        out.append({"portal": portal, "delivered": delivered, "received": delivered - sum(r.missing for r in rs),
+                    "waiting": left(WAITING), "oms_only": left(OMS_ONLY), "check": left(CHECK),
+                    "missing": sum(r.missing for r in gone),
+                    "value": round(sum(r.value / r.qty * r.missing for r in known), 2) if known else None,
+                    "valued": sum(r.missing for r in known),
+                    "claimed": sum(r.missing for r in gone if r.ticket), "ages": ages})
+    return sorted(out, key=lambda s: (-s["missing"], s["portal"]))
+
+
+COLUMNS = {"PORTAL": "portal", "STATUS": "status", "DAYS": "", "DELIVERED ON": "delivered", "RETURN TYPE": "kind",
+           "ORDER ID": "order", "ITEM ID": "item", "RETURN ID": "return_id", "SKU": "sku", "QTY": "qty",
+           "QTY MISSING": "missing", "RETURN AWB": "return_awb", "FORWARD AWB": "forward_awb", "VALUE": "value",
+           "TICKET ID": "ticket", "TICKET STATUS": "ticket_status", "NOTE": "note", "SOURCE": "source", "CHECKED ON": ""}
+
+
+def row(r: Return, today: date) -> dict:
+    values = asdict(r)
+    extra = {"DAYS": days(r, today), "CHECKED ON": today}
+    return {head: values[name] if name else extra[head] for head, name in COLUMNS.items()}
+
+
+def from_row(d: dict) -> Return:
+    """A row of the last workbook (text cells) as a return again; its status is worked out anew. A row with fewer pieces than came
+    back needs a piece booked since: the ones booked before answered returns that may be older than the source's window now."""
+    def text(head):
+        return str(d.get(head) or "").strip()
+
+    def day(head):
+        return date.fromisoformat(text(head)[:10]) if text(head) else None
+    short = text("STATUS") == SHORT
+    return Return(portal=text("PORTAL"), order=text("ORDER ID"), item=text("ITEM ID"), return_id=text("RETURN ID"), sku=text("SKU"),
+                  qty=int(float((text("QTY MISSING") if short else text("QTY")) or 1)), return_awb=text("RETURN AWB"), forward_awb=text("FORWARD AWB"),
+                  kind=text("RETURN TYPE"), delivered=day("DELIVERED ON"),
+                  value=float(text("VALUE")) if text("VALUE") else None, ticket=text("TICKET ID"),
+                  ticket_status=text("TICKET STATUS"), source=text("SOURCE"), lost=text("STATUS") == LOST,
+                  since=day("CHECKED ON") if short else None)

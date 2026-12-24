@@ -40,7 +40,7 @@ conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the
   period, is named. Facts that could not be uploaded are named on the business report's Telegram message (a
   `--facts-only` run fails), so stale facts are never served without a word.
 * A report-only action (`auto = true` in `agent.toml` and the worker's `AGENT_ACTIONS`: sale, VMS, morning, SLA, stock,
-  evening, weekly, deadstock, listings, MIS, Myntra / Flipkart TAT, returns, AJIO ads) starts at once with `run_now`
+  evening, weekly, deadstock, listings, MIS, Myntra / Flipkart TAT, returns, return reconciliation, AJIO ads) starts at once with `run_now`
   (worker `POST /api/run`, which refuses any other). Anything that changes something outside is proposed with
   `propose_action`: the owner gets Approve / Reject buttons and only an Approve tap starts it, from
   the fixed list in `agent.toml [actions]` (the worker's `AGENT_ACTIONS` must list the same).

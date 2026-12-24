@@ -12,6 +12,7 @@ export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[]
   { id: 'ajio-spf', label: 'AJIO SPF', bots: ['ajio_spf'], words: 'ajio spf tickets open returns claims' },
   { id: 'myntra-spf', label: 'Myntra SPF', bots: ['myntra_spf'], words: 'myntra spf claims eligible open returns accounts' },
   { id: 'returns', label: 'Returns', bots: ['returns'], words: 'returns return rate analysis reasons brands states' },
+  { id: 'return-recon', label: 'Not received', bots: ['return_recon'], words: 'returns not received missing warehouse reconciliation grn lost claim' },
   { id: 'ads', label: 'Ads', bots: ['myntra_ads', 'ajio_ads'], words: 'ads myntra ajio spend roi wallet tot gap' },
 ];
 export const NAV = [
