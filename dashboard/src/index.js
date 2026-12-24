@@ -13,7 +13,7 @@ import { clientIp } from "../../worker/guard.js";
 import { zip } from "./zip.js";
 
 // The numbers the workings push to the Telegram worker (its DASH_KEYS), read here from the same KV namespace.
-const KEYS = ["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "myntra_payment",
+const KEYS = ["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "myntra_payment",
               "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
               "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads",
               "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads"];

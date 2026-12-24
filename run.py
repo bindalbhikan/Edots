@@ -19,6 +19,7 @@
   evening    8 PM summary of the day        python run.py evening --help
   weekly     Monday business review         python run.py weekly --help
   deadstock  monthly dead / slow stock      python run.py deadstock --help
+  reorder    Monday 11 AM what to make, which size, how many  python run.py reorder --help
   rating-review 9 AM on the 14th rating / review counts of every portal style  python run.py rating-review --help
   myntra-otp 11 / 11:40 AM Myntra pickup / return OTPs python run.py myntra-otp --help
   listings   11:30 AM listing health        python run.py listings --help
@@ -56,6 +57,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "sla": "edots.workings.sla.pipeline", "labels": "edots.workings.labels.pipeline",
         "stock": "edots.workings.stock.pipeline", "evening": "edots.workings.evening.pipeline",
         "weekly": "edots.workings.weekly.pipeline", "deadstock": "edots.workings.deadstock.pipeline",
+        "reorder": "edots.workings.reorder.pipeline",
         "rating-review": "edots.workings.rating_review.pipeline",
         "listings": "edots.workings.listings.pipeline", "myntra-tat": "edots.workings.myntra_tat.pipeline",
         "mis": "edots.workings.mis.pipeline", "myntra-otp": "edots.workings.myntra_otp.pipeline",

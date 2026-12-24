@@ -92,6 +92,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | W7 | Listing health | ✅ | `listings` 11:30 AM |
 | W9 | Myntra ads report (spend, ROI per style / campaign / placement, wallet) | ✅ (9 Dec 2026) on the owner's saved login; TACoS in the MIS still open; keyword / search-term report waits for a keyword-targeting campaign (10 Dec 2026: every ad group is Auto Targeting, nothing to report) (`docs/knowledge/myntra-ads.md`) | `myntra-ads` 11 AM daily |
 | W10 | Myntra monthly payment per account to Telegram (owner, 10 Dec 2026) | ✅ (10 Dec 2026) payment-history per account, MAIN Nov checked against the portal | `myntra-payment` 9 AM on the 3rd |
+| W12 | Reorder list: what to make, which size, how many (owner, 24 Dec 2026) | 🟡 (24 Dec 2026) built, first live run still to be checked; the owner's making days and the pieces already being made are open (`docs/bots/reorder.md`) | `reorder` Monday 11 AM |
 | W11 | Myntra monthly expense: invoices merged to PDF per account + yearly summary workbook (owner, 11 Dec 2026) | ✅ (11 Dec 2026) Invoicer list + PDFs per account, Nov 2026 run locally (86 documents) | `myntra-expense` 9 AM on the 7th |
 | W8 | Marketplace notices / penalties / rating drop | ❌ Myntra's calls are known (announcements, tasks, seller-performance: `docs/knowledge/myntra-partner.md`); Flipkart's seller tier + notifications calls are known too (`docs/knowledge/flipkart-seller.md`); AJIO still needs a capture | |
 
