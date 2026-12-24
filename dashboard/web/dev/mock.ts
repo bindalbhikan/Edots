@@ -54,7 +54,7 @@ const PLAN: [string, string, Partial<Slot>?][] = [
   ['ajioads', '09:00', { day: 3 }], ['morning', '10:00'], ['stockupdate', '10:00'], ['myntraspf', '10:00'], ['ajiospf', '10:00'], ['myntrazerotd', '10:00'], ['invretry', '10:15'], ['weekly', '10:15', { weekdays: [1] }],
   ['stock', '10:30'], ['myntraotp', '11:00'], ['myntraads', '11:00'], ['notices', '11:00'], ['myntrazerotd', '11:00', { weekdays: [1, 2, 3, 4, 5, 6] }], ['listings', '11:30'], ['orderrecon', '11:30'], ['sla', '12:00'], ['invpush', '12:00'],
   ['reports', '12:30', { ifFailedToday: true }], ['invretry', '15:00'], ['sla', '15:00'], ['invpush', '15:00'], ['sale', '15:30'], ['portalsale', '17:30'], ['vms', '17:30'], ['ajiotat', '18:00'],
-  ['labels', '18:00'], ['fktat', '18:00'], ['invpush', '18:00'], ['myntratat', '18:30'], ['bankmatch', '19:00'], ['evening', '20:00'], ['grouping', '20:00'], ['invpush', '21:00'], ['returnrecon', '21:00'], ['returns', '09:50', { day: 10 }], ['deadstock', '11:00', { day: 1 }], ['reorder', '11:00', { weekdays: [1] }], ['gst', '11:00', { day: 5 }], ['gst', '11:00', { day: 9 }],
+  ['labels', '18:00'], ['fktat', '18:00'], ['invpush', '18:00'], ['myntratat', '18:30'], ['bankmatch', '19:00'], ['evening', '20:00'], ['grouping', '20:00'], ['invpush', '21:00'], ['returnrecon', '21:00'], ['returns', '09:50', { day: 10 }], ['deadstock', '11:00', { day: 1 }], ['reorder', '11:00', { weekdays: [1] }], ['gst', '11:00', { day: 7 }], ['gst', '15:30', { day: 8 }],
   // the rest of the day: what runs every hour or two
   ...['invpush', 'myntraotp', 'sla', 'invretry'].flatMap((cmd) => ['04:30', '07:30', '08:30', '10:30', '12:30', '13:30', '14:30', '16:30', '18:30'].map((clock): [string, string] => [cmd, clock])),
 ];

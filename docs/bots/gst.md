@@ -1,7 +1,8 @@
 # GST, TCS and TDS file — `python run.py gst`
 
-**When**: the 5th and the 9th, 11 AM IST, for the month before (`gst.yml`, started by the worker's cron, `SCHEDULE` in
-`worker/src/worker.js`). The 5th says which files are still to be downloaded; the 9th is the last look before GSTR-1 (due on the 11th).
+**When**: the 7th, 11 AM IST, for the month before, and again the 8th, 3:30 PM, with the files put on Drive since (owner, 24 Dec 2026: "make it
+on the 7th, update it on the 8th after 3 PM"; `gst.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`). The 7th says which
+files are still to be downloaded; the 8th replaces the same workbook, before GSTR-1 is due on the 11th.
 By hand: `/gst` or `/gst 2026-11` on Telegram, Reports > GST, TCS and TDS, or the workflow (`month`).
 
 **Result** (owner, 24 Dec 2026: "a monthly summary per portal for your accountant", the format left to eDots): Drive

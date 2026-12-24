@@ -366,10 +366,10 @@ const SCHEDULE = [
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
   // what to make, which size, how many (owner, 24 Dec 2026), after the 10 AM stock update
   { id: "reorder", ist: "11:00 AM Monday", cron: "30 5 * * *", weekdays: [1], cmd: "reorder" },
-  // last month's GST file for the accountant (owner, 24 Dec 2026): the 5th names the files still to be downloaded, the 9th is
-  // the last look before GSTR-1's 11th
-  { id: "gst-5", ist: "11:00 AM on the 5th", cron: "30 5 * * *", day: 5, cmd: "gst" },
-  { id: "gst-9", ist: "11:00 AM on the 9th", cron: "30 5 * * *", day: 9, cmd: "gst", label: "GST, TCS and TDS before filing" },
+  // last month's GST file for the accountant (owner, 24 Dec 2026: "make it on the 7th, update it on the 8th after 3 PM"): the 7th
+  // names the files still to be downloaded, the 8th takes them in, before GSTR-1's 11th
+  { id: "gst-7", ist: "11:00 AM on the 7th", cron: "30 5 * * *", day: 7, cmd: "gst" },
+  { id: "gst-8", ist: "3:30 PM on the 8th", cron: "0 10 * * *", day: 8, cmd: "gst", label: "GST, TCS and TDS update" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
   // (return reports: the return analysis on the 10th / 15th)

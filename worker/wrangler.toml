@@ -22,7 +22,7 @@ workers_dev = true
 #           20 -> 2:00 AM   Myntra calculator, every account
 #   :00 past  4 -> retained for saved schedule overrides (9:30 AM until 14 Dec 2026);  5 -> 10:30 AM stock-out alert;
 #             6 -> 11:30 AM listings, order reconciliation;
-#             7 -> 12:30 PM morning reports batch again, only if the 9 AM run failed;  10 -> 3:30 PM sale;
+#             7 -> 12:30 PM morning reports batch again, only if the 9 AM run failed;  10 -> 3:30 PM sale, GST update (8th);
 #            12 -> 5:30 PM VMS;  13 -> 6:30 PM Myntra courier scorecard
 #   4:20      -> 9:50 AM  return analysis (10th; owner, 14 Dec 2026; was 2:00 PM)
 #   4:31      -> 10:01 AM ready stock orders

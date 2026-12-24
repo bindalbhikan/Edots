@@ -1,12 +1,12 @@
-"""GST report (the 5th and the 9th, 11 AM): last month's sale, returns, GST, TCS and TDS of every portal, for the accountant.
+"""GST report (the 7th, 11 AM, and again the 8th, 3:30 PM): last month's sale, returns, GST, TCS and TDS of every portal, for the accountant.
 
     AGENT WORK/GST REPORT/<YYYY>/GST REPORT <MON-YY>.xlsx              the owner's hand-made GST REPORT, sheet for sheet, with a
                                                                        SUMMARY (portal wise, GSTIN wise), TCS TDS and NOTES in front
     AGENT WORK/GST REPORT/<YYYY>/GST REPORT <MON-YY> - BINDAL EXIM.xlsx    the other company (its own GSTIN), Myntra only
 
 The files come from the owner's GSTR REPORT/INPUT folder and the reports the bots already keep (sources.py); how each portal
-is counted is in lines.py. A portal whose file is not there is named and has no figures, never 0: the 5th tells what is still to be
-put in the folder, the 9th is before GSTR-1's last day (the 11th). Nothing is filed and no portal is asked for anything.
+is counted is in lines.py. A portal whose file is not there is named and has no figures, never 0: the 7th tells what is still to be
+put in the folder, the 8th takes it in, before GSTR-1's last day (the 11th). Nothing is filed and no portal is asked for anything.
 """
 from __future__ import annotations
 
