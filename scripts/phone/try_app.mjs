@@ -169,7 +169,8 @@ step(`removed and installed again: still ${code}`);
 
 sh('cmd connectivity airplane-mode enable');
 adb('reverse', '--remove-all');
-await inPage(`location.reload()`).catch(() => undefined);
+sh(`am force-stop ${APP}`);
+start();
 await until('the screen without internet', () => { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml').includes('eDots cannot be reached'); });
 picture('5-no-internet');
 sh('cmd connectivity airplane-mode disable');
