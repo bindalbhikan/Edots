@@ -162,7 +162,7 @@
     "inputs": [
       "dry_run"
     ],
-    "about": "OMSGuru Push Inventory on every channel. inputs: dry_run=1 to only list channels",
+    "about": "OMSGuru Push Inventory: sends the stock OMSGuru already has to every channel; reads no sheet and adds no stock (quantities changed in the owner's sheet: stockupdate). inputs: dry_run=1 to only list channels",
     "chat": false,
     "fields": {
       "dry_run": {
@@ -558,7 +558,7 @@
     "inputs": [
       "dry_run"
     ],
-    "about": "Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added; again the same day only what changed in the list since. inputs: dry_run=1 to only show what would change",
+    "about": "Push / update the stock quantities the owner typed in the master sheet (MASTER-SKU.xlsx: a QTY added, changed or set to 0) into OMSGuru. Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added; again the same day only what changed in the list since. inputs: dry_run=1 to only show what would change",
     "chat": false,
     "fields": {
       "dry_run": {

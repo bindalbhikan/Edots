@@ -143,7 +143,7 @@ vms = { workflow = "vms.yml", inputs = ["from", "to", "snapshot", "erp_only"], a
 ajiotat = { workflow = "ajio-tat.yml", inputs = ["days", "orders"], about = "AJIO TAT master update. inputs: days (OMSGuru window), orders (FN/EX/seller order numbers to add, comma separated)" }
 ajiospf = { workflow = "ajio-spf.yml", inputs = ["dry_run", "master_only", "disputes"], about = "AJIO SPF run (raises claims on AJIO). inputs: dry_run=1 for a test run" }
 myntraspf = { workflow = "myntra-spf.yml", inputs = ["request", "no_upload"], about = "Myntra SPF master. no inputs" }
-invpush = { workflow = "inv-push.yml", inputs = ["dry_run"], about = "OMSGuru Push Inventory on every channel. inputs: dry_run=1 to only list channels" }
+invpush = { workflow = "inv-push.yml", inputs = ["dry_run"], about = "OMSGuru Push Inventory: sends the stock OMSGuru already has to every channel; reads no sheet and adds no stock (quantities changed in the owner's sheet: stockupdate). inputs: dry_run=1 to only list channels" }
 invretry = { workflow = "inv-retry.yml", inputs = ["dry_run"], about = "OMSGuru failed listing retry: push the failed inventory again. inputs: dry_run=1 to only count failed listings" }
 morning = { workflow = "morning.yml", inputs = ["day"], about = "Morning sale report. inputs: day (YYYY-MM-DD)", auto = true }
 sla = { workflow = "sla.yml", inputs = [], about = "SLA warning now. no inputs", auto = true }
@@ -172,7 +172,7 @@ fkprice = { workflow = "flipkart-price.yml", inputs = ["dry_run"], about = "Flip
 fklisting = { workflow = "flipkart-listing-file.yml", inputs = [], about = "Flipkart listing file" }
 fkcalc = { workflow = "flipkart-calc.yml", inputs = [], about = "Flipkart calculator" }
 mycalc = { workflow = "myntra-calc.yml", inputs = ["accounts", "no_upload"], about = "Myntra calculator: one TP / SP workbook per Myntra account. inputs: accounts=MAIN,DBCC (empty = all), no_upload=1 for a test run" }
-stockupdate = { workflow = "stock-update.yml", inputs = ["dry_run"], about = "Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added; again the same day only what changed in the list since. inputs: dry_run=1 to only show what would change" }
+stockupdate = { workflow = "stock-update.yml", inputs = ["dry_run"], about = "Push / update the stock quantities the owner typed in the master sheet (MASTER-SKU.xlsx: a QTY added, changed or set to 0) into OMSGuru. Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added; again the same day only what changed in the list since. inputs: dry_run=1 to only show what would change" }
 readystock = { workflow = "ready-stock-orders.yml", inputs = ["since"], about = "Orders of the ready stock SKUs (READY STOCK MASTER SHEET.xlsx) from OMSGuru into ORDER SHEET.xlsx with their status, no order twice. inputs: since=YYYY-MM-DD to read from that day" }
 erpomsreturn = { workflow = "erp-oms-return.yml", inputs = ["dry_run"], about = "Accept ERP returns in OMSGuru" }
 ticketfollowup = { workflow = "ticket-followup.yml", inputs = ["dry_run", "no_upload"], about = "Ticket follow-up" }
