@@ -184,7 +184,9 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
     d = d.join(more, on="_ROW", how="left", maintain_order="left").with_columns(
         pl.col("KEY").replace_strict(back or {}, default="", return_dtype=pl.Utf8).alias("_WORD"))
     if masters is not None:
-        d = d.join(masters.select("KEY", "CAME"), on="KEY", how="left", maintain_order="left").with_columns(pl.coalesce("CAME", "_CAME").alias("_CAME"))
+        # the master knows better than the portal's status text whether a return of its is back
+        d = d.join(masters.select("KEY", "CAME", pl.lit(True).alias("_LISTED")), on="KEY", how="left", maintain_order="left").with_columns(
+            pl.coalesce("CAME", "_CAME").alias("_CAME"), pl.col("_SAID") & pl.col("_LISTED").is_null())
     picked = pl.col("SENT").is_not_null() & (portal == "MYNTRA")            # AJIO's shipment date is no proof (see above)
     d = d.with_columns(pl.when((pl.col("STATUS") == recon.CANCELLED) & picked).then(pl.lit(RTO))
                          .otherwise(pl.col("STATUS").replace_strict(OF_STATUS, default=TRANSIT)).alias("SCENARIO"))

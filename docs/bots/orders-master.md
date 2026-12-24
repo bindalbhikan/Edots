@@ -29,7 +29,7 @@ Numbers > Orders master on the dashboard. Nothing is sent to a portal.
   back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when a source that would know says so: the SPF master, or the GRN lines for a
   piece that came back since their first day (August 2026). It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
   SPF masters): over `RETURN_RECON_GRACE_DAYS` (3) days ago, as in `return-recon`, so both say the same. No such day known: 45 days after the
-  return was made, 15 when the portal says it is back. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
+  return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.

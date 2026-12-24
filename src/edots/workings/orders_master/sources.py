@@ -164,11 +164,13 @@ def myntra_masters(paths: list[Path]) -> pl.DataFrame:
 
 
 def ajio_masters(paths: list[Path]) -> pl.DataFrame:
-    """The returns of the AJIO SPF master by "Cust Order No|Seller SKU"; AJIO gives no last date we know of."""
+    """The returns of the AJIO SPF master by "Cust Order No|Seller SKU"; AJIO gives no last date we know of. CAME: as the return
+    reconciliation reads it, for a delivered return only (one in transit can have a challan date too)."""
     out = {}
     for path in paths:
         for key, r in ajio_master_rows(path):
-            came = return_sources.to_date(r.get("Return Delivered Date")) or return_sources.to_date(r.get("Delivery Challan Date"))
+            came = (return_sources.to_date(r.get("Return Delivered Date")) or return_sources.to_date(r.get("Delivery Challan Date"))
+                    if r.get("SHEET") == "RETURN DELIVERED" else None)
             out[key] = (key, ajio_result(r), *_ticket(r), None, None, came)
     return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
 

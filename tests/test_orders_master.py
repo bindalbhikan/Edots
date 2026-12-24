@@ -232,6 +232,17 @@ def test_the_masters_and_the_ticket_sheet(monkeypatch, tmp_path):
     assert sources.ticket_master(path, "MYNTRA").rows() == [("A", "2", "OPEN", date(2026, 9, 1))]
 
 
+def test_an_ajio_return_in_transit_is_not_back_though_it_has_a_challan_date(monkeypatch, tmp_path):
+    row = {"Return Delivered Date": None, "Delivery Challan Date": "2026-12-10", "OMSGURU STATUS": "Return Init"}
+    monkeypatch.setattr(sources, "ajio_master_rows", lambda path: iter([("back|S", {**row, "SHEET": "RETURN DELIVERED"}), ("moving|S", {**row, "SHEET": "RETURN IN TRANSIT"})]))
+    m = sources.ajio_masters([tmp_path / "a.xlsx"])
+    assert dict(m.select("KEY", "CAME").iter_rows()) == {"back|S": date(2026, 12, 10), "moving|S": None}
+    lines = [{"CUST ORDER NO": k, "SELLER SKU": "S", "FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(1, 12), "RETURN STATUS": "Return Processed"}
+             for k in ("back", "moving")]
+    d = build(ajio(lines), "AJIO", masters=m)           # AJIO's "processed" does not say the piece is with us
+    assert {k: r["OUR STATUS"] for k, r in d.items()} == {"back": "RETURN NOT RECEIVED", "moving": "RETURN ON THE WAY"}
+
+
 def test_the_years_to_make():
     thursday, monday = date(2026, 12, 24), date(2026, 12, 28)
     assert pipeline.years_of("", thursday) == [2026] and pipeline.years_of("", monday) == [2025, 2026]

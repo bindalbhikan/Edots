@@ -107,7 +107,7 @@ def myntra_back(out_dir: Path) -> dict[str, str] | None:
 
 
 def ajio_master_rows(path: Path) -> Iterator[tuple[str, dict]]:
-    """("Cust Order No|Seller SKU", row) of the AJIO SPF master's return sheets."""
+    """("Cust Order No|Seller SKU", row) of the AJIO SPF master's return sheets; the row's SHEET says which one."""
     from python_calamine import CalamineWorkbook
 
     from ..ajio_spf.claims import txt
@@ -123,7 +123,7 @@ def ajio_master_rows(path: Path) -> Iterator[tuple[str, dict]]:
             r = dict(zip(head, values))
             order, sku = txt(r.get("Cust Order No")), txt(r.get("SELLER SKU"))
             if order and sku:
-                yield f"{order}|{sku}", r
+                yield f"{order}|{sku}", {**r, "SHEET": name}
 
 
 def ajio_result(r: dict) -> str:
