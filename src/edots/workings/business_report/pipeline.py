@@ -3,8 +3,8 @@ Flipkart, AJIO), the same layout for each (workbook.py), from every month kept i
 WORK/PORTAL REPORTS (core/portal_reports.py) since --from (default Jan 2025: a portal's months
 start where its reports do), into Drive AGENT WORK/BUSINESS REPORTING as
 "<PORTAL> SALE RETURN ANALYSIS <FIRST MON-YY> TO <LAST MON-YY>.xlsx" (the portal's older one goes to
-the trash). With each, its payment reconciliation (workings/payment_recon: AGENT WORK/<PORTAL>/PAYMENT RECON).
-Telegram: one line per portal, and one for its payment reconciliation.
+the trash). With each, its payment reconciliation (workings/payment_recon: AGENT WORK/<PORTAL>/PAYMENT RECON) and its fee
+check (workings/fee_check: AGENT WORK/<PORTAL>/FEE CHECK). Telegram: one line per portal, and one for each of the two.
 
 Run after the reports change: the 2nd (order + payment reports), the 10th and the 15th (return
 reports) - the business-report workflow follows those runs - or by hand.
@@ -794,6 +794,7 @@ def run(args) -> int:
                 done = finish(rep, out_dir, args)
                 lines.append(summary(rep, done))
                 lines.extend(payment_recon(rep, out_dir, args))
+                lines.extend(fee_check(rep, files, out_dir, args, orders))
                 lines += missing_line(rep)
             else:
                 cats = category_map(myntra_orders_only(files), master)
@@ -810,6 +811,7 @@ def run(args) -> int:
             rep = build_flipkart(files, master, cats, start) if portal == "FLIPKART" else build_ajio(files, master, cats, start)
             lines.append(summary(rep, finish(rep, out_dir, args, start)))
             lines.extend(payment_recon(rep, out_dir, args))
+            lines.extend(fee_check(rep, files, out_dir, args))
             lines += missing_line(rep)
         except Exception as exc:  # noqa: BLE001
             log.exception("%s business report failed", portal)
@@ -835,6 +837,19 @@ def payment_recon(rep, out_dir: Path, args) -> list[str]:
     except Exception as exc:  # noqa: BLE001
         log.exception("%s payment reconciliation failed", rep.portal)
         return [f"❌ <b>{rep.portal}</b> payment recon: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}"]
+
+
+def fee_check(rep, files: list[dict], out_dir: Path, args, orders: pl.DataFrame | None = None) -> list[str]:
+    """The portal's commission and fees against the calculators' rates (workings/fee_check): its Telegram line. Not on a
+    facts-only run; a failure is named and never stops the report."""
+    if getattr(args, "facts_only", False):
+        return []
+    try:
+        from ..fee_check.report import make
+        return [make(rep, files, out_dir, args, orders)]
+    except Exception as exc:  # noqa: BLE001
+        log.exception("%s fee check failed", rep.portal)
+        return [f"❌ <b>{rep.portal}</b> fee check: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}"]
 
 
 def finish(rep, out_dir: Path, args, first: date | None = None) -> Path:

@@ -36,7 +36,7 @@ jobs:
       OMSGURU_EMAIL: ${{ secrets.OMSGURU_EMAIL }}
       OMSGURU_PASSWORD: ${{ secrets.OMSGURU_PASSWORD }}
       OMSGURU_OTP: ${{ secrets.OMSGURU_OTP }}
-      # commission % and shipping per unit per channel, JSON (kept out of the public repo)
+      # commission % and shipping per unit of the channels without a payment report, JSON (kept out of the public repo)
       MIS_RATES: ${{ vars.MIS_RATES }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

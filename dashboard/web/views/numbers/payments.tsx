@@ -1,9 +1,10 @@
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { day, monthOf, num, plural, rupees } from '../../lib/format.ts';
-import type { Owed, Recon } from '../../lib/types.ts';
+import type { Fees, Owed, Recon } from '../../lib/types.ts';
 import { Block, Facts, None, Row, Table, useMore } from '../../ui/blocks.tsx';
 import { Note, Picks } from '../../ui/kit.tsx';
+import { FeeCheck } from './fees.tsx';
 import { Fresh } from './parts.tsx';
 
 const NAMES: Record<string, string> = { MYNTRA: 'Myntra', FLIPKART: 'Flipkart', AJIO: 'AJIO' };
@@ -13,8 +14,8 @@ const money = (o: Owed) => `${rupees(o.amount)}${o.amount !== null && o.valued <
 const known = (o: Owed) => (o.valued < o.count ? `, the amount of ${num(o.count - o.valued)} is not known` : '');
 
 /** What each portal still owes, from the monthly payment reconciliation. Nothing here is sent to a portal. */
-export function PaymentsPage({ of }: { of: Recon[] }) {
-  const [picked, setPicked] = useState(''), r = of.find((x) => x.portal === picked) || of[0];
+export function PaymentsPage({ of, fees }: { of: Recon[]; fees: Fees[] }) {
+  const [picked, setPicked] = useState(''), r = of.find((x) => x.portal === picked) || of[0], f = fees.find((x) => x.portal === r.portal);
   return (
     <>
       <Block title="Money to claim, by portal" sub="Orders not paid, short paid or charged too much, once their payment is due">
@@ -24,6 +25,7 @@ export function PaymentsPage({ of }: { of: Recon[] }) {
       </Block>
       <div className="filters"><Picks label="Portal" of={of.map((x) => ({ value: x.portal, label: name(x) }))} picked={r.portal} pick={setPicked} /><Fresh at={r.published_at} monthly /></div>
       <OnePortal key={r.portal} r={r} />
+      {f ? <FeeCheck key={`fees ${f.portal}`} f={f} name={name(r)} /> : null}
     </>
   );
 }

@@ -83,8 +83,8 @@ def settlement(sp: float, p: dict) -> int:
     return int(round(s - fees * (1 + GST_ON_FEES) - s / (1 + p["gst"]) * TCS_TDS))
 
 
-def profile_quotes(client: FlipkartClient, tier, groups):
-    """For each package group, find a listing that returns the profile and read its whole-rupee quotes."""
+def profile_quotes(client: FlipkartClient, tier, groups, prices=range(LOW, HIGH + 1)):
+    """For each group (its key ends in "|<profile>"), find a listing that returns the profile and read its quote at each of `prices`."""
     samples = {}
     for key, listings in sorted(groups.items()):
         profile = key.rsplit("|", 1)[1]
@@ -114,7 +114,7 @@ def profile_quotes(client: FlipkartClient, tier, groups):
         return sp, results
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for sp, results in pool.map(read, range(LOW, HIGH + 1)):
+        for sp, results in pool.map(read, prices):
             for key, answer in results.items():
                 quotes[key][sp] = answer
             if sp % 500 == 0:

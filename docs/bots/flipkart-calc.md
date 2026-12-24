@@ -18,6 +18,9 @@ calculator (PRICING/MYNTRA CAL V2).
 * settlement = seller price − (commission + fixed + collection + shipping) × 1.18 −
   seller price / (1 + product GST 5%) × 0.6% (TCS 0.5% + TDS 0.1%), rounded
 
+**Rates by day**: this workbook holds only today's rates. The daily listing file run keeps each day's (`docs/bots/flipkart-listing-file.md`), for
+the fee check. Flipkart's franchise fee, taken on some brands, is not in Flipkart's calculator and so not in this workbook.
+
 **Fulfilment dropdown**. Choose FBF or NON_FBF in the yellow Fulfilment column on either pricing
 sheet. Each row offers the profiles with quotes for its brand, category and package. A mixed
 listing starts with NON_FBF when available. Flipkart can return only one split for a mixed

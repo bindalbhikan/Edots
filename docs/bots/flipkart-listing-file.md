@@ -15,6 +15,12 @@ Discount %, Service Profile, Your Stock, Reserved, FBF Stock, Procurement Type, 
 Shipping Provider, HSN, Weight / Length / Breadth / Height, Discoverable, Visibility, Live Since,
 Deactivation Reason (the deactivation / archival reasons' names), Product URL.
 
+**The day's rates** (24 Dec 2026, `flipkart_price/rates.py`): with every listing at hand the run also saves commission %, fixed, collection
+and shipping fee per brand, category, fulfilment and price slab, as Flipkart's own settlement calculator quotes them (read every
+Rs 25 of selling price), into Drive AGENT WORK > FLIPKART > CALCULATOR > HISTORY > `FLIPKART RATE HISTORY <MON-YY>.xlsx`. One row per rate
+with From Date / Till Date. Flipkart changes its rates in sales and answers only for today, so these are the only record; the fee check
+(`docs/bots/business-report.md`) reads them. When they cannot be read the message says so and the listing file stands.
+
 **Source**: Seller Hub's listing table (`FlipkartClient.listings`, every state of `STATES`) and stock call
 (`FlipkartClient.stock`), see `docs/PORTALS.md`. Seller Hub's own generated listing file (Listings >
 Download) gives a `file_link` whose download path is not known: a netcap capture of one click on

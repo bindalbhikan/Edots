@@ -100,7 +100,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 
 | # | Work | Status | Bot / when |
 |---|---|---|---|
-| M1 | MIS for the MD | 🟡 gross figures; net after commission and shipping once the `MIS_RATES` repo variable is set (the owner gives the rates) | `mis` the 2nd, 11 AM |
+| M1 | MIS for the MD | 🟡 net after commission and shipping built 24 Dec 2026 for Myntra, Flipkart and AJIO, from what they really charged (section 9 item 5); first real one on 2 Jan 2027 | `mis` the 2nd, 11 AM |
 | M2 | Payment reconciliation (settlement vs delivered orders) | 🟡 built with the business report (12 Dec 2026, `docs/bots/business-report.md` > Payment reconciliation): per order line what the portal should pay against what it paid, claim file and dashboard page (24 Dec 2026, section 9 item 1); check its first real run before a claim goes to a portal | `business-report` after `portal-reports` |
 | M3 | Return analysis (full month) + SPF month | ✅ | `returns` the 15th |
 | M7 | Flipkart listing file daily (price, settlement, stock) to Drive | ✅ (14 Nov 2026); Flipkart's own .xls needs a capture of its Download click | `flipkart-listing-file` 11 AM daily |
@@ -145,7 +145,8 @@ instruction. Instructions come only from the owner's Telegram chat.
 
 ## 7. Open — needs the owner
 
-- [ ] `MIS_RATES`: each channel's commission % and shipping per unit (for M1 net figures).
+- [ ] `MIS_RATES`: commission % and shipping per unit of Meesho, Nykaa, Amazon and Snapdeal (for M1 net figures; Myntra, Flipkart
+      and AJIO are measured on their own payments).
 - [ ] `docs/SCALING.md` section 9: Phase 1 now?, VPS / always-on PC, when seller-neutral workings,
       repo per seller, monthly budget ceiling.
 - [x] M2 / W8: wanted (owner, 24 Dec 2026), section 9 items 1 and 7. W8 is built (`notices`).
@@ -190,7 +191,7 @@ public file: they are in each portal's PAYMENT RECON workbook on Drive.
 | 2 | Order reconciliation, daily | 🟡 built 24 Dec 2026 (`order-recon`, 11:30 AM, `docs/bots/order-recon.md`): Excel, Telegram, dashboard "Stuck orders" | the first live run looked at with the owner; Meesho, Nykaa and Amazon are followed only as far as OMSGuru shows | item 1 for the payment step (it lists M2's "Not paid" as it is) |
 | 3 | Bank match | ❌ nothing reads the Tally bank file | what each portal says it paid against the owner's monthly Tally bank file | where the file is kept, a sample |
 | 4 | Return reconciliation | ✅ `return-recon`, 9 PM daily: every portal, workbook, Telegram and dashboard (`docs/bots/return-recon.md`) | check the first live runs (Myntra, EXIM and the channels read through courier tracking were not run before) | |
-| 5 | Fee check | ❌ the recon takes the portal's own fees as right; the Myntra and Flipkart calculators already read portal rates | commission and shipping charged against the agreed rates | the owner's rate cards |
+| 5 | Fee check | 🟡 built 24 Dec 2026 with the business report (`docs/bots/business-report.md`, Fee check): Myntra and Flipkart against their calculators' rates by day, workbook, Telegram, Numbers > Payments; the MIS net figures use it | check the first live runs; Flipkart is judged from its first saved day on | a rate for AJIO's margin; a payment report and rates for the other portals |
 | 6 | Reorder list | 🟡 `reorder` is built (W12, `docs/bots/reorder.md`), not run on live data yet | check the first live list | the days a style takes to make; the pieces already being made |
 | 7 | Penalties and notices | 🟡 `notices` built 24 Dec 2026: daily 11 AM, Numbers > Penalties | AJIO notices and ratings; Flipkart's notification list | AJIO capture |
 | 8 | GST and TCS / TDS file | ❌ TCS / TDS are only columns of the business report | a monthly summary per portal for the accountant | the accountant's format |

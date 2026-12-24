@@ -15,7 +15,7 @@ import { zip } from "./zip.js";
 // The numbers the workings push to the Telegram worker (its DASH_KEYS), read here from the same KV namespace.
 const KEYS = ["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "myntra_payment",
               "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
-              "order_recon", "run_order_recon", "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "recon_myntra", "recon_flipkart", "recon_ajio",
+              "order_recon", "run_order_recon", "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "recon_myntra", "recon_flipkart", "recon_ajio", "fee_myntra", "fee_flipkart", "fee_ajio",
               "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads",
               "notices", "run_notices",
               "return_recon", "run_return_recon"];

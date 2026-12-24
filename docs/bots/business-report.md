@@ -249,6 +249,34 @@ never stops the report.
   shows lines as not paid; newer lines are NOT DUE YET.
 * **Left out, never 0**: AJIO lines paid "As per monthly file" / "As per OMSGuru" (no SRM ledger line) and lines with "No
   Payment Report"; their count and months are on the Telegram line.
-* **Not caught**: a commission charged at the wrong rate (no rate card is read): such a line is paid what Myntra / Flipkart
-  computed and shows no difference.
+* **Not caught here**: a commission charged at the wrong rate: such a line is paid what Myntra / Flipkart computed and shows no
+  difference. The fee check below reads the rates.
 * Telegram: one line per portal (orders and rupees to claim, how many are estimates, missing payouts, what was left out).
+
+## Fee check (24 Dec 2026)
+
+Owner: the agreed rates are the ones the calculators already read of the portals. Made with every portal's business report
+(`business_report.pipeline.fee_check`, `workings/fee_check/`) from the same saved PORTAL REPORTS, for the last 6 order months. Not on
+`--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and never stops the report. Nothing
+is sent to a portal.
+
+* **Output**: Drive `AGENT WORK/<PORTAL>/FEE CHECK/<PORTAL> FEE CHECK <FIRST MON-YY> TO <LAST MON-YY>.xlsx` (the older one goes to the
+  trash). Sheets, a heading row and data only: **SUMMARY** (per order month and account: orders paid, checked, rate not saved, charged
+  more, commission %, other fees), **CHARGED MORE** (the order lines over the saved rate by more than Rs 1, the largest first) and **NOT ON
+  RATE CARD** (fees taken, and not given back by a return, that no calculator has a rate for). Beside it `FEES <PORTAL>.parquet`, what each
+  paid order of the last 3 order months paid out: the MIS reads it (`docs/bots/mis.md`).
+* **Dashboard**: Numbers > Payments, under each portal (`fee_check/dash.py`, keys `fee_myntra`, `fee_flipkart`, `fee_ajio`).
+* **Rates by day** (`fee_check/cards.py`): a line is checked against the rate of its own order day. A day, brand or category without a saved
+  rate is counted as "rate not saved" and named, never judged.
+
+| Portal | Rate | Since | How the line is checked |
+|---|---|---|---|
+| Myntra | the Myntra calculator's rate history (`docs/bots/myntra-calc.md`) | 1 Nov 2026; earlier days with its back-fill (`history_from`) | the slab is the one of the order report's seller price; commission = rate x customer_paid_amt, GST in it. The Commission column also holds `commission_discount` and, when the TCS columns are 0, the TCS: both are taken out first. Fixed fee by the same slab, plus 18 % GST |
+| Flipkart | what Flipkart's own calculator quotes, saved daily by the listing file run (`docs/bots/flipkart-listing-file.md`) | the first run after 24 Dec 2026; past days cannot be read | commission = rate x (sale + offer + my share) + 18 % GST. A rate can change within a day: the highest of the day before, the day and the day after counts. Before the first saved day only the bill's own arithmetic is checked (charged against the rate printed on it) |
+| AJIO | none: its margin is in no calculator | | shown, never judged: selling price less invoice value, per brand and month |
+| Meesho, Nykaa, Amazon, Snapdeal | none | | no calculator and no payment report yet |
+
+* **Not on the rate card**: Myntra: the extra amount per order (`commission_discount`), royalty and other forward charges, the seller price
+  less the price Myntra settles on. Flipkart: franchise fee, shipping, reverse shipping, collection and the other fee columns. Ask the
+  portal what they are for: the calculators do not count them, so a price made with them brings that much less.
+* **Not checked**: Myntra's pick and pack and return logistics fees (their rates are only in the rate card PDF).

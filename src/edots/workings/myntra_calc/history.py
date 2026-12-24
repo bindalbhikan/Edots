@@ -16,16 +16,18 @@ from pathlib import Path
 
 import polars as pl
 
+from ..core import rate_history
+from ..core.rate_history import merge, read, text as _text  # noqa: F401 - merge, read: the callers' names
+
 log = logging.getLogger("bindal.myntra_calc.history")
 
 FOLDER = ("MYNTRA", "CALCULATOR", "HISTORY")
-SEEN = ["From Date", "Till Date"]     # owner, 8 Dec 2026: one row per rate, from date to till date
-OLD_SEEN = {"First Seen": "From Date", "Last Seen": "Till Date"}   # the files saved before
 TP = ["Seller ID", "Style ID", "Brand", "Event From", "Event To", "Cohort", "Opt-in", "TP Settlement",
       "TP Comm % (incl GST)", "TP Fixed Fee (incl GST)"]
 ANCHOR = ["Seller ID", "Style ID", "Brand", "Anchor Settlement", "Tolerance %", "Opt-in", "Updated On"]
 PDFS = ["Rate Card PDF"]
 EXPORT_SHEETS = ("Commission", "Fixed Fee", "Seller Marketing")
+SHEETS = ["TP EVENTS", "INCENTIVE ANCHORS", "COMMISSION", "FIXED FEE", "SELLER MARKETING", "RATE CARD PDFS"]
 DROP = ("Rate Date", "Brand Filter", "Fulfilment Mode")
 NUMERIC = {"Seller ID", "Style ID", "TP Settlement", "TP Comm % (incl GST)", "TP Fixed Fee (incl GST)", "Anchor Settlement",
            "Tolerance %", "Lower Limit", "Upper Limit", "Commission Percentage", "Minimum Commission", "Fixed Fee",
@@ -34,12 +36,6 @@ NUMERIC = {"Seller ID", "Style ID", "TP Settlement", "TP Comm % (incl GST)", "TP
 
 def file_name(day: date) -> str:
     return f"MYNTRA RATE HISTORY {day:%b-%y}".upper() + ".xlsx"
-
-
-def _frame(rows: list[dict], cols: list[str], day: date) -> pl.DataFrame:
-    data = {c: [("" if r.get(c) is None else str(r.get(c))) for r in rows] for c in cols}
-    df = pl.DataFrame(data, schema={c: pl.Utf8 for c in cols})
-    return df.with_columns(pl.lit(day.isoformat()).alias(SEEN[0]), pl.lit(day.isoformat()).alias(SEEN[1]))
 
 
 def from_anchors(seller: str, path: Path, day: date) -> dict[str, pl.DataFrame]:
@@ -59,7 +55,7 @@ def from_anchors(seller: str, path: Path, day: date) -> dict[str, pl.DataFrame]:
             inc.append({"Seller ID": seller, "Style ID": rec.get("style"), "Brand": rec.get("brand"),
                         "Anchor Settlement": rec.get("settlement"), "Tolerance %": rec.get("tolerance"),
                         "Opt-in": "Yes" if rec.get("optin") == "1" else "No", "Updated On": rec.get("updated")})
-    return {"TP EVENTS": _frame(tp, TP, day), "INCENTIVE ANCHORS": _frame(inc, ANCHOR, day)}
+    return {"TP EVENTS": rate_history.frame(tp, TP, day), "INCENTIVE ANCHORS": rate_history.frame(inc, ANCHOR, day)}
 
 
 def from_export(seller: str, path: Path, day: date) -> dict[str, pl.DataFrame]:
@@ -75,63 +71,16 @@ def from_export(seller: str, path: Path, day: date) -> dict[str, pl.DataFrame]:
         head = [str(h) for h in rows[0]]
         cols = ["Seller ID"] + [h for h in head if h not in DROP]
         found = [{"Seller ID": seller, **{h: _text(v) for h, v in zip(head, r)}} for r in rows[1:] if any(x not in ("", None) for x in r)]
-        out[sheet.upper()] = _frame(found, cols, day)
+        out[sheet.upper()] = rate_history.frame(found, cols, day)
     return out
 
 
 def from_pdf(name: str, day: date) -> dict[str, pl.DataFrame]:
-    return {"RATE CARD PDFS": _frame([{"Rate Card PDF": name}], PDFS, day)}
-
-
-def _text(v) -> str:
-    if isinstance(v, float) and v.is_integer():
-        return str(int(v))
-    if hasattr(v, "isoformat"):
-        return v.isoformat()[:10]
-    return "" if v is None else str(v)
-
-
-def merge(old: pl.DataFrame | None, new: pl.DataFrame) -> pl.DataFrame:
-    """One row per distinct record: From Date the earliest day, Till Date the latest."""
-    df = pl.concat([old, new], how="diagonal_relaxed") if old is not None and old.height else new
-    key = [c for c in df.columns if c not in SEEN]
-    df = df.with_columns([pl.col(c).fill_null("") for c in key])
-    return (df.group_by(key, maintain_order=True)
-              .agg(pl.col(SEEN[0]).min(), pl.col(SEEN[1]).max())
-              .sort([c for c in ("Seller ID", "Style ID", "Brand", "Article Type") if c in key]))
-
-
-def read(path: Path | None) -> dict[str, pl.DataFrame]:
-    if path is None or not path.exists():
-        return {}
-    from python_calamine import CalamineWorkbook
-    wb, out = CalamineWorkbook.from_path(str(path)), {}
-    for name in wb.sheet_names:
-        rows = wb.get_sheet_by_name(name).to_python()
-        if rows:
-            head = [OLD_SEEN.get(str(h), str(h)) for h in rows[0]]
-            out[name] = pl.DataFrame([[_text(v) for v in r] for r in rows[1:]], schema={h: pl.Utf8 for h in head},
-                                     orient="row")
-    return out
+    return {"RATE CARD PDFS": rate_history.frame([{"Rate Card PDF": name}], PDFS, day)}
 
 
 def write(path: Path, sheets: dict[str, pl.DataFrame]) -> Path:
-    from ..core.xlsx import write_sheets
-    order = ["TP EVENTS", "INCENTIVE ANCHORS", "COMMISSION", "FIXED FEE", "SELLER MARKETING", "RATE CARD PDFS"]
-    out = []
-    for name in sorted(sheets, key=lambda n: order.index(n) if n in order else 99):
-        df = sheets[name]
-        rows = [[_number(v) if c in NUMERIC else v for c, v in zip(df.columns, r)] for r in df.iter_rows()]
-        out.append((name, df.columns, rows))
-    return write_sheets(path, out, bold_header=True, freeze=True, autofilter=True, auto_width=True)
-
-
-def _number(v):
-    try:
-        f = float(v)
-    except (TypeError, ValueError):
-        return v
-    return int(f) if f.is_integer() else f
+    return rate_history.write(path, sheets, SHEETS, NUMERIC)
 
 
 def add(by_month: dict[str, dict[str, pl.DataFrame]], day: date, parts: dict[str, pl.DataFrame]) -> None:

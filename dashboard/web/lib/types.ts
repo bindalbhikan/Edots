@@ -172,6 +172,15 @@ export interface Recon {
   orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean }[];
   left_out: number; left_out_months: string; file?: string; published_at?: string;
 }
+/** One portal's fees on its paid orders. judged false: no calculator has its rate, so only what it kept is shown. */
+export interface Fees {
+  portal: string; date: string; judged: boolean; from: string | null; to: string | null; orders: number; checked: number; no_rate: number;
+  over: { count: number; amount: number };
+  months: { month: string; orders: number; checked: number; over: number; commission_pct: number | null; fees_order: number | null }[];
+  extras: { name: string; orders: number; amount: number; from: string; to: string }[];
+  list: { account: string; order: string; sku: string | null; date: string; why: string; amount: number }[];
+  file?: string; published_at?: string;
+}
 export interface ReconPortal {
   portal: string; delivered: number; received: number; missing: number; claimed: number; value: number | null; valued: number;
   oms_only: number; check: number; waiting: number; ages: Record<string, number>;
@@ -199,5 +208,5 @@ export type Numbers = {
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null; return_recon: ReturnRecon | null;
+  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; notices: Notices | null; return_recon: ReturnRecon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

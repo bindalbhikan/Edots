@@ -70,7 +70,7 @@ null or invalid", 8 Dec 2026): its anchors file has no anchors / TP events, and 
 
 **Rate history** (`history.py`; owner, 8 Dec 2026: kept in one place, monthly, all accounts): every run also puts what
 it read into Drive AGENT WORK > MYNTRA > CALCULATOR > HISTORY > `MYNTRA RATE HISTORY <MON-YY>.xlsx`, one file per month
-for every account (Seller ID column), for the CTA / incentive claim working. Sheets: TP EVENTS (style, event from / to,
+for every account (Seller ID column), for the CTA / incentive claim working and the fee check (`docs/bots/business-report.md`). Sheets: TP EVENTS (style, event from / to,
 cohort, opt-in, TP settlement, TP comm % and fixed fee incl GST), INCENTIVE ANCHORS, COMMISSION, FIXED FEE (with
 Incentive Value), SELLER MARKETING (the rate card by date, as the portal's Rate Card Search download), RATE CARD PDFS;
 the PDFs themselves in HISTORY/PDF. A record is one row with From Date / Till Date (the days it was on the portal; same rates are never repeated):

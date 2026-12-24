@@ -17,7 +17,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40   # ~22,500 listings of every state (~5 min, up to ~10 when read again) + stock
+    timeout-minutes: 40   # ~22,500 listings of every state (~5 min, up to ~10 when read again) + stock + the day's rates (~2 min)
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions

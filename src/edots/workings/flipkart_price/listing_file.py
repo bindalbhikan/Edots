@@ -5,6 +5,9 @@ activation, archived; owner, 3 Dec 2026) with its price, settlement and stock, s
 Built from Seller Hub's listing table and stock call: the listing file Seller Hub itself generates
 (Listings > Download) gives a link whose download path is not known yet (docs/PORTALS.md). A
 listing the table did not return (it shifts while prices change) is counted in the message.
+
+With every listing at hand, the run also saves the day's commission and fees (rates.py) for the fee check; when they cannot
+be read the message says so and the listing file stands.
 """
 from __future__ import annotations
 
@@ -19,6 +22,7 @@ from ..core.config import output_dir
 from ..core import clients
 from ..core.xlsx import write_sheets
 from ..portals.flipkart import STATES
+from . import rates
 
 log = logging.getLogger("bindal.flipkart_listing_file")
 
@@ -72,6 +76,16 @@ def sorted_rows(rows: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda r: tuple((r.get(c) is None, "" if r.get(c) is None else r.get(c)) for c in SORT))
 
 
+def keep_rates(client, listings: list[dict], now: datetime) -> list[str]:
+    """The day's rates into the rate history (rates.py): nothing to say when saved, a ⚠️ line when not."""
+    try:
+        rates.keep(client, listings, now.date(), output_dir("flipkart-rates"))
+        return []
+    except Exception as exc:  # noqa: BLE001 - the listing file stands; the fee check names the day as not saved
+        log.exception("Flipkart rates of the day not saved")
+        return [f"⚠️ Today's commission rates not saved for the fee check: {telegram.esc(str(exc)[:150])}"]
+
+
 def run(args) -> int:
     now = datetime.now()
     client = clients.flipkart()
@@ -99,6 +113,7 @@ def run(args) -> int:
         for part in (*FOLDER, f"{now:%b-%y}"):
             folder = folder.subfolder(part, create=True)
         link = DriveFile(folder.put(out, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).url
+    rates_note = [] if args.no_upload else keep_rates(client, listings, now)
 
     active = [r for r in rows if r["Listing Status"] == "ACTIVE"]
     own = [r["Your Stock"] or 0 for r in active]
@@ -108,6 +123,7 @@ def run(args) -> int:
            f"Your stock {int(sum(own)):,} units · "
            f"out of stock (active) {sum(1 for s in own if s <= 0):,}",
            *([f"⚠️ Not all listings read: {', '.join(short)}"] if short else []),
+           *rates_note,
            *([f'<a href="{link}">{telegram.esc(name)}</a>'] if link else [])]
     text = "\n".join(msg)
     if args.no_telegram:

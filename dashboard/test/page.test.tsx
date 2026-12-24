@@ -590,6 +590,17 @@ describe('the numbers add up on the page itself', () => {
     const list = screen.getByRole('table', { name: 'Stuck orders' });
     expect([...list.querySelectorAll('tbody tr')].every((r) => r.textContent!.includes('Return to warehouse'))).toBe(true);
   });
+  test('Payments: the fee check of the picked portal; AJIO, which has no rate, is never called right or wrong', async () => {
+    open('/numbers/payments');
+    await screen.findByRole('heading', { name: 'Fees Myntra charged' });
+    expect(within(await block(/^Orders charged more$/)).getByText('No order was charged more.')).toBeTruthy();
+    const months = screen.getByRole('table', { name: 'Myntra fees by order month' });
+    expect(months.querySelector('tbody tr')!.lastElementChild!.textContent).toBe('—');
+    await press('AJIO');
+    await screen.findByRole('heading', { name: 'Fees AJIO charged' });
+    expect(screen.queryByText('Orders charged more')).toBeNull();
+    expect(screen.getByText(/No calculator has AJIO's rate/)).toBeTruthy();
+  });
   test('a long list opens in place, whole', async () => {
     open('/numbers/vms');
     const list = await screen.findByRole('list', { name: 'Orders without a video' });
