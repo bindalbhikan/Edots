@@ -54,6 +54,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
 | rating-review | `python run.py rating-review` | Rating review master | `rating-review.yml` Reports - Rating review master | 9:00 AM monthly (14th) | `docs/bots/rating-review.md` |
 | ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ops - Ready stock orders | 10:01 AM daily | `docs/bots/ready-stock-orders.md` |
+| reorder | `python run.py reorder` | Reorder list | `reorder.yml` Reports - Reorder list | 11:00 AM weekly (mon) | `docs/bots/reorder.md` |
 | reports | `python run.py reports` | Morning reports batch | `reports.yml` Reports - Morning reports batch | 9:00 AM daily | `docs/bots/reports.md` |
 | returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 9:50 AM monthly (10th); 1:00 PM monthly (15th) | `docs/bots/returns.md` |
 | sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |

@@ -63,7 +63,7 @@ tools = ["knowledge", "edots.workings.agent_tools"]     # portal knowledge; the 
 # Not here: ajio-spf (raises tickets), inv-push (runs again in 3 hours), myntra-otp (time-bound).
 retry = ["sale.yml", "vms.yml", "ajio-tat.yml", "flipkart-tat.yml", "myntra-spf.yml", "returns.yml",
          "ajio-ads.yml", "morning.yml", "sla.yml", "labels.yml", "stock.yml", "evening.yml",
-         "weekly.yml", "deadstock.yml", "rating-review.yml", "notices.yml", "listings.yml", "myntra-tat.yml", "mis.yml",
+         "weekly.yml", "deadstock.yml", "reorder.yml", "rating-review.yml", "notices.yml", "listings.yml", "myntra-tat.yml", "mis.yml",
          "myntra-reports.yml", "reports.yml", "myntra-zero-td.yml", "portal-reports.yml", "business-report.yml", "ticket-followup.yml", "myntra-ads.yml", "myntra-payment.yml", "myntra-expense.yml"]
 lost_runner = ["myntra-zero-td.yml"]   # the office PC went away mid-run: started once on GitHub's runner (runner=cloud)
 retry_when = ['Read timed out', 'ReadTimeout', 'ConnectTimeout', 'ConnectionError', 'Connection reset',
@@ -123,6 +123,7 @@ stock = { workflow = "stock.yml", inputs = [], about = "Stock-out alert now. no 
 evening = { workflow = "evening.yml", inputs = [], about = "Evening summary now. no inputs", auto = true }
 weekly = { workflow = "weekly.yml", inputs = [], about = "Weekly review now. no inputs", auto = true }
 deadstock = { workflow = "deadstock.yml", inputs = [], about = "Dead and slow stock report now. no inputs", auto = true }
+reorder = { workflow = "reorder.yml", inputs = [], about = "Reorder list now: what to make, which size and how many pieces, from sale pace, stock and returns, saved in Drive. no inputs", auto = true }
 ratingreview = { workflow = "rating-review.yml", inputs = [], about = "Rating review master now: every portal style's star rating, review and rating counts with 30-day sale and stock, saved in Drive. no inputs", auto = true }
 notices = { workflow = "notices.yml", inputs = [], about = "Penalties and notices now: what AJIO, Flipkart and Myntra charged as penalties, Myntra's announcements, and the ratings that fell. no inputs", auto = true }
 listings = { workflow = "listings.yml", inputs = [], about = "Listing health check now. no inputs", auto = true }

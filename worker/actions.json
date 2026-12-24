@@ -274,6 +274,14 @@
     "chat": false,
     "fields": {}
   },
+  "reorder": {
+    "workflow": "reorder.yml",
+    "inputs": [],
+    "about": "Reorder list now: what to make, which size and how many pieces, from sale pace, stock and returns, saved in Drive. no inputs",
+    "auto": true,
+    "chat": false,
+    "fields": {}
+  },
   "ratingreview": {
     "workflow": "rating-review.yml",
     "inputs": [],

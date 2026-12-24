@@ -92,6 +92,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | W7 | Listing health | ✅ | `listings` 11:30 AM |
 | W9 | Myntra ads report (spend, ROI per style / campaign / placement, wallet) | ✅ (9 Dec 2026) on the owner's saved login; TACoS in the MIS still open; keyword / search-term report waits for a keyword-targeting campaign (10 Dec 2026: every ad group is Auto Targeting, nothing to report) (`docs/knowledge/myntra-ads.md`) | `myntra-ads` 11 AM daily |
 | W10 | Myntra monthly payment per account to Telegram (owner, 10 Dec 2026) | ✅ (10 Dec 2026) payment-history per account, MAIN Nov checked against the portal | `myntra-payment` 9 AM on the 3rd |
+| W12 | Reorder list: what to make, which size, how many (owner, 24 Dec 2026) | 🟡 (24 Dec 2026) built, first live run still to be checked; the owner's making days and the pieces already being made are open (`docs/bots/reorder.md`) | `reorder` Monday 11 AM |
 | W11 | Myntra monthly expense: invoices merged to PDF per account + yearly summary workbook (owner, 11 Dec 2026) | ✅ (11 Dec 2026) Invoicer list + PDFs per account, Nov 2026 run locally (86 documents) | `myntra-expense` 9 AM on the 7th |
 | W8 | Marketplace notices / penalties / rating drop | 🟡 built 24 Dec 2026 (`notices`, `docs/bots/notices.md`): penalties of AJIO, Flipkart and Myntra, Myntra announcements, Myntra and Flipkart tier and ratings. Open: first live run, AJIO notices and ratings (capture), Flipkart notification list | |
 
@@ -100,7 +101,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | # | Work | Status | Bot / when |
 |---|---|---|---|
 | M1 | MIS for the MD | 🟡 gross figures; net after commission and shipping once the `MIS_RATES` repo variable is set (the owner gives the rates) | `mis` the 2nd, 11 AM |
-| M2 | Payment reconciliation (settlement vs delivered orders) | 🟡 built with the business report (12 Dec 2026, `docs/bots/business-report.md` > Payment reconciliation): per order line what the portal should pay against what it paid, problem list per portal; its lists do not go to a portal until section 9 item 1 is done | `business-report` after `portal-reports` |
+| M2 | Payment reconciliation (settlement vs delivered orders) | 🟡 built with the business report (12 Dec 2026, `docs/bots/business-report.md` > Payment reconciliation): per order line what the portal should pay against what it paid, claim file and dashboard page (24 Dec 2026, section 9 item 1); check its first real run before a claim goes to a portal | `business-report` after `portal-reports` |
 | M3 | Return analysis (full month) + SPF month | ✅ | `returns` the 15th |
 | M7 | Flipkart listing file daily (price, settlement, stock) to Drive | ✅ (14 Nov 2026); Flipkart's own .xls needs a capture of its Download click | `flipkart-listing-file` 11 AM daily |
 | M8 | Myntra TP / SP calculator per account, automatic (the owner's PRICING/MYNTRA CAL V2 tool) | ✅ (8 Dec 2026: the owner's V2 code run as is, inputs fetched automatically); FMCC without anchors / TP events until its login may read Recommendations | `myntra-calc` 2 AM daily |
@@ -180,27 +181,25 @@ OMSGuru failed inventory retry runs daily at 10:15 AM and 3 PM IST via inv-retry
 
 ## 9. Reconciliation and finance (owner, 24 Dec 2026)
 
-Planned in the owner's order; nothing here is built yet beyond what "Today" says. No order counts or rupee totals in this
+Planned in the owner's order; built is only what "Today" says. No order counts or rupee totals in this
 public file: they are in each portal's PAYMENT RECON workbook on Drive.
 
 | # | Work | Today | To build | Needs |
 |---|---|---|---|---|
-| 1 | Payment reconciliation, done properly | 🟡 M2: a workbook per portal (Myntra, Flipkart, AJIO) with the business report; not on the dashboard | the fixes below, then a dashboard page: money stuck per portal, the order list, a ready claim file | |
+| 1 | Payment reconciliation, done properly | 🟡 built 24 Dec 2026 for Myntra, Flipkart and AJIO: amounts right, claim file, dashboard page (Numbers > Payments); to be checked on its first real run | the other portals | each one's payment report |
 | 2 | Order reconciliation, daily | ❌ no single report; parts only: `sla`, `labels`, `vms`, the TAT bots, `erp-oms-return`, M2 | follow each order: portal, OMSGuru, ERP, packing video, courier pickup, delivery or return, payment; list only the orders stuck between two steps | item 1 for the payment step |
 | 3 | Bank match | ❌ nothing reads the Tally bank file | what each portal says it paid against the owner's monthly Tally bank file | where the file is kept, a sample |
 | 4 | Return reconciliation | 🟡 Myntra and AJIO only, through SPF | returns the portal calls delivered that never reached the warehouse, for every portal | a return delivery source for each other portal |
 | 5 | Fee check | ❌ the recon takes the portal's own fees as right; the Myntra and Flipkart calculators already read portal rates | commission and shipping charged against the agreed rates | the owner's rate cards |
-| 6 | Reorder list | 🟡 `stock` and `deadstock` show stock against sale pace | what to make, which size, how many, from sales speed, stock and returns | |
+| 6 | Reorder list | 🟡 `reorder` is built (W12, `docs/bots/reorder.md`), not run on live data yet | check the first live list | the days a style takes to make; the pieces already being made |
 | 7 | Penalties and notices | 🟡 `notices` built 24 Dec 2026: daily 11 AM, Numbers > Penalties | AJIO notices and ratings; Flipkart's notification list | AJIO capture |
 | 8 | GST and TCS / TDS file | ❌ TCS / TDS are only columns of the business report | a monthly summary per portal for the accountant | the accountant's format |
 
 **Item 1, before any of its lists goes to a portal:**
 
-- [ ] **Unpaid orders carry no amount** (Myntra, Flipkart): SHOULD GET is worked out from the payment line, so a "Not paid" line has
-      none, its DIFFERENCE is empty, and both the SUMMARY and the "short" figure on Telegram leave it out. Give it an expected
-      amount from the sale value and the fees, marked as an estimate (`payment_recon/recon.py`, `money` / `reconcile`).
-- [ ] **Myntra's total says far more was received than due**, which cannot be right: find the cause and fix it. First to check (not
-      confirmed): returns / RTO whose money Myntra has not taken back yet. A line paid more than SHOULD GET gets no PROBLEM
-      today, so nothing in the list points to it.
+- [x] **Unpaid orders carry an amount** (Myntra, Flipkart), estimated from the sale value and marked so.
+- [x] **Myntra's total**: the cause was the recon's own rule, not Myntra: it kept commission and taxes as a cost of a return, though
+      Myntra gives them back. Not, as first thought, returns still to be deducted (`docs/bots/business-report.md`, Myntra returns).
+- [x] **A payout missing from the payment reports** is named apart from single unpaid orders and is never in the claim file.
 - [ ] **Portals not covered**: Meesho, Nykaa, Amazon, Snapdeal. They come after the three above are right; each needs its payment report first.
-- [ ] Then the dashboard page and the claim file. A claim is sent only with the owner's approval (section 3).
+- [x] The dashboard page and the claim file. A claim is sent only with the owner's approval (section 3).

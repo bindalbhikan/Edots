@@ -58,6 +58,7 @@ export function insights(n: Numbers): Insight[] {
   if (n.notices?.drops.length) add('look', 'rating', `${plural(n.notices.drops.length, 'Myntra style')} lost stars`, 'Their rating fell by 0.2 or more in about a month.', '/numbers/notices');
   if (news.length) add('look', 'notices', `${plural(news.length, 'new portal announcement')}`, `The newest: ${news[0].title}`, '/numbers/notices');
   if (n.labels?.cancelled) add('look', 'labels', `${plural(n.labels.cancelled, 'label')} printed for a cancelled order`, 'Keep these parcels back.');
+  if (n.reorder?.pieces) add('look', 'reorder', `${plural(n.reorder.styles_count, 'style')} to make again`, `${num(n.reorder.pieces)} pieces in ${plural(n.reorder.skus, 'size')}, ${num(n.reorder.out)} of them out of stock now.`, '/numbers/reorder');
   if (n.deadstock?.dead) add('look', 'dead', `${plural(n.deadstock.dead, 'SKU')} sold nothing in ${num(n.deadstock.days)} days`, `${num(n.deadstock.dead_units)} pieces lie in stock.`);
   const rank = { bad: 0, look: 1, good: 2 };
   return out.sort((a, b) => rank[a.tone] - rank[b.tone]);

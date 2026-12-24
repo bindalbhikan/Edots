@@ -60,6 +60,9 @@ jobs:
       FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      # the payment reconciliation's figures for the dashboard's Payments page
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       # inputs reach the shell only as variables, never pasted into the script
       IN_PORTALS: ${{ inputs.portals }}
       IN_FROM: ${{ inputs.from }}

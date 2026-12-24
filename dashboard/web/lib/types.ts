@@ -150,7 +150,21 @@ export interface FlipkartTat { at: string; orders: number; tat_pct: number; wait
 export interface Listings { at: string; listings: number; not_listed: number; over: number; capped: number; failed: number; failed_tab: number; unmanaged: number; days: number; channels: { channel: string; not_listed: number }[]; published_at?: string }
 export interface Labels { at: string; since: string; printed: number; cancelled: number; not_rts: number; no_label: number; published_at?: string }
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }
+export interface Reorder {
+  date: string; days: number; lead: number; cover: number; pieces: number; skus: number; out: number; styles_count: number; notes: string[]; published_at?: string;
+  styles: { style: string; pieces: number; per_day: number; sizes: { size: string; make: number; stock: number }[] }[];
+}
 export interface MyntraPayment { month: string; accounts: Record<string, { total: number }>; failed: Record<string, string>; published_at?: string }
+/** amount: of the `valued` ones; null = none of them is known. */
+export interface Owed { count: number; valued: number; amount: number | null }
+export interface Recon {
+  portal: string; date: string; paid_to: string | null; claim: Owed & { estimated: number };
+  missing: Owed & { days: { account: string; day: string; count: number; amount: number }[] };
+  problems: (Owed & { name: string; todo: string })[];
+  months: { month: string; should: number; received: number; claim: number; missing: number; not_due: number; orders: number }[];
+  orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean }[];
+  left_out: number; left_out_months: string; file?: string; published_at?: string;
+}
 export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
 /** One portal's month. A portal that was not read for the month is absent: unknown, never 0. */
 export interface PenaltyMonth { taken: number; back: number; unexplained: number; through: string; note: string }
@@ -163,11 +177,11 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'notices';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
-  listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; myntra_payment: MyntraPayment | null;
+  listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; notices: Notices | null;
+  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null;
 } & { [K in `run_${Bot}`]: BotRun | null };
