@@ -58,7 +58,7 @@ How it works (`kotlin/com/bindal/edots/sms`):
   that restart from the background needs "battery: don't optimise" ("Keep eDots awake" on This phone); a refused restart
   is written to the Activity log.
 * **Internet off**: an SMS waits on the phone until the network is back (also across reboots) and is then
-  sent; on any network or server trouble it tries again with growing pauses (up to 5 hours apart) and never gives
+  sent; on any network or server trouble it tries again, each pause 30 seconds longer (before 24 Dec 2026 they doubled, up to 5 hours, so a phone let in late sent its waiting SMS hours later) and never gives
   up. Only the worker's own refusal stops it: 403 (phone blocked) or 400 (bad request); 423 (not allowed yet)
   waits like a network failure. Agent mode keeps checking
   in while offline (1 to 5 minutes apart), and keeps sending a finished job's answers for up to 6 hours.

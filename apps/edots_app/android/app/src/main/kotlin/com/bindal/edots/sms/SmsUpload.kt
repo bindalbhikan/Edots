@@ -31,8 +31,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Sends one SMS (with the POD of a courier SMS) to the worker's POST /api/sms, which records the phone and
  * passes the SMS to the SMS sheet with the phone's name. It waits while the phone is offline (a network
- * constraint), survives reboots, and on any network or server trouble tries again with growing pauses
- * (WorkManager caps them at 5 hours) - never giving up, so no SMS is lost to a long outage. It stops only on
+ * constraint), survives reboots, and on any network or server trouble tries again with pauses that
+ * grow by 30 seconds each time (some 25 minutes after half a day, never hours) - never giving up, so no SMS is lost to a long outage. It stops only on
  * the worker's own refusal: 403 (this phone is blocked) or 400 (a bad request). ok / duplicate / empty are done.
  * The phone registers once (POST /api/sms/register) and sends its token with every SMS; until an administrator
  * allows the phone in the control panel the worker answers 423 and the SMS waits here, tried again later.
@@ -238,7 +238,7 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
             val request = OneTimeWorkRequestBuilder<SmsUpload>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
                 .setInputData(workDataOf(KEY_FROM to from, KEY_BODY to body, KEY_TIME to timestamp, KEY_SIM to sim,
                     KEY_REWORK to rework))
                 .addTag("sms_upload")

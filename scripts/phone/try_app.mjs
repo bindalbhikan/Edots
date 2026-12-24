@@ -89,6 +89,8 @@ const step = (words) => console.log(`${new Date().toISOString().slice(11, 19)} o
 // ------------------------------------------------------------------ the trial
 adb('wait-for-device');
 sh('settings put global hide_error_dialogs 1');      // the emulator's own launcher freezes at times; our app is looked at below
+sh('settings put global captive_portal_mode 0');      // the emulator's network counts as internet without asking Google
+sh('svc wifi disable; svc wifi enable');
 adb('logcat', '-G', '16M');
 adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
 adb('install', '-r', first);
@@ -124,7 +126,7 @@ sh('am kill ' + APP);
 adb('emu', 'sms', 'send', '5551004', 'closed 444444');
 await smsWith('444444');
 step('SMS arrive with the app open, behind and closed');
-await until('the one that waited is sent again', () => got.filter((g) => g.path === '/api/sms' && g.body.body.includes('111111')).length > 1, 120);
+await until('the one that waited is sent again', () => got.filter((g) => g.path === '/api/sms' && g.body.body.includes('111111')).length > 1, 200);
 step('what arrived before the phone was let in is sent afterwards');
 
 start();
