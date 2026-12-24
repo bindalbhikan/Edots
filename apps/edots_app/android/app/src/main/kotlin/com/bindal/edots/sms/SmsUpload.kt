@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.bindal.edots.Device
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -91,9 +92,9 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
     enum class Outcome { DONE, REFUSED, AGAIN }
 
     companion object {
-        const val VERSION = "edots-app"
+        val VERSION = "edots-app ${com.bindal.edots.BuildConfig.VERSION_NAME}"
         private const val CHANNEL = "sms_send"
-        private const val NOTE_ID = 8
+        private const val NOTE_ID = 9
         private const val KEY_FROM = "from"
         private const val KEY_BODY = "body"
         private const val KEY_TIME = "time"
@@ -119,6 +120,7 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
                 .put("phone", SmsPrefs.phoneId(ctx))
                 .put("name", SmsPrefs.name(ctx))
                 .put("version", VERSION)
+                .put("device_id", Device.id(ctx))
                 .put("from", from)
                 .put("body", body)
                 .put("time", SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH).format(Date(timestamp)))
@@ -176,6 +178,7 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
             SmsPrefs.token(ctx).let { if (it.isNotEmpty()) return it }
             repeat(2) {
                 val json = JSONObject().put("phone", SmsPrefs.phoneId(ctx)).put("name", SmsPrefs.name(ctx)).put("version", VERSION)
+                    .put("device_id", Device.id(ctx)).put("model", Device.model)
                 val (code, answer) = post("${SmsPrefs.worker(ctx)}/api/sms/register", json.toString(), connectMs, readMs)
                 when (code) {
                     200 -> {
@@ -184,7 +187,7 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
                             SmsPrefs.addLog(ctx, "Phone not registered: the worker's answer had no token")
                             return ""
                         }
-                        SmsPrefs.saveToken(ctx, reply.getString("token"))
+                        SmsPrefs.saveToken(ctx, reply.getString("token"), reply.optString("phone"))
                         SmsPrefs.addLog(ctx, if (reply.optBoolean("approved")) "Phone registered"
                             else "Phone registered: an administrator must allow it in the control panel")
                         return SmsPrefs.token(ctx)

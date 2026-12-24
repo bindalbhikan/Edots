@@ -20,6 +20,7 @@ object SmsPrefs {
     private const val KEY_TOKEN = "token"
     private const val KEY_SIM = "sim"
     private const val KEY_WORKER = "worker"
+    private const val KEY_SENDERS = "senders"
     private const val KEY_SENT = "sent"
     private const val KEY_LAST = "last_sent"
     private const val KEY_LOG = "log"
@@ -40,6 +41,16 @@ object SmsPrefs {
     /** An SMS on [sim] passes the SIM choice; one whose SIM is unknown passes only when both SIMs are chosen. */
     fun simAllowed(context: Context, sim: String) = sim(context).let { it.isEmpty() || it == sim }
 
+    /** Only SMS of these senders go on (words separated by commas, any of them in the sender's name); "" = every sender. */
+    fun senders(context: Context) = str(context, KEY_SENDERS)
+
+    fun senderAllowed(context: Context, from: String) = matches(senders(context), from)
+
+    fun matches(senders: String, from: String): Boolean {
+        val words = senders.split(",").map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }
+        return words.isEmpty() || words.any { it in from.lowercase(Locale.ROOT) }
+    }
+
     /** The phone's random id, made once and kept: the worker and the control panel know the phone by it. */
     @Synchronized
     fun phoneId(context: Context): String {
@@ -53,7 +64,9 @@ object SmsPrefs {
     /** This phone's token for the worker's POST /api/sms ("" until it registers). */
     fun token(context: Context) = str(context, KEY_TOKEN)
 
-    fun saveToken(context: Context, token: String) = sp(context).edit().putString(KEY_TOKEN, token).commit()
+    /** [phone]: the id the worker knows this phone by; a phone installed again gets its old entry back. */
+    fun saveToken(context: Context, token: String, phone: String) = sp(context).edit().putString(KEY_TOKEN, token)
+        .apply { if (phone.isNotEmpty()) putString(KEY_ID, phone) }.commit()
 
     /** The worker no longer knows the token (or the id was taken): a new id and no token, so it registers again. */
     @Synchronized
@@ -63,12 +76,13 @@ object SmsPrefs {
         edit.commit()
     }
 
-    fun turnOn(context: Context, name: String, sim: String, worker: String) {
+    fun turnOn(context: Context, name: String, sim: String, worker: String, senders: String) {
         sp(context).edit()
             .putBoolean(KEY_ON, true)
             .putString(KEY_NAME, name.replace(Regex("\\s+"), " ").trim())
             .putString(KEY_SIM, sim)
             .putString(KEY_WORKER, worker.trim())
+            .putString(KEY_SENDERS, senders.trim())
             .apply()
     }
 

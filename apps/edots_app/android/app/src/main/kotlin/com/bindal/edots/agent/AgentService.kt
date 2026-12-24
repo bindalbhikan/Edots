@@ -100,7 +100,8 @@ class AgentService : Service() {
                 val job = call("next", null, JSONObject()
                     .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
                     .put("battery", battery())
-                    .put("version", "edots-app").toString())
+                    .put("device_id", com.bindal.edots.Device.id(this))
+                    .put("version", "edots-app ${com.bindal.edots.BuildConfig.VERSION_NAME}").toString())
                 AgentPrefs.markPoll(this)
                 if (job.optString("id").isNotEmpty()) {
                     work(job)

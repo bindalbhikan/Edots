@@ -5,6 +5,7 @@ name: Dev - App build (Flutter)
 # updated in place) and Telegram gets one note with the download links (scripts/github/flutter_app.py).
 on:
   push:
+    branches: [main]
     paths: ['apps/edots_app/**', '.github/workflows/flutter-app.yml', 'scripts/github/flutter_app.py', 'scripts/phone/install-edots.bat']
   pull_request:
     paths: ['apps/edots_app/**', '.github/workflows/flutter-app.yml', 'scripts/github/flutter_app.py', 'scripts/phone/install-edots.bat']
