@@ -191,6 +191,8 @@ const COMMANDS = {
                 } },
   erpomsreturn: { workflow: "erp-oms-return.yml", icon: "↩️", name: "ERP to OMSGuru returns", portal: "reports", minutes: 30,
                   examples: ["/erpomsreturn"], inputs: none("/erpomsreturn") },
+  returnrecon: { workflow: "return-recon.yml", icon: "🔎", name: "Return reconciliation", portal: "reports", minutes: 20,
+                 examples: ["/returnrecon"], inputs: none("/returnrecon") },
   ticketfollowup: { workflow: "ticket-followup.yml", icon: "🎫", name: "Ticket follow-up", portal: "reports", minutes: 5,
                     examples: ["/ticketfollowup"], inputs: none("/ticketfollowup") },
   grouping: { workflow: "myntra-grouping.yml", icon: "🎨", name: "Myntra colour grouping", portal: "myntra", minutes: 20, office: true,
@@ -375,6 +377,8 @@ const SCHEDULE = [
   { id: "evening", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
   { id: "ticketfollowup", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
   { id: "erpomsreturn", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
+  // after the 8 PM ERP to OMSGuru run, whose sheet says what the warehouse booked in
+  { id: "returnrecon", ist: "9:00 PM daily", cron: "30 15 * * *", cmd: "returnrecon" },
   { id: "invretry-10am", ist: "10:15 AM daily", cron: "45 4 * * *", cmd: "invretry" },   // id kept: saved state
   { id: "invretry-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
   ...INV_PUSH_HOURS.map((h) => ({ id: `invpush-${h}`, ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
@@ -529,6 +533,7 @@ const SCREENS = {
       [["🧵 Reorder list", "r:reorder"]],
       [["📑 Business report", "m:business"], ["🗂 Portal reports", "c:portalreports"]],
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
+      [["🔎 Returns not received", "r:returnrecon"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
       [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
       back(),
@@ -989,7 +994,8 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 // The bots' latest numbers for the dashboard, stored in KV under their key.
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio",
-                           "notices", "run_notices"]);
+                           "notices", "run_notices",
+                           "return_recon", "run_return_recon"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });

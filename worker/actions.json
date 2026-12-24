@@ -622,6 +622,14 @@
       }
     }
   },
+  "returnrecon": {
+    "workflow": "return-recon.yml",
+    "inputs": [],
+    "about": "Return reconciliation now: returns every portal calls delivered that the warehouse never booked in; only reads, raises no claim. no inputs",
+    "auto": true,
+    "chat": false,
+    "fields": {}
+  },
   "ticketfollowup": {
     "workflow": "ticket-followup.yml",
     "inputs": [

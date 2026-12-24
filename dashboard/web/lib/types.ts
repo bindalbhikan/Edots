@@ -165,6 +165,15 @@ export interface Recon {
   orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean }[];
   left_out: number; left_out_months: string; file?: string; published_at?: string;
 }
+export interface ReconPortal {
+  portal: string; delivered: number; received: number; missing: number; claimed: number; value: number | null; valued: number;
+  oms_only: number; check: number; waiting: number; ages: Record<string, number>;
+}
+/** Returns delivered back to us and never booked in. `failed`: portals not read that day; `listed`: how many, `missing` holds the latest. */
+export interface ReturnRecon {
+  day: string; portals: ReconPortal[]; failed: string[]; notes: string[]; listed: number; published_at?: string;
+  missing: { portal: string; order: string; awb: string; sku: string; qty: number; delivered: string | null; value: number | null; ticket: string; why: string }[];
+}
 export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
 /** One portal's month. A portal that was not read for the month is absent: unknown, never 0. */
 export interface PenaltyMonth { taken: number; back: number; unexplained: number; through: string; note: string }
@@ -177,11 +186,11 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices' | 'return_recon';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null;
+  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null; return_recon: ReturnRecon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

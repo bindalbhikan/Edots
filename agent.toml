@@ -64,7 +64,7 @@ tools = ["knowledge", "edots.workings.agent_tools"]     # portal knowledge; the 
 retry = ["sale.yml", "vms.yml", "ajio-tat.yml", "flipkart-tat.yml", "myntra-spf.yml", "returns.yml",
          "ajio-ads.yml", "morning.yml", "sla.yml", "labels.yml", "stock.yml", "evening.yml",
          "weekly.yml", "deadstock.yml", "reorder.yml", "rating-review.yml", "notices.yml", "listings.yml", "myntra-tat.yml", "mis.yml",
-         "myntra-reports.yml", "reports.yml", "myntra-zero-td.yml", "portal-reports.yml", "business-report.yml", "ticket-followup.yml", "myntra-ads.yml", "myntra-payment.yml", "myntra-expense.yml"]
+         "myntra-reports.yml", "reports.yml", "myntra-zero-td.yml", "portal-reports.yml", "business-report.yml", "ticket-followup.yml", "return-recon.yml", "myntra-ads.yml", "myntra-payment.yml", "myntra-expense.yml"]
 lost_runner = ["myntra-zero-td.yml"]   # the office PC went away mid-run: started once on GitHub's runner (runner=cloud)
 retry_when = ['Read timed out', 'ReadTimeout', 'ConnectTimeout', 'ConnectionError', 'Connection reset',
               'Connection aborted', 'RemoteDisconnected', 'Max retries exceeded',
@@ -147,6 +147,7 @@ mycalc = { workflow = "myntra-calc.yml", inputs = ["accounts", "no_upload"], abo
 stockupdate = { workflow = "stock-update.yml", inputs = ["dry_run"], about = "Push / update the stock quantities the owner typed in the master sheet (MASTER-SKU.xlsx: a QTY added, changed or set to 0) into OMSGuru. Ready stock in OMSGuru: the last run's stock removed, then the stock of MASTER-SKU.xlsx added; again the same day only what changed in the list since. inputs: dry_run=1 to only show what would change" }
 readystock = { workflow = "ready-stock-orders.yml", inputs = ["since"], about = "Orders of the ready stock SKUs (READY STOCK MASTER SHEET.xlsx) from OMSGuru into ORDER SHEET.xlsx with their status, no order twice. inputs: since=YYYY-MM-DD to read from that day" }
 erpomsreturn = { workflow = "erp-oms-return.yml", inputs = ["dry_run"], about = "Accept ERP returns in OMSGuru" }
+returnrecon = { workflow = "return-recon.yml", inputs = [], about = "Return reconciliation now: returns every portal calls delivered that the warehouse never booked in; only reads, raises no claim. no inputs", auto = true }
 ticketfollowup = { workflow = "ticket-followup.yml", inputs = ["dry_run", "no_upload"], about = "Ticket follow-up" }
 grouping = { workflow = "myntra-grouping.yml", inputs = ["runner", "no_upload", "status_only", "submit"], about = "Myntra colour grouping" }
 myntrahistory = { workflow = "myntra-history.yml", inputs = ["from", "to"], about = "Myntra order and return history" }

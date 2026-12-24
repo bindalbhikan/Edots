@@ -17,7 +17,8 @@ const KEYS = ["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings",
               "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
               "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "recon_myntra", "recon_flipkart", "recon_ajio",
               "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads",
-              "notices", "run_notices"];
+              "notices", "run_notices",
+              "return_recon", "run_return_recon"];
 const PERSON = "__Host-edots", LINK = "bd_session", DAYS = 30;
 
 // What the page may ask of the app API. Everything else (first setup, releases, internal routes) stays out of reach.

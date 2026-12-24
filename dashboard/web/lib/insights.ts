@@ -57,6 +57,8 @@ export function insights(n: Numbers): Insight[] {
   if (fell.length) add('bad', 'tier', `${plural(fell.length, 'portal tier')} went down`, `${list(fell.slice(0, 3).map((s) => `${calm(s.portal)}${s.account ? ` ${s.account}` : ''}, ${s.measure.replace(/: tier$/, '').toLowerCase()}: ${s.before} to ${s.value}`))}.`, '/numbers/notices');
   if (n.notices?.drops.length) add('look', 'rating', `${plural(n.notices.drops.length, 'Myntra style')} lost stars`, 'Their rating fell by 0.2 or more in about a month.', '/numbers/notices');
   if (news.length) add('look', 'notices', `${plural(news.length, 'new portal announcement')}`, `The newest: ${news[0].title}`, '/numbers/notices');
+  const gone = n.return_recon?.portals.filter((p) => p.missing > p.claimed) || [], loose = gone.reduce((a, p) => a + p.missing - p.claimed, 0);
+  if (loose) add('look', 'not-received', `${plural(loose, 'returned piece')} never reached the warehouse`, `Delivered back per ${list(gone.map((p) => p.portal))}, with no claim yet. Search the warehouse first.`, '/numbers/return-recon');
   if (n.labels?.cancelled) add('look', 'labels', `${plural(n.labels.cancelled, 'label')} printed for a cancelled order`, 'Keep these parcels back.');
   if (n.reorder?.pieces) add('look', 'reorder', `${plural(n.reorder.styles_count, 'style')} to make again`, `${num(n.reorder.pieces)} pieces in ${plural(n.reorder.skus, 'size')}, ${num(n.reorder.out)} of them out of stock now.`, '/numbers/reorder');
   if (n.deadstock?.dead) add('look', 'dead', `${plural(n.deadstock.dead, 'SKU')} sold nothing in ${num(n.deadstock.days)} days`, `${num(n.deadstock.dead_units)} pieces lie in stock.`);

@@ -56,6 +56,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ops - Ready stock orders | 10:01 AM daily | `docs/bots/ready-stock-orders.md` |
 | reorder | `python run.py reorder` | Reorder list | `reorder.yml` Reports - Reorder list | 11:00 AM weekly (mon) | `docs/bots/reorder.md` |
 | reports | `python run.py reports` | Morning reports batch | `reports.yml` Reports - Morning reports batch | 9:00 AM daily | `docs/bots/reports.md` |
+| return-recon | `python run.py return-recon` | Return reconciliation | `return-recon.yml` Reports - Return reconciliation | 9:00 PM daily | `docs/bots/return-recon.md` |
 | returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 9:50 AM monthly (10th); 1:00 PM monthly (15th) | `docs/bots/returns.md` |
 | sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |
 | sla | `python run.py sla` | SLA warning | `sla.yml` Ops - SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |
@@ -98,6 +99,7 @@ AGENT WORK/
                      Launch Date & Size Count (owner, 24 Nov 2026; the old copies in BUSINESS REPORTING and RETURN
                      ANALYSIS/Supporting are no longer read)
   PENALTIES AND NOTICES/ PENALTIES AND NOTICES.xlsx: every portal's penalties, announcements and ratings, and the bot's memory (notices)
+  RETURN RECON/      RETURN RECONCILIATION.xlsx: returns delivered back that the warehouse never booked in, every portal (return-recon)
   SPF CLAIMS/        the final SPF master sheets only: AJIO MASTER.xlsx, MYNTRA SPF MASTER.xlsx, MYNTRA SJIT SPF
                      MASTER.xlsx (SJIT / FBM returns and claims, own file: owner, 25 Nov 2026) (owner, 24 Nov 2026:
                      kept only here; core/drive.py spf_master). Their hand inputs stay in Drive SPF/AJIO/input and

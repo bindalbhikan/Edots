@@ -2,6 +2,9 @@
 
 Updated: 24 Dec 2026.
 
+- Return reconciliation (24 Dec, `return-recon`, 9 PM daily): returns delivered back that the ERP has no GRN for, every portal; reads only. The 9 AM
+  batch now also asks Flipkart for its Returns report. Matching checked on saved Flipkart and AJIO files; check Myntra, EXIM and the other
+  channels on the first live run.
 - Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Numbers >
   Penalties. The money rules are checked on saved reports; the tier and announcement calls are not run live yet: look at the first run
   after the merge and deploy. Open: AJIO notices and ratings (capture).

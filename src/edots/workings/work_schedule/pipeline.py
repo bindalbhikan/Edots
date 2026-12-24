@@ -173,6 +173,8 @@ TASKS = [
     Task("Myntra courier scorecard", "myntra-tat.yml", _at(18, 30), "DAILY"),
     Task("Ticket follow-up", "ticket-followup.yml", _at(20), "DAILY"),
     Task("ERP to OMSGuru returns", "erp-oms-return.yml", _at(20), "DAILY"),
+    # new on 24 Dec 2026 (owner)
+    Task("Return reconciliation", "return-recon.yml", _at(21), "DAILY", before=((date(2026, 12, 25), ()),)),
     Task("Myntra grouping status", "myntra-grouping.yml", _at(20), "DAILY"),
     Task("Evening summary", "evening.yml", _at(20), "DAILY"),
     Task("Returns SMS catch-up", "sms-catchup.yml", tuple(h * 60 for h in (9, 12, 15, 18, 21)), "DAILY (5 times)", when="every 3 hours, 9 AM - 9 PM"),
@@ -240,6 +242,7 @@ WORK = {
     "Return analysis report request": "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs",
     "Return analysis fresh report request": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try",
     "Return analysis second try": "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS",
+    "Return reconciliation": "Returns every portal calls delivered that the warehouse never booked in (ERP GRN), in AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx, Telegram and the dashboard; reads only, raises no claim",
     "SLA warning": "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)",
     "Stock-out alert": "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)",
     "Weekly review": "This week vs last week per channel, top / falling styles, packers' label prints (Telegram)",

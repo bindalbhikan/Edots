@@ -46,7 +46,7 @@ export function Workings() {
   );
 }
 
-const PAGE_OF: Record<string, string> = { sale: '/numbers/sale', sale_today: '/numbers/sale', vms: '/numbers/vms', vms_erp: '/numbers/vms', returns: '/numbers/returns', returns_year: '/numbers/returns', ajio_tat: '/numbers/ajio-tat', ajio_spf: '/numbers/ajio-spf', myntra_spf: '/numbers/myntra-spf', ajio_ads: '/numbers/ads' };
+const PAGE_OF: Record<string, string> = { sale: '/numbers/sale', sale_today: '/numbers/sale', vms: '/numbers/vms', vms_erp: '/numbers/vms', returns: '/numbers/returns', returns_year: '/numbers/returns', ajio_tat: '/numbers/ajio-tat', ajio_spf: '/numbers/ajio-spf', myntra_spf: '/numbers/myntra-spf', return_recon: '/numbers/return-recon', ajio_ads: '/numbers/ads' };
 /** The reports behind the pages, and when each was made. */
 function Reports({ ws }: { ws: Workspace }) {
   const now = useNow();
