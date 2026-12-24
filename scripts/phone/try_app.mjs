@@ -88,6 +88,8 @@ const step = (words) => console.log(`${new Date().toISOString().slice(11, 19)} o
 
 // ------------------------------------------------------------------ the trial
 adb('wait-for-device');
+sh('settings put global hide_error_dialogs 1');      // the emulator's own launcher freezes at times; our app is looked at below
+adb('logcat', '-G', '16M');
 adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
 adb('install', '-r', first);
 start();
@@ -178,5 +180,7 @@ step('without internet it says so, and comes back');
 sh('cmd uimode night yes');
 await go('/');
 picture('6-dark');
+const bad = adb('logcat', '-d').split('\n').filter((l) => /ANR in com\.bindal|Process: com\.bindal|Fatal signal .*bindal/.test(l));
+assert.deepEqual(bad, [], 'the app crashed or froze');
 console.log('The phone app works.');
 process.exit(0);
