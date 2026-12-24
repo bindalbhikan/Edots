@@ -37,6 +37,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
+          cache-read-only: false      # Maven's server refuses too many downloads
       - if: github.ref == 'refs/heads/main'
         uses: ./.github/actions/setup
       - name: Signing key
@@ -85,6 +86,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
+          cache-read-only: false      # Maven's server refuses too many downloads
       - name: The page
         working-directory: dashboard
         run: npm ci && npm run build
