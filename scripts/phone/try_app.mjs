@@ -69,7 +69,11 @@ const shows = (words, seconds) => until(`the page shows “${words}”`, () => i
 const press = (words) => until(`a button “${words}”`, () => inPage(`const b = [...document.querySelectorAll('button, a')].find((b) => b.innerText.trim() === ${JSON.stringify(words)} && !b.disabled); b?.click(); return Boolean(b);`));
 const type = (label, value) => until(`a field “${label}”`, () => inPage(`const l = [...document.querySelectorAll('label')].find((l) => l.innerText.includes(${JSON.stringify(label)})), i = l?.control || l?.querySelector('input'); if (!i) return false;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true;`));
-const go = (path) => until(`the page ${path}`, async () => { await inPage(`location.href = ${JSON.stringify(path)}`).catch(() => undefined); await wait(1500); return inPage(`return document.readyState === 'complete' && document.querySelector('h1') !== null`); });
+const go = (path) => until(`the page ${path}`, async () => {
+  if (await inPage(`return document.readyState === 'complete' && location.pathname`) === path) return inPage(`return document.querySelector('h1') !== null`);
+  await inPage(`location.href = ${JSON.stringify(path)}`).catch(() => undefined);
+  await wait(1500);
+});
 /** Presses a button of Android itself. */
 const pressAndroid = (words, seconds) => until(`Android's button ${words}`, () => {
   sh('uiautomator dump /sdcard/ui.xml');
@@ -90,8 +94,6 @@ start();
 await shows('Asha', 90);
 await wait(3000);
 picture('1-today');
-const bars = () => sh('dumpsys window displays').split('\n').filter((l) => /mFocusedWindow|mLastAppearance|LIGHT_STATUS|appearance/i.test(l)).slice(0, 8).join('\n');
-console.log(bars());
 step('the page opens in the app');
 
 await go('/settings/this-phone');
@@ -106,7 +108,6 @@ assert.match(register.device_id, /^[0-9a-f]{32}$/);
 assert.equal(register.name, 'Trial phone');
 await wait(3000);
 picture('2-this-phone');
-console.log(bars());
 step('SMS is on, Android asked for it, and the phone registered with its device id');
 
 adb('emu', 'sms', 'send', '5551001', 'waiting 111111');
