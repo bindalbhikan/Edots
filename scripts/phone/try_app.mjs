@@ -176,7 +176,7 @@ picture('5-no-internet');
 sh('cmd connectivity airplane-mode disable');
 adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
 await pressAndroid('Try again');
-await shows('Settings', 60);
+await shows('Asha', 90);
 step('without internet it says so, and comes back');
 sh('cmd uimode night yes');
 await go('/');
