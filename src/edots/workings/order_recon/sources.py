@@ -1,0 +1,249 @@
+"""What the order reconciliation reads. Nothing is asked of a portal: the order reports are those of the 9 AM reports batch."""
+from __future__ import annotations
+
+import logging
+import tempfile
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import polars as pl
+
+from ..core import daily_reports
+from ..core.config import env, num
+from ..core.tables import pajio_date, pany_date, pclean_id, pnum
+from .steps import PORTAL_SCHEMA
+
+log = logging.getLogger("bindal.order_recon")
+
+STALE_DAYS = 3              # a report whose data ends longer ago says nothing about where a parcel is today
+MYNTRA_DAYS = 30            # the 9 AM batch's orders report; an older one would show statuses of weeks ago
+
+
+def _text(c: str) -> pl.Expr:
+    return pl.col(c).cast(pl.Utf8).str.strip_chars().fill_null("")
+
+
+def _day(c: str) -> pl.Expr:
+    """A report's date; 1970 (Myntra's "no date") as none."""
+    d = pany_date(pl.col(c)).dt.date()
+    return pl.when(d > date(2000, 1, 1)).then(d)
+
+
+def flipkart_lines(orders: pl.DataFrame) -> pl.DataFrame:
+    """The Orders report's lines the seller packs (FBF is Flipkart's own warehouse)."""
+    kind = _text("fulfilment_type").str.replace_all(r"[\s_]", "").str.to_uppercase()
+    status = _text("order_item_status").str.to_uppercase()
+    return orders.filter(kind != "FBF").select(
+        pl.lit("FLIPKART").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), _text("order_id").alias("ORDER"),
+        _text("order_id").alias("PORTAL ORDER ID"),
+        _text("delivery_tracking_id").str.replace(r"^[^:]*:", "").str.to_uppercase().alias("AWB"),       # "DTr:FMP..."
+        _text("sku").alias("SKU"), pnum(pl.col("quantity")).fill_null(1).alias("QTY"), _day("order_date").alias("DAY"),
+        status.alias("PORTAL STATUS"), status.is_in(["CANCELLED", "REJECTED"]).alias("p_cancelled"),
+        _day("dispatched_date").alias("p_picked"), pl.lit(False).alias("p_moving"), (status == "DELIVERED").alias("p_delivered"),
+        status.is_in(["RETURNED", "RETURN_REQUESTED"]).alias("p_returned"), _day("order_return_approval_date").alias("p_return_day"),
+    ).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
+
+
+def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
+    """The Dropship order report's lines, with the return each has in the RTV report (cancelled pickups are no return)."""
+    status = _text("Status")
+    d = orders.select(
+        pl.lit("AJIO").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), pclean_id(_text("FWD Seller Order NO")).alias("ORDER"),
+        _text("Cust Order No").alias("PORTAL ORDER ID"), pclean_id(_text("FWD AWB")).str.to_uppercase().alias("AWB"),
+        _text("Seller SKU").alias("SKU"), pnum(pl.col("Order Qty")).fill_null(1).alias("QTY"),
+        pajio_date(pl.col("Cust Order Date")).dt.date().alias("DAY"), status.alias("PORTAL STATUS"),
+        (status.str.to_lowercase() == "cancelled").alias("p_cancelled"),
+        pajio_date(pl.col("Pickup Timestamp")).dt.date().alias("p_picked"), pl.lit(False).alias("p_moving"),
+        (status.str.to_lowercase() == "delivered").alias("p_delivered"))
+    keys = ["PORTAL ORDER ID", "SKU"]
+    if rtv is None or not rtv.height:
+        back = pl.DataFrame(schema={"PORTAL ORDER ID": pl.Utf8, "SKU": pl.Utf8, "p_return_day": pl.Date})
+    else:
+        cols = {str(c).strip().casefold(): c for c in rtv.columns}
+        back = (rtv.filter(~_text(cols["3pl delivery status"]).str.to_lowercase().str.contains("cancel"))
+                   .select(_text(cols["cust order no"]).alias("PORTAL ORDER ID"), _text(cols["seller sku"]).alias("SKU"),
+                           pajio_date(pl.col(cols["return created date"])).dt.date().alias("p_return_day"))
+                   .group_by(keys).agg(pl.col("p_return_day").min()))
+    d = d.join(back.with_columns(pl.lit(True).alias("p_returned")), on=keys, how="left", maintain_order="left")
+    return d.with_columns(pl.col("p_returned").fill_null(False)).select(list(PORTAL_SCHEMA)).cast(PORTAL_SCHEMA)  # type: ignore[arg-type]
+
+
+def myntra_lines(orders: pl.DataFrame, account: str) -> pl.DataFrame:
+    """The Seller_Orders_Report's PPMP lines (SJIT / FBM leaves from Myntra's own warehouse). An RTO is a return, with status F
+    too: Myntra marks a returned RTO cancelled (the business report's rule)."""
+    status = _text("order status").str.to_uppercase()
+    rto = _day("rto creation date")
+    return orders.filter(~_text("po_type").str.to_uppercase().is_in(["FBM", "SJIT"])).select(
+        pl.lit("MYNTRA").alias("PORTAL"), pl.lit(account).alias("ACCOUNT"), _text("seller order id").alias("ORDER"),
+        _text("store order id").str.strip_chars_start("'").alias("PORTAL ORDER ID"),
+        _text("order tracking number").str.to_uppercase().alias("AWB"), _text("seller sku code").alias("SKU"),
+        pl.lit(1.0).alias("QTY"), _day("created on").alias("DAY"), status.alias("PORTAL STATUS"),
+        ((status == "F") & rto.is_null()).alias("p_cancelled"), _day("fmpu date").alias("p_picked"),
+        (status == "SH").alias("p_moving"), ((status == "C") | _day("delivered on").is_not_null()).alias("p_delivered"),
+        ((status == "RTO") | rto.is_not_null() | (_day("return creation date").is_not_null() & (status != "F"))).alias("p_returned"),
+        pl.coalesce(rto, _day("return creation date")).alias("p_return_day"),
+    ).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
+
+
+# ------------------------------------------------------------------ reading
+
+def _concat(frames: list[pl.DataFrame]) -> pl.DataFrame:
+    return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
+
+
+def _fresh(name: str, through: date, last: date, notes: list[str]) -> None:
+    """A saved report that ends too long ago stops the portal's part; one a day or two behind is named."""
+    if through < last - timedelta(days=STALE_DAYS):
+        raise RuntimeError(f"the newest saved report ends on {through:%d %b}")
+    if through < last:
+        notes.append(f"{name}: the saved report ends on {through:%d %b}")
+
+
+def flipkart(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+    from ..core.tables import read_excel_text
+    saved = daily_reports.latest("FLIPKART", "orders", dest)
+    if saved is None:
+        raise RuntimeError("no saved order report")
+    _fresh("Flipkart orders", saved.last, last, notes)
+    return flipkart_lines(read_excel_text(saved.path, "Orders"))
+
+
+def ajio(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+    from ..core.tables import read_excel_text
+    out = {}
+    for kind in ("orders", "returns"):
+        got = daily_reports.read("AJIO", kind, first, last, dest / kind)
+        if got.through is None:
+            raise RuntimeError(f"no saved {kind} report")
+        _fresh(f"AJIO {kind}", got.through, last, notes)
+        if early := [d for d in got.missing if d < got.through]:
+            notes.append(f"AJIO {kind}: no saved report for {daily_reports.missing_text(early)}")
+        out[kind] = _concat([read_excel_text(f.path, 0, engine="openpyxl") for f in got.files if f.path.stat().st_size])
+    if not out["orders"].height:
+        raise RuntimeError("the saved order report is empty")
+    lines = ajio_lines(out["orders"], out["returns"])
+    try:
+        times = ajio_pickups(dest)
+    except Exception as exc:  # noqa: BLE001 - AJIO's own times still count
+        log.warning("AJIO TAT master not read: %s", exc)
+        notes.append("AJIO TAT master not read: a parcel AJIO gives no pickup time may be listed as not picked up")
+        return lines
+    return lines.with_columns(pl.coalesce("p_picked", pl.col("AWB").replace_strict(times, default=None, return_dtype=pl.Date)))
+
+
+def ajio_pickups(dest: Path) -> dict[str, date]:
+    """AWB -> pickup day in the AJIO TAT master (OMSGuru's courier scans): AJIO's own report lacks it for some parcels."""
+    from ..ajio_tat.pipeline import MASTER_NAME, read_master_xlsx
+    from ..core.drive import DriveFile, DriveFolder
+    folder, file_id = env("TAT_DRIVE_FOLDER_ID"), env("TAT_DRIVE_FILE_ID")
+    if folder:
+        file_id = DriveFolder(folder).children().get(MASTER_NAME, {}).get("id", "")
+    if not file_id:
+        raise RuntimeError(f"{MASTER_NAME} not found")
+    df, _ = read_master_xlsx(DriveFile(file_id).download(dest / MASTER_NAME))
+    got = df.filter(pl.col("Pickup Time").is_not_null()).select(_text("AWB").str.to_uppercase(), pl.col("Pickup Time").dt.date())
+    return {a: d for a, d in got.iter_rows() if a}
+
+
+def myntra(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+    """Each account by itself: one that cannot be read is named and its parcels are not judged on the portal's side."""
+    import io
+    import zipfile
+
+    from ..core.tables import read_text_csv
+    from ..portals import myntra as mp
+    from ..return_analysis.sources import myntra_portal
+    first = max(first, last - timedelta(days=MYNTRA_DAYS - 1))
+    days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+    out = []
+    for account in mp.ACCOUNTS:
+        try:
+            portal = myntra_portal(account)
+            files, covered = portal.reports(days, wait_minutes=int(num("ORDER_RECON_WAIT_MINUTES", 3)), ask=False)
+            mp.save_to_worker(env, portal.cookies(), account)
+            frames = []
+            for _, data in files:                                   # newest first
+                if data[:2] == b"PK":
+                    with zipfile.ZipFile(io.BytesIO(data)) as z:
+                        data = z.read(next(n for n in z.namelist() if n.lower().endswith(".csv")))
+                stamp = mp.data_stamp(data.decode("utf-8-sig", "replace"))
+                if stamp and stamp.date() >= last - timedelta(days=STALE_DAYS):
+                    frames.append(read_text_csv(data, na_words=True))
+            if not frames:
+                raise RuntimeError("no fresh orders report from the 9 AM batch")
+            df = _concat(frames).unique("order line id", keep="first", maintain_order=True)
+            out.append(myntra_lines(df, account).filter(pl.col("DAY") >= first))
+            if gone := sorted(set(days) - covered):
+                notes.append(f"Myntra {account}: no orders report for {daily_reports.missing_text(gone)}")
+        except Exception as exc:  # noqa: BLE001 - the other accounts still count
+            log.warning("Myntra %s orders not read: %s", account, exc)
+            notes.append(f"Myntra {account} orders not read ({str(exc)[:80]})")
+    if not out:
+        raise RuntimeError("no account could be read")
+    return _concat(out)
+
+
+def portals(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+    """Every portal's order lines of first..last; a portal that fails is named and left out."""
+    frames = [pl.DataFrame(schema=PORTAL_SCHEMA)]
+    for name, read in (("Myntra", myntra), ("AJIO", ajio), ("Flipkart", flipkart)):
+        try:
+            folder = dest / name.lower()
+            folder.mkdir(parents=True, exist_ok=True)
+            got = read(first, last, folder, notes)
+            frames.append(got.filter(pl.col("DAY").is_between(first, last)))
+            log.info("%s: %d order lines", name, frames[-1].height)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("%s order report not read", name)
+            notes.append(f"{name} order report not read: its parcels are followed only up to packing ({str(exc)[:80]})")
+    return pl.concat(frames)
+
+
+def erp_data(first: date) -> tuple[dict[str, date], set[str]]:
+    """(AWB -> the day of its first label print, the AWBs booked back in the GRN)."""
+    from ..labels.pipeline import first_prints
+    from ..portals.erp import DISPATCH_HEADERS, DISPATCH_REPORT, Erp
+    erp = Erp.from_env()
+    erp.login()
+    rows = erp.report(DISPATCH_REPORT, DISPATCH_HEADERS, where=[("TRANS_DATE", ">=", f"{first:%Y-%m-%d}T00:00:00")])
+    labels = {awb: r["Created On"].date() for awb, r in first_prints(rows).items() if isinstance(r["Created On"], datetime)}
+    grn = {str(r.get("Order Tracking Id") or "").strip().upper() for r in erp.grn()} - {"", "-"}
+    if not labels or not grn:
+        raise RuntimeError(f"the ERP gave {len(labels)} label prints and {len(grn)} returns")
+    return labels, grn
+
+
+def vms_scans(first: date, last: date) -> set[str]:
+    from ..vms.vms import VmsClient
+    vms = VmsClient(env("VMS_USERNAME"), env("VMS_PASSWORD"))
+    vms.login()
+    scans = {a.upper() for a in vms.scanned_awbs(first, last)}
+    if not scans:
+        raise RuntimeError("VMS gave no scan")
+    return scans
+
+
+def myntra_numbers() -> dict[str, str]:
+    """Another courier's AWB -> the Myntra number on the label, as the VMS working read it (its workbook's hidden sheet)."""
+    from ..core.drive import DriveFile
+    from ..core.tables import read_excel_text
+    from ..vms.workbook import AWB_SHEET
+    path = DriveFile(env("VMS_DRIVE_FILE_ID")).download(Path(tempfile.mkdtemp(prefix="recon_")) / "vms.xlsx")
+    d = read_excel_text(path, AWB_SHEET).drop_nulls(["Courier AWB", "Myntra AWB"])
+    return {a.strip().upper(): m.strip().upper() for a, m in d.select("Courier AWB", "Myntra AWB").iter_rows()}
+
+
+def unpaid(portal: str, dest: Path) -> tuple[pl.DataFrame, date]:
+    """(the PROBLEM LIST of the portal's newest PAYMENT RECON workbook, the day it was made)."""
+    from ..core.drive import agent_folder
+    from ..core.tables import read_excel_text
+    from ..payment_recon.report import FOLDER
+    folder = agent_folder(portal, FOLDER)
+    found = {n: m for n, m in (folder.children() if folder else {}).items() if n.startswith(f"{portal} PAYMENT RECON") and n.endswith(".xlsx")}
+    if not folder or not found:
+        raise RuntimeError("no PAYMENT RECON workbook")
+    name = max(found, key=lambda n: found[n].get("modifiedTime") or "")
+    path = folder.download(name, dest / name)
+    if path is None:
+        raise RuntimeError(f"{name} could not be downloaded")
+    return read_excel_text(path, "PROBLEM LIST"), date.fromisoformat(str(found[name]["modifiedTime"])[:10])

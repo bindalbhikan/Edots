@@ -89,6 +89,7 @@ daily checks and stock work across all channels.
 | Label check | `labels.yml` |
 | Listing health | `listings.yml` |
 | Ready stock orders | `ready-stock-orders.yml` |
+| Order reconciliation | `order-recon.yml` |
 | SLA warning | `sla.yml` |
 | Returns SMS catch-up | `sms-catchup.yml` |
 | Stock update | `stock-update.yml` |

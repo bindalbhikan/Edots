@@ -13,6 +13,7 @@ import { Ads } from './ads.tsx';
 import { AjioSpfPage, AjioTatPage } from './ajio.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
 import { NoticesPage } from './notices.tsx';
+import { OrdersPage } from './orders.tsx';
 import { Fresh } from './parts.tsx';
 import { PaymentsPage } from './payments.tsx';
 import { ReorderPage } from './reorder.tsx';
@@ -26,6 +27,7 @@ const remembered = () => { try { return localStorage.getItem(LAST); } catch { re
 // `at`: when it was read. A page with two sources says it beside each of them instead.
 const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactNode; at?: (n: All) => string | undefined; monthly?: boolean }> = {
   sale: { has: (n) => n.sale, view: (n) => <SalePage sale={n.sale!} today={n.sale_today} />, at: (n) => n.sale?.published_at },
+  orders: { has: (n) => n.order_recon, view: (n) => <OrdersPage recon={n.order_recon!} />, at: (n) => n.order_recon?.published_at },
   vms: { has: (n) => n.vms || n.vms_erp, view: (n) => <VmsPage vms={n.vms} erp={n.vms_erp} /> },
   'ajio-tat': { has: (n) => n.ajio_tat, view: (n) => <AjioTatPage tat={n.ajio_tat!} />, at: (n) => n.ajio_tat?.published_at },
   'ajio-spf': { has: (n) => n.ajio_spf, view: (n) => <AjioSpfPage spf={n.ajio_spf!} />, at: (n) => n.ajio_spf?.published_at },

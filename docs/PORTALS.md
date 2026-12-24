@@ -5,6 +5,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 ## Myntra partner portal — `portals/myntra.py`
 
+* Orders report: a line with status `F` and an `fmpu date` was cancelled after the pickup: nearly all come back to the warehouse,
+  with no RTO date in the report (24 Dec 2026).
 * Myntra `settlement-pricing/calculate`: `collectionCostAmount` is a share of the Sell Price per style (0 to 2.36 % incl GST;
   `maxCollectionCostAmount` = the cap) and comes off `settlementAmount`; style id 1 always answers 0, so ask with the real style id.
 * **Login**: has a reCAPTCHA, never bypassed. A person's own sign-in is reused: **Connect** on the dashboard opens
@@ -101,6 +103,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 ## AJIO Seller Central — `portals/ajio.py`
 
+* Order report: an RTO stays `Shipped` for good (the ERP's GRN shows it is back), and about 5 in 100 sent parcels have no
+  `Pickup Timestamp`; `Shipment Date` is filled for orders not sent yet too, so it proves nothing (24 Dec 2026).
 * Login: Reliance seller OAuth form, username + password, no OTP (`AJIO_USERNAME/PASSWORD`).
 * The seller's own ids are settings (GitHub secrets / .env, never in the repo): `AJIO_POB_IDS` (comma separated, the
   first is the main POB: `x-pob-id`, tickets, the pickup form), `AJIO_STORE_NAMES` (`POB=store name`, comma separated:
@@ -130,6 +134,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 ## Flipkart Seller Hub — `portals/flipkart.py`
 
+* Orders report: `delivery_tracking_id` is the AWB behind a `DTr:` prefix, `order_item_id` has `OI:`; `dispatched_date` is the pickup and
+  is empty for an order cancelled before it (24 Dec 2026).
 * API discovery, 7 Nov 2026: [Seller Hub reverse-engineering notes](knowledge/flipkart-seller.md),
   [GraphQL operation inventory](knowledge/flipkart-graphql.md), and
   [official OAuth API reference](knowledge/flipkart-seller-api.md). Official report endpoints use
@@ -276,6 +282,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 ## OMSGuru — `portals/omsguru.py`, `portals/omsguru_returns.py`
 
 * An item's status on the order list has no suffix: `Return Received`, `Return Init`, `Cancel Init`, `Cancelled Return Received` (the status filter's names add ` - RTV` / ` - RTO`). `item_status` knows both.
+* The order id of a line is the portal's seller order id: Myntra's `seller order id` (not the store order id), AJIO's `FWD Seller
+  Order NO`, Flipkart's `order_id`. Checked on whole months of 2026: every line matched (24 Dec 2026, `order-recon`).
+* Its status is not always the parcel's: most Flipkart orders cancelled before pickup show `Return Init`, and a returned or
+  delivered parcel can stay `Ready to ship`. Where a portal's order report exists it decides (`order-recon`).
 * The site answers **HTTP 500** for minutes at times, even on `/login` (15 Nov 2026, 3 AM and 6 AM):
   `get()` tries a server error / dropped connection 7 times over ~3 minutes.
 * The order list's columns can move: `Channel Push` appeared before `SLA Date` on 5 Nov 2026. `sla_column` finds SLA Date by its header and stops the read if it is gone.

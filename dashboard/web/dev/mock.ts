@@ -16,16 +16,31 @@ const NAMES: Record<string, string> = {
   sale: 'Reports - Daily sale', vms: 'Myntra - VMS report', ajiotat: 'AJIO - TAT daily update', ajiospf: 'AJIO - SPF run', myntraspf: 'Myntra - SPF master',
   invpush: 'OMSGuru - Inventory push', invretry: 'OMSGuru - Failed listing retry', morning: 'Reports - Morning brief', sla: 'Ops - SLA warning', logins: 'Ops - Login check',
   labels: 'Ops - Label check', stock: 'Ops - Stock-out alert', evening: 'Reports - Evening summary', weekly: 'Reports - Weekly review', deadstock: 'Reports - Dead stock', reorder: 'Reports - Reorder list',
-  listings: 'Ops - Listing health', mis: 'Reports - Monthly MIS', myntratat: 'Myntra - Courier scorecard', fktat: 'Flipkart - TAT daily update', returns: 'Reports - Return analysis',
+  orderrecon: 'Ops - Order reconciliation', listings: 'Ops - Listing health', mis: 'Reports - Monthly MIS', myntratat: 'Myntra - Courier scorecard', fktat: 'Flipkart - TAT daily update', returns: 'Reports - Return analysis',
   ajioads: 'AJIO - Ads TOT gap', myntraotp: 'Myntra - Courier OTP', reports: 'Reports - Morning reports batch', myntrazerotd: 'Myntra - Zero TD', myntraads: 'Myntra - Ads report',
   fkprice: 'Flipkart - Final TP update', fkcalc: 'Flipkart - Calculator', mycalc: 'Myntra - Calculator', stockupdate: 'Ops - Stock update', mastersheet: 'OMSGuru - MasterSheet rebuild',
   notices: 'Reports - Penalties and notices',
   returnrecon: 'Reports - Return reconciliation', portalsale: 'Reports - Portal sale', grouping: 'Myntra - Colour grouping', codechange: 'Agent - Code change (opens a PR)', deploy: 'Dev - Cloudflare deploy',
 };
+// made-up orders: the steps, the channels and the list add up, as the working's own do
+const STUCK: [string, string, number][] = [
+  ['Portal to OMSGuru', 'Bring the order into OMSGuru, then pack it', 2], ['OMSGuru to ERP packing', 'Pack it today, or cancel it', 7],
+  ['ERP packing to video', 'Find the parcel and scan it in VMS before it leaves', 5], ['Packing to pickup', 'Ask the courier for the pickup', 9],
+  ['Pickup to delivery', 'Ask the courier where it is; raise a lost claim', 14], ['Return to warehouse', 'Look for it in the warehouse; raise a claim if it never came', 31],
+  ['Delivery to payment', 'Check the payment on the portal', 22],
+];
+const orderRecon = () => {
+  const channels = ['Myntra MAIN', 'Flipkart', 'Ajio', 'Meesho'], date = (back: number) => new Date(Date.now() + 5.5 * 3_600_000 - back * 86_400_000).toISOString().slice(0, 10);
+  const orders = STUCK.flatMap(([, , n], step) => Array.from({ length: n }, (_, i) => ({ step, channel: step === 2 ? channels[0] : channels[(i + step) % (step === 6 ? 3 : 4)], order: `DEMO-${step + 1}${String(i + 1).padStart(4, '0')}`,
+    awb: step === 6 ? null : `DEMOAWB${step + 1}${String(i + 1).padStart(4, '0')}`, sku: `KURTA-${i + 1}-M`, since: date(70 - step * 6 - i), days: 70 - step * 6 - i, status: step === 5 ? 'RETURNED' : 'Ready to ship', new: i > n - 3 })));
+  return { at: new Date().toISOString(), from: date(60), parcels: 8120, stuck: orders.length, new: orders.filter((o) => o.new).length, steps: STUCK.map(([step, todo, n]) => ({ step, todo, n })),
+    channels: channels.map((channel, k) => ({ channel, parcels: [3900, 2600, 1200, 420][k], n: STUCK.map((_, s) => orders.filter((o) => o.step === s && o.channel === channel).length) })), orders,
+    notes: ['Meesho: no portal report and OMSGuru does not follow the delivery, so checked only up to packing', 'Not paid is as in the payment recon files of Myntra 20 Dec, Flipkart 20 Dec; not checked for a claim yet'], published_at: new Date().toISOString() };
+};
 const PLAN: [string, string, Partial<Slot>?][] = [
   ['mastersheet', '01:00'], ['mycalc', '02:00'], ['invpush', '03:00'], ['invpush', '06:00'], ['fkcalc', '07:00', { weekdays: [1] }], ['logins', '08:00'], ['reports', '09:00'], ['invpush', '09:00'],
   ['ajioads', '09:00', { day: 3 }], ['morning', '10:00'], ['stockupdate', '10:00'], ['myntraspf', '10:00'], ['ajiospf', '10:00'], ['myntrazerotd', '10:00'], ['invretry', '10:15'], ['weekly', '10:15', { weekdays: [1] }],
-  ['stock', '10:30'], ['myntraotp', '11:00'], ['myntraads', '11:00'], ['notices', '11:00'], ['myntrazerotd', '11:00', { weekdays: [1, 2, 3, 4, 5, 6] }], ['listings', '11:30'], ['sla', '12:00'], ['invpush', '12:00'],
+  ['stock', '10:30'], ['myntraotp', '11:00'], ['myntraads', '11:00'], ['notices', '11:00'], ['myntrazerotd', '11:00', { weekdays: [1, 2, 3, 4, 5, 6] }], ['listings', '11:30'], ['orderrecon', '11:30'], ['sla', '12:00'], ['invpush', '12:00'],
   ['reports', '12:30', { ifFailedToday: true }], ['invretry', '15:00'], ['sla', '15:00'], ['invpush', '15:00'], ['sale', '15:30'], ['portalsale', '17:30'], ['vms', '17:30'], ['ajiotat', '18:00'],
   ['labels', '18:00'], ['fktat', '18:00'], ['invpush', '18:00'], ['myntratat', '18:30'], ['evening', '20:00'], ['grouping', '20:00'], ['invpush', '21:00'], ['returnrecon', '21:00'], ['returns', '09:50', { day: 10 }], ['deadstock', '11:00', { day: 1 }], ['reorder', '11:00', { weekdays: [1] }],
   // the rest of the day: what runs every hour or two
@@ -161,6 +176,7 @@ export function numbers(now = Date.now()): Numbers {
       notes: ['MEESHO: 2 orders came after the day closed, they are counted on the day they were placed', 'SLIKK: the sign-in code did not arrive in time, so the days before 21 Nov are not known; the working asks again with its next run and fills them in', 'RETURN: 3 cells differ from the team sheet and were left as they are'] },
     sale_today: { at: iso(Math.max(today, now - 40 * MINUTE)), gross: { MYNTRA: 131, SJIT: 48, FLIPKART: 77, FBF: 21, AJIO: 34, AMAZON: 12, MEESHO: null }, published_at: published },
     vms: { day: last, codes, label_errors: 0, published_at: published, days: daysBack(50).map((d, i) => ({ date: d, codes: Object.fromEntries(codes.map((c, k) => { const o = Math.round(packed[k] * pick(i * 3 + k, 0.5, 1.4)); return [c, [o, Math.round(o * pick(i + k * 11, 0.88, 1))]]; })) })), no_vms: row(234, (i) => ({ awb: awb(i), code: codes[i % 7 > 3 ? 0 : i % 4], date: day(1 + (i % 3)) })) },
+    order_recon: orderRecon(),
     vms_erp: { codes: [...codes, 'OTHER'], from: day(1), to: day(0), published_at: iso(now - 51 * MINUTE), total: { MAIN: [612, 498], DBCC: [341, 262], FMCC: [58, 49], EXIM: [9, 9], OTHER: [14, 7] }, days: [{ date: day(1), codes: { MAIN: [388, 301], DBCC: [201, 158], FMCC: [36, 30], EXIM: [6, 6], OTHER: [14, 7] } }, { date: day(0), codes: { MAIN: [224, 197], DBCC: [140, 104], FMCC: [22, 19], EXIM: [3, 3], OTHER: [0, 0] } }], missing_count: 209,
       missing: row(209, (i) => ({ awb: awb(900 + i), code: codes[i % 5 > 2 ? 0 : i % 3], date: day(i % 2), packed_by: i === 40 ? '' : packers[i % 7 > 4 ? 0 : i % 3], skus: i % 11 ? `KS-${1200 + i}-RED-M` : `KS-${1200 + i}-RED-M, KT-${800 + i}-BLU-XL` })) },
     ajio_tat: { published_at: published, lookup_errors: 0, days: tat, couriers: [['Courier A', 1430, 1407, 2, 0, 21], ['Courier B', 388, 371, 4, 1, 12], ['Courier C', 96, 92, 1, 0, 3], ['Courier D', 8, 8, 0, 0, 0]].map(([courier, orders, done, pend, due, proc]) => ({ courier: String(courier), orders: Number(orders), done: Number(done), pend: Number(pend), due: Number(due), proc: Number(proc) })),
@@ -179,7 +195,7 @@ export function numbers(now = Date.now()): Numbers {
     ajio_ads: { from: '2026-02-01', to: day(1), published_at: iso(now - 20 * DAY), months: row(11, (i) => ({ month: `2026-${String(i + 2).padStart(2, '0')}`, g4: 610_000 + (i % 5) * 172_000, total: i < 9 ? 18_600 + (i % 5) * 5300 : null, pct: i < 9 ? [2.9, 3, 3, 3, 2.9, 3, 3, 3, 3.3][i] : null, status: i < 9 ? '' : 'charged next month' })) },
     myntra_ads: { date: day(7), published_at: iso(now - 7 * DAY), checks: ['EXIM: the ads page has no account of this name'], accounts: [{ name: 'Example Trading Company Private Limited, Seller 100200', fresh: false, wallet: 18_400, pla_credit: 2_000, yesterday: { SPEND: 3_120, REVENUE: null, ROI: null, UNITS: null }, week: { SPEND: 21_400, REVENUE: 112_800, ROI: 5.27, UNITS: 131 }, month: { SPEND: 46_100, REVENUE: 241_000, ROI: 5.23, UNITS: 302 } }], styles: { total: 321, pause: 17, pause_spend: 8_752, low_roi: 25, boost: 25 } },
     recon_myntra: recon('MYNTRA', 1), recon_flipkart: recon('FLIPKART', 2), recon_ajio: recon('AJIO', 3),
-    run_reorder: { ...run(11, 9), started_at: iso(now - 22 * HOUR) }, run_sale: run(15.5, 4), run_vms: run(17.5, 6), run_ajio_tat: run(18, 5), run_ajio_spf: run(10, 11), run_returns: { ...run(9.8, 38), started_at: iso(now - 13 * DAY) }, run_myntra_spf: run(10, 14), run_return_recon: run(21, 9), run_ajio_ads: null, run_myntra_ads: run(11, 2, false), run_notices: run(11, 9),
+    run_reorder: { ...run(11, 9), started_at: iso(now - 22 * HOUR) }, run_sale: run(15.5, 4), run_vms: run(17.5, 6), run_order_recon: run(11.5, 9), run_ajio_tat: run(18, 5), run_ajio_spf: run(10, 11), run_returns: { ...run(9.8, 38), started_at: iso(now - 13 * DAY) }, run_myntra_spf: run(10, 14), run_return_recon: run(21, 9), run_ajio_ads: null, run_myntra_ads: run(11, 2, false), run_notices: run(11, 9),
     notices: {
       day: day(0), published_at: published, penalties_count: 5,
       months: [

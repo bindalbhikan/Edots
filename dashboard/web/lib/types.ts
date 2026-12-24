@@ -149,6 +149,13 @@ export interface MyntraTat { from: string; to: string; orders: number; late: num
 export interface FlipkartTat { at: string; orders: number; tat_pct: number; waiting: number; not_processed: number; failed: number; published_at?: string }
 export interface Listings { at: string; listings: number; not_listed: number; over: number; capped: number; failed: number; failed_tab: number; unmanaged: number; days: number; channels: { channel: string; not_listed: number }[]; published_at?: string }
 export interface Labels { at: string; since: string; printed: number; cancelled: number; not_rts: number; no_label: number; published_at?: string }
+// step: its place in `steps`; new: null when there was no list before to compare with
+export interface OrderRecon {
+  at: string; from: string; parcels: number; stuck: number; new: number | null; steps: { step: string; n: number; todo: string }[];
+  channels: { channel: string; parcels: number; n: number[] }[];
+  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; new: boolean }[];
+  notes: string[]; published_at?: string;
+}
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }
 export interface Reorder {
   date: string; days: number; lead: number; cover: number; pieces: number; skus: number; out: number; styles_count: number; notes: string[]; published_at?: string;
@@ -186,11 +193,11 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices' | 'return_recon';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices' | 'return_recon' | 'order_recon';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null; return_recon: ReturnRecon | null;
+  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null; return_recon: ReturnRecon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

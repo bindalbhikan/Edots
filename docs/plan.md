@@ -181,13 +181,13 @@ OMSGuru failed inventory retry runs daily at 10:15 AM and 3 PM IST via inv-retry
 
 ## 9. Reconciliation and finance (owner, 24 Dec 2026)
 
-Planned in the owner's order; built is only what "Today" says. No order counts or rupee totals in this
+Planned in the owner's order; what is built is under "Today". No order counts or rupee totals in this
 public file: they are in each portal's PAYMENT RECON workbook on Drive.
 
 | # | Work | Today | To build | Needs |
 |---|---|---|---|---|
 | 1 | Payment reconciliation, done properly | 🟡 built 24 Dec 2026 for Myntra, Flipkart and AJIO: amounts right, claim file, dashboard page (Numbers > Payments); to be checked on its first real run | the other portals | each one's payment report |
-| 2 | Order reconciliation, daily | ❌ no single report; parts only: `sla`, `labels`, `vms`, the TAT bots, `erp-oms-return`, M2 | follow each order: portal, OMSGuru, ERP, packing video, courier pickup, delivery or return, payment; list only the orders stuck between two steps | item 1 for the payment step |
+| 2 | Order reconciliation, daily | 🟡 built 24 Dec 2026 (`order-recon`, 11:30 AM, `docs/bots/order-recon.md`): Excel, Telegram, dashboard "Stuck orders" | the first live run looked at with the owner; Meesho, Nykaa and Amazon are followed only as far as OMSGuru shows | item 1 for the payment step (it lists M2's "Not paid" as it is) |
 | 3 | Bank match | ❌ nothing reads the Tally bank file | what each portal says it paid against the owner's monthly Tally bank file | where the file is kept, a sample |
 | 4 | Return reconciliation | ✅ `return-recon`, 9 PM daily: every portal, workbook, Telegram and dashboard (`docs/bots/return-recon.md`) | check the first live runs (Myntra, EXIM and the channels read through courier tracking were not run before) | |
 | 5 | Fee check | ❌ the recon takes the portal's own fees as right; the Myntra and Flipkart calculators already read portal rates | commission and shipping charged against the agreed rates | the owner's rate cards |

@@ -78,7 +78,7 @@ export const BUILTIN_AGENTS = [
     ['fktat', 'fkprice', 'fklisting', 'fkcalc'], ['flipkart']),
   builtin('reports', 'Reports: sale, business report, P&L, payment recon, MIS, return analysis and rating review.',
     [...RUN, 'read_file', 'write_xlsx'],
-    ['sale', 'morning', 'evening', 'weekly', 'mis', 'returns', 'returnrecon', 'ratingreview', 'reports', 'mastersheet', 'notices'],
+    ['sale', 'morning', 'evening', 'weekly', 'mis', 'returns', 'returnrecon', 'ratingreview', 'reports', 'mastersheet', 'notices', 'orderrecon'],
     ['myntra', 'ajio', 'flipkart']),
   builtin('stock', 'Stock: stock-out alert, ready stock, inventory push and retry, dead and slow stock, reorder list, listing health.',
     [...RUN, 'read_file'],
@@ -115,7 +115,7 @@ const TOOL_IDS = new Set(TOOLS.map((t) => t.id));
 const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];
 // agent.toml [actions] (test/edots_app.test.ts checks this list against agent.toml)
 export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
-  'sla', 'logins', 'labels', 'stock', 'evening', 'weekly', 'deadstock', 'reorder', 'ratingreview', 'notices', 'listings', 'mis', 'myntratat',
+  'sla', 'logins', 'labels', 'orderrecon', 'stock', 'evening', 'weekly', 'deadstock', 'reorder', 'ratingreview', 'notices', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
   'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn', 'returnrecon',
   'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'codechange', 'deploy'];

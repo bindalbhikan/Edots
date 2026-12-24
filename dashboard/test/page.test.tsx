@@ -142,7 +142,7 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
     ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
@@ -580,6 +580,15 @@ describe('the numbers add up on the page itself', () => {
     expect(within(await block(/^Deductions without a reason$/)).getByText('₹2,400')).toBeTruthy();
     expect(screen.getByText(/Not read in the last run: Myntra EXIM/)).toBeTruthy();
     expect(within(await block(/^How the portals rate us$/)).getByText('silver, worse')).toBeTruthy();
+  });
+  test('Stuck orders: the steps add up to the total, and a step shows only its own orders', async () => {
+    open('/numbers/orders');
+    const recon = numbers().order_recon!, table = await block(/^Where they are stuck/);
+    const total = [...table.querySelectorAll('tbody tr.sum td.n')].at(-1)!;
+    expect(Number(total.textContent!.replace(/,/g, ''))).toBe(recon.steps.reduce((a, s) => a + s.n, 0));
+    fireEvent.change(await screen.findByLabelText('Stuck at'), { target: { value: '5' } });
+    const list = screen.getByRole('table', { name: 'Stuck orders' });
+    expect([...list.querySelectorAll('tbody tr')].every((r) => r.textContent!.includes('Return to warehouse'))).toBe(true);
   });
   test('a long list opens in place, whole', async () => {
     open('/numbers/vms');

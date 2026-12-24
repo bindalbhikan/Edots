@@ -15,6 +15,7 @@
   morning    10 AM sale vs last week    python run.py morning --help
   sla        12 / 3 PM orders due, not RTS   python run.py sla --help
   labels     6 PM ERP labels vs OMSGuru      python run.py labels --help
+  order-recon 11:30 AM orders stuck between two steps, portal to payment  python run.py order-recon --help
   stock      10:30 AM SKUs selling, running out python run.py stock --help
   evening    8 PM summary of the day        python run.py evening --help
   weekly     Monday business review         python run.py weekly --help
@@ -57,6 +58,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "ajio-ads": "edots.workings.ajio_ads.pipeline", "inv-push": "edots.workings.inv_push.pipeline",
         "agent-watch": "edots.agents.watch", "agent-chat": "edots.agents.chat", "morning": "edots.workings.morning.pipeline",
         "sla": "edots.workings.sla.pipeline", "labels": "edots.workings.labels.pipeline",
+        "order-recon": "edots.workings.order_recon.pipeline",
         "stock": "edots.workings.stock.pipeline", "evening": "edots.workings.evening.pipeline",
         "weekly": "edots.workings.weekly.pipeline", "deadstock": "edots.workings.deadstock.pipeline",
         "reorder": "edots.workings.reorder.pipeline",
