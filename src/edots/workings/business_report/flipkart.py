@@ -346,7 +346,8 @@ def windowed_returns(returns, month_of_item: "pl.DataFrame", all_returns: bool =
 
 
 SETTLE_OUT = ["SALE VALUE", "PAYMENT DATE", "NEFT ID"] + [c for c in SETTLE_COLS.values() if c != "SALE AMOUNT"]
-RETURN_FIELDS = ["return_type", "return_id", "return_status", "return_result", "return_reason", "return_sub_reason", "_d", "return_completion_type"]
+RETURN_FIELDS = ["return_type", "return_id", "return_status", "return_result", "return_reason", "return_sub_reason", "_d", "return_completion_type",
+                 "reverse_logistics_tracking_id"]
 
 
 def raw_data(orders, returns, master, settled, category_of_design: dict[str, str] | None = None, sales=None,
@@ -435,7 +436,8 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
         pl.when(pl.col("s.NET SETTLEMENT").is_not_null()).then(pl.lit("Settled"))
           .when(pl.col("_final").is_in(["Delivered", "Customer Return"])).then(pl.lit("Payment Pending"))
           .otherwise(pl.lit("Not Applicable")).alias("PAYMENT STATUS"),
-        pl.col("r.return_completion_type").alias("RETURN COMPLETION"),          # not in the workbook: "Lost" on the way back
+        # not in the workbook: "Lost" on the way back, and the AWB it comes back on
+        pl.col("r.return_completion_type").alias("RETURN COMPLETION"), pl.col("r.reverse_logistics_tracking_id").alias("RETURN AWB"),
         "_row",
     ).sort(["ORDER DATE", "ORDER ITEM ID", "_row"], nulls_last=True).drop("_row")
     return d

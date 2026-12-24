@@ -25,7 +25,8 @@ Numbers > Orders master on the dashboard. Nothing is sent to a portal.
   undelivered is an RTO, also when Myntra calls it cancelled after pickup, or when a portal still calls it on its way though the warehouse
   has it (only by the portal's word of today, not by an older saved report). AJIO gives a shipment date to orders that never left, so there a
   cancelled order stays cancelled.
-* **OUR STATUS**: RECEIVED by the warehouse's GRN lines (`ERP TO OMSGURU RETURN.xlsx`), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when
+* **OUR STATUS**: RECEIVED by the warehouse's GRN lines (`ERP TO OMSGURU RETURN.xlsx`: the order, or for Myntra and Flipkart the AWB the piece came
+  back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when
   a source that would know says so: the SPF master, or the GRN lines for a return made since their first day (August 2026), over 45 days after it was
   made or 15 after the portal said it was delivered back. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it

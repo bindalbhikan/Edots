@@ -165,6 +165,20 @@ def test_a_piece_booked_in_once_answers_one_line_and_the_returned_one_first():
     assert d["3"]["RESULT"] == "PENDING"            # paid as sold and yet with us: AJIO, Myntra or Flipkart takes the money back
 
 
+def test_a_flipkart_return_is_found_by_the_awb_it_came_back_on():
+    """The warehouse books many Flipkart returns by the parcel's AWB alone, or by an order id that is not Flipkart's."""
+    line = {"ORDER DATE": at(3, 9), "ORDER MONTH": at(1, 9), "ORDER ID": "OD1", "SKU": "B-KS-1-M", "FINAL SKU": "KS-1-M", "FINAL MY SKU": "KS-1", "BRAND": "B",
+            "QTY": 1, "SALE VALUE": 900.0, "FULFILMENT TYPE": "NON_FBF", "PORTAL ORDER STATUS": "RETURNED", "FINAL STATUS": "Customer Return",
+            "RETURN STATUS": "completed", "RETURN DATE": at(12, 9), "DELIVERED DATE": at(7, 9), "DISPATCHED DATE": at(4, 9), "CANCELLED DATE": None,
+            "PAYMENT DATE": at(25, 9), "NEFT ID": "N", "MARKETPLACE FEE": -60.0, "REFUND": -900.0, "PROTECTION FUND": None, "NET SETTLEMENT": -60.0,
+            "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**line, "ORDER ITEM ID": "11", "RETURN AWB": "RTr:FMPR1"}, {**line, "ORDER ITEM ID": "12", "RETURN AWB": "RTr:FMPR2"}])
+    reg = Register()
+    reg.add(("fmpr1",), "", "KS-1-M", 1, date(2026, 9, 25))
+    d = rows.build("FLIPKART", raw, TODAY, register=reg, first_grn=FIRST_GRN, costs=COSTS)
+    assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {"11": "RETURN RECEIVED", "12": "RETURN NOT RECEIVED"}
+
+
 def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both(tmp_path):
     raw = myntra([{"STORE ORDER ID": "a", "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "b", "QTY": 2}, {"STORE ORDER ID": "c", **CANCELLED},
                   {"STORE ORDER ID": "d", **RETURNED, "ORDER DATE": at(2, 8), "ORDER MONTH": at(1, 8)}, {"STORE ORDER ID": "e", **UNPAID}])

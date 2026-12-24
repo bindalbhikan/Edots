@@ -57,7 +57,8 @@ def test_flipkart_raw_polars_small():
     returns = text({"order_item_id": ["OI:2", "OI:2"], "return_approval_date": ["2026-10-20 00:00:00.5", "2026-11-20"],
                     "return_status": ["completed", "completed"], "return_type": ["courier_return", "customer_return"],
                     "return_id": ["R1", "R2"], "return_result": ["ok", "ok"], "return_reason": ["r", "r2"],
-                    "return_sub_reason": ["s", "s2"], "quantity": ["2", "1"]})
+                    "return_sub_reason": ["s", "s2"], "quantity": ["2", "1"],
+                    "reverse_logistics_tracking_id": ["RTr:FMPR1", "RTr:FMPR2"]})
     master = text({"Channel Name": ["Flipkart"], "Channel Listing SKU Code": ["Y-DRESS-2"], "MY SKU": ["m"],
                    "FINAL SKU": ["f"], "FINAL MY SKU": ["fm"], "DESIGN-NO": ["D9"], "Brand": ["BR"]})
     settled = text({"Order item ID": ["1", "1"], "NEFT ID": ["N1", "N2"], "Payment Date": ["2026-10-10", "2026-10-12"],
@@ -66,6 +67,7 @@ def test_flipkart_raw_polars_small():
     by = {r["ORDER ITEM ID"]: r for r in raw.iter_rows(named=True)}
     assert {k: r["FINAL STATUS"] for k, r in by.items()} == {"1": "Delivered", "2": "RTO", "3": "Cancelled"}   # RETURNED without a line
     assert by["2"]["RETURN ID"] == "R1" and by["2"]["BRAND"] == "BR" and by["2"]["CATEGORY"] == "Dresses"
+    assert by["2"]["RETURN AWB"] == "RTr:FMPR1" and by["1"]["RETURN AWB"] is None and "RETURN AWB" not in flipkart.RAW_COLS
     assert by["1"]["CATEGORY"] == "Tops" and by["3"]["CATEGORY"] == "Not Mapped" and by["1"]["BRAND"] == "Not Mapped"
     assert by["1"]["NET SETTLEMENT"] == 290 and by["1"]["SALE VALUE"] == 500 and by["1"]["NEFT ID"] == "N2"
     assert by["1"]["PAYMENT STATUS"] == "Settled" and by["2"]["PAYMENT STATUS"] == "Not Applicable"
