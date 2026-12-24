@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import polars as pl
 from python_calamine import CalamineWorkbook
 
-from edots.workings.payment_recon import recon, report
+from edots.workings.payment_recon import dash, recon, report
 
 TODAY = date(2026, 12, 12)
 OLD = datetime(2026, 9, 5)          # due: over 60 days before TODAY
@@ -47,12 +47,12 @@ def test_myntra_delivered_paid_short_and_unpaid():
 
 def test_myntra_returns_rto_cancelled_and_not_dispatched():
     ret = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": datetime(2026, 9, 20), "RETURN LOGISTICS FEE": -60.0,
-           "REVERSE SETTLED AMT": -1000.0}
+           "REVERSE SETTLED AMT": -900.0}
     raw = myntra([
-        {**ret, "STORE ORDER ID": "fair", "ORDER LINE ID": "1", "NET SETTLEMENT": -260.0},
+        {**ret, "STORE ORDER ID": "fair", "ORDER LINE ID": "1", "NET SETTLEMENT": -100.0},
         {**ret, "STORE ORDER ID": "over", "ORDER LINE ID": "2", "NET SETTLEMENT": -400.0},
-        {**ret, "STORE ORDER ID": "lost", "ORDER LINE ID": "3", "NET SETTLEMENT": -260.0},
-        {**ret, "STORE ORDER ID": "claimed", "ORDER LINE ID": "4", "NET SETTLEMENT": -260.0},
+        {**ret, "STORE ORDER ID": "lost", "ORDER LINE ID": "3", "NET SETTLEMENT": -100.0},
+        {**ret, "STORE ORDER ID": "claimed", "ORDER LINE ID": "4", "NET SETTLEMENT": -100.0},
         {"STORE ORDER ID": "rto", "ORDER LINE ID": "5", "FINAL STATUS": "RTO", "PORTAL ORDER STATUS": "RTO",
          "FWD SETTLED AMT": None, "NET SETTLEMENT": -300.0, "COMMISSION": None, "FWD LOGISTICS": -40.0, "TCS + TDS": None},
         {"STORE ORDER ID": "cancel", "ORDER LINE ID": "6", "FINAL STATUS": "Cancelled", "PORTAL ORDER STATUS": "Cancelled",
@@ -64,7 +64,7 @@ def test_myntra_returns_rto_cancelled_and_not_dispatched():
     rec = recon.reconcile("MYNTRA", raw, TODAY, back)
     assert problems(rec) == {"over": "Charged more than return fee", "lost": "Debited, item not received",
                              "rto": "Charged more than RTO fee", "stuck": "Not dispatched in 7 days"}
-    assert rec.lines.filter(pl.col("ORDER ID") == "fair")["SHOULD GET"].item() == -260.0
+    assert rec.lines.filter(pl.col("ORDER ID") == "fair")["SHOULD GET"].item() == -100.0
     # without the SPF master no line is called not received
     assert "lost" not in problems(recon.reconcile("MYNTRA", raw, TODAY))
 
@@ -243,3 +243,73 @@ def test_myntra_royalty_and_other_forward_charges_are_fees():
     rec = recon.reconcile("MYNTRA", raw, TODAY)
     assert problems(rec) == {}
     assert rec.lines["SHOULD GET"].item() == 533.52
+
+
+def test_myntra_return_costs_only_the_logistics_as_its_reverse_line_gives_the_fees_back():
+    # Myntra MAIN, Sep-26: 498 paid, 469.22 settled; the return takes 704.04 back = 498 less TCS, TDS and royalty, plus its
+    # own logistics of 214.76. Commission, tax and royalty come back, so both logistics fees are what the return costs
+    raw = myntra([{"STORE ORDER ID": "ret", "ORDER LINE ID": "1", "FINAL STATUS": "Customer Return", "CUSTOMER PAID": 498.0,
+                   "RETURN CREATED DATE": datetime(2026, 9, 20), "COMMISSION": 0.0, "FWD LOGISTICS": 20.06, "TCS + TDS": 2.84,
+                   "OTHER FWD CHARGES": 5.88, "FWD SETTLED AMT": 469.22, "RETURN LOGISTICS FEE": 214.76,
+                   "REVERSE SETTLED AMT": -704.04, "NET SETTLEMENT": -234.82}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert rec.lines["SHOULD GET"].item() == -234.82 and rec.lines["DIFFERENCE"].item() == 0 and not rec.problems.height
+
+
+def test_unpaid_orders_carry_an_estimated_amount_and_reach_the_claim_file(tmp_path):
+    none = {"FWD SETTLED AMT": None, "NET SETTLEMENT": None, "COMMISSION": None, "FWD LOGISTICS": None, "TCS + TDS": None}
+    raw = myntra([{"STORE ORDER ID": "ok", "ORDER LINE ID": "1"},
+                  {"STORE ORDER ID": "unpaid", "ORDER LINE ID": "2", "SALE PRICE (FINAL AMOUNT)": 500.0, **none},
+                  {"STORE ORDER ID": "novalue", "ORDER LINE ID": "3", "SALE PRICE (FINAL AMOUNT)": None, **none},
+                  {"STORE ORDER ID": "new", "ORDER LINE ID": "4", "ORDER DATE": NEW, **none}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    line = rec.lines.filter(pl.col("ORDER ID") == "unpaid")
+    # the paid line got 800 of 1,000: the unpaid one of 500 should bring about 400
+    assert line["SHOULD GET"].item() == 400.0 and line["DIFFERENCE"].item() == -400.0 and line["ESTIMATED"].item()
+    assert problems(rec) == {"unpaid": "Not paid", "novalue": "Not paid"} and rec.no_estimate == 1
+    total = recon.summary(rec).tail(1)
+    assert total["TO CLAIM"].item() == 400.0 and total["DIFFERENCE"].item() == -400.0
+    wb = CalamineWorkbook.from_path(str(report.write_claims(rec, tmp_path / "c.xlsx")))
+    rows = wb.get_sheet_by_name("CLAIM").to_python()
+    assert len(rows) == 2 and dict(zip(*rows))["LINE ID"] == "2" and dict(zip(*rows))["CLAIM AMOUNT"] == 400.0
+    shown = dash.summary(rec, TODAY)
+    # the order without a sale value is counted, its amount is not
+    assert shown["claim"] == {"count": 2, "valued": 1, "amount": 400.0, "estimated": 1}
+    assert [o["order"] for o in shown["orders"]] == ["unpaid"]
+
+
+def test_a_block_of_unpaid_orders_of_one_delivery_day_is_a_missing_payout_not_a_claim():
+    none = {"FWD SETTLED AMT": None, "NET SETTLEMENT": None}
+    d1, d2 = datetime(2026, 9, 10), datetime(2026, 9, 11)
+    raw = myntra([*[{"STORE ORDER ID": f"p{i}", "ORDER LINE ID": f"p{i}", "DELIVERED DATE": d} for d in (d1, d2) for i in range(20)],
+                  *[{"STORE ORDER ID": f"m{i}", "ORDER LINE ID": f"m{i}", "DELIVERED DATE": d1, **none} for i in range(12)],
+                  {"STORE ORDER ID": "single", "ORDER LINE ID": "s", "DELIVERED DATE": d2, **none}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    found = problems(rec)
+    assert found.pop("single") == "Not paid" and set(found.values()) == {"Not paid, payout missing"} and len(found) == 12
+    assert rec.claims["ORDER ID"].to_list() == ["single"]
+    shown = dash.summary(rec, TODAY)["missing"]
+    assert shown["count"] == 12 and shown["amount"] == 9600.0 and shown["days"][0]["day"] == d1.date()
+
+
+def test_money_paid_too_much_is_named_and_never_claimed():
+    raw = myntra([{"STORE ORDER ID": "extra", "ORDER LINE ID": "1", "FWD SETTLED AMT": 900.0, "NET SETTLEMENT": 900.0},
+                  {"STORE ORDER ID": "small", "ORDER LINE ID": "2", "FWD SETTLED AMT": 827.0, "NET SETTLEMENT": 827.0},
+                  {"STORE ORDER ID": "kept", "ORDER LINE ID": "3", "FINAL STATUS": "Customer Return"},
+                  {"STORE ORDER ID": "spf", "ORDER LINE ID": "4", "FINAL STATUS": "Customer Return", "REVERSE SETTLED AMT": -840.0,
+                   "SPF / NOD AMT": 700.0, "NET SETTLEMENT": 660.0}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert problems(rec) == {"extra": "Received more than due", "kept": "Return money not taken back yet"}
+    assert not rec.claims.height
+
+
+def test_the_summary_is_the_sum_of_its_lines_and_the_worker_keeps_the_dashboard_keys():
+    from pathlib import Path
+    root = Path(__file__).parents[1]
+    for file in ("worker/src/worker.js", "dashboard/src/index.js"):
+        text = (root / file).read_text(encoding="utf-8")
+        assert all(f'"{k}"' in text for k in dash.KEYS.values()), file
+    rec = recon.reconcile("MYNTRA", myntra([{"STORE ORDER ID": "short", "ORDER LINE ID": "2", "FWD SETTLED AMT": 700.0,
+                                             "NET SETTLEMENT": 700.0}]), TODAY)
+    shown = dash.summary(rec, TODAY)
+    assert shown["claim"]["amount"] == sum(m["claim"] for m in shown["months"]) == sum(o["amount"] for o in shown["orders"]) == 100.0

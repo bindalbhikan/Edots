@@ -46,6 +46,16 @@ class MyntraPayout(_Row):
     adviceId: str | int | None = None
 
 
+class MyntraAnnouncement(_Row):
+    """/api/partners/notifications/announcements; the fields of the portal's own calls (docs/knowledge/api), not yet
+    fitted on every account."""
+    id: int | str
+    misc: dict
+    createdOn: int | str | None = None
+    activationDate: int | str | None = None
+    expiryDate: int | str | None = None
+
+
 class MyntraInvoice(_Row):
     """/api/partners/report/invoicing/getInvoice/ results (Reports > Invoicer): Myntra's invoices, credit and debit
     notes to the seller; MAIN's 44 documents of Nov 2026 fitted on 11 Dec 2026."""

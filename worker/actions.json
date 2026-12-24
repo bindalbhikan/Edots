@@ -274,12 +274,28 @@
     "chat": false,
     "fields": {}
   },
+  "reorder": {
+    "workflow": "reorder.yml",
+    "inputs": [],
+    "about": "Reorder list now: what to make, which size and how many pieces, from sale pace, stock and returns, saved in Drive. no inputs",
+    "auto": true,
+    "chat": false,
+    "fields": {}
+  },
   "ratingreview": {
     "workflow": "rating-review.yml",
     "inputs": [],
     "about": "Rating review master now: every portal style's star rating, review and rating counts with 30-day sale and stock, saved in Drive. no inputs",
     "auto": true,
     "chat": false,
+    "fields": {}
+  },
+  "notices": {
+    "workflow": "notices.yml",
+    "inputs": [],
+    "about": "Penalties and notices now: what AJIO, Flipkart and Myntra charged as penalties, Myntra's announcements, and the ratings that fell. no inputs",
+    "auto": true,
+    "chat": true,
     "fields": {}
   },
   "listings": {

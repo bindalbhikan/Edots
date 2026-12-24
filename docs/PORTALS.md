@@ -93,6 +93,12 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   The checker joins these explicit links before comparing the live group with the intended SKUs;
   it preserves each original response separately for inspection.
 
+* Announcements (`GET /notifications/announcements?start&fetchSize`), the seller tier overview
+  (`GET /api/seller-dashboard/seller-tier/overview`) and the quarterly scorecard (`GET /seller-performance/dashboard`) are read by
+  `notices`; field names are from a capture, not yet from a live run (24 Dec 2026).
+* Non-order deductions in the payments: SPF and FM reimbursements are money given; a reference that matches a Myntra invoice
+  is a charge; `SplitNOD...` carries no reason.
+
 ## AJIO Seller Central — `portals/ajio.py`
 
 * Login: Reliance seller OAuth form, username + password, no OTP (`AJIO_USERNAME/PASSWORD`).
@@ -184,6 +190,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
     `file_link` under `/operations/downloadFile/`; the download path behind it was not found (the bare link and
     `/napi/...` guesses give HTML / 404). Not needed: the listing table has the same prices.
 
+  * Penalties (`notices`): the monthly settled transactions file has a **Fines** sheet and a product cancellation fee per order;
+    minus = taken, plus = given back (checked against the file's own summary, Oct and Nov 2026). Seller tier: `GET
+    /napi/darwin/finalTier`, `GET /napi/metrics/darwin/v3/tiering-metrics`.
+
 ## Reliance SRM — `portals/srm.py`
 
 * Statement of accounts (the AJIO vendor ledger: G4 payments, IC reversals, TOT charges):
@@ -191,7 +201,7 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   `payment_rows()` gives the columns of the hand-downloaded `StatementOfAccount*.xlsx`
   (DT, VENDORCODE, DOCDATE `dd.mm.yyyy`, AMOUNT, TEXT, …). Used by AJIO SPF and AJIO ads gap.
 * DT (document type; owner, 9 Dec 2026): AB contra (ledger adjustment), G4 sale, IC return, KG GST held against a
-  sale (negative = released), KP payment received, ZK portal expenses (KE seen once). A line is paid when
+  sale (negative = released), KP payment received, ZK portal expenses (KE seen once; its TEXT says which: "OrderCancel Chg" and "Minimum ASP" are penalties, "TOT Mkt" is marketing). A line is paid when
   CLEARINGDOC / CLEARINGDOCUMENTDATE are set (cleared in a KP payout run); a G4 without them is a sale posted, not
   paid yet (9 Dec 2026: 11,302 of 14,977 G4 lines cleared).
 

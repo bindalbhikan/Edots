@@ -195,15 +195,21 @@ never stops the report.
 * **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`
   (the older one goes to the trash). Two sheets, each **a heading row and the data under it, nothing else** (owner, 12 Dec
   2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED,
-  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
-  ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
+  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
+  ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, ESTIMATED, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
+* **Claim file** (24 Dec 2026): `<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx` in the same folder, one sheet **CLAIM**:
+  only the lines to ask the portal for (not paid, short paid, taken back, charged too much) with LINE ID and CLAIM AMOUNT, the largest
+  first. Not in it: SPF claims (the SPF bots raise them), missing payouts, money received too much. It is only a file: nothing is
+  sent to a portal.
+* **Dashboard**: Numbers > Payments (`payment_recon/dash.py`, keys `recon_myntra`, `recon_flipkart`, `recon_ajio`), written with every run
+  that uploads.
 * **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it
   (Myntra: what the customer paid, RAW DATA's CUSTOMER PAID from the payment file's customer_paid_amt (the final amount
   when not known), less commission, forward logistics, TCS + TDS and OTHER FWD CHARGES (the payment file's
   fwdAdditionalCharges: royalty, marketing; 21 Dec 2026, MAIN account): Myntra settles on it, and the gap to the final amount
   (coupons, offers) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
   refund or reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS
-  its G4 keeps). Customer Return / RTO = 0 less the portal's fees on the line (Myntra adds the return logistics fee;
+  its G4 keeps). Customer Return / RTO = 0 less what the portal keeps on the line (Myntra: forward + return logistics only, below;
   Flipkart: its marketplace fee, which already holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS; AJIO: the
   0.1 % TDS, as its IC takes back the full invoice value). Cancelled = 0. In Transit = nothing due.
 * **Checked on the real 15 Dec 2026 files** against the portals' payment files: Myntra's newer payment files (Nov-26)
@@ -216,6 +222,20 @@ never stops the report.
   took back by credit note while OMSGuru shows a return (OMS status with RETURN) or a return was created is taken as a
   Customer Return (RTO when OMSGuru says cancelled): the money back is right, no payment ticket. A delivered line with no
   invoice value has no SHOULD GET (not known, never "should get 0"); their count is on the Telegram line.
+* **Myntra returns** (24 Dec 2026, checked on 7 payment files of MAIN, 2025 and 2026): a reverse line is always the customer's payment
+  less commission, TCS, TDS and the other forward charges, plus the return logistics fee, to the paisa. So a return gives those fees
+  back and costs only both logistics fees. Until then the recon kept them as a cost of the return, and so Myntra seemed to have
+  paid far more than due on every return. With the right cost, a return on which Myntra kept part of the commission shows up as
+  Charged more than return fee. Myntra also adds up to Rs 27 to some sales with no column that explains it: RECEIVED EXTRA.
+* **Unpaid orders have an amount** (24 Dec 2026): a due Delivered line with no payment line gets SHOULD GET = its sale value times what the
+  paid Delivered lines of the same account and order month got per rupee of sale value (else the account's, else the portal's),
+  ESTIMATED = Yes. Tried on paid lines hidden from it: the total was within 1 % in three order months, one order within a few percent.
+  A line without a sale value stays not known and is named. AJIO's amounts come from the invoice, never estimated.
+* **Not paid, payout missing**: when 10 or more of the lines delivered on one day, and 10 % of them, have no payment (per account), a whole payout
+  is not in the payment reports (MAIN, 23 Jun 2025: the postpaid payout is there, the prepaid one is not). Look for it in the portal and
+  the bank first; these lines are kept out of the claim file. Needs the delivery day, so Myntra and Flipkart only.
+* **Received too much**: Return money not taken back yet (a return whose sale was paid and nothing deducted) and Received more than due (over
+  Rs 50; not when an SPF claim paid it). Nothing to claim; the portal may still deduct it.
 * **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
   Debited, item not received (money taken back, the item known not back, no SPF claim paid, return over 45 days old: Myntra
   from the MYNTRA SPF MASTER's FINAL RETURN STATUS; AJIO from AJIO MASTER (SPF CLAIMS) by the AJIO SPF bot's own rules,
@@ -231,4 +251,4 @@ never stops the report.
   Payment Report"; their count and months are on the Telegram line.
 * **Not caught**: a commission charged at the wrong rate (no rate card is read): such a line is paid what Myntra / Flipkart
   computed and shows no difference.
-* Telegram: one line per portal (problem orders, rupees short, what was left out).
+* Telegram: one line per portal (orders and rupees to claim, how many are estimates, missing payouts, what was left out).

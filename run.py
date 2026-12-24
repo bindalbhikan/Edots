@@ -19,6 +19,7 @@
   evening    8 PM summary of the day        python run.py evening --help
   weekly     Monday business review         python run.py weekly --help
   deadstock  monthly dead / slow stock      python run.py deadstock --help
+  reorder    Monday 11 AM what to make, which size, how many  python run.py reorder --help
   rating-review 9 AM on the 14th rating / review counts of every portal style  python run.py rating-review --help
   myntra-otp 11 / 11:40 AM Myntra pickup / return OTPs python run.py myntra-otp --help
   listings   11:30 AM listing health        python run.py listings --help
@@ -42,6 +43,7 @@
   ready-stock-orders 10:01 AM: OMSGuru orders of the ready stock SKUs, with status  python run.py ready-stock-orders --help
   myntra-calc 2 AM daily, Myntra TP / SP calculator per account  python run.py myntra-calc --help
   myntra-ads 11 AM daily, Myntra Ads spend / revenue / ROI per style  python run.py myntra-ads --help
+  notices    11 AM daily, every portal's penalties, announcements and rating drops  python run.py notices --help
   myntra-payment 9 AM on the 3rd, last month's Myntra payment per account  python run.py myntra-payment --help
   myntra-expense 9 AM on the 7th, last month's Myntra invoices merged to PDF + the year's expense workbook  python run.py myntra-expense --help
   login-check 8 AM daily, every portal login still works (Telegram only when one needs you)  python run.py login-check --help
@@ -57,6 +59,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "sla": "edots.workings.sla.pipeline", "labels": "edots.workings.labels.pipeline",
         "stock": "edots.workings.stock.pipeline", "evening": "edots.workings.evening.pipeline",
         "weekly": "edots.workings.weekly.pipeline", "deadstock": "edots.workings.deadstock.pipeline",
+        "reorder": "edots.workings.reorder.pipeline",
         "rating-review": "edots.workings.rating_review.pipeline",
         "listings": "edots.workings.listings.pipeline", "myntra-tat": "edots.workings.myntra_tat.pipeline",
         "mis": "edots.workings.mis.pipeline", "myntra-otp": "edots.workings.myntra_otp.pipeline",
@@ -64,6 +67,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "reports": "edots.workings.reports.pipeline",
         "myntra-zero-td": "edots.workings.myntra_zero_td.pipeline",
         "myntra-ads": "edots.workings.myntra_ads.pipeline",
+        "notices": "edots.workings.notices.pipeline",
         "myntra-payment": "edots.workings.myntra_payment.pipeline",
         "myntra-expense": "edots.workings.myntra_expense.pipeline",
         "portal-reports": "edots.workings.portal_monthly.pipeline",

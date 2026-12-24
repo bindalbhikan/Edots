@@ -490,6 +490,29 @@ class MyntraPortal:
                 read(None)
         return out, total
 
+    def announcements(self, size: int = 50, pages: int = 4) -> list[dict]:
+        """Myntra's announcements to this account, the newest `size` x `pages` at the most (Dashboard > Notifications):
+        id, priority, activationDate, expiryDate, createdOn, misc {title, content}."""
+        from ..core.shapes import MyntraAnnouncement, check_rows
+        out: dict[str, dict] = {}
+        for page in range(pages):
+            d = self._call("GET", "/notifications/announcements", params={"start": page * size, "fetchSize": size})
+            got = check_rows(d.get("data") or [], MyntraAnnouncement, "Myntra announcement")
+            fresh = [r for r in got if str(r["id"]) not in out]
+            out.update((str(r["id"]), r) for r in fresh)
+            if not fresh or last_page(got, len(out), (d.get("status") or {}).get("totalCount"), size):
+                break
+        return list(out.values())
+
+    def tier_overview(self) -> dict:
+        """Fulfilment, returns, cancellations and regional utilisation against the seller tier (Dashboard)."""
+        return self._call("GET", f"{API.rsplit('/', 1)[0]}/seller-dashboard/seller-tier/overview")
+
+    def scorecard(self) -> dict:
+        """The quarterly seller scorecard: evalQuarter, totalStars, finalSellerTier. The portal's page also sends a
+        `param` whose value is not known here, so the portal may refuse this."""
+        return self._call("GET", "/seller-performance/dashboard")
+
     def otc(self, warehouse_id, trip: str) -> list[dict]:
         """The one-time codes the courier asks for at a warehouse (Orders > OTC page): trip PICKUP
         (forward pickup) or RETURN (return handover). One entry per courier: courierCode (MYS / MYE),

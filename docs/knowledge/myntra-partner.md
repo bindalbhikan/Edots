@@ -31,9 +31,9 @@ agent without the owner's approval, and only through a working built for it.
 
 | Call | Kind | What it gives |
 |---|---|---|
-| `GET /api/partners/notifications/announcements?start&fetchSize` | Read | Myntra's announcements to the seller: `title`, `content`, `priority`, `activationDate`, `expiryDate`, `createdOn`. New ones since the last run = the W8 "new notice" alert. |
+| `GET /api/partners/notifications/announcements?start&fetchSize` | Read | Myntra's announcements to the seller: `title`, `content`, `priority`, `activationDate`, `expiryDate`, `createdOn`. Used by `notices` (new ones since the last run). |
 | `GET /api/partners/notifications/tasks?recipient&type&fetchSize` | Read | the seller's pending tasks / action items (`data` list). |
-| `GET /api/partners/seller-performance/dashboard` | Read | quarterly seller scorecard: `evalQuarter`, `totalStars`, `finalSellerTier`, `metricScores[]`, and last quarter's `previous*` metrics (cancel, breach, return, rating, freshness). A drop in stars / tier = W8 "rating drop" alert. |
+| `GET /api/partners/seller-performance/dashboard` | Read | quarterly seller scorecard: `evalQuarter`, `totalStars`, `finalSellerTier`, `metricScores[]`, and last quarter's `previous*` metrics (cancel, breach, return, rating, freshness). Tried by `notices` without the page's `param` (value not known). |
 | `GET /api/partners/seller-performance/contract-tier`, `/tier-cutoff` | Read | the contract tier and the cut-offs for each tier. |
 | `GET /api/seller-dashboard/home/summary` | Read | health per tab: overview, listing and inventory, pricing, customer impressions (`health`, `gmv_impact`). |
 | `GET /api/seller-dashboard/summary` | Read | today / this week GMV and orders, fulfilled, cancellation and return requests, pending packing / handover — a quick cross-check for `morning` and `sla`. |
@@ -114,7 +114,7 @@ Field names are in `api/partnersapi.myntrainfo.com.md`.
 |---|---|---|
 | `GET /api/partners/inventory-management/health-snapshot`, `overview/bootstrap`, `overview/counts`, `overview/rows`; `POST overview/export` (makes a job, file from `jobtracker/job/{id}/success-file`) | Read | Myntra's stock health: `outOfStock`, `sizeOos`, `atRisk`, `live`, `lowStockDays`, `monthlyGmvImpact`, a trend; rows per SKU by warehouse / brand / article type. Inventory health report next to `stock-update`. |
 | `POST /api/partners/seller-performance/style/ratings`, `monthly/ratings`; `GET tier-metric-thresholds` | Read | rating per style and per month, the CX metric thresholds. Style rating drop alert (W8). |
-| `GET /api/seller-dashboard/seller-tier/overview` | Read | `order_performance`, `fulfillment_speed` against the tier. Tier watch per account. |
+| `GET /api/seller-dashboard/seller-tier/overview` | Read | `order_performance`, `fulfillment_speed` against the tier. Tier watch per account: used by `notices`. |
 | `GET /api/birbal/listing-quality`, `POST /api/birbal/fetchListing` | Read | listing quality (LQ) per listing (`/Listing/LvDashboard`). Weak listing audit. |
 | `GET /api/partners/report/summary/future`, `last-payment`, `seller-status` | Read | future payouts, the last payout (M2, with `next-payment` above). |
 | `GET /api/tds-reimbursement/invoicer/tds/partner/isEnabled/{id}`, `POST .../TDSClaimTicket/search` | Read | whether TDS reimbursement is on, and the TDS claim tickets. Not tracked by any working yet. |
