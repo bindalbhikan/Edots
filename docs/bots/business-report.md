@@ -267,7 +267,8 @@ is sent to a portal.
 
 * **Output**: Drive `AGENT WORK/<PORTAL>/FEE CHECK/<PORTAL> FEE CHECK <FIRST MON-YY> TO <LAST MON-YY>.xlsx` (the older one goes to the
   trash). Sheets, a heading row and data only: **SUMMARY** (per order month and account: orders paid, checked, rate not saved, charged
-  more, commission %, other fees), **CHARGED MORE** (the order lines over the saved rate by more than Rs 1, the largest first) and **NOT ON
+  more, commission %, other fees), **CHARGED MORE** (the order lines on which commission and fixed fee
+  together are more than Rs 1 over the saved rates, the largest first) and **NOT ON
   RATE CARD** (fees taken, and not given back by a return, that no calculator has a rate for). Beside it `FEES <PORTAL>.parquet`, what each
   paid order of the last 3 order months paid out: the MIS reads it (`docs/bots/mis.md`).
 * **Dashboard**: Numbers > Payments, under each portal (`fee_check/dash.py`, keys `fee_myntra`, `fee_flipkart`, `fee_ajio`).
@@ -276,7 +277,7 @@ is sent to a portal.
 
 | Portal | Rate | Since | How the line is checked |
 |---|---|---|---|
-| Myntra | the Myntra calculator's rate history (`docs/bots/myntra-calc.md`) | 1 Nov 2026; earlier days with its back-fill (`history_from`) | the slab is the one of the order report's seller price; commission = rate x customer_paid_amt, GST in it. The Commission column also holds `commission_discount` and, when the TCS columns are 0, the TCS: both are taken out first. Fixed fee by the same slab, plus 18 % GST |
+| Myntra | the Myntra calculator's rate history (`docs/bots/myntra-calc.md`) | 1 Nov 2026; earlier days with its back-fill (`history_from`) | the slab is the one of the order report's seller price; commission = rate x customer_paid_amt, GST in it. The Commission column also holds `commission_discount` and, when the TCS columns are 0, the TCS: both are taken out first. Fixed fee by the same slab, plus 18 % GST. Commission and fixed fee are judged together: in its sales Myntra takes a higher commission with a much lower fixed fee (seen on the first live run, 24 Dec 2026) |
 | Flipkart | what Flipkart's own calculator quotes, saved daily by the listing file run (`docs/bots/flipkart-listing-file.md`) | the first run after 24 Dec 2026; past days cannot be read | commission = rate x (sale + offer + my share) + 18 % GST. A rate can change within a day: the highest of the day before, the day and the day after counts. Before the first saved day only the bill's own arithmetic is checked (charged against the rate printed on it) |
 | AJIO | none: its margin is in no calculator | | shown, never judged: selling price less invoice value, per brand and month |
 | Meesho, Nykaa, Amazon, Snapdeal | none | | no calculator and no payment report yet |

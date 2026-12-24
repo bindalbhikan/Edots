@@ -2,8 +2,8 @@
 day (the calculators' rate history: cards.py). Pure tables in, tables out.
 
 Amounts hold the 18 % GST on fees, as the portal takes them. A line is
-  Charged more      the portal took more than TOLERANCE over the saved rate
-  As agreed         at the saved rate, or less (incentives and TP events lower Myntra's fees, never raise them)
+  Charged more      commission and fixed fee together are more than TOLERANCE over the saved rates
+  As agreed         together at the saved rates, or less (incentives and TP events lower Myntra's fees)
   Rate not saved    no saved rate for that day, brand and category: counted and named. Flagged only when Flipkart's bill
                     is above the rate the bill itself states
 
@@ -11,6 +11,7 @@ Checked on the real October and November 2026 payment files:
   Myntra    commission = rate x customer_paid_amt, GST in it. The slab is the one of the order report's seller price. The
             Commission column also holds `commission_discount` (an extra amount per order) and, on lines whose TCS columns
             are 0, the TCS (0.5 % of the price without 5 % GST). Fixed fee without GST; a line paid in parts is summed first.
+            In its sales Myntra takes a higher commission with a much lower fixed fee, so the two are never judged apart.
   Flipkart  commission = Commission Rate (%) x (Sale Amount + Total Offer Amount + My share). A rate can change within a
             day, so the highest rate of the day before, the day and the day after counts.
   AJIO      buys at the Invoice Value; its margin is in no calculator, so it is shown and not judged.
@@ -34,6 +35,9 @@ LINE_COLS = {"ACCOUNT": pl.Utf8, "ORDER DATE": pl.Date, "ORDER ID": pl.Utf8, "LI
              "AGREED FIXED FEE": F, "OTHER FEES": F, "CHARGED MORE": F, "RESULT": pl.Utf8, "WHY": pl.Utf8, "RETURNED": pl.Boolean,
              "QTY": F, "PAYOUT": F, "KEYS": pl.List(pl.Utf8)}
 EXTRA_COLS = {"FEE": pl.Utf8, "ACCOUNT": pl.Utf8, "ORDER MONTH": pl.Date, "ORDERS": pl.Int64, "AMOUNT": F, "FROM": pl.Date, "TO": pl.Date}
+
+
+KNOWN = pl.col("AGREED COMMISSION").is_not_null() & pl.col("AGREED FIXED FEE").is_not_null()     # both rates were saved for the line
 
 
 @dataclass
@@ -80,16 +84,16 @@ def _judge(x: pl.DataFrame) -> pl.DataFrame:
     """RESULT, WHY and CHARGED MORE from the charged and agreed columns; `_BILL` (when there): what the portal's own bill
     comes to at the rate it states."""
     bill = pl.col("_BILL") if "_BILL" in x.columns else pl.lit(None, dtype=F)
-    com = pl.col("COMMISSION") - pl.min_horizontal("AGREED COMMISSION", bill)
-    fee = pl.col("FIXED FEE") - pl.col("AGREED FIXED FEE")
-    com_over, fee_over = (com > TOLERANCE).fill_null(False), (fee > TOLERANCE).fill_null(False)
-    known = pl.col("AGREED COMMISSION").is_not_null() & pl.col("AGREED FIXED FEE").is_not_null()
-    over = pl.when(com_over).then(com).otherwise(0.0) + pl.when(fee_over).then(fee).otherwise(0.0)
-    why = pl.concat_str(pl.when(com_over).then(pl.lit("Commission")), pl.when(fee_over).then(pl.lit("Fixed fee")),
+    com = pl.col("COMMISSION") - pl.when(KNOWN).then(pl.min_horizontal("AGREED COMMISSION", bill)).otherwise(bill)
+    fee = pl.when(KNOWN).then(pl.col("FIXED FEE") - pl.col("AGREED FIXED FEE")).otherwise(0.0)
+    over = (com + fee).round(2)
+    more = (over > TOLERANCE).fill_null(False)
+    # over by more than TOLERANCE together means that at least one of the two is over by more than half of it
+    why = pl.concat_str(pl.when(com > TOLERANCE / 2).then(pl.lit("Commission")), pl.when(fee > TOLERANCE / 2).then(pl.lit("Fixed fee")),
                         separator=" + ", ignore_nulls=True)
     return x.with_columns(
-        pl.when(com_over | fee_over).then(over.round(2)).alias("CHARGED MORE"), why.alias("WHY"),
-        pl.when(com_over | fee_over).then(pl.lit(MORE)).when(known).then(pl.lit(OK)).otherwise(pl.lit(UNKNOWN)).alias("RESULT"),
+        pl.when(more).then(over).alias("CHARGED MORE"), pl.when(more).then(why).alias("WHY"),
+        pl.when(more).then(pl.lit(MORE)).when(KNOWN).then(pl.lit(OK)).otherwise(pl.lit(UNKNOWN)).alias("RESULT"),
     ).select(pl.col(c).cast(t) for c, t in LINE_COLS.items()).sort("ORDER DATE", "LINE ID", nulls_last=True)
 
 
@@ -188,9 +192,6 @@ def ajio(raw: pl.DataFrame) -> Check:
                  pl.col("INVOICE VALUE").cast(F).alias("PAYOUT"),
                  pl.concat_list(_id(raw, "SELLER ORDER NO"), _id(raw, "CUST ORDER NO")).list.drop_nulls().alias("KEYS"))
     return Check("AJIO", _judge(x), pl.DataFrame(schema=EXTRA_COLS), judged=False)
-
-
-KNOWN = pl.col("AGREED COMMISSION").is_not_null() & pl.col("AGREED FIXED FEE").is_not_null()     # a rate was saved for the line
 
 
 def summary(c: Check) -> pl.DataFrame:

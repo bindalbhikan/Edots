@@ -53,8 +53,10 @@ def test_myntra_slab_is_the_seller_price_and_the_rate_is_on_what_the_customer_pa
         {"order": "less", "price": 502, "base": 499, "commission": 60},            # an incentive lowers it: fine
         {"order": "over", "price": 502, "base": 499, "commission": 124.75, "fixed": 25},
         {"order": "fee", "price": 400, "base": 400, "commission": 40, "fixed": 25},
+        {"order": "sale", "price": 502, "base": 499, "commission": 110, "fixed": 2},          # more commission, less fixed fee: less in all
     ]))
-    assert {k: v["RESULT"] for k, v in c.items()} == {"ok": rules.OK, "less": rules.OK, "over": rules.MORE, "fee": rules.MORE}
+    assert {k: v["RESULT"] for k, v in c.items()} == {"ok": rules.OK, "less": rules.OK, "over": rules.MORE, "fee": rules.MORE, "sale": rules.OK}
+    assert c["sale"]["WHY"] is None
     assert c["over"]["WHY"] == "Commission + Fixed fee" and c["fee"]["WHY"] == "Fixed fee"
     assert c["over"]["CHARGED MORE"] == pytest.approx(24.95 + 11.8, abs=0.02)
     assert c["ok"]["CHARGED MORE"] is None

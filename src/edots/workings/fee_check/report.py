@@ -96,14 +96,15 @@ def message(data: dict) -> str:
         m = data["months"][-1]
         return head + f"no calculator has this portal's rate; it kept {m['commission_pct']:.1f}% of the selling price on {m['month']} orders"
     over = data["over"]
-    text = head + f"{data['checked']:,} paid orders checked against the calculator's rates, "
-    text += f"{over['count']:,} charged more (₹{over['amount']:,.0f})" if over["count"] else "none charged more"
+    amount = f"{over['count']:,} charged more (₹{over['amount']:,.0f})" if over["count"] else "none charged more"
+    text = head + (f"{data['checked']:,} paid orders checked against the calculator's rates, {amount}" if data["checked"] else
+                   f"no order of a day with a saved rate is paid yet; against the rate printed on the bill {amount}" if data["portal"] == "FLIPKART" else
+                   "no order of a day with a saved rate is paid yet")
     notes = [f"{x['name']}: ₹{x['amount']:,.0f} on {x['orders']:,} orders" for x in data["extras"]]
     if notes:
         text += ". Not on the rate card: " + telegram.esc("; ".join(notes))
     if data["no_rate"]:
         text += f". ⚠️ {data['no_rate']:,} orders not checked, no rate saved for their day"
-        text += " (only that the bill matches the rate printed on it)" if data["portal"] == "FLIPKART" else ""
     return text
 
 
