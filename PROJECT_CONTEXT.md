@@ -16,7 +16,8 @@ Updated: 24 Dec 2026.
   GST. Checked sheet by sheet against the owner's hand-made reports; the first live run (24 Dec, November) gave the same figures. Open: the files still put on Drive by hand, the accountant's word.
 - Fee check and MIS net (24 Dec, owner: plan section 9 item 5, "the fees are in the calculators"): `workings/fee_check/`, made with the
   business report; `mis/fees.py` measures the MIS net on the same payments; Flipkart's rates are saved daily by `flipkart-listing-file`.
-  The Myntra and Flipkart rules were checked on real October and November payment files. Open: first live runs; AJIO has no rate anywhere.
+  Run live 24 Dec: Myntra's rates back-filled from 1 Jun 2026 and every order month since checked; the MIS measured on five channels.
+  Open: Flipkart's first judged orders (rates saved since 24 Dec); AJIO has no rate anywhere.
 - Order reconciliation (24 Dec, owner: plan section 9, item 2) is built: `run.py order-recon`, 11:30 AM daily, `docs/bots/order-recon.md`.
   The rules were checked on saved real reports; it has not run live yet. After the merge: Cloudflare deploy, then `/orderrecon dry`, then `/orderrecon`.
 - Return reconciliation (24 Dec, `return-recon`, 9 PM daily): returns delivered back that the ERP has no GRN for, every portal; reads only. The 9 AM

@@ -1,11 +1,12 @@
 """What each channel really paid in commission and shipping, for the MIS net figures: the fee check's own files
 (AGENT WORK/<PORTAL>/FEE CHECK/FEES <PORTAL>.parquet, written with every business report) matched to OMSGuru's order lines.
 
-A portal's bill and OMSGuru do not start from the same price (OMSGuru's Flipkart value holds the customer's delivery fee,
-its AJIO value is what AJIO pays, after its margin), so the rates are measured on OMSGuru's value, order by order:
+A portal's bill and OMSGuru do not start from the same price (OMSGuru's Flipkart and Myntra values hold what the customer
+pays the portal for delivery, its AJIO value is what AJIO pays, after its margin), so the rates are measured on OMSGuru's
+value, order by order:
 
-    commission %   commission and royalty of the matched orders / their OMSGuru value
-    shipping Rs    per unit, everything else the portal kept: OMSGuru value - paid out - commission
+    commission %   commission of the matched orders / their OMSGuru value
+    shipping Rs    per unit, everything else the portal kept (royalty and franchise fee too): OMSGuru value - paid out - commission
 
 Taxes the portal holds back (TCS, TDS) are credits, not a cost. A channel with under MIN_ORDERS matched orders has no rate.
 """
