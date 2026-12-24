@@ -1,0 +1,81 @@
+name: Reports - Orders master
+
+on:
+  # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's
+  # own schedule started runs late or not at all.
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Financial year, e.g. 2026-27 (several: 2025-26,2026-27) or all. Empty = this year, on Mondays the last one too"
+        default: ""
+      portal:
+        description: "Only these portals, e.g. MYNTRA,AJIO (empty = Myntra, Flipkart and AJIO)"
+        default: ""
+      quiet:
+        description: "1 = on Telegram only what could not be read (the daily run)"
+        default: ""
+      dry_run:
+        description: "1 = a trial: nothing on Telegram, Drive or the dashboard (the result is in the encrypted run output)"
+        default: ""
+
+concurrency:
+  group: orders-master
+  cancel-in-progress: false
+
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150   # Flipkart makes its settlement report in up to 45 minutes; a year of Myntra is a large workbook
+    env:
+      TZ: Asia/Kolkata
+      RUN_MODE: github-actions
+      # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
+      ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
+      # hyper log (core/hyperlog.py): the run's detailed log into Drive AGENT WORK/AGENT LOGS
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+      AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
+      # the product cost, as in the business report's profit and loss
+      COST_SHEET_ID: ${{ secrets.COST_SHEET_ID }}
+      FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
+      FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
+      # the AJIO ledger (SRM statement of accounts) of the days after the saved payment reports
+      SRM_USERNAME: ${{ secrets.SRM_USERNAME }}
+      SRM_PASSWORD: ${{ secrets.SRM_PASSWORD }}
+      CLAIMS_DUE_WAIT_MINUTES: ${{ vars.CLAIMS_DUE_WAIT_MINUTES }}
+      RETURNS_WAIT_MINUTES: ${{ vars.RETURNS_WAIT_MINUTES }}
+      PAYMENT_CLAIM_DAYS_MYNTRA: ${{ vars.PAYMENT_CLAIM_DAYS_MYNTRA }}
+      PAYMENT_CLAIM_DAYS_FLIPKART: ${{ vars.PAYMENT_CLAIM_DAYS_FLIPKART }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      # the Myntra sessions are read from the worker with the dashboard token
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+      # inputs reach the shell only as variables, never pasted into the script
+      IN_YEAR: ${{ inputs.year }}
+      IN_PORTAL: ${{ inputs.portal }}
+      IN_QUIET: ${{ inputs.quiet }}
+      IN_DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Run orders master
+        run: |
+          set -- ${IN_YEAR:+--year "$IN_YEAR"} ${IN_PORTAL:+--portal "$IN_PORTAL"} ${IN_QUIET:+--quiet}
+          if [ -n "$IN_DRY_RUN" ]; then set -- "$@" --no-telegram --no-upload; fi
+          bash scripts/github/ci_run.sh orders-master "$@"
+      - name: Upload run output (encrypted)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orders-master-${{ github.run_id }}
+          path: secure/
+          if-no-files-found: ignore
+          retention-days: 7

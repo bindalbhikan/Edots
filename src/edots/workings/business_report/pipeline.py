@@ -236,7 +236,7 @@ def in_transit_row(files: list[dict], raw: pl.DataFrame) -> list | None:
             "15th's fresh order report is in"]
 
 
-def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = ()) -> tuple:
+def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = (), *, all_returns: bool = False) -> tuple:
     frames = {f["name"]: read_any(f["path"]).with_columns(ACCOUNT=pl.lit(f["account"])) for f in files}
     # _order: the file's place (month, kind, account) as a number: a later file's line is newer
     get = lambda k: [frames[f["name"]].with_columns(_order=pl.lit(i)) for i, f in enumerate(files) if f["kind"] == k]  # noqa: E731
@@ -244,7 +244,7 @@ def build_myntra(files: list[dict], master: pl.DataFrame, missing: list[str] = (
     if not len(o):
         raise RuntimeError("no Myntra order report in PORTAL REPORTS")
     p = myntra.payments_pl(p)
-    raw = myntra.raw_data_pl(o, r, master, p)
+    raw = myntra.raw_data_pl(o, r, master, p, all_returns=all_returns)
     lg = log_rows(files, frames, {"ORDER": ("created on", myntra.pdt), "RETURN": ("return_created_date", myntra.pdt),
                                   "PAYMENT": ("Payment_Date", myntra.pdt)})
     lg.append(["Orders used", "ALL", "one row per order line", raw.height, "Order date", raw["ORDER DATE"].min(), raw["ORDER DATE"].max(), ""])
@@ -532,7 +532,8 @@ def _count(raw: pl.DataFrame, expr: pl.Expr) -> int:
     return int(raw.select(expr.fill_null(False).sum()).item())
 
 
-def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: date, *, include_earn_more: bool = True) -> tuple:
+def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: date, *, include_earn_more: bool = True,
+                   all_returns: bool = False) -> tuple:
     paths = lambda k: [f["path"] for f in files if f["kind"] == k]  # noqa: E731
     months_of = lambda *kinds: {mon(f["month"]) for f in files if f["kind"] in kinds}  # noqa: E731
     o, r, s = flipkart.read_orders(paths("ORDER")), flipkart.read_returns(paths("RETURN")), flipkart.read_settled(paths("PAYMENT"))
@@ -545,7 +546,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
         raise RuntimeError("no Flipkart order or sales report in PORTAL REPORTS")
     if not o.height:
         o = pl.DataFrame({"order_item_id": []}, schema={"order_item_id": pl.Utf8})
-    raw = flipkart.raw_data(o, r, master, s, cats, tax, monthly)
+    raw = flipkart.raw_data(o, r, master, s, cats, tax, monthly, all_returns=all_returns)
     lines = oms.read(paths("OMSGURU"))
     no_orders = months_of("SALES", "MONTHLY") - months_of("ORDER")
     raw, added = flipkart_with_oms(raw, lines, master, cats, no_orders)
@@ -557,7 +558,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     lacking = raw.filter(~in_have & late)
     raw = raw.filter(in_have & late).with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
-    part = pl.select(pl.when(is_ret).then(flipkart.returned_units(raw, r)).otherwise(0.0)).to_series()
+    part = pl.select(pl.when(is_ret).then(flipkart.returned_units(raw, r, all_returns)).otherwise(0.0)).to_series()
     raw, split = split_part(raw, part, raw["FINAL STATUS"], flipkart.MONEY, flipkart.RETURN_COLS, rest="Delivered")
     lg = log_rows(files, by_file(o, r, s, tax, monthly, lines),
                   {"ORDER": ("order_date", flipkart.pdt), "RETURN": ("return_approval_date", flipkart.pdt),
@@ -638,14 +639,14 @@ def present_expr(c: str) -> pl.Expr:
     return pl.col(c).is_not_null() & ~pl.col(c).cast(pl.Float64, strict=False).is_nan().fill_null(False)
 
 
-def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date) -> tuple:
+def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date, *, all_returns: bool = False) -> tuple:
     paths = lambda k: [f["path"] for f in files if f["kind"] == k]  # noqa: E731
     o, r, p = ajio.read(paths("ORDER")), ajio.read(paths("RETURN")), ajio.read(paths("PAYMENT"))
     if not o.height:
         raise RuntimeError("no AJIO order report in PORTAL REPORTS")
     start = mon(first)
     monthly = ajio.read_monthly(paths("MONTHLY"))
-    raw = ajio.raw_data(o, r, p, master, cats, monthly)
+    raw = ajio.raw_data(o, r, p, master, cats, monthly, all_returns=all_returns)
     raw = raw.filter(from_month(start))
     lines = oms.read(paths("OMSGURU"))
     raw, changed = ajio_with_oms(raw, lines, master, cats)
@@ -683,7 +684,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date)
     cancel = pl.select(pl.when(not_cancelled).then(ajio.cancelled_units(raw, o)).otherwise(0.0)).to_series()
     raw, cancel_split = split_part(raw, cancel, "Cancelled", money, ajio.RETURN_COLS)
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
-    returned = pl.select(pl.when(is_ret).then(ajio.returned_units(raw, r)).otherwise(0.0)).to_series()
+    returned = pl.select(pl.when(is_ret).then(ajio.returned_units(raw, r, all_returns)).otherwise(0.0)).to_series()
     raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS, rest="Delivered")
     lg.append(["Counted by quantity", "-", f"{return_split:,} lines returned in part, {cancel_split:,} cancelled in part", return_split + cancel_split, "-", None, None,
                "every count sums QTY; a line of which only some units came back or were cancelled is two rows of the same order line, money shared by quantity"])

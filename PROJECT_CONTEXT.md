@@ -2,6 +2,9 @@
 
 Updated: 24 Dec 2026.
 
+- Yearly orders master (24 Dec, owner): new working `orders-master` (1 PM daily, `docs/bots/orders-master.md`) and Numbers > Orders master: every order of
+  the financial year on one line, a workbook for Myntra, Flipkart and AJIO each, with a SUMMARY by month. Its rules were checked offline on real
+  November 2026 files (Myntra DBCC, Flipkart) and 20 months of AJIO. Open: the first live runs; Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file
   puts what is past it on TOO LATE. Checked by replaying three order months of Myntra MAIN. Open: the owner's word on how an order never

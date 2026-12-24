@@ -5,7 +5,7 @@ for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, 
 (`src/edots/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-24.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-25.<!-- /AUTO:synced -->
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
 > name is left in the code: Python package `edots`, app `com.bindal.edots`, variables

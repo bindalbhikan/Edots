@@ -16,9 +16,9 @@ Rules: recon.py.
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
-
 
 from ..core import dashboard, telegram
 from ..core.drive import API, agent_folder, spf_master
@@ -70,13 +70,10 @@ def line_id(v) -> str:
     return text[:-2] if text.endswith(".0") else text
 
 
-def back_of(path: Path) -> dict[str, str]:
-    """order line id -> the SPF master's FINAL RETURN STATUS (myntra_spf.pipeline.final_status), from every sheet of
-    the master with an order_line_id heading (the account sheets and the in-transit ones)."""
+def myntra_master_rows(path: Path) -> Iterator[tuple[str, dict]]:
+    """(order line id, row) of every sheet of a Myntra SPF master with an order_line_id heading (the account sheets and the
+    in-transit ones)."""
     from python_calamine import CalamineWorkbook
-
-    from ..myntra_spf.pipeline import final_status
-    out: dict[str, str] = {}
     wb = CalamineWorkbook.from_path(str(path))
     for name in wb.sheet_names:
         rows = iter(wb.get_sheet_by_name(name).to_python(skip_empty_area=False))
@@ -89,10 +86,14 @@ def back_of(path: Path) -> dict[str, str]:
             continue
         for values in rows:
             r = dict(zip(head, values))
-            key = line_id(r.get("order_line_id"))
-            if key:
-                out[key] = final_status(r)
-    return out
+            if key := line_id(r.get("order_line_id")):
+                yield key, r
+
+
+def back_of(path: Path) -> dict[str, str]:
+    """order line id -> the SPF master's FINAL RETURN STATUS (myntra_spf.pipeline.final_status)."""
+    from ..myntra_spf.pipeline import final_status
+    return {key: final_status(r) for key, r in myntra_master_rows(path)}
 
 
 def myntra_back(out_dir: Path) -> dict[str, str] | None:
@@ -105,15 +106,11 @@ def myntra_back(out_dir: Path) -> dict[str, str] | None:
         return None
 
 
-def ajio_back_of(path: Path) -> dict[str, str]:
-    """"Cust Order No|Seller SKU" -> the AJIO SPF master's return result of the line, by the SPF bot's own rules
-    (ajio_spf.claims): "Return Received" (is_received), "Not Picked Up" (the courier never picked it up from the
-    customer, or the pickup was cancelled: nothing for AJIO to pay), "Claim Raised" (not back, and the SPF bot or the
-    team already raised its ticket: no new claim to raise) or "" (on its way or lost: not back, no ticket)."""
+def ajio_master_rows(path: Path) -> Iterator[tuple[str, dict]]:
+    """("Cust Order No|Seller SKU", row) of the AJIO SPF master's return sheets."""
     from python_calamine import CalamineWorkbook
 
-    from ..ajio_spf.claims import has_ticket, is_cancelled, is_received, not_picked, txt
-    out: dict[str, str] = {}
+    from ..ajio_spf.claims import txt
     wb = CalamineWorkbook.from_path(str(path))
     for name in AJIO_SHEETS:
         if name not in wb.sheet_names:
@@ -126,10 +123,22 @@ def ajio_back_of(path: Path) -> dict[str, str]:
             r = dict(zip(head, values))
             order, sku = txt(r.get("Cust Order No")), txt(r.get("SELLER SKU"))
             if order and sku:
-                out[f"{order}|{sku}"] = ("Return Received" if is_received(r)
-                                         else "Not Picked Up" if not_picked(r) or is_cancelled(r)
-                                         else "Claim Raised" if has_ticket(r) else "")
-    return out
+                yield f"{order}|{sku}", r
+
+
+def ajio_result(r: dict) -> str:
+    """The AJIO SPF master's return result of a row, by the SPF bot's own rules (ajio_spf.claims): "Return Received"
+    (is_received), "Not Picked Up" (the courier never picked it up from the customer, or the pickup was cancelled: nothing for
+    AJIO to pay), "Claim Raised" (not back, and the SPF bot or the team already raised its ticket: no new claim to raise) or ""
+    (on its way or lost: not back, no ticket)."""
+    from ..ajio_spf.claims import has_ticket, is_cancelled, is_received, not_picked
+    return ("Return Received" if is_received(r) else "Not Picked Up" if not_picked(r) or is_cancelled(r)
+            else "Claim Raised" if has_ticket(r) else "")
+
+
+def ajio_back_of(path: Path) -> dict[str, str]:
+    """"Cust Order No|Seller SKU" -> the line's return result (ajio_result)."""
+    return {key: ajio_result(r) for key, r in ajio_master_rows(path)}
 
 
 def ajio_back(out_dir: Path) -> dict[str, str] | None:

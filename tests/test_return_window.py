@@ -14,6 +14,8 @@ def test_flipkart_window():
     month = pl.DataFrame({"oi": ["1", "2", "3", "4"], "_om": [datetime(2026, 10, 1)] * 4})
     got = flipkart.windowed_returns(returns, month)
     assert got["oi"].to_list() == ["1", "2"]         # the 15th is out; a cancelled return is out
+    # the daily claims list and the orders master follow an order to its end
+    assert flipkart.windowed_returns(returns, month, all_returns=True)["oi"].to_list() == ["1", "2", "3"]
 
 
 def test_ajio_window():
@@ -23,6 +25,7 @@ def test_ajio_window():
     month = pl.DataFrame({"key": ["A|s", "B|s", "C|s"], "_om": [datetime(2026, 10, 1)] * 3})
     got = ajio.windowed_rtv(rtv, month)
     assert got["Cust Order No"].to_list() == ["B"]   # before the order month and after the 14th are out
+    assert ajio.windowed_rtv(rtv, month, all_returns=True)["Cust Order No"].to_list() == ["B", "C"]
 
 
 def test_months_without_their_return_reports_are_not_known():

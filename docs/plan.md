@@ -196,6 +196,7 @@ public file: they are in each portal's PAYMENT RECON workbook on Drive.
 | 6 | Reorder list | 🟡 `reorder` is built (W12, `docs/bots/reorder.md`), not run on live data yet | check the first live list | the days a style takes to make; the pieces already being made |
 | 7 | Penalties and notices | 🟡 `notices` built 24 Dec 2026: daily 11 AM, Numbers > Penalties | AJIO notices and ratings; Flipkart's notification list | AJIO capture |
 | 8 | GST and TCS / TDS file | 🟡 `gst` is built (W13, `docs/bots/gst.md`): the owner's hand-made GST REPORT sheet for sheet, with a portal wise, GSTIN wise and TCS / TDS summary | downloading the hand-made report's portal files by itself (no API call known yet) | the accountant's word on the format |
+| 9 | Yearly orders master | 🟡 built 24 Dec 2026 (`orders-master`, 1 PM daily, `docs/bots/orders-master.md`): every order of the financial year on one line, a workbook with a SUMMARY for Myntra, Flipkart and AJIO each, dashboard "Orders master" | check the first live files with the owner | Flipkart's ticket ids; a payment report for the other portals |
 
 **Item 1, before any of its lists goes to a portal:**
 

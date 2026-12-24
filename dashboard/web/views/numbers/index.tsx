@@ -15,6 +15,7 @@ import { BankPage } from './bank.tsx';
 import { GstPage } from './gst.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
 import { NoticesPage } from './notices.tsx';
+import { OrdersMasterPage } from './orders-master.tsx';
 import { OrdersPage } from './orders.tsx';
 import { Fresh } from './parts.tsx';
 import { PaymentsPage } from './payments.tsx';
@@ -30,6 +31,7 @@ const remembered = () => { try { return localStorage.getItem(LAST); } catch { re
 const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactNode; at?: (n: All) => string | undefined; monthly?: boolean }> = {
   sale: { has: (n) => n.sale, view: (n) => <SalePage sale={n.sale!} today={n.sale_today} />, at: (n) => n.sale?.published_at },
   orders: { has: (n) => n.order_recon, view: (n) => <OrdersPage recon={n.order_recon!} />, at: (n) => n.order_recon?.published_at },
+  'orders-master': { has: (n) => n.orders_master_myntra || n.orders_master_flipkart || n.orders_master_ajio, view: (n) => <OrdersMasterPage of={[n.orders_master_myntra, n.orders_master_flipkart, n.orders_master_ajio].filter((o) => o != null)} /> },
   vms: { has: (n) => n.vms || n.vms_erp, view: (n) => <VmsPage vms={n.vms} erp={n.vms_erp} /> },
   'ajio-tat': { has: (n) => n.ajio_tat, view: (n) => <AjioTatPage tat={n.ajio_tat!} />, at: (n) => n.ajio_tat?.published_at },
   'ajio-spf': { has: (n) => n.ajio_spf, view: (n) => <AjioSpfPage spf={n.ajio_spf!} />, at: (n) => n.ajio_spf?.published_at },

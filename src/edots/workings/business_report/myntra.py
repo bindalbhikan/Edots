@@ -112,7 +112,9 @@ def month_end_status(rtype, event, st, month) -> "pl.Expr":
               .when(st == "F").then(pl.lit("Cancel")).otherwise(pl.lit("Complete")))
 
 
-def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
+def raw_data_pl(o, r, m, p, *, all_returns: bool = False) -> "pl.DataFrame":
+    """One row per order line. all_returns: a return counts whenever it came, not only up to the next month's 14th (the orders
+    master and the daily claim list, which follow an order to its end; the monthly report keeps its window)."""
     import polars as pl
 
     o = (o.with_columns(pids(pl.col("order line id")).alias("order line id"))
@@ -134,15 +136,19 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
                            pdt(pl.col("created on")).dt.truncate("1mo").alias("_om"))
     r = (r.join(order_month, left_on="order_line_id", right_on="_oli", how="inner")
           .filter((pl.col("EVENT DATE") >= pl.col("_om"))
-                  & (pl.col("EVENT DATE") < pl.col("_om").dt.offset_by("1mo").dt.offset_by("14d")))
+                  & (pl.lit(all_returns) | (pl.col("EVENT DATE") < pl.col("_om").dt.offset_by("1mo").dt.offset_by("14d"))))
           .drop("_om"))
+    for c in ("return_tracking_number", "forward_tracking_number"):
+        if c not in r.columns:
+            r = r.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     r = (r.with_row_index("_row").sort(["_order", "EVENT DATE", "_row"], nulls_last=False)
           .unique(subset=["order_line_id"], keep="last", maintain_order=True))
     ret = r.select(pl.col("order_line_id").alias("_oli"), pl.col("type").alias("_rtype"),
                    pl.col("return_reason").alias("_rreason"), pl.col("order_rto_date").alias("_rrto"),
                    pl.col("return_created_date").alias("_rcreated"), pl.col("return_id").alias("_rid"),
                    pl.col("status").alias("_rstatus"), pl.col("refunded_date").alias("_rrefunded"),
-                   pl.col("EVENT DATE").alias("_revent"))
+                   pl.col("EVENT DATE").alias("_revent"), pl.col("return_tracking_number").alias("_rawb"),
+                   pl.col("forward_tracking_number").alias("_rfwd"))
 
     pay = []
     if p.height:
@@ -160,6 +166,9 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
             pl.col("Settled_Amount").sum().alias("NOD"))
         pay = [f.filter(pl.col("order_line_id").is_not_null()).rename({"order_line_id": "_oli"}) for f in (fwd, rev, nod)]
 
+    for c in ("seller order id", "order tracking number", "fmpu date"):
+        if c not in o.columns:
+            o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     status_names = {"C": "Complete", "F": "Cancelled", "RTO": "RTO", "SH": "Shipped", "PK": "Packed", "WP": "WP"}
     d = o.select(
         pl.col("ACCOUNT"),
@@ -176,7 +185,8 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         pl.col("order status").alias("_st"), pl.col("cancellation reason").alias("_canc"),
         pdt(pl.col("delivered on")).dt.truncate("1d").alias("_delivered"),
         pdt(pl.col("cancelled on")).dt.truncate("1d").alias("_cancelled"),
-        pdt(pl.col("rto creation date")).alias("_orto"),
+        pdt(pl.col("rto creation date")).alias("_orto"), pdt(pl.col("fmpu date")).dt.truncate("1d").alias("_picked"),
+        pl.col("seller order id").alias("_soid"), pl.col("order tracking number").alias("_awb"),
         pl.col("courier code").alias("_courier"), pl.col("city").alias("_city"), pl.col("state").alias("_state"))
     d = d.with_columns(_month(pl.col("ORDER DATE")).alias("ORDER MONTH"))
     d = (d.join(by_code, left_on="MYNTRA SKU CODE", right_on="_code", how="left", nulls_equal=False)
@@ -242,7 +252,10 @@ def raw_data_pl(o, r, m, p) -> "pl.DataFrame":
         pl.col("FWD_LOGISTICS").alias("FWD LOGISTICS"),
         pl.col("TAX").alias("TCS + TDS"), pl.col("OTHER_CHARGES").alias("OTHER FWD CHARGES"), pl.col("REV_SETTLED").alias("REVERSE SETTLED AMT"),
         pl.col("REV_DATE").alias("REVERSE PAYMENT DATE"), pl.col("REV_LOGISTICS").alias("RETURN LOGISTICS FEE"),
-        pl.col("NOD").alias("SPF / NOD AMT"), "NET SETTLEMENT", "PAYMENT STATUS")
+        pl.col("NOD").alias("SPF / NOD AMT"), "NET SETTLEMENT", "PAYMENT STATUS",
+        # not in the workbook (RAW_COLS): what the orders master finds a parcel by
+        pl.col("_picked").alias("PICKED UP DATE"), pl.col("_soid").alias("SELLER ORDER ID"),
+        pl.coalesce(pl.col("_awb"), pl.col("_rfwd")).alias("FWD AWB"), pl.col("_rawb").alias("RETURN AWB"))
     return out.sort(["ORDER DATE", "ACCOUNT"], nulls_last=True, maintain_order=True)
 
 RAW_COLS = ["ACCOUNT", "ORDER DATE", "ORDER MONTH", "STORE ORDER ID", "ORDER RELEASE ID", "ORDER LINE ID",

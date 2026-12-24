@@ -37,6 +37,7 @@
   erp-oms-return  8 PM: a return booked in the ERP accepted in OMSGuru, as Good  python run.py erp-oms-return --help
   return-recon    9 PM: returns delivered per the portal that the warehouse never booked in  python run.py return-recon --help
   claims-due 12 PM: Myntra and Flipkart claims still inside their 7 days  python run.py claims-due --help
+  orders-master 1 PM: every order of the financial year on one line, a workbook for each portal  python run.py orders-master --help
   bank-match 7 PM, when a file is new: what the portals say they paid vs the Tally bank file  python run.py bank-match --help
   portal-reports 2nd (+ fresh 15th): last month's order + payment reports into PORTAL REPORTS  python run.py portal-reports --help
   portal-sale 5:30 PM daily, real sale per order date with its returns + cancels  python run.py portal-sale --help
@@ -79,6 +80,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "portal-sale": "edots.workings.portal_sale.pipeline",
         "business-report": "edots.workings.business_report.pipeline",
         "claims-due": "edots.workings.claims_due.pipeline",
+        "orders-master": "edots.workings.orders_master.pipeline",
         "bank-match": "edots.workings.bank_match.pipeline",
         "myntra-grouping": "edots.workings.myntra_grouping.pipeline",
         "ticket-followup": "edots.workings.ticket_followup.pipeline",

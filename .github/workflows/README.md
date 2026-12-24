@@ -22,6 +22,7 @@ sale, morning, evening, weekly, monthly and business reports.
 | Business reporting | `business-report.yml` |
 | Bank match | `bank-match.yml` |
 | Claims to raise in time | `claims-due.yml` |
+| Orders master (every order of the year, a file for each portal) | `orders-master.yml` |
 | Dead stock | `deadstock.yml` |
 | Reorder list | `reorder.yml` |
 | GST, TCS and TDS | `gst.yml` |

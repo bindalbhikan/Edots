@@ -786,6 +786,40 @@
       }
     }
   },
+  "ordersmaster": {
+    "workflow": "orders-master.yml",
+    "inputs": [
+      "year",
+      "portal",
+      "dry_run",
+      "quiet"
+    ],
+    "about": "Yearly orders master now: every order of a financial year on one line, an Excel for each portal (Myntra, Flipkart, AJIO) in Drive with a SUMMARY sheet by month: cancelled, RTO, delivered or customer return, received back or not, paid or unpaid, ticket and claim, every amount, profit or loss against the cost. Nothing is sent to a portal. inputs: year=2026-27 or all (empty = this year), portal=MYNTRA,FLIPKART,AJIO, dry_run=1 for a trial that saves and sends nothing, quiet=1 for no Telegram message unless something failed",
+    "auto": true,
+    "chat": false,
+    "fields": {
+      "year": {
+        "description": "Financial year, e.g. 2026-27 (several: 2025-26,2026-27) or all. Empty = this year, on Mondays the last one too",
+        "default": "",
+        "type": "string"
+      },
+      "portal": {
+        "description": "Only these portals, e.g. MYNTRA,AJIO (empty = Myntra, Flipkart and AJIO)",
+        "default": "",
+        "type": "string"
+      },
+      "dry_run": {
+        "description": "1 = a trial: nothing on Telegram, Drive or the dashboard (the result is in the encrypted run output)",
+        "default": "",
+        "type": "string"
+      },
+      "quiet": {
+        "description": "1 = on Telegram only what could not be read (the daily run)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "bankmatch": {
     "workflow": "bank-match.yml",
     "inputs": [

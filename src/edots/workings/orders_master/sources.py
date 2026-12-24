@@ -1,0 +1,221 @@
+"""What the orders master reads: a portal's order lines from the year's first month to today, and what we know of them ourselves.
+
+    order lines    the months saved in PORTAL REPORTS, given to the business report's own builders (business_report/pipeline.py),
+                   and the days after them: the 9 AM batch's order and return reports with the portal's own settlements
+                   (claims_due/sources.py; AJIO: the batch's reports and the SRM ledger). Live days that cannot be read are
+                   named and the lines end at the saved months.
+    received       the warehouse's GRN lines (ERP TO OMSGURU RETURN.xlsx) and the SPF masters
+    tickets        the SPF masters, then TICKET MASTER.xlsx
+"""
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import polars as pl
+
+from ..business_report import pipeline as report
+from ..business_report.workbook import add_months
+from ..claims_due import sources as live
+from ..core import daily_reports
+from ..core.drive import agent_folder, spf_master
+from ..payment_recon.report import AJIO_MASTER, SPF_MASTER, ajio_master_rows, ajio_result, line_id, myntra_master_rows
+from ..return_recon import recon as returns
+from ..return_recon import sources as return_sources
+
+log = logging.getLogger("bindal.orders_master")
+
+SJIT_MASTER = "MYNTRA SJIT SPF MASTER.xlsx"
+MYNTRA_WINDOW = {"delivered": 7, "from": 60, "to": 120}     # days a lost return can be claimed in (myntra_spf.pipeline.claim_status)
+
+
+@dataclass
+class Lines:
+    raw: pl.DataFrame                                   # RAW DATA of the business report, every return counted whenever it came
+    behind: list[str] = field(default_factory=list)     # accounts judged by themselves: their data ends earlier than the others'
+    stale: bool = False                                 # all of it ends at the saved months
+
+
+@dataclass
+class Ours:
+    """What we know of the portal's lines ourselves. None: the source was not read, so nothing is judged by it."""
+    masters: pl.DataFrame | None = None                 # SPF masters: KEY, BACK, TICKET, TICKET STATUS, OPENS, LAST
+    register: returns.Register | None = None
+    first_grn: date | None = None
+    tickets: pl.DataFrame | None = None                 # TICKET MASTER: ORDER, TICKET, TICKET STATUS, RAISED
+
+
+MASTER_SCHEMA = {"KEY": pl.Utf8, "BACK": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "OPENS": pl.Date, "LAST": pl.Date}
+TICKET_SCHEMA = {"ORDER": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "RAISED": pl.Date}
+
+
+def why(exc: BaseException) -> str:
+    return (str(exc).splitlines() or [type(exc).__name__])[0][:140]
+
+
+def by_place(files: list[dict]) -> list[dict]:
+    """Oldest first: the builders take a later file's line as the newer one."""
+    return sorted(files, key=lambda f: (f["month"], f["kind"], f["account"]))
+
+
+def last_saved(files: list[dict], kind: str, account: str = "") -> str:
+    months = [f["month"] for f in files if f["kind"] == kind and f["account"] == account and not f["partial"]]
+    return f"{max(months):%b %Y}" if months else "none"
+
+
+# ------------------------------------------------------------------ the order lines
+
+def myntra(first: date, today: date, dest: Path, notes: list[str], master: pl.DataFrame) -> Lines:
+    from ..portals import myntra as mp
+    files = report.portal_files("MYNTRA", first, add_months(live.month_start(today), -1), kinds={"ORDER", "RETURN", "PAYMENT"})
+    use, behind = list(files), []
+    for account in mp.ACCOUNTS:
+        try:
+            use += live.myntra_account(account, files, today, dest, notes)
+        except Exception as exc:  # noqa: BLE001 - its saved months still count
+            log.exception("Myntra %s: the days after the saved months not read", account)
+            behind.append(account)
+            notes.append(f"Myntra {account}: only the saved months, orders to {last_saved(files, 'ORDER', account)} ({why(exc)})")
+    rep, _ = report.build_myntra(by_place(use), master, all_returns=True)
+    return Lines(rep.raw, behind)
+
+
+def flipkart(first: date, today: date, dest: Path, notes: list[str], master: pl.DataFrame) -> Lines:
+    start = max(first, report.START["FLIPKART"])
+    files = report.portal_files("FLIPKART", start, add_months(live.month_start(today), -1))
+    use, stale = list(files), False
+    try:
+        use += live.flipkart_live(files, today, dest, notes)
+    except Exception as exc:  # noqa: BLE001 - the saved months still count
+        stale = True
+        log.exception("Flipkart: the days after the saved months not read")
+        notes.append(f"Flipkart: only the saved months, orders to {last_saved(files, 'ORDER')} ({why(exc)})")
+    return Lines(report.build_flipkart(by_place(use), master, {}, start, include_earn_more=False, all_returns=True).raw, stale=stale)
+
+
+def ajio_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:
+    """AJIO's files for the days after the saved months: the 9 AM batch's order and return reports, the SRM ledger's payments."""
+    from ..portal_monthly.pipeline import ajio_payments
+    this, out = live.month_start(today), []
+    for kind, name in (("orders", "ORDER"), ("returns", "RETURN")):
+        saved = [f["month"] for f in files if f["kind"] == name and not f["partial"]]
+        start = add_months(max(saved), 1) if saved else this
+        got = daily_reports.read("AJIO", kind, start, today, dest / kind)
+        if got.through is None or got.through < today - timedelta(days=1 + live.STALE_DAYS):
+            raise RuntimeError(f"no fresh {name.lower()} report of the 9 AM batch")
+        if early := [d for d in got.missing if d < got.through]:
+            notes.append(f"AJIO {kind}: no saved report for {daily_reports.missing_text(early)}")
+        out += [live.entry(f.path, this, name, "", today) for f in reversed(got.files) if f.path.stat().st_size]   # oldest first
+    for a, b in live.open_periods(files, "", today, today):
+        folder = dest / f"ledger_{a:%Y-%m}"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            out.append(live.entry(ajio_payments(a, b, folder), a, "PAYMENT", "", today))
+        except Exception as exc:  # noqa: BLE001 - the builder calls the payment of these months not known
+            log.exception("AJIO ledger of %s not read", a)
+            notes.append(f"AJIO: no payments of {a:%b %Y} ({why(exc)}): not known for the orders waiting for them")
+    return out
+
+
+def ajio(first: date, today: date, dest: Path, notes: list[str], master: pl.DataFrame) -> Lines:
+    start = max(first, report.START["AJIO"])
+    files = report.portal_files("AJIO", start, add_months(live.month_start(today), -1))
+    use, stale = list(files), False
+    try:
+        use += ajio_live(files, today, dest, notes)
+    except Exception as exc:  # noqa: BLE001 - the saved months still count
+        stale = True
+        log.exception("AJIO: the days after the saved months not read")
+        notes.append(f"AJIO: only the saved months, orders to {last_saved(files, 'ORDER')} ({why(exc)})")
+    return Lines(report.build_ajio(by_place(use), master, {}, start, all_returns=True).raw, stale=stale)
+
+
+LINES: dict[str, Callable[[date, date, Path, list[str], pl.DataFrame], Lines]] = {"MYNTRA": myntra, "FLIPKART": flipkart, "AJIO": ajio}
+
+
+# ------------------------------------------------------------------ what we know ourselves
+
+def _ticket(r: dict) -> tuple[str, str]:
+    """(ticket id, its status) of a master's row; a TICKET ID that is no id ("Unable To Raise Ticket") is the status instead."""
+    text = line_id(r.get("TICKET ID"))
+    if text and not any(c.isdigit() for c in text):
+        return "", text.upper() if len(text) > 4 else ""        # "#N/A", "NA", "-": nothing
+    return text, str(r.get("STATUS") or "").strip().upper()
+
+
+def myntra_masters(paths: list[Path]) -> pl.DataFrame:
+    """The returns of the Myntra SPF masters, one row per order line (a later file's row wins). BACK: the master's FINAL RETURN
+    STATUS (final_status). OPENS / LAST: the days its loss can be claimed in; none for SJIT and FBM, claimed by other rules."""
+    from ..myntra_spf.pipeline import final_status, not_worked
+    out = {}
+    for path in paths:
+        for key, r in myntra_master_rows(path):
+            back = return_sources.to_date(r.get("deliver_to_seller_date"))
+            made = return_sources.to_date(r.get("return_created_date"))
+            opens = back or (made + timedelta(days=MYNTRA_WINDOW["from"]) if made else None)
+            last = back + timedelta(days=MYNTRA_WINDOW["delivered"]) if back else made + timedelta(days=MYNTRA_WINDOW["to"]) if made else None
+            out[key] = (key, final_status(r), *_ticket(r), *((None, None) if not_worked(r) else (opens, last)))
+    return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
+
+
+def ajio_masters(paths: list[Path]) -> pl.DataFrame:
+    """The returns of the AJIO SPF master by "Cust Order No|Seller SKU"; AJIO gives no last date we know of."""
+    out = {}
+    for path in paths:
+        for key, r in ajio_master_rows(path):
+            out[key] = (key, ajio_result(r), *_ticket(r), None, None)
+    return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
+
+
+def ticket_master(path: Path, portal: str) -> pl.DataFrame:
+    """The portal's tickets of TICKET MASTER.xlsx, one per order: an SPF ticket before any other, then the newest."""
+    from ..core.tables import pany_date, read_excel_text
+    text = lambda c: pl.col(c).cast(pl.Utf8).str.strip_chars()  # noqa: E731
+    return (read_excel_text(path, "ALL").filter((text("PORTAL") == portal) & (text("ORDER ID").fill_null("") != ""))
+            .select(text("ORDER ID").alias("ORDER"), text("TICKET ID").alias("TICKET"), text("STATUS").str.to_uppercase().alias("TICKET STATUS"),
+                    pany_date(pl.col("RAISED ON")).dt.date().alias("RAISED"), (text("TYPE") == "SPF").fill_null(False).alias("_spf"))
+            .sort(["_spf", "RAISED"], descending=[True, True], nulls_last=True, maintain_order=True)
+            .unique("ORDER", keep="first", maintain_order=True).select(list(TICKET_SCHEMA)).cast(TICKET_SCHEMA))  # type: ignore[arg-type]
+
+
+def register(dest: Path) -> tuple[returns.Register, date]:
+    """The warehouse's GRN lines, only when they are of the last two days."""
+    from ..erp_oms_return.pipeline import FILE
+    root = agent_folder()
+    path = root.download(FILE, dest / FILE) if root else None
+    if path is None:
+        raise RuntimeError(f"{FILE} is not in AGENT WORK")
+    return_sources.fresh(FILE, root.children()[FILE].get("modifiedTime"), datetime.now())
+    return return_sources.grn_register(path)
+
+
+def ours(portal: str, dest: Path, notes: list[str]) -> Ours:
+    """Each source by itself: one that cannot be read is named, and nothing is called not received or without a ticket by it."""
+    from ..ticket_followup.pipeline import MASTER as TICKETS
+    out = Ours()
+    try:
+        out.register, out.first_grn = register(dest)
+    except Exception as exc:  # noqa: BLE001
+        log.exception("The GRN lines were not read")
+        notes.append(f"The warehouse's GRN lines were not read ({why(exc)}): pieces received are known from the portal masters only")
+    masters = {"MYNTRA": ((SPF_MASTER, SJIT_MASTER), myntra_masters), "AJIO": ((AJIO_MASTER,), ajio_masters)}.get(portal)
+    if masters:
+        try:
+            paths = [spf_master(name).download(dest / name) for name in reversed(masters[0])]      # the main master wins
+            out.masters = masters[1](paths)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("%s SPF master not read", portal)
+            notes.append(f"{portal.title()} SPF master not read ({why(exc)}): its tickets and received returns are missing")
+        try:
+            root = agent_folder()
+            path = root.download(TICKETS, dest / TICKETS) if root else None
+            if path is None:
+                raise RuntimeError(f"{TICKETS} is not in AGENT WORK")
+            out.tickets = ticket_master(path, portal)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("TICKET MASTER not read")
+            notes.append(f"{TICKETS} not read ({why(exc)}): only the SPF master's tickets are shown")
+    return out

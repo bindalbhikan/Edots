@@ -232,7 +232,6 @@ const COMMANDS = {
                       return { ...(portals[0] && { portals: portals[0].toUpperCase() }),
                                ...(months[0] && { from: months[0] }), ...(months[1] && { to: months[1] }) };
                     } },
-  // what the portals say they paid against the owner's Tally bank file (owner, 24 Dec 2026)
   // Myntra and Flipkart claims still inside their 7 days after the settlement (owner, 24 Dec 2026)
   claimsdue: { workflow: "claims-due.yml", icon: "⏳", name: "Claims to raise in time", portal: "reports", minutes: 20,
                examples: ["/claimsdue dry", "/claimsdue"],
@@ -241,6 +240,20 @@ const COMMANDS = {
                  if (args.length === 1 && args[0].toLowerCase() === "dry") return { dry_run: "1" };
                  return "Use /claimsdue or /claimsdue dry";
                } },
+  // every order of a financial year on one line, a workbook for each portal (owner, 24 Dec 2026)
+  ordersmaster: { workflow: "orders-master.yml", icon: "📒", name: "Orders master", portal: "reports", minutes: 30,
+                  examples: ["/ordersmaster", "/ordersmaster 2025-26", "/ordersmaster all", "/ordersmaster ajio"],
+                  inputs: (args) => {
+                    const out = {};
+                    for (const a of args.map((x) => x.toLowerCase())) {
+                      if (a === "dry" && !out.dry_run) out.dry_run = "1";
+                      else if (/^(all|20\d\d-\d\d)$/.test(a) && !out.year) out.year = a;
+                      else if (/^(myntra|flipkart|ajio)$/.test(a) && !out.portal) out.portal = a.toUpperCase();
+                      else return "Use /ordersmaster, with a year (2025-26 or all), a portal (myntra, flipkart, ajio) or dry";
+                    }
+                    return out;
+                  } },
+  // what the portals say they paid against the owner's Tally bank file (owner, 24 Dec 2026)
   bankmatch: { workflow: "bank-match.yml", icon: "🏦", name: "Bank match", portal: "reports", minutes: 4,
                examples: ["/bankmatch dry", "/bankmatch"],
                inputs: (args) => {
@@ -398,6 +411,8 @@ const SCHEDULE = [
   { id: "orderrecon", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "orderrecon" },
   // the settlements up to today, after the 9 AM batch: a claim has only 7 days (owner, 24 Dec 2026)
   { id: "claimsdue", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "claimsdue" },
+  // on the 9 AM batch and after the claims list; a message only when something could not be read (owner, 24 Dec 2026)
+  { id: "ordersmaster", ist: "1:00 PM daily", cron: "30 7 * * *", cmd: "ordersmaster", inputs: { quiet: "1" } },
   { id: "sla-noon", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
   // Myntra colour grouping, every 3 days (office PC: myntra.com refuses GitHub's runners)
   ...[1, 4, 7, 10, 13, 16, 19, 22, 25, 28].map((day) => (
@@ -576,7 +591,7 @@ const SCREENS = {
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
       [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
       [["🧭 Stuck orders", "r:orderrecon"], ["🏦 Bank match", "r:bankmatch"]],
-      [["⏳ Claims to raise in time", "r:claimsdue"]],
+      [["⏳ Claims to raise in time", "r:claimsdue"], ["📒 Orders master", "r:ordersmaster"]],
       back(),
     ],
   },
@@ -1036,7 +1051,8 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio", "fee_myntra", "fee_flipkart", "fee_ajio",
                            "notices", "run_notices", "gst", "run_gst",
-                           "return_recon", "run_return_recon", "order_recon", "run_order_recon", "bank_match", "run_bank_match", "claims_due", "run_claims_due"]);
+                           "return_recon", "run_return_recon", "order_recon", "run_order_recon", "bank_match", "run_bank_match", "claims_due", "run_claims_due",
+                           "orders_master_myntra", "orders_master_flipkart", "orders_master_ajio", "run_orders_master"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });

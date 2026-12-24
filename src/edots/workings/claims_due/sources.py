@@ -1,6 +1,7 @@
 """What the daily claim list reads: the months saved in PORTAL REPORTS, and for the days after them the settlements of the portal
 itself with the order and return reports of the 9 AM batch. The files are given to the business report's own builders
-(business_report/pipeline.py), so a line's status and money are the monthly report's."""
+(business_report/pipeline.py), so a line's status and money are the monthly report's; only a return counts here whenever it came (all_returns),
+or an order returned after the next month's 14th would be claimed as not paid."""
 from __future__ import annotations
 
 import io
@@ -109,14 +110,13 @@ def myntra(today: date, dest: Path, notes: list[str], failed: dict[str, str]) ->
             failed[f"MYNTRA {account}"] = (str(exc).splitlines() or [type(exc).__name__])[0][:120]
     if not use:
         raise RuntimeError("no account could be read")
-    rep, _ = report.build_myntra(sorted(use, key=lambda f: (f["month"], f["kind"], f["account"])), report.master_sheet())
+    rep, _ = report.build_myntra(sorted(use, key=lambda f: (f["month"], f["kind"], f["account"])), report.master_sheet(), all_returns=True)
     return rep.raw
 
 
-def flipkart(today: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+def flipkart_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:
+    """Flipkart's files for the days after the saved months. No order or return report of the batch: an error, as for Myntra."""
     from ..return_analysis.sources import flipkart_client
-    start = max(first_month(today), report.START["FLIPKART"])
-    files = report.portal_files("FLIPKART", start, add_months(month_start(today), -1))
     yesterday, this = today - timedelta(days=1), month_start(today)
     live = []
     for kind, name in (("orders", "ORDER"), ("returns", "RETURN")):
@@ -134,5 +134,11 @@ def flipkart(today: date, dest: Path, notes: list[str]) -> pl.DataFrame:
         path = dest / f"flipkart_settled_{a:%Y-%m}.xlsx"
         path.write_bytes(data)
         live.append(entry(path, a, "PAYMENT", "", today))
-    files = sorted(files + live, key=lambda f: (f["month"], f["kind"]))
-    return report.build_flipkart(files, report.master_sheet(), {}, start, include_earn_more=False).raw
+    return live
+
+
+def flipkart(today: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+    start = max(first_month(today), report.START["FLIPKART"])
+    files = report.portal_files("FLIPKART", start, add_months(month_start(today), -1))
+    files = sorted(files + flipkart_live(files, today, dest, notes), key=lambda f: (f["month"], f["kind"]))
+    return report.build_flipkart(files, report.master_sheet(), {}, start, include_earn_more=False, all_returns=True).raw

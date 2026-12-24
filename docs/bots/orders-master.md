@@ -1,0 +1,60 @@
+# Orders master — `python run.py orders-master`
+
+**When**: 1:00 PM IST daily (`orders-master.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`), after the 9 AM batch and the claims
+list. The current financial year every day, the year before it on Mondays too: its returns, payments and claims still move. The daily run
+writes on Telegram only when something could not be read.
+By hand: `/ordersmaster` (this year), `/ordersmaster 2025-26`, `/ordersmaster all`, `/ordersmaster ajio`, and `dry` with any of them for a trial.
+
+**Why** (owner, 24 Dec 2026): there was no yearly sheet of the orders. An order can only be cancelled before dispatch, an RTO, delivered or a customer
+return; beside it the owner wants our own status (cancel, RTO or return received; paid or unpaid), inside the claim window its ticket, the ticket's
+status and the claim's payment, every amount, and the profit or loss against the cost. A file for each portal, with a summary.
+
+**Result**: `AGENT WORK/<PORTAL>/ORDERS MASTER/<PORTAL> ORDERS MASTER <YYYY-YY>.xlsx` for Myntra, Flipkart and AJIO, April to March, and
+Numbers > Orders master on the dashboard. Nothing is sent to a portal.
+
+| Sheet | What |
+|---|---|
+| SUMMARY | SECTION, PARTICULAR, a column for each order month, TOTAL: orders by scenario, our status, payment, amounts, claims, profit or loss. Pieces, but for rupees and the tickets (order lines) |
+| ORDERS | one row per order line; an order of two styles has two |
+| NOTES | when it was made, up to which day, what could not be read, and what the words mean |
+
+## The columns
+
+* **SCENARIO**: the business report's final status with three differences, as this sheet follows an order to its end. A return counts whenever it
+  came (the monthly report stops at the next month's 14th); a sale whose money the portal took back is a return; and a piece that went out and came back
+  undelivered is an RTO, also when Myntra calls it cancelled after pickup, or when a portal still calls it on its way though the warehouse
+  has it (only by the portal's word of today, not by an older saved report). AJIO gives a shipment date to orders that never left, so there a
+  cancelled order stays cancelled.
+* **OUR STATUS**: RECEIVED by the warehouse's GRN lines (`ERP TO OMSGURU RETURN.xlsx`), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when
+  a source that would know says so: the SPF master, or the GRN lines for a return made since their first day (August 2026), over 45 days after it was
+  made or 15 after the portal said it was delivered back. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
+  to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it
+  delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
+* **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
+* **PRODUCT COST, PROFIT / LOSS**: net received less the MasterSheet's cost (of today) of a piece that is gone: delivered, not received, not picked up. A
+  piece that is back costs nothing. An order whose money is not final is PENDING, one without a cost COST NOT KNOWN; neither is in the totals.
+  A return of which nobody knows whether it is back counts no cost, as in the P&L.
+* **CLAIM**: what for, the amount (a lost piece: what the portal took back for it), the last date and window, ticket, and CLAIM STATUS. A lost Myntra return is
+  claimed within the SPF bot's days (7 after it was delivered back, else 60 to 120 after it was made); Flipkart's 7 days count from the settlement that
+  took the money back; AJIO has no last date we know of. TO CLAIM NOW counts only what is not raised and still open.
+
+## Sources
+
+| Source | For |
+|---|---|
+| PORTAL REPORTS from April on | the orders, returns and settlements of the saved months, read by the business report's own builders |
+| `claims_due/sources.py` | Myntra's and Flipkart's days after them: the 9 AM batch and the portals' own settlements |
+| The 9 AM batch and the SRM ledger | the same for AJIO |
+| `ERP TO OMSGURU RETURN.xlsx`, the SPF masters, `TICKET MASTER.xlsx`, MasterSheet | received pieces, tickets, costs |
+
+## Never shown wrong
+
+* A portal that cannot be made is named, its last file stays, and the run ends failed so the watcher sees it. No cost at all: nothing is made.
+* The days after the saved months cannot be read (a Myntra account by itself): the lines end there, named in NOTES, on Telegram and on the dashboard.
+* No GRN lines or no SPF master: named; no piece is called not received by a source that was not read.
+
+**Not in it yet**: Flipkart's ticket ids (no file of ours has them; the claim money paid is shown), and Flipkart's sale value before the settlement. AJIO's
+ledger does not say which payment is a claim's, so a closed AJIO ticket is CLOSED, not PAID. Meesho, Nykaa, Amazon, Snapdeal and Myntra EXIM
+have no payment report. Flipkart's saved reports start in February 2026.
+
+**On the dashboard**: keys `orders_master_myntra`, `orders_master_flipkart`, `orders_master_ajio` (this year's SUMMARY and every year's file) and `run_orders_master`.

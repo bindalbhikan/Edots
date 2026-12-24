@@ -45,6 +45,7 @@ class Return:
     missing: int = 0
     note: str = ""
     since: date | None = None               # only a piece booked in after this day answers it (from_row)
+    booked: date | None = None              # the GRN day of the piece that answered it (take)
 
     @property
     def key(self) -> tuple[str, str]:
@@ -105,6 +106,7 @@ def take(r: Return, reg: Register) -> tuple[int, bool]:
             break
         if not p.used and not (r.since and (p.day is None or p.day <= r.since)):
             p.used = True
+            r.booked = p.day
             got += 1
     return got, bool(on_awb or on_order)
 

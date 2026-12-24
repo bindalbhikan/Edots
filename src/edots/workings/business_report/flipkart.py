@@ -322,11 +322,11 @@ def settlement(st) -> "pl.DataFrame":
     ).with_columns(pl.when(pl.col("SALE VALUE") > 0).then(pl.col("SALE VALUE")).alias("SALE VALUE"))
 
 
-def windowed_returns(returns, month_of_item: "pl.DataFrame") -> "pl.DataFrame":
+def windowed_returns(returns, month_of_item: "pl.DataFrame", all_returns: bool = False) -> "pl.DataFrame":
     """The returns report lines (cancelled returns out) dated from their item's order month's 1st to the next month's
     14th (owner, 16 Nov 2026: a month's returns and RTO come from the returns report only, and only within that
     window). month_of_item: `oi` -> `_om` (order month); a line of an item with no order month is left out.
-    The lines keep their columns plus `oi` and `_d` (the return date)."""
+    The lines keep their columns plus `oi` and `_d` (the return date). all_returns: no last day (myntra.raw_data_pl)."""
     pl = _pl()
     r = _frame(returns)
     if not r.height:
@@ -340,16 +340,17 @@ def windowed_returns(returns, month_of_item: "pl.DataFrame") -> "pl.DataFrame":
     r = r.filter(pl.col("return_type").is_not_null()) if "return_type" in r.columns else r
     om = month_of_item.unique("oi", keep="last", maintain_order=True)
     return (r.join(om, on="oi", how="inner", maintain_order="left")
-             .filter((pl.col("_d") >= pl.col("_om")) & (pl.col("_d") < pl.col("_om").dt.offset_by("1mo").dt.offset_by("14d")))
+             .filter((pl.col("_d") >= pl.col("_om"))
+                     & (pl.lit(all_returns) | (pl.col("_d") < pl.col("_om").dt.offset_by("1mo").dt.offset_by("14d"))))
              .drop("_om"))
 
 
 SETTLE_OUT = ["SALE VALUE", "PAYMENT DATE", "NEFT ID"] + [c for c in SETTLE_COLS.values() if c != "SALE AMOUNT"]
-RETURN_FIELDS = ["return_type", "return_id", "return_status", "return_result", "return_reason", "return_sub_reason", "_d"]
+RETURN_FIELDS = ["return_type", "return_id", "return_status", "return_result", "return_reason", "return_sub_reason", "_d", "return_completion_type"]
 
 
 def raw_data(orders, returns, master, settled, category_of_design: dict[str, str] | None = None, sales=None,
-             monthly=None) -> "pl.DataFrame":
+             monthly=None, *, all_returns: bool = False) -> "pl.DataFrame":
     """One row per order item (Orders report, then items only the Sales Report or the owner's monthly files have),
     with its final status, return, settlement and master fields."""
     pl = _pl()
@@ -371,7 +372,7 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
     o = o.with_row_index("_row")
 
     month_of_item = o.select("oi", _om=pdt(pl.col("order_date")).dt.truncate("1mo"))
-    r = windowed_returns(returns, month_of_item)
+    r = windowed_returns(returns, month_of_item, all_returns)
     r = r.sort("_d", maintain_order=True, nulls_last=True).unique("oi", keep="last", maintain_order=True) if r.height else r
     r = r.select("oi", *[pl.col(c).alias(f"r.{c}") if c in r.columns else pl.lit(None, dtype=pl.Utf8).alias(f"r.{c}")
                          for c in RETURN_FIELDS], pl.lit(True).alias("r.hit"))
@@ -434,18 +435,19 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
         pl.when(pl.col("s.NET SETTLEMENT").is_not_null()).then(pl.lit("Settled"))
           .when(pl.col("_final").is_in(["Delivered", "Customer Return"])).then(pl.lit("Payment Pending"))
           .otherwise(pl.lit("Not Applicable")).alias("PAYMENT STATUS"),
+        pl.col("r.return_completion_type").alias("RETURN COMPLETION"),          # not in the workbook: "Lost" on the way back
         "_row",
     ).sort(["ORDER DATE", "ORDER ITEM ID", "_row"], nulls_last=True).drop("_row")
     return d
 
 
-def returned_units(raw: "pl.DataFrame", returns) -> "pl.Series":
+def returned_units(raw: "pl.DataFrame", returns, all_returns: bool = False) -> "pl.Series":
     """Units returned per row of raw: the returns report quantity of the item's lines in its window (windowed_returns),
     each return once; a line can return no more than it holds. The returns report only (owner, 16 Nov 2026)."""
     pl = _pl()
     keys = raw.select(pl.col("ORDER ITEM ID").cast(pl.Utf8).alias("oi"), pl.col("ORDER MONTH").cast(pl.Datetime("us")).alias("_om"),
                       pl.col("QTY").cast(pl.Float64).alias("_q"))
-    r = windowed_returns(returns, keys.select("oi", "_om"))
+    r = windowed_returns(returns, keys.select("oi", "_om"), all_returns)
     if not r.height:
         return pl.Series("units", [0.0] * raw.height, dtype=pl.Float64)
     units = (r.unique(["oi", "return_id"], keep="first", maintain_order=True)

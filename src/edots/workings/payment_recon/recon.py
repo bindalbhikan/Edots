@@ -125,7 +125,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
     ACCOUNT, ORDER DATE, ORDER MONTH, DELIVERED DATE, ORDER ID, LINE ID, SKU, STATUS, QTY, SALE VALUE, SHOULD DELIVERED (what a delivered line
     should get, null when not known), RETURN FEES, RECEIVED (null: no payment line), TAKEN BACK (refund / reverse /
     credit note, 0 or minus), EVENT DATE (return / RTO), PAY DATE, NOT DISPATCHED, BACK (item back: True / False / null not known),
-    COVERED (an SPF claim paid it), KNOWN (payment known)."""
+    COVERED (an SPF claim paid it), KNOWN (payment known), and _ROW when raw has it (the orders master finds the line again by it)."""
     status = pl.col("FINAL STATUS").cast(pl.Utf8)
     pstatus = _col(raw, "PAYMENT STATUS", pl.Utf8)
     known = ~pstatus.is_in(list(NOT_KNOWN)).fill_null(False)
@@ -136,6 +136,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         pl.coalesce(_col(raw, "ORDER LINE ID", pl.Utf8), _col(raw, "ORDER ITEM ID", pl.Utf8)).alias("LINE ID"),
         status.alias("STATUS"),
         _col(raw, "QTY").fill_null(1).alias("QTY"),
+        *([pl.col("_ROW")] if "_ROW" in raw.columns else []),
     ]
     if portal == "MYNTRA":
         fees = _abs0(raw, "COMMISSION", "FWD LOGISTICS", "TCS + TDS", "OTHER FWD CHARGES")

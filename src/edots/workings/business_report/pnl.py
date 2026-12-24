@@ -83,6 +83,20 @@ def _style(e: pl.Expr) -> pl.Expr:
     return e.cast(pl.Utf8).fill_null("").str.strip_chars().str.to_uppercase()
 
 
+def _style_and_own(raw: pl.DataFrame) -> tuple[pl.Expr, pl.Expr]:
+    """(the line's style: FINAL MY SKU, else MY SKU without its size; MY SKU itself)"""
+    sku = _style(pl.col("FINAL MY SKU")) if "FINAL MY SKU" in raw.columns else pl.lit("")
+    my = _style(pl.col("MY SKU")) if "MY SKU" in raw.columns else pl.lit("")
+    return pl.when(sku != "").then(sku).otherwise(my.str.replace(r"-[^-]*$", "")), my
+
+
+def unit_cost(raw: pl.DataFrame, cost_map: dict[str, float]) -> pl.Expr:
+    """The cost of one piece of the line (costs()), null when it is not known."""
+    if not cost_map:
+        return pl.lit(None, dtype=pl.Float64)
+    return pl.coalesce(*(e.replace_strict(cost_map, default=None, return_dtype=pl.Float64) for e in _style_and_own(raw)))
+
+
 def lines(rep, cost_map: dict[str, float]) -> pl.DataFrame:
     """One row per order line: month, style, qty, value, settlement counted as received, unit cost."""
     raw = rep.raw
@@ -94,14 +108,9 @@ def lines(rep, cost_map: dict[str, float]) -> pl.DataFrame:
     settled = (num(pl.col(rep.settle)) if rep.settle else pl.lit(None, dtype=pl.Float64))
     present = (pl.col(rep.settle).cast(pl.Float64, strict=False).fill_nan(None).is_not_null() if rep.settle
                else pl.lit(False))
-    sku = _style(pl.col("FINAL MY SKU")) if "FINAL MY SKU" in raw.columns else pl.lit("")
-    my = _style(pl.col("MY SKU")) if "MY SKU" in raw.columns else pl.lit("")
-    style = pl.when(sku != "").then(sku).otherwise(my.str.replace(r"-[^-]*$", ""))
-    look = (lambda e: e.replace_strict(cost_map, default=None, return_dtype=pl.Float64)) if cost_map else \
-        (lambda e: pl.lit(None, dtype=pl.Float64))
     return raw.select(
         pl.col("ORDER MONTH").cast(pl.Date, strict=False).alias("M"),
-        style.alias("STYLE"),
+        _style_and_own(raw)[0].alias("STYLE"),
         num(pl.col("QTY")).alias("QTY"),
         (num(pl.col(rep.value)) if rep.value else pl.lit(None, dtype=pl.Float64)).alias("VALUE"),
         (pl.col("FINAL STATUS") == "Delivered").fill_null(False).alias("NET"),
@@ -110,7 +119,7 @@ def lines(rep, cost_map: dict[str, float]) -> pl.DataFrame:
         (pl.when(pl.col("FINAL STATUS") == "Delivered").then(present)
            .otherwise(pl.lit(bool(rep.settle)) & (~present | (settled <= DONE)))).alias("PAID"),
         sold.alias("SOLD"),
-        pl.coalesce(look(style), look(my)).alias("COST"),
+        unit_cost(raw, cost_map).alias("COST"),
     ).filter(pl.col("M").is_not_null())
 
 

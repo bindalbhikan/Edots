@@ -52,11 +52,16 @@ def _orders_and_returns():
     return o, r
 
 
-def _raw():
+def _raw(**more):
     o, r = _orders_and_returns()
     master = pl.DataFrame({"Channel Name": ["MYNTRA"], "MYNTRA SKU CODE": ["M1"], "Channel Listing SKU Code": ["S1"],
                            **{c: ["x"] for c in myntra.MCOLS}})
-    return myntra.raw_data_pl(o, r, master, pl.DataFrame())
+    return myntra.raw_data_pl(o, r, master, pl.DataFrame(), **more)
+
+
+def test_a_return_after_the_window_counts_only_where_an_order_is_followed_to_its_end():
+    status = lambda raw: raw.filter(pl.col("ORDER LINE ID") == "5")["FINAL STATUS"].item()  # noqa: E731
+    assert (status(_raw()), status(_raw(all_returns=True))) == ("Delivered", "Customer Return")
 
 
 def test_myntra_statuses_of_the_case():

@@ -1,0 +1,271 @@
+"""The yearly orders master (workings/orders_master): one line per order with our status, its money, claim and profit. Made-up orders."""
+from datetime import date, datetime
+from types import SimpleNamespace
+
+import polars as pl
+import pytest
+
+from edots.workings.core.xlsx import write_sheets
+from edots.workings.orders_master import pipeline, rows, sources
+from edots.workings.return_recon.recon import Register
+
+TODAY = date(2026, 12, 24)
+FIRST_GRN = date(2026, 8, 1)
+COSTS = {"KS-1": 300.0}
+
+
+def at(day: int, month: int = 11) -> datetime:
+    return datetime(2026, month, day)
+
+
+UNPAID = {"FWD SETTLED AMT": None, "FWD PAYMENT DATE": None, "NET SETTLEMENT": None, "COMMISSION": None, "FWD LOGISTICS": None,
+          "TCS + TDS": None, "PAYMENT STATUS": "Payment Pending"}
+RETURNED = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(12, 9), "FWD SETTLED AMT": 800.0, "REVERSE SETTLED AMT": -860.0,
+            "REVERSE PAYMENT DATE": at(20, 9), "RETURN LOGISTICS FEE": -60.0, "NET SETTLEMENT": -60.0}
+CANCELLED = {"FINAL STATUS": "Cancelled", "PORTAL ORDER STATUS": "F", "PICKED UP DATE": None, "DELIVERED DATE": None, "CANCELLED DATE": at(5, 9), **UNPAID}
+
+
+def myntra(lines: list[dict]) -> pl.DataFrame:
+    base = {"ACCOUNT": "MAIN", "ORDER DATE": at(3, 9), "ORDER MONTH": at(1, 9), "STORE ORDER ID": "", "ORDER LINE ID": "", "SELLER ORDER ID": "",
+            "ORDER RELEASE ID": "", "SELLER SKU CODE": "BRAND-KS-1-M", "FINAL SKU": "KS-1-M", "FINAL MY SKU": "KS-1", "BRAND": "B", "PO TYPE": "PPMP",
+            "QTY": 1, "SALE PRICE (FINAL AMOUNT)": 1000.0, "PORTAL ORDER STATUS": "C", "FINAL STATUS": "Delivered", "PICKED UP DATE": at(4, 9),
+            "DELIVERED DATE": at(7, 9), "RETURN CREATED DATE": None, "RTO DATE": None, "CANCELLED DATE": None, "RETURN PORTAL STATUS": None,
+            "FWD SETTLED AMT": 800.0, "FWD PAYMENT DATE": at(20, 9), "FWD UTR": "UTR1", "COMMISSION": -150.0, "FWD LOGISTICS": -40.0,
+            "TCS + TDS": -10.0, "REVERSE SETTLED AMT": None, "REVERSE PAYMENT DATE": None, "RETURN LOGISTICS FEE": None, "SPF / NOD AMT": None,
+            "NET SETTLEMENT": 800.0, "PAYMENT STATUS": "Settled", "FWD AWB": "", "RETURN AWB": ""}
+    return pl.DataFrame([{**base, "ORDER LINE ID": r["STORE ORDER ID"], "SELLER ORDER ID": r["STORE ORDER ID"].upper(),
+                          "ORDER RELEASE ID": r["STORE ORDER ID"], **r} for r in lines], infer_schema_length=None)
+
+
+def booked(*orders: str, sku: str = "KS-1-M") -> Register:
+    reg = Register()
+    for o in orders:
+        reg.add((), o.upper(), sku, 1, date(2026, 9, 25))
+    return reg
+
+
+def masters(*lines: tuple) -> pl.DataFrame:
+    return pl.DataFrame([(*x, *(None,) * (6 - len(x))) for x in lines], schema=sources.MASTER_SCHEMA, orient="row")
+
+
+def build(raw: pl.DataFrame, portal: str = "MYNTRA", **more) -> dict[str, dict]:
+    d = rows.build(portal, raw, TODAY, first_grn=FIRST_GRN, costs=COSTS, **{"register": booked(), **more})
+    return {r["ORDER"]: r for r in d.iter_rows(named=True)}
+
+
+def test_every_order_is_one_of_the_owners_scenarios_and_says_what_is_back_with_us():
+    d = build(myntra([
+        {"STORE ORDER ID": "kept"},
+        {"STORE ORDER ID": "cancelled", **CANCELLED},
+        {"STORE ORDER ID": "after-pickup", **CANCELLED, "PICKED UP DATE": at(4, 9)},        # cancelled once it had left: it comes back
+        {"STORE ORDER ID": "rto-lost", **CANCELLED, "FINAL STATUS": "RTO", "RTO DATE": at(9, 9), "PICKED UP DATE": at(4, 9)},
+        {"STORE ORDER ID": "back", **RETURNED},
+        {"STORE ORDER ID": "lost", **RETURNED},
+        {"STORE ORDER ID": "coming", **RETURNED, "RETURN CREATED DATE": at(20, 12)},
+        {"STORE ORDER ID": "old", **RETURNED, "RETURN CREATED DATE": at(20, 7)},             # before the first GRN line: nobody knows
+        {"STORE ORDER ID": "sjit", **RETURNED, "PO TYPE": "SJIT"},
+        {"STORE ORDER ID": "moving", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None}]),
+        register=booked("after-pickup", "back"))
+    assert {k: (r["SCENARIO"], r["OUR STATUS"]) for k, r in d.items()} == {
+        "kept": ("DELIVERED", "DELIVERED"), "cancelled": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED"),
+        "after-pickup": ("RTO", "RTO RECEIVED"), "rto-lost": ("RTO", "RTO NOT RECEIVED"), "back": ("CUSTOMER RETURN", "RETURN RECEIVED"),
+        "lost": ("CUSTOMER RETURN", "RETURN NOT RECEIVED"), "coming": ("CUSTOMER RETURN", "RETURN ON THE WAY"),
+        "old": ("CUSTOMER RETURN", "RETURN NOT KNOWN"), "sjit": ("CUSTOMER RETURN", "RETURN AT PORTAL WAREHOUSE"),
+        "moving": ("IN TRANSIT", "WITH COURIER")}
+    assert d["back"]["BOOKED"] == date(2026, 9, 25) and d["lost"]["BOOKED"] is None
+
+
+def test_without_the_grn_lines_no_piece_is_called_not_received_but_by_the_spf_master():
+    raw = myntra([{"STORE ORDER ID": "a", **RETURNED}, {"STORE ORDER ID": "b", **RETURNED}])
+    assert {r["OUR STATUS"] for r in build(raw, register=None).values()} == {"RETURN NOT KNOWN"}
+    d = build(raw, register=None, masters=masters(("a", "", "", ""), ("b", "Return Received", "", "")))
+    assert (d["a"]["OUR STATUS"], d["b"]["OUR STATUS"]) == ("RETURN NOT RECEIVED", "RETURN RECEIVED")
+
+
+def test_an_order_on_its_way_whose_piece_is_booked_in_is_an_rto_only_by_todays_word_of_the_portal():
+    raw = myntra([{"STORE ORDER ID": "x", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None}])
+    seen = lambda **more: tuple(build(raw, register=booked("x"), **more)["x"][c] for c in ("SCENARIO", "OUR STATUS"))  # noqa: E731
+    assert seen() == ("RTO", "RTO RECEIVED")
+    assert seen(stale=True) == seen(behind=["MAIN"]) == ("IN TRANSIT", "PIECE BACK WITH US")
+
+
+def test_paid_unpaid_and_the_profit_against_the_cost():
+    d = build(myntra([
+        {"STORE ORDER ID": "paid", "FWD PAYMENT DATE": at(20, 12)},         # what is due is counted to the latest payment
+        {"STORE ORDER ID": "short", "FWD SETTLED AMT": 200.0, "NET SETTLEMENT": 200.0},
+        {"STORE ORDER ID": "unpaid", **UNPAID},
+        {"STORE ORDER ID": "new", **UNPAID, "ORDER DATE": at(20, 12), "ORDER MONTH": at(1, 12), "DELIVERED DATE": at(23, 12)},
+        {"STORE ORDER ID": "back", **RETURNED}, {"STORE ORDER ID": "lost", **RETURNED},
+        {"STORE ORDER ID": "cancelled", **CANCELLED},
+        {"STORE ORDER ID": "no-cost", "FINAL MY SKU": "KS-9"}]), register=booked("back"))
+    assert {k: (r["PAYMENT STATUS"], r["PRODUCT COST"], r["PROFIT / LOSS"], r["RESULT"]) for k, r in d.items()} == {
+        "paid": ("PAID", 300.0, 500.0, "PROFIT"), "short": ("SHORT PAID", 300.0, -100.0, "LOSS"),
+        "unpaid": ("UNPAID", None, None, "PENDING"), "new": ("NOT DUE YET", None, None, "PENDING"),     # a money not final is never a loss
+        "back": ("NOTHING DUE", 0.0, -60.0, "LOSS"),            # the piece is back: only the return's fee
+        "lost": ("NOTHING DUE", 300.0, -360.0, "LOSS"),         # the piece is gone too
+        "cancelled": ("NOTHING DUE", 0.0, 0.0, "NO PROFIT NO LOSS"),
+        "no-cost": ("PAID", None, None, "COST NOT KNOWN")}
+
+
+def test_a_claim_has_its_window_its_ticket_and_what_became_of_it():
+    # the last settlement of "open" is 4 days old, of "late" 3 months
+    short = {"FWD SETTLED AMT": 500.0, "NET SETTLEMENT": 500.0}
+    raw = myntra([{"STORE ORDER ID": "open", **short, "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "late", **short},
+                  {"STORE ORDER ID": "asked", **short}, {"STORE ORDER ID": "fine"},
+                  *({"STORE ORDER ID": k, **RETURNED} for k in ("won", "lost", "soon", "refused")),
+                  {"STORE ORDER ID": "paid", **RETURNED, "SPF / NOD AMT": 500.0, "NET SETTLEMENT": 440.0}])
+    m = masters(("won", "", "7", "ACCEPT"), ("lost", "", "", "", date(2026, 11, 11), date(2027, 1, 10)), ("paid", "", "8", "PAYMENT_COMPLETED"),
+                ("soon", "", "", "", date(2026, 12, 30), date(2027, 2, 10)), ("refused", "", "", rows.NO_TICKET, date(2026, 11, 11), date(2027, 1, 10)))
+    t = pl.DataFrame([("asked", "55", "IN_PROGRESS", date(2026, 9, 28)), ("fine", "56", "RESOLVED", date(2026, 9, 28)), ("won", "99", "CLOSED", None),
+                      ("x", "7", "ACCEPT", date(2026, 10, 1))], schema=sources.TICKET_SCHEMA, orient="row")
+    d = build(raw, masters=m, tickets=t)
+    seen = {k: (r["CLAIM FOR"], r["CLAIM WINDOW"], r["TICKET ID"], r["CLAIM STATUS"]) for k, r in d.items()}
+    assert seen == {
+        "open": ("SHORT PAID", "OPEN", "", "NOT RAISED"), "late": ("SHORT PAID", "OVER", "", "NOT RAISED, TOO LATE"),
+        "asked": ("SHORT PAID", "OVER", "55", "WAITING FOR PORTAL"),
+        "fine": ("", "", "", ""),                                       # an order's ticket is no word on a line with no problem
+        "won": ("RETURN NOT RECEIVED", "LAST DATE NOT KNOWN", "7", "ACCEPTED, NOT PAID YET"),
+        "lost": ("RETURN NOT RECEIVED", "OPEN", "", "NOT RAISED"), "soon": ("RETURN NOT RECEIVED", "WINDOW NOT OPEN YET", "", "NOT RAISED"),
+        "refused": ("RETURN NOT RECEIVED", "OPEN", "", "COULD NOT BE RAISED"), "paid": ("RETURN NOT RECEIVED", "LAST DATE NOT KNOWN", "8", "PAID")}
+    assert d["open"]["CLAIM LAST DATE"] == date(2026, 12, 27) and d["open"]["CLAIM AMOUNT"] == 300.0
+    assert d["won"]["TICKET DATE"] == date(2026, 10, 1) and d["lost"]["CLAIM AMOUNT"] == 860.0 and d["paid"]["CLAIM PAID"] == 500.0
+    s = pipeline.figures(rows.summary("MYNTRA", rows.build("MYNTRA", raw, TODAY, masters=m, tickets=t, register=booked(), first_grn=FIRST_GRN, costs=COSTS)))
+    # only what can be claimed today; the rest has its own rows
+    assert (s["TO CLAIM NOW (PIECES)"], s["TO CLAIM NOW (KNOWN AMOUNT)"]) == (2, 300.0 + 860.0)
+    assert (s["NOT RAISED: WINDOW NOT OPEN YET (PIECES)"], s["TOO LATE TO CLAIM (PIECES)"], s["COULD NOT BE RAISED (PIECES)"]) == (1, 1, 1)
+    assert (s["TICKETS RAISED"], s["CLAIM MONEY RECEIVED"]) == (3, 500.0)
+
+
+def ajio(lines: list[dict]) -> pl.DataFrame:
+    base = {"ORDER DATE": at(3, 9), "ORDER MONTH": at(1, 9), "CUST ORDER NO": "", "SELLER ORDER NO": "", "SELLER SKU": "B-KS-1-M", "FINAL SKU": "KS-1-M",
+            "FINAL MY SKU": "KS-1", "BRAND": "B", "QTY": 1, "SALE VALUE": 600.0, "INVOICE VALUE": 500.0, "INVOICE PAID": 499.5, "CREDIT NOTE DEBIT": None,
+            "NET SETTLEMENT": 499.5, "FINAL STATUS": "Delivered", "PORTAL ORDER STATUS": "Delivered", "OMS STATUS": "Delivered", "SHIPMENT DATE": at(4, 9),
+            "RETURN CREATED DATE": None, "PAYMENT DATE": at(20, 10), "PAYMENT STATUS": "Paid", "FULFILLMENT TYPE": "DS", "SELLER INVOICE NO": "INV"}
+    return pl.DataFrame([{**base, "SELLER ORDER NO": f"S{r['CUST ORDER NO']}", **r} for r in lines], infer_schema_length=None)
+
+
+def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_sold():
+    ret = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(20, 9)}
+    d = build(ajio([{"CUST ORDER NO": "C", "FINAL STATUS": "Cancelled", "INVOICE PAID": None, "NET SETTLEMENT": None},
+                    {"CUST ORDER NO": "K", **ret}, {"CUST ORDER NO": "M", **ret},
+                    {"CUST ORDER NO": "O", "OMS STATUS": "Return Received"}]),        # OMSGuru alone does not undo a sale AJIO paid
+              "AJIO", masters=masters(("K|B-KS-1-M", "Not Picked Up", "", ""), ("M|B-KS-1-M", "Return Received", "", "")))
+    assert {k: (r["SCENARIO"], r["OUR STATUS"], r["PAYMENT STATUS"], r["RESULT"]) for k, r in d.items()} == {
+        "C": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED", "NOTHING DUE", "NO PROFIT NO LOSS"),
+        "K": ("CUSTOMER RETURN", "RETURN NOT PICKED UP", "PAID", "PROFIT"),
+        "M": ("CUSTOMER RETURN", "RETURN RECEIVED", "PAID, NOT TAKEN BACK YET", "PENDING"),
+        "O": ("DELIVERED", "DELIVERED", "PAID", "PROFIT")}
+    assert d["K"]["CLAIM FOR"] == "" and d["K"]["PROFIT / LOSS"] == 199.5
+
+
+def test_a_piece_booked_in_once_answers_one_line_and_the_returned_one_first():
+    d = build(myntra([{"STORE ORDER ID": "1", "SELLER ORDER ID": "SAME"}, {"STORE ORDER ID": "2", "SELLER ORDER ID": "SAME", **RETURNED},
+                      {"STORE ORDER ID": "3", "SELLER ORDER ID": "TWICE"}]), register=booked("same", "twice"))
+    assert [d[k]["OUR STATUS"] for k in "123"] == ["DELIVERED", "RETURN RECEIVED", "PIECE BACK WITH US"]
+    assert d["3"]["RESULT"] == "PENDING"            # paid as sold and yet with us: AJIO, Myntra or Flipkart takes the money back
+
+
+def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both(tmp_path):
+    raw = myntra([{"STORE ORDER ID": "a", "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "b", "QTY": 2}, {"STORE ORDER ID": "c", **CANCELLED},
+                  {"STORE ORDER ID": "d", **RETURNED, "ORDER DATE": at(2, 8), "ORDER MONTH": at(1, 8)}, {"STORE ORDER ID": "e", **UNPAID}])
+    d = rows.build("MYNTRA", raw, TODAY, register=booked("d"), first_grn=FIRST_GRN, costs=COSTS)
+    s, o = rows.summary("MYNTRA", d), rows.orders("MYNTRA", d)
+    assert s.columns == ["SECTION", "PARTICULAR", "AUG-26", "SEP-26", "TOTAL"]
+    by = {r[1]: r[2:] for r in s.iter_rows()}
+    assert by["TOTAL ORDERS"] == (1, 5, 6) and by["DELIVERED"] == (0, 4, 4) and by["CANCELLED BEFORE DISPATCH"] == (0, 1, 1)
+    assert by["RETURN RECEIVED"] == (1, 0, 1) and by["DELIVERED: UNPAID"] == (0, 1, 1)
+    for name in rows.SCENARIOS:
+        assert by[name][2] == o.filter(pl.col("SCENARIO") == name)["QTY"].sum()
+    assert by["NET PROFIT / LOSS"][2] == o["PROFIT / LOSS"].sum() == by["TOTAL PROFIT"][2] + by["TOTAL LOSS"][2]
+    assert by["NET RECEIVED, FINAL ORDERS"][2] - by["PRODUCT COST, FINAL ORDERS"][2] == by["NET PROFIT / LOSS"][2]
+    path = pipeline.workbook.write(tmp_path / "x.xlsx", s, o, [("MADE ON", "today"), *pipeline.rules("MYNTRA")])
+    book = pl.read_excel(path, sheet_id=0, infer_schema_length=None)
+    assert list(book) == ["SUMMARY", "ORDERS", "NOTES"]
+    assert book["ORDERS"].height == 5 and book["ORDERS"].columns == o.columns and book["SUMMARY"].columns == s.columns
+    assert book["ORDERS"]["ORDER DATE"].to_list() == o["ORDER DATE"].to_list() and "ORDER MONTH" not in o.columns
+
+
+def test_a_difference_is_shown_only_once_the_payment_is_due():
+    o = rows.orders("MYNTRA", rows.build("MYNTRA", myntra([{"STORE ORDER ID": "n", **UNPAID, "ORDER DATE": at(20, 12), "DELIVERED DATE": at(23, 12)}]), TODAY))
+    assert o["PAYMENT STATUS"].item() == "NOT DUE YET" and o["DIFFERENCE"].item() is None
+
+
+def test_the_masters_and_the_ticket_sheet(monkeypatch, tmp_path):
+    head = ["order_line_id", "return_created_date", "deliver_to_seller_date", "TICKET ID", "STATUS"]
+    made = "2026-09-10"
+    rowsets = [["1", made, "2026-09-20", "1234", "accept"], ["2", made, None, "Unable To Raise Ticket", None], ["3", made, None, "#N/A", None]]
+    monkeypatch.setattr(sources, "myntra_master_rows", lambda path: iter([(r[0], dict(zip(head, r))) for r in rowsets]))
+    seen = {r["KEY"]: r for r in sources.myntra_masters([tmp_path / "m.xlsx"]).iter_rows(named=True)}
+    assert (seen["1"]["TICKET"], seen["1"]["TICKET STATUS"], seen["1"]["OPENS"], seen["1"]["LAST"]) == ("1234", "ACCEPT", date(2026, 9, 20), date(2026, 9, 27))
+    assert (seen["2"]["TICKET"], seen["2"]["TICKET STATUS"], seen["2"]["OPENS"], seen["2"]["LAST"]) == ("", rows.NO_TICKET, date(2026, 11, 9), date(2027, 1, 8))
+    assert (seen["3"]["TICKET"], seen["3"]["TICKET STATUS"]) == ("", "")
+    path = write_sheets(tmp_path / "t.xlsx", [("ALL", ["PORTAL", "ORDER ID", "TICKET ID", "STATUS", "RAISED ON", "TYPE"], [
+        ["MYNTRA", "A", "1", "Closed", "2026-10-01", "OTHER"], ["MYNTRA", "A", "2", "open", "2026-09-01", "SPF"], ["AJIO", "A", "3", "open", "2026-10-01", "SPF"]])])
+    assert sources.ticket_master(path, "MYNTRA").rows() == [("A", "2", "OPEN", date(2026, 9, 1))]
+
+
+def test_the_years_to_make():
+    thursday, monday = date(2026, 12, 24), date(2026, 12, 28)
+    assert pipeline.years_of("", thursday) == [2026] and pipeline.years_of("", monday) == [2025, 2026]
+    assert pipeline.years_of("all", thursday) == [2025, 2026] and pipeline.years_of("2025-26", thursday) == [2025]
+    assert rows.year_of(date(2027, 3, 31)) == 2026 and rows.year_of(date(2027, 4, 1)) == 2027
+    for wrong in ("2026", "2026-28", "2024-25", "2027-28"):
+        with pytest.raises(ValueError):
+            pipeline.years_of(wrong, thursday)
+
+
+class Folder:
+    def __init__(self):
+        self.files = {}
+
+    def put(self, path, mime):
+        self.files[path.name] = {"id": f"id{len(self.files)}"}
+        return self.files[path.name]["id"]
+
+    def children(self):
+        return self.files
+
+
+def test_a_portal_that_fails_is_named_and_the_others_are_made(monkeypatch, tmp_path):
+    folder, pushed = Folder(), {}
+    monkeypatch.setenv("EDOTS_OUTPUT", str(tmp_path))
+    monkeypatch.setattr(pipeline.report, "master_sheet", lambda: None)
+    monkeypatch.setattr(pipeline.pnl, "costs", lambda work: (COSTS, "Costs: test"))
+    monkeypatch.setattr(pipeline, "agent_folder", lambda *names, create=False: folder)
+    monkeypatch.setattr(pipeline.dashboard, "publish", lambda key, data: pushed.update({key: data}))
+    monkeypatch.setattr(pipeline.sources, "ours", lambda portal, dest, notes: sources.Ours())
+    today = date.today()
+    month = datetime(today.year, today.month, 1)
+
+    def lines(first, day, dest, notes, master):
+        notes.append("Myntra DBCC: only the saved months")
+        return sources.Lines(myntra([{"STORE ORDER ID": "a", "ORDER DATE": month, "ORDER MONTH": month}]))
+
+    def broken(*_):
+        raise RuntimeError("no fresh order report of the 9 AM batch")
+    monkeypatch.setattr(pipeline.sources, "LINES", {"MYNTRA": lines, "FLIPKART": broken, "AJIO": broken})
+    sent = []
+    monkeypatch.setattr(pipeline.telegram, "send", sent.append)
+    args = SimpleNamespace(year=rows.year_name(rows.year_of(today)), portal="myntra, flipkart", quiet=True, no_telegram=False, no_upload=False)
+    with pytest.raises(RuntimeError, match="FLIPKART"):
+        pipeline.run(args)
+    name = pipeline.file_name("MYNTRA", rows.year_of(today))
+    assert list(folder.files) == [name] and list(pushed) == ["orders_master_myntra"]
+    data = pushed["orders_master_myntra"]
+    assert data["files"] == [{"year": args.year, "file": "https://drive.google.com/file/d/id0/view"}] and data["notes"] == ["Myntra DBCC: only the saved months"]
+    assert next(r for r in data["rows"] if r["name"] == "TOTAL ORDERS")["total"] == 1
+    assert "Flipkart not read, its last file stays: no fresh order report" in sent[0] and "Myntra DBCC: only the saved months" in sent[0]
+
+
+def test_live_days_that_cannot_be_read_leave_the_saved_months_and_are_named(monkeypatch, tmp_path):
+    monkeypatch.setattr(sources.report, "portal_files", lambda *a, **k: [{"month": date(2026, 11, 1), "kind": "ORDER", "account": "", "partial": False}])
+    used = {}
+    monkeypatch.setattr(sources.report, "build_flipkart", lambda files, *a, **k: used.update(files=files, **k) or SimpleNamespace(raw=pl.DataFrame({"x": [1]})))
+
+    def broken(*_):
+        raise RuntimeError("no fresh return report of the 9 AM batch")
+    monkeypatch.setattr(sources.live, "flipkart_live", broken)
+    notes: list[str] = []
+    out = sources.flipkart(date(2026, 4, 1), TODAY, tmp_path, notes, None)
+    assert out.stale and used["all_returns"] is True and len(used["files"]) == 1
+    assert notes == ["Flipkart: only the saved months, orders to Nov 2026 (no fresh return report of the 9 AM batch)"]

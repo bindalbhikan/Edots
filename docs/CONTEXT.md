@@ -1,6 +1,6 @@
 # Project context — BINDAL EXPORTS report bots
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-24.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-25.<!-- /AUTO:synced -->
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
@@ -54,6 +54,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra - Zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
 | notices | `python run.py notices` | Penalties and notices | `notices.yml` Reports - Penalties and notices | 11:00 AM daily | `docs/bots/notices.md` |
 | order-recon | `python run.py order-recon` | Order reconciliation | `order-recon.yml` Ops - Order reconciliation | 11:30 AM daily | `docs/bots/order-recon.md` |
+| orders-master | `python run.py orders-master` | Orders master | `orders-master.yml` Reports - Orders master | 1:00 PM daily | `docs/bots/orders-master.md` |
 | portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Reports - Portal reports (monthly) | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
 | portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
 | rating-review | `python run.py rating-review` | Rating review master | `rating-review.yml` Reports - Rating review master | 9:00 AM monthly (14th) | `docs/bots/rating-review.md` |
@@ -107,6 +108,7 @@ AGENT WORK/
   RETURN RECON/      RETURN RECONCILIATION.xlsx: returns delivered back that the warehouse never booked in, every portal (return-recon)
   ORDER RECON/       ORDER RECON.xlsx, the orders stuck between two steps, portal to payment (order-recon, daily; across portals)
   CLAIMS TO RAISE/   CLAIMS TO RAISE.xlsx, the Myntra and Flipkart claims still inside their 7 days (claims-due, daily; across portals)
+  <PORTAL>/ORDERS MASTER/ <PORTAL> ORDERS MASTER <YYYY-YY>.xlsx for MYNTRA, FLIPKART and AJIO: every order of the financial year (orders-master, daily)
   BANK REMIDANCE/    INPUT/ the owner's monthly Tally bank files (read only, never changed), OUTPUT/ BANK MATCH.xlsx (bank-match) beside
                      the owner's own summary
   SPF CLAIMS/        the final SPF master sheets only: AJIO MASTER.xlsx, MYNTRA SPF MASTER.xlsx, MYNTRA SJIT SPF

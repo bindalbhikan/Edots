@@ -234,11 +234,11 @@ def _text(c: str) -> "pl.Expr":
     return pl.when(t != "").then(t)
 
 
-def windowed_rtv(rtv, month_of_key: "pl.DataFrame") -> "pl.DataFrame":
+def windowed_rtv(rtv, month_of_key: "pl.DataFrame", all_returns: bool = False) -> "pl.DataFrame":
     """The RTV (return sheet) lines dated (Return Created Date) from their order line's order month's 1st to the next
     month's 14th (owner, 16 Nov 2026: a month's returns and RTO come from the return sheet, within that window).
     month_of_key: `key` ("Cust Order No|Seller SKU") -> `_om` (order month). A line of no known order line is left out.
-    The lines keep their columns plus `key` and `created`."""
+    The lines keep their columns plus `key` and `created`. all_returns: no last day (myntra.raw_data_pl)."""
     pl = _pl()
     r = _frame(rtv)
     if not r.height:
@@ -246,7 +246,8 @@ def windowed_rtv(rtv, month_of_key: "pl.DataFrame") -> "pl.DataFrame":
     om = month_of_key.unique("key", keep="last", maintain_order=True)
     return (r.with_columns(key=_key("Cust Order No", "SELLER SKU"), created=padate(pl.col("Return Created Date")))
              .join(om, on="key", how="inner", maintain_order="left")
-             .filter((pl.col("created") >= pl.col("_om")) & (pl.col("created") < pl.col("_om").dt.offset_by("1mo").dt.offset_by("14d")))
+             .filter((pl.col("created") >= pl.col("_om"))
+                     & (pl.lit(all_returns) | (pl.col("created") < pl.col("_om").dt.offset_by("1mo").dt.offset_by("14d"))))
              .drop("_om"))
 
 
@@ -280,7 +281,8 @@ def reports_reach(orders, rtv) -> "datetime | None":
     return max(got) if got else None
 
 
-def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | None = None, monthly=None) -> "pl.DataFrame":
+def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | None = None, monthly=None,
+             *, all_returns: bool = False) -> "pl.DataFrame":
     """One row per order line (order report, then lines only the owner's monthly files have) with its final status,
     return and payment (G4 / IC by invoice)."""
     pl = _pl()
@@ -302,7 +304,7 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
             o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     o = o.with_row_index("_row")
 
-    r_all = windowed_rtv(rtv, o.select("key", _om=padate(pl.col("Cust Order Date")).dt.truncate("1mo")))
+    r_all = windowed_rtv(rtv, o.select("key", _om=padate(pl.col("Cust Order Date")).dt.truncate("1mo")), all_returns)
     if r_all.height:
         # one return per order line: an RTO first, then one with qty, then the latest
         r = (r_all.with_columns(qty=pnum(pl.col("Return QTY")).fill_null(0), is_rto=pl.col("Return Type") == "RTO")
@@ -430,13 +432,13 @@ def unmatched_ledger(raw: "pl.DataFrame", ledger_) -> "pl.DataFrame":
                       lg.filter((pl.col("DT") == "IC") & ~pl.col("INVOICE REFERENCE NUMBER").is_in(on_orders).fill_null(False))])
 
 
-def returned_units(raw: "pl.DataFrame", rtv) -> "pl.Series":
+def returned_units(raw: "pl.DataFrame", rtv, all_returns: bool = False) -> "pl.Series":
     """Units returned per row of raw: the Return QTY of the line's return orders, each once; no more than the row holds
     (a replacement can come back again)."""
     pl = _pl()
     keys = raw.select(_line_key().alias("key"), pl.col("ORDER MONTH").cast(pl.Datetime("us")).alias("_om"),
                       pl.col("QTY").cast(pl.Float64).alias("_q"))
-    r = windowed_rtv(rtv, keys.select("key", "_om"))
+    r = windowed_rtv(rtv, keys.select("key", "_om"), all_returns)
     if not r.height:
         return pl.Series("units", [0.0] * raw.height, dtype=pl.Float64)
     units = (r.filter(pnum(pl.col("Return QTY")).fill_null(0) > 0)

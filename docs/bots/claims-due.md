@@ -33,6 +33,8 @@ lines, so both say the same of an order. "Not paid, payout missing" is not here:
 | Flipkart's Settled Transactions, the same days up to yesterday | the new settlements: one request a day of Flipkart's 20 (two on the 1st and 2nd) |
 | The 9 AM batch's order and return reports | what was delivered or returned since |
 
+A return counts here whenever it came, not only up to the next month's 14th as in the monthly report: an order returned later would look unpaid.
+
 No day is read from both a saved report and the portal, so no settlement counts twice.
 
 ## Never shown wrong

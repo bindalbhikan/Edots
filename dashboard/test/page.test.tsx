@@ -627,6 +627,19 @@ describe('the numbers add up on the page itself', () => {
     expect(within(check).getByText('₹18,250.40')).toBeTruthy();
     expect(within(check).getByText('Voucher 118')).toBeTruthy();
   });
+  test('Orders master: the summary of each portal made so far, its months add up to the total, and every year has its file', async () => {
+    open('/numbers/orders-master');
+    const table = await screen.findByRole('table', { name: 'Orders by month' }), own = numbers().orders_master_myntra!;
+    const cells = (row: string) => [...within(table).getByText(row).closest('tr')!.cells].map((c) => Number(c.textContent!.replace(/\D/g, '')));
+    expect(cells('Total orders').slice(1)).toEqual([own.rows[0].total, ...own.rows[0].values]);
+    expect(cells('Total orders')[1]).toBe(['Cancelled before dispatch', 'RTO', 'Delivered', 'Customer return', 'In transit'].reduce((a, r) => a + cells(r)[1], 0));
+    expect(screen.getByRole('link', { name: 'Orders master 2025-26' }).getAttribute('href')).toBe(own.files[1].file);
+    expect(within(screen.getByRole('table', { name: 'Profit / loss by month' })).getByText('Total loss').closest('tr')!.textContent).toContain('-');
+    expect(screen.queryByRole('button', { name: 'Flipkart' })).toBeNull();          // not made yet: not there, never 0
+    expect(screen.getByText(/Myntra DBCC: only the saved months/)).toBeTruthy();
+    await press('AJIO');
+    expect(screen.queryByText(/Myntra DBCC: only the saved months/)).toBeNull();
+  });
   test('a long list opens in place, whole', async () => {
     open('/numbers/vms');
     const list = await screen.findByRole('list', { name: 'Orders without a video' });

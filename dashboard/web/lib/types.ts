@@ -202,6 +202,11 @@ export interface BankMonth {
   month: string; portal: string; payouts: number | null; paid: number | null; found: number | null; missing_count: number | null; missing: number | null;
   soon: number | null; received: number; unknown: number | null; state: string;
 }
+/** The SUMMARY sheet of a portal's yearly orders master: a row per figure, a value per order month. files: every year's workbook. */
+export interface OrdersMaster {
+  portal: string; date: string; year: string; months: string[]; rows: { section: string; name: string; money: boolean; values: number[]; total: number }[];
+  notes: string[]; files: { year: string; file: string }[]; published_at?: string;
+}
 export interface BankMatch {
   from: string; to: string; months: BankMonth[]; check_count: number;
   check: { date: string; portal: string; account: string; kind: string; ref: string; amount: number; in_bank: boolean; todo: string }[];
@@ -228,11 +233,11 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'gst' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match' | 'claims_due';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'gst' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match' | 'claims_due' | 'orders_master';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; gst: Gst | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; claims_due: ClaimsDue | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; bank_match: BankMatch | null; notices: Notices | null; return_recon: ReturnRecon | null;
+  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; claims_due: ClaimsDue | null; orders_master_myntra: OrdersMaster | null; orders_master_flipkart: OrdersMaster | null; orders_master_ajio: OrdersMaster | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; bank_match: BankMatch | null; notices: Notices | null; return_recon: ReturnRecon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };
