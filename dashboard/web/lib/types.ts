@@ -166,11 +166,22 @@ export interface Recon {
   left_out: number; left_out_months: string; file?: string; published_at?: string;
 }
 export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder';
+/** One portal's month. A portal that was not read for the month is absent: unknown, never 0. */
+export interface PenaltyMonth { taken: number; back: number; unexplained: number; through: string; note: string }
+export interface Penalty { date: string; portal: string; account: string; kind: string; amount: number; reference: string; text: string }
+export interface Notices {
+  day: string; published_at?: string; months: { month: string; portals: Record<string, PenaltyMonth> }[];
+  penalties: Penalty[]; penalties_count: number;
+  notices: { portal: string; accounts: string[]; date: string; title: string; text: string; priority: string; expires: string | null; seen: string; new: boolean }[];
+  standing: { portal: string; account: string; measure: string; value: string; day: string; before: string | null; before_day: string | null; worse: boolean; tier: boolean }[];
+  drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
+  failed: Record<string, string>; notes: string[];
+}
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null;
+  ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; notices: Notices | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

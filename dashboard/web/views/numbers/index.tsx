@@ -12,6 +12,7 @@ import { Note, Pending, Strip, useNow } from '../../ui/kit.tsx';
 import { Ads } from './ads.tsx';
 import { AjioSpfPage, AjioTatPage } from './ajio.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
+import { NoticesPage } from './notices.tsx';
 import { Fresh } from './parts.tsx';
 import { PaymentsPage } from './payments.tsx';
 import { ReorderPage } from './reorder.tsx';
@@ -32,6 +33,7 @@ const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactN
   payments: { has: (n) => n.recon_myntra || n.recon_flipkart || n.recon_ajio, view: (n) => <PaymentsPage of={[n.recon_myntra, n.recon_flipkart, n.recon_ajio].filter((r) => r != null)} /> },
   reorder: { has: (n) => n.reorder, view: (n) => <ReorderPage r={n.reorder!} />, at: (n) => n.reorder?.published_at, monthly: true },
   ads: { has: (n) => n.myntra_ads?.accounts?.length || n.ajio_ads?.months?.length, view: (n) => <Ads myntra={n.myntra_ads} ajio={n.ajio_ads} /> },
+  notices: { has: (n) => n.notices, view: (n) => <NoticesPage n={n.notices!} />, at: (n) => n.notices?.published_at },
 };
 const SOURCE: Record<string, string> = { myntra_ads: 'Myntra ads: the', ajio_ads: 'AJIO ads: the' };
 

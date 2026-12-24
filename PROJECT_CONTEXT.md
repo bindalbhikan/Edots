@@ -2,6 +2,9 @@
 
 Updated: 24 Dec 2026.
 
+- Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Numbers >
+  Penalties. The money rules are checked on saved reports; the tier and announcement calls are not run live yet: look at the first run
+  after the merge and deploy. Open: AJIO notices and ratings (capture).
 - Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
   run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.
 - Payment reconciliation (24 Dec, owner): plan.md section 9 item 1 built for Myntra, Flipkart, AJIO: Myntra's return cost corrected, unpaid

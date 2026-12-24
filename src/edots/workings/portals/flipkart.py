@@ -289,10 +289,21 @@ class FlipkartClient:
 
     def tier(self) -> str:
         """The seller's tier (bronze, silver ...): the calculator and the rate card depend on it."""
-        r = self.s.get(f"{BASE}/napi/darwin/finalTier", headers=self._json_headers(), timeout=self.timeout)
+        return self.seller_tier().get("tier") or "bronze"
+
+    def seller_tier(self) -> dict:
+        """The seller's tier with what it is made of: breaches, cancellation, returns, productRatings ({value, tier})."""
+        return self._read("/napi/darwin/finalTier", "tier")
+
+    def tier_metrics(self) -> dict:
+        """The counts behind the tier (metrics_data: seller_cancellation_units, dbd_breach_units ...)."""
+        return self._read("/napi/metrics/darwin/v3/tiering-metrics", "tier metrics")
+
+    def _read(self, path: str, what: str) -> dict:
+        r = self.s.get(f"{BASE}{path}", headers=self._json_headers(), timeout=self.timeout)
         if r.status_code != 200:
-            raise FlipkartError(f"Flipkart tier: HTTP {r.status_code}")
-        return http.json_of(r).get("tier") or "bronze"
+            raise FlipkartError(f"Flipkart {what}: HTTP {r.status_code}")
+        return http.json_of(r)
 
     def stock(self, listings: list[dict], chunk: int = 200) -> dict[str, dict]:
         """Stock by listing id: {"FBF": [{quantity, locationId}], "NON_FBF": [{quantity, reserved,

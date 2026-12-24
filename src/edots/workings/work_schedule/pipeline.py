@@ -137,6 +137,7 @@ TASKS = [
     Task("Myntra zero TD 10 AM", "myntra-zero-td.yml", _at(10), "DAILY"),
     Task("Myntra courier OTP", "myntra-otp.yml", _at(11), "DAILY"),
     Task("Myntra Ads report", "myntra-ads.yml", _at(11), "DAILY"),
+    Task("Penalties and notices", "notices.yml", _at(11), "DAILY", before=((date(2026, 12, 25), ()),)),   # new (owner, 24 Dec 2026)
     Task("Stock-out alert", "stock.yml", _at(10, 30), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
     Task("Stock update", "stock-update.yml", _at(10), "DAILY"),
     Task("Ready stock orders", "ready-stock-orders.yml", _at(10, 1), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
@@ -210,6 +211,7 @@ WORK = {
     "Reorder list": "What to make, in which size and how many pieces, from sale pace, stock and returns; saved in AGENT WORK/REORDER LIST (Telegram)",
     "Evening summary": "Today's sale so far vs last week, orders still not ready to ship, today's bot runs (Telegram)",
     "Label check": "ERP label prints checked vs OMSGuru: labels printed for cancelled orders, missing prints (Telegram)",
+    "Penalties and notices": "What every portal charged as a penalty, its announcements, and the ratings that fell (Telegram, dashboard)",
     "Listing health": "Stock not reaching a channel, or listed more than in stock (Telegram)",
     "MasterSheet": "MasterData of AGENT WORK/MASTER SHEET/MasterSheet.xlsx rebuilt from OMSGuru's channel listings, portal ids filled; removed listings kept on REMOVED LISTINGS",
     "Myntra calculator": "One TP / SP calculator workbook per Myntra account (MAIN, DBCC, FMCC, EXIM) in AGENT WORK/MYNTRA/CALCULATOR: portal rate card, GT, anchors, TP events, MasterSheet COST; checked against the portal's live quotes",

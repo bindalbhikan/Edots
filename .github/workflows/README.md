@@ -26,6 +26,7 @@ sale, morning, evening, weekly, monthly and business reports.
 | Monthly MIS | `mis.yml` |
 | Morning | `morning.yml` |
 | Morning reports batch (9 AM: every report the workings read) | `reports.yml` |
+| Penalties and notices | `notices.yml` |
 | Portal reports (monthly) | `portal-reports.yml` |
 | Portal sale | `portal-sale.yml` |
 | Return analysis | `returns.yml` |
