@@ -601,6 +601,21 @@ describe('the numbers add up on the page itself', () => {
     expect(screen.queryByText('Orders charged more')).toBeNull();
     expect(screen.getByText(/No calculator has AJIO's rate/)).toBeTruthy();
   });
+  test('Payments: the claims still in time come first, with their last date; what is past it is apart, and AJIO has no such date', async () => {
+    open('/numbers/payments');
+    const table = await screen.findByRole('table', { name: 'Money to claim, by portal' }), due = numbers().claims_due!;
+    const cells = (portal: string) => [...within(table).getByText(portal).closest('tr')!.cells].map((c) => c.textContent);
+    expect(cells('Myntra')[1]).toBe(String(due.portals[0].count));
+    expect(cells('Myntra')[4]).toBe('₹61,200');
+    expect(cells('AJIO').slice(3, 5)).toEqual(['—', '—']);
+    const list = await screen.findByRole('table', { name: 'Myntra claims in time' });
+    expect(within(list).getAllByText('today').length).toBe(4);
+    expect(screen.getByText(/Not read in the last run: Myntra DBCC/)).toBeTruthy();
+    // the monthly list repeats none of them: only orders with no known last date
+    expect(screen.getByRole('table', { name: 'Orders to claim' }).textContent).not.toContain('Last date');
+    await press('AJIO');
+    expect(screen.queryByRole('table', { name: /claims in time/ })).toBeNull();
+  });
   test('Bank match: a portal with no whole payment report shows a dash, never 0, and the total is the bank file\'s', async () => {
     open('/numbers/bank');
     const table = await screen.findByRole('table', { name: 'Bank match by portal' }), cells = (portal: string) => [...within(table).getByText(portal).closest('tr')!.cells].map((c) => c.textContent);

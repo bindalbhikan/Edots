@@ -770,6 +770,22 @@
       }
     }
   },
+  "claimsdue": {
+    "workflow": "claims-due.yml",
+    "inputs": [
+      "dry_run"
+    ],
+    "about": "Claims to raise in time now: Myntra and Flipkart orders not paid, short paid or charged too much whose 7 days after the settlement are not over, with the last date of each. Nothing is sent to a portal. inputs: dry_run=1 for a trial that saves and sends nothing",
+    "auto": true,
+    "chat": false,
+    "fields": {
+      "dry_run": {
+        "description": "1 = a trial: nothing on Telegram, Drive or the dashboard (the result is in the encrypted run output)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "bankmatch": {
     "workflow": "bank-match.yml",
     "inputs": [

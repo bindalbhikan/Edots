@@ -13,7 +13,7 @@ export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[]
   { id: 'ajio-spf', label: 'AJIO SPF', bots: ['ajio_spf'], words: 'ajio spf tickets open returns claims' },
   { id: 'myntra-spf', label: 'Myntra SPF', bots: ['myntra_spf'], words: 'myntra spf claims eligible open returns accounts' },
   { id: 'returns', label: 'Returns', bots: ['returns'], words: 'returns return rate analysis reasons brands states' },
-  { id: 'payments', label: 'Payments', bots: [], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout myntra flipkart ajio' },
+  { id: 'payments', label: 'Payments', bots: ['claims_due'], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout myntra flipkart ajio' },
   { id: 'bank', label: 'Bank match', bots: ['bank_match'], words: 'bank match tally remittance payout utr received settlement' },
   { id: 'gst', label: 'GST', bots: ['gst'], words: 'gst tax tcs tds accountant gstr filing igst cgst sgst taxable month' },
   { id: 'reorder', label: 'Reorder', bots: ['reorder'], words: 'reorder make production pieces sizes stock' },

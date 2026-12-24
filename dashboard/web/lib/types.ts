@@ -174,11 +174,19 @@ export interface MyntraPayment { month: string; accounts: Record<string, { total
 export interface Owed { count: number; valued: number; amount: number | null }
 export interface Recon {
   portal: string; date: string; paid_to: string | null; claim: Owed & { estimated: number };
+  // only a portal that takes claims for some days after the settlement: those days, what is past them, what has no known last date
+  window?: number | null; late?: Owed; undated?: Owed;
   missing: Owed & { days: { account: string; day: string; count: number; amount: number }[] };
   problems: (Owed & { name: string; todo: string })[];
-  months: { month: string; should: number; received: number; claim: number; missing: number; not_due: number; orders: number }[];
-  orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean }[];
+  months: { month: string; should: number; received: number; claim: number; late?: number; missing: number; not_due: number; orders: number }[];
+  orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean; last?: string | null }[];
   left_out: number; left_out_months: string; file?: string; published_at?: string;
+}
+/** The daily list of claims still inside their days. guess: the last date counts from the payout that paid the other orders of its delivery day. */
+export interface ClaimsDue {
+  date: string; days: number; portals: { portal: string; count: number; amount: number; estimated: number; first: string | null; new: number; paid_to: string | null }[];
+  orders: { portal: string; account: string; order: string; sku: string | null; date: string | null; problem: string; amount: number; estimated: boolean; last: string; guess: boolean; new: boolean }[];
+  failed: Record<string, string>; notes: string[]; file?: string; published_at?: string;
 }
 /** One portal's fees on its paid orders. judged false: no calculator has its rate, so only what it kept is shown. */
 export interface Fees {
@@ -220,11 +228,11 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'gst' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'gst' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match' | 'claims_due';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
   listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; gst: Gst | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
-  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; bank_match: BankMatch | null; notices: Notices | null; return_recon: ReturnRecon | null;
+  order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; claims_due: ClaimsDue | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; bank_match: BankMatch | null; notices: Notices | null; return_recon: ReturnRecon | null;
 } & { [K in `run_${Bot}`]: BotRun | null };

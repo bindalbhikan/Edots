@@ -195,12 +195,17 @@ never stops the report.
 * **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`
   (the older one goes to the trash). Two sheets, each **a heading row and the data under it, nothing else** (owner, 12 Dec
   2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED,
-  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
+  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, ESTIMATED, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
-* **Claim file** (24 Dec 2026): `<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx` in the same folder, one sheet **CLAIM**:
+* **Claim file** (24 Dec 2026): `<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx` in the same folder, sheet **CLAIM**:
   only the lines to ask the portal for (not paid, short paid, taken back, charged too much) with LINE ID and CLAIM AMOUNT, the largest
   first. Not in it: SPF claims (the SPF bots raise them), missing payouts, money received too much. It is only a file: nothing is
   sent to a portal.
+* **Claim window** (owner, 24 Dec 2026): Myntra and Flipkart take a claim only within 7 days of the settlement. Their CLAIM sheet has LAST DATE and
+  LAST DATE FROM, the nearest first; what is past it is on the sheet **TOO LATE** and in TOO LATE TO CLAIM, never in TO CLAIM. How the date is found, also
+  for an order never paid: `docs/bots/claims-due.md`, the daily list that catches a claim inside its week. An order whose date cannot be told stays in
+  CLAIM with an empty LAST DATE. So that no week is lost, a line of these two portals counts as due once it is settled (or its day's payout came
+  without it) when that shows a claim, also before the days below.
 * **Dashboard**: Numbers > Payments (`payment_recon/dash.py`, keys `recon_myntra`, `recon_flipkart`, `recon_ajio`), written with every run
   that uploads.
 * **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it

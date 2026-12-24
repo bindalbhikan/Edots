@@ -35,7 +35,7 @@ const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactN
   'ajio-spf': { has: (n) => n.ajio_spf, view: (n) => <AjioSpfPage spf={n.ajio_spf!} />, at: (n) => n.ajio_spf?.published_at },
   'myntra-spf': { has: (n) => Object.keys(n.myntra_spf?.accounts || {}).length, view: (n) => <MyntraSpfPage spf={n.myntra_spf!} />, at: (n) => n.myntra_spf?.published_at },
   returns: { has: (n) => n.returns || n.returns_year, view: (n) => <ReturnsPage month={n.returns} year={n.returns_year} />, at: (n) => n.returns?.published_at || n.returns_year?.published_at, monthly: true },
-  payments: { has: (n) => n.recon_myntra || n.recon_flipkart || n.recon_ajio, view: (n) => <PaymentsPage of={[n.recon_myntra, n.recon_flipkart, n.recon_ajio].filter((r) => r != null)} fees={[n.fee_myntra, n.fee_flipkart, n.fee_ajio].filter((f) => f != null)} /> },
+  payments: { has: (n) => n.recon_myntra || n.recon_flipkart || n.recon_ajio, view: (n) => <PaymentsPage of={[n.recon_myntra, n.recon_flipkart, n.recon_ajio].filter((r) => r != null)} fees={[n.fee_myntra, n.fee_flipkart, n.fee_ajio].filter((f) => f != null)} due={n.claims_due} /> },
   bank: { has: (n) => n.bank_match?.months.length, view: (n) => <BankPage b={n.bank_match!} />, at: (n) => n.bank_match?.published_at, monthly: true },
   gst: { has: (n) => n.gst, view: (n) => <GstPage g={n.gst!} />, at: (n) => n.gst?.published_at, monthly: true },
   reorder: { has: (n) => n.reorder, view: (n) => <ReorderPage r={n.reorder!} />, at: (n) => n.reorder?.published_at, monthly: true },

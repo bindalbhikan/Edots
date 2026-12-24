@@ -7,8 +7,9 @@ notes or comment rows in a sheet):
   PROBLEM LIST  one row per order line paid short, not paid, charged too much, paid too much or not dispatched (recon.problem_list)
 
 Beside it "<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx", one sheet CLAIM: only the lines to ask the portal for,
-with the amount of each (recon.claim_list). Nothing is sent to a portal. The dashboard's Payments page gets the same figures
-(dash.py).
+with the amount of each (recon.claim_list). Myntra and Flipkart take a claim only for some days after the settlement: the last date of
+each is given, and those past it are on a second sheet, TOO LATE. Nothing is sent to a portal. The dashboard's Payments page gets the same
+figures (dash.py).
 
 Rules: recon.py.
 """
@@ -46,8 +47,10 @@ def write(rec: recon.Recon, path: Path) -> Path:
 
 
 def write_claims(rec: recon.Recon, path: Path) -> Path:
-    c = recon.claim_list(rec)
-    return write_sheets(path, [("CLAIM", c.columns, c.rows())], header_format=ACCENT2_HEADER, freeze=True, auto_width=True, autofilter=True)
+    sheets = [("CLAIM", recon.claim_list(rec))]
+    if recon.claim_days(rec.portal) is not None:
+        sheets.append(("TOO LATE", recon.claim_list(rec, rec.too_late)))
+    return write_sheets(path, [(name, c.columns, c.rows()) for name, c in sheets], header_format=ACCENT2_HEADER, freeze=True, auto_width=True, autofilter=True)
 
 
 def upload(path: Path, portal: str, kind: str = "RECON") -> str:
@@ -155,6 +158,8 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     text = f"💰 <b>{rep.portal}</b> payment recon: {data['claim']['count']:,} orders to claim, ₹{data['claim']['amount']:,.0f}"
     if data["claim"]["estimated"]:
         text += f" ({data['claim']['estimated']:,} not paid, amount estimated)"
+    if data["late"]["count"]:
+        text += f"; {data['late']['count']:,} more (₹{data['late']['amount']:,.0f}) are too late: over {data['window']} days since the settlement"
     if data["missing"]["count"]:
         text += f"; {data['missing']['count']:,} more (about ₹{data['missing']['amount']:,.0f}) sit on a payout missing from the payment reports: check it first"
     notes = []

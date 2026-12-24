@@ -56,6 +56,8 @@ jobs:
       # the P&L's costs: the owner's cost sheet (else the MasterSheet's COST column)
       COST_SHEET_ID: ${{ secrets.COST_SHEET_ID }}
       # the EARN MORE sheet of the Flipkart workbook is read from Seller Hub
+      PAYMENT_CLAIM_DAYS_MYNTRA: ${{ vars.PAYMENT_CLAIM_DAYS_MYNTRA }}
+      PAYMENT_CLAIM_DAYS_FLIPKART: ${{ vars.PAYMENT_CLAIM_DAYS_FLIPKART }}
       FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
       FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

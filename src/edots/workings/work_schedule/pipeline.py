@@ -165,6 +165,7 @@ TASKS = [
     Task("MasterSheet", "master-sheet.yml", _at(1), "DAILY"),
     Task("Myntra calculator", "myntra-calc.yml", _at(2), "DAILY"),
     Task("SLA warning", "sla.yml", _at(12), "DAILY"),
+    Task("Claims to raise in time", "claims-due.yml", _at(12), "DAILY", before=((date(2026, 12, 25), ()),)),    # new (owner, 24 Dec 2026)
     Task("Myntra colour grouping", "myntra-grouping.yml", _at(12), "EVERY 3 DAYS", days=(1, 4, 7, 10, 13, 16, 19, 22, 25, 28)),
     Task("SLA warning", "sla.yml", _at(15), "DAILY"),
     Task("Daily sale report", "sale.yml", _at(15, 30), "DAILY"),
@@ -251,6 +252,7 @@ WORK = {
     "Return analysis report request": "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs",
     "Return analysis fresh report request": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try",
     "Return analysis second try": "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS",
+    "Claims to raise in time": "Myntra and Flipkart orders not paid, short paid or charged too much whose 7 days after the settlement are not over, with the last date of each: CLAIMS TO RAISE.xlsx, Telegram and the dashboard. Nothing is sent to a portal",
     "Bank match": "What Myntra, Flipkart and AJIO say they paid against the Tally bank files of AGENT WORK/BANK REMIDANCE/INPUT; result in OUTPUT/BANK MATCH.xlsx, Telegram and the dashboard. Says nothing on a day without a new file",
     "Return reconciliation": "Returns every portal calls delivered that the warehouse never booked in (ERP GRN), in AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx, Telegram and the dashboard; reads only, raises no claim",
     "SLA warning": "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)",

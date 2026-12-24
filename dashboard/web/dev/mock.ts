@@ -3,7 +3,7 @@ import actions from '../../../worker/actions.json' with { type: 'json' };
 import names from '../../../worker/settings.json' with { type: 'json' };
 import { loginId, wayOf } from '../../../worker/logins.js';
 import { dayStart } from '../lib/format.ts';
-import type { Action, Changes, Fees, Github, GithubName, Login, LoginState, Message, Numbers, Phone, PhoneAgent, BankMatch, Recon, Run, Slot, Working, Workspace } from '../lib/types.ts';
+import type { Action, Changes, ClaimsDue, Fees, Github, GithubName, Login, LoginState, Message, Numbers, Phone, PhoneAgent, BankMatch, Recon, Run, Slot, Working, Workspace } from '../lib/types.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const iso = (at: number) => new Date(at).toISOString();
@@ -16,7 +16,7 @@ const NAMES: Record<string, string> = {
   sale: 'Reports - Daily sale', vms: 'Myntra - VMS report', ajiotat: 'AJIO - TAT daily update', ajiospf: 'AJIO - SPF run', myntraspf: 'Myntra - SPF master',
   invpush: 'OMSGuru - Inventory push', invretry: 'OMSGuru - Failed listing retry', morning: 'Reports - Morning brief', sla: 'Ops - SLA warning', logins: 'Ops - Login check',
   labels: 'Ops - Label check', stock: 'Ops - Stock-out alert', evening: 'Reports - Evening summary', weekly: 'Reports - Weekly review', deadstock: 'Reports - Dead stock', reorder: 'Reports - Reorder list', gst: 'Reports - GST, TCS and TDS',
-  orderrecon: 'Ops - Order reconciliation', listings: 'Ops - Listing health', mis: 'Reports - Monthly MIS', myntratat: 'Myntra - Courier scorecard', fktat: 'Flipkart - TAT daily update', returns: 'Reports - Return analysis',
+  orderrecon: 'Ops - Order reconciliation', claimsdue: 'Reports - Claims to raise in time', listings: 'Ops - Listing health', mis: 'Reports - Monthly MIS', myntratat: 'Myntra - Courier scorecard', fktat: 'Flipkart - TAT daily update', returns: 'Reports - Return analysis',
   ajioads: 'AJIO - Ads TOT gap', myntraotp: 'Myntra - Courier OTP', reports: 'Reports - Morning reports batch', myntrazerotd: 'Myntra - Zero TD', myntraads: 'Myntra - Ads report',
   fkprice: 'Flipkart - Final TP update', fkcalc: 'Flipkart - Calculator', mycalc: 'Myntra - Calculator', stockupdate: 'Ops - Stock update', mastersheet: 'OMSGuru - MasterSheet rebuild',
   notices: 'Reports - Penalties and notices',
@@ -52,7 +52,7 @@ const bankMatch = (): BankMatch => {
 const PLAN: [string, string, Partial<Slot>?][] = [
   ['mastersheet', '01:00'], ['mycalc', '02:00'], ['invpush', '03:00'], ['invpush', '06:00'], ['fkcalc', '07:00', { weekdays: [1] }], ['logins', '08:00'], ['reports', '09:00'], ['invpush', '09:00'],
   ['ajioads', '09:00', { day: 3 }], ['morning', '10:00'], ['stockupdate', '10:00'], ['myntraspf', '10:00'], ['ajiospf', '10:00'], ['myntrazerotd', '10:00'], ['invretry', '10:15'], ['weekly', '10:15', { weekdays: [1] }],
-  ['stock', '10:30'], ['myntraotp', '11:00'], ['myntraads', '11:00'], ['notices', '11:00'], ['myntrazerotd', '11:00', { weekdays: [1, 2, 3, 4, 5, 6] }], ['listings', '11:30'], ['orderrecon', '11:30'], ['sla', '12:00'], ['invpush', '12:00'],
+  ['stock', '10:30'], ['myntraotp', '11:00'], ['myntraads', '11:00'], ['notices', '11:00'], ['myntrazerotd', '11:00', { weekdays: [1, 2, 3, 4, 5, 6] }], ['listings', '11:30'], ['orderrecon', '11:30'], ['sla', '12:00'], ['claimsdue', '12:00'], ['invpush', '12:00'],
   ['reports', '12:30', { ifFailedToday: true }], ['invretry', '15:00'], ['sla', '15:00'], ['invpush', '15:00'], ['sale', '15:30'], ['portalsale', '17:30'], ['vms', '17:30'], ['ajiotat', '18:00'],
   ['labels', '18:00'], ['fktat', '18:00'], ['invpush', '18:00'], ['myntratat', '18:30'], ['bankmatch', '19:00'], ['evening', '20:00'], ['grouping', '20:00'], ['invpush', '21:00'], ['returnrecon', '21:00'], ['returns', '09:50', { day: 10 }], ['deadstock', '11:00', { day: 1 }], ['reorder', '11:00', { weekdays: [1] }], ['gst', '11:00', { day: 7 }], ['gst', '15:30', { day: 8 }],
   // the rest of the day: what runs every hour or two
@@ -161,12 +161,18 @@ export function numbers(now = Date.now()): Numbers {
     return { date: d, orders, on_time: orders - ours - (i === 44 ? open : 0), late: ours, not_processed: i === 44 ? open : 0, picked: orders - open, pickup_overdue: i > 41 ? 4 : 0, correct, not_correct: rest - correct - noTime + ours, pending: open, ours };
   });
   const recon = (portal: string, seed: number): Recon => {
-    const orders = row(seed === 3 ? 7 : 180, (i) => ({ account: seed === 1 ? codes[i % 3] : '', order: `TEST-ORDER-${seed}${10_000 + i}`, sku: `KS-${1200 + i}-RED-M`, date: day(60 + i * 2), problem: i % 5 ? 'Not paid' : i % 2 ? 'Short paid' : 'Charged more than return fee', amount: Math.round(90_000 / (i + 90)), estimated: Boolean(i % 5) })), amount = orders.reduce((a, o) => a + o.amount, 0);
+    const orders = row(seed === 3 ? 7 : 180, (i) => ({ account: seed === 1 ? codes[i % 3] : '', order: `TEST-ORDER-${seed}${10_000 + i}`, sku: `KS-${1200 + i}-RED-M`, date: day(60 + i * 2), problem: i % 5 ? 'Not paid' : i % 2 ? 'Short paid' : 'Charged more than return fee', amount: Math.round(90_000 / (i + 90)), estimated: Boolean(i % 5), last: seed === 3 || i % 4 === 0 ? null : day(4 - (i % 7)) })), amount = orders.reduce((a, o) => a + o.amount, 0);
     const lost = seed === 1 ? [{ account: 'MAIN', day: day(200), count: 132, amount: 45_394 }, { account: 'MAIN', day: day(199), count: 80, amount: 27_446 }] : [], sum = lost.reduce((a, d) => a + d.amount, 0);
     return { portal, date: day(3), paid_to: day(24), published_at: iso(now - 3 * DAY), left_out: seed === 3 ? 214 : 0, left_out_months: seed === 3 ? 'Apr-26, May-26' : '', file: 'https://drive.google.com/', orders,
-      claim: { count: orders.length + (seed === 2 ? 4 : 0), valued: orders.length, amount, estimated: orders.filter((o) => o.estimated).length }, missing: { count: lost.reduce((a, d) => a + d.count, 0), valued: lost.reduce((a, d) => a + d.count, 0), amount: sum, days: lost },
+      claim: { count: orders.length + (seed === 2 ? 4 : 0), valued: orders.length, amount, estimated: orders.filter((o) => o.estimated).length },
+      ...(seed === 3 ? { window: null } : { window: 7, late: { count: 96, valued: 96, amount: 61_200 }, undated: { count: 45 + (seed === 2 ? 4 : 0), valued: 45, amount: orders.filter((o) => !o.last).reduce((a, o) => a + o.amount, 0) } }), missing: { count: lost.reduce((a, d) => a + d.count, 0), valued: lost.reduce((a, d) => a + d.count, 0), amount: sum, days: lost },
       problems: [{ name: 'Not paid', todo: 'Ask portal for payment', count: 144, valued: 140, amount: 71_204 }, ...(seed === 1 ? [{ name: 'Not paid, payout missing', todo: 'Check the payout in the portal first', count: 212, valued: 212, amount: sum }] : []), { name: 'Charged more than return fee', todo: 'Raise payment ticket', count: 18, valued: 18, amount: 9_120 }, { name: 'Not dispatched in 7 days', todo: 'Dispatch or cancel', count: 3, valued: 0, amount: null }],
-      months: months.map((month, i) => ({ month, should: 2_400_000 - i * 9000, received: 2_391_000 - i * 9500, claim: Math.round(amount / 7), missing: i ? 0 : sum, not_due: i > 5 ? 900 : 0, orders: 13_000 + i * 90 })) };
+      months: months.map((month, i) => ({ month, should: 2_400_000 - i * 9000, received: 2_391_000 - i * 9500, claim: Math.round(amount / 7), late: seed === 3 ? 0 : 8740, missing: i ? 0 : sum, not_due: i > 5 ? 900 : 0, orders: 13_000 + i * 90 })) };
+  };
+  const claimsDue = (): ClaimsDue => {
+    const orders = ['MYNTRA', 'FLIPKART'].flatMap((portal, k) => row(k ? 4 : 23, (i) => ({ portal, account: k ? '' : codes[i % 3], order: `TEST-ORDER-C${k}${1000 + i}`, sku: `KS-${1300 + i}-BLU-L`, date: day(30 + i), problem: i % 3 ? 'Not paid' : 'Charged more than return fee', amount: 640 - i * 11, estimated: Boolean(i % 3), last: day(-Math.floor(i / 4)), guess: Boolean(i % 3), new: i > 18 })));
+    return { date: day(0), days: 7, orders, failed: { 'MYNTRA DBCC': 'the portal asked for a new sign-in' }, notes: [], file: 'https://drive.google.com/', published_at: iso(now - 2 * HOUR),
+      portals: ['MYNTRA', 'FLIPKART'].map((portal) => { const mine = orders.filter((o) => o.portal === portal); return { portal, count: mine.length, amount: mine.reduce((a, o) => a + o.amount, 0), estimated: mine.filter((o) => o.estimated).length, first: mine[0].last, new: mine.filter((o) => o.new).length, paid_to: day(0) }; }) };
   };
   const fee = (portal: string, seed: number): Fees => {
     const judged = seed < 3, list = row(seed === 2 ? 19 : 0, (i) => ({ account: '', order: `TEST-ORDER-F${20_000 + i}`, sku: `KS-${1200 + i}-RED-M`, date: day(50 + i), why: i % 4 ? 'Commission' : 'Commission + Fixed fee', amount: Math.round(900 / (i + 2)) / 10 }));
@@ -218,7 +224,7 @@ export function numbers(now = Date.now()): Numbers {
       missing: row(300, (i) => ({ portal: ['Flipkart', 'Myntra MAIN', 'AJIO', 'Meesho'][i % 13 === 0 ? 3 : i % 3], order: `TESTO${7000 + i}`, awb: i % 29 ? awb(7000 + i) : '', sku: `KS-${1200 + i}-RED-M`, qty: i % 17 ? 1 : 2, delivered: i % 41 ? day(4 + (i % 50)) : null, value: i % 4 ? 640 + i : null, ticket: i % 3 && i % 13 ? String(880_000 + i) : '', why: i % 19 ? 'NOT RECEIVED' : i % 2 ? 'LOST PER PORTAL' : 'FEWER PIECES BOOKED' })) },
     ajio_ads: { from: '2026-02-01', to: day(1), published_at: iso(now - 20 * DAY), months: row(11, (i) => ({ month: `2026-${String(i + 2).padStart(2, '0')}`, g4: 610_000 + (i % 5) * 172_000, total: i < 9 ? 18_600 + (i % 5) * 5300 : null, pct: i < 9 ? [2.9, 3, 3, 3, 2.9, 3, 3, 3, 3.3][i] : null, status: i < 9 ? '' : 'charged next month' })) },
     myntra_ads: { date: day(7), published_at: iso(now - 7 * DAY), checks: ['EXIM: the ads page has no account of this name'], accounts: [{ name: 'Example Trading Company Private Limited, Seller 100200', fresh: false, wallet: 18_400, pla_credit: 2_000, yesterday: { SPEND: 3_120, REVENUE: null, ROI: null, UNITS: null }, week: { SPEND: 21_400, REVENUE: 112_800, ROI: 5.27, UNITS: 131 }, month: { SPEND: 46_100, REVENUE: 241_000, ROI: 5.23, UNITS: 302 } }], styles: { total: 321, pause: 17, pause_spend: 8_752, low_roi: 25, boost: 25 } },
-    recon_myntra: recon('MYNTRA', 1), recon_flipkart: recon('FLIPKART', 2), recon_ajio: recon('AJIO', 3), fee_myntra: fee('MYNTRA', 1), fee_flipkart: fee('FLIPKART', 2), fee_ajio: fee('AJIO', 3),
+    recon_myntra: recon('MYNTRA', 1), recon_flipkart: recon('FLIPKART', 2), recon_ajio: recon('AJIO', 3), claims_due: claimsDue(), run_claims_due: run(12, 14), fee_myntra: fee('MYNTRA', 1), fee_flipkart: fee('FLIPKART', 2), fee_ajio: fee('AJIO', 3),
     run_gst: { ...run(11, 2), started_at: iso(now - 3 * DAY) }, run_reorder: { ...run(11, 9), started_at: iso(now - 22 * HOUR) }, run_sale: run(15.5, 4), run_vms: run(17.5, 6), run_order_recon: run(11.5, 9), run_bank_match: run(19, 2), run_ajio_tat: run(18, 5), run_ajio_spf: run(10, 11), run_returns: { ...run(9.8, 38), started_at: iso(now - 13 * DAY) }, run_myntra_spf: run(10, 14), run_return_recon: run(21, 9), run_ajio_ads: null, run_myntra_ads: run(11, 2, false), run_notices: run(11, 9),
     notices: {
       day: day(0), published_at: published, penalties_count: 5,

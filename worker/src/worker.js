@@ -233,6 +233,14 @@ const COMMANDS = {
                                ...(months[0] && { from: months[0] }), ...(months[1] && { to: months[1] }) };
                     } },
   // what the portals say they paid against the owner's Tally bank file (owner, 24 Dec 2026)
+  // Myntra and Flipkart claims still inside their 7 days after the settlement (owner, 24 Dec 2026)
+  claimsdue: { workflow: "claims-due.yml", icon: "⏳", name: "Claims to raise in time", portal: "reports", minutes: 20,
+               examples: ["/claimsdue dry", "/claimsdue"],
+               inputs: (args) => {
+                 if (args.length === 0) return {};
+                 if (args.length === 1 && args[0].toLowerCase() === "dry") return { dry_run: "1" };
+                 return "Use /claimsdue or /claimsdue dry";
+               } },
   bankmatch: { workflow: "bank-match.yml", icon: "🏦", name: "Bank match", portal: "reports", minutes: 4,
                examples: ["/bankmatch dry", "/bankmatch"],
                inputs: (args) => {
@@ -388,6 +396,8 @@ const SCHEDULE = [
   { id: "listings", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
   // on the 9 AM batch's order reports, before the 12 PM SLA warning (owner, 24 Dec 2026)
   { id: "orderrecon", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "orderrecon" },
+  // the settlements up to today, after the 9 AM batch: a claim has only 7 days (owner, 24 Dec 2026)
+  { id: "claimsdue", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "claimsdue" },
   { id: "sla-noon", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
   // Myntra colour grouping, every 3 days (office PC: myntra.com refuses GitHub's runners)
   ...[1, 4, 7, 10, 13, 16, 19, 22, 25, 28].map((day) => (
@@ -566,6 +576,7 @@ const SCREENS = {
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
       [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
       [["🧭 Stuck orders", "r:orderrecon"], ["🏦 Bank match", "r:bankmatch"]],
+      [["⏳ Claims to raise in time", "r:claimsdue"]],
       back(),
     ],
   },
@@ -1025,7 +1036,7 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio", "fee_myntra", "fee_flipkart", "fee_ajio",
                            "notices", "run_notices", "gst", "run_gst",
-                           "return_recon", "run_return_recon", "order_recon", "run_order_recon", "bank_match", "run_bank_match"]);
+                           "return_recon", "run_return_recon", "order_recon", "run_order_recon", "bank_match", "run_bank_match", "claims_due", "run_claims_due"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });

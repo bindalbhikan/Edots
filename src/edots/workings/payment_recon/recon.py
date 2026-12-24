@@ -23,6 +23,12 @@ and get no payment problem.
 A due Delivered line with no payment line has no fees to work from: its SHOULD GET is an ESTIMATE, the sale value times
 what the paid Delivered lines of the same account and order month got per rupee of sale value (`estimate`); ESTIMATED says so.
 
+Claim window (owner, 24 Dec 2026): Myntra and Flipkart take a claim only within CLAIM_DAYS (7) days of the settlement. LAST DATE of a claim
+is the line's own last payment date plus 7. A line never paid has no settlement of its own: the portal pays the lines of one
+delivery day together, so its settlement is the payout that paid that day's other lines (`payout_day`), LAST DATE FROM says which. CLAIM
+WINDOW: Open, Over, or Not known. So that a claim is seen inside its window, a line of these portals is also due before DUE_DAYS once it is settled,
+or once the payout of its delivery day has come without it.
+
 PROBLEM per order line (the first that fits):
   Delivered        Not paid (no payment line), Not paid, payout missing (so many of the lines delivered that day have no
                    payment that a whole payout is not in the payment reports: check the payout first, no claim yet), Payment taken back (refund / reverse / credit note), Short paid
@@ -61,6 +67,9 @@ RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited 
 DUE_DAYS = {"MYNTRA": 30, "FLIPKART": 30, "AJIO": 60}
 EXTRA_FROM = 50.0                      # rupees: Myntra adds up to Rs 27 to some sales with no reason in its file
 MISSING_LINES, MISSING_SHARE = 10, 0.10    # unpaid lines of one account and delivery day that mean a missing payout
+CLAIM_DAYS = {"MYNTRA": 7, "FLIPKART": 7}  # days after the settlement in which the portal takes a claim (owner, 24 Dec 2026)
+PAYOUT_LINES, PAYOUT_SHARE = 5, 0.80   # delivered lines of a day that tell its payout: that share of them is paid
+USUAL_LINES = 20                       # paid lines of an account that tell how long its payout usually takes
 GST_ON_FEES = 0.18                     # Flipkart's GST on its marketplace fee, kept apart in its Taxes
 AJIO_TDS = 0.001                       # AJIO's G4 pays the invoice less 0.1 % TDS (194-O); an IC takes back the full value
 NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
@@ -80,15 +89,22 @@ TODO = {
     "Debited, item not received": "Raise SPF claim",
     "Charged on cancelled order": "Raise payment ticket",
 }
+OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
+OWN_DAY, PEERS_DAY = "Its own settlement", "The payout of its delivery day"
 CLAIM = ("Ask portal for payment", "Raise payment ticket")    # what the claim file holds; SPF claims go through the SPF bots
 
 
 SUMMARY_COLS = ["ORDER MONTH", "ORDERS", "DELIVERED", "RETURN + RTO", "CANCELLED", "NOT DISPATCHED", "SHOULD GET",
-                "RECEIVED", "DIFFERENCE", "TO CLAIM", "PAYOUT MISSING", "RECEIVED EXTRA", "PROBLEM ORDERS", "NOT DUE YET"]
+                "RECEIVED", "DIFFERENCE", "TO CLAIM", "TOO LATE TO CLAIM", "PAYOUT MISSING", "RECEIVED EXTRA", "PROBLEM ORDERS", "NOT DUE YET"]
 
 
 def due_days(portal: str) -> int:
     return num(f"PAYMENT_DUE_DAYS_{portal}", DUE_DAYS.get(portal, 30))
+
+
+def claim_days(portal: str) -> int | None:
+    """Days after the settlement in which the portal takes a claim; None: no such limit known (AJIO)."""
+    return num(f"PAYMENT_CLAIM_DAYS_{portal}", CLAIM_DAYS[portal]) if portal in CLAIM_DAYS else None
 
 
 def _col(raw: pl.DataFrame, name: str, dtype=pl.Float64) -> pl.Expr:
@@ -239,7 +255,16 @@ class Recon:
 
     @property
     def claims(self) -> pl.DataFrame:
-        """The lines to ask the portal for: not paid, short paid, charged too much, with their CLAIM AMOUNT."""
+        """The lines to ask the portal for: not paid, short paid, charged too much, with their CLAIM AMOUNT; their window not over."""
+        return self._ask.filter(pl.col("CLAIM WINDOW").ne_missing(OVER))
+
+    @property
+    def too_late(self) -> pl.DataFrame:
+        """The lines that could have been claimed, whose window is over."""
+        return self._ask.filter(pl.col("CLAIM WINDOW") == OVER)
+
+    @property
+    def _ask(self) -> pl.DataFrame:
         return self.problems.filter(pl.col("WHAT TO DO").is_in(CLAIM) & (pl.col("CLAIM AMOUNT") > 0))
 
 
@@ -273,14 +298,43 @@ def payout_missing(m: pl.DataFrame) -> pl.Expr:
             & (n >= MISSING_SHARE * (pl.col("STATUS") == DELIVERED).sum().over(day))).fill_null(False)
 
 
+def payout_day(m: pl.DataFrame) -> pl.DataFrame:
+    """m with _PAYOUT, the day the portal paid the Delivered lines of the line's account and delivery day, and _CAME, that day when it is
+    sure enough to call a line without a payment missed. A day of PAYOUT_LINES or more lines: when PAYOUT_SHARE of them were
+    paid (checked on three order months of Myntra: all but a few lines of a day are paid on one date). A smaller day: the delivery day plus the
+    days nine of ten paid lines of the account took. A day whose payout has not come has no _CAME."""
+    key = ["ACCOUNT", "DELIVERED DATE"]
+    done = m.filter((pl.col("STATUS") == DELIVERED) & pl.col("DELIVERED DATE").is_not_null())
+    days = (done.group_by(key).agg(pl.len().alias("_n"), pl.col("PAY DATE").drop_nulls().sort().alias("_paid"))
+                .with_columns(pl.col("_paid").list.get((pl.col("_n") * PAYOUT_SHARE).ceil().cast(pl.Int64) - 1, null_on_oob=True).alias("_peers"))
+                .select(*key, "_n", "_peers"))
+    took = (pl.col("PAY DATE") - pl.col("DELIVERED DATE")).dt.total_days()
+    usual = (done.filter(pl.col("PAY DATE").is_not_null()).group_by("ACCOUNT")
+                 .agg(took.quantile(0.9, "higher").cast(pl.Int64).alias("_took"), pl.len().alias("_known"))
+                 .filter(pl.col("_known") >= USUAL_LINES).select("ACCOUNT", "_took"))
+    many = pl.col("_n") >= PAYOUT_LINES
+    return (m.join(days, on=key, how="left", nulls_equal=True, maintain_order="left")
+             .join(usual, on="ACCOUNT", how="left", nulls_equal=True, maintain_order="left")
+             .with_columns((pl.col("DELIVERED DATE") + pl.duration(days=pl.col("_took"))).cast(pl.Date).alias("_usual"))
+             .with_columns(pl.when(many).then("_peers").otherwise("_usual").alias("_CAME"),
+                           pl.when(many).then(pl.coalesce("_peers", "_usual")).otherwise("_usual").alias("_PAYOUT"))
+             .drop("_n", "_peers", "_took", "_usual"))
+
+
 def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None = None) -> Recon:
     m = money(portal, raw, back)
     unknown = m.filter(~pl.col("KNOWN"))
-    m = estimate(m.filter(pl.col("KNOWN")))
+    m = payout_day(estimate(m.filter(pl.col("KNOWN"))))
     paid_to = m["PAY DATE"].max()
     as_of = min(today, paid_to) if isinstance(paid_to, date) else None      # no payment at all: nothing is due
     due = (pl.col("ORDER DATE") <= pl.lit(as_of).dt.offset_by(f"-{due_days(portal)}d")) if as_of else pl.lit(False)
     status, recv = pl.col("STATUS"), pl.col("RECEIVED")
+    window = claim_days(portal)
+    # settled before DUE_DAYS: judged now, or its claim window would be over first. A return only once its sale is paid too:
+    # Myntra now and then takes the money back some days before it pays the sale
+    settled = recv.is_not_null() & pl.col("PAY DATE").is_not_null() & (pl.col("SHOULD DELIVERED").is_not_null() | status.is_in([RTO, CANCELLED]))
+    missed = (status == DELIVERED) & recv.is_null() & (pl.col("_CAME") < pl.lit(as_of, dtype=pl.Date))
+    early = ((settled | missed).fill_null(False) & ~due.fill_null(False)) if window is not None and as_of else pl.lit(False)
     ret = status.is_in([RETURN, RTO])
     should = (pl.when(status == DELIVERED).then(pl.col("SHOULD DELIVERED"))
                 .when(ret).then(-pl.col("RETURN FEES"))
@@ -290,7 +344,7 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
     problem = (
         pl.when(pl.col("NOT DISPATCHED") & (pl.col("ORDER DATE") <= pl.lit(today).dt.offset_by(f"-{NOT_DISPATCHED_DAYS}d")))
           .then(pl.lit(f"Not dispatched in {NOT_DISPATCHED_DAYS} days"))
-          .when(~due).then(None)
+          .when(~due & ~early).then(None)
           .when((status == DELIVERED) & recv.is_null()).then(pl.when("_MISSING").then(pl.lit(PAYOUT_MISSING)).otherwise(pl.lit(NOT_PAID)))
           .when((status == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)).then(pl.lit("Payment taken back"))
           .when((status == DELIVERED) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Short paid"))
@@ -303,15 +357,28 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
           .when((got > pl.col("SHOULD GET") + EXTRA_FROM) & ~pl.col("COVERED")).then(pl.lit(EXTRA))
           .otherwise(None))
     lines = (m.with_columns(should.round(2).alias("SHOULD GET"), due.fill_null(False).alias("DUE"),
-                            payout_missing(m).alias("_MISSING"))
+                            payout_missing(m).alias("_MISSING"), early.alias("_EARLY"))
               .with_columns(problem.alias("PROBLEM"))
+              # before DUE_DAYS only a claim counts: a return not taken back yet, or too much paid, may still be put right
+              .with_columns(pl.when(~pl.col("_EARLY") | (pl.col("PROBLEM") == PAYOUT_MISSING)
+                                    | pl.col("PROBLEM").replace_strict(TODO, default="", return_dtype=pl.Utf8).is_in(CLAIM))
+                              .then("PROBLEM").alias("PROBLEM"))
+              .with_columns((pl.col("DUE") | (pl.col("_EARLY") & pl.col("PROBLEM").is_not_null())).alias("DUE"))
               .with_columns((got - pl.col("SHOULD GET")).round(2).alias("DIFFERENCE"),
                             pl.col("PROBLEM").replace_strict(TODO, default="Dispatch or cancel", return_dtype=pl.Utf8)
                               .alias("WHAT TO DO"),
                             (pl.lit(today) - pl.col("ORDER DATE")).dt.total_days().alias("DAYS"))
               .with_columns(pl.when(pl.col("WHAT TO DO").is_in(CLAIM) & pl.col("PROBLEM").is_not_null())
                               .then(-pl.col("DIFFERENCE")).alias("CLAIM AMOUNT"))
-              .drop("_MISSING"))
+              .with_columns(pl.when(pl.col("CLAIM AMOUNT").is_not_null()).then(pl.coalesce("PAY DATE", "_PAYOUT")).alias("_FROM"))
+              .with_columns(last_date(window).alias("LAST DATE"),
+                            pl.when(pl.col("_FROM").is_not_null() & (window is not None))
+                              .then(pl.when(pl.col("PAY DATE").is_not_null()).then(pl.lit(OWN_DAY)).otherwise(pl.lit(PEERS_DAY)))
+                              .alias("LAST DATE FROM"))
+              .with_columns(pl.when(pl.col("CLAIM AMOUNT").is_null() | (window is None)).then(None)
+                              .when(pl.col("LAST DATE").is_null()).then(pl.lit(NOT_KNOWN_DAY))
+                              .when(pl.col("LAST DATE") < pl.lit(today)).then(pl.lit(OVER)).otherwise(pl.lit(OPEN)).alias("CLAIM WINDOW"))
+              .drop("_MISSING", "_EARLY", "_CAME", "_PAYOUT", "_FROM"))
     months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
     no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null()
                             & pl.col("SHOULD GET").is_null()).height
@@ -319,6 +386,10 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
     no_estimate = lines.filter(pl.col("PROBLEM").is_in([NOT_PAID, PAYOUT_MISSING]) & pl.col("SHOULD GET").is_null()).height
     return Recon(portal, lines, unknown.height, months, no_value, round(coupon, 2),
                  paid_to if isinstance(paid_to, date) else None, no_estimate)
+
+
+def last_date(window: int | None) -> pl.Expr:
+    return (pl.col("_FROM") + pl.duration(days=window)).cast(pl.Date) if window is not None else pl.lit(None, dtype=pl.Date)
 
 
 def summary(rec: Recon) -> pl.DataFrame:
@@ -337,7 +408,8 @@ def summary(rec: Recon) -> pl.DataFrame:
         pl.col("SHOULD GET").filter(known).sum().round(2).alias("SHOULD GET"),
         pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2).alias("RECEIVED"),
         pl.col("DIFFERENCE").filter(known).sum().round(2).alias("DIFFERENCE"),
-        pl.col("CLAIM AMOUNT").sum().round(2).alias("TO CLAIM"),
+        pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW").ne_missing(OVER)).sum().round(2).alias("TO CLAIM"),
+        pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW") == OVER).sum().round(2).alias("TOO LATE TO CLAIM"),
         (-pl.col("DIFFERENCE")).filter(pl.col("PROBLEM") == PAYOUT_MISSING).sum().round(2).alias("PAYOUT MISSING"),
         pl.col("DIFFERENCE").filter(known & (pl.col("DIFFERENCE") > 0)).sum().round(2).alias("RECEIVED EXTRA"),
         pl.col("PROBLEM").is_not_null().sum().alias("PROBLEM ORDERS"),
@@ -360,13 +432,16 @@ def yes_no(name: str) -> pl.Expr:
     return pl.when(pl.col(name)).then(pl.lit("Yes")).otherwise(pl.lit("")).alias(name)
 
 
-def claim_list(rec: Recon) -> pl.DataFrame:
-    """The claim file's rows, the largest amount first. ESTIMATED: the portal's own figure may differ."""
+def claim_list(rec: Recon, rows: pl.DataFrame | None = None) -> pl.DataFrame:
+    """The claim file's rows (rec.claims, or these): the earliest last date first (a portal with no window: none), then the largest amount.
+    ESTIMATED: the portal's own figure may differ."""
+    window = claim_days(rec.portal) is not None
     cols = (["ACCOUNT"] if rec.portal == "MYNTRA" else []) + ["ORDER ID"] + ([] if rec.portal == "AJIO" else ["LINE ID"]) + [
         "SKU", "ORDER DATE", "DELIVERED DATE", "STATUS", "PROBLEM", "SALE VALUE", "SHOULD GET", "RECEIVED", "CLAIM AMOUNT",
-        "ESTIMATED", "WHAT TO DO"]
-    return (rec.claims.sort(["CLAIM AMOUNT", "ORDER ID"], descending=[True, False]).with_columns(yes_no("ESTIMATED"),
-                                                                                              pl.col("RECEIVED").fill_null(0)).select(cols))
+        "ESTIMATED"] + (["LAST DATE", "LAST DATE FROM"] if window else []) + ["WHAT TO DO"]
+    return ((rec.claims if rows is None else rows)
+            .sort(["LAST DATE", "CLAIM AMOUNT", "ORDER ID"], descending=[False, True, False], nulls_last=True)
+            .with_columns(yes_no("ESTIMATED"), pl.col("RECEIVED").fill_null(0)).select(cols))
 
 
 def month_text(months) -> str:

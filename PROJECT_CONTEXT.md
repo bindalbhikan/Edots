@@ -2,6 +2,10 @@
 
 Updated: 24 Dec 2026.
 
+- Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
+  `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file
+  puts what is past it on TOO LATE. Checked by replaying three order months of Myntra MAIN. Open: the owner's word on how an order never
+  paid counts (now: from the payout of its delivery day), and Flipkart's own dates on the first live runs.
 - Bank match (24 Dec, owner: plan section 9 item 3): new working `bank-match` (7 PM, `docs/bots/bank-match.md`) and Numbers > Bank match.
   It reads the owner's Tally files (never changes them) and the saved payment reports. Checked on the real October and November 2026 files.
   Open: only the months whose Tally file is in the INPUT folder are matched; Myntra EXIM, Meesho, Nykaa, Amazon, Snapdeal have no payment report.
