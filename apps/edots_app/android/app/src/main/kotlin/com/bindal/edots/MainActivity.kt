@@ -51,6 +51,9 @@ class MainActivity : ComponentActivity() {
         chosen = null
     }
 
+    /** Behind the clock and the system's bar: the page's own ground, also when its look is not the phone's. */
+    fun ground(light: Boolean) { val c = android.graphics.Color.parseColor(if (light) "#F1F6F3" else "#0E1815"); page.setBackgroundColor(c); (page.parent as? View)?.setBackgroundColor(c) }
+
     fun granted(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
     fun ask(wanted: List<String>, then: () -> Unit) {
         val missing = wanted.filterNot(::granted)

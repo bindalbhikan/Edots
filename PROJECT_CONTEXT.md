@@ -1,6 +1,10 @@
 # Project context
 
-Updated: 23 Dec 2026.
+Updated: 24 Dec 2026.
+
+- Phone app (24 Dec): the dashboard's own page in a native Android app, live since version 0.2.10 (build 1010); the Flutter project is
+  gone. Built, tried on an emulator and published by `phone-app.yml` (`docs/apps/edots-app.md`). Open: a portal's sign-in in the
+  app on a real phone. The Workings page has the reports and real run statistics.
 
 - Dashboard (23 Dec, owner: "like Claude Duet, live, all changes from the dashboard"): new page on the same address
   (`docs/apps/dashboard.md`). Username sign-in through the app API, today / needs you, numbers, workings, schedule, chat, code
@@ -16,8 +20,7 @@ Updated: 23 Dec 2026.
   GitHub was tried and dropped (Myntra blocks it; the owner refused it). Looked at live 23 Dec, 7:19 PM: Today names the login that has ended with its Connect button.
   The owner's first real sign-in (Myntra Ads) waited for ever: the add-on could not see Myntra's cookies (no `Secure` mark);
   fixed in add-on 1.1, which the owner has to load once more. Their next sign-in is the proof.
-  **Next, in this order: `docs/apps/next-parts.md`** (one phone app, the app's remaining
-  screens, the rest of the live look), with what is decided for each. Nothing of it is built yet.
+  **Next: `docs/apps/next-parts.md`** (the rest of the live look).
   **GitHub's keys from the dashboard are built (24 Dec)**: Settings > GitHub keys (`docs/apps/dashboard.md`); live and read back
   (132 names, nothing refused). Whether the bot's token may also write shows at the owner's first save; if not, the page says how.
 - `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.

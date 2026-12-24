@@ -32,7 +32,7 @@ class Bridge(private val app: MainActivity, private val page: WebView) {
     fun quiet() = speech.end("")
     private var light: Boolean? = null
     /** Clock and battery readable on the page's look; again whenever the app is in front, since Android's start picture and its questions change them. */
-    fun bars() { light?.let { WindowCompat.getInsetsController(app.window, app.window.decorView).apply { isAppearanceLightStatusBars = !it; isAppearanceLightNavigationBars = !it; isAppearanceLightStatusBars = it; isAppearanceLightNavigationBars = it } } }
+    fun bars() { light?.let { app.ground(it); WindowCompat.getInsetsController(app.window, app.window.decorView).apply { isAppearanceLightStatusBars = !it; isAppearanceLightNavigationBars = !it; isAppearanceLightStatusBars = it; isAppearanceLightNavigationBars = it } } }
 
     fun attach() = WebViewCompat.addWebMessageListener(page, "edotsPhone", setOf(BuildConfig.HOME)) { _, message, _, isMainFrame, reply ->
         if (!isMainFrame) return@addWebMessageListener
