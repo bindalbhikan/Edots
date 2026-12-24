@@ -4,12 +4,12 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { can, startWorking, useCatalog, useMe, useSend, useWorkspace } from '../lib/data.ts';
 import { score } from '../lib/commands.ts';
-import { grouped, list, until, when } from '../lib/format.ts';
+import { grouped, list, num, percent, plural, rate, took, until, when } from '../lib/format.ts';
 import { GROUPS, aboutOf, askFor, findWorking, groupOf, groupTitle, plainName } from '../lib/names.ts';
-import { Block, PageHead, Table } from '../ui/blocks.tsx';
+import { Block, PageHead, Table, useMore } from '../ui/blocks.tsx';
 import { useOpen } from '../lib/open.ts';
 import { daysOf, nextStart } from '../lib/schedule.ts';
-import type { Field as Input, Working } from '../lib/types.ts';
+import type { Field as Input, Workspace, Working } from '../lib/types.ts';
 import { Button, Field, Note, Pending, SearchBox, Sheet, State, Switch, useDo, useNow } from '../ui/kit.tsx';
 
 export function Workings() {
@@ -41,7 +41,37 @@ export function Workings() {
         </Block>
       ))}
       {groups.length ? null : <Block title={`No working matches “${search}”`}><div><Button onClick={() => setSearch('')}>Show all</Button></div></Block>}
+      {ws && !search.trim() ? <><Reports ws={ws} /><Went ws={ws} /></> : null}
     </div>
+  );
+}
+
+const PAGE_OF: Record<string, string> = { sale: '/numbers/sale', sale_today: '/numbers/sale', vms: '/numbers/vms', vms_erp: '/numbers/vms', returns: '/numbers/returns', returns_year: '/numbers/returns', ajio_tat: '/numbers/ajio-tat', ajio_spf: '/numbers/ajio-spf', myntra_spf: '/numbers/myntra-spf', ajio_ads: '/numbers/ads' };
+/** The reports behind the pages, and when each was made. */
+function Reports({ ws }: { ws: Workspace }) {
+  const now = useNow();
+  return ws.reports.length ? (
+    <Block title="Latest reports">
+      <Table folds label="Latest reports"><thead><tr><th>Report</th><th>Made</th><th>What to know</th></tr></thead>
+        <tbody>{ws.reports.map((r) => <tr key={r.id}><td>{PAGE_OF[r.id] ? <Link href={PAGE_OF[r.id]}>{r.name}</Link> : r.name}</td><td>{r.updated ? when(r.updated, now) : <span className="faint">Not known</span>}</td><td className="quiet">{r.notes.length ? r.notes.join(' ') : <span className="faint">Nothing noted</span>}</td></tr>)}</tbody></Table>
+    </Block>
+  ) : null;
+}
+/** The runs eDots has in hand, counted: how many worked, and how long one takes. */
+function Went({ ws }: { ws: Workspace }) {
+  const now = useNow(), over = ws.runs.filter((r) => r.status !== 'running');
+  const all = [...grouped(over, (r) => r.workflow)].map(([name, runs]) => {
+    const good = runs.filter((r) => r.status === 'completed'), times = good.map((r) => r.minutes).filter((m): m is number => m !== null).sort((a, b) => a - b);
+    return { name, runs: runs.length, good: good.length, failed: runs.filter((r) => r.status === 'failed').length, usual: times.length ? times[Math.floor((times.length - 1) / 2)] : null };
+  }).sort((a, b) => b.failed - a.failed || b.runs - a.runs);
+  const [shown, more] = useMore(all, 10);
+  if (!over.length) return null;
+  const first = Math.min(...over.map((r) => Date.parse(r.started)));
+  return (
+    <Block title="How the runs went" sub={`The last ${plural(over.length, 'run')}, the oldest from ${when(first, now)}.`}>
+      <Table folds label="How the runs went"><thead><tr><th>Working</th><th className="n">Runs</th><th className="n">Failed</th><th className="n">Worked</th><th className="n">Usual time</th></tr></thead>
+        <tbody>{shown.map((w) => <tr key={w.name}><td>{plainName(w.name)}</td><td className="n">{num(w.runs)}</td><td className="n">{num(w.failed)}</td><td className="n">{percent(rate(w.good, w.runs))}</td><td className="n">{w.usual === null ? '—' : w.usual < 1 ? 'Under 1 min' : took(w.usual * 60_000)}</td></tr>)}</tbody></Table>{more}
+    </Block>
   );
 }
 

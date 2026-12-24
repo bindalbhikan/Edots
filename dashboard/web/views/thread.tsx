@@ -11,6 +11,7 @@ import { size, took, when } from '../lib/format.ts';
 import { useAskForChange, useOpen } from '../lib/open.ts';
 import { pagesFor } from '../lib/pages.ts';
 import type { ChatFile, Message } from '../lib/types.ts';
+import { inApp, listen } from '../lib/phone.ts';
 import { Button, IconButton, Note, Pending, useDo, useNow } from '../ui/kit.tsx';
 import { Rich } from '../ui/rich.tsx';
 
@@ -113,14 +114,15 @@ function Composer({ open: busy, focus }: { open?: Message; focus?: boolean }) {
   );
 }
 
-// Chrome and Safari write down what is said; where that is missing the button is not shown.
+// Chrome and Safari write down what is said, and in the app the phone does; where that is missing the button is not shown.
 interface Listener { lang: string; interimResults: boolean; start: () => void; stop: () => void; onresult: (e: any) => void; onend: () => void; onerror: (e: { error: string }) => void }
 function Voice({ put }: { put: (said: string) => void }) {
-  const Kind = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition, now = useRef<Listener | null>(null), [on, setOn] = useState(false), [problem, setProblem] = useState('');
+  const Kind = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition, now = useRef<Pick<Listener, 'stop'> | null>(null), [on, setOn] = useState(false), [problem, setProblem] = useState('');
   useEffect(() => () => now.current?.stop(), []);
-  if (!Kind) return null;
+  if (!Kind && !inApp()) return null;
   const start = () => {
     setProblem('');
+    if (inApp()) { now.current = { stop: listen(put, (why) => { setOn(false); now.current = null; setProblem(why); }) }; setOn(true); return; }
     const l: Listener = new Kind();
     l.lang = 'en-IN'; l.interimResults = true;
     l.onresult = (e) => put(Array.from(e.results as ArrayLike<ArrayLike<{ transcript: string }>>).map((r) => r[0].transcript).join(' ').trim());

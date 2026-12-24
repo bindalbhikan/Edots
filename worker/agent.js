@@ -667,7 +667,7 @@ export function makeAgent({
 
   // ---- the eDots app (services/app_api calls these with this worker's token, after checking the user's role)
   const PLUMBING = new Set(["tests.yml", "lint.yml", "docs-sync.yml", "ci-fix.yml", "agent-chat.yml", "agent-watch.yml",
-                            "flutter-app.yml", "branch-cleanup.yml", "change-live.yml"]);
+                            "phone-app.yml", "branch-cleanup.yml", "change-live.yml"]);
   const portalOf = (name) => /myntra/i.test(name) ? "Myntra" : /ajio/i.test(name) ? "AJIO" : /flipkart|fk/i.test(name) ? "Flipkart" : "All";
   const runStatus = (r) => r.status !== "completed" ? "running"
     : r.conclusion === "success" ? "completed" : r.conclusion === "cancelled" || r.conclusion === "skipped" ? "partial" : "failed";

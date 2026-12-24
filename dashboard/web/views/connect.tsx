@@ -9,6 +9,7 @@ import type { Way } from '../lib/connect.ts';
 import { can, checkLogin, runAgain, saveSecret, useGithub, useLogins, useMe, useSend, useWorkspace } from '../lib/data.ts';
 import { plainName } from '../lib/names.ts';
 import { pressedConnect } from '../lib/open.ts';
+import { inApp } from '../lib/phone.ts';
 import type { Login, Run } from '../lib/types.ts';
 import { Button, Field, Note, Pending, Sheet, State, Waiting, useDo, useNow } from '../ui/kit.tsx';
 
@@ -23,7 +24,7 @@ type Parts = { login: Login; all: Login[]; close: () => void };
 type Step = 'look' | Way | 'open' | 'saving' | 'closed' | 'failed' | 'trying';
 function InWindow({ login, all, close }: Parts) {
   const [step, setStep] = useState<Step>('look'), [why, setWhy] = useState(''), [saved, setSaved] = useState<Asked & { name: string; seller: string }>(), stop = useRef<() => void>(undefined);
-  const save = useSend((made: { seller: string; cookies: object[] }) => post<{ id: string; name: string; seller: string }>(`/api/edots/connectors/${login.id}/session`, { ...made, from: 'chrome' }), 'connections', 'workspace', 'audit');
+  const save = useSend((made: { seller: string; cookies: object[] }) => post<{ id: string; name: string; seller: string }>(`/api/edots/connectors/${login.id}/session`, { ...made, from: inApp() ? 'phone' : 'chrome' }), 'connections', 'workspace', 'audit');
   const now = useRef({ all, save, portal: login.window! }), [pressed] = useState(() => pressedConnect(login.id));
   now.current = { all, save, portal: login.window! };
   const start = useCallback(() => {
@@ -49,7 +50,7 @@ function InWindow({ login, all, close }: Parts) {
   const shown: Record<Step, [ReactNode, ReactNode]> = {
     look: [<Waiting>Looking for the add-on</Waiting>, null],
     missing: [<AddIt />, null], old: [<RenewIt />, null], private: [<AllowIt />, null],
-    phone: [<Note><p>A phone's browser cannot take over a login. Open this page in Chrome on a computer and press Connect there.</p></Note>, null],
+    phone: [<Note><p>A phone's browser cannot take over a login. Press Connect in the eDots app on this phone, or in Chrome on a computer.</p></Note>, null],
     other: [<Note><p>This works in Chrome and Edge on a computer. Open this page there and press Connect.</p></Note>, null],
     ready: [<><p>The sign-in page of the portal opens in a window of its own. Sign in there as <strong>{login.name}</strong>; the window closes by itself when you are in.</p><Mine /></>, again],
     open: [<><Waiting>Waiting for you to sign in</Waiting><p>A window with the portal's sign-in page is open. Sign in there as <strong>{login.name}</strong>. It closes by itself when you are in.</p><Mine /></>, <Button onClick={close}>Cancel</Button>],

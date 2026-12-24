@@ -28,6 +28,8 @@ import kotlin.concurrent.thread
  */
 class Bridge(private val app: MainActivity, private val page: WebView) {
     private class No(message: String) : Exception(message)
+    private val speech = Speech(app)
+    fun quiet() = speech.end("")
 
     fun attach() = WebViewCompat.addWebMessageListener(page, "edotsPhone", setOf(BuildConfig.HOME)) { _, message, _, isMainFrame, reply ->
         if (!isMainFrame) return@addWebMessageListener
@@ -56,6 +58,12 @@ class Bridge(private val app: MainActivity, private val page: WebView) {
             "settings" -> { openSettings(); reply.yes(asked, null) }
             "sms-start" -> { smsStart(asked); reply.yes(asked, state()) }
             "sms-stop" -> { SmsPrefs.turnOff(app); SmsService.stop(app); SmsPrefs.addLog(app, "SMS off"); reply.yes(asked, state()) }
+            // whether an administrator has let this phone in: {approved, blocked, sent}, or null while that is not known
+            "sms-access" -> behind(asked, reply) { if (SmsPrefs.isOn(app)) SmsUpload.access(app) else null }
+            "listen" -> app.ask(listOf(Manifest.permission.RECORD_AUDIO)) {
+                try { speech.start { said -> reply.say(said.put("event", "heard").put("for", asked.opt("id"))) }; reply.yes(asked, null) } catch (e: Exception) { reply.no(asked, e) }
+            }
+            "listen-stop" -> { speech.stop(); reply.yes(asked, null) }
             "sms-old" -> {
                 if (!SmsPrefs.isOn(app) || !app.granted(Manifest.permission.READ_SMS)) throw No("Turn SMS on and allow SMS first.")
                 val days = asked.optInt("days", 60).coerceIn(1, 365)

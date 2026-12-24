@@ -54,7 +54,7 @@ def test_what_a_merged_change_starts():
     workflows, targets = L.followers(["src/edots/workings/sale/pipeline.py", "docs/bots/sale.md"], TRIGGERS)
     assert {"tests.yml", "lint.yml", "docs-sync.yml"} == set(workflows) and targets == []
     workflows, targets = L.followers(["worker/agent.js", "services/app_api/migrations/0099_x.sql", "dashboard/web/main.tsx"], TRIGGERS)
-    assert targets == ["migrations", "app-api", "worker", "dashboard"] and "flutter-app.yml" not in workflows
+    assert targets == ["migrations", "app-api", "worker", "dashboard"] and "phone-app.yml" not in workflows
     # shared code: every part built from it; tests and pages of docs are no part of any
     assert L.followers(["worker/guard.js"], TRIGGERS)[1] == ["app-api", "worker", "dashboard"]
     assert L.followers(["services/app_api/test/x.test.ts", "worker/README.md"], TRIGGERS)[1] == []

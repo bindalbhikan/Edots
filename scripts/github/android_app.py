@@ -1,4 +1,4 @@
-"""The Android signing key of the eDots app's APK (.github/workflows/flutter-app.yml), kept in Drive.
+"""The Android signing key of the eDots app's APK (.github/workflows/phone-app.yml), kept in Drive.
 
     python scripts/github/android_app.py keystore <dir>   the key from Drive AGENT WORK/EDOTS APP KEY (made on the
                                                           first build), its path and password into $GITHUB_ENV

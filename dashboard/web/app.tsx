@@ -5,16 +5,18 @@ import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wou
 import { can, client, mayConnect, useNumbers, useSession, useWorkspace } from './lib/data.ts';
 import { dockChat, useOpen } from './lib/open.ts';
 import { NAV, settingsFor } from './lib/pages.ts';
+import { followLook, inApp, usePhone } from './lib/phone.ts';
 import type { Session, User } from './lib/types.ts';
 import { Block, PageHead } from './ui/blocks.tsx';
 import { Button, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
 import { Changes } from './views/changes.tsx';
 import { ConnectSheet } from './views/connect.tsx';
 import { Numbers } from './views/numbers/index.tsx';
+import { NewerApp, SmsOnly } from './views/phone.tsx';
 import { RunSheet } from './views/run.tsx';
 import { Schedule } from './views/schedule.tsx';
 import { Settings } from './views/settings/index.tsx';
-import { SignIn, WaitingForRole } from './views/sign-in.tsx';
+import { AskForAccount, SignIn, WaitingForRole } from './views/sign-in.tsx';
 import { Thread } from './views/thread.tsx';
 import { Today, useNeeds } from './views/today.tsx';
 import { WorkingSheet, Workings } from './views/workings.tsx';
@@ -24,9 +26,15 @@ export function App() {
 }
 
 function Door() {
-  const session = useSession();
+  const session = useSession(), phone = usePhone(), [path] = useLocation();
+  useEffect(followLook, []);
   if (session.data === undefined) return <main className="alone"><Pending query={session} what="eDots" /></main>;
-  if (!session.data) return <SignIn />;
+  if (!session.data) {
+    // nobody signed in: a phone that passes on its SMS opens with that, and never when someone is
+    if (inApp() && phone.data === undefined && !phone.error) return <main className="alone"><Pending query={phone} what="this phone" /></main>;
+    if (inApp() && (path === '/sms' || (phone.data?.sms.on && !['/sign-in', '/new-account'].includes(path)))) return <SmsOnly />;
+    return path === '/new-account' ? <AskForAccount /> : <SignIn />;
+  }
   if (session.data.user && !can(session.data.user, 'app.access')) return <WaitingForRole user={session.data.user} />;
   return <Shell session={session.data} />;
 }
@@ -77,6 +85,7 @@ function Shell({ session }: { session: Session }) {
       </nav>
       <main id="main" tabIndex={-1}>
         <Offline />
+        <NewerApp />
         <Switch>
           {/* a Telegram link opens the numbers, whatever address it came to */}
           {session.link && !/^\/(numbers|sign-in)(\/|$)/.test(path) ? <Route><Redirect to="/numbers" replace /></Route> : null}

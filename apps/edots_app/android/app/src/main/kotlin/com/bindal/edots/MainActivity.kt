@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var page: WebView
     private lateinit var offline: View
     private lateinit var doing: TextView
+    private var bridge: Bridge? = null
     private var broken = false
     private var asked: (() -> Unit)? = null
     private var chosen: ValueCallback<Array<Uri>>? = null
@@ -73,7 +74,7 @@ class MainActivity : ComponentActivity() {
             view.setPadding(i.left, i.top, i.right, i.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG || BuildConfig.TRIAL)
         page.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -84,7 +85,7 @@ class MainActivity : ComponentActivity() {
         page.webViewClient = Pages()
         page.webChromeClient = Asks()
         page.setDownloadListener { url, agent, how, type, _ -> download(url, agent, how, type) }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) Bridge(this, page).attach()
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) bridge = Bridge(this, page).also { it.attach() }
         else Toast.makeText(this, "Update \"Android System WebView\" in the Play Store: this app needs a newer one.", Toast.LENGTH_LONG).show()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (page.canGoBack() && !broken) page.goBack() else moveTaskToBack(true) }
@@ -93,9 +94,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); page.saveState(outState) }
-    override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }       // stays signed in
+    override fun onPause() { super.onPause(); bridge?.quiet(); CookieManager.getInstance().flush() }       // stays signed in
     override fun onResume() { super.onResume(); if (broken) tell() }
-    override fun onDestroy() { page.destroy(); super.onDestroy() }
+    override fun onDestroy() { bridge?.quiet(); page.destroy(); super.onDestroy() }
 
     private inner class Pages : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

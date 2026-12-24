@@ -20,6 +20,7 @@
     <application
         android:label="eDots"
         android:allowBackup="false"
+        android:usesCleartextTraffic="${cleartext}"
         android:icon="@drawable/edots_icon"
         android:theme="@style/AppTheme">
         <activity

@@ -22,6 +22,11 @@
   section { min-width: 0; }
 
   .alone { min-height: 100dvh; display: grid; place-items: center; padding: 2rem 1.25rem; }
+  .other-ways { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; } .other-ways a { padding-block: .375rem; }
+  .sms-only { place-items: start center; } .sms-only .page { width: min(40rem, 100%); } .sms-only { padding: 1.25rem .75rem; } .sms-only .page-head > .mark { display: flex; align-items: center; gap: .625rem; } .sms-only .mark h1 { font-size: 1.5rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .625rem; } .blocked { display: grid; gap: .75rem; }
+  .awake { display: grid; gap: .75rem; } .awake > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+  .log { display: grid; gap: .375rem; font-size: .9375rem; } .log li { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .door { width: min(24rem, 100%); display: grid; gap: 1.25rem; }
   .door h1 { font-size: 2.25rem; margin-bottom: .375rem; }
   .with-end { position: relative; } .with-end .input { padding-right: 3rem; } .with-end .btn { position: absolute; right: .125rem; top: .125rem; }

@@ -6,13 +6,13 @@
     ".github/workflows/**"
   ],
   "docs-sync.yml": [],
-  "flutter-app.yml": [
-    "apps/edots_app/**",
-    ".github/workflows/flutter-app.yml",
-    "scripts/github/flutter_app.py",
-    "scripts/phone/install-edots.bat"
-  ],
   "lint.yml": [],
+  "phone-app.yml": [
+    "apps/edots_app/**",
+    ".github/workflows/phone-app.yml",
+    "scripts/github/phone_app.py",
+    "scripts/phone/**"
+  ],
   "rating-review.yml": [
     ".github/run-requests/rating-review"
   ],

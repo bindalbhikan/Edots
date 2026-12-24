@@ -17,6 +17,10 @@ android {
         versionCode = given("edots.build", "1").toInt()
         versionName = given("edots.version", "0.2.0")
         buildConfigField("String", "HOME", "\"${given("edots.home", "https://bindal-dashboard.bhikan-serein.workers.dev")}\"")
+        // the trial build (scripts/phone/try_app.mjs): its page can be driven, and its address is this computer's own
+        val trial = given("edots.trial", "") == "yes"
+        buildConfigField("boolean", "TRIAL", "$trial")
+        manifestPlaceholders["cleartext"] = "$trial"
         buildConfigField("String", "WORKER", "\"${given("edots.worker", "https://bindal-telegram-bot.bhikan-serein.workers.dev")}\"")
     }
     buildFeatures { buildConfig = true }

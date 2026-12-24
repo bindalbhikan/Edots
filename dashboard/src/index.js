@@ -62,6 +62,7 @@ export default {
       // a change comes only from this page itself: the cookie is SameSite=Strict, and the browser names where it came from
       if (request.method !== "GET" && request.headers.get("Origin") !== url.origin) return problem(403, "This request did not come from the dashboard.");
       if (path === "/api/session") return await session(request, env);
+      if (path === "/api/account") return await account(request, env);
       if (path === "/api/data") return await numbers(request, env);
       return await api(request, env, url);
     } catch (error) {
@@ -171,6 +172,22 @@ async function session(request, env) {
     return json({ signedOut: true }, 200, gone(PERSON), gone(LINK));
   }
   return problem(405, "Not allowed.");
+}
+
+// GET: whether eDots still needs its first administrator. POST {name, username, password}: ask for an account, which waits for a
+// role; with {code}, the setup code: make the first administrator. The app API checks and counts all of it.
+async function account(request, env) {
+  if (!env.API) return problem(503, "The dashboard is not connected to the app API.");
+  if (request.method === "GET") {
+    const r = await ask(request, env, "/api/setup");
+    return r.ok ? json({ needed: Boolean((await r.json()).needed) }) : problem(502, "The app API did not answer. Try again.");
+  }
+  if (request.method !== "POST") return problem(405, "Not allowed.");
+  const { name, username, password, code } = await request.json().catch(() => ({}));
+  if (![name, username, password].every((x) => typeof x === "string" && x && x.length <= 128)) return problem(400, "Fill in your name, a username and a password.");
+  const made = await ask(request, env, code === undefined ? "/api/auth/sign-up/email" : "/api/setup", { method: "POST", body: JSON.stringify({ name, username, password, ...(code === undefined ? {} : { code }) }) });
+  const said = await made.json().catch(() => ({}));
+  return made.ok ? json({ made: true }, 201) : problem(made.status, made.status === 429 ? "Too many tries. Wait an hour, then try again." : said.error || said.message || "The account was not made.");
 }
 
 // Every working's latest numbers, for someone who may read reports or for a Telegram link.

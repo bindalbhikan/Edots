@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../web/app.tsx';
 import { answer, freshLogins, github, numbers, owner, workspace } from '../web/dev/mock.ts';
+import { madeUpPhone, putPhone } from '../web/dev/phone.ts';
 import { client } from '../web/lib/data.ts';
 import type { User } from '../web/lib/types.ts';
 
@@ -34,7 +35,7 @@ beforeEach(() => {
   });
   vi.spyOn(console, 'error').mockImplementation((...a) => { throw new Error(`console.error: ${a.join(' ')}`); });
 });
-afterEach(() => { cleanup(); client.clear(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); delete (window as any).edotsPhone; client.clear(); vi.unstubAllGlobals(); });
 
 const open = (at = '/') => { history.replaceState(null, '', at); return render(<QueryClientProvider client={client}><App /></QueryClientProvider>); };
 const as = (user: Partial<User> | null, link = false) => { instead = (r) => (r.path === '/api/session' && r.method === 'GET' ? (link ? { status: 200, value: { link: true } } : user ? { status: 200, value: { user: { ...owner, ...user } } } : { status: 401, value: { error: 'Sign in to continue.' } }) : undefined); };
@@ -56,7 +57,7 @@ describe('the door', () => {
     fireEvent.click(rail().getByText('Settings'));
     await press('Sign out on this device');
     expect(await screen.findByLabelText('Username')).toBeTruthy();
-    expect(client.getQueryCache().getAll().map((q) => q.queryKey[0])).toEqual(['session']);      // nothing of theirs is left
+    expect(client.getQueryCache().getAll().filter((q) => q.state.data !== undefined).map((q) => q.queryKey[0])).toEqual(['session']);      // nothing of theirs is left
   });
   test('a Telegram link shows the numbers and nothing else', async () => {
     as(null, true);
@@ -521,5 +522,95 @@ describe('the numbers add up on the page itself', () => {
     expect(list.children).toHaveLength(24);
     await press('Show all 234');
     expect(list.children).toHaveLength(234);
+  });
+});
+
+describe('in the app on a phone', () => {
+  const type = async (label: string, value: string) => { const box = await screen.findByLabelText(label, { exact: false }); fireEvent.change(box, { target: { value } }); };
+  const did = (p: ReturnType<typeof putPhone>) => p.asked.map((a) => a.do).filter((d) => !['state', 'bars', 'update', 'sms-access'].includes(d));
+
+  test('a browser shows nothing of it', async () => {
+    open('/settings');
+    expect(await screen.findByRole('link', { name: 'You' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'This phone' })).toBeNull();
+  });
+  test('SMS on: what was typed goes to the phone, and an administrator lets this phone in with the same press', async () => {
+    const list = [{ id: 'p-9', name: 'Desk', code: 'A99T-MBJR', approved: false, blocked: false, revision: 3, firstSeen: 1, lastSeen: 1, sent: 0, appVersion: '' }];
+    instead = (r) => (r.path === '/api/admin/phones' && r.method === 'GET' ? { status: 200, value: { phones: list } } : undefined);
+    const p = putPhone(window, undefined, { access: { approved: true, blocked: false, sent: 0 } });
+    open('/settings/this-phone');
+    await type('Name of this phone', 'Desk');
+    await press('SIM 2');
+    await type('Only from these senders', 'DLHVRY, EKART');
+    await press('Start', within((await screen.findByLabelText('Name of this phone', { exact: false })).closest('form')!));
+    await waitFor(() => expect(asked('/api/admin/phones/p-9', 'PATCH').map((s) => s.body)).toEqual([{ blocked: false, revision: 3 }]));
+    expect(did(p)).toEqual(['permissions', 'sms-start']);
+    expect(p.asked.find((a) => a.do === 'sms-start')).toMatchObject({ name: 'Desk', sim: 'SIM 2', senders: 'DLHVRY, EKART' });
+    await press('Send a test SMS');
+    expect(await screen.findByText('The test SMS is on the sheet.')).toBeTruthy();
+    await press('Send old SMS (last 60 days)');
+    await press('Send them');
+    expect(await screen.findByText('12 messages on the way.')).toBeTruthy();
+  });
+  test('without the permission nothing starts, and the way to it is shown', async () => {
+    const state = madeUpPhone(); state.allowed.sms = false;
+    const p = putPhone(window, state);
+    open('/settings/this-phone');
+    await type('Name of this phone', 'Desk');
+    await press('Start', within((await screen.findByLabelText('Name of this phone', { exact: false })).closest('form')!));
+    expect(await screen.findByText(/Allow restricted settings/)).toBeTruthy();
+    expect(did(p)).toEqual(['permissions']);
+  });
+  test('Agent mode gets its key straight from eDots, with the id of this phone', async () => {
+    const p = putPhone(window, undefined);
+    open('/settings/this-phone');
+    const block = within((await screen.findByRole('heading', { name: 'Agent mode' })).closest('section')!);
+    await press('Start', block);
+    await waitFor(() => expect(did(p)).toEqual(['device', 'agent-start']));
+    expect(asked('/api/admin/phone-agents', 'POST')[0].body).toEqual({ device: 'Example One', device_id: '0123456789abcdef0123456789abcdef' });
+    expect(p.asked.find((a) => a.do === 'agent-start')!.token.length).toBeGreaterThan(40);
+    expect(document.body.textContent).not.toContain('made-up-token');
+  });
+  test('nobody signed in: SMS only opens by itself while it is on, and signing in stays one press away', async () => {
+    const state = madeUpPhone(); Object.assign(state.sms, { on: true, name: 'Desk', registered: true, sent: 4, last: Date.now() });
+    putPhone(window, state, { access: { approved: false, blocked: false, sent: 4 } });
+    as(null);
+    open();
+    expect(await screen.findByRole('heading', { name: "Send this phone's SMS to the SMS sheet" })).toBeTruthy();
+    expect(await screen.findByText('Waiting')).toBeTruthy();
+    expect(screen.getAllByText('A99T-MBJR').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('link', { name: 'Sign in' }));
+    expect(await screen.findByLabelText('Username')).toBeTruthy();
+  });
+  test('someone who is signed in never lands on SMS only', async () => {
+    const state = madeUpPhone(); state.sms.on = true;
+    putPhone(window, state);
+    open('/sms');
+    expect(await screen.findByRole('heading', { level: 1, name: /Asha$/ })).toBeTruthy();
+  });
+  test('a newer app is offered, and the phone installs it', async () => {
+    const p = putPhone(window, undefined, { newest: { version: '0.2.9', newer: true } });
+    open();
+    await screen.findByText('A newer app is ready: version 0.2.9.');
+    await press('Update');
+    expect(did(p)).toEqual(['install']);
+    expect(await screen.findByText(/Android asks you now/)).toBeTruthy();
+  });
+  test('Connect signs in to the portal in the app itself', async () => {
+    const p = putPhone(window, undefined);
+    open('/settings/connections');
+    await press('Connect Myntra Ads');
+    await waitFor(() => expect(did(p)).toEqual(['sign-in']));
+    const wish = p.asked.find((a) => a.do === 'sign-in')!;
+    await act(async () => { p.tell({ event: 'sign-in', for: wish.id, at: 'in', seller: '32207', cookies: [{ name: 'a', value: 'made-up' }] }); });
+    await waitFor(() => expect(asked('/api/edots/connectors/myntra_ads/session', 'POST').map((s) => s.body)).toEqual([{ seller: '32207', cookies: [{ name: 'a', value: 'made-up' }], from: 'phone' }]));
+  });
+  test('an account can be asked for, and waits', async () => {
+    as(null);
+    open('/new-account');
+    await type('Your name', 'Ravi'); await type('Username', 'ravi.k'); await type('Password', 'made-up-123');
+    await press('Ask for it');
+    await waitFor(() => expect(asked('/api/account', 'POST').map((s) => s.body)).toEqual([{ name: 'Ravi', username: 'ravi.k', password: 'made-up-123' }]));
+    expect(asked('/api/session', 'POST').at(-1)!.body).toEqual({ username: 'ravi.k', password: 'made-up-123' });
   });
 });

@@ -2,6 +2,7 @@
 import { CalendarClock, ChartColumn, House, ListChecks, Settings as Cog, WandSparkles } from 'lucide-react';
 import type { Page } from './commands.ts';
 import { can } from './data.ts';
+import { inApp } from './phone.ts';
 import type { Bot, Session, User } from './types.ts';
 
 export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[] = [
@@ -23,6 +24,7 @@ export const NAV = [
 ];
 export const SETTINGS: { id: string; label: string; about: string; permission: string; words: string }[] = [
   { id: 'you', label: 'You', about: 'Your look, your password, and signing out.', permission: '', words: 'my account password dark light theme sign out' },
+  { id: 'this-phone', label: 'This phone', about: 'What the eDots app on this phone does: its SMS, Agent mode, and the app itself.', permission: '', words: 'sms otp agent mode sim battery update app version' },
   { id: 'alone', label: 'Without asking', about: 'Say once which workings eDots may start by itself in a conversation, and which it has to ask you for.', permission: 'agent.tools.read', words: 'rules auto approval permission' },
   { id: 'model', label: 'Model', about: 'Which model answers you, and which ones step in when it does not.', permission: 'agent.tools.read', words: 'ai cloudflare openrouter gemini claude openai order' },
   { id: 'keys', label: 'Keys', about: 'Keys of the companies that run the models. A key is never shown again after you save it.', permission: 'agent.tools.read', words: 'api key openrouter gemini' },
@@ -34,7 +36,7 @@ export const SETTINGS: { id: string; label: string; about: string; permission: s
   { id: 'connections', label: 'Connections', about: 'The portals eDots signs in to. When a login has ended, sign in again here.', permission: 'connections.read', words: 'logins sessions portals connect reconnect sign in myntra ajio flipkart omsguru' },
   { id: 'activity', label: 'Activity', about: 'Who did what, newest first.', permission: 'users.manage', words: 'audit history log' },
 ];
-export const settingsFor = (me?: User) => SETTINGS.filter((p) => !p.permission || can(me, p.permission));
+export const settingsFor = (me?: User) => SETTINGS.filter((p) => (!p.permission || can(me, p.permission)) && (p.id !== 'this-phone' || inApp()));
 export const pagesFor = (session: Session): Page[] => NAV.filter((p) => p.may(session)).flatMap((p) => p.to === '/numbers'
   ? TOPICS.map((t) => ({ to: `/numbers/${t.id}`, label: t.label, words: t.words }))
   : p.to === '/settings' ? [{ to: p.to, label: p.label, words: p.words }, ...settingsFor(session.user).slice(1).map((s) => ({ to: `/settings/${s.id}`, label: s.label, words: `settings ${s.words}` }))]

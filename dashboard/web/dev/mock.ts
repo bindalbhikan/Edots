@@ -63,7 +63,7 @@ export function workspace(now = Date.now()): Workspace {
     return { id: file(action).replace('.yml', ''), name, file: file(action), marketplace: portal(name), status: last?.status || (i % 9 === 8 ? 'none' : 'completed'), updated: last ? last.ended || last.started : i % 9 === 8 ? null : iso(now - (i + 2) * DAY),
       action, auto: !(rules.get(action) ?? !catalog[action].auto), fields: catalog[action].fields };
   });
-  return { at: now, today, since: 0, workflows, runs, approvals, schedule: slots(), github: 'ok', reports: [],
+  return { at: now, today, since: 0, workflows, runs, approvals, schedule: slots(), github: 'ok', reports: [{ id: 'sale', name: 'Sale report', updated: iso(now - 9 * HOUR), notes: [] }, { id: 'vms', name: 'Myntra VMS', updated: iso(now - 6 * HOUR), notes: ['FMCC: the courier file was not there.'] }],
     connections: [...looked().map(({ id, name, state, detail, checked, connected }) => ({ id, name, state, available: state !== 'ended', detail, checked, connected })), { name: 'Agent mode phone', available: false, detail: `last seen ${iso(now - 20 * HOUR)} · for Myntra buyer pages` }] };
 }
 
@@ -199,6 +199,7 @@ export function answer(method: string, url: string, body: Body): { status: numbe
     if (method === 'DELETE') session = null;
     return session ? ok(session) : { status: method === 'DELETE' ? 200 : 401, value: { error: 'Sign in to continue.' } };
   }
+  if (path === '/api/account') return ok(method === 'GET' ? { needed: false } : { made: true });
   if (path === '/api/data') return ok(numbers());
   if (path === '/api/workspace') return ok(workspace());
   if (path === '/api/workflows/run') {
@@ -234,6 +235,7 @@ export function answer(method: string, url: string, body: Body): { status: numbe
   const one = /^\/api\/admin\/(phones|phone-agents)\/(.+)$/.exec(path);
   if (one && method === 'DELETE') { phones = phones.filter((p) => p.id !== one[2]); phoneAgents = phoneAgents.filter((a) => a.id !== one[2]); return ok(one[1] === 'phones' ? { phones } : { agents: phoneAgents }); }
   if (one && method === 'PATCH') { phones = phones.map((p) => (p.id === one[2] ? { ...p, blocked: body!.blocked, approved: p.approved || !body!.blocked, revision: p.revision + 1 } : p)); return ok({ phones }); }
+  if (path === '/api/admin/phone-agents' && method === 'POST') return ok({ id: 'made-up', token: 'made-up-token-'.repeat(4), device: body!.device });
   if (path === '/api/admin/phones') return ok({ phones });
   if (path === '/api/admin/phone-agents') return ok({ agents: phoneAgents });
   return { status: method === 'GET' ? 404 : 200, value: method === 'GET' ? { error: 'Not found.' } : { saved: true } };

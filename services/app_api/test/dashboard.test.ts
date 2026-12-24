@@ -70,6 +70,22 @@ test('a Telegram link works once, even when it is used twice at the same moment,
   assert.match(set, /^bd_session=.*HttpOnly; Secure; SameSite=Strict$/);
 });
 
+test('an account can be asked for without one: it waits, cannot choose its role, and only the page itself may ask', async () => {
+  const ask = (body: object, o: Options = {}) => call('/api/account', { method: 'POST', body, ip: '192.0.2.77', ...o });
+  assert.deepEqual(await (await call('/api/account')).json(), { needed: false });
+  const wanted = { name: 'New Person', username: 'new.person', password: PASSWORD };
+  assert.equal((await ask(wanted, { headers: { Origin: 'https://elsewhere.test' } })).status, 403);
+  assert.equal((await ask({ name: 'New Person' })).status, 400);
+  const made = await ask({ ...wanted, roleId: 'admin', role_id: 'admin', status: 'active' });
+  assert.deepEqual([made.status, await made.json(), jar(made)], [201, { made: true }, '']);
+  const row = await db.prepare("SELECT status,role_id FROM app_access WHERE user_id=(SELECT id FROM user WHERE username='new.person')").first();
+  assert.deepEqual({ ...row }, { status: 'pending', role_id: 'pending' });
+  assert.ok((await ask(wanted)).status >= 400);                                           // the name is taken
+  const late = await ask({ ...wanted, username: 'second.person', code: 'a-guessed-code' });      // there is an administrator already
+  assert.equal(late.status, 409);
+  assert.equal(await db.prepare("SELECT id FROM user WHERE username='second.person'").first(), null);
+});
+
 test('a Telegram link shows the numbers and nothing else, and ends when its chat may no longer use the bot', async () => {
   const cookie = 'bd_session=' + await signed({ kind: 'session', chat: 'extra-chat', exp: Date.now() + 86400000 });
   assert.deepEqual(await (await call('/api/session', { cookie })).json(), { link: true });

@@ -1,6 +1,7 @@
 // Signing in to a portal in the portal's own window. No web page can read another site's login; the eDots add-on for Chrome,
 // which the person added once, can: it opens the window, waits until they are in, and hands the login over
 // (web/public/connect/, docs/apps/portal-logins.md).
+import { inApp, signInHere } from './phone.ts';
 import type { Connection, LoginState, PortalWindow, Run } from './types.ts';
 
 export const ADDON = 'hfgedkplniabniiloonebdgakgmpempo';      // its id, which the key in its manifest.json gives it
@@ -19,6 +20,7 @@ const runtime = () => (window as { chrome?: { runtime?: Runtime } }).chrome?.run
  *  after this page was opened); old: it is there, but too old; phone, other: a browser that takes no such add-on. */
 export type Way = 'ready' | 'private' | 'missing' | 'old' | 'phone' | 'other';
 export async function wayIn(): Promise<Way> {
+  if (inApp()) return 'ready';                                 // the app opens the portal's page itself
   if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return 'phone';
   const there = runtime();
   if (!there?.sendMessage) return /Chrome\//.test(navigator.userAgent) ? 'missing' : 'other';
@@ -33,6 +35,7 @@ export async function wayIn(): Promise<Way> {
 /** Opens the portal's sign-in window and tells how it goes; the last word is in, closed or failed. Returns how to stop it,
  *  which also closes the window. */
 export function signIn(portal: PortalWindow, tell: (said: Said) => void) {
+  if (inApp()) return signInHere(portal, tell);
   const port = runtime()!.connect(ADDON);
   let over = false;
   // the add-on sleeps when it hears nothing for half a minute

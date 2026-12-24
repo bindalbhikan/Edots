@@ -202,6 +202,16 @@ class SmsUpload(context: Context, params: WorkerParameters) : CoroutineWorker(co
             return ""
         }
 
+        /** What the worker says about this phone (POST /api/sms/state): {approved, blocked, sent}; null = not known now. */
+        fun access(ctx: Context): JSONObject? {
+            val token = try { register(ctx, 8_000, 15_000) } catch (_: IOException) { "" }
+            if (token.isEmpty()) return null
+            val me = JSONObject().put("phone", SmsPrefs.phoneId(ctx)).put("version", VERSION).put("device_id", Device.id(ctx)).put("model", Device.model)
+            val (code, answer) = post("${SmsPrefs.worker(ctx)}/api/sms/state", me.toString(), 8_000, 15_000, token)
+            if (code == 401) SmsPrefs.forgetRegistration(ctx, newId = false)       // removed in eDots: it registers again
+            return if (code == 200) try { JSONObject(answer) } catch (_: JSONException) { null } else null
+        }
+
         private fun post(endpoint: String, body: String, connectMs: Int, readMs: Int, token: String = ""): Pair<Int, String> {
             val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
