@@ -21,7 +21,3 @@ columns), the total and yesterday's cancels.
   same day and sold nothing yesterday (🔴, check the listing / account) or fell `DROP_PCT` (40) %+ (⚠️).
 * WhatsApp (when `CALLMEBOT_PHONE` / `CALLMEBOT_APIKEY` are set): the table and drops also go to the owner's own number as text, without the model's lines.
 * Returns are not in it: the sale report's RETURN is typed by hand.
-
-**Rust shadow** (14 Dec 2026, `rust/docs/shadows.md`): the run records the channel counts, the notes and the texts
-(`output/shadow/morning/bundle.json`, `RUST_SHADOW`, on); the prebuilt Rust `edots-ops shadow morning` reruns the rules on them
-and compares. It sends nothing and never fails the run; the public log shows counts only.

@@ -1141,7 +1141,7 @@ const agent = makeAgent({ prepareInputs: async (env, workflow, inputs) => {
                           schedule: SCHEDULE.map((s) => ({ ...s, workflow: COMMANDS[s.cmd]?.workflow, name: s.label || COMMANDS[s.cmd]?.name || s.cmd,
                                                            portal: COMMANDS[s.cmd]?.portal || "all" })) });
 
-// eDots (docs/edots/): the Rust agent's task board, provider order, model call log, quotas and MCP tokens in D1,
+// eDots (docs/edots/): the app's task board, provider order, model call log, quotas and MCP tokens in D1,
 // with the same bearer token as the routes above.
 const edots = makeEdots({ token: (env) => env.DASHBOARD_TOKEN, db: "AGENT_DB" });
 // eDots connectors (docs/edots/connectors.md); "Check again" starts the login check like a scheduled run.

@@ -23,8 +23,7 @@ Updated: 23 Dec 2026.
 - `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.
 
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now
-  blank and named until a later run fills it (sale, `/sale today`, morning). The Rust sale / morning code does not have this yet
-  (off since 21 Dec): port it before either goes back to Rust.
+  blank and named until a later run fills it (sale, `/sale today`, morning).
 - Myntra calculator charges (22 Dec, owner): per-style charges (collection cost) are read for every style and priced in; a new
   Myntra charge gets its own column by itself (`scan.charges`, sheet `Style Charges`). Incentive limits are measured per style, a category without an answer keeps its last GT, and SP
   never pays less than the TP between two slabs. All 4 accounts: every priced style equal to the portal (22 Dec).
@@ -35,9 +34,8 @@ Updated: 23 Dec 2026.
   Myntra and Flipkart. AJIO had its December 15 snapshot. Corrected EXIM discovery for business
   and return analysis. Final return figures require coverage through December 14.
 
-- Rust (14 Dec): `rust/` workspace started (README there); no bot runs it, Python stays production. Phase 0 numbers in
-  `rust/docs/phase-0.md`; every run's public log now ends with a `measure:` line (CPU, waiting, peak memory).
-  Check the first `Dev - Rust release` run and the 15 Dec runs' measure lines.
+- **Rust is out (24 Dec, owner)**: `rust/`, the harness `edots/`, their workflows, the shadow recording in every working and
+  the shadow chat are removed; everything runs on Python. Every run's public log still ends with a `measure:` line.
 
 - Morning reports batch (14 Dec, from 15 Dec; tech decision 12 Dec, Phase 1; widened by the owner 14 Dec):
   `reports` at 9 AM asks the portals for every report any working reads: Myntra's daily report jobs (+ the SPF

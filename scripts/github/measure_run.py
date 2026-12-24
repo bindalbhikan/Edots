@@ -2,7 +2,7 @@
 
     python scripts/github/measure_run.py <result file> <command> [args ...]
 
-Used by scripts/github/ci_run.sh around `python run.py <bot>` (phase 0 of the Rust plan, rust/docs/phase-0.md).
+Used by scripts/github/ci_run.sh around `python run.py <bot>`.
 The result is one line of plain numbers (no data of the run), so ci_run.sh prints it in the public log:
 
     measure: wall 615.0 s · cpu 12.4 s (user 10.9, sys 1.5) · waiting 602.6 s (98%) · peak memory 412 MB

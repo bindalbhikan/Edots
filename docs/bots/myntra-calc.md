@@ -100,5 +100,3 @@ MAIN 32 / 4, 32207 17 / 5. Left: TP styles (DressBerry Tops), a 1-rupee rounding
 STANDARD with no anchor on the listing (MAIN DressBerry Shirts, 32207 Murcia Dresses), and FMCC (35426), whose login is
 refused Recommendations, so its anchors cannot be read. A Brand-Category scan that fails is asked once more (EXIM
 Chemistry Dresses was left with no GT, so its SP lacked the delivery charge). V2's formulas are unchanged.
-* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): before the owner's V2 scripts run, the live styles, the styles file (one style per Brand x Category) and every TP TO SP row's Style ID, Brand, Category, Gender, SKU, TP and Return % after the row sync are worked out again in Rust from the portal's style list, the calculator's rows and the costs Python read, and compared cell by cell (the daily run only, not the back-fill); V2 itself stays Python. It sends nothing and never fails the run; the
-  public log shows counts only, the differences are in the encrypted output.

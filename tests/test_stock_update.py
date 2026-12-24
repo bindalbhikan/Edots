@@ -164,7 +164,7 @@ def _again(monkeypatch, tmp_path, o, day, wanted, dry=False):
     work = tmp_path / "work"
     work.mkdir(exist_ok=True)
     args = SimpleNamespace(dry_run=dry, no_telegram=True)
-    return P.change_today(args, P.rust_shadow.rec(), day, P.CHANGED in day.files, wanted, "1", "READY-STOCK", TODAY, work)
+    return P.change_today(args, day, P.CHANGED in day.files, wanted, "1", "READY-STOCK", TODAY, work)
 
 
 def _drive(tmp_path, added):

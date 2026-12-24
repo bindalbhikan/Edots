@@ -230,36 +230,12 @@ def missing_costs(df: pl.DataFrame, limit: int = 50) -> list[tuple[str, float]]:
     return [(s or "(NOT IN THE SKU MASTER)", q) for s, q in miss.head(limit).iter_rows()]
 
 
-def _shadow(rep, cost_map, months, why, skus, sku_note, df) -> None:
-    """The Rust shadow (rust/docs/shadows.md): what the P&L rules read and answered."""
-    from ..core import rust_shadow
-    rec = rust_shadow.rec()
-    if not rec.on:
-        return
-    used = [c for c in ["ORDER MONTH", "FINAL STATUS", "QTY", "FINAL MY SKU", "MY SKU", rep.value, rep.settle]
-            if c and c in rep.raw.columns]
-    styles = set(df["STYLE"].to_list())
-    if "MY SKU" in rep.raw.columns:
-        styles |= set(rep.raw["MY SKU"].cast(pl.Utf8).fill_null("").str.strip_chars().str.to_uppercase().to_list())
-    years = [[fy_label(y, [x["M"] for x in months if fy(x["M"]) == y]), total([x for x in months if fy(x["M"]) == y])]
-             for y in sorted({fy(x["M"]) for x in months})]
-    rec.add("pnl", {"portal": rep.portal, "value": rep.value, "settle": rep.settle, "recv_all": bool(rep.recv_all),
-                    "unknown": {k: sorted(_months(rep.unknown or {}, k)) for k in ("gv", "gq", "nv", "nq", "recv")},
-                    "raw": rep.raw.select(used), "costs": {k: v for k, v in cost_map.items() if k in styles},
-                    "months": months, "why": why, "years": years, "skus": skus, "sku_note": sku_note,
-                    "missing": missing_costs(df)})
-
-
 def write(rep, path: Path, cost_map: dict[str, float], cost_note: str) -> Path:
     """The portal's P&L workbook at path."""
     import xlsxwriter
     df = lines(rep, cost_map)
     months, why = month_rows(rep, df)
     skus, sku_note = sku_rows(rep, df, months)
-    try:
-        _shadow(rep, cost_map, months, why, skus, sku_note, df)
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("P&L shadow not recorded: %s", exc)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb = xlsxwriter.Workbook(str(path))
     base = {"font_name": "Calibri", "font_size": 10, "font_color": "#000000", "valign": "vcenter", "align": "left"}

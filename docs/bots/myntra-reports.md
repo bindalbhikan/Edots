@@ -64,5 +64,3 @@ had only 23 of the day's 239 MAIN orders.) By hand: run the workflow (`date` = a
   rows are rewritten inside the .xlsx, the dashboard's own formatting and charts stay.
 * `--backfill-from YYYY-MM-DD` (`--backfill-to`), by hand: DATA rows for older days from report jobs already on
   the portal (a range none covers is asked for), with the same blank rule. Run for 17 Oct - 15 Nov on 16 Nov 2026.
-* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Rust port (`crates/ops-myntra/src/reports.rs`) rebuilds the return delivery days of each account, the DATA sheet after the merge and the Telegram summary from the same report jobs Python read, compared cell by cell (also inside the 9 AM reports batch). It sends nothing and never fails the run; the
-  public log shows counts only, the differences are in the encrypted output.

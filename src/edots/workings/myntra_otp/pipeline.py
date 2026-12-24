@@ -21,12 +21,10 @@ from datetime import datetime
 
 from ..core import telegram
 from ..core.app import run_bot
-from ..core import myntra_shadow
 from ..core.config import env, required
 
 log = logging.getLogger("bindal.myntra_otp")
 
-BOT = "myntra-otp"
 
 SITES = "TLPL:MAIN:46148,MMRJ:DBCC:50829,BOAT:FMCC:56765,EXIM:EXIM:107530"
 TRIPS = (("PICKUP", "Pickup"), ("RETURN", "Return"))
@@ -140,10 +138,6 @@ def write_sheet(rows, now: datetime, notes: list[str] | None = None) -> tuple[in
     existing = ws.get_all_values()
     had_today = any(r and str(r[0]).strip() == f"{now:%d-%m-%Y}" for r in existing)
     new, replace = sheet_rows(rows, now, existing, notes)
-    rec = myntra_shadow.rec(BOT)            # Rust shadow (rust/docs/myntra.md): the sheet as read, the rows made
-    rec.put("existing", existing)
-    rec.put("sheet_new", new)
-    rec.put("sheet_replace", [[r, c] for r, c in replace.items()])
     for row, otc in replace.items():
         ws.update([[otc]], f"D{row}", value_input_option="RAW")   # the OTP cell only; RAW: its leading zeros stay
     if new:
@@ -152,19 +146,8 @@ def write_sheet(rows, now: datetime, notes: list[str] | None = None) -> tuple[in
 
 
 def run(args) -> int:
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
-
-
-def _run(args, rec) -> int:
     rows, couriers, notes = read_codes()
     now = datetime.now()
-    rec.put("rows", [[code, label, list(codes.items())] for code, label, codes in rows])
-    rec.put("couriers", couriers)
-    rec.put("notes_read", notes)
-    rec.put("now", now)
-    rec.put("retry", bool(args.retry))
-    rec.put("name", env("MYNTRA_OTP_NAME") or "Bhikan")
     added, had_today = None, False
     if rows and not args.no_sheet:
         try:
@@ -173,16 +156,12 @@ def _run(args, rec) -> int:
         except Exception as exc:  # noqa: BLE001 - the Telegram message still goes out
             log.warning("OTP sheet not updated: %s", exc)
             notes.append(f"OTP sheet not updated: {type(exc).__name__} {str(exc)[:80]}")
-            rec.put("sheet_note", notes[-1])
     if args.retry and added == 0 and had_today and not any(n.endswith("(left)") for n in notes):
         log.info("Retry: no OTP the 11 AM run did not already send; no message")
-        rec.put("sent", False)
         return 0
     text = message(rows, couriers, notes, now)
     if args.retry:
         text = text.replace("</b>", " · 11:40 AM update</b>", 1)
-    rec.put("sent", True)
-    rec.put("text", text)
     print(text) if args.no_telegram else telegram.send(text)
     return 0 if rows else 1
 

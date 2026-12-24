@@ -22,7 +22,7 @@ from pathlib import Path
 
 import polars as pl
 
-from ..core import rust_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import num, output_dir
 from ..core.drive import DriveFolder, agent_folder
@@ -74,8 +74,6 @@ def erp_lines(erp: Erp) -> pl.DataFrame:
         raise RuntimeError("the ERP's GRN report has no lines")
     g = report_table(rows, GRN_TEXT, ["Voucher Date"])
     d = report_table(erp.dispatch(), ["Order ID"], ["Voucher Date"])
-    rust_shadow.rec().put("grn", g)             # the Rust shadow starts from the typed tables (rust/docs/shadows.md)
-    rust_shadow.rec().put("dispatch", d)
     printed = (d.select(pl.col("Order ID").str.strip_chars().str.to_uppercase().alias("FWD AWB"),
                         pl.col("Voucher Date").alias("SHIPPING LABEL PRINT DATE"))
                 .group_by("FWD AWB").agg(pl.col("SHIPPING LABEL PRINT DATE").min()))
@@ -357,23 +355,17 @@ def message(out: pl.DataFrame, results: dict, jobs: list[dict], stopped: bool, t
 
 
 def run(args) -> int:
-    rec = rust_shadow.start("erp-oms-return")
     work = Path(tempfile.mkdtemp(prefix="erp_oms_return_"))
     folder = agent_folder()
     erp = Erp.from_env()
     erp.login()
     lines = erp_lines(erp)
     prev = last_sheet(folder, work)
-    rec.put("lines", lines)
-    rec.put("prev", prev)
     out = with_known(lines, prev)
     jobs = jobs_of(out)
     jobs = jobs[:args.limit] if args.limit else jobs
-    rec.put("limit", args.limit or 0)
-    rec.put("jobs", jobs)
     log.info("GRN lines %d, AWBs to try %d", out.height, len(jobs))
     results, stopped = work_returns(jobs, args.dry_run or args.no_upload)
-    rec.put("results", [[awb, result_of(res)] for awb, res in results.items()])
     out = with_results(out, results, jobs)
 
     path = output_dir("erp_oms_return") / FILE
@@ -381,27 +373,8 @@ def run(args) -> int:
     if not args.no_upload and not args.dry_run:
         folder.put(path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     text = message(out, results, jobs, stopped, args.dry_run or args.no_upload)
-    if rec.on:
-        months, portals, sums = summary_of(out)
-        rec.put("today", date.today())
-        rec.put("stopped", stopped)
-        rec.put("test", bool(args.dry_run or args.no_upload))
-        rec.put("out", out)
-        rows = sorted(([m, p, a, q] for (m, p, a), q in sums.items()),       # Polars' group order varies
-                      key=lambda x: (x[0] is None, x[0] or datetime.min, x[1], x[2]))
-        rec.put("summary", {"months": months, "portals": portals, "sums": rows})
-        rec.put("text", text)
-    rec.save()
     print(text) if args.no_telegram else telegram.send(text)
     return 1 if stopped else 0
-
-
-def result_of(res) -> dict | None:
-    """What an AWB's try answered, for the Rust shadow: what with_results and message read of it."""
-    if res is None:
-        return None
-    return {"outcome": res.outcome, "detail": res.detail, "done": sorted(res.done), "note": res.note,
-            **{a: getattr(res, a) for _, a in RESULT_FIELDS}}
 
 
 def main(argv=None) -> int:

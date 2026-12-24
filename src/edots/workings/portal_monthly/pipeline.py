@@ -15,10 +15,6 @@ return analysis, when the month's returns have come in.
 A part that fails is named on Telegram and the others are saved; a run again replaces the files.
 --fresh (the 15th, owner, 16 Nov 2026): last month again with reports made today, not the 2nd's
 (Myntra / Flipkart jobs from before today are not reused); business reporting follows the run.
-
-With RUST_SHADOW=1 the run records what its rules read and decided (output/shadow/portal-reports/bundle.json) for
-the Rust shadow (rust/docs/shadows.md): the months and parts, the reports asked, each part's file and row count,
-the names saved and the Telegram text. Downloads and Drive uploads are recorded, never redone.
 """
 from __future__ import annotations
 
@@ -38,7 +34,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from ..core import portal_reports as pr
-from ..core import rust_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import env, num
 
@@ -46,40 +42,6 @@ log = logging.getLogger("bindal.portal_reports")
 
 MYNTRA_ACCOUNTS = list(_MYNTRA_ACCOUNTS)
 FRESH_FROM: date | None = None     # --fresh: only report jobs made from this day on are reused
-_SHADOW_LOCK = threading.Lock()    # the parts record from their threads
-
-
-def _note(section: str, key: str, value, append: bool = False) -> None:
-    """Record `value` under section/key for the Rust shadow (one key per part, so the threads never share a list);
-    never stops the run."""
-    rec = rust_shadow.rec()
-    if not rec.on:
-        return
-    try:
-        with _SHADOW_LOCK:
-            part = rec.data.setdefault(section, {})
-            if append:
-                part.setdefault(key, []).append(rust_shadow.encode(value))
-            else:
-                part[key] = rust_shadow.encode(value)
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow bundle: %s not recorded (%s)", section, exc)
-
-
-def _order_dates(path: Path) -> list | None:
-    """What flipkart_orders_end reads, for the Rust shadow: the order_date texts once each, sorted; None when the
-    file has no Orders sheet or no order_date column (an extra read, only when recording)."""
-    if not rust_shadow.rec().on:
-        return None
-    try:
-        from ..core.tables import read_excel_text
-        o = read_excel_text(path, "Orders")
-        if "order_date" not in o.columns:
-            return None
-        return sorted({v if v is None else str(v) for v in o["order_date"].to_list()},
-                      key=lambda v: (v is None, v or ""))
-    except Exception:  # noqa: BLE001 - no Orders sheet (flipkart_orders_end: None), or not recorded
-        return None
 
 
 def myntra_job(portal, report_id: int, first: date, last: date) -> dict:
@@ -160,13 +122,11 @@ def flipkart_report(report: str, first: date, last: date, dest: Path) -> Path:
     # A closed month's request from before its last day had settled is not reused: the one made at
     # 10:31 PM on 1 Nov 2026 still had no order of 31 Oct.
     made_from = FRESH_FROM or last + timedelta(days=2)
-    _note("flipkart_asks", f"{first:%Y-%m} {report}", [first, last, made_from], append=True)
     name, data = fk.report(report, first, last, int(num("RETURNS_WAIT_MINUTES", 45)), made_from=made_from)
     path = dest / f"flipkart_{report.lower().replace(' ', '_')}{Path(name).suffix or '.xlsx'}"
     path.write_bytes(data)
     if report == "Orders":
         end = flipkart_orders_end(path)
-        _note("flipkart_month_file", f"{first:%Y-%m}", _order_dates(path))
         if end and end < last:
             flipkart_orders_in_parts(fk, first, last, dest, path)
     return path
@@ -207,7 +167,6 @@ def flipkart_orders_in_parts(fk, first: date, last: date, dest: Path, path: Path
     wait = int(num("RETURNS_WAIT_MINUTES", 45))
     frames = []
     for i, (a, b) in enumerate(month_parts(first, last)):
-        _note("flipkart_asks", f"{first:%Y-%m} Orders", [a, b, FRESH_FROM or last + timedelta(days=2)], append=True)
         _, data = fk.report("Orders", a, b, wait, made_from=FRESH_FROM or last + timedelta(days=2))
         part = dest / f"flipkart_orders_part{i}.xlsx"
         part.write_bytes(data)
@@ -255,7 +214,6 @@ def oms_lines(portal: str, first: date, last: date, dest: Path) -> Path:
         client = clients.omsguru(warehouse=True)
         names = channel_names(client)
         wanted = [k for k, v in names.items() if v.rsplit(" - ", 1)[-1].lower() in OMS_CHANNELS[portal]]
-        _note("oms", f"{first:%Y-%m} {portal}", {"names": rust_shadow.pairs(names), "wanted": wanted})
         if not wanted:
             raise RuntimeError(f"no OMSGuru channel for {portal}")
         lines = order_lines_range(client, first, last, wanted)
@@ -329,38 +287,17 @@ def flipkart_sales(first: date, last: date, dest: Path) -> Path:
     try:
         path = flipkart_report("Sales Report", first, last, dest)
         rows = data_rows(path)
-        _note("flipkart_sales", f"{first:%Y-%m}", {"rows": rows})
         if rows:
             return path
     except Exception as exc:  # noqa: BLE001 - Flipkart refuses some old months (HTTP 500): try the archive
-        _note("flipkart_sales", f"{first:%Y-%m}", {"error": str(exc)})
         log.warning("Flipkart Sales Report %s..%s not got (%s): asking Sales Report Archived", first, last,
                     str(exc).splitlines()[0][:120])
     return flipkart_report("Sales Report Archived", first, last, dest)
 
 
 def run(args) -> int:
-    rec = rust_shadow.start("portal-reports")
-    try:
-        code = _run(args, rec)
-        rec.put("exit", code)
-        return code
-    except Exception as exc:
-        rec.put("crash", f"{type(exc).__name__}: {exc}")
-        raise
-    finally:
-        rec.save()
-
-
-def _run(args, rec: rust_shadow.Recorder) -> int:
-    """The run; `rec` keeps what the Rust shadow redoes (months, parts, reports asked, names, the Telegram text)
-    and each part's answer (its file, rows, order dates, error), never the downloads or uploads."""
     global FRESH_FROM
     today = date.today()
-    rec.put("args", {k: getattr(args, k, None) for k in ("month", "from_month", "to_month", "portals", "kinds",
-                                                         "fresh", "no_upload", "no_telegram")})
-    rec.put("today", today)
-    rec.put("myntra_accounts", MYNTRA_ACCOUNTS)
     FRESH_FROM = today if args.fresh else None
     months = months_of(args, today)
     only = {p.strip().upper() for p in (args.portals or "").split(",") if p.strip()}
@@ -373,8 +310,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
             raise ValueError(f"{pr.label(month)} is not over yet: its reports come on the 2nd of the next month")
         log.info("Portal reports %s: %s..%s", pr.label(month), first, last)
         tasks = {k: v for k, v in tasks_of(first, last, kinds, back_fill).items() if not only or k[0] in only}
-        rec.add("months", {"month": month, "tasks": [[*k, fn.__name__, list(a), "_".join(p for p in k if p)]
-                                                       for k, (fn, a) in tasks.items()]})
         work = Path(tempfile.mkdtemp(prefix="portal_reports_"))
         with ThreadPoolExecutor(max_workers=6) as pool:
             futures = {}
@@ -385,29 +320,20 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
         saved, empty, failed = [], [], []
         for (portal, account, kind), fut in futures.items():
             what = f"{portal} {account} {pr.KINDS[kind]}".replace("  ", " ")
-            seen: dict = {"key": [portal, account, kind]}
             try:
                 path = fut.result()
-                seen["file"] = path.name
                 rows = data_rows(path)
-                seen["rows"] = rows
                 if not rows:
                     empty.append(what)       # the portal no longer keeps that month, or there was none
                     continue
                 # a whole day without one order does not happen here: the report stopped short
                 end = flipkart_orders_end(path) if (portal, kind) == ("FLIPKART", "sale") else None
-                if (portal, kind) == ("FLIPKART", "sale"):
-                    seen["dates"] = _order_dates(path)
                 partial = bool(end and end < last)
                 name = path.name if args.no_upload else pr.save(portal, month, kind, path, account, partial=partial)
-                seen["saved"] = name
                 saved.append((name or what) + (f": stops at {end:%d %b}, marked PARTIAL, run it again later" if partial else ""))
             except Exception as exc:  # noqa: BLE001 - one part never stops the others
-                seen["error"], seen["type"] = str(exc), type(exc).__name__
                 log.exception("%s %s failed", what, pr.label(month))
                 failed.append((what, (str(exc).splitlines() or [type(exc).__name__])[0][:150]))
-            finally:
-                rec.add("outcomes", seen)
         any_saved |= bool(saved)
         any_failed |= bool(failed)
         if back_fill:
@@ -426,7 +352,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
     if args.no_upload:
         lines.append("<i>test run: Drive not changed</i>")
     text = "\n".join(lines)
-    rec.put("text", text)
     print(text) if args.no_telegram else telegram.send(text)
     return 1 if any_failed and not any_saved else 0
 

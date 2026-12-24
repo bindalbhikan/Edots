@@ -4,9 +4,6 @@ on:
   # Started by the Telegram bot's Cloudflare cron (worker/src/worker.js) at 9 AM IST on the 3rd, or /myntrapay.
   workflow_dispatch:
     inputs:
-      replay_run:
-        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
-        default: ""
       chat_id:
         description: "Telegram chat for this run's report (empty = default chat)"
         default: ""
@@ -25,8 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
-      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
@@ -36,19 +31,9 @@ jobs:
       # the Myntra sessions are read from the worker with the dashboard token
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
-      # Rust shadow (rust/docs/myntra.md): the Python run records its inputs and answers (output/shadow/), then the
-      # prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
-      # Off when the repo variable MYNTRA_SHADOW is 0.
-      MYNTRA_SHADOW: ${{ vars.MYNTRA_SHADOW || '1' }}
-      # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. myntra-tat=python).
-      # The Rust run needs the prebuilt `edots-ops` the rust-shadow step downloads (MYNTRA_SHADOW on); without it Python runs.
-      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/rust-shadow
-        if: env.MYNTRA_SHADOW == '1'
-        continue-on-error: true
       - name: Run report
         run: bash scripts/github/ci_run.sh myntra-payment
       - name: Upload run output (encrypted)

@@ -24,7 +24,7 @@ from ..core.config import env
 from ..morning.pipeline import channel_line, change
 from ..sale.oms_sales import CANCELLED, order_lines
 from ..weekly.pipeline import rupees
-from ..core import clients, rust_shadow
+from ..core import clients
 
 log = logging.getLogger("bindal.mis")
 
@@ -117,31 +117,7 @@ def message(rows: list[dict], now_days: list[date], prev_days: list[date], rates
     return "\n".join(out)
 
 
-LINE_FIELDS = ("day", "channel", "qty", "value", "status")
-
-
-def record(rec: rust_shadow.Recorder, today: date, rates, lines: list[dict], names: dict[str, str], rows: list[dict],
-           text: str) -> None:
-    """The run's inputs and answers for the Rust shadow (core/rust_shadow.py, rust/docs/shadows.md). The channel
-    names as the seller calls them come from the config, so they are recorded, not recomputed; the rates keep the
-    order MIS_RATES gave them (a tie in key length goes to the first)."""
-    if not rec.on:
-        return
-    try:
-        rec.settings("MIS_RATES")
-        rec.put("today", today)
-        rec.put("rates", rust_shadow.pairs(rates) if isinstance(rates, dict) else rates)
-        rec.put("lines", [{k: r.get(k) for k in LINE_FIELDS} for r in lines])
-        rec.put("chans", {str(r["channel"]): channel_line(names.get(r["channel"], r["channel"])) for r in lines})
-        rec.put("rows", rows)
-        rec.put("message", text)
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow bundle not recorded: %s", exc)
-        rec.on = False
-
-
 def run(args) -> int:
-    rec = rust_shadow.start("mis")
     today = date.fromisoformat(args.day) if args.day else date.today()
     now_days, prev_days = months(today)
     try:
@@ -153,22 +129,17 @@ def run(args) -> int:
     lines, names = order_lines(client, prev_days + now_days)
     rows = mis(lines, names, now_days, prev_days, rates)
     text = message(rows, now_days, prev_days, rates)
-    record(rec, today, rates, lines, names, rows, text)
     note = ""
     try:
         from edots.core import llm
         plain = text.replace("<pre>", "").replace("</pre>", "").replace("<b>", "").replace("</b>", "")
         plain = plain.replace("<i>", "").replace("</i>", "")
-        rec.put("plain", plain)
         note = tidy(llm.chat([{"role": "system", "content": PLAN}, {"role": "user", "content": plain}],
                              max_tokens=2500)["choices"][0]["message"].get("content") or "")
         if note:
             text += "\n\n🧭 <b>Plan for this month</b>\n" + telegram.md(note)
     except Exception as exc:  # noqa: BLE001
         log.warning("No plan: %s", exc)
-    rec.put("note_html", telegram.md(note) if note else "")
-    rec.put("text", text)
-    rec.save()
     log.info("MIS: %d channels, %d order lines", len(rows), len(lines))
     print(text) if args.no_telegram else telegram.send(text)
     return 0

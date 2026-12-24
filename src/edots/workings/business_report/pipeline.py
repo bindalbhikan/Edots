@@ -22,7 +22,7 @@ from pathlib import Path
 import polars as pl
 
 from ..core import portal_reports as pr
-from ..core import rust_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
@@ -779,7 +779,6 @@ def run(args) -> int:
     first = month_of(args.from_month)
     last = month_of(args.to_month) if args.to_month else (today.replace(day=1) - timedelta(days=1)).replace(day=1)
     portals = [p.strip().upper() for p in (args.portals or "MYNTRA,FLIPKART,AJIO").split(",") if p.strip()]
-    shadow = rust_shadow.start("business-report")      # Rust shadow of the P&L and payment recon (rust/docs/shadows.md)
     work = Path(args.work) if args.work else None          # None: the shared cache (report_cache)
     master = master_sheet(work)
     out_dir = output_dir("business_report")
@@ -818,7 +817,6 @@ def run(args) -> int:
             lines.append(f"❌ <b>{portal}</b>: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}")
     lines.append(f"\n<i>Drive AGENT WORK/{FOLDER}</i>" + (" (test run: not uploaded)" if args.no_upload else ""))
     text = "\n".join(lines)
-    shadow.save()
     # a facts-only run changes no report: nothing for Telegram
     print(text) if args.no_telegram or getattr(args, "facts_only", False) else telegram.send(text)
     if failed:

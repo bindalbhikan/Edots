@@ -1,5 +1,5 @@
-// eDots connector routes (worker/connectors.js) against a local D1 with every migration, as the app API and the
-// Rust agent call them. Every provider and MCP server is answered by the stub below: no test reaches the network.
+// eDots connector routes (worker/connectors.js) against a local D1 with every migration, as the app API calls
+// them. Every provider and MCP server is answered by the stub below: no test reaches the network.
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

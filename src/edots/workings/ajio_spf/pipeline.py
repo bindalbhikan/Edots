@@ -32,7 +32,7 @@ import traceback
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from ..core import dashboard, rust_shadow, telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import env, flag, num, output_dir, required
 from . import claims, followup, inputs, master_engine
@@ -144,10 +144,9 @@ def cn_start(today: date, oldest: date | None) -> date:
                today - timedelta(days=num("CN_MAX_DAYS", 400)))
 
 
-def report_windows(today: date, work: Path, rec=None) -> tuple[date, date]:
+def report_windows(today: date, work: Path) -> tuple[date, date]:
     """(returns report from, credit note report from) as this run works them out from the master: for the 9 AM
-    reports batch, which downloads them for this run (`run.py reports`). The master is only read. rec: the
-    batch's Rust shadow recorder (rust_shadow), given what the windows were worked out from."""
+    reports batch, which downloads them for this run (`run.py reports`). The master is only read."""
     from ..core.drive import SPF_CLAIMS, agent_folder, spf_master
     work.mkdir(parents=True, exist_ok=True)
     local = env("SPF_MASTER_XLSX_PATH")
@@ -159,9 +158,6 @@ def report_windows(today: date, work: Path, rec=None) -> tuple[date, date]:
         if folder:
             folder.download(DATA_NAME, work / DATA_NAME)
     spans, days = input_log_spans(work), open_days(work)
-    if rec is not None:
-        rec.put("input_log", spans)
-        rec.put("open_days", sorted(days) if days is not None else None)
     return rtv_start(today, work, spans or []), cn_start(today, min(days) if days else None)
 
 
@@ -294,71 +290,21 @@ def fetch_drive(ctx: dict) -> None:
 
 # ------------------------------------------------------------------ build
 
-# the master build's Rust shadow ("ajio-master", rust/docs/shadows.md): on only when RUST_SHADOW is 1; run() starts it
-_MASTER_REC = rust_shadow.Recorder()
-
-
-def master_shadow_before(rec: rust_shadow.Recorder, work: Path, today: date | None = None) -> dict | None:
-    """Before a master build: a copy of the folder it starts from (tmp/ left out) and the day it runs on, for the Rust
-    shadow to build again. None when recording is off; never stops the build."""
-    if not rec.on:
-        return None
-    try:
-        n = len(rec.data.get("builds", [])) + 1
-        base = output_dir(f"shadow/{rec.bot}") / f"build{n}"
-        if base.exists():
-            shutil.rmtree(base)
-        shutil.copytree(work, base / "in", ignore=lambda d, names: ["tmp"] if Path(d) == work else [])
-        return {"today": (today or date.today()).isoformat(), "in": str(base / "in"), "base": base,
-                "work": str(work.resolve())}
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Master shadow: start not recorded (%s)", exc)
-        return None
-
-
-def master_shadow_after(rec: rust_shadow.Recorder, build: dict | None, work: Path, printed: str,
-                        error: str | None) -> None:
-    """After a master build: its master, data file, what is left in input/, its printed log and error."""
-    if build is None:
-        return
-    try:
-        base = build.pop("base")
-        out = base / "out"
-        out.mkdir(parents=True, exist_ok=True)
-        for key, name in (("master", MASTER_NAME), ("data", master_engine.SOURCE_DATA.name)):
-            build[key] = None
-            if (work / name).exists():
-                shutil.copy2(work / name, out / name)
-                build[key] = str(out / name)
-        build["left"] = sorted(p.relative_to(work).as_posix() for p in (work / "input").rglob("*") if p.is_file())
-        build["log"] = printed
-        build["error"] = error
-        rec.add("builds", build)
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Master shadow: build not recorded (%s)", exc)
-
 
 def build_master() -> str:
     """Run the master script inside WORK; returns its printed log."""
     sys.modules.pop(ENGINE, None)
     buf = io.StringIO()
     cwd = os.getcwd()
-    shadow = master_shadow_before(_MASTER_REC, WORK)
-    error = None
     os.chdir(WORK)
     try:
         engine = importlib.import_module(ENGINE)
         with contextlib.redirect_stdout(buf):
             engine.main()
     except SystemExit as exc:
-        error = f"SystemExit: {exc}"
         raise RuntimeError(f"Master build stopped: {exc}\n{buf.getvalue()[-1500:]}") from None
-    except Exception as exc:
-        error = f"{type(exc).__name__}: {exc}"
-        raise
     finally:
         os.chdir(cwd)
-        master_shadow_after(_MASTER_REC, shadow, WORK, buf.getvalue(), error)
     (OUTPUT / "master_build.log").write_text(buf.getvalue(), encoding="utf-8")
     return buf.getvalue()
 
@@ -395,7 +341,6 @@ def oms_lookup(today: date, ctx: dict) -> int:
                        "order_id": claims.txt(r.get("FWD Seller Order ID"))})
     client = ReturnLookup.from_env()
     found, failed = client.lookup_many(wanted)
-    record_oms(rust_shadow.rec(), wanted, found, failed)
     if len(failed) > max(5, len(wanted) // 10):
         raise RuntimeError(f"{len(failed)} of {len(wanted)} OMSGuru lookups failed")
     # a few failed: the run goes on, but no ticket on a return OMSGuru may show as received
@@ -780,118 +725,12 @@ def actions_file(raised, replies, today) -> Path:
     return write_xlsx(path, {"Raise": (raise_cols, raised), "Replies": (reply_cols, replies)})
 
 
-# ------------------------------------------------------------------ Rust shadow
-
 # the master columns the claim rules, the ticket text, the summary and the dashboard read (claims.py, describe,
-# pod_tickets, dashboard_data): the Rust shadow (rust/docs/shadows.md) gets only these
-SHADOW_COLUMNS = (
-    "RETURN ORDER NUMBER", "POB ID", "OMSGURU STATUS", "MANUAL RETURN STATUS", "TICKET ID", "COURIER PICKUP",
-    "Credit Note Acceptance date", "Credit Note Posting Status", "Return Delivered Date", "3PL Delivery Status",
-    "Return Status", "Delivery Challan Date", "Return Created Date", "G4 PAYMENT", "IC REVERSE", "Return AWB No",
-    "Return Carrier Name", "FWD B2B Invoice Amt", "STATUS",
-)
-
-
-def _cands(cands: list[claims.Candidate]) -> list[list]:
-    return [[c.return_order, c.pob_id, c.sub_issue, c.reason, c.age, len(c.rows)] for c in cands]
-
-
-def record_rules(rec: rust_shadow.Recorder, rows: list[dict], today: date, rules: claims.Rules, mode: str,
-                 act_dry: bool) -> None:
-    """What the claim rules read and made of it (the Rust shadow reruns them). Pure reads; never stops the run."""
-    if not rec.on:
-        return
-    rec.put("columns", list(SHADOW_COLUMNS))
-    rec.put("rows", [[r.get(c) for c in SHADOW_COLUMNS] for r in rows])
-    rec.put("today", today)
-    rec.put("rules", [rules.dispute_after, rules.dispute_max, rules.transit_after, rules.transit_max])
-    rec.put("mode", mode)
-    rec.put("act_dry", act_dry)
-    cands = claims.candidates(rows, today, rules)
-    rec.put("candidates", _cands(cands))
-    rec.put("descriptions", [describe(c) for c in cands])
-    rec.put("manual", _cands(claims.candidates(rows, today, rules, accepted=True)))
-    rec.put("soon", claims.upcoming(rows, today, rules))
-
-
-def record_summary(rec: rust_shadow.Recorder, raised: list[dict], replies: list[dict], ctx: dict, text: str,
-                   board: dict) -> None:
-    """The portal's answers the summary shows (what was raised / replied), the run's notes, and the summary and
-    dashboard Python made of them."""
-    if not rec.on:
-        return
-    rec.put("raised", [{k: r.get(k) for k in ("return_order", "type", "reason", "amount", "result")} for r in raised])
-    rec.put("replies", [{k: r.get(k) for k in ("result", "reopen")} for r in replies])
-    drive = ctx.get("master_drive")
-    rec.put("ctx", {"disputes_only": bool(ctx.get("disputes_only")), "master_only": bool(ctx.get("master_only")),
-                    "pickup": ctx.get("pickup") or None, "pickup_error": ctx.get("pickup_error"),
-                    "errors": list(ctx["errors"]),
-                    "drive_url": drive.url if drive is not None and getattr(drive, "meta", None) else None})
-    rec.settings("DISPUTE_MAX_DAYS")
-    rec.put("text", text)
-    rec.put("dashboard", {k: board[k] for k in ("returns", "received", "open", "open_by_age", "open_with_ticket")})
-
-
-def record_fetch(rec: rust_shadow.Recorder, ctx: dict) -> None:
-    """What the fetch left in input/ (file names), its errors and the SPF tickets read: a Rust rehearsal fetches
-    again (reads only) and compares."""
-    if not rec.on:
-        return
-    try:
-        inp = WORK / "input"
-        rec.put("inputs", sorted(p.relative_to(inp).as_posix() for p in inp.rglob("*") if p.is_file()))
-        rec.put("fetch_errors", list(ctx["errors"]))
-        rec.put("spf_tickets", sorted(str(t.get("ticketId")) for t in ctx.get("tickets") or []))
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow: fetch not recorded (%s)", exc)
-        rec.on = False
-
-
-def record_oms(rec: rust_shadow.Recorder, wanted: list[dict], found: list, failed: list[dict]) -> None:
-    """The returns looked up in OMSGuru and its answers: a Rust rehearsal replays them (looking up again would read
-    a state this run already changed)."""
-    if not rec.on:
-        return
-    try:
-        rec.put("oms", {"wanted": wanted, "found": [[ret, res] for ret, res in found], "failed": failed})
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow: OMSGuru lookups not recorded (%s)", exc)
-        rec.on = False
-
-
-def record_final(rec: rust_shadow.Recorder, raised: list[dict], replies: list[dict], ctx: dict) -> None:
-    """Every ticket and reply record as made (the rehearsal replays them: raising again would find them raised), the
-    errors the posting decision saw, and the master and data file as uploaded (compared cell by cell)."""
-    if not rec.on:
-        return
-    try:
-        rec.put("raised_full", raised)
-        rec.put("replies_full", replies)
-        rec.put("errors_at_rules", list(ctx["errors"]))
-        out = output_dir(f"shadow/{rec.bot}") / "final"
-        out.mkdir(parents=True, exist_ok=True)
-        for name in (MASTER_NAME, DATA_NAME):
-            if (WORK / name).exists():
-                shutil.copy2(WORK / name, out / name)
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow: final files not recorded (%s)", exc)
-        rec.on = False
 
 
 # ------------------------------------------------------------------ main
 
 def run(args) -> int:
-    global _MASTER_REC
-    rec = rust_shadow.start("ajio-spf")
-    _MASTER_REC = rust_shadow.Recorder("ajio-master")
-    try:
-        return _run(args, rec)
-    finally:
-        rec.save()
-        _MASTER_REC.save()
-
-
-def _run(args, rec: rust_shadow.Recorder) -> int:
     dry = dry_run(args.dry_run)
     now = datetime.now()
     today = now.date()
@@ -905,7 +744,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
         fetch_drive(ctx)
         bot_log = read_bot_log(WORK / MASTER_NAME)
         fetch_all(today, ctx)
-        record_fetch(rec, ctx)
         build_master()
         try:
             # Second pass when OMSGuru changed anything: receipts, and forward AWBs
@@ -947,13 +785,7 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
             replies = follow_up(rows, ctx, act_dry, now)
         soon = claims.upcoming(rows, today, rules)
         ctx["manual"] = claims.candidates(rows, today, rules, accepted=True)
-        try:
-            record_rules(rec, rows, today, rules, mode, act_dry)
-        except Exception as exc:  # noqa: BLE001 - recording never stops the run
-            log.warning("Shadow: rules not recorded (%s)", exc)
-            rec.on = False
         write_bot_log(WORK / MASTER_NAME, bot_log, raised, replies, act_dry, today)
-        record_final(rec, raised, replies, ctx)
         upload_failed = False
         try:
             if ctx.get("master_drive") is not None and not args.no_upload:
@@ -972,11 +804,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
         path = actions_file(raised, replies, today)
         text = summary(rows, raised, replies, soon, ctx, act_dry, today)
         board = dashboard_data(rows, raised, replies, soon, ctx, act_dry, today)
-        try:
-            record_summary(rec, raised, replies, ctx, text, board)
-        except Exception as exc:  # noqa: BLE001 - recording never stops the run
-            log.warning("Shadow: summary not recorded (%s)", exc)
-            rec.on = False
         if args.no_telegram:
             print(text)
         else:

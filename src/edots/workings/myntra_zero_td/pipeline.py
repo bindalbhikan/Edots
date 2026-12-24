@@ -41,7 +41,7 @@ from pathlib import Path
 
 import polars as pl
 
-from ..core import myntra_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import csv_list, env, num, output_dir
 
@@ -52,7 +52,6 @@ PRICE_SHEET = "PRICE CHECK SHEET.xlsx"   # in FOLDER: tab Input, Style ID (+ URL
 SOURCE = "MYNTRA ZERO TD UPDATE SHEET.xlsx"   # in FOLDER (since 25 Nov 2026), else in AGENT WORK/MYNTRA
 FOLDER = "MYNTRA ZERO TD SHEETS"   # AGENT WORK/MYNTRA/<FOLDER>/<OCT-26>/<26-10-26>/ZERO TD 26-10-26 10.00 AM.xlsx
 ACCOUNTS = list(MYNTRA_ACCOUNTS)
-BOT = "myntra-zero-td"
 SHEET_COLUMNS = ["ARTICLE TYPE", "BRAND", "STYLE ID", "ACCOUNTS", "MY SKU", "FINAL SKU", "COST", "LIQ STYLES"]
 # ACCOUNTS: every account whose tab (or MasterSheet) has the style (merge_accounts); not a column of the sheet
 FROM_MASTER = {"BRAND": "Brand", "MY SKU": "MY SKU", "FINAL SKU": "MASTER STYLE CODE"}   # sheet column -> MasterSheet
@@ -354,7 +353,6 @@ def write_workbook(path: Path, checked: dict[str, pl.DataFrame], when: datetime,
     if unchecked.height:
         write_tab(wb, "NOT CHECKED", unchecked, None, *looks)
         tabs.append(["NOT CHECKED", unchecked])
-    myntra_shadow.rec(BOT).put("book", tabs)   # Rust shadow (rust/docs/myntra.md): the workbook's tabs
     wb.close()
     return path
 
@@ -498,31 +496,12 @@ def update_master(checked: dict[str, pl.DataFrame], when: datetime, work: Path, 
     return out, link, history.this_month(rows, when)
 
 
-def trimmed(answer: dict | str) -> dict | str:
-    """Rust shadow (rust/docs/myntra.md): a buyer-side answer cut down to what check() reads."""
-    if not isinstance(answer, dict):
-        return answer
-    keep = ("availableCount", "mrp", "discountedPrice")
-    return {"id": answer.get("id"), "mrp": answer.get("mrp"),
-            "sellers": [{k: s.get(k) for k in ("displayName", "sellerName")} for s in answer.get("sellers") or []],
-            "sizes": [{"label": z.get("label"), "available": z.get("available"),
-                       "sizeSellerData": [{k: d.get(k) for k in keep} for d in z.get("sizeSellerData") or []]}
-                      for z in answer.get("sizes") or []]}
-
-
 def run(args) -> int:
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
-
-
-def _run(args, rec) -> int:
     import tempfile
     from collections import Counter
     accounts = [a.upper() for a in (csv_list("MYNTRA_ZERO_TD_ACCOUNTS") or ACCOUNTS)]
     work = Path(tempfile.mkdtemp(prefix="zero_td_"))
     sheets = read_source(Path(args.source) if args.source else source_sheet(work), accounts)
-    rec.put("accounts", accounts)
-    rec.put("sheets", [[a, df] for a, df in sheets.items()])
     notes, master = [], None
     try:
         from ..core import master_sheet as ms
@@ -533,12 +512,9 @@ def _run(args, rec) -> int:
         notes.append(f"⚠️ MasterSheet not read, brand / SKU from the zero TD sheet: {telegram.esc(str(exc)[:120])}")
     if not sheets:
         raise RuntimeError(f"No style to check: {SOURCE} has no tab of {', '.join(accounts)}")
-    rec.put("master", [[a, df] for a, df in master.items()] if master is not None else None)
     sheets = merge_accounts(sheets, accounts)
     if args.limit:
         sheets = {a: df.head(args.limit) for a, df in sheets.items()}
-    rec.put("limit", args.limit)
-    rec.put("merged", [[a, df] for a, df in sheets.items()])
     price = None
     try:
         got = Path(args.price_sheet) if args.price_sheet else price_sheet(work)
@@ -559,8 +535,6 @@ def _run(args, rec) -> int:
     ids = sorted(zero_ids | extra)
     log.info("Looking up %d styles on www.myntra.com", len(ids))
     answers = lookup(ids)
-    rec.put("price", price)
-    rec.put("answers", [[i, trimmed(a)] for i, a in answers.items()])
     found = {i: check(a) for i, a in answers.items()}
     unchecked = sum(1 for c in found.values() if c["STATUS"] == "NOT CHECKED")
     if unchecked == len(ids):
@@ -581,12 +555,6 @@ def _run(args, rec) -> int:
         log.exception("MYNTRA ZERO TD SUMMARY SHEET not updated")
         notes.append(f"⚠️ MYNTRA ZERO TD SUMMARY SHEET not updated: {telegram.esc(str(exc)[:150])}")
     msg = message(checked, when, times)
-    rec.put("when", when)
-    rec.put("checked", [[a, df] for a, df in checked.items()])
-    rec.put("asp", asp)
-    rec.put("asp_range", [num("MYNTRA_ASP_LOW", 999), num("MYNTRA_ASP_HIGH", 1100)])
-    rec.put("times", [[i, n] for i, n in (times or {}).items()] if times is not None else None)
-    rec.put("text", msg)
     if args.no_upload:
         log.info("Not saved to Drive (test run): %s", path)
     else:
@@ -620,7 +588,6 @@ def send_asp(asp: pl.DataFrame, when: datetime, args) -> None:
     """The daily ASP workbook: saved in the day's folder on Drive and sent on Telegram."""
     path = write_asp_workbook(output_dir("myntra-zero-td") / asp_file_name(when), asp, when)
     msg = asp_message(asp, when)
-    myntra_shadow.rec(BOT).put("asp_text", msg)
     if not args.no_upload and not args.limit:
         month = f"{when:%b-%y}".upper()
         msg += f'\n📁 <a href="{save_to_drive(path, when)}">{FOLDER} / {month} / {when:%d-%m-%y}</a>'

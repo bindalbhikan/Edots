@@ -121,28 +121,12 @@ def load_master(supporting_dir):
     path = os.path.join(supporting_dir, 'MasterSheet.xlsx')
     log.info('Loading master: %s', path)
     m = ms.read(Path(path)).filter(pl.col('FINAL SKU').is_not_null())     # FINAL SKU = MASTER SKU
-    _record_master(m)
     design = (m.filter(pl.col('DESIGN-NO').is_not_null()).group_by('FINAL SKU').agg(_mode(pl.col('DESIGN-NO')).alias('d')))
     design_map = dict(zip(design['FINAL SKU'].to_list(), design['d'].to_list()))
     launch = (m.filter(pl.col('PORTAL LISTING DATE').is_not_null())
                .with_columns(date=_date(pl.col('PORTAL LISTING DATE')))
                .group_by('Channel Name', 'FINAL SKU').agg(pl.col('date').min()))
     return design_map, launch
-
-
-def _record_master(m: pl.DataFrame) -> None:
-    """The master columns these rules read, for the Rust shadow (core/rust_shadow.py); never stops the run."""
-    from ..core import rust_shadow
-    rec = rust_shadow.rec()
-    if not rec.on or 'master' in rec.data:
-        return
-    try:
-        cols = ['FINAL SKU', 'DESIGN-NO', 'PORTAL LISTING DATE', 'Channel Name']
-        rec.put('master', m.select(cols).filter(pl.col('DESIGN-NO').is_not_null()
-                                                | pl.col('PORTAL LISTING DATE').is_not_null()))
-    except Exception as exc:  # noqa: BLE001
-        log.warning('Shadow: master not recorded (%s)', exc)
-        rec.on = False
 
 
 def launch_dates(launch, portals) -> dict:

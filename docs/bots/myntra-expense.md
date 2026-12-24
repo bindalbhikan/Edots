@@ -36,5 +36,3 @@ Every invoice, credit note and debit note Myntra issued each seller account in t
 * Checked 11 Dec 2026 (Nov 2026, local run, no upload): MAIN 44 documents ₹7,51,945.88, DBCC 29 ₹3,24,892.98,
   FMCC 13 ₹22,895.92, EXIM none; every PDF's total read.
 * Dashboard keys: `myntra_expense` (months, accounts, failed, checks), `run_myntra_expense`.
-* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Rust port (`crates/ops-myntra/src/expense.rs`) rebuilds the document rows from the portal's list and each PDF's text, the year's sheets and the message, compared cell by cell. It sends nothing and never fails the run; the
-  public log shows counts only, the differences are in the encrypted output.

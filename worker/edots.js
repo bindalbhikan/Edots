@@ -1,6 +1,5 @@
-// eDots routes for the Telegram worker: the multi-agent harness's task board, router settings and logs in D1
-// (tables edots_* of services/app_api/migrations/0016_edots.sql). The Rust agent calls them through
-// edots/crates/edots-core/src/worker.rs (WorkerStore); the app API calls them through the worker's service binding.
+// eDots routes for the Telegram worker: the app's task board, provider order and logs in D1 (tables edots_* of
+// services/app_api/migrations/0016_edots.sql). The app API calls them through the worker's service binding.
 // Every route needs the bearer token (DASHBOARD_TOKEN, the same one the Python agent uses).
 //
 //   POST   /api/edots/tasks              a new task (Task JSON)                                 -> {ok}

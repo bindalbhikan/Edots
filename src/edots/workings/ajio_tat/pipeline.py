@@ -24,7 +24,6 @@ from ..core import clients, dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import ROOT, csv_list, env, num, output_dir
 from ..portals.omsguru import OmsGuruClient
-from . import shadow
 from .tat_engine import (NOT_PICKED_COURIER_STATUSES, OPEN_PICKUP, apply_status, apply_tracking,
                          dispatch_deadlines, needs_oms_refresh, build_report, merge_master,
                          normalize_master, pickup_times, prepare_tracking, summarize, write_excel)
@@ -55,9 +54,6 @@ def ajio_order_report(first, last) -> pl.DataFrame:
     return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
 
 
-AJIO_REPORT_COLS = ["Cust Order No", "FWD Seller Order NO", "FWD AWB", "Seller Invoice No", "Pickup Timestamp"]
-
-
 def ajio_report(df: pl.DataFrame, errors: list[str], since=None) -> pl.DataFrame:
     """From the AJIO Dropship order report: Cust Order No (AJIO's FN... order number, matched on
     the seller order = Order ID) where missing, and the Pickup Time: AJIO's "Pickup Timestamp"
@@ -86,7 +82,6 @@ def ajio_report(df: pl.DataFrame, errors: list[str], since=None) -> pl.DataFrame
         return df
     if not rep.height:
         return df
-    shadow.REC.put("ajio_report", rep.select([c for c in AJIO_REPORT_COLS if c in rep.columns]))
     named = rep.filter(pl.col("Cust Order No").is_not_null())
     cust = named.group_by(_key(pl.col("FWD Seller Order NO")).alias("_k"), maintain_order=True).agg(pl.col("Cust Order No").first().alias("_c1"))
     cust_awb = named.group_by(_key(pl.col("FWD AWB")).alias("_k"), maintain_order=True).agg(pl.col("Cust Order No").first().alias("_c2"))
@@ -138,8 +133,6 @@ def erp_labels(df, since: datetime, errors: list[str]):
         log.warning("ERP label prints not read: %s", exc)
         errors.append(f"ERP label prints not read: {exc}")
         return df
-    shadow.REC.put("erp_labels", {k: [None if w is None else str(w), None if b is None else str(b)]
-                                   for k, (w, b) in labels.items()})
     df, n = apply_erp_labels(df, labels)
     log.info("ERP: %d AJIO label prints since %s, %d new in the master", len(labels), first, n)
     return df
@@ -227,14 +220,11 @@ def fetch_oms(start: datetime, end: datetime, skip_channel_orders: set[str], ext
     o, hist, errors = client.fetch_window(start, end, channels, warehouse_ids(), skip_channel_orders)
     if extra:
         terms, ids = seller_orders(list(extra)), []
-        t0 = time.monotonic()
         for wh in warehouse_ids() or list(client.warehouses()) or [None]:
             if wh:
                 client.set_warehouse(wh)
             for t in terms:
                 ids += [i for i in client.search(t, "order") if i not in ids]
-        shadow.REC.put("extra_search_seconds", round(time.monotonic() - t0, 1))
-        shadow.REC.put("extra_ids", ids)
         log.info("--orders: %d numbers, %d OMSGuru orders found", len(extra), len(ids))
         o2, h2, e2 = client.fetch_orders(ids)
         o, hist, errors = pl.concat([o, o2], how="vertical_relaxed"), pl.concat([hist, h2], how="vertical_relaxed"), errors + e2
@@ -406,7 +396,6 @@ def pickup_pending_report(df: pl.DataFrame, now=None) -> list:
     n_over = int(pend["_over"].sum())
     from ..portals.ajio import main_pob
     pob = main_pob()
-    shadow.REC.put("pob", pob)
     recs = list(pend.iter_rows(named=True))
     table = [f"{str(r['AWB'])[:15]:<15} {short_courier(r['Courier'])[:7]:<7} {'Over' if r['_over'] else 'Due'}" for r in recs]
     rows = [{"AWB": _text(r["AWB"]), "Courier": _text(r["Courier"]), "TAT": "Over" if r["_over"] else "Due",
@@ -569,13 +558,10 @@ def raise_pickup_tickets(df, now, dry: bool) -> tuple[list[dict], dict[str, list
     client = clients.ajio()
     ids, courier_tickets = pickup_ticket_ids(
         client, client.ticket_list((now - timedelta(days=30)).date(), now.date()))
-    shadow.REC.put("tickets_now", now)
-    shadow.REC.put("ticket_ids", ids)
     cands = pickup_ticket_candidates(df, now)
     if not cands.height:
         return [], ids
     courier = courier_pickup_check(cands)
-    shadow.REC.put("courier_check", courier)
     from ..portals.ajio import main_pob
     pob, cap, batch, done = main_pob(), num("TICKET_CAP", 200), num("TICKET_BATCH", 50), []
     follow_cap, follow_hours = num("TICKET_FOLLOWUP_CAP", 40), num("TICKET_FOLLOWUP_HOURS", 22)
@@ -644,8 +630,6 @@ def raise_pickup_tickets(df, now, dry: bool) -> tuple[list[dict], dict[str, list
                 ids.setdefault(rec["Order ID"], []).append(tid)
                 rec.update(Ticket=", ".join(ids[rec["Order ID"]]), Result="created", New=tid)
     log.info("Pickup tickets: %s", dict(Counter(d["Result"] for d in done).most_common()))
-    shadow.REC.put("followup_due", due_seen)
-    shadow.REC.put("ticket_done", done)
     return done, ids
 
 
@@ -674,7 +658,6 @@ def pickup_tickets(df, args, errors: list[str]):
     Returns the master and the Telegram report ([] when nothing to say)."""
     if not (args.tickets or args.tickets_dry or env("AJIO_PICKUP_TICKETS", "").lower() in ("1", "true", "yes")):
         return df, []
-    shadow.REC.put("tickets", {"enabled": True, "dry": bool(args.tickets_dry)})
     if any(e.startswith("AJIO order report not read") for e in errors):
         return df, ["⚠️ AJIO pickup tickets not raised: the AJIO order report (pickup times) was not read"]
     try:
@@ -913,10 +896,6 @@ def run(args) -> int:
     drive_copy = (out if "my drive" not in str(out).lower() else
                   Path(tempfile.gettempdir()) / "bindal" / "ajio_tat") / "drive" / MASTER_NAME
 
-    rec = shadow.reset()
-    rec.put("env", {k: env(k) for k in ("TRACK_DAYS", "TAT_OPEN_RECHECK_CAP", "AJIO_PICKUP_DAYS", "TICKET_ONLY_OVER",
-                                        "TICKET_GRACE_HOURS", "TICKET_CAP", "TICKET_FOLLOWUP_CAP", "AJIO_CHANNEL_IDS",
-                                        "OMSGURU_WAREHOUSE_IDS")})
     # 1) master state
     if args.seed_xlsx:
         old = normalize_master(read_excel_text(Path(args.seed_xlsx), "_data"))
@@ -940,36 +919,22 @@ def run(args) -> int:
     else:
         old, old_as_of = read_master_xlsx(master_xlsx())
     log.info("Master loaded: %d orders", old.height)
-    rec.put("old", old)
-    rec.put("old_as_of", old_as_of)
 
     # 2) OMSGuru, date-wise: open order pages only for orders that are new or still open
-    old_status = apply_status(old, rec.now("status_now")) if old.height else old.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Pickup Status"))
+    old_status = apply_status(old, datetime.now()) if old.height else old.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Pickup Status"))
     complete = set(old_status.filter(~needs_oms_refresh())["Order ID"].drop_nulls().cast(pl.Utf8).to_list())
     start, end = oms_window(args)
     extra = csv_list_of(args.orders) + open_before(old_status, start)
-    rec.put("window", [start, end])
-    rec.put("skip", complete)
-    rec.put("extra", extra)
-    rec.put("orders_arg", csv_list_of(args.orders))
-    t0 = time.monotonic()
     o, hist, errors = fetch_oms(start, end, complete, extra)
-    rec.put("oms_seconds", round(time.monotonic() - t0, 1))
-    rec.put("oms_orders", o)
-    rec.put("oms_hist", hist.select("Internal Order ID", "Status", "Timestamp") if hist.height else hist)
-    rec.put("oms_errors", len(errors))
 
     # 3) courier tracking, only where pickup is not confirmed yet
     pairs = awbs_to_track(o, old_status)
-    rec.put("track_pairs", pairs)
     (summ, ev), n_awbs, track_errors = track(pairs)
-    rec.put("track_summary", summ)
-    rec.put("track_events", ev)
     errors += track_errors
     if not o.height:
-        new, as_of = normalize_master(None), rec.now("build_now")
+        new, as_of = normalize_master(None), datetime.now()
     else:
-        new, as_of = build_report(o, hist, summ, ev, now=rec.now("build_now"))
+        new, as_of = build_report(o, hist, summ, ev, now=datetime.now())
 
     # 4) merge + rules
     merged, stats = merge_master(old, new)
@@ -980,13 +945,9 @@ def run(args) -> int:
     if old_as_of is not None:
         as_of = max(as_of, old_as_of)
     merged = ajio_report(erp_labels(merged, start, errors), errors,
-                         since=rec.now("ajio_now") - timedelta(days=num("AJIO_PICKUP_DAYS", 30)))
-    rec.put("errors", errors)
-    rec.put("as_of", as_of)
+                         since=datetime.now() - timedelta(days=num("AJIO_PICKUP_DAYS", 30)))
     df = apply_status(merged, as_of)
     df, tickets = pickup_tickets(df, args, errors)
-    rec.put("final", df)
-    rec.put("stats", stats)
     if tickets:     # at once: what was posted on the portal must be told even if the master's upload then fails (3 Nov 2026)
         telegram.send_report(tickets, "AJIO_pickup_tickets", dry=args.no_telegram)
     s = summarize(df)
@@ -1012,13 +973,9 @@ def run(args) -> int:
                               s["tat"]["CORRECT"], s["tat"]["NOT CORRECT"], s["tat"]["PENDING"],
                               s["tat"]["CHECK"], round(s["tat_pct"], 4), len(errors)])
     (out / "errors.log").write_text("\n".join(errors), encoding="utf-8")   # emptied on a clean run
-    report_now = rec.now("report_now")
+    report_now = datetime.now()
     report = telegram_report(df, report_now)
-    rec.put("telegram_report", report)
-    rec.put("summary", s)
     pending = pickup_pending_report(df, report_now)
-    rec.put("pending_report", telegram.render(pending) if pending else "")
-    rec.save(out / "shadow")
     if errors:
         report += ("\n\n\u26a0\ufe0f <b>Notes</b>\n"
                    f"\u2022 {len(errors)} order page / tracking lookups failed; those orders keep their "

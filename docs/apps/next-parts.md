@@ -55,7 +55,7 @@ macOS and Linux Flutter builds end; there the page itself can be installed from 
   device code, the page is driven through the WebView's debug port, and pictures are looked at. Publish only when everything the
   present app has is there. A new workflow file cannot go live from the Changes page without the `CHANGE_TOKEN` secret.
 - Also to follow: `AGENTS.md`, `edots-app.md`, `app-updates.md`, `app-api.md`, `shared-controls.md`, `portal-logins.md`,
-  `docs/bots/worker-and-dashboard.md`, `docs/edots/{app-api,connectors,status}.md`, the `PLUMBING` list in `worker/agent.js`, and the
+  `docs/bots/worker-and-dashboard.md`, `docs/edots/{app-api,connectors}.md`, the `PLUMBING` list in `worker/agent.js`, and the
   app API tests that name the Flutter app.
 
 ## 2. What the present app has and the page does not

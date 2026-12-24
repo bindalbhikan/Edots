@@ -47,17 +47,10 @@ jobs:
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       MYNTRA_ZERO_TD_VIA: ${{ inputs.runner == 'cloud' && 'phone' || vars.MYNTRA_ZERO_TD_VIA }}
-      # Rust shadow (rust/docs/myntra.md): the Python run records its inputs and answers (output/shadow/), then the
-      # prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
-      # GitHub's runner only (the shadow binary is the Linux build); off when the repo variable MYNTRA_SHADOW is 0.
-      MYNTRA_SHADOW: ${{ inputs.runner == 'cloud' && (vars.MYNTRA_SHADOW || '1') || '0' }}
     steps:
       - uses: actions/checkout@v4
       - if: inputs.runner == 'cloud'
         uses: ./.github/actions/setup
-      - uses: ./.github/actions/rust-shadow
-        if: env.MYNTRA_SHADOW == '1'
-        continue-on-error: true
       - if: inputs.runner == 'cloud'      # IST on GitHub's runner (the office PC's clock is IST already)
         run: echo "TZ=Asia/Kolkata" >> "$GITHUB_ENV"
       - name: Install eDots from this checkout

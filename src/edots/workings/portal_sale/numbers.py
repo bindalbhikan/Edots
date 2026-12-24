@@ -56,31 +56,6 @@ def _unique(names: list[str]) -> list[str]:
 
 # The counting is Polars (docs/libraries/06-polars.md); the reports come as Polars frames (read_report).
 
-# the report columns each count reads (the Rust shadow records only these: rust/docs/shadows.md)
-USED = {"myntra": ["created on", "po_type", "order status", "rto creation date", "return creation date"],
-        "flipkart": ["order_date", "quantity", "fulfilment_type", "order_item_status"],
-        "ajio orders": ["cust order date", "cust order no", "order qty", "cancelled qty"],
-        "ajio returns": ["cust order no", "3pl delivery status", "return order number", "seller sku", "return qty"]}
-
-
-def counted_rows(counted: dict[str, Counter]) -> dict[str, list]:
-    """{metric: [[day, block, units], ...]} in a fixed order (the shadow bundle's form of a count)."""
-    return {m: sorted([d, b, v] for (d, b), v in c.items()) for m, c in counted.items()}
-
-
-def _shadow(kind: str, frames: dict, counted: dict[str, Counter]) -> None:
-    """The Rust shadow of the portal sale (rust/docs/shadows.md): one count's report rows and answer."""
-    from ..core import rust_shadow
-    rec = rust_shadow.rec()
-    if not rec.on or rec.bot != "portal-sale":
-        return
-    try:
-        rec.add("counts", {"kind": kind, "counted": counted_rows(counted),
-                           **{name: df.select([c for c in USED[use] if c in df.columns])
-                              for name, (use, df) in frames.items()}})
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        import logging
-        logging.getLogger("bindal.portal_sale").warning("Portal sale shadow: count not recorded: %s", exc)
 
 def _count(frame: "pl.DataFrame", qty: "pl.Expr", block: "pl.Expr | str") -> Counter:
     """Counter[(order day, block)] of qty, the frame having a date column "_day"; days missing or qty 0 left out."""
@@ -133,7 +108,6 @@ def myntra_orders(df) -> dict[str, Counter]:
     one = pl.lit(1)
     out = {"GROSS": _count(d, one, block), "RETURN": _count(d, pl.when(returned).then(1).otherwise(0), block),
            "CANCEL": _count(d, pl.when(cancel).then(1).otherwise(0), block)}
-    _shadow("myntra", {"rows": ("myntra", df)}, out)
     return out
 
 
@@ -148,7 +122,6 @@ def flipkart_orders(df) -> dict[str, Counter]:
     out = {"GROSS": _count(d, qty, block),
            "RETURN": _count(d, pl.when(status.is_in(["RETURNED", "RETURN_REQUESTED"])).then(qty).otherwise(0), block),
            "CANCEL": _count(d, pl.when(status == "CANCELLED").then(qty).otherwise(0), block)}
-    _shadow("flipkart", {"rows": ("flipkart", df)}, out)
     return out
 
 
@@ -165,7 +138,6 @@ def ajio_orders(orders, rtv) -> dict[str, Counter]:
     out = {"GROSS": _count(o, _qty("order qty"), "AJIO B2C"),
            "CANCEL": _count(o, _qty("cancelled qty", 0), "AJIO B2C"),
            "RETURN": _count(matched, _qty("return qty"), "AJIO B2C")}
-    _shadow("ajio", {"rows": ("ajio orders", orders), "returns": ("ajio returns", rtv)}, out)
     return out
 
 

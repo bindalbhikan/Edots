@@ -5,9 +5,6 @@ on:
   # the report jobs the 9 AM reports batch asks for.
   workflow_dispatch:
     inputs:
-      replay_run:
-        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
-        default: ""
       request:
         description: "1 = only ask Myntra for the returns and delivery reports (by hand)"
         default: ""
@@ -32,13 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
-      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
-      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       RUN_TIMEOUT: 140m   # below timeout-minutes, so a run too long still uploads its log
-      # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. stock=python)
-      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       # hyper log (core/hyperlog.py): the run's detailed log into Drive AGENT WORK/AGENT LOGS
@@ -65,7 +58,7 @@ jobs:
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       OMSGURU_WORKERS: ${{ vars.OMSGURU_WORKERS }}
-      # the courier tracking of "not picked by Myntra" rejections (awb_tracker / Rust couriers)
+      # the courier tracking of "not picked by Myntra" rejections (awb_tracker)
       SHADOWFAX_TOKEN: ${{ secrets.SHADOWFAX_TOKEN }}
       # 1 = raise the SPF claims due today on the portal; anything else only counts them
       MYNTRA_SPF_TICKETS: ${{ vars.MYNTRA_SPF_TICKETS }}
@@ -78,16 +71,9 @@ jobs:
       MYNTRA_SPF_DISPUTE_DELAYED: ${{ vars.MYNTRA_SPF_DISPUTE_DELAYED }}
       IN_NO_UPLOAD: ${{ inputs.no_upload }}
       IN_REQUEST: ${{ inputs.request }}
-      # Rust shadow (rust/docs/myntra.md): the Python run records its inputs and answers (output/shadow/), then the
-      # prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
-      # Off when the repo variable MYNTRA_SHADOW is 0.
-      MYNTRA_SHADOW: ${{ vars.MYNTRA_SHADOW || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/rust-shadow
-        if: env.MYNTRA_SHADOW == '1'
-        continue-on-error: true
       - name: Run report
         run: |
           set --

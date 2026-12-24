@@ -1,4 +1,4 @@
-"""Phase 0 of the Rust plan (rust/docs/phase-0.md): what each bot's GitHub run costs, as a Markdown table.
+"""What each bot's GitHub run costs, as a Markdown table.
 
     python scripts/github/run_measures.py --since 2026-12-07            # setup and run time from the Actions API
     python scripts/github/run_measures.py --since 2026-12-15 --logs     # + CPU, waiting and peak memory

@@ -27,7 +27,6 @@ import httpx
 from edots.core import http
 from edots.core.retry import backoff, retry_call
 
-from ..core import rust_shadow
 from ..core.app import run_bot
 from ..core.config import env, num
 
@@ -241,7 +240,6 @@ WORK = {
     "Stock-out alert": "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)",
     "Weekly review": "This week vs last week per channel, top / falling styles, packers' label prints (Telegram)",
 }
-
 
 
 BASE_TASKS = tuple(TASKS)
@@ -481,44 +479,11 @@ def build(path: Path, months: list[date], now: datetime) -> dict:
     today = now.date()
     due = [(i, k) for i, t in enumerate(TASKS) if t.due(today) for k in range(len(t.slots_on(today)))]
     stats = {"today_due": len(due), "today_done": sum((i, today, k) in done for i, k in due)}
-    record(wb, months, now, first, last, runs, stats)
     return stats
-
-
-def record(wb, months: list[date], now: datetime, first: date, last: date, runs: dict, stats: dict) -> None:
-    """The Rust shadow (rust/docs/shadows.md): the tasks with their schedule history, the successful runs, and the
-    sheets as written (each day's mark and its colour)."""
-    shadow = rust_shadow.rec()
-    if not (shadow.on and shadow.bot == "work-schedule"):
-        return
-    try:
-        def fill(c) -> str:
-            return str(c.fill.fgColor.rgb)[-6:] if c.fill is not None and c.fill.fill_type == "solid" else ""
-        tasks = [{"name": t.name, "workflow": t.workflow, "slots": list(t.slots), "every": t.every,
-                  "weekdays": list(t.weekdays), "day": t.day, "days": list(t.days), "when": t.when,
-                  "changes": [dict(c) for c in t.changes], "before": [[since, list(old)] for since, old in t.before],
-                  "until": t.until, "portal": portal(t), "work": WORK.get(t.name, "")} for t in TASKS]
-        sheets = []
-        for m in months:
-            ws = wb[month_sheet(m)]
-            ndays = sum(1 for i in range(31) if (m + timedelta(days=i)).month == m.month)
-            day_cols = range(len(COLUMNS) + 1, len(COLUMNS) + 1 + ndays)
-            sheets.append({"month": m, "name": ws.title,
-                           "rows": [[c.value for c in row] for row in ws.iter_rows(min_row=3)],
-                           "fills": [[fill(ws.cell(r, j)) for j in day_cols] for r in range(3, ws.max_row + 1)]})
-        shadow.put("schedule", {"tasks": tasks, "runs": rust_shadow.pairs({wf: sorted(r) for wf, r in sorted(runs.items())}),
-                                "months": months, "now": now, "first": first, "last": last,
-                                "today": datetime.now(IST).date(), "slot_hours": num("SLOT_HOURS", 12),
-                                "schedule": [[c.value for c in row] for row in wb["SCHEDULE"].iter_rows(min_row=2)],
-                                "sheets": sheets, "stats": stats})
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Work schedule shadow not recorded: %s", exc)
-    shadow.save()
 
 
 def run(args) -> int:
     from ..core.drive import DriveFile, agent_folder
-    rust_shadow.start("work-schedule")              # Rust shadow of the marks (rust/docs/shadows.md)
     now = datetime.now(IST).replace(tzinfo=None) if not args.at else datetime.fromisoformat(args.at)
     months = sorted({(now - timedelta(hours=num("SLOT_HOURS", 12) + 18)).date().replace(day=1),
                      now.date().replace(day=1)})

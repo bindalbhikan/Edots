@@ -70,13 +70,4 @@ answer; *Not live*) and a Telegram summary with the file.
 470, checked on Seller Hub (listing table and price history). Dry run: 3,565 listings at TP,
 2,545 to change (2,518 up, 27 down), 20 FSNs not live.
 
-## Rust shadow (15 Dec 2026)
-
-`rust/docs/shadows.md`: each part records the Final TP file, the active listings, every calculator call with its
-answers and every settlement update with Flipkart's answer, and the Steps and Listings sheets it wrote (and the
-message, in a run of one part) in `output/shadow/flipkart-price/bundle.json` (`RUST_SHADOW`, on). The prebuilt Rust
-`edots-ops shadow flipkart-price` replays the steps on those answers and compares the calls, the updates, both sheets and
-the message (8 checks; 7 in a part of the matrix). It asks Flipkart nothing, changes no price, sends nothing and never
-fails the run; the public log shows counts only. The report job (`--merge`) records nothing.
-
 **Calls**: see `docs/PORTALS.md` (Flipkart, listings and prices).

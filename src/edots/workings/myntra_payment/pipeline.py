@@ -15,13 +15,9 @@ from datetime import date, timedelta
 
 from ..core import clients, dashboard, telegram
 from ..core.app import run_bot
-from ..core import myntra_shadow
 from ..portals import myntra as mp
 
 log = logging.getLogger("bindal.myntra_payment")
-
-BOT = "myntra-payment"
-PAYOUT_KEYS = ("paymentDate", "utrNumber", "paymentMethod", "amount")
 
 
 def last_month(today: date) -> tuple[date, date]:
@@ -57,9 +53,6 @@ def read_account(account: str, start: date, end: date) -> dict:
     # one day each side: a payout is kept by its own paymentDate, whatever the portal's range edges do
     payouts = portal.payment_history(start - timedelta(days=1), end + timedelta(days=1))
     clients.myntra_done(portal, account)
-    # Rust shadow (rust/docs/myntra.md): the payouts as read, before the month is picked out of them
-    myntra_shadow.rec(BOT).add("payouts", {"account": account,
-                                           "payouts": [{k: _get(p, k) for k in PAYOUT_KEYS} for p in payouts]})
     return month_total(payouts, start, end)
 
 
@@ -92,11 +85,6 @@ def message(month: date, rows: dict[str, dict], failed: dict[str, str]) -> str:
 
 
 def run(args) -> int:
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
-
-
-def _run(args, rec) -> int:
     today = date.fromisoformat(args.today) if args.today else date.today()
     start, end = last_month(today)
     rows: dict[str, dict] = {}
@@ -109,13 +97,6 @@ def _run(args, rec) -> int:
             log.exception("%s payment history not read", acc)
             failed[acc] = str(exc)
     text = message(start, rows, failed)
-    rec.put("today", today)
-    rec.put("start", start)
-    rec.put("end", end)
-    rec.put("sellers", [[a, mp.SELLERS.get(a)] for a in mp.ACCOUNTS])
-    rec.put("rows", [[a, r] for a, r in rows.items()])
-    rec.put("failed", [[a, e] for a, e in failed.items()])
-    rec.put("text", text)
     if args.no_telegram:
         print(text)
     else:

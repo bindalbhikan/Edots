@@ -26,12 +26,6 @@ jobs:
     env:
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
-      # Rust shadow (rust/docs/shadows.md): the Python run records its inputs and answers (output/shadow/sms-catchup),
-      # the prebuilt Rust `edots-ops` reruns the rules and compares; it sends nothing and never fails the run. Off when
-      # the repo variable RUST_SHADOW is 0. The recording holds the SMS: kept only encrypted (ARTIFACT_KEY).
-      RUST_SHADOW: ${{ vars.RUST_SHADOW || '1' }}
-      # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. stock=python)
-      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
       ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
       # the SMS sheet (shared with the service account) and the web app that files the SMS
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -45,30 +39,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/rust-shadow
-        if: env.RUST_SHADOW == '1'
-        continue-on-error: true   # no binary = no shadow compare; the Python run goes on as before
       - name: Work the pending SMS again
         run: |
-          export EDOTS_OUTPUT="$PWD/output"    # the shadow recording (scripts/phone/rework_sms.py)
+          export EDOTS_OUTPUT="$PWD/output"
           mkdir -p output
           # its log names senders: only in the encrypted output, where the run watcher reads it
           code=0
           python scripts/phone/rework_sms.py --pending --days "${IN_DAYS:-2}" > output/run.log 2>&1 || code=$?
           echo "SMS catch-up finished with exit code $code (log: encrypted artifact)"
           exit $code
-      # the script runs without scripts/github/ci_run.sh, so its shadow compare is here: counts only in the public
-      # log, the differences (with the SMS) in output/shadow/sms-catchup/diff.json, uploaded only encrypted
-      - name: Rust shadow
-        if: always() && env.RUST_SHADOW == '1'
-        continue-on-error: true
-        run: |
-          [ -n "${EDOTS_RUST:-}" ] && [ -x "$EDOTS_RUST" ] && [ -s output/shadow/sms-catchup/bundle.json ] || {
-            echo "no shadow compare (no binary or no recording)"; exit 0; }
-          code=0
-          timeout -k 30 "${SHADOW_TIMEOUT:-5m}" "$EDOTS_RUST" shadow sms-catchup --dir output/shadow/sms-catchup \
-            2>> output/shadow/sms-catchup/shadow.log || code=$?
-          echo "rust shadow sms-catchup finished with exit code $code (0 = same as Python, 1 = differences, 2 = no shadow, other = did not finish)"
       - name: Pack the output (encrypted)
         if: always()
         continue-on-error: true

@@ -19,7 +19,6 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.properties import CalcProperties
 
-from ..core import myntra_shadow
 
 DATA, DASH = "DATA", "DASHBOARD"
 HEAD = ["DATE", "PORTAL", "CUSTOMER RETURN", "RTO", "CANCELLED", "TOTAL"]
@@ -112,8 +111,6 @@ def merged(existing: list[list], rows: list[tuple[date, str, dict[str, int]]],
             kept.append([d, *v[1:6]])
     kept += [[d, p, *(s.get(k, 0) for k in HEAD[2:])] for d, p, s in rows]
     kept.sort(key=lambda v: (v[0] if isinstance(v[0], date) else date.min, str(v[1])))
-    # Rust shadow (rust/docs/myntra.md): the DATA sheet before and after
-    myntra_shadow.rec("myntra-reports").add("merged", [existing, rows, sorted(drop), kept])
     return kept
 
 

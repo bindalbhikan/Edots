@@ -30,31 +30,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from ..core import daily_reports, rust_shadow, telegram
+from ..core import daily_reports, telegram
 from ..core.app import run_bot
 from ..core.config import num
 
 log = logging.getLogger("bindal.reports")
 
 PARTS = ("myntra", "flipkart", "ajio")
-# the settings the windows read (myntra_spf._windows, ajio_spf.rtv_start / cn_start), for the Rust shadow
-SETTINGS = ("MYNTRA_SPF_ORDER_DAYS", "RTV_REFRESH_DAYS", "CN_DAYS", "CN_MAX_DAYS")
-_REC = rust_shadow.Recorder()       # this run's shadow recorder (the Myntra part runs beside it in a thread)
-
-
-def _looked(portal: str, kind: str, first: date, last: date, saved: bool) -> None:
-    """For the Rust shadow: the DAILY REPORTS file names the "already saved?" answer was worked out from, and the
-    answer. Read again only when the shadow is on (one more Drive listing); never stops the run."""
-    if not _REC.on:
-        return
-    try:
-        folder = daily_reports._folder(portal)
-        names = sorted(folder.children()) if folder else None
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow: %s %s files not listed (%s)", portal, kind, exc)
-        return
-    _REC.add("looked", {"portal": portal, "kind": kind, "first": first, "last": last, "names": names,
-                        "saved": saved})
 
 
 def flipkart_orders(today: date) -> str:
@@ -62,7 +44,6 @@ def flipkart_orders(today: date) -> str:
     from ..portal_sale.pipeline import live_days
     first, last = live_days(today)
     saved = daily_reports.have("FLIPKART", "orders", first, last)
-    _looked("FLIPKART", "orders", first, last, saved)
     if saved:
         log.info("Flipkart Orders %s..%s already saved today", first, last)
         return f"Flipkart Orders {first:%d %b} to {last:%d %b} already saved"
@@ -86,16 +67,14 @@ def ajio_reports(today: date) -> str:
     chunks = live_chunks(today)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        rtv_from, cn_from = report_windows(today, work / "master", _REC)
+        rtv_from, cn_from = report_windows(today, work / "master")
         rtv_from = min(rtv_from, chunks[0][0])
-        _REC.put("ajio_from", {"returns": rtv_from, "credit notes": cn_from})
         client = None
         done = []
 
         def fetch(kind: str, first: date, last: date, windows) -> None:
             nonlocal client
             saved = daily_reports.covers("AJIO", kind, first, last)
-            _looked("AJIO", kind, first, last, saved)
             if saved:
                 done.append(f"AJIO {kind} {first:%d %b} to {last:%d %b} already saved")
                 return
@@ -121,17 +100,6 @@ def myntra_reports(args: argparse.Namespace) -> int:
                                      no_telegram=args.no_telegram))
 
 
-def run(args) -> int:
-    global _REC
-    _REC = rust_shadow.Recorder("reports")
-    try:
-        return _run(args)
-    finally:
-        if isinstance(_REC.data.get("looked"), list):   # the parts run side by side: one order for the bundle
-            _REC.data["looked"].sort(key=lambda x: (x["portal"], x["kind"]))
-        _REC.save()
-
-
 def load_parts() -> None:
     """The parts' code, loaded here before they run side by side: on 15 Dec 2026 the Flipkart and AJIO parts first
     imported openpyxl at the same moment in two threads, its circular imports broke and neither was saved."""
@@ -142,12 +110,9 @@ def load_parts() -> None:
     from ..portal_sale import pipeline as _sale  # noqa: F401
 
 
-def _run(args) -> int:
+def run(args) -> int:
     today = datetime.strptime(args.date, "%Y-%m-%d").date() + timedelta(days=1) if args.date else date.today()
     parts = [p for p in PARTS if not args.only or p == args.only]
-    _REC.put("today", today)
-    _REC.put("parts", parts)
-    _REC.settings(*SETTINGS)
     jobs = {"myntra": (myntra_reports, args), "flipkart": (flipkart_orders, today), "ajio": (ajio_reports, today)}
     failed: list[str] = []
     load_parts()
@@ -165,13 +130,11 @@ def _run(args) -> int:
                 failed.append("Myntra: some daily reports were not made (see the Myntra daily reports message)")
         else:
             log.info("%s", got)
-    _REC.put("failed", failed)
     if failed:
         alerts = [f for f in failed if not f.startswith("Myntra: some")]
         if alerts:
             msg = ("❌ <b>Morning reports batch: not every report was saved</b>\n<i>the workings that need one "
                    "run without it and name it</i>\n\n" + "\n".join(f"• {telegram.esc(f)}" for f in alerts))
-            _REC.put("text", msg)
             print(msg) if args.no_telegram else telegram.send(msg)
         return 1
     return 0

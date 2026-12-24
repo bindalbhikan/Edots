@@ -128,7 +128,7 @@ export const SESSION_ROWS = [
 ];
 const SESSION_ROW = Object.fromEntries(SESSION_ROWS.map((r) => [r.id, r]));
 
-// ---- pure helpers (exported for the tests and the Rust side's reference) ----
+// ---- pure helpers (exported for the tests) ----
 
 const enc = new TextEncoder();
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes));

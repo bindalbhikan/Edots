@@ -18,14 +18,13 @@ from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
-from ..core import clients, dashboard, myntra_shadow, telegram
+from ..core import clients, dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.xlsx import ACCENT2_HEADER, write_sheets
 from ..portals import myntra as mp
 
 log = logging.getLogger("bindal.myntra_expense")
-BOT = "myntra-expense"
 
 FOLDER = ("MYNTRA", "MYNTRA EXPENSE")   # a portal's working in its folder (owner, 11 Dec 2026)
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -138,8 +137,6 @@ def read_account(account: str, month: str, out_dir: Path, checks: list[str]) -> 
     portal = clients.myntra(account)
     try:
         listed = portal.invoices(start, end)
-        rec = myntra_shadow.rec(BOT)   # Rust shadow (rust/docs/myntra.md): the portal's list and each PDF's text
-        rec.add("listed", [account, month, listed])
         docs = unique([d for d in listed if d["invoiceDate"][:7] == month], account, checks)
         docs.sort(key=_sort_key)
         pdf_name = f"MYNTRA EXPENSE {account} {start:%b-%y}".upper() + ".pdf"
@@ -160,7 +157,6 @@ def read_account(account: str, month: str, out_dir: Path, checks: list[str]) -> 
                 merged.import_pages(src)
                 src.close()
                 text = pdf_text(data)
-                rec.add("pdf_text", [account, month, no, text])
                 amounts = pdf_amounts(text)
                 if amounts is None:
                     checks.append(f"{account} {no}: amounts not read from its PDF - portal amount, taxable / GST empty")
@@ -236,7 +232,6 @@ def write_year(path: Path, docs: list[dict]) -> Path:
     docs = sorted(docs, key=lambda d: (d["MONTH"], list(mp.SELLERS).index(d["ACCOUNT"]) if d["ACCOUNT"] in mp.SELLERS
                                        else 99, d["INVOICE DATE"], d["INVOICE NO"]))
     head, rows = summary_rows(docs)
-    myntra_shadow.rec(BOT).add("written", [path.name, docs, head, rows])
     return write_sheets(path, {"SUMMARY": (head, rows), "DOCUMENTS": (DOC_COLS, [[d[c] for c in DOC_COLS] for d in docs])},
                         header_format=ACCENT2_HEADER, freeze=True, auto_width=True, autofilter=True)
 
@@ -278,11 +273,6 @@ def message(months: list[str], new: list[dict], failed: dict[str, str], checks: 
 
 
 def run(args) -> int:
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
-
-
-def _run(args, rec) -> int:
     today = date.fromisoformat(args.today) if args.today else date.today()
     months = months_of(args.months, today)
     out = output_dir("myntra_expense")
@@ -293,15 +283,12 @@ def _run(args, rec) -> int:
     done: set[tuple[str, str]] = set()
     for month in months:
         for acc in mp.ACCOUNTS:
-            before = len(checks)
             try:
                 rows, pdf = read_account(acc, month, out, checks)
             except Exception as exc:  # noqa: BLE001 - one account failing is named; the others go on
                 log.exception("%s %s invoices not read", acc, month)
                 failed[f"{acc} {month}"] = str(exc)
-                rec.add("read", [acc, month, before, len(checks), False])
                 continue
-            rec.add("read", [acc, month, before, len(checks), True])
             log.info("%s %s: %d documents", acc, month, len(rows))
             new += rows
             done.add((month, acc))
@@ -318,23 +305,12 @@ def _run(args, rec) -> int:
         old = folder.download(name, path) if folder else (path if path.exists() else None)
         keep = [d for d in read_year(old) if (d["MONTH"], d["ACCOUNT"]) not in done]
         write_year(path, keep + [d for d in new if d["MONTH"][:4] == year])
-        rec.add("years", [year, keep])
         books.append(path)
         if folder:
             for pdf in pdfs[year]:   # beside the workbook, no year folder (owner, 11 Dec 2026)
                 folder.put(pdf, "application/pdf")
             folder.put(path, XLSX)
     text = message(months, new, failed, checks, ", ".join(b.name for b in books))
-    rec.put("today", today)
-    rec.put("spec", args.months)
-    rec.put("months", months)
-    rec.put("accounts", list(mp.ACCOUNTS))
-    rec.put("sellers", list(mp.SELLERS))
-    rec.put("new", new)
-    rec.put("failed", [[k, v] for k, v in failed.items()])
-    rec.put("checks", checks)
-    rec.put("books", [b.name for b in books])
-    rec.put("text", text)
     if args.no_telegram:
         print(text)
     else:

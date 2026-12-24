@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 
-from ..core import myntra_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import csv_list, env, num
 
@@ -41,7 +41,6 @@ if TYPE_CHECKING:
 log = logging.getLogger("bindal.myntra_reports")
 
 ACCOUNTS = list(MYNTRA_ACCOUNTS)
-BOT = "myntra-reports"
 AREA = "MYNTRA"   # the agent's folder is kept by portal: AGENT WORK/MYNTRA (since 29 Oct 2026)
 WORKBOOK = "MYNTRA DAILY RETURN DELIVERY REPORT.xlsx"
 PORTALS = {a: f"MYNTRA {a}" for a in MYNTRA_SELLERS}
@@ -73,7 +72,6 @@ def _job(portal, label: str, rid: int, day: date, fresh: bool = False) -> dict:
             log.info("Report %s of today already on the portal (job %s, %s)", rid, j.get("id"), status)
             return j
     return portal.schedule(None, None, rid)
-
 
 
 def ppmp_only(delivery) -> "pl.DataFrame":
@@ -340,23 +338,7 @@ def account_rows(account: str, done: dict[str, dict]) -> tuple[dict[date, dict],
     orders = read_text_csv(portal.download(done["Orders"])[1])
     first, last = mp.job_range(job, REPORTS["Return Delivery"])
     got = window_rows(delivery, orders, first, last)
-    _record_reports(account, delivery, orders, first, last, got)
     return got
-
-
-def _record_reports(account: str, delivery, orders, first: date, last: date, got) -> None:
-    """Rust shadow (rust/docs/myntra.md): the columns the return delivery rows are made from, and Python's rows."""
-    rec = myntra_shadow.rec(BOT)
-    if not rec.on:
-        return
-    from ..core.tables import pcol
-    d_cols = ("warehouse_id", "type", "order_id", "deliver_to_seller_date", "gatepass_lastmodified")
-    o_cols = ("order release id", "order status")
-    rec.add("reports", {
-        "account": account, "first": first, "last": last,
-        "delivery": delivery.select([pcol(delivery, c).alias(c) for c in d_cols]),
-        "orders": orders.select([pcol(orders, c).alias(c) for c in o_cols]),
-        "rows": [[d, s] for d, s in got[0].items()], "blank": got[1], "through": got[2]})
 
 
 def update_workbook(root, rows: list[tuple[date, str, dict]], work: Path,
@@ -431,11 +413,10 @@ def backfill(args) -> int:
 def run(args) -> int:
     if args.backfill_from:
         return backfill(args)
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
+    return _run(args)
 
 
-def _run(args, rec) -> int:
+def _run(args) -> int:
     day = date.fromisoformat(args.date) if args.date else date.today() - timedelta(days=1)
     accounts = csv_list("MYNTRA_REPORT_ACCOUNTS") or ACCOUNTS
     wait = num("MYNTRA_REPORT_WAIT_MINUTES", 40)
@@ -455,14 +436,6 @@ def _run(args, rec) -> int:
                 notes.append(f"{a}: {str(exc)[:150]}")
     if not any(results.values()):
         raise RuntimeError("no Myntra report made: " + "; ".join(notes))
-    rec.put("day", day)
-    rec.put("accounts", accounts)
-    rec.put("results", [[a, [[k, v] for k, v in results[a].items()]] for a in accounts])
-    rec.put("jobs", [[a, sorted(jobs.get(a, {}))] for a in accounts])
-    rec.put("notes_made", list(notes))
-    rec.put("ppmp", sorted(set(csv_list("MYNTRA_PPMP_WAREHOUSES")) or PPMP_WAREHOUSES))
-    rec.put("closed", sorted(closed_days()))
-    rec.put("portals", [[a, PORTALS.get(a, a)] for a in accounts])
 
     # the return delivery workbook: every day of the 30 days again, blank where Myntra has no data yet
     rows, drop, waiting, failed = [], set(), [], False
@@ -476,7 +449,6 @@ def _run(args, rec) -> int:
         except Exception as exc:  # noqa: BLE001 - the other accounts still go in
             log.exception("%s return delivery not read", a)
             notes.append(f"{a} return delivery not read: {str(exc)[:100]}")
-            rec.add("unread", [a, notes[-1]])
             failed = True
             continue
         rows += [(d, a, s) for d, s in got.items()]
@@ -494,7 +466,6 @@ def _run(args, rec) -> int:
         except Exception as exc:  # noqa: BLE001 - the message still goes out
             log.exception("%s not updated", WORKBOOK)
             notes.append(f"{WORKBOOK} not updated: {str(exc)[:150]}")
-            rec.put("book_note", notes[-1])
             failed = True
 
     out = [f"📊 <b>Myntra daily reports · {day:%d %b %Y}</b>", "<i>made on the partner portal; no report file saved</i>"]
@@ -514,10 +485,6 @@ def _run(args, rec) -> int:
     if waiting or notes:
         out += [""] + ["⏳ " + telegram.esc(w) for w in waiting] + ["⚠️ " + telegram.esc(n) for n in notes]
     msg = "\n".join(out)
-    rec.put("book", book)
-    rec.put("rows", rows)
-    rec.put("drop", sorted(drop))
-    rec.put("text", msg)
     print(msg) if args.no_telegram else telegram.send(msg)
     # Myntra's own data being late is named, not a failure: the next runs fill those days
     return 1 if notes or failed else 0

@@ -176,25 +176,6 @@ def plan(rows: list[dict], today: date) -> tuple[list[Job], set[str], dict[str, 
     return jobs, stale, skipped
 
 
-def _record(jobs: list[Job], stale: set[str], skipped: dict[str, int], results: dict) -> None:
-    """The AWBs tracked and the couriers' answers, for the run's Rust rehearsal (it replays the answers: the
-    couriers' pages move on). Never stops the check."""
-    from ..core import rust_shadow
-    rec = rust_shadow.rec()
-    if not rec.on:
-        return
-    try:
-        rec.put("pickup_plan", {"jobs": [[j.awb, j.partner] for j in jobs], "stale": sorted(stale), "skipped": skipped})
-        rec.put("pickup_results", {
-            awb: {"ok": r.ok, "status": r.status, "status_raw": r.status_raw, "status_detail": r.status_detail,
-                  "last_update": r.last_update, "error": r.error,
-                  "events": [[e.timestamp, e.status, e.remark] for e in r.events]}
-            for awb, r in results.items()})
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow: pickup answers not recorded (%s)", exc)
-        rec.on = False
-
-
 def check(path: Path, workers: int = 8, today: date | None = None) -> dict:
     """Track the return and forward AWBs of every return not received (less those `plan` leaves out) and
     write the courier columns into Sheet1. Returns counts."""
@@ -206,7 +187,6 @@ def check(path: Path, workers: int = 8, today: date | None = None) -> dict:
     started = time.monotonic()
     results = {r.awb: r for r in track_all(jobs, project_registry(), workers=workers, progress=False,
                                            timings=timings)}
-    _record(jobs, stale, skipped, results)
     log.info("Courier pickup: tracked in %.0fs; by courier %s", time.monotonic() - started,
              {k: {"awbs": int(v["awbs"]), "failed": int(v["failed"]), "seconds": round(v["seconds"])}
               for k, v in sorted(timings.items())})

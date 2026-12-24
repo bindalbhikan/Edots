@@ -100,36 +100,6 @@ tools = ["runs", "omsguru", "business", "memory", "knowledge", "browser", "files
 app_tools = ["runs", "omsguru", "business", "knowledge", "files", "adhoc", "edots.workings.agent_tools",
              "edots.workings.agent_data"]
 
-# eDots, the multi-agent harness (docs/edots/): coordinator + sub-agents in Rust (edots/). The 7 built-in sub-agents
-# and the default model order (openrouter, cloudflare, groq, nvidia first, Gemini last) are in edots-core when this section
-# leaves them out; the owner's own order and agents in the app are saved in D1 and win.
-[edots]
-name = "eDots"
-
-[edots.limits]
-parallel_per_task = 4   # sub-agents at once in one task
-total = 8               # sub-agents in one task
-steps_per_agent = 25    # tool calls before a sub-agent must report
-daily_budget_usd = 0.0  # paid providers (deepseek, openai, anthropic) are used only above 0
-
-# eDots' own actions: only eDots starts them (the worker and the Python agent do not know them); read-only, so auto.
-[edots.actions]
-scrape = { workflow = "edots-scrape.yml", inputs = ["recipe", "task_id"], about = "Public web pages to JSON with Scrapling, by recipe (a file under edots/scrape/recipes/ or the recipe JSON): no logins, robots.txt kept, stops on a CAPTCHA. The JSON is the run's scrape-result file", auto = true }
-
-# Known commands: the whole message is one of these words, so no model is asked.
-[[edots.commands]]
-words = ["sale today", "aaj ka sale"]
-action = "sale"
-inputs = { today = "1" }
-
-[[edots.commands]]
-words = ["logins", "check logins"]
-action = "logins"
-
-[[edots.commands]]
-words = ["stock alert", "stock out"]
-action = "stock"
-
 # The shared action registry for Python, Telegram and the app.
 # scripts/docs/sync_controls.py generates worker/actions.json from this section and workflow inputs.
 [actions]
@@ -181,6 +151,5 @@ myntrahistory = { workflow = "myntra-history.yml", inputs = ["from", "to"], abou
 businessreport = { workflow = "business-report.yml", inputs = ["portals", "from", "to", "no_upload"], about = "Build business reports from saved portal reports" }
 portalreports = { workflow = "portal-reports.yml", inputs = ["month", "from", "to", "kinds", "portals", "fresh", "no_upload"], about = "Save portal reports" }
 portalsale = { workflow = "portal-sale.yml", inputs = ["from", "to", "no_upload"], about = "Portal sale report from saved data" }
-connector = { workflow = "edots-connector.yml", inputs = ["call_id"], about = "eDots: run one connector call the owner approves (send a mail, create an event or doc, change a GitHub, Shopify or Amazon item). The call itself is saved in D1; only its id is passed", always_ask = true }
 codechange = { workflow = "code-change.yml", inputs = ["request"], about = "Make a working permanent or change the code: a coding agent writes it (code, tests, docs) and opens a pull request for the owner to merge; nothing goes live until merged. inputs: request (what to build, in plain words)", always_ask = true }
 deploy = { workflow = "cloudflare-deploy.yml", inputs = ["targets"], about = "Deploy the Cloudflare parts from main: D1 migrations, app API, Telegram worker, dashboard. inputs: targets (all, or a comma list of migrations, app-api, worker, dashboard)", always_ask = true }

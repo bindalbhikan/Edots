@@ -42,7 +42,7 @@ const AGENT_NAME = /^[a-z][a-z0-9_]{1,31}$/;
 const DECIDABLE = /^[a-f0-9-]{6,40}$/;
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-// The AI router's providers (edots-router providers.rs, edots-core DEFAULT_PRIORITY order). `keyless`: reached
+// The AI router's providers (in their default order). `keyless`: reached
 // without a key (Workers AI through the worker, the local llama-server); the others need a key, and only the
 // ones in the app's key table (api_key) can be seen here.
 const PROVIDERS = [
@@ -57,15 +57,14 @@ const PROVIDERS = [
   { id: 'google', name: 'Google Gemini', free: true },
 ] as const;
 const PROVIDER_IDS: string[] = PROVIDERS.map((p) => p.id);
-// edots-core config.rs default_priority: tiny tries the local model first, strong only paid providers
+// the default order of a tier: tiny tries the local model first, strong only paid providers
 function defaultOrder(tier: string) {
   if (tier === 'tiny') return ['local', ...PROVIDER_IDS.filter((p) => p !== 'local')];
   if (tier === 'strong') return PROVIDER_IDS.filter((p) => ['deepseek', 'openai', 'anthropic'].includes(p));
   return [...PROVIDER_IDS];
 }
 
-// The 7 built-in sub-agents. Keep in step with edots-core config.rs builtin_agents (test/edots_app.test.ts checks
-// the names and actions against it).
+// The 7 built-in sub-agents.
 const RUN = ['start_runner', 'wait_run', 'run_status', 'propose', 'knowledge_search', 'recall'];
 const builtin = (name: string, role: string, tools: string[], actions: string[], portals: string[]) =>
   ({ name, role, tools, actions, portals, tier: 'fast', daily_calls: 200, enabled: true });
@@ -89,12 +88,11 @@ export const BUILTIN_AGENTS = [
   builtin('analyst', 'Analyst: answers a question no working covers from saved files, public web pages and searches, '
     + 'with a table or an Excel file.',
     ['read_file', 'write_xlsx', 'knowledge_search', 'docs_search', 'web_search', 'web_read', 'start_runner', 'wait_run',
-      'run_status', 'recall'], ['scrape'], []),
+      'run_status', 'recall'], [], []),
 ];
 const BUILTIN_NAMES = new Set(BUILTIN_AGENTS.map((a) => a.name));
 
-// The tools a sub-agent may be given (the registry of edots-cli main.rs; the coordinator-only remember and
-// send_file are left out). `outward`: leads to a step outside eDots, which still waits for the owner's Approve.
+// The tools a sub-agent may be given. `outward`: leads to a step outside eDots, which still waits for the owner's Approve.
 const TOOLS = [
   { id: 'list_actions', name: 'List actions', description: 'Lists the actions of agent.toml it may start', outward: false },
   { id: 'start_runner', name: 'Start runner', description: 'Starts one of its allowed read-only actions', outward: false },
@@ -115,13 +113,12 @@ const TOOLS = [
 ];
 const TOOL_IDS = new Set(TOOLS.map((t) => t.id));
 const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];
-// agent.toml [actions] and eDots' own [edots.actions] (test/edots_app.test.ts checks this list against agent.toml)
+// agent.toml [actions] (test/edots_app.test.ts checks this list against agent.toml)
 export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
   'sla', 'logins', 'labels', 'stock', 'evening', 'weekly', 'deadstock', 'ratingreview', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
   'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn',
-  'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'connector', 'codechange', 'deploy',
-  'scrape'];
+  'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'portalreports', 'portalsale', 'codechange', 'deploy'];
 
 // ---- shapes ----
 

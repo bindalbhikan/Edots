@@ -217,21 +217,12 @@ export function makeAgent({
     return control.execute(env, { source: "telegram", chatId }, operation, args, { preview, confirmed });
   }
 
-  // eDots (docs/edots/): EDOTS_MODE (worker var) "shadow" starts edots-chat.yml next to the Python agent, which
-  // still answers; "live" lets eDots answer instead; unset or "off" changes nothing.
   async function ask(env, chatId, messageId, text) {
-    const edotsMode = String(env.EDOTS_MODE || "off");
     const inputs = { text: text.slice(0, 1500), chat_id: String(chatId), reply_to: messageId ? String(messageId) : "" };
-    if (edotsMode === "shadow") {
-      await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "shadow" })
-        .catch((e) => console.log(`edots shadow run not started: ${e}`));
-    }
     try {
-      const res = edotsMode === "live"
-        ? await dispatch(env, "edots-chat.yml", { text: inputs.text, chat_id: inputs.chat_id, mode: "live", reply_to: inputs.reply_to })
-        : await dispatch(env, chatWorkflow, inputs);
+      const res = await dispatch(env, chatWorkflow, inputs);
       if (!accepted(res)) throw new Error(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
-      await send(env, chatId, edotsMode === "live" ? "🤖 On it… (a few minutes)" : "🤖 On it… (about 1-2 minutes)", messageId);
+      await send(env, chatId, "🤖 On it… (about 1-2 minutes)", messageId);
     } catch (e) {
       await send(env, chatId, `❌ <b>The agent did not start</b>\n<code>${esc(e.message)}</code>`, messageId);
     }
@@ -923,27 +914,16 @@ export function makeAgent({
     }
     if (typeof input.text !== "string" || !input.text.trim() || input.text.trim().length > 2000) return bad("Enter a message of 1 to 2000 characters.");
     const requestId = crypto.randomUUID();
-    // eDots (EDOTS_MODE, as for Telegram): "live" answers the app itself, so the request starts as running (eDots
-    // saves its answer with PUT /api/app/chat/job/<id>); "shadow" runs eDots next to the Python agent, which answers.
-    // EDOTS_APP_MODE switches the app apart from Telegram (unset = EDOTS_MODE).
-    const edotsMode = String(env.EDOTS_APP_MODE || env.EDOTS_MODE || "off");
-    const edotsChat = `app:${userId}:${requestId}`;
     try {
       await database.prepare(`INSERT INTO app_chat_job(id,user_id,question,status,created_at,updated_at)
-        VALUES(?,?,?,?,?,?)`).bind(requestId, userId, input.text.trim(), edotsMode === "live" ? "running" : "queued", now, now).run();
+        VALUES(?,?,?,?,?,?)`).bind(requestId, userId, input.text.trim(), "queued", now, now).run();
     } catch (e) {
       if (String(e).includes("UNIQUE")) return bad("The agent is still answering your previous message.", 409);
       throw e;
     }
-    if (edotsMode === "shadow") {
-      await dispatch(env, "edots-chat.yml", { text: input.text.trim().slice(0, 1500), chat_id: edotsChat, mode: "shadow" })
-        .catch((e) => console.log(`edots shadow run not started: ${e}`));
-    }
     let started = false, run = null;
     try {
-      const res = edotsMode === "live"
-        ? await dispatch(env, "edots-chat.yml", { text: input.text.trim().slice(0, 1500), chat_id: edotsChat, mode: "live" })
-        : await dispatch(env, chatWorkflow, { app_request: requestId, chat_id: `app:${requestId}` });
+      const res = await dispatch(env, chatWorkflow, { app_request: requestId, chat_id: `app:${requestId}` });
       started = accepted(res);
       run = started ? await startedRun(res) : null;
     } catch { /* mark the request failed below */ }

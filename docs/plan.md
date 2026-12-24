@@ -9,8 +9,8 @@ and the app gained a control panel (`docs/bots/agent-models.md`, `docs/apps/app-
 Gemini API key as fallback (`ci-fix.yml`). What comes next is in `docs/SCALING.md`. Every working and its run times:
 `docs/CONTEXT.md` (generated from the code).
 
-20 Dec 2026: the next agent, **eDots** (coordinator + 7 sub-agents in Rust, AI router, task board in D1, own MCP
-server), is planned and being built phase by phase: `docs/edots/` (status in `docs/edots/status.md`).
+24 Dec 2026 (owner: "remove 100% rust"): the Rust port of the workings and the Rust multi-agent harness are dropped;
+everything runs on Python (`docs/edots/README.md`).
 
 ## 1. What the agent is for
 
@@ -167,17 +167,6 @@ instruction. Instructions come only from the owner's Telegram chat.
   `propose_action`.
 - W8 marketplace notices, M2 payment reconciliation (check the first real run), W4 Flipkart pickup times, W6 weekly ads.
 - Seller-neutral workings (Phase 3 of `docs/SCALING.md`).
-- **Rust** (owner, 14 Dec 2026): eDots moves to Rust bot by bot; Python stays production until a bot's Rust port
-  matches it (`rust/README.md`). Phase 0 measured ✅ (`rust/docs/phase-0.md`: runs wait on portals, setup is 5 %);
-  Phase 2 started ✅ workspace, CI, release build, config / Drive / Telegram / xlsx, OMSGuru client, SQL guard;
-  Phase 3 started 🔧 AJIO TAT in Rust runs in shadow after every Python run (sends nothing, counts in the public log,
-  details encrypted; `rust/docs/ajio-tat.md`); parallel OMSGuru searches opt-in (`AJIO_TAT_SHADOW_LIVE`); the switch
-  is the owner's once shadow runs match; then the other portal clients.
-  Myntra workings in Rust 🔧 (`crates/ops-myntra`, `rust/docs/myntra.md`): each Myntra run records its inputs
-  and answers (`MYNTRA_SHADOW`), the Rust port reruns and compares them after the run; status per working in
-  `rust/docs/myntra.md`.
-  Flipkart, sale and business report workings in Rust 🔧 (`crates/ops-sales`, `rust/docs/shadows.md`): morning,
-  Flipkart TAT, the business report's payment recon + P&L, the portal sale, the daily sale, the work schedule, the Flipkart listing file, the Flipkart calculator and the Flipkart Final TP update in shadow (`RUST_SHADOW`); the others next.
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
   5 pydantic ✅, 6 Polars ✅ (22 Nov 2026: every working; pandas out), 7 DuckDB + Parquet ⏳, 8 httpx ✅, 9 selectolax ✅, 10 small ones ✅, 11 Flutter ✅ (live app/API and native services),

@@ -23,7 +23,7 @@ from ..core.files import replace_atomically
 from .myntra import MYNTRA_AWB, list_rows, myntra_awbs
 from .vms import VmsClient
 from .workbook import VmsWorkbook, erp_sheet_name, sheet_month
-from ..core import clients, rust_shadow
+from ..core import clients
 
 BOOK_NAME = "MYNTRA ORDER ID WISE VMS.xlsx"
 log = logging.getLogger("bindal.vms")
@@ -33,17 +33,13 @@ def channels(client) -> dict[str, str]:
     """OMSGuru channel id -> report code: MYNTRA_CHANNELS, and every other active Myntra channel of OMSGuru with a login
     of its own (a new account, owner 3 Dec 2026) under its name there: MYNTRA EXIM -> EXIM. One with the login of a
     channel already here (Myntra PPMP, MAIN's) is no new account."""
-    rec = rust_shadow.rec()
-    rec.settings("MYNTRA_CHANNELS")
     pairs = [p.split(":") for p in env("MYNTRA_CHANNELS", "45111:TLPL,47460:MMRJ,49234:BOAT,64106:EXIM").split(",") if ":" in p]
     out = {k.strip(): v.strip() for k, v in pairs}
     try:
         listed = client.channels()
     except Exception as exc:  # noqa: BLE001 - the known accounts still count; a new one's parcels show as OTHER
         log.warning("OMSGuru channel list not read, only MYNTRA_CHANNELS used: %s", exc)
-        rec.put("chans", rust_shadow.pairs(out))
         return out
-    rec.put("listed", [{k: c[k] for k in ("id", "channel", "account")} for c in listed])
     logins = {c["account"].casefold() for c in listed if c["id"] in out and c["account"]}
     for c in listed:
         name = c["channel"].upper()
@@ -52,7 +48,6 @@ def channels(client) -> dict[str, str]:
         code = next(iter(re.findall(r"[A-Z0-9]+", name.replace("MYNTRA", " "))), "")[:5]
         out[c["id"]] = code if code and code not in (*out.values(), "OTHER", "TOTAL") else c["id"]
         log.info("New Myntra account in OMSGuru: channel %s = %s", c["id"], out[c["id"]])
-    rec.put("chans", rust_shadow.pairs(out))
     return out
 
 
@@ -97,7 +92,6 @@ def collect(dates: list[date], awb_cache: dict[str, str], chans: dict[str, str])
     vms.login()
     scanned = vms.scanned_awbs(min(dates) - timedelta(days=lookback), date.today())
     df = df.with_columns((pl.col("Myntra AWB").is_in(list(scanned)) | pl.col("AWB").is_in(list(scanned))).alias("In VMS"))
-    rust_shadow.rec().put("orders", df.select("Order Id", "SLA Date", "Channel Id", "AWB", "Myntra AWB", "In VMS"))
     return df, new_pairs, errors
 
 
@@ -210,14 +204,10 @@ def run_erp(book, chans: dict[str, str], first: date | None = None) -> tuple[dic
 def run(args) -> int:
     if args.snapshot:
         return run_snapshot(args)
-    rec = rust_shadow.start("vms")
-    try:
-        return _run(args, rec)
-    finally:
-        rec.save()
+    return _run(args)
 
 
-def _run(args, rec: rust_shadow.Recorder) -> int:
+def _run(args) -> int:
     dates = report_dates(args)
     drive, book_path = open_book(args)
     chans = channels(clients.omsguru())
@@ -247,9 +237,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
             log.error("VMS report by SLA date failed: %s", exc, exc_info=True)
             sla_error = str(exc)
     sla_ok = not args.erp_only and not sla_error
-    rec.put("dates", dates)
-    rec.put("codes", codes)
-    rec.put("sla_error", sla_error)
     if sla_ok:
         per_day = {d: day_counts(df, d, codes) for d in dates}
         if not args.only_no_vms:
@@ -260,14 +247,11 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
                 book.write_day(d, day_counts(df, d, codes), only_blank=True)
                 log.info("SLA %s (blank cells): %s", d, day_counts(df, d, codes))
         missing = df.filter(~pl.col("In VMS") & pl.col("SLA Date").is_in(dates)).sort(["SLA Date", "Code", "Myntra AWB"], maintain_order=True)
-        rec.put("per_day", [[d, rust_shadow.pairs(c)] for d, c in per_day.items()])
-        rec.put("no_vms", missing.select("SLA Date", "Code", "Myntra AWB"))
         book.write_no_vms(dates, list(missing.select("SLA Date", "Code", "Myntra AWB").iter_rows()))
         log.info("NO VMS: %d orders on %d SLA date(s)", missing.height, len(dates))
         book.save_awb_cache(new_pairs)
 
     erp, erp_error = (None, "") if args.no_erp else run_erp(book, chans, dates[0] if args.from_date else None)
-    rec.put("erp_error", erp_error)
     if args.erp_only and erp is None:
         raise RuntimeError(f"ERP vs VMS failed: {erp_error}")
     if sla_error and erp is None:   # nothing new to save or send
@@ -288,8 +272,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
         parts.append(f"📹 <b>Myntra VMS by SLA date</b>\n\n⚠️ Not updated: <code>{telegram.esc(sla_error[:300])}</code>")
     if sla_ok:
         month = VmsWorkbook(book_path, codes).month_totals(dates[-1])
-        rec.put("month", rust_shadow.pairs(month))
-        rec.put("label_errors", len(errors))
         text = telegram_report({d: per_day[d] for d in dates[-2:]}, month, dates[-1])
         if errors:
             text += ("\n\n⚠️ <b>Notes</b>\n"
@@ -299,7 +281,6 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
         parts.append(erp_text(erp))
     elif erp_error:
         parts.append(f"🏭 <b>ERP vs VMS</b>\n\n⚠️ Not updated: <code>{telegram.esc(erp_error[:300])}</code>")
-    rec.put("texts", parts)
     for text in parts:
         print(text) if args.no_telegram else telegram.send(text)
 

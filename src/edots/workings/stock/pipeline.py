@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 
-from ..core import rust_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..sale.oms_sales import CANCELLED, order_lines
@@ -24,7 +24,6 @@ log = logging.getLogger("bindal.stock")
 
 SIZE = re.compile(r"^(XXS|XS|S|M|L|XL|XXL|XXXL|[2-6]XL|FS|F|\d{2,3})$", re.I)
 SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL", "6XL", "FS", "F"]
-
 
 
 def size_key(size: str):
@@ -121,30 +120,11 @@ def run(args) -> int:
     log.info("Stock: %d SKUs in the inventory, %d sold in %d days, %d at risk (%d out of stock)",
              len(stock), len(sold), days, len(risk), sum(1 for r in risk if r["stock"] == 0))
     report = message(risk, days, cover, today) if risk else []
-    rec = rust_shadow.start("stock")
-    record(rec, today, days, min_sold, cover, stock, lines, sold, risk, report)
-    rec.save()
     if not risk:
         log.info("Nothing at risk: nothing sent")
         return 0
     telegram.send_report(report, "Stock_out", dry=args.no_telegram)
     return 0
-
-
-def record(rec, today: date, days: int, min_sold: int, cover: float, stock: Counter, lines: list[dict], sold: Counter,
-           risk: list[dict], report: list) -> None:
-    """The run's inputs and answers for the Rust shadow (core/rust_shadow.py, rust/docs/shadows.md)."""
-    if not rec.on:
-        return
-    rec.put("today", today)
-    rec.put("settings", {"days": days, "min_sold": min_sold, "cover": cover})
-    rec.put("stock", dict(stock))
-    rec.put("lines", [{"status": x["status"], "skus": x.get("skus") or []} for x in lines])
-    rec.put("sold", dict(sold))
-    rec.put("risk", risk)
-    rec.put("report", [{"title": b.title, "lines": b.lines, "rows": b.rows, "sheet": b.sheet}
-                       if isinstance(b, telegram.Listing) else b for b in report])
-    rec.put("text", telegram.render(report, inline=telegram.fits(report)) if report else "")
 
 
 def main(argv=None) -> int:

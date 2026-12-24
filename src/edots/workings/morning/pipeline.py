@@ -20,7 +20,6 @@ from ..core.config import num
 from ..sale.oms_sales import units_by_channel
 from ..sale.pipeline import fbf_source, sjit_source
 from ..core import clients
-from ..core import rust_shadow
 
 log = logging.getLogger("bindal.morning")
 
@@ -138,13 +137,6 @@ def run(args) -> int:
         log.warning("SJIT skipped: %s", exc)
         notes.append(f"SJIT not read ({str(exc)[:60]})")
 
-    rec = rust_shadow.start("morning")
-    rec.settings("DROP_MIN_UNITS", "DROP_PCT")
-    rec.put("day", day)
-    rec.put("before", before)
-    rec.put("gross", rust_shadow.pairs(gross))
-    rec.put("canc", canc)
-    rec.put("notes", notes)
     body = table(gross, canc, day, before)
     alerts = drops(gross, day, before)
     if alerts:
@@ -155,10 +147,6 @@ def run(args) -> int:
                       f"<i>yesterday vs last {before:%a} ({before:%d %b}), units</i>", "", body,
                       *(["", "🧠 <b>eDots' take</b>\n" + telegram.md(note)] if note else []),
                       *(["", "⚠️ " + "\n⚠️ ".join(telegram.esc(n) for n in notes)] if notes else [])])
-    rec.put("note_html", telegram.md(note) if note else "")
-    rec.put("body", body)
-    rec.put("text", text)
-    rec.save()
     log.info("Morning report: %s", {n: v.get(day, 0) for n, v in gross.items()})
     print(text) if args.no_telegram else telegram.send(text)
     if not args.no_telegram:

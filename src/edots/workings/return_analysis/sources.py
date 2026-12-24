@@ -114,22 +114,7 @@ def returns_complete(xlsx: bytes, start: date, slack_days: int = 7) -> tuple[boo
         return False, f"Returns sheet not readable ({exc})"
     cols = [c for c in ("return_approval_date", "return_requested_date") if c in r.columns]
     got = _returns_complete(r, cols, start, slack_days)
-    _record_complete(r, cols, start, slack_days, got)
     return got
-
-
-def _record_complete(r, cols: list[str], start: date, slack_days: int, got: tuple[bool, str]) -> None:
-    """The Returns report's date columns and the answer, for the Rust shadow (core/rust_shadow.py)."""
-    from ..core import rust_shadow
-    rec = rust_shadow.rec()
-    if not rec.on:
-        return
-    try:
-        rec.add("flipkart_complete", {"start": start, "slack_days": slack_days, "rows": r.height, "columns": cols,
-                                      "dates": r.select(cols) if cols else None, "answer": list(got)})
-    except Exception as exc:  # noqa: BLE001
-        log.warning("Shadow: Flipkart returns check not recorded (%s)", exc)
-        rec.on = False
 
 
 def _returns_complete(r, cols: list[str], start: date, slack_days: int) -> tuple[bool, str]:

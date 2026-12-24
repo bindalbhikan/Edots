@@ -1,5 +1,4 @@
-// eDots's worker routes (worker/edots.js) against a local D1 with every migration, as the Rust agent calls them
-// (edots/crates/edots-core/src/worker.rs).
+// eDots's worker routes (worker/edots.js) against a local D1 with every migration.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

@@ -8,7 +8,7 @@ workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 <!-- AUTO:synced -->Last synced with the code: 2026-12-24.<!-- /AUTO:synced -->
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
-> name is left in the code: Python package `edots`, Rust workings `edots-ops`, app `com.bindal.edots`, variables
+> name is left in the code: Python package `edots`, app `com.bindal.edots`, variables
 > `EDOTS_*`. The few outside names that still say ultron (the GitHub repo, the `ultron-app-api` worker, D1 and R2
 > names, Drive folders) and the step that moves each are in `docs/RENAME-EDOTS.md`.
 
@@ -19,8 +19,7 @@ workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 3. `docs/PORTALS.md` — every outside system, its API and limits.
 4. `docs/bots/<bot>.md` — one page per working (the watcher feeds it to the model on a failure).
 5. `docs/plan.md` — what is built and what is still open; `docs/SCALING.md` — the roadmap.
-6. `docs/edots/` — **eDots**, the multi-agent harness (coordinator + sub-agents, AI router, task board, MCP server):
-   its plan, tech stack, architecture and build status. Its code is the separate Cargo workspace `edots/`.
+6. `docs/edots/` — the app's routes (`app-api.md`) and the portal logins (`connectors.md`).
 7. `docs/knowledge/` — **eDots' brain**: every portal API call seen (what it is for, read-only or
    changes something). Look here before saying a portal cannot give some data; the agent reads it
    with its `knowledge_search` / `knowledge_read` tools.
@@ -121,13 +120,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 ## Gaps the sync found (fix them)
 
 <!-- AUTO:gaps -->
-- `dev-probe-myntra.yml` (Dev - Rust Myntra probe) belongs to no bot of `run.py`
-- `edots-connector.yml` (Agent - eDots connector call) belongs to no bot of `run.py`
 - `inv-retry.yml` (OMSGuru - Failed listing retry) belongs to no bot of `run.py`
-- `phone-app.yml` (Dev - Phone app) belongs to no bot of `run.py`
-- `dev-probe-myntra.yml` (Dev - Rust Myntra probe) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
-- `edots-connector.yml` (Agent - eDots connector call) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
-- `phone-app.yml` (Dev - Phone app) has no Telegram command (`COMMANDS` in `worker/src/worker.js`)
 <!-- /AUTO:gaps -->
 
 ## Working on this machine (owner's Windows PC)
@@ -215,9 +208,8 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
 - **Every edit updates the docs and the memory** (owner, 23 Nov 2026): this file and the pages in the same commit,
   `python scripts/docs/sync_docs.py` before it, and the agent memory note right after (not only at the end).
 
-- **Rust in production** (owner, 20 Dec 2026): `scripts/github/engine.conf` picks each bot's engine (python / rehearse / rust;
-  the repo variable `RUST_ENGINE` overrides a line, the way back for one bot); `edots-ops run <bot>` is the whole Rust run,
-  Python runs when it stops before sending anything (`rust/docs/production.md`). Last Python-only state: ae8c605.
+- **No Rust** (owner, 24 Dec 2026: "remove 100% rust"): every working and the agent are Python; never add a Rust port, crate or
+  toolchain again. Libraries that happen to be written in Rust (Polars, calamine, ruff, uv) stay. Last state with it: 0b2b3e0.
 
 OMSGuru failed inventory is warehouse-specific. Select a warehouse before reading its Failed queue.
 

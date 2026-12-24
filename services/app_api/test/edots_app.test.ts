@@ -263,11 +263,7 @@ test('agents: built-ins with the owner\'s rows on top, new agents, saves checked
   await read(await call('/api/edots/agents/ajio/test', 'POST', { question: 'Any TAT breach?' }, admin), 501);
 });
 
-test('the built-in agents and the action list match the eDots core and agent.toml', () => {
-  const config = readFileSync('../../edots/crates/edots-core/src/config.rs', 'utf8');
-  const builtins = config.slice(config.indexOf('pub fn builtin_agents'));
-  const core = [...builtins.matchAll(/agent\(\s*"([a-z_]+)",/g)].map((m) => m[1]);
-  assert.deepEqual(BUILTIN_AGENTS.map((a) => a.name), core);
+test('the built-in agents and the action list match agent.toml', () => {
   const toml = readFileSync('../../agent.toml', 'utf8');
   const section = (name: string) => {
     const start = toml.indexOf(`\n[${name}]\n`);
@@ -275,6 +271,6 @@ test('the built-in agents and the action list match the eDots core and agent.tom
     return rest.slice(0, rest.search(/\n\[/) === -1 ? undefined : rest.search(/\n\[/));
   };
   const keys = (text: string) => [...text.matchAll(/^([a-z0-9]+) = \{/gm)].map((m) => m[1]);
-  assert.deepEqual([...ACTIONS].sort(), [...new Set([...keys(section('actions')), ...keys(section('edots.actions'))])].sort());
+  assert.deepEqual([...ACTIONS].sort(), keys(section('actions')).sort());
   for (const agent of BUILTIN_AGENTS) for (const action of agent.actions) assert.ok(ACTIONS.includes(action), action);
 });

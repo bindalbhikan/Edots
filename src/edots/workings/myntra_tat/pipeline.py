@@ -20,7 +20,6 @@ import polars as pl
 
 from ..core import telegram
 from ..core.app import run_bot
-from ..core import myntra_shadow
 from ..core.config import csv_list, env, num
 from ..core.tables import read_text_csv
 from ..sale.oms_sales import order_lines
@@ -29,7 +28,6 @@ from ..core import clients
 log = logging.getLogger("bindal.myntra_tat")
 
 ACCOUNTS = list(MYNTRA_ACCOUNTS)
-BOT = "myntra-tat"
 
 
 def _when(c: str) -> "pl.Expr":
@@ -132,11 +130,6 @@ def message(df: "pl.DataFrame", first: date, last: date, matched: int, total: in
 
 
 def run(args) -> int:
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
-
-
-def _run(args, rec) -> int:
     from ..portals import myntra as mp
     from ..return_analysis.sources import myntra_portal
     now = datetime.now()
@@ -173,17 +166,6 @@ def _run(args, rec) -> int:
     total = rep.filter(pl.col("created").dt.date().is_between(first, last) & pl.col("cancelled").is_null()).height
     df = score(rep, sla, first, last, now, api_sla)
     text = message(df, first, last, df.height, total) + ("\n\n⚠️ " + "\n⚠️ ".join(telegram.esc(n) for n in notes) if notes else "")
-    # Rust shadow (rust/docs/myntra.md): the reports as read, both SLAs, and what Python scored and sent
-    rec.put("rep", rep)
-    rec.put("first", first)
-    rec.put("last", last)
-    rec.put("now", now)
-    rec.put("sla", [[a, t] for a, t in sla.items()])
-    rec.put("api_sla", [[so, t] for so, t in api_sla.items()])
-    rec.put("notes", notes)
-    rec.put("total", total)
-    rec.put("scored", df.select("account", "awb", "sla", "on_time", "late", "ours"))
-    rec.put("text", text)
     log.info("Myntra TAT: %d orders scored of %d, %d late", df.height, total, int(df["late"].sum()))
     print(text) if args.no_telegram else telegram.send(text)
     return 0

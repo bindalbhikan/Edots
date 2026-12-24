@@ -16,7 +16,7 @@ from pathlib import Path
 
 import polars as pl
 
-from ..core import rust_shadow, telegram
+from ..core import telegram
 from ..core.drive import API, agent_folder, spf_master
 from ..core.xlsx import ACCENT2_HEADER, write_sheets
 from . import recon
@@ -153,14 +153,4 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     if rep.portal in ("MYNTRA", "AJIO") and back is None:
         notes.append("SPF master not read: item-not-received check skipped")
     text += f" ⚠️ {telegram.esc('; '.join(notes))}" if notes else ""
-    shadow = rust_shadow.rec()
-    if shadow.on:      # the Rust shadow (rust/docs/shadows.md): what the rules read and answered
-        try:
-            shadow.add("recon", {"portal": rep.portal, "today": today, "due_days": recon.due_days(rep.portal),
-                                 "raw": rep.raw.select([c for c in recon.USED if c in rep.raw.columns]),
-                                 "back": back, "summary": recon.summary(rec), "problems": recon.problem_list(rec),
-                                 "left_out": rec.left_out, "left_out_months": rec.left_out_months,
-                                 "no_value": rec.no_value, "text": text})
-        except Exception as exc:  # noqa: BLE001 - recording never stops the run
-            log.warning("Payment recon shadow not recorded: %s", exc)
     return text

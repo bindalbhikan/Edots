@@ -34,7 +34,7 @@ from ..core.app import run_bot
 from ..core.config import output_dir
 from ..portals.flipkart import FlipkartClient
 from .pipeline import fetch_target_file, read_targets
-from ..core import clients, rust_shadow
+from ..core import clients
 
 log = logging.getLogger("bindal.flipkart_calc")
 
@@ -83,9 +83,8 @@ def settlement(sp: float, p: dict) -> int:
     return int(round(s - fees * (1 + GST_ON_FEES) - s / (1 + p["gst"]) * TCS_TDS))
 
 
-def profile_quotes(client: FlipkartClient, tier, groups, raw: dict | None = None):
-    """For each package group, find a listing that returns the profile and read its whole-rupee quotes. `raw` (the
-    Rust shadow) gets the calculator's own answers at every 100 rupees: key -> {sp: answer}."""
+def profile_quotes(client: FlipkartClient, tier, groups):
+    """For each package group, find a listing that returns the profile and read its whole-rupee quotes."""
     samples = {}
     for key, listings in sorted(groups.items()):
         profile = key.rsplit("|", 1)[1]
@@ -109,8 +108,6 @@ def profile_quotes(client: FlipkartClient, tier, groups, raw: dict | None = None
         answers = client.calculator([{"listing_id": lid, "selling_price": sp} for lid in ids], tier)
         results = {}
         for k, sample in samples.items():
-            if raw is not None and sp % 100 == 0:
-                raw.setdefault(k, {})[sp] = answers.get(sample["listing_id"])
             answer = point(answers.get(sample["listing_id"]) or {}, k.rsplit("|", 1)[1])
             if answer and answer["sp"] == sp:
                 results[k] = answer
@@ -146,41 +143,7 @@ def reverse_prices(payouts):
     return prices
 
 
-QUOTE = ("sp", "clf", "rate", "fixed", "collection", "shipping", "gst", "settlement")
-LISTING = ("listing_id", "product_id", "sku_id", "brand", "vertical", "mrp", "ssp", "esp", "service_profile")
-
-
-def record(shadow, tier, listings, samples, quotes, raw, targets, exact, params, checks, tp_rows, sp_rows, info,
-           omitted, started, link, text) -> None:
-    """The Rust shadow (rust/docs/shadows.md): the listings, the calculator's quotes (parsed, and its own answers at
-    every 100 rupees), the Final TP targets with Flipkart's reverse prices, and the tables and message made."""
-    if not shadow.on:
-        return
-    try:
-        def table(rows: list[dict]) -> dict:
-            cols = list(rows[0]) if rows else []
-            return {"columns": cols, "rows": [[r.get(c) for c in cols] for r in rows]}
-        shadow.put("calc", {
-            "tier": tier, "started": started, "link": link, "text": text, "omitted": omitted,
-            "listings": [{**{k: x.get(k) for k in LISTING}, "package": list(package(x))} for x in listings],
-            "samples": rust_shadow.pairs({k: v["listing_id"] for k, v in samples.items()}),
-            "quotes": rust_shadow.pairs({k: [[p[c] for c in QUOTE] for _, p in sorted(v.items())]
-                                         for k, v in quotes.items()}),
-            "raw": rust_shadow.pairs({k: [[sp, a] for sp, a in sorted(v.items())] for k, v in sorted(raw.items())}),
-            "targets": rust_shadow.pairs(targets),
-            "exact": {lid: {"selling_price": a.get("selling_price"), "settlement_status": a.get("settlement_status")}
-                      for lid, a in exact.items() if isinstance(a, dict)},
-            "params": table(params), "checks": rust_shadow.pairs(checks), "tp_rows": table(tp_rows),
-            "sp_rows": table(sp_rows),
-            "info": rust_shadow.pairs({k: {"brand": v["brand"], "category": v["category"], "listings": v["listings"],
-                                           "package": v["package"]} for k, v in info.items()})})
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Flipkart calculator shadow not recorded: %s", exc)
-    shadow.save()
-
-
 def run(args) -> int:
-    shadow = rust_shadow.start("flipkart-calc")   # Rust shadow of the slabs, tables and message (rust/docs/shadows.md)
     started = datetime.now()
     client = clients.flipkart()
     tier = client.tier()
@@ -192,8 +155,7 @@ def run(args) -> int:
                 groups[group_key(x.get("brand"), x.get("vertical"), package(x)) + "|" + profile].append(x)
 
     params, rate_cards, checks, info = [], [], {}, {}
-    raw: dict | None = {} if shadow.on else None
-    samples, quotes = profile_quotes(client, tier, groups, raw)
+    samples, quotes = profile_quotes(client, tier, groups)
     for key, sample in samples.items():
         profile = key.rsplit("|", 1)[1]
         points = quotes[key]
@@ -285,8 +247,6 @@ def run(args) -> int:
            *(["Unavailable: " + telegram.esc(", ".join(omitted))] if omitted else []),
            *([f'<a href="{link}">Flipkart Calculator.xlsx</a>'] if link else [])]
     text = "\n".join(msg)
-    record(shadow, tier, listings, samples, quotes, raw or {}, targets, exact, params, checks, tp_rows, sp_rows, info,
-           omitted, started, link, text)
     if args.no_telegram:
         print(text)
     else:

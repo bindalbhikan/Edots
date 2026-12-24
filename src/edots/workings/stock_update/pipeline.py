@@ -21,7 +21,7 @@ from python_calamine import CalamineWorkbook
 
 from edots.portals.omsguru import OmsGuruClient
 
-from ..core import clients, rust_shadow, telegram
+from ..core import clients, telegram
 from ..core.app import run_bot
 from ..core.config import env, required
 from ..core.drive import XLSX, DriveFolder, agent_folder
@@ -41,14 +41,7 @@ def read_list(path: Path, empty: bool = False) -> dict[str, int]:
     run stops before it changes anything. empty: a list without any piece is fine (a STOCK ADD.xlsx whose stock went out)."""
     with CalamineWorkbook.from_path(str(path)) as wb:
         rows = wb.get_sheet_by_index(0).to_python(skip_empty_area=False)
-    try:
-        out = list_of(rows, path.name, empty)
-    except ValueError as exc:
-        rust_shadow.rec().add("lists", {"name": path.name, "rows": rows, "error": str(exc)})
-        raise
-    if any(out.values()):
-        rust_shadow.rec().add("lists", {"name": path.name, "rows": rows, "out": out})
-    return out
+    return list_of(rows, path.name, empty)
 
 
 def list_of(rows: list[list], name: str, empty: bool = False) -> dict[str, int]:
@@ -153,7 +146,6 @@ def change_plan(was: dict[str, int], wanted: dict[str, int], rack: dict[str, int
 
 def _not_gone(plan: dict[str, int], start: dict[str, int], now: dict[str, int]) -> dict[str, int]:
     left = not_gone(plan, start, now)
-    rust_shadow.rec().add("not_gone", {"plan": plan, "start": start, "now": now, "left": left})
     return left
 
 
@@ -193,7 +185,6 @@ def add(client: OmsGuruClient, warehouse: str, rack: str, wanted: dict[str, int]
         return have, {sku: "today's stock was in OMSGuru already, without this SKU" for sku in wanted if sku not in have}
     rack_now = oms.rack_stock(client, rack)
     plan = to_add(wanted, rack_now)
-    rust_shadow.rec().put("add", {"wanted": wanted, "rack": rack_now, "plan": plan})
     if not plan:
         return dict(wanted), {}
     failed = put_away(client, warehouse, rack, plan, [p for p, _ in mine], today)
@@ -226,17 +217,6 @@ def put_away(client: OmsGuruClient, warehouse: str, rack: str, plan: dict[str, i
 
 
 def run(args) -> int:
-    rec = rust_shadow.start("stock-update")
-    try:
-        return _run(args, rec)
-    except Exception as exc:
-        rec.put("error", str(exc))
-        raise
-    finally:
-        rec.save()
-
-
-def _run(args, rec) -> int:
     warehouse, rack = required("STOCK_UPDATE_WAREHOUSE"), env("STOCK_UPDATE_RACK", "READY-STOCK")
     today = date.today()
     work = Path(tempfile.mkdtemp(prefix="stock_update_"))
@@ -245,13 +225,11 @@ def _run(args, rec) -> int:
     if root is None or source is None:
         raise RuntimeError(f"AGENT WORK/{FOLDER}/{LIST} not found: nothing changed")
     wanted = read_list(source)
-    rec.put("today", today)
-    rec.put("wanted", wanted)
     names = day_names(today)
     done = agent_folder(FOLDER, *names)
     have = done.children() if done else {}
     if ADDED in have:
-        return change_today(args, rec, done, CHANGED in have, wanted, warehouse, rack, today, work)
+        return change_today(args, done, CHANGED in have, wanted, warehouse, rack, today, work)
     days = stock_days(root, today)
     last = last_added(days)
     added = read_list(p, empty=True) if last and (p := last[1].download(ADDED, work / "last" / ADDED)) else {}
@@ -259,8 +237,6 @@ def _run(args, rec) -> int:
     if earlier and read_removed(earlier[1])[3]:
         log.info("The stock of %s was taken out on %s already", last[0], earlier[0])
         added = {}
-    rec.put("last", last[0] if last else None)
-    rec.put("added", added)
 
     client = clients.omsguru()
     client.set_warehouse(warehouse)
@@ -269,7 +245,6 @@ def _run(args, rec) -> int:
         out = to_remove(added, now)
         rest = {sku: n - out.get(sku, 0) for sku, n in now.items()}
         plan = to_add(wanted, rest)
-        rec.put("dry", {"rack": now, "remove": out, "rest": rest, "add": plan})
         print(f"DRY RUN {rack}: last stock of {last[0] if last else '-'}: {sum(added.values()):,} put in, {sum(out.values()):,} to remove "
               f"({len(out)} SKUs); to add {sum(plan.values()):,} ({len(plan)} SKUs). Nothing changed.")
         return 0
@@ -292,8 +267,6 @@ def _run(args, rec) -> int:
             notes.append(f"The stock of {last[0]:%d %b} was taken out on {earlier[0]:%d %b} already (no stock was "
                          "added that day): nothing removed today")
     on = f"{last[0]:%d-%m-%Y}" if last else ""
-    rec.put("start", start)
-    rec.put("remove_plan", to_remove(added, start))
     if not finished:
         # the plan is on Drive before anything is sent, so a run that breaks off here goes on with the same plan
         day.put(write_removed(work / REMOVED, added, start, {}, on, PLANNED), XLSX)
@@ -309,13 +282,11 @@ def _run(args, rec) -> int:
     if failed:
         notes.append(f"Not added: {len(failed)} SKUs, " + "; ".join(f"{k}: {v[:60]}" for k, v in list(failed.items())[:5]))
     text = message(today, last[0] if last else None, added, removed, put_in, notes)
-    rec.put("result", {"added": added, "removed": removed, "put_in": put_in, "failed": failed, "notes": notes,
-                       "rack_after": now, "missing": missing, "text": text})
     print(text) if args.no_telegram else telegram.send(text)
     return 0
 
 
-def change_today(args, rec, day: DriveFolder, has_record: bool, wanted: dict[str, int], warehouse: str, rack: str,
+def change_today(args, day: DriveFolder, has_record: bool, wanted: dict[str, int], warehouse: str, rack: str,
                  today: date, work: Path) -> int:
     """Today's stock is in already: only what changed in the list since goes out or in (18 Dec 2026: SKUs set to 0 after the
     10 AM run stayed at 100 on the portals, the second run only said "already done")."""
@@ -333,7 +304,6 @@ def change_today(args, rec, day: DriveFolder, has_record: bool, wanted: dict[str
     if not broken and goal == {sku: n for sku, n in was.items() if n}:
         log.info("Today's stock is in already and the list is the same")
         text = f"📦 <b>Stock update · {today:%d %b %Y}</b>\n\nAlready done today, nothing changed."
-        rec.put("already", text)
         print(text) if args.no_telegram else telegram.send(text)
         return 0
 
@@ -378,7 +348,6 @@ def change_today(args, rec, day: DriveFolder, has_record: bool, wanted: dict[str
     if failed:
         notes.append(f"Not added: {len(failed)} SKUs, " + "; ".join(f"{k}: {v[:60]}" for k, v in list(failed.items())[:5]))
     text = change_message(today, removed, added, notes)
-    rec.put("change", {"was": was, "goal": goal, "removed": removed, "added": added, "failed": failed, "text": text})
     print(text) if args.no_telegram else telegram.send(text)
     return 0
 

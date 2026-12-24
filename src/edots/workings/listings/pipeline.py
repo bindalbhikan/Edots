@@ -26,7 +26,7 @@ from ..core.config import num
 from ..core.tables import pnum, read_text_csv
 from ..morning.pipeline import channel_line
 from ..stock.pipeline import stock_of
-from ..core import clients, rust_shadow
+from ..core import clients
 
 log = logging.getLogger("bindal.listings")
 
@@ -115,61 +115,22 @@ def message(res: dict, failed_tab: list[dict], unmanaged: int, now: datetime, da
     return out
 
 
-# the export columns the rules read (recorded as text, before pandas' missing words are taken out)
-INVENTORY_COLUMNS = ("Item SkuCode", "Qty")
-LISTING_COLUMNS = ("Channel ID", "Channel Name", "Channel Listing SKU Code", "Channel Listing Id", "Product SkuCode",
-                   "Channel Listed Qty", "Channel Max Listed Qty", "Failure Reason")
-
-
-def shadow_put(rec, key: str, make, add: bool = False) -> None:
-    """Record `make()` for the Rust shadow (rust/docs/shadows.md); a failure only turns recording off."""
-    if not rec.on:
-        return
-    try:
-        (rec.add if add else rec.put)(key, make())
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow: %s not recorded (%s); recording off", key, exc)
-        rec.on = False
-
-
-def raw_columns(blob: bytes, columns: tuple[str, ...]) -> "pl.DataFrame":
-    """The export's columns as text, every cell as the CSV has it (null for an empty one)."""
-    df = read_text_csv(blob)
-    return df.select(c for c in columns if c in df.columns)
-
-
 def run(args) -> int:
-    rec = rust_shadow.start("listings")
-    try:
-        return _run(args, rec)
-    finally:
-        rec.save()
-
-
-def _run(args, rec: rust_shadow.Recorder) -> int:
-    """The run; `rec` keeps what the Rust shadow redoes from the exports: stock, listings, the checks and the
-    report (never the exports, the Failed or UnManaged tabs themselves)."""
     now = datetime.now()
     days = int(num("LISTING_FAIL_DAYS", 7))
     client = clients.omsguru()
     channels = client.channels()
     active = {c["id"] for c in channels if c["inventory_sync"]}
-    shadow_put(rec, "now", lambda: now)
-    shadow_put(rec, "days", lambda: days)
-    shadow_put(rec, "channels", lambda: [{"id": c["id"], "inventory_sync": bool(c["inventory_sync"])} for c in channels])
     warehouses = list(client.warehouses()) or [None]
     blobs = []
     for wh in warehouses:
         if wh:
             client.set_warehouse(wh)
         blobs.append(client.export_inventory(wait_minutes=num("STOCK_EXPORT_WAIT_MINUTES", 12)))
-        shadow_put(rec, "inventories", lambda: raw_columns(blobs[-1], INVENTORY_COLUMNS), add=True)
     stock = stock_of(blobs)
-    shadow_put(rec, "stock", lambda: dict(stock))
     if warehouses[0]:
         client.set_warehouse(warehouses[0])     # the listing pages show the current warehouse's listings
     blob = client.export_listings(wait_minutes=num("LISTING_EXPORT_WAIT_MINUTES", 15))
-    shadow_put(rec, "listing_export", lambda: raw_columns(blob, LISTING_COLUMNS))
     listings = table_of(blob)
     if not listings.height:
         raise RuntimeError("The channel listing export came back empty")
@@ -179,22 +140,8 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
              "%d in the Failed tab, %d unmanaged", res["listings"], len(res["not_listed"]), len(res["over"]),
              len(res["capped"]), len(res["failed"]), len(failed_tab), unmanaged)
     report = message(res, failed_tab, unmanaged, now, days)
-    shadow_put(rec, "names", _names_config)
-    shadow_put(rec, "failed_tab", lambda: [{k: f.get(k) for k in ("channel", "sku", "failure")} for f in failed_tab])
-    shadow_put(rec, "unmanaged", lambda: unmanaged)
-    shadow_put(rec, "counts", lambda: {k: (v if isinstance(v, int) else v.height) for k, v in res.items()})
-    shadow_put(rec, "report", lambda: [{"title": b.title, "lines": b.lines, "rows": b.rows, "sheet": b.sheet}
-                                       if isinstance(b, telegram.Listing) else b for b in report])
-    shadow_put(rec, "text", lambda: telegram.render(report, inline=telegram.fits(report)))
     telegram.send_report(report, "Listing_health", dry=args.no_telegram)
     return 0
-
-
-def _names_config() -> dict:
-    """How channel_line names a channel ([channels] strip_prefix and names of the seller's config)."""
-    from edots.core import config
-    cfg = config.get()
-    return {"strip_prefix": list(cfg.channel_prefixes), "names": rust_shadow.pairs(cfg.channel_names)}
 
 
 def main(argv=None) -> int:

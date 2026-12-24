@@ -1,12 +1,12 @@
-# eDots
+# eDots: the app's side
 
-eDots ("eDots - Ecommerce Manager") is the Bindal operations agent: one coordinator and sub-agents that work in
-parallel, every request a tracked task, nothing outward without the owner's yes. eDots is the repo and the system
-underneath (workings, runners, worker, app). eDots and RAVAN are separate agents.
+- [app-api.md](app-api.md): the routes the eDots app calls
+- [connectors.md](connectors.md): the portal logins (Connect on the dashboard) and the connector routes
 
-- [plan.md](plan.md): the plan as decided (20 Dec 2026)
-- [tech-stack.md](tech-stack.md): the final tech stack
-- [architecture.md](architecture.md): what the code does and where it lives
-- [tools.md](tools.md): the phase 2 tools (docs search, web reader, web search, scraping)
-- [status.md](status.md): what is built, per phase
-- [interfaces.md](interfaces.md): the tool trait, task types and worker routes other parts plug into
+The agent that answers on Telegram, in the app and on the dashboard is the Python one: `src/edots/agents/`,
+`docs/ARCHITECTURE.md`.
+
+**No Rust** (owner, 24 Dec 2026: "remove 100% rust"): the Rust port of the workings (`rust/`, never in production use since
+21 Dec) and the Rust multi-agent harness (`edots/`, which only watched and never answered since 21 Dec) are out of the
+project. With them went the approved connector calls (sending a mail, creating an event ... through a connected app): no app was
+ever connected and no call was ever made. The last state with both is commit `0b2b3e0`.

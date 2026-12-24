@@ -23,7 +23,7 @@ from ..ajio_tat.pipeline import (XLSX, awbs_to_track, read_master_xlsx, save_mas
                                  track, warehouse_ids)
 from ..ajio_tat.tat_engine import (apply_status, apply_tracking, build_report, merge_master, needs_oms_refresh,
                                    normalize_master, parse_oms, summarize)
-from ..core import rust_shadow, telegram
+from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import csv_list, num, output_dir
 from ..portals.omsguru import OmsGuruClient
@@ -82,31 +82,20 @@ def run(args) -> int:
     # 1) master
     old, old_as_of = read_master_xlsx(drive.download(copy, need_edit=True) if drive else copy)
     log.info("Master loaded: %d orders", old.height)
-    # Rust shadow (rust/docs/shadows.md): what the rules read and answered, saved for the Rust port to compare
-    rec = rust_shadow.start("flipkart-tat")
-    rec.settings("TRACK_DAYS")
-    rec.put("old", old)
-    rec.put("old_as_of", old_as_of)
 
     # 2) OMSGuru: order pages only for orders that are new or still open
-    old_status = apply_status(old, rec.now("status_now")) if old.height else old.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Pickup Status"))
+    old_status = apply_status(old, datetime.now()) if old.height else old.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Pickup Status"))
     complete = set(old_status.filter(~needs_oms_refresh())["Order ID"].drop_nulls().cast(pl.Utf8).to_list())
     today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     end = (datetime.strptime(args.to_date, "%Y-%m-%d") if args.to_date else today) + timedelta(days=1)
     start = datetime.strptime(args.from_date, "%Y-%m-%d") if args.from_date else today - timedelta(days=args.days)
     o, hist, errors = fetch_oms(start, end, complete)
-    rec.put("skip", complete)
-    rec.put("oms_orders", o)
-    rec.put("oms_hist", hist.select("Internal Order ID", "Status", "Timestamp") if hist.height else hist)
 
     # 3) Ekart tracking where the pickup is not confirmed yet
     pairs = awbs_to_track(o, old_status)
-    rec.put("track_pairs", pairs)
     (summ, ev), n_awbs, track_errors = track(pairs)
-    rec.put("track_summary", summ)
-    rec.put("track_events", ev)
     errors += track_errors
-    build_now = rec.now("build_now")
+    build_now = datetime.now()
     new, as_of = (normalize_master(None), build_now) if not o.height else build_report(o, hist, summ, ev, now=build_now)
 
     # 4) merge; the deadline is Flipkart's SLA, not AJIO's 10:10 rule
@@ -122,9 +111,6 @@ def run(args) -> int:
     if old_as_of is not None:
         as_of = max(as_of, old_as_of)
     df = apply_status(merged, as_of)
-    rec.put("as_of", as_of)
-    rec.put("stats", stats)
-    rec.put("final", df)
     note = (f"OMSGuru Flipkart {start:%d-%b} to {end - timedelta(days=1):%d-%b} ({o.height} lines read) "
             f"+ Ekart tracking ({n_awbs} open AWBs)")
     log.info("Master after merge: %d (new %d, updated %d, kept %d)", df.height, stats["new"], stats["updated"],
@@ -139,14 +125,10 @@ def run(args) -> int:
     (out / "errors.log").write_text("\n".join(errors), encoding="utf-8")
 
     s = summarize(df)
-    report = telegram_report(df, now=rec.now("report_now")).replace("AJIO Dispatch", "Flipkart Dispatch", 1)
+    report = telegram_report(df, now=datetime.now()).replace("AJIO Dispatch", "Flipkart Dispatch", 1)
     report += f"\n\nTAT {s['tat_pct']:.1%} · sheet: AGENT WORK/{AREA}/{MASTER_NAME}"
     if errors:
         report += f"\n\u26a0\ufe0f {len(errors)} order page / tracking lookups failed (they keep their last status)"
-    rec.put("summary", s)
-    rec.put("errors", len(errors))
-    rec.put("telegram_report", report)
-    rec.save()
     if args.no_telegram:
         print(report)
     else:

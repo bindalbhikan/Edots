@@ -25,7 +25,7 @@ from typing import Callable
 
 from edots.core import http
 
-from ..core import clients, rust_shadow, telegram
+from ..core import clients, telegram
 from ..core.app import run_bot
 from ..core.config import env, num
 from ..core.failures import CONNECT, explain
@@ -48,8 +48,6 @@ def judged(name: str, exc: BaseException) -> Login:
     """A failed check: a known cause (core/failures.py) the owner must fix = ENDED; a missing setting, a portal that
     did not answer or anything not known = UNSURE (named, so a check that could not run is never read as fine)."""
     login = _judged(name, exc)
-    rust_shadow.rec().add("judged", {"name": name, "type": type(exc).__name__, "message": str(exc),
-                                     "login": asdict(login)})
     return login
 
 
@@ -228,14 +226,9 @@ def send_portal_status(logins: list[Login], full: bool = True) -> bool:
 def run(args) -> int:
     now = datetime.now()
     only = {p.strip().lower() for p in args.only.split(",") if p.strip()} if args.only else None
-    rec = rust_shadow.start("login-check")
     logins = check_all(now, only)
     send_portal_status(logins, full=not only)
     text = message(logins, now)
-    rec.put("now", now)
-    rec.put("logins", [asdict(x) for x in logins])
-    rec.put("text", text)
-    rec.save()
     if not text:
         log.info("All %d logins work: nothing sent", len(logins))
         return 0

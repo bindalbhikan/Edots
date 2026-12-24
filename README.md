@@ -1,7 +1,7 @@
 # eDots - Ecommerce Manager
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
-> name is left in the code: Python package `edots`, Rust workings `edots-ops`, app `com.bindal.edots`, variables
+> name is left in the code: Python package `edots`, app `com.bindal.edots`, variables
 > `EDOTS_*`. The few outside names that still say ultron (the GitHub repo, the `ultron-app-api` worker, D1 and R2
 > names, Drive folders) and the step that moves each are in `docs/RENAME-EDOTS.md`.
 

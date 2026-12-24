@@ -20,7 +20,7 @@ from ..portals.erp import Erp
 from ..portals.omsguru import OmsGuruClient
 from .myntra import MYNTRA_AWB, list_rows, myntra_awbs
 from .vms import VmsClient
-from ..core import clients, rust_shadow
+from ..core import clients
 
 log = logging.getLogger(__name__)
 OTHER = "OTHER"
@@ -102,12 +102,6 @@ def run(book, today: date, codes: list[str], chans: dict[str, str], first: date 
     scanned = {a.upper() for a in vms.scanned_awbs(yesterday - timedelta(days=3), today)}
 
     per_day, missing = compare(parcels, codes_of, scanned, codes)
-    rec = rust_shadow.rec()
-    if rec.on:
-        rec.put("erp_in", {"from": yesterday, "to": today, "codes": codes,
-                           "parcels": [[a, p] for a, p in parcels.items()],
-                           "codes_of": {a: codes_of[a] for a in parcels if a in codes_of},
-                           "scanned": sorted(a for a in parcels if a in scanned)})
     every = codes + [OTHER]
     per_day = {d: per_day.get(d, {c: [0, 0] for c in every}) for d in days}
     for year, month in sorted({(d.year, d.month) for d in days}):
@@ -121,8 +115,6 @@ def run(book, today: date, codes: list[str], chans: dict[str, str], first: date 
     log.info("ERP vs VMS %s..%s: %d parcels, %d without VMS, %d channel unknown",
              yesterday, today, len(parcels), len(missing), unknown)
     total = {c: [sum(d[c][0] for d in per_day.values()), sum(d[c][1] for d in per_day.values())] for c in every}
-    rec.put("erp_out", {"days": [[d, rust_shadow.pairs(v)] for d, v in per_day.items()], "missing": missing,
-                        "total": rust_shadow.pairs(total), "unknown_channel": unknown})
     return {"from": yesterday, "to": today, "codes": every, "total": total,
             "days": [{"date": d, "codes": v} for d, v in per_day.items()],
             "missing": missing, "unknown_channel": unknown, "label_errors": len(errors)}

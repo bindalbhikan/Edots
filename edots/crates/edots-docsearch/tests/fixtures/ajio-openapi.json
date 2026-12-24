@@ -1,1 +1,0 @@
-{"openapi":"3.0.0","info":{"title":"AJIO made-up spec"},"paths":{"/rtv/claims":{"post":{"summary":"Raise an SPF claim for a return"}},"/inventory/update":{"put":{"summary":"Update stock for a SKU"}}}}

@@ -11,9 +11,6 @@
     "Dev - Cloudflare deploy",
     "Agent - Code change (opens a PR)",
     "Reports - Dead stock",
-    "Dev - Rust Myntra probe",
-    "Agent - eDots chat",
-    "Agent - eDots connector call",
     "OMSGuru - Returns from ERP",
     "Reports - Evening summary",
     "Flipkart - Calculator",
@@ -132,7 +129,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            37
+            34
           ]
         },
         {
@@ -151,7 +148,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            37
+            34
           ]
         },
         {
@@ -170,7 +167,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            37
+            34
           ]
         },
         {
@@ -189,7 +186,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            37
+            34
           ]
         },
         {
@@ -208,7 +205,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            37
+            34
           ]
         }
       ]
@@ -225,31 +222,30 @@
             3,
             4,
             10,
+            11,
             12,
-            14,
-            15,
+            16,
+            18,
             19,
+            20,
             21,
             22,
             23,
             24,
             25,
-            26,
-            27,
-            28,
-            32,
+            29,
+            34,
+            35,
             37,
             38,
+            39,
             40,
-            41,
-            42,
             43,
+            44,
             46,
             47,
             49,
-            50,
-            52,
-            53
+            50
           ]
         },
         {
@@ -261,31 +257,30 @@
             3,
             4,
             10,
+            11,
             12,
-            14,
-            15,
+            16,
+            18,
             19,
+            20,
             21,
             22,
             23,
             24,
             25,
-            26,
-            27,
-            28,
-            32,
+            29,
+            34,
+            35,
             37,
             38,
+            39,
             40,
-            41,
-            42,
             43,
+            44,
             46,
             47,
             49,
-            50,
-            52,
-            53
+            50
           ]
         },
         {
@@ -297,31 +292,30 @@
             3,
             4,
             10,
+            11,
             12,
-            14,
-            15,
+            16,
+            18,
             19,
+            20,
             21,
             22,
             23,
             24,
             25,
-            26,
-            27,
-            28,
-            32,
+            29,
+            34,
+            35,
             37,
             38,
+            39,
             40,
-            41,
-            42,
             43,
+            44,
             46,
             47,
             49,
-            50,
-            52,
-            53
+            50
           ]
         },
         {
@@ -329,7 +323,7 @@
           "about": "Number of the warehouse that holds the ready stock. Stock update does not run without it",
           "secret": true,
           "used": [
-            49
+            46
           ]
         },
         {
@@ -337,7 +331,7 @@
           "about": "Name of the ready stock's rack",
           "secret": false,
           "used": [
-            49
+            46
           ]
         },
         {
@@ -345,7 +339,7 @@
           "about": "Warehouses to read, by their number. Empty: all of them",
           "secret": false,
           "used": [
-            19
+            16
           ]
         },
         {
@@ -354,7 +348,7 @@
           "secret": false,
           "usual": "6",
           "used": [
-            37
+            34
           ]
         },
         {
@@ -362,8 +356,8 @@
           "about": "Channels that never get a stock push, by their number, with commas between them",
           "secret": false,
           "used": [
-            21,
-            22
+            18,
+            19
           ]
         }
       ]
@@ -378,13 +372,13 @@
           "used": [
             3,
             4,
-            25,
-            26,
-            40,
+            22,
+            23,
+            37,
+            38,
             41,
-            44,
-            45,
-            51
+            42,
+            48
           ]
         },
         {
@@ -394,13 +388,13 @@
           "used": [
             3,
             4,
-            25,
-            26,
-            40,
+            22,
+            23,
+            37,
+            38,
             41,
-            44,
-            45,
-            51
+            42,
+            48
           ]
         },
         {
@@ -410,8 +404,8 @@
           "used": [
             2,
             3,
-            25,
-            40
+            22,
+            37
           ]
         },
         {
@@ -421,8 +415,8 @@
           "used": [
             2,
             3,
-            25,
-            40
+            22,
+            37
           ]
         },
         {
@@ -432,12 +426,12 @@
           "used": [
             3,
             4,
-            26,
-            40,
+            23,
+            37,
+            38,
             41,
-            44,
-            45,
-            51
+            42,
+            48
           ]
         },
         {
@@ -447,12 +441,12 @@
           "used": [
             3,
             4,
-            26,
-            40,
+            23,
+            37,
+            38,
             41,
-            44,
-            45,
-            51
+            42,
+            48
           ]
         },
         {
@@ -462,12 +456,12 @@
           "used": [
             3,
             4,
-            26,
-            40,
+            23,
+            37,
+            38,
             41,
-            44,
-            45,
-            51
+            42,
+            48
           ]
         },
         {
@@ -477,12 +471,12 @@
           "used": [
             3,
             4,
-            26,
-            40,
+            23,
+            37,
+            38,
             41,
-            44,
-            45,
-            51
+            42,
+            48
           ]
         },
         {
@@ -570,7 +564,7 @@
           "secret": false,
           "usual": "6",
           "used": [
-            42
+            39
           ]
         }
       ]
@@ -583,7 +577,7 @@
           "about": "User name of the Myntra VMS login",
           "secret": true,
           "used": [
-            52
+            49
           ]
         },
         {
@@ -591,7 +585,7 @@
           "about": "Password of the Myntra VMS login",
           "secret": true,
           "used": [
-            52
+            49
           ]
         },
         {
@@ -600,8 +594,8 @@
           "also": "Press Connect under Settings > Connections instead. That is what the workings use.",
           "secret": true,
           "used": [
-            28,
-            46
+            25,
+            43
           ]
         },
         {
@@ -610,8 +604,8 @@
           "secret": false,
           "usual": "3",
           "used": [
-            25,
-            46
+            22,
+            43
           ]
         },
         {
@@ -619,8 +613,8 @@
           "about": "Myntra accounts whose reports are fetched, with commas between them. Empty: all of them",
           "secret": false,
           "used": [
-            36,
-            44
+            33,
+            41
           ]
         },
         {
@@ -629,7 +623,7 @@
           "secret": false,
           "usual": "45111:TLPL,47460:MMRJ,49234:BOAT",
           "used": [
-            52
+            49
           ]
         },
         {
@@ -637,7 +631,7 @@
           "about": "Courier OTP: short name, account and warehouse of each site, as name:account:warehouse",
           "secret": false,
           "used": [
-            34
+            31
           ]
         },
         {
@@ -645,7 +639,7 @@
           "about": "Zero TD: accounts to look at, with commas between them. Empty: all of them",
           "secret": false,
           "used": [
-            39
+            36
           ]
         },
         {
@@ -664,7 +658,7 @@
           "secret": false,
           "usual": "direct",
           "used": [
-            39
+            36
           ]
         },
         {
@@ -673,7 +667,7 @@
           "secret": false,
           "usual": "7",
           "used": [
-            38
+            35
           ]
         },
         {
@@ -681,7 +675,7 @@
           "about": "Myntra SPF: the category of claims for stock on its way back (SJIT). Empty: neither settled nor returned",
           "secret": false,
           "used": [
-            37
+            34
           ]
         },
         {
@@ -690,7 +684,7 @@
           "secret": false,
           "usual": "30",
           "used": [
-            46
+            43
           ]
         },
         {
@@ -699,7 +693,7 @@
           "secret": false,
           "usual": "20",
           "used": [
-            46
+            43
           ]
         },
         {
@@ -708,7 +702,7 @@
           "secret": false,
           "usual": "2",
           "used": [
-            29
+            26
           ]
         },
         {
@@ -717,7 +711,7 @@
           "secret": false,
           "usual": "6",
           "used": [
-            29
+            26
           ]
         },
         {
@@ -726,7 +720,7 @@
           "secret": false,
           "usual": "300",
           "used": [
-            29
+            26
           ]
         }
       ]
@@ -740,18 +734,17 @@
           "secret": true,
           "used": [
             5,
-            12,
-            16,
-            17,
-            18,
+            13,
+            14,
+            15,
+            22,
+            23,
             25,
-            26,
-            28,
-            40,
+            37,
+            38,
             41,
-            44,
-            45,
-            46
+            42,
+            43
           ]
         },
         {
@@ -760,18 +753,17 @@
           "secret": true,
           "used": [
             5,
-            12,
-            16,
-            17,
-            18,
+            13,
+            14,
+            15,
+            22,
+            23,
             25,
-            26,
-            28,
-            40,
+            37,
+            38,
             41,
-            44,
-            45,
-            46
+            42,
+            43
           ]
         },
         {
@@ -780,7 +772,7 @@
           "secret": false,
           "usual": "37863",
           "used": [
-            19
+            16
           ]
         },
         {
@@ -789,9 +781,9 @@
           "secret": false,
           "usual": "bhi_vas_wh_nl_01nl,frk_bts,gur_san_wh_nl_01nl,malur_bts,ulub_bts",
           "used": [
-            28,
-            41,
-            46
+            25,
+            38,
+            43
           ]
         },
         {
@@ -800,7 +792,7 @@
           "secret": false,
           "usual": "4",
           "used": [
-            19
+            16
           ]
         },
         {
@@ -809,7 +801,7 @@
           "secret": false,
           "usual": "6",
           "used": [
-            18
+            15
           ]
         },
         {
@@ -817,7 +809,7 @@
           "about": "Mobile number of the Slikk login. Its code is read from the SMS sheet",
           "secret": true,
           "used": [
-            46
+            43
           ]
         },
         {
@@ -826,7 +818,7 @@
           "secret": false,
           "usual": "180",
           "used": [
-            46
+            43
           ]
         }
       ]
@@ -841,13 +833,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         },
         {
@@ -857,13 +849,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         },
         {
@@ -873,13 +865,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         },
         {
@@ -889,13 +881,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         },
         {
@@ -905,13 +897,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         },
         {
@@ -922,13 +914,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         },
         {
@@ -938,13 +930,13 @@
           "used": [
             3,
             4,
-            14,
-            23,
-            25,
-            37,
-            46,
-            52,
-            53
+            11,
+            20,
+            22,
+            34,
+            43,
+            49,
+            50
           ]
         }
       ]
@@ -958,7 +950,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            46
+            43
           ]
         },
         {
@@ -967,7 +959,7 @@
           "secret": false,
           "usual": "10",
           "used": [
-            52
+            49
           ]
         },
         {
@@ -976,7 +968,7 @@
           "secret": false,
           "usual": "8",
           "used": [
-            47
+            44
           ]
         },
         {
@@ -985,7 +977,7 @@
           "secret": false,
           "usual": "1",
           "used": [
-            52
+            49
           ]
         },
         {
@@ -993,7 +985,7 @@
           "about": "Ready stock orders: how many days of orders are read again each time",
           "secret": false,
           "used": [
-            43
+            40
           ]
         },
         {
@@ -1002,7 +994,7 @@
           "secret": false,
           "usual": "3",
           "used": [
-            50
+            47
           ]
         },
         {
@@ -1011,7 +1003,7 @@
           "secret": false,
           "usual": "7",
           "used": [
-            50
+            47
           ]
         },
         {
@@ -1020,7 +1012,7 @@
           "secret": false,
           "usual": "14",
           "used": [
-            50
+            47
           ]
         },
         {
@@ -1056,7 +1048,7 @@
           "secret": false,
           "usual": "7",
           "used": [
-            24
+            21
           ]
         },
         {
@@ -1065,7 +1057,7 @@
           "secret": false,
           "usual": "30",
           "used": [
-            42
+            39
           ]
         },
         {
@@ -1074,9 +1066,9 @@
           "secret": false,
           "usual": "45",
           "used": [
-            40,
-            41,
-            45
+            37,
+            38,
+            42
           ]
         },
         {
@@ -1084,7 +1076,7 @@
           "about": "Monthly report for the MD: each channel's commission and shipping, for figures after costs",
           "secret": false,
           "used": [
-            27
+            24
           ]
         }
       ]
@@ -1104,6 +1096,9 @@
             4,
             5,
             10,
+            11,
+            12,
+            13,
             14,
             15,
             16,
@@ -1112,18 +1107,18 @@
             19,
             20,
             21,
-            22,
             23,
             24,
+            25,
             26,
             27,
             28,
             29,
             30,
             31,
-            32,
             33,
             34,
+            35,
             36,
             37,
             38,
@@ -1138,10 +1133,7 @@
             47,
             48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -1157,7 +1149,9 @@
             4,
             5,
             10,
+            11,
             12,
+            13,
             14,
             15,
             16,
@@ -1176,9 +1170,9 @@
             29,
             30,
             31,
-            32,
             33,
             34,
+            35,
             36,
             37,
             38,
@@ -1188,14 +1182,11 @@
             42,
             43,
             44,
-            45,
             46,
             47,
+            48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -1211,7 +1202,9 @@
             4,
             5,
             10,
+            11,
             12,
+            13,
             14,
             15,
             16,
@@ -1230,9 +1223,9 @@
             29,
             30,
             31,
-            32,
             33,
             34,
+            35,
             36,
             37,
             38,
@@ -1242,14 +1235,11 @@
             42,
             43,
             44,
-            45,
             46,
             47,
+            48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -1265,7 +1255,9 @@
             4,
             5,
             10,
+            11,
             12,
+            13,
             14,
             15,
             16,
@@ -1284,9 +1276,9 @@
             29,
             30,
             31,
-            32,
             33,
             34,
+            35,
             36,
             37,
             38,
@@ -1296,22 +1288,11 @@
             42,
             43,
             44,
-            45,
             46,
             47,
+            48,
             49,
-            50,
-            51,
-            52,
-            53
-          ]
-        },
-        {
-          "name": "EDOTS_GMAIL_REFRESH_TOKEN",
-          "about": "Google sign-in that lets eDots read Gmail",
-          "secret": true,
-          "used": [
-            12
+            50
           ]
         },
         {
@@ -1326,7 +1307,9 @@
             4,
             5,
             10,
+            11,
             12,
+            13,
             14,
             15,
             16,
@@ -1345,9 +1328,9 @@
             29,
             30,
             31,
-            32,
             33,
             34,
+            35,
             36,
             37,
             38,
@@ -1362,10 +1345,7 @@
             47,
             48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -1373,8 +1353,8 @@
           "about": "Drive file of the daily sale report",
           "secret": true,
           "used": [
-            41,
-            46
+            38,
+            43
           ]
         },
         {
@@ -1382,7 +1362,7 @@
           "about": "Drive file of the VMS report",
           "secret": true,
           "used": [
-            52
+            49
           ]
         },
         {
@@ -1414,7 +1394,7 @@
           "about": "Drive folder of the return analysis",
           "secret": true,
           "used": [
-            45
+            42
           ]
         },
         {
@@ -1422,8 +1402,8 @@
           "about": "Drive folder where a Myntra order report can be dropped by hand",
           "secret": true,
           "used": [
-            28,
-            46
+            25,
+            43
           ]
         },
         {
@@ -1439,7 +1419,7 @@
           "about": "Drive folder of Myntra SPF",
           "secret": true,
           "used": [
-            37
+            34
           ]
         },
         {
@@ -1463,7 +1443,7 @@
           "about": "Google Sheet that says which styles are active, for the MasterSheet",
           "secret": true,
           "used": [
-            26
+            23
           ]
         },
         {
@@ -1472,8 +1452,8 @@
           "secret": true,
           "used": [
             5,
-            26,
-            30
+            23,
+            27
           ]
         },
         {
@@ -1481,8 +1461,8 @@
           "about": "Google Sheet with the daily courier OTPs",
           "secret": false,
           "used": [
-            34,
-            46
+            31,
+            43
           ]
         },
         {
@@ -1498,8 +1478,8 @@
           "about": "Google Sheet the phones' SMS go to",
           "secret": false,
           "used": [
-            46,
-            48
+            43,
+            45
           ]
         },
         {
@@ -1508,7 +1488,7 @@
           "also": "The Telegram bot at Cloudflare keeps the same value. Change it there too, or SMS from phones stop.",
           "secret": true,
           "used": [
-            48
+            45
           ]
         },
         {
@@ -1517,7 +1497,7 @@
           "also": "The Telegram bot at Cloudflare and the script itself keep the same value. Change it there too, or SMS from phones stop.",
           "secret": true,
           "used": [
-            48
+            45
           ]
         }
       ]
@@ -1542,6 +1522,7 @@
             8,
             9,
             10,
+            11,
             12,
             13,
             14,
@@ -1580,10 +1561,7 @@
             47,
             48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -1601,6 +1579,9 @@
             8,
             9,
             10,
+            11,
+            12,
+            13,
             14,
             15,
             16,
@@ -1637,10 +1618,7 @@
             47,
             48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -1649,7 +1627,7 @@
           "secret": true,
           "used": [
             1,
-            28
+            25
           ]
         },
         {
@@ -1658,7 +1636,7 @@
           "secret": true,
           "used": [
             1,
-            28
+            25
           ]
         },
         {
@@ -1668,7 +1646,7 @@
           "used": [
             3,
             4,
-            37
+            34
           ]
         }
       ]
@@ -1689,11 +1667,10 @@
             9,
             10,
             12,
-            15,
-            27,
-            28,
-            42,
-            53
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1706,11 +1683,10 @@
             4,
             10,
             12,
-            15,
-            27,
-            28,
-            42,
-            53
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1723,11 +1699,10 @@
             4,
             10,
             12,
-            15,
-            27,
-            28,
-            42,
-            53
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1739,11 +1714,10 @@
             4,
             10,
             12,
-            15,
-            27,
-            28,
-            42,
-            53
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1756,11 +1730,10 @@
             4,
             10,
             12,
-            15,
-            27,
-            28,
-            42,
-            53
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1773,19 +1746,10 @@
             4,
             10,
             12,
-            15,
-            27,
-            28,
-            42,
-            53
-          ]
-        },
-        {
-          "name": "DEEPSEEK_API_KEY",
-          "about": "Key of DeepSeek",
-          "secret": true,
-          "used": [
-            12
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1798,14 +1762,6 @@
           ]
         },
         {
-          "name": "BRAVE_SEARCH_API_KEY",
-          "about": "Key of Brave Search, a second way to search the web",
-          "secret": true,
-          "used": [
-            12
-          ]
-        },
-        {
           "name": "AGENT_MODEL",
           "about": "Fixes the model that answers",
           "also": "Leave this empty. While it is set, Settings > Model has no effect.",
@@ -1814,11 +1770,11 @@
             0,
             4,
             10,
-            15,
-            27,
-            28,
-            42,
-            53
+            12,
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1831,11 +1787,11 @@
             1,
             4,
             10,
-            15,
-            27,
-            28,
-            42,
-            53
+            12,
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1847,11 +1803,11 @@
             0,
             4,
             10,
-            15,
-            27,
-            28,
-            42,
-            53
+            12,
+            24,
+            25,
+            39,
+            50
           ]
         },
         {
@@ -1881,10 +1837,10 @@
             4,
             9,
             10,
-            11,
             12,
-            13,
-            15,
+            22,
+            23,
+            24,
             25,
             26,
             27,
@@ -1900,15 +1856,12 @@
             37,
             38,
             39,
-            40,
             41,
             42,
-            44,
-            45,
-            46,
-            51,
-            52,
-            53
+            43,
+            48,
+            49,
+            50
           ]
         },
         {
@@ -1924,11 +1877,11 @@
             4,
             9,
             10,
-            11,
             12,
-            13,
-            15,
-            20,
+            17,
+            22,
+            23,
+            24,
             25,
             26,
             27,
@@ -1944,15 +1897,12 @@
             37,
             38,
             39,
-            40,
             41,
             42,
-            44,
-            45,
-            46,
-            51,
-            52,
-            53
+            43,
+            48,
+            49,
+            50
           ]
         },
         {
@@ -1969,12 +1919,15 @@
             5,
             7,
             10,
+            11,
+            12,
+            13,
             14,
             15,
             16,
-            17,
             18,
             19,
+            20,
             21,
             22,
             23,
@@ -2004,10 +1957,7 @@
             47,
             48,
             49,
-            50,
-            51,
-            52,
-            53
+            50
           ]
         },
         {
@@ -2033,167 +1983,6 @@
           "used": [
             6,
             9
-          ]
-        },
-        {
-          "name": "RUST_ENGINE",
-          "about": "Which version of a working runs, Python or the new Rust one, as sale=python,stock=rust. Empty: as set in the code",
-          "secret": false,
-          "used": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            10,
-            14,
-            15,
-            16,
-            17,
-            18,
-            19,
-            21,
-            22,
-            23,
-            24,
-            25,
-            26,
-            27,
-            28,
-            35,
-            37,
-            38,
-            40,
-            41,
-            43,
-            44,
-            45,
-            46,
-            47,
-            48,
-            49,
-            50,
-            51,
-            52,
-            53
-          ]
-        },
-        {
-          "name": "RUST_SHADOW",
-          "about": "Compare the new Rust version of the workings after each run",
-          "choices": [
-            {
-              "value": "1",
-              "label": "Yes"
-            },
-            {
-              "value": "0",
-              "label": "No"
-            }
-          ],
-          "secret": false,
-          "usual": "1",
-          "used": [
-            1,
-            2,
-            3,
-            5,
-            10,
-            14,
-            15,
-            16,
-            17,
-            18,
-            19,
-            21,
-            22,
-            23,
-            24,
-            25,
-            26,
-            27,
-            28,
-            40,
-            41,
-            43,
-            44,
-            45,
-            46,
-            47,
-            48,
-            49,
-            50,
-            51,
-            52,
-            53
-          ]
-        },
-        {
-          "name": "MYNTRA_SHADOW",
-          "about": "Compare the new Rust version of the workings after each run",
-          "choices": [
-            {
-              "value": "1",
-              "label": "Yes"
-            },
-            {
-              "value": "0",
-              "label": "No"
-            }
-          ],
-          "secret": false,
-          "usual": "1",
-          "used": [
-            29,
-            30,
-            31,
-            32,
-            33,
-            34,
-            35,
-            36,
-            37,
-            38,
-            39,
-            44
-          ]
-        },
-        {
-          "name": "AJIO_TAT_SHADOW",
-          "about": "Compare the new Rust version of the workings after each run",
-          "choices": [
-            {
-              "value": "1",
-              "label": "Yes"
-            },
-            {
-              "value": "0",
-              "label": "No"
-            }
-          ],
-          "secret": false,
-          "usual": "1",
-          "used": [
-            4
-          ]
-        },
-        {
-          "name": "AJIO_TAT_SHADOW_LIVE",
-          "about": "Compare AJIO TAT's OMSGuru searches too, with a second OMSGuru login",
-          "choices": [
-            {
-              "value": "0",
-              "label": "No"
-            },
-            {
-              "value": "1",
-              "label": "Yes"
-            }
-          ],
-          "secret": false,
-          "usual": "0",
-          "used": [
-            4
           ]
         }
       ]

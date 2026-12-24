@@ -4,9 +4,6 @@ on:
   # The daily run (5:30 PM IST) is started by the Telegram bot's Cloudflare cron (worker/src/worker.js).
   workflow_dispatch:
     inputs:
-      replay_run:
-        description: "run id of an earlier run: compare only the Rust run on its recorded Python answers (sends nothing)"
-        default: ""
       days:
         description: "OMSGuru window: today plus N previous days (1 = yesterday + today)"
         default: ""
@@ -31,8 +28,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180   # a rebuild from far back (days=80) reads months of orders
     env:
-      REPLAY_RUN: ${{ inputs.replay_run }}   # scripts/github/ci_run.sh replay
-      GH_TOKEN: ${{ github.token }}
       TZ: Asia/Kolkata
       RUN_MODE: github-actions
       # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
@@ -100,22 +95,9 @@ jobs:
       AJIO_PICKUP_FORM_URL: ${{ secrets.AJIO_PICKUP_FORM_URL }}
       AJIO_PICKUP_FORM_QUESTIONS: ${{ secrets.AJIO_PICKUP_FORM_QUESTIONS }}
       IN_ORDERS: ${{ inputs.orders }}
-      # Rust shadow (rust/docs/ajio-tat.md): the Python run records its inputs and answers (output/ajio_tat/shadow),
-      # then the prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the
-      # run. Off when the repo variable AJIO_TAT_SHADOW is 0. AJIO_TAT_SHADOW_LIVE=1 also reads the open pickups'
-      # OMSGuru searches again, side by side (a second OMSGuru login: off unless set).
-      AJIO_TAT_SHADOW: ${{ vars.AJIO_TAT_SHADOW || '1' }}
-      AJIO_TAT_SHADOW_LIVE: ${{ vars.AJIO_TAT_SHADOW_LIVE }}
-      # which engine runs the bot (scripts/github/engine.conf; this repo variable overrides a line, e.g. ajio-tat=python).
-      # The whole Rust run (rust/docs/production.md) uses the binary the rust-shadow step downloads; its rehearsal compares
-      # with the shadow bundle above, so it needs AJIO_TAT_SHADOW on.
-      RUST_ENGINE: ${{ vars.RUST_ENGINE }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/rust-shadow
-        if: env.AJIO_TAT_SHADOW == '1'
-        continue-on-error: true   # no binary = no shadow compare; the Python run goes on as before
       - name: Run report
         run: |
           set --

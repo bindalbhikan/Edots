@@ -41,16 +41,9 @@ jobs:
       GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
       AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
       IN_DATE: ${{ inputs.date }}
-      # Rust shadow (rust/docs/myntra.md): the Python run records its inputs and answers (output/shadow/), then the
-      # prebuilt Rust `edots-ops` reruns the rules on them and compares; it sends nothing and never fails the run.
-      # Off when the repo variable MYNTRA_SHADOW is 0.
-      MYNTRA_SHADOW: ${{ vars.MYNTRA_SHADOW || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/rust-shadow
-        if: env.MYNTRA_SHADOW == '1'
-        continue-on-error: true
       - name: Fetch the reports
         run: |
           set --

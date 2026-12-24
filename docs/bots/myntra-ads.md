@@ -49,5 +49,3 @@ and the dashboard's Ads tab (`myntra_ads`). Read only: nothing is changed on Myn
   "Forbidden:Unauthorized") fails the run with a Telegram message asking for a new one. The bot never signs out.
 * First run 9 Dec 2026 (local, test): 1 of 3 ad accounts with spend, 449 styles (all matched in the MasterSheet),
   30-day spend ₹75,472 = the account summary, styles = campaigns.
-* **Rust shadow** (14 Dec 2026, `rust/docs/myntra.md`): the Rust port (`crates/ops-myntra/src/ads.rs`) rebuilds the style rows and their ACTION, every sheet of the workbook and the summary from what the Ads API gave, compared cell by cell. It sends nothing and never fails the run; the
-  public log shows counts only, the differences are in the encrypted output.

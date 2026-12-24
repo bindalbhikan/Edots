@@ -45,14 +45,14 @@ def test_only_the_checked_change_the_owner_looked_at_goes_live():
 
 
 def test_githubs_path_filters():
-    assert L.fits("edots/**", "edots/crates/a/b.rs") and not L.fits("edots/**", "edots2/a")
+    assert L.fits("worker/**", "worker/src/a/b.js") and not L.fits("worker/**", "worker2/a")
     assert L.fits("src/edots/workings/myntra_*/**", "src/edots/workings/myntra_tat/pipeline.py")
     assert not L.fits("src/*/x.py", "src/a/b/x.py") and L.fits("run.py", "run.py") and not L.fits("run.py", "runxpy")
 
 
 def test_what_a_merged_change_starts():
     workflows, targets = L.followers(["src/edots/workings/sale/pipeline.py", "docs/bots/sale.md"], TRIGGERS)
-    assert {"tests.yml", "lint.yml", "docs-sync.yml", "rust.yml"} == set(workflows) and targets == []
+    assert {"tests.yml", "lint.yml", "docs-sync.yml"} == set(workflows) and targets == []
     workflows, targets = L.followers(["worker/agent.js", "services/app_api/migrations/0099_x.sql", "dashboard/web/main.tsx"], TRIGGERS)
     assert targets == ["migrations", "app-api", "worker", "dashboard"] and "flutter-app.yml" not in workflows
     # shared code: every part built from it; tests and pages of docs are no part of any

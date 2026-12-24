@@ -4,12 +4,11 @@ The eDots app's eDots screens (phase 4) talk to these routes. They sit on the ap
 the same base and the same `Authorization: Bearer <app session token>` as every other app route) under
 `/api/edots/`. The app API (`services/app_api/src/edots.ts`) checks the user's permissions and forwards, through the
 `OPS` service binding with the worker's token, to the Telegram worker's D1-backed `/api/edots/*` routes
-([interfaces.md](interfaces.md), `worker/edots.js`) and to its private app chat and approval routes
-(`worker/agent.js` `/api/app/chat`, `/api/app/chat/history`, `/api/app/decide`). Once the eDots core is hosted
-(`edots-cli serve`), routes that need it move there.
+(listed at the top of `worker/edots.js`) and to its private app chat and approval routes
+(`worker/agent.js` `/api/app/chat`, `/api/app/chat/history`, `/api/app/decide`).
 
-The Rust core thread owns the server side. If a route here and the core's own routes differ, the core wins and
-this page, `services/app_api/src/edots.ts` and `apps/edots_app/lib/src/edots/http_client.dart` are updated to match.
+The multi-agent harness that filled the task board is gone (24 Dec 2026, [README.md](README.md)): the task, agent and model
+order routes still answer, with what was saved before; the chat answers come from the Python agent.
 
 The app uses the real routes by default. The in-memory sample client
 (`apps/edots_app/lib/src/edots/mock_client.dart`) is used only when the app is built with
@@ -18,9 +17,9 @@ The app uses the real routes by default. The in-memory sample client
 
 ## Conventions
 
-- The app API forwards to the worker routes of [interfaces.md](interfaces.md) (`/api/edots/tasks`, `approvals`,
-  `profiles`, `priority/<tier>`) with the service binding, and passes the core's JSON through unchanged where it can:
-  field names are the Rust field names of `edots_core::model` (`Task`, `Step`, `RunRecord`, `Approval`,
+- The app API forwards to the worker routes of `worker/edots.js` (`/api/edots/tasks`, `approvals`,
+  `profiles`, `priority/<tier>`) with the service binding, and passes their JSON through unchanged where it can
+  (`Task`, `Step`, `RunRecord`, `Approval`,
   `AgentProfile`, `Priority`). The objects below show the fields the app reads; it also accepts the alternatives noted.
 - JSON in and out, `snake_case` keys. Times are Unix seconds (the core's `i64`); ISO 8601 strings are accepted too.
 - Errors: a non-2xx status with `{"error": "<plain sentence for the user>"}`.
@@ -101,9 +100,7 @@ The app uses the real routes by default. The in-memory sample client
   into a `user` message and, once answered, an `edots` message (id `<request id>:a`, with the answer's `files` as an
   extra the screens do not show yet). A message's `task_id` and `approval_ids` are filled when eDots made a task for
   that request (task `chat` = `app:<user>:<request id>`) and its pending approvals. `after` returns the messages after that
-  id (all when the id is unknown). The worker follows `EDOTS_MODE`: in shadow the Python agent (`agent-chat.yml`)
-  answers and eDots's shadow task is not linked (its chat starts `edots-shadow:`); in live eDots answers and its task
-  is linked. `task_id` in the `POST` body is
+  id (all when the id is unknown). The Python agent (`agent-chat.yml`) answers. `task_id` in the `POST` body is
   accepted but not passed on (the app chat has no task thread yet).
 - **Tasks**: `GET tasks` lists up to 100 (worker `GET tasks?status=&limit=100`); the task page adds `agents` (the
   sub-agents that wrote steps, without `coordinator`), `files: []` on each run and `decided_by: null` on each approval.
@@ -117,7 +114,7 @@ The app uses the real routes by default. The in-memory sample client
   pending, past its `expires`, already decided or not a real approval card (a shadow id); `404` when it is not on the
   board. `decided_by` is the deciding user's name in the answer only (the board does not keep it).
 - **AI priority**: `GET` reads the worker's `priority/<tier>` for each tier; a tier with none saved shows the core's
-  default order (`edots-core` `default_priority`: `tiny` local first, `strong` only deepseek, openai, anthropic).
+  default order (`tiny` local first, `strong` only deepseek, openai, anthropic).
   Besides `revision` (the sum of the tiers' revisions, which changes whenever any tier changes) the answer has
   `revisions: {"fast": 1, "smart": 0, ...}`; `PUT` must carry the tier's own revision from `revisions`, the one the
   worker checks (`409` with `revision` = that tier's current one). At least one provider must stay on. Providers:
@@ -126,7 +123,7 @@ The app uses the real routes by default. The in-memory sample client
   that was not refused, and always for cloudflare (Workers AI through the worker) and local (the laptop's
   llama-server), which need none; keys kept only as GitHub secrets (openrouter, deepseek) are not seen here, so
   they show `has_key: false`. `resting_until`: when every usable key of the provider is resting, the earliest end.
-- **Agents**: `GET` lists the 7 built-in sub-agents (`edots-core` `builtin_agents`, copied in `src/edots.ts`; a test
+- **Agents**: `GET` lists the 7 built-in sub-agents (in `src/edots.ts`; a test
   checks the names) with the owner's saved rows (worker `GET profiles`) on top, then the owner's own agents; `tools`
   is the sub-agent tool registry, `portals` ajio, myntra, flipkart, omsguru, `actions` the actions of `agent.toml`.
   `POST` makes the key from the name (lower case, other characters to `_`, 2 to 32 characters, starting with a
@@ -139,5 +136,4 @@ The app uses the real routes by default. The in-memory sample client
   API, which is not hosted yet.
 
 The default provider order, for a fresh install, is Groq, Gemini (`google`), OpenRouter, Cloudflare Workers AI, then
-NVIDIA, DeepSeek, OpenAI, Anthropic, local (`edots-core` `DEFAULT_PRIORITY`; `agent.toml` [edots.model] `priority`
-can change it). The owner's order replaces it per tier.
+NVIDIA, DeepSeek, OpenAI, Anthropic, local (the default order). The owner's order replaces it per tier.

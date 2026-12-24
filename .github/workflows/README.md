@@ -101,7 +101,7 @@ the AI agent: Telegram chat, checking every bot run, code changes and fixes (the
 | Watch runs + work schedule | `agent-watch.yml` |
 | AI fix on failure (opens a PR) | `ci-fix.yml` |
 | Code change (opens a PR) | `code-change.yml` |
-| eDots scrape public pages (Scrapling, by recipe; eDots's `scrape` tool or by hand, docs/edots/tools.md) | `edots-scrape.yml` |
+| eDots scrape public pages (Scrapling, by recipe, by hand; scripts/scrape/README.md) | `edots-scrape.yml` |
 
 ## Dev
 code checks, docs, the app build, Cloudflare deploy and branch cleanup (not bots).
@@ -111,11 +111,8 @@ code checks, docs, the app build, Cloudflare deploy and branch cleanup (not bots
 | Delete AI branches | `branch-cleanup.yml` |
 | Cloudflare deploy | `cloudflare-deploy.yml` |
 | Docs sync | `docs-sync.yml` |
-| eDots checks | `edots.yml` |
 | App build (Flutter) | `flutter-app.yml` |
 | Lint | `lint.yml` |
-| Rust checks | `rust.yml` |
-| Rust release | `rust-release.yml` |
 | Tests | `tests.yml` |
 
 Started by another workflow:
@@ -123,4 +120,3 @@ Started by another workflow:
 - `business-report.yml` after `portal-reports.yml` and `returns.yml`.
 - `ci-fix.yml` after a failed AJIO SPF, Myntra SPF or business report run.
 - `docs-sync.yml`, `tests.yml`, `lint.yml`, `flutter-app.yml` on a push.
-- `rust.yml` on a push or PR that changes `rust/`; `rust-release.yml` on a push to main that changes `rust/` (or by hand).

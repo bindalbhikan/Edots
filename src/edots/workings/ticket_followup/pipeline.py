@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from ..portals.myntra import ACCOUNTS as MYNTRA_ACCOUNTS  # the one account list
 import argparse
-import logging
 import tempfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -27,9 +26,8 @@ from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import env, num
 from ..core.drive import agent_folder
-from ..core import clients, rust_shadow
+from ..core import clients
 
-log = logging.getLogger("bindal.ticket_followup")
 
 MASTER, SHEET = "TICKET MASTER.xlsx", "TICKET FOLLOWUP SHEET.xlsx"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -70,7 +68,6 @@ def myntra_rows(account: str, today: date) -> list[dict]:
     from ..return_analysis.sources import myntra_portal
     portal = myntra_portal(account)
     tickets = portal.spf_tickets()
-    _note("myntra", lambda: {"account": account, "tickets": [{k: t.get(k) for k in MYNTRA_FIELDS} for t in tickets]})
     mp.save_to_worker(env, portal.cookies(), account)
     out = []
     for t in tickets:
@@ -87,7 +84,6 @@ def ajio_rows(client, today: date) -> list[dict]:
     out = []
     start = today - timedelta(days=365 * AJIO_YEARS_BACK)
     tickets = list(client.ticket_list(start, today))
-    _note("ajio", lambda: {"window": [start, today], "tickets": [{k: t.get(k) for k in AJIO_FIELDS} for t in tickets]})
     for t in tickets:
         kind, sub = str(t.get("ticketType") or "").strip().upper(), str(t.get("subCategory") or "")   # the portal's case varies
         status, raised = str(t.get("status") or ""), _day(t.get("createdDate"))
@@ -100,47 +96,6 @@ def ajio_rows(client, today: date) -> list[dict]:
 
 
 Row = dict
-
-# what the Rust shadow keeps of each portal answer (rust/docs/shadows.md)
-MYNTRA_FIELDS = ("ticketId", "issueCategory", "orderId", "status", "createdOn", "lastModifiedOn")
-AJIO_FIELDS = ("ticketId", "ticketType", "subCategory", "subject", "orderId", "status", "createdDate", "lastUpdatedOn")
-
-
-def _note(key: str, value) -> None:
-    """Append `value` (or what `value()` gives) to the run's shadow bundle under `key` (core/rust_shadow.py); never
-    stops the run."""
-    rec = rust_shadow.rec()
-    if not rec.on:
-        return
-    try:
-        rec.add(key, value() if callable(value) else value)
-    except Exception as exc:  # noqa: BLE001 - recording never stops the run
-        log.warning("Shadow bundle: %s not recorded (%s)", key, exc)
-
-
-def _detail(ticket) -> dict | None:
-    """What due_followup and the closed check read of a ticket's detail."""
-    if not ticket:
-        return None
-    return {"status": ticket.get("status"), "createdDate": ticket.get("createdDate"),
-            "comments": [{k: c.get(k) for k in ("authorType", "authorId", "createdAt")} for c in ticket.get("comments") or []]}
-
-
-def _books(paths: list[Path]) -> dict:
-    """The sheets the run wrote, read back: every cell (header included) and each column's width."""
-    from openpyxl import load_workbook
-    out = {}
-    for path in paths:
-        wb = load_workbook(path)
-        for ws in wb.worksheets:
-            widths = [None] * ws.max_column
-            for dim in ws.column_dimensions.values():      # columns of one width come as one range
-                for i in range(dim.min or 1, (dim.max or 0) + 1):
-                    if i <= len(widths):
-                        widths[i - 1] = dim.width
-            out[ws.title] = {"rows": [list(r) for r in ws.iter_rows(values_only=True)], "widths": widths}
-        wb.close()
-    return out
 
 
 def _s(v) -> str:
@@ -177,16 +132,12 @@ def follow_up(client, master: list[Row], today: date, dry: bool) -> tuple[list[s
             and r["CHECKED ON"] == f"{today}" and (age := _number(r["AGE DAYS"])) is not None and age <= most]
     done, problems = [], []
     now = datetime.now()
-    rec = rust_shadow.rec()
-    rec.put("now", now)
-    _note("seller", lambda: str(client.seller_id))
     cap = int(num("TICKET_OTHER_CAP", 10))
     for tid in (_s(r["TICKET ID"]) for r in todo):
         if len(done) >= cap:
             break
         try:
             ticket = client.ticket_detail(tid)
-            _note("details", lambda: {"tid": tid, "ticket": _detail(ticket)})
             if not ticket:
                 problems.append(f"AJIO {tid}: not read")
             elif str(ticket.get("status") or "").upper() in AJIO_CLOSED:
@@ -196,7 +147,6 @@ def follow_up(client, master: list[Row], today: date, dry: bool) -> tuple[list[s
                     client.comment(tid, FOLLOWUP_TEXT)
                 done.append(tid)
         except Exception as exc:  # noqa: BLE001 - one ticket never stops the others
-            _note("details", {"tid": tid, "error": str(exc)})
             problems.append(f"AJIO {tid}: {str(exc).splitlines()[0][:100]}")
     return done, problems
 
@@ -280,37 +230,27 @@ def write_master(master: list[Row], path: Path) -> list[Row]:
 
 
 def run(args) -> int:
-    rec = rust_shadow.start("ticket-followup")
     today = date.today()
     work = Path(tempfile.mkdtemp(prefix="ticket_followup_"))
     root = agent_folder()
     got = root.download(MASTER, work / "old_master.xlsx")
     old = _rows(got, "ALL", COLS) if got else []
-    rec.settings("TICKET_OTHER_MAX_DAYS", "TICKET_OTHER_CAP", "TICKET_FOLLOWUP_HOURS")
-    rec.put("today", today)
-    rec.put("dry_run", bool(args.dry_run))
-    rec.put("no_upload", bool(args.no_upload))
-    rec.put("accounts", list(ACCOUNTS))
-    rec.put("old", old)
 
     fresh, problems, client = [], [], None
     for account in ACCOUNTS:
         try:
             fresh += myntra_rows(account, today)
         except Exception as exc:  # noqa: BLE001 - a failed source keeps its last rows and is named
-            _note("myntra", {"account": account, "error": str(exc)})
             problems.append(f"Myntra {account}: not read, last known rows kept ({str(exc).splitlines()[0][:90]})")
     try:
         client = clients.ajio()
         fresh += ajio_rows(client, today)
     except Exception as exc:  # noqa: BLE001
         client = None
-        _note("ajio", {"error": str(exc)})
         problems.append(f"AJIO: not read, last known rows kept ({str(exc).splitlines()[0][:90]})")
     if not fresh:
         raise RuntimeError("no portal could be read: " + "; ".join(problems))
     master = merge(old, fresh)
-    rec.put("fresh", fresh)
 
     done, bad = follow_up(client, master, today, args.dry_run or args.no_upload) if client else ([], [])
     problems += bad
@@ -318,9 +258,6 @@ def run(args) -> int:
         for r in master:
             if r["PORTAL"] == "AJIO" and _s(r["TICKET ID"]) in done:
                 r["LAST FOLLOW-UP"] = f"{today}"
-    rec.put("done", done)
-    rec.put("problems", problems)
-    rec.put("master", master)
 
     # read last, as the portals take minutes: a row the owner adds meanwhile is kept. A row with no ticket id is the owner's too.
     got = root.download(SHEET, work / "old_sheet.xlsx")
@@ -329,15 +266,6 @@ def run(args) -> int:
     master_file, sheet_file = work / MASTER, work / SHEET
     summary = write_master(master, master_file)
     _write(sheet_file, [("Sheet1", SHEET_COLS, sheet)])
-    rec.put("hand", hand)
-    rec.put("sheet", sheet)
-    rec.put("hand_open", hand_open)
-    rec.put("summary", summary)
-    if rec.on:
-        try:
-            rec.put("books", _books([master_file, sheet_file]))
-        except Exception as exc:  # noqa: BLE001 - recording never stops the run
-            log.warning("Shadow bundle: workbooks not recorded (%s)", exc)
 
     lines = [f"🎫 <b>Ticket follow-up</b> {today}", ""]
     for r in summary:
@@ -349,21 +277,16 @@ def run(args) -> int:
     lines += [f"❌ {telegram.esc(x)}" for x in problems[:12]]
     if args.no_upload:
         lines.append("\n<i>test run: Drive not changed</i>")
-        rec.put("text", "\n".join(lines))
-        rec.save()
         out = Path("output/ticket_followup")
         out.mkdir(parents=True, exist_ok=True)
         for f in (master_file, sheet_file):
             (out / f.name).write_bytes(f.read_bytes())
         print("\n".join(lines))
         return 0
-    rec.save()          # before the uploads: a failed upload still leaves the rules' answers to compare
     root.put(master_file, XLSX)
     root.put(sheet_file, XLSX)
     lines.append(f"\n<i>Drive AGENT WORK: {MASTER}, {SHEET}</i>")
     text = "\n".join(lines)
-    rec.put("text", text)
-    rec.save()
     print(text) if args.no_telegram else telegram.send(text)
     return 0
 

@@ -20,7 +20,7 @@ from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import env, output_dir
 from ..core.drive import DriveFolder
-from ..core import clients, rust_shadow
+from ..core import clients
 
 log = logging.getLogger("bindal.ajio_ads")
 
@@ -90,18 +90,7 @@ def summary_text(rows: list[list], start: date, end: date, n: int) -> str:
                       "📁 Drive: AGENT WORK / AJIO / Ajio Ads Gap Working / output"])
 
 
-LEDGER_FIELDS = ("DT", "DOCDATE", "AMOUNT", "TEXT", "VENDORCODE")
-
-
 def run(args) -> int:
-    rec = rust_shadow.start("ajio-ads")
-    try:
-        return _run(args, rec)
-    finally:
-        rec.save()
-
-
-def _run(args, rec: rust_shadow.Recorder) -> int:
     if not env("AJIO_ADS_FOLDER_ID"):
         raise RuntimeError("AJIO_ADS_FOLDER_ID (Drive folder AJIO/Ajio Ads Gap Working) not set")
     today = date.today()
@@ -119,18 +108,12 @@ def _run(args, rec: rust_shadow.Recorder) -> int:
     engine = importlib.reload(engine)             # picks up AJIO_ADS_DIR
     engine.main()
     report = Path(engine.TARGET)
-    if rec.on:      # what the report's rules read (the statement as the engine sees it), for the Rust shadow
-        rec.put("ledger", [{k: r.get(k) for k in LEDGER_FIELDS} for r in engine.read_sheet(engine.latest_statement())])
     (output_dir("ajio_ads") / REPORT_NAME).write_bytes(report.read_bytes())
     if not args.no_upload:
         out.put(report, XLSX)
     table = report_table(report)
     text = summary_text(table, start, end, n)
     months = month_rows(table)
-    rec.put("period", {"start": start, "end": end, "lines": n})
-    rec.put("table", table)
-    rec.put("text", text)
-    rec.put("months", months)
     if args.no_telegram:
         print(text)
     else:

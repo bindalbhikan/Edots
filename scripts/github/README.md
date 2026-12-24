@@ -33,5 +33,4 @@ options as `python run.py <bot>`). Nothing to run by hand. A new workflow must u
 
 `ci_run.sh` runs the bot under `measure_run.py`, which adds one line to the public log: wall time, CPU,
 time spent waiting and peak memory (no data, only numbers; on the office PC, Windows, the wall time only). `run_measures.py --since YYYY-MM-DD [--logs]`
-turns those lines and GitHub's step times into a table per bot (`rust/docs/phase-0.md`).
-
+turns those lines and GitHub's step times into a table per bot.

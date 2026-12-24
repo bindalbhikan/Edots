@@ -11,9 +11,8 @@ app id included. This page lists what was renamed and the names that still need 
 | App id | `com.bindal.edots` (Android, iOS, macOS, Linux); Kotlin package `com.bindal.edots`; Dart package `edots_app` in `apps/edots_app/`; method channels `edots/*`; a new signing key in Drive `AGENT WORK/EDOTS APP KEY`; builds in `AGENT WORK/EDOTS APP` |
 | App release files | `eDots.apk`, `eDots-Windows.zip`, `eDots-macOS.zip`, `eDots-Linux.tar.gz` |
 | Telegram menu, alerts, report notes, agent prompts | eDots |
-| Python package | `src/edots/` (`from edots ...`); its command is `edots-py` (`edots` is the Rust eDots binary) |
-| Rust workings | crates `rust/crates/ops-*` (`ops_core`, `ops_portals` ...); the binary is `edots-ops` (`edots-ops run <bot>`), released as `edots-ops-<target>.zip` |
-| Variables | every `ULTRON_*` is `EDOTS_*` (`EDOTS_RUST`, `EDOTS_RUST_LIVE`, `EDOTS_OUTPUT`, `EDOTS_ROOT` ...) |
+| Python package | `src/edots/` (`from edots ...`); its command is `edots-py` |
+| Variables | every `ULTRON_*` is `EDOTS_*` (`EDOTS_OUTPUT`, `EDOTS_ROOT` ...) |
 | Data folder on a PC | `%LOCALAPPDATA%\eDots` (`setup_pc.ps1` builds the venv there; an old `Ultron\output` moves over by itself once) |
 | App API sign-in name, internal account addresses | eDots, `<username>@users.edots.invalid` (D1 migration 0019) |
 | Docs, comments, Serena project | eDots |
@@ -30,4 +29,4 @@ app id included. This page lists what was renamed and the names that still need 
 | The old Android app `com.bindal.ultronphone` on phones | A new app id is a new app | **Owner:** install eDots, sign in, turn SMS only / Agent mode on again, then uninstall the old app |
 | SMS sheet row mark `ULTRON app` (`services/sms_sheet/Code.gs`) | Rows already in the sheet carry it; the script finds the agent's rows by it | Stays until the sheet's old rows no longer matter |
 | Applied D1 migration files, history records (`docs/BUG-REPORT-*`, `docs/Ultron-SOP.pdf`) | A migration never changes after it ran; the reports are records of their day | Stay |
-| `src/edots/core/paths.py`, `rust/crates/ops-core/src/paths.rs` | Name the old data folder once, to move its output over | Can go after every PC has run once |
+| `src/edots/core/paths.py` | Names the old data folder once, to move its output over | Can go after every PC has run once |

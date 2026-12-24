@@ -28,7 +28,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from ..core import dashboard, myntra_shadow, telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import env, output_dir
 from ..core.failures import CONNECT
@@ -36,7 +36,6 @@ from ..core.xlsx import ACCENT2_HEADER, write_sheets
 from ..portals import myntra_ads as ma
 
 log = logging.getLogger("bindal.myntra_ads")
-BOT = "myntra-ads"
 
 FOLDER = ("MYNTRA", "MYNTRA ADS")   # AGENT WORK/MYNTRA/MYNTRA ADS: a portal's working in its folder (owner, 11 Dec 2026)
 REPORT_NAME = "MYNTRA ADS REPORT.xlsx"
@@ -334,7 +333,6 @@ def workbook(path: Path, data: list[dict], styles: list[list], checks: list[str]
         note.insert(0, [f"Ad account: {data[0]['name']}"])
     sheets = [(name, [h for h in head if h not in drop],
                [[v for h, v in zip(head, row) if h not in drop] for row in rows]) for name, head, rows in sheets]
-    myntra_shadow.rec(BOT).put("sheets", [*sheets, ("CHECKS", ["NOTE"], note)])
     return write_sheets(path, [*sheets, ("CHECKS", ["NOTE"], note)], header_format=ACCENT2_HEADER, freeze=True,
                         autofilter=True, auto_width=True, date_format="dd-mm-yyyy")
 
@@ -422,30 +420,6 @@ def summary_text(data: list[dict], styles: list[list], checks: list[str], yday: 
 
 
 def run(args) -> int:
-    with myntra_shadow.recording(BOT) as rec:
-        return _run(args, rec)
-
-
-def _record(rec, data: list[dict], master: dict, stock: dict, thresholds, yday: date, checks: list[str],
-            styles: list[list], text: str) -> None:
-    """Rust shadow (rust/docs/myntra.md): what the accounts gave (without the login object), the master / stock of
-    their styles only, and what Python made."""
-    if not rec.on:
-        return
-    ids = {s["id"] for d in data for s in d["styles"]}
-    rec.put("yday", yday)
-    rec.put("thresholds", list(thresholds))
-    rec.put("master", [[i, {k: (master.get(i) or {}).get(k) for k in ("Brand", "MASTER STYLE CODE")}]
-                       for i in sorted(ids) if i in master])
-    rec.put("stock", [[i, stock[i]] for i in sorted(ids) if stock and i in stock])
-    rec.put("data", [{**{k: v for k, v in d.items() if k not in ("acc", "days")},
-                      "days": [[k, v] for k, v in d["days"].items()]} for d in data])
-    rec.put("checks", checks)
-    rec.put("styles", styles)
-    rec.put("text", text)
-
-
-def _run(args, rec) -> int:
     yday = date.today() - timedelta(days=1)
     thresholds = (_float("MYNTRA_ADS_MIN_ROI", 2.0), _float("MYNTRA_ADS_GOOD_ROI", 6.0),
                   _float("MYNTRA_ADS_NO_SALE_SPEND", 300.0))
@@ -479,7 +453,6 @@ def _run(args, rec) -> int:
         from ..core.drive import agent_folder
         agent_folder(*FOLDER, create=True).put(path, XLSX)
     text = summary_text(data, styles, checks, yday)
-    _record(rec, data, master, stock, thresholds, yday, checks, styles, text)
     if args.no_telegram:
         print(text)
     else:

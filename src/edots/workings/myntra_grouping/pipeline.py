@@ -53,7 +53,6 @@ from ..core.tables import clean_id, read_text_csv
 
 log = logging.getLogger("bindal.myntra_grouping")
 
-BOT = "myntra-grouping"
 FOLDER = ("MYNTRA", "LISTING GROUPING")
 SELLER_OF = {acc: str(pid) for acc, pid in MYNTRA_ACCOUNTS.items()}
 ACCOUNT_OF = {v: k for k, v in SELLER_OF.items()}
@@ -212,32 +211,6 @@ def run_status(args) -> int:
     return 0
 
 
-def _record(groups, styles, master, sales, inventory, cache, account_rows) -> None:
-    """Rust shadow (rust/docs/myntra.md): the inputs build_account_rows reads (the master, sales and inventory cut
-    to the SKUs and styles it can ask for) and the rows and pending groups Python made of them."""
-    from ..core import myntra_shadow
-    from . import engine as e
-    with myntra_shadow.recording(BOT) as rec:
-        if not rec.on:
-            return
-        sids = set(styles["style_id"].to_list()) | set(cache)
-        sids |= {c["styleId"] for r in cache.values() for c in r.get("colours", [])}
-        skus = {sku for _, g in groups for sku in g} | {r["SKU"] for rows in account_rows.values() for r in rows}
-        skus |= {master["style"][s] for s in sids if s in master["style"]}
-        finals = {master["final"].get(k, k) for k in skus}
-        rec.put("groups", [[c, g] for c, g in groups])
-        rec.put("styles", styles.select(e.Style._fields))
-        rec.put("final", [[k, master["final"][k]] for k in sorted(skus) if k in master["final"]])
-        rec.put("style", [[k, master["style"][k]] for k in sorted(sids) if k in master["style"]])
-        rec.put("sales", [[a, sid, n] for (a, sid), n in sales.items() if sid in sids])
-        rec.put("inventory", None if inventory is None else [[k, v] for k, v in inventory.items() if k in finals])
-        rec.put("cache", [[sid, bool(r.get("live")), r.get("color", ""), [c["styleId"] for c in r.get("colours", [])]]
-                          for sid, r in cache.items()])
-        rec.put("rows", [[a, [[r.get(c) for c in e.COLUMNS] for r in rows]] for a, rows in account_rows.items()])
-        rec.put("pending", [[a, [[uid, g["brand"], g["article"], g["style_ids"]]
-                                 for uid, g in e.pending_group_styles(rows).items()]] for a, rows in account_rows.items()])
-
-
 def run(args) -> int:
     if args.status:
         return run_status(args)
@@ -293,7 +266,6 @@ def run(args) -> int:
     report = work / "output" / f"GROUPING_ACCOUNT_WISE_{stamp}.xlsx"
     for rows in account_rows.values():
         e.pending_group_styles(rows)          # names on the rows the styles an upload cannot move
-    _record(groups, styles, master, sales, inventory, cache, account_rows)
     e.write_report(str(report), account_rows)
     e.write_portal_templates(account_rows, stamp)
 

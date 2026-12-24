@@ -1,7 +1,7 @@
 name: Agent - eDots scrape public pages
 
-# eDots's `scrape` tool (docs/edots/tools.md): reads public web pages with Scrapling's plain HTTP fetcher
-# (edots/scrape/scrape.py) and returns the recipe's fields as JSON, as an artifact of this run. Obeys robots.txt,
+# Started by hand (scripts/scrape/README.md): reads public web pages with Scrapling's plain HTTP fetcher
+# (scripts/scrape/scrape.py) and returns the recipe's fields as JSON, as an artifact of this run. Obeys robots.txt,
 # waits at least 3 seconds between pages of one site, fetches a page at most once a day, never logs in and uses none
 # of Scrapling's stealth or anti-bot features: a refusal or CAPTCHA stops work on that site and the run ends with
 # exit code 3 (reported, not retried). No secret is used.
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       recipe:
-        description: "Recipe: a file under edots/scrape/recipes/ (for example example.json) or the recipe JSON itself"
+        description: "Recipe: a file under scripts/scrape/recipes/ (for example example.json) or the recipe JSON itself"
         required: true
         default: "example.json"
       task_id:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r edots/scrape/requirements.txt
+      - run: pip install -r scripts/scrape/requirements.txt
       - name: Day cache (a page is fetched at most once a day)
         id: day
         run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
@@ -53,11 +53,11 @@ jobs:
             \{*) arg="$RECIPE" ;;
             *)
               name="$(basename -- "$RECIPE")"
-              arg="edots/scrape/recipes/$name"
-              if [ ! -f "$arg" ]; then echo "no recipe edots/scrape/recipes/$name"; exit 2; fi
+              arg="scripts/scrape/recipes/$name"
+              if [ ! -f "$arg" ]; then echo "no recipe scripts/scrape/recipes/$name"; exit 2; fi
               ;;
           esac
-          python edots/scrape/scrape.py --recipe "$arg" --out scrape-result.json --cache .scrape-cache | tee scrape-log.txt
+          python scripts/scrape/scrape.py --recipe "$arg" --out scrape-result.json --cache .scrape-cache | tee scrape-log.txt
           code=${PIPESTATUS[0]}
           {
             echo "### eDots scrape${TASK_ID:+ (task $TASK_ID)}"
