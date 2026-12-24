@@ -25,6 +25,7 @@ dashboard. Nothing is sent to a portal.
 
 The problems and amounts are the payment reconciliation's own (`payment_recon/recon.py`, `docs/bots/business-report.md`), on the business report's own order
 lines, so both say the same of an order. "Not paid, payout missing" is not here: look for the payout first.
+Returns the warehouse never received are not here either: `return-recon` lists them, and the orders master shows their last claim date.
 
 ## Sources
 

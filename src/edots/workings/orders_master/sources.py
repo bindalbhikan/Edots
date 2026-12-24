@@ -42,13 +42,14 @@ class Lines:
 @dataclass
 class Ours:
     """What we know of the portal's lines ourselves. None: the source was not read, so nothing is judged by it."""
-    masters: pl.DataFrame | None = None                 # SPF masters: KEY, BACK, TICKET, TICKET STATUS, OPENS, LAST
+    masters: pl.DataFrame | None = None                 # SPF masters: KEY, BACK, TICKET, TICKET STATUS, OPENS, LAST, CAME
     register: returns.Register | None = None
     first_grn: date | None = None
     tickets: pl.DataFrame | None = None                 # TICKET MASTER: ORDER, TICKET, TICKET STATUS, RAISED
 
 
-MASTER_SCHEMA = {"KEY": pl.Utf8, "BACK": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "OPENS": pl.Date, "LAST": pl.Date}
+MASTER_SCHEMA = {"KEY": pl.Utf8, "BACK": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "OPENS": pl.Date, "LAST": pl.Date,
+                 "CAME": pl.Date}
 TICKET_SCHEMA = {"ORDER": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "RAISED": pl.Date}
 
 
@@ -148,7 +149,8 @@ def _ticket(r: dict) -> tuple[str, str]:
 
 def myntra_masters(paths: list[Path]) -> pl.DataFrame:
     """The returns of the Myntra SPF masters, one row per order line (a later file's row wins). BACK: the master's FINAL RETURN
-    STATUS (final_status). OPENS / LAST: the days its loss can be claimed in; none for SJIT and FBM, claimed by other rules."""
+    STATUS (final_status). OPENS / LAST: the days its loss can be claimed in; none for SJIT and FBM, claimed by other rules. CAME: the day
+    the portal delivered it back."""
     from ..myntra_spf.pipeline import final_status, not_worked
     out = {}
     for path in paths:
@@ -157,7 +159,7 @@ def myntra_masters(paths: list[Path]) -> pl.DataFrame:
             made = return_sources.to_date(r.get("return_created_date"))
             opens = back or (made + timedelta(days=MYNTRA_WINDOW["from"]) if made else None)
             last = back + timedelta(days=MYNTRA_WINDOW["delivered"]) if back else made + timedelta(days=MYNTRA_WINDOW["to"]) if made else None
-            out[key] = (key, final_status(r), *_ticket(r), *((None, None) if not_worked(r) else (opens, last)))
+            out[key] = (key, final_status(r), *_ticket(r), *((None, None) if not_worked(r) else (opens, last)), back)
     return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
 
 
@@ -166,7 +168,8 @@ def ajio_masters(paths: list[Path]) -> pl.DataFrame:
     out = {}
     for path in paths:
         for key, r in ajio_master_rows(path):
-            out[key] = (key, ajio_result(r), *_ticket(r), None, None)
+            came = return_sources.to_date(r.get("Return Delivered Date")) or return_sources.to_date(r.get("Delivery Challan Date"))
+            out[key] = (key, ajio_result(r), *_ticket(r), None, None, came)
     return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
 
 

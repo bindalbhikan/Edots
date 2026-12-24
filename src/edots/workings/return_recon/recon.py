@@ -11,6 +11,8 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import date
 
+from ..core.config import num
+
 MISSING = "NOT RECEIVED"                    # delivered per the portal, in no register of ours: to look for, then to claim
 SHORT = "FEWER PIECES BOOKED"               # its AWB / order was booked in, with fewer pieces than came back
 LOST = "LOST PER PORTAL"                    # the portal itself says it was lost on the way back
@@ -73,6 +75,11 @@ class Register:
                 self.by_awb[awb].append(piece)
             if order_key(order):
                 self.by_order[order_key(order)].append(piece)
+
+
+def grace_days() -> int:
+    """How long the GRN of a piece delivered back to us may take (Flipkart, 9 Nov to 23 Dec 2026: 99 of 100 within 3 days)."""
+    return num("RETURN_RECON_GRACE_DAYS", 3)
 
 
 def clean_awb(value) -> str:

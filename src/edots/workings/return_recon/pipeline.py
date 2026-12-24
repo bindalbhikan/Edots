@@ -222,7 +222,7 @@ def run(args) -> int:
     kept = carried(old, returns, seen, masters)
 
     everything = returns + kept
-    recon.match(everything, register, today, int(num("RETURN_RECON_GRACE_DAYS", 3)))
+    recon.match(everything, register, today, recon.grace_days())
     ask_omsguru(client, everything)
     open_ = [r for r in everything if r.status != recon.RECEIVED]
     # a portal left out has no figures today: its kept rows are in the lists only

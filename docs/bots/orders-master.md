@@ -26,9 +26,10 @@ Numbers > Orders master on the dashboard. Nothing is sent to a portal.
   has it (only by the portal's word of today, not by an older saved report). AJIO gives a shipment date to orders that never left, so there a
   cancelled order stays cancelled.
 * **OUR STATUS**: RECEIVED by the warehouse's GRN lines (`ERP TO OMSGURU RETURN.xlsx`: the order, or for Myntra and Flipkart the AWB the piece came
-  back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when
-  a source that would know says so: the SPF master, or the GRN lines for a return made since their first day (August 2026), over 45 days after it was
-  made or 15 after the portal said it was delivered back. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
+  back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when a source that would know says so: the SPF master, or the GRN lines for a
+  piece that came back since their first day (August 2026). It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
+  SPF masters): over `RETURN_RECON_GRACE_DAYS` (3) days ago, as in `return-recon`, so both say the same. No such day known: 45 days after the
+  return was made, 15 when the portal says it is back. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
@@ -37,7 +38,10 @@ Numbers > Orders master on the dashboard. Nothing is sent to a portal.
   A return of which nobody knows whether it is back counts no cost, as in the P&L.
 * **CLAIM**: what for, the amount (a lost piece: what the portal took back for it), the last date and window, ticket, and CLAIM STATUS. A lost Myntra return is
   claimed within the SPF bot's days (7 after it was delivered back, else 60 to 120 after it was made); Flipkart's 7 days count from the settlement that
-  took the money back; AJIO has no last date we know of. TO CLAIM NOW counts only what is not raised and still open.
+  took the money back; AJIO has no last date we know of. TO CLAIM NOW counts only what is not raised and still open, in two parts: PAYMENT (not
+  paid, short paid, charged too much: the same claims as the daily `claims-due` list) and NOT RECEIVED (pieces the portal took the money back for that the
+  warehouse never got; not in that list). The SPF bots raise Myntra's and AJIO's lost returns; Flipkart's are raised by hand. A lost piece also
+  charged too much counts once, as not received.
 
 ## Sources
 

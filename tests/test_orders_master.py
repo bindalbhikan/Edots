@@ -45,7 +45,7 @@ def booked(*orders: str, sku: str = "KS-1-M") -> Register:
 
 
 def masters(*lines: tuple) -> pl.DataFrame:
-    return pl.DataFrame([(*x, *(None,) * (6 - len(x))) for x in lines], schema=sources.MASTER_SCHEMA, orient="row")
+    return pl.DataFrame([(*x, *(None,) * (len(sources.MASTER_SCHEMA) - len(x))) for x in lines], schema=sources.MASTER_SCHEMA, orient="row")
 
 
 def build(raw: pl.DataFrame, portal: str = "MYNTRA", **more) -> dict[str, dict]:
@@ -80,6 +80,15 @@ def test_without_the_grn_lines_no_piece_is_called_not_received_but_by_the_spf_ma
     assert {r["OUR STATUS"] for r in build(raw, register=None).values()} == {"RETURN NOT KNOWN"}
     d = build(raw, register=None, masters=masters(("a", "", "", ""), ("b", "Return Received", "", "")))
     assert (d["a"]["OUR STATUS"], d["b"]["OUR STATUS"]) == ("RETURN NOT RECEIVED", "RETURN RECEIVED")
+
+
+def test_the_warehouse_has_three_days_from_the_day_the_portal_delivered_a_piece_back():
+    raw = myntra([{"STORE ORDER ID": k, **RETURNED, "RETURN CREATED DATE": made, "RETURN PORTAL STATUS": "DELIVERED_TO_SELLER"} for k, made in (
+        ("just", at(1, 9)), ("late", at(14, 12)), ("no-day", at(14, 12)), ("since-grn", at(20, 7)))])
+    came = {"just": date(2026, 12, 21), "late": date(2026, 12, 20), "no-day": None, "since-grn": date(2026, 8, 5)}
+    m = masters(*((k, "", "", "", None, None, day) for k, day in came.items()))
+    assert {k: r["OUR STATUS"] for k, r in build(raw, masters=m).items()} == {
+        "just": "RETURN ON THE WAY", "late": "RETURN NOT RECEIVED", "no-day": "RETURN ON THE WAY", "since-grn": "RETURN NOT RECEIVED"}
 
 
 def test_an_order_on_its_way_whose_piece_is_booked_in_is_an_rto_only_by_todays_word_of_the_portal():
@@ -131,7 +140,8 @@ def test_a_claim_has_its_window_its_ticket_and_what_became_of_it():
     assert d["won"]["TICKET DATE"] == date(2026, 10, 1) and d["lost"]["CLAIM AMOUNT"] == 860.0 and d["paid"]["CLAIM PAID"] == 500.0
     s = pipeline.figures(rows.summary("MYNTRA", rows.build("MYNTRA", raw, TODAY, masters=m, tickets=t, register=booked(), first_grn=FIRST_GRN, costs=COSTS)))
     # only what can be claimed today; the rest has its own rows
-    assert (s["TO CLAIM NOW (PIECES)"], s["TO CLAIM NOW (KNOWN AMOUNT)"]) == (2, 300.0 + 860.0)
+    assert (s["TO CLAIM NOW: PAYMENT (PIECES)"], s["TO CLAIM NOW: PAYMENT (KNOWN AMOUNT)"]) == (1, 300.0)
+    assert (s["TO CLAIM NOW: NOT RECEIVED (PIECES)"], s["TO CLAIM NOW: NOT RECEIVED (KNOWN AMOUNT)"]) == (1, 860.0)
     assert (s["NOT RAISED: WINDOW NOT OPEN YET (PIECES)"], s["TOO LATE TO CLAIM (PIECES)"], s["COULD NOT BE RAISED (PIECES)"]) == (1, 1, 1)
     assert (s["TICKETS RAISED"], s["CLAIM MONEY RECEIVED"]) == (3, 500.0)
 
@@ -172,11 +182,14 @@ def test_a_flipkart_return_is_found_by_the_awb_it_came_back_on():
             "RETURN STATUS": "completed", "RETURN DATE": at(12, 9), "DELIVERED DATE": at(7, 9), "DISPATCHED DATE": at(4, 9), "CANCELLED DATE": None,
             "PAYMENT DATE": at(25, 9), "NEFT ID": "N", "MARKETPLACE FEE": -60.0, "REFUND": -900.0, "PROTECTION FUND": None, "NET SETTLEMENT": -60.0,
             "PAYMENT STATUS": "Settled"}
-    raw = pl.DataFrame([{**line, "ORDER ITEM ID": "11", "RETURN AWB": "RTr:FMPR1"}, {**line, "ORDER ITEM ID": "12", "RETURN AWB": "RTr:FMPR2"}])
+    raw = pl.DataFrame([{**line, "ORDER ITEM ID": "11", "RETURN AWB": "RTr:FMPR1", "RETURN BACK ON": date(2026, 9, 24)},
+                        {**line, "ORDER ITEM ID": "12", "RETURN AWB": "RTr:FMPR2", "RETURN BACK ON": date(2026, 9, 24)},
+                        {**line, "ORDER ITEM ID": "13", "RETURN AWB": "RTr:FMPR3", "RETURN BACK ON": date(2026, 12, 22)}])      # back 2 days ago
     reg = Register()
     reg.add(("fmpr1",), "", "KS-1-M", 1, date(2026, 9, 25))
     d = rows.build("FLIPKART", raw, TODAY, register=reg, first_grn=FIRST_GRN, costs=COSTS)
-    assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {"11": "RETURN RECEIVED", "12": "RETURN NOT RECEIVED"}
+    assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {
+        "11": "RETURN RECEIVED", "12": "RETURN NOT RECEIVED", "13": "RETURN ON THE WAY"}
 
 
 def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both(tmp_path):
@@ -211,6 +224,7 @@ def test_the_masters_and_the_ticket_sheet(monkeypatch, tmp_path):
     monkeypatch.setattr(sources, "myntra_master_rows", lambda path: iter([(r[0], dict(zip(head, r))) for r in rowsets]))
     seen = {r["KEY"]: r for r in sources.myntra_masters([tmp_path / "m.xlsx"]).iter_rows(named=True)}
     assert (seen["1"]["TICKET"], seen["1"]["TICKET STATUS"], seen["1"]["OPENS"], seen["1"]["LAST"]) == ("1234", "ACCEPT", date(2026, 9, 20), date(2026, 9, 27))
+    assert seen["1"]["CAME"] == date(2026, 9, 20) and seen["2"]["CAME"] is None
     assert (seen["2"]["TICKET"], seen["2"]["TICKET STATUS"], seen["2"]["OPENS"], seen["2"]["LAST"]) == ("", rows.NO_TICKET, date(2026, 11, 9), date(2027, 1, 8))
     assert (seen["3"]["TICKET"], seen["3"]["TICKET STATUS"]) == ("", "")
     path = write_sheets(tmp_path / "t.xlsx", [("ALL", ["PORTAL", "ORDER ID", "TICKET ID", "STATUS", "RAISED ON", "TYPE"], [

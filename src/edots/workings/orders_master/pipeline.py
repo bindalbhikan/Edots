@@ -27,6 +27,7 @@ from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import agent_folder
+from ..return_recon.recon import grace_days
 from . import rows, sources, workbook
 
 log = logging.getLogger("bindal.orders_master")
@@ -62,8 +63,8 @@ def rules(portal: str) -> list[tuple[str, str]]:
     """What the words of the sheets mean, for the NOTES sheet."""
     window = rows.recon.claim_days(portal)
     out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet."),
-           ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: made over {rows.BACK_DAYS} days ago, or "
-                          f"said to be delivered back over {rows.GRN_DAYS} days ago, and still not booked in. Not known: older than the GRN lines we have, and no "
+           ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: delivered back "
+                          f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and still not booked in. Not known: older than the GRN lines we have, and no "
                           "other source says. Piece back with us: booked in, though the portal still calls the order delivered or on its way."),
            ("PROFIT / LOSS", "Net received from the portal, less the product cost of a piece that is gone (delivered, not received or not picked up). A piece that is "
                              "back costs nothing. Pending: the money is not final yet. A return of which nobody knows whether it is back counts no cost."),
@@ -144,7 +145,8 @@ def message(made: dict[str, dict[int, pl.DataFrame]], links: dict[tuple[str, int
             lines += ["", f'<b><a href="{link}">{head}</a></b>' if link else f"<b>{head}</b>",
                       f"{n(f['TOTAL ORDERS'])} orders: {n(f[rows.DELIVERED])} delivered, {n(f[rows.RETURN])} customer return, {n(f[rows.RTO])} RTO, "
                       f"{n(f[rows.CANCELLED])} cancelled, {n(f[rows.TRANSIT])} in transit",
-                      f"Not received back: {n(lost)} · unpaid: {n(f['DELIVERED: ' + rows.UNPAID])} · to claim now: {n(f['TO CLAIM NOW (PIECES)'])}",
+                      f"Not received back: {n(lost)} · unpaid: {n(f['DELIVERED: ' + rows.UNPAID])}",
+                      f"To claim now: {n(f['TO CLAIM NOW: PAYMENT (PIECES)'])} for payment, {n(f['TO CLAIM NOW: NOT RECEIVED (PIECES)'])} not received",
                       f"Net {'profit' if net >= 0 else 'loss'} on finished orders: ₹{abs(net):,.0f}"]
     lines += ["", *(f"⚠️ {NAMES[p]} not read, its last file stays: {telegram.esc(why)}" for p, why in failed.items()),
               *(f"⚠️ {telegram.esc(x)}" for of in notes.values() for x in of)]

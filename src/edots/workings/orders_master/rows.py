@@ -10,8 +10,9 @@ never left, so there a cancelled order stays cancelled.)
 
 OUR STATUS: whether the piece is back with us, by the warehouse's GRN lines, the SPF masters and OMSGuru. A piece is NOT RECEIVED
 only when a source that would know says so: the SPF master, or the GRN lines for a return made since their first day. A return
-still on its way is ON THE WAY for BACK_DAYS days, and for GRN_DAYS once the portal says it was delivered back. Returns of SJIT, FBM and
-FBF orders go to the portal's own warehouse. NOT PICKED UP (AJIO): the courier never took the piece from the customer, so there is
+still on its way is ON THE WAY for BACK_DAYS days; one the portal delivered back, for the days the return reconciliation gives the
+warehouse to book it in (return_recon.grace_days), or GRN_DAYS from the return when the portal does not say which day. Returns of SJIT,
+FBM and FBF orders go to the portal's own warehouse. NOT PICKED UP (AJIO): the courier never took the piece from the customer, so there is
 nothing to come back and nothing to claim; its sale stays paid.
 
 PAYMENT STATUS and the payment claims are the payment reconciliation's (payment_recon/recon.py), so they agree with the daily claim list.
@@ -30,7 +31,7 @@ import polars.selectors as cs
 
 from ..business_report import pnl
 from ..payment_recon import recon
-from ..return_recon.recon import Register, Return, clean_awb, order_key, take
+from ..return_recon.recon import Register, Return, clean_awb, grace_days, order_key, take
 
 CANCELLED, RTO, DELIVERED, RETURN, TRANSIT = "CANCELLED BEFORE DISPATCH", "RTO", "DELIVERED", "CUSTOMER RETURN", "IN TRANSIT"
 SCENARIOS = (CANCELLED, RTO, DELIVERED, RETURN, TRANSIT)
@@ -55,7 +56,7 @@ TICKET_STATE = {"PAYMENT_COMPLETED": CLAIM_PAID, "ACCEPT": ACCEPTED, "INVOICE_IN
                 "WITHDRAWN": CLOSED, "CANCELLED": CLOSED, "CANCELED": CLOSED}
 
 BACK_DAYS = recon.RETURN_BACK_DAYS      # a return not back this long after it was made is not received
-GRN_DAYS = 15                           # the same, once the portal says it was delivered back to us
+GRN_DAYS = 15                           # the same, once the portal says it was delivered back to us but not which day
 TINY = 1.0                              # rupees: AJIO keeps 0.1 % TDS on a returned sale; that is no loss to look at
 
 
@@ -76,6 +77,7 @@ class Layout:
     claim: str                          # the claim money in the payment data
     money: tuple[tuple[str, tuple[str, ...]], ...]
     awbs: tuple[str, str] | None = None     # forward, return
+    came: str = ""                          # the day the portal delivered it back to us; Myntra's and AJIO's is in the SPF master
 
 
 LAYOUTS = {
@@ -92,7 +94,7 @@ LAYOUTS = {
         (("SALE VALUE", ("SALE VALUE",)), ("MARKETPLACE FEE", ("MARKETPLACE FEE",)), ("COMMISSION (IN FEE)", ("COMMISSION",)),
          ("SHIPPING (IN FEE)", ("SHIPPING FEE",)), ("RETURN SHIPPING (IN FEE)", ("REVERSE SHIPPING FEE",)), ("TCS + TDS", ("TCS", "TDS")),
          ("TAKEN BACK", ("REFUND",))),
-        ("", "RETURN AWB")),
+        ("", "RETURN AWB"), "RETURN BACK ON"),
     "AJIO": Layout(
         "CUST ORDER NO", "SELLER ORDER NO", "SELLER ORDER NO", "SELLER SKU", "PORTAL ORDER STATUS", "FULFILLMENT TYPE", (), "DELIVERED|PROCESSED|CREDIT",
         "RETURN STATUS", ("SHIPMENT DATE", "SHIPMENT DATE"), "SELLER INVOICE NO", "",
@@ -175,12 +177,14 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
         _text(raw, at.house).str.to_uppercase().is_in(list(at.houses)).alias("_HOUSE"),
         _text(raw, at.returned).str.to_uppercase().str.contains(at.back_word).alias("_SAID"),
         (_text(raw, "RETURN COMPLETION").str.to_uppercase() == "LOST").alias("_LOST"),
-        _text(raw, "REASON").alias("REASON"), _day(raw, at.sent[1]).alias("SENT"), _day(raw, "CANCELLED DATE").alias("_CANCELLED"),
+        _text(raw, "REASON").alias("REASON"), _day(raw, at.came).alias("_CAME"), _day(raw, at.sent[1]).alias("SENT"), _day(raw, "CANCELLED DATE").alias("_CANCELLED"),
         _text(raw, at.utr).alias("UTR"), _text(raw, "PAYMENT STATUS").alias("_PAID"), _num(raw, "NET SETTLEMENT").alias("NET"),
         _num(raw, at.claim).fill_null(0).alias("CLAIM MONEY"), pnl.unit_cost(raw, costs or {}).alias("UNIT COST"),
         *(_sum(raw, cols).alias(f"M.{name}") for name, cols in at.money))
     d = d.join(more, on="_ROW", how="left", maintain_order="left").with_columns(
         pl.col("KEY").replace_strict(back or {}, default="", return_dtype=pl.Utf8).alias("_WORD"))
+    if masters is not None:
+        d = d.join(masters.select("KEY", "CAME"), on="KEY", how="left", maintain_order="left").with_columns(pl.coalesce("CAME", "_CAME").alias("_CAME"))
     picked = pl.col("SENT").is_not_null() & (portal == "MYNTRA")            # AJIO's shipment date is no proof (see above)
     d = d.with_columns(pl.when((pl.col("STATUS") == recon.CANCELLED) & picked).then(pl.lit(RTO))
                          .otherwise(pl.col("STATUS").replace_strict(OF_STATUS, default=TRANSIT)).alias("SCENARIO"))
@@ -201,13 +205,14 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
 
 
 def our_status(today: date, first_grn: date | None, has_register: bool) -> pl.Expr:
-    s, event = pl.col("SCENARIO"), pl.col("EVENT DATE")
+    s, event, came = pl.col("SCENARIO"), pl.col("EVENT DATE"), pl.col("_CAME")
     word = pl.when(s == RTO).then(pl.lit("RTO ")).otherwise(pl.lit("RETURN "))
-    # who would know: the SPF master (BACK is False), else the GRN lines, for a return made since their first day
+    # who would know: the SPF master (BACK is False), else the GRN lines, for a piece that came back since their first day
     known = (pl.col("BACK") == False).fill_null(False) | (  # noqa: E712
-        (event >= pl.lit(first_grn, dtype=pl.Date)).fill_null(False) if has_register else pl.lit(False))
-    age = (pl.lit(today) - event).dt.total_days()
-    moving = (age <= pl.when(pl.col("_SAID")).then(GRN_DAYS).otherwise(BACK_DAYS)).fill_null(False) & ~pl.col("_LOST")
+        (pl.coalesce(came, event) >= pl.lit(first_grn, dtype=pl.Date)).fill_null(False) if has_register else pl.lit(False))
+    age = (pl.lit(today) - pl.coalesce(came, event)).dt.total_days()
+    wait = pl.when(came.is_not_null()).then(grace_days()).when(pl.col("_SAID")).then(GRN_DAYS).otherwise(BACK_DAYS)
+    moving = (age <= wait).fill_null(False) & ~pl.col("_LOST")
     home = (pl.when(pl.col("HOME")).then(pl.lit(RECEIVED)).when(pl.col("_WORD") == "Not Picked Up").then(pl.lit(NOT_PICKED)).when(pl.col("_HOUSE")).then(pl.lit(AT_PORTAL)).when(pl.col("_LOST")).then(pl.lit(NOT_RECEIVED))
               .when(moving).then(pl.lit(ON_THE_WAY)).when(known).then(pl.lit(NOT_RECEIVED)).otherwise(pl.lit(UNKNOWN)))
     return (pl.when(s.is_in([RTO, RETURN])).then(word + home)
@@ -371,7 +376,9 @@ def particulars(portal: str) -> list[tuple[str, str, pl.Expr]]:
             ("AMOUNT", "DELIVERED, SALE VALUE NOT KNOWN YET (PIECES)", _pieces((s == DELIVERED) & pl.col("M.SALE VALUE").is_null())),
             ("AMOUNT", "NET RECEIVED FROM PORTAL", _money("NET")),
             ("AMOUNT", "UNPAID, SHOULD GET", _money("SHOULD GET", (s == DELIVERED) & (pay == UNPAID)))]
-    out += [("CLAIMS", "TO CLAIM NOW (PIECES)", _pieces(to_claim())), ("CLAIMS", "TO CLAIM NOW (KNOWN AMOUNT)", _money("CLAIM AMOUNT", to_claim()))]
+    lost = pl.col("CLAIM FOR").str.ends_with(NOT_RECEIVED)      # the payment claims are the ones of the daily claim list
+    for name, of in (("PAYMENT", to_claim() & ~lost), (NOT_RECEIVED, to_claim() & lost)):
+        out += [("CLAIMS", f"TO CLAIM NOW: {name} (PIECES)", _pieces(of)), ("CLAIMS", f"TO CLAIM NOW: {name} (KNOWN AMOUNT)", _money("CLAIM AMOUNT", of))]
     if recon.claim_days(portal) is not None:
         out += [("CLAIMS", f"NOT RAISED: {x} (PIECES)", _pieces((claim == NOT_RAISED) & (pl.col("CLAIM WINDOW") == x))) for x in (SOON, NO_DATE)]
         out += [("CLAIMS", "TOO LATE TO CLAIM (PIECES)", _pieces(claim == TOO_LATE)), ("CLAIMS", "TOO LATE TO CLAIM (KNOWN AMOUNT)", _money("CLAIM AMOUNT", claim == TOO_LATE))]
