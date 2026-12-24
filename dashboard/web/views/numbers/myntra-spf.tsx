@@ -53,7 +53,7 @@ export function MyntraSpfPage({ spf }: { spf: MyntraSpf }) {
       </Row>
       <Row>
         <Block w={7} title="Accounts" sub="Side by side, whichever is picked above">
-          <Table><thead><tr><th>Account</th><th className="n">Returns</th><th className="n">Open</th><th className="n">Open share</th><th className="n">To claim now</th><th className="n">Value</th></tr></thead>
+          <Table className="wraps" label="Accounts side by side"><thead><tr><th>Account</th><th className="n">Returns</th><th className="n">Open</th><th className="n">Open share</th><th className="n">To claim now</th><th className="n">Value</th></tr></thead>
             <tbody>{names.map((k) => { const x = spf.accounts[k], left = x.final.Open || 0; return <tr key={k}><td>{k}</td><td className="n">{num(x.rows)}</td><td className="n">{num(left)}</td><td className="n">{percent(rate(left, x.rows))}</td><td className="n">{num(x.claims.ELIGIBLE?.count || 0)}</td><td className="n">{value(x.claims.ELIGIBLE)}</td></tr>; })}</tbody></Table>
         </Block>
         {spf.notes?.length ? <Notes w={5} of={spf.notes} /> : null}

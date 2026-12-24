@@ -11,10 +11,10 @@ Done on 24 Dec 2026: the phone app (`edots-app.md`), the list of reports and the
 the old app's screens for eDots tasks, helpers and the model per kind of work (the Rust agent behind them is gone), and its
 other connectors (Google, GitHub ...: none was ever connected and nothing uses them; `docs/edots/connectors.md`).
 
-## Still to look at on the live page
+## Looked at on the live page
 
-The redesign was looked at with real numbers on Today, Sale, VMS, AJIO TAT, Phones and Connections. Not yet: AJIO SPF, Myntra SPF,
-Returns, Ads, Workings, Schedule, Changes, the other parts of Settings, the side sheets, dark, and a 1707 px wide screen.
+Every page was looked at with real numbers by 24 Dec 2026 in light (Today in dark too), and measured with the sample data at 390 and 1707 px.
+Only the VMS table of two days slides sideways on a phone, on purpose. Not looked at: the side sheets with a real request in them.
 
 ## Trying things out
 

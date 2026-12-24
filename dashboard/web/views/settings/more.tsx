@@ -5,11 +5,11 @@ import type { ApiError } from '../../lib/api.ts';
 import { control, patch, post, remove } from '../../lib/api.ts';
 import { can, useAudit, useMe, useNotes, usePeople, usePhoneAgents, usePhones, useRules, useSend, useWorkspace } from '../../lib/data.ts';
 import { day, grouped, plural, when } from '../../lib/format.ts';
-import { GROUPS, aboutOf, groupOf, groupTitle, plainName, sentenceCase } from '../../lib/names.ts';
+import { GROUPS, aboutOf, groupOf, groupTitle, noteText, plainName, sentenceCase } from '../../lib/names.ts';
 import { onePerPhone } from '../../lib/phones.ts';
 import type { OnePhone } from '../../lib/phones.ts';
 import type { AuditEvent, Phone } from '../../lib/types.ts';
-import { Block, Table, useMore } from '../../ui/blocks.tsx';
+import { Block, Table, useMore, Row } from '../../ui/blocks.tsx';
 import { Button, Field, Pending, Picks, SearchBox, Sheet, Switch, useDo, useNow, useOver } from '../../ui/kit.tsx';
 import { signOut } from '../sign-in.tsx';
 
@@ -23,13 +23,12 @@ export function You() {
     try { if (next === 'device') localStorage.removeItem('edots-theme'); else localStorage.setItem('edots-theme', next); } catch { /* not kept after a reload */ }
   };
   return (
-    <>
+    <Row><Block w={6} title="Your account">
       <dl className="facts"><dt>Name</dt><dd>{me.name}</dd><dt>Username</dt><dd>{me.username}</dd><dt>Role</dt><dd>{me.roleName}</dd></dl>
       <div className="field"><span>Look</span><Picks label="Look" of={[{ value: 'device', label: 'As the device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} picked={look} pick={choose} /></div>
       <Address />
-      <Password />
-      <div><Button look="stop" onClick={signOut}>Sign out on this device</Button></div>
-    </>
+      <div className="field"><div><Button look="stop" onClick={signOut}>Sign out on this device</Button></div></div>
+    </Block><Block w={6} title="Change your password"><Password /></Block></Row>
   );
 }
 function Address() {
@@ -49,7 +48,7 @@ function Password() {
     if (await run(() => send.mutateAsync({ currentPassword: now, newPassword: next, revokeOtherSessions: true }), 'Your password is changed. Other devices are signed out.')) { setNow(''); setNext(''); }
   };
   return (
-    <form className="form narrow" onSubmit={submit}><h3>Change your password</h3>
+    <form className="form narrow" onSubmit={submit}>
       <Field label="Password now"><input className="input" type="password" autoComplete="current-password" required value={now} onChange={(e) => setNow(e.target.value)} /></Field>
       <Field label="New password" hint="At least 8 characters."><input className="input" type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={next} onChange={(e) => setNext(e.target.value)} /></Field>
       <div><Button type="submit" busy={send.isPending} disabled={!now || next.length < 8}>Change it</Button></div>
@@ -100,7 +99,7 @@ export function Memory() {
         {!notes.data ? <Pending query={notes} what="the notes" /> : all.length ? (
           <Table folds className="memory" label="Notes"><thead><tr><th>Note</th><th>Kind</th><th>Changed</th><th className="n">Used</th>{may ? <th className="do"><span className="sr">Forget it</span></th> : null}</tr></thead>
             <tbody>{shown.map((n) => (
-              <tr key={n.id}><td><p>{n.text}</p></td><td>{KINDS.find((k) => k.value === n.kind)?.label || n.kind}</td><td>{day(n.updated < 1e12 ? n.updated * 1000 : n.updated)}</td><td className="n">{n.uses ? plural(n.uses, 'time') : <span className="faint">Not yet</span>}</td>
+              <tr key={n.id}><td><p>{noteText(n.text)}</p></td><td>{KINDS.find((k) => k.value === n.kind)?.label || n.kind}</td><td>{day(n.updated < 1e12 ? n.updated * 1000 : n.updated)}</td><td className="n">{n.uses ? plural(n.uses, 'time') : <span className="faint">Not yet</span>}</td>
                 {may ? <td className="do"><Button look="text" small onClick={async () => { if (await sure({ title: 'Forget this?', text: <p>“{n.text}”</p>, yes: 'Forget it', stop: true })) run(() => drop.mutateAsync(n.id), 'Forgotten.'); }}>Forget</Button></td> : null}</tr>
             ))}</tbody></Table>
         ) : <p className="quiet">{search || kind ? 'No note matches.' : 'Nothing is remembered yet. Tell eDots “remember that …” in the conversation.'}</p>}{more}

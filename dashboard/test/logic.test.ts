@@ -8,7 +8,7 @@ import { commandsFor, score } from '../web/lib/commands.ts';
 import { NEEDS, before, stoppedBy } from '../web/lib/connect.ts';
 import addon from '../web/public/connect/manifest.json' with { type: 'json' };
 import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
-import { aboutOf, askFor, calm, inputsOf, plainName } from '../web/lib/names.ts';
+import { aboutOf, askFor, calm, inputsOf, noteText, plainName } from '../web/lib/names.ts';
 import { onePerPhone } from '../web/lib/phones.ts';
 import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
 import type { Action, LoginState, Phone, PhoneAgent, Slot, Workspace } from '../web/lib/types.ts';
@@ -254,6 +254,11 @@ describe('the add-on', () => {
       for (const address of [open, cookies, who.from, who.url]) expect([address, may(address)]).toEqual([address, true]);
     }
   });
+});
+
+test('a note about a run reads without its number, file ending and pictures', () => {
+  expect(noteText('ajio-spf.yml: 22 Dec run 50972650520: ❌ The run failed 🔍 Cause: no report')).toBe('ajio-spf, 22 Dec: The run failed Cause: no report');
+  expect(noteText('Reply in English, 24 Dec run 5 is fine.')).toBe('Reply in English, 24 Dec run 5 is fine.');
 });
 
 describe('what is worth a look', () => {

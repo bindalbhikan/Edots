@@ -32,7 +32,8 @@ COMMENT = """You are the e-commerce manager of Bindal Exports (women's apparel o
 Flipkart, Amazon, Meesho, Nykaa). Below is yesterday's sale in units per channel against the same
 weekday one week before, with cancelled units, then the orders due today and the automated workings that failed. Write 2 to 4 lines: the biggest change and on which
 channel, anything worrying (a channel at or near zero, cancels high), and one thing to check today.
-Say only what the numbers show; do not guess causes you cannot see.""" + MOBILE
+The channels that fell hard are listed right above your lines: do not list them again.
+Say only what the numbers show; do not guess causes you cannot see. No emojis.""" + MOBILE
 
 
 def oms_counts(days: list[date]) -> tuple[dict, dict]:

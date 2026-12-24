@@ -64,7 +64,7 @@ function SoFar({ d }: { d: Day } & Partial<Head>) {
 
 const MARK = { bad: <ArrowDownRight size={20} aria-label="Needs work" className="bad" />, look: <Eye size={20} aria-label="Worth a look" />, good: <ArrowUpRight size={20} aria-label="Good" className="good" /> };
 function Worth({ n }: { n: Numbers } & Partial<Head>) {
-  const all = insights(n), [shown, more] = useMore(all, 6);
+  const all = insights(n), [shown, more] = useMore(all, 8);
   return (
     <Block title="Worth a look" sub="What stands out in your numbers">
       {all.length ? <ul className="lines">{shown.map((i) => {

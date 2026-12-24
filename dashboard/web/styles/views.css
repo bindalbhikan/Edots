@@ -213,7 +213,6 @@
   .settings > nav a:hover { color: var(--ink); background: var(--mint); } .settings > nav a[aria-current] { background: var(--mint); color: var(--ink); font-weight: 600; }
   .settings .block-body { gap: 1.25rem; } .settings .field .input { max-width: 34rem; }
   /* the password stands beside the rest, not below it */
-  .account .block-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; align-items: start; } .account .block-body > :not(form) { grid-column: 1; } .account form { grid-column: 2; grid-row: 1 / span 6; } .account form h3 { margin-top: -.125rem; }
   .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; } .setting > div:first-child { min-width: 0; overflow-wrap: anywhere; } .setting strong { font-weight: 560; } .setting small { display: block; } .setting time { white-space: nowrap; font-size: .9375rem; }
   .setting > .acts { flex: none; flex-wrap: nowrap; }
   .phones small, .logins small, .github small { display: block; }
@@ -239,7 +238,7 @@
     .facts-row[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .facts-row[data-n="4"] > :nth-child(odd) { border-left: 0; } .facts-row[data-n="4"] > :nth-child(n + 3) { border-top: 1px solid var(--line); }
     .works th:nth-child(4), .works td:nth-child(4) { display: none; } .works th:nth-child(1) { width: 26%; } .works th:nth-child(3) { width: 11rem; }
-    .settings { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .account .block-body { grid-template-columns: minmax(0, 1fr); } .account form { grid-column: 1; grid-row: auto; }
+    .settings { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .settings > nav { position: static; display: flex; overflow-x: auto; gap: .25rem; margin-inline: -1.75rem; padding-inline: 1.75rem; scrollbar-width: none; } .settings > nav a { white-space: nowrap; }
   }
   @container page (max-width: 38rem) {
@@ -250,6 +249,7 @@
     /* the words under a title take the whole width, also where a button stands beside it */
     .block-head:has(> div + *) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .block-head:has(> div + *) > div { display: contents; } .block-head > div + * { grid-row: 1; grid-column: 2; } .block-head:has(> div + *) p { grid-column: 1 / -1; }
     /* a line of a table with words becomes a small card: its name first, what can be done at the end */
+    .wraps th { white-space: normal; vertical-align: bottom; }
     .folds thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .folds table, .folds tbody { display: block; } .folds tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .0625rem 1rem; padding: .75rem var(--pad); border-top: 1px solid var(--line); }
     .folds tbody tr:first-child { border-top: 0; padding-top: .25rem; }
