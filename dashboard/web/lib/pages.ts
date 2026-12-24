@@ -7,6 +7,7 @@ import type { Bot, Session, User } from './types.ts';
 
 export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[] = [
   { id: 'sale', label: 'Sale', bots: ['sale'], words: 'daily sale units sold gross channels today month' },
+  { id: 'orders', label: 'Stuck orders', bots: ['order_recon'], words: 'order reconciliation stuck orders pickup delivery return not paid' },
   { id: 'vms', label: 'VMS', bots: ['vms'], words: 'vms packing videos erp packers awb' },
   { id: 'ajio-tat', label: 'AJIO TAT', bots: ['ajio_tat'], words: 'ajio tat pickup pending couriers late' },
   { id: 'ajio-spf', label: 'AJIO SPF', bots: ['ajio_spf'], words: 'ajio spf tickets open returns claims' },

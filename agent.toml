@@ -62,7 +62,7 @@ tools = ["knowledge", "edots.workings.agent_tools"]     # portal knowledge; the 
 # A failed first attempt of one of these, whose log matches retry_when, is run again once by itself.
 # Not here: ajio-spf (raises tickets), inv-push (runs again in 3 hours), myntra-otp (time-bound).
 retry = ["sale.yml", "vms.yml", "ajio-tat.yml", "flipkart-tat.yml", "myntra-spf.yml", "returns.yml",
-         "ajio-ads.yml", "morning.yml", "sla.yml", "labels.yml", "stock.yml", "evening.yml",
+         "ajio-ads.yml", "morning.yml", "sla.yml", "labels.yml", "order-recon.yml", "stock.yml", "evening.yml",
          "weekly.yml", "deadstock.yml", "rating-review.yml", "listings.yml", "myntra-tat.yml", "mis.yml",
          "myntra-reports.yml", "reports.yml", "myntra-zero-td.yml", "portal-reports.yml", "business-report.yml", "ticket-followup.yml", "myntra-ads.yml", "myntra-payment.yml", "myntra-expense.yml"]
 lost_runner = ["myntra-zero-td.yml"]   # the office PC went away mid-run: started once on GitHub's runner (runner=cloud)
@@ -119,6 +119,7 @@ morning = { workflow = "morning.yml", inputs = ["day"], about = "Morning brief: 
 sla = { workflow = "sla.yml", inputs = ["refresh"], about = "SLA warning now. inputs: refresh=1 to only refresh The day so far on the dashboard, no message", auto = true }
 logins = { workflow = "login-check.yml", inputs = ["only"], about = "Check every portal login now (Myntra, Ads, OMSGuru, AJIO, SRM, Flipkart, ERP). inputs: only (portals, comma-separated; empty = all)", auto = true }
 labels = { workflow = "labels.yml", inputs = [], about = "ERP label check now. no inputs" }
+orderrecon = { workflow = "order-recon.yml", inputs = ["dry_run"], about = "Order reconciliation now: every order followed from the portal to OMSGuru, ERP, packing video, pickup, delivery or return and payment; lists only the stuck ones. inputs: dry_run=1 for a trial that saves and sends nothing", auto = true }
 stock = { workflow = "stock.yml", inputs = [], about = "Stock-out alert now. no inputs", auto = true }
 evening = { workflow = "evening.yml", inputs = [], about = "Evening summary now. no inputs", auto = true }
 weekly = { workflow = "weekly.yml", inputs = [], about = "Weekly review now. no inputs", auto = true }

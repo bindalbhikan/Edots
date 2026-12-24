@@ -155,6 +155,8 @@ TASKS = [
     # Flipkart Final TP is manual and has no row in the automatic schedule.
     Task("Flipkart listing file", "flipkart-listing-file.yml", _at(11), "DAILY"),
     Task("Listing health", "listings.yml", _at(11, 30), "DAILY"),
+    # new (owner, 24 Dec 2026)
+    Task("Order reconciliation", "order-recon.yml", _at(11, 30), "DAILY", before=((date(2026, 12, 26), ()),)),
     Task("MasterSheet", "master-sheet.yml", _at(1), "DAILY"),
     Task("Myntra calculator", "myntra-calc.yml", _at(2), "DAILY"),
     Task("SLA warning", "sla.yml", _at(12), "DAILY"),
@@ -208,6 +210,7 @@ WORK = {
     "Dead stock report": "Styles with stock but no sale in 90 days, and slow movers (Telegram)",
     "Evening summary": "Today's sale so far vs last week, orders still not ready to ship, today's bot runs (Telegram)",
     "Label check": "ERP label prints checked vs OMSGuru: labels printed for cancelled orders, missing prints (Telegram)",
+    "Order reconciliation": "Every order followed from the portal to OMSGuru, ERP, packing video, pickup, delivery or return and payment; only the stuck ones, in ORDER RECON.xlsx, Telegram and the dashboard",
     "Listing health": "Stock not reaching a channel, or listed more than in stock (Telegram)",
     "MasterSheet": "MasterData of AGENT WORK/MASTER SHEET/MasterSheet.xlsx rebuilt from OMSGuru's channel listings, portal ids filled; removed listings kept on REMOVED LISTINGS",
     "Myntra calculator": "One TP / SP calculator workbook per Myntra account (MAIN, DBCC, FMCC, EXIM) in AGENT WORK/MYNTRA/CALCULATOR: portal rate card, GT, anchors, TP events, MasterSheet COST; checked against the portal's live quotes",

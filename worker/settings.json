@@ -36,6 +36,7 @@
     "Myntra - SPF master",
     "Myntra - Courier scorecard",
     "Myntra - Zero TD",
+    "Ops - Order reconciliation",
     "Dev - Phone app",
     "Reports - Portal reports (monthly)",
     "Reports - Portal sale",
@@ -236,16 +237,17 @@
             28,
             33,
             34,
-            37,
+            36,
             38,
             39,
             40,
-            43,
+            41,
             44,
-            46,
+            45,
             47,
-            49,
-            50
+            48,
+            50,
+            51
           ]
         },
         {
@@ -271,16 +273,17 @@
             28,
             33,
             34,
-            37,
+            36,
             38,
             39,
             40,
-            43,
+            41,
             44,
-            46,
+            45,
             47,
-            49,
-            50
+            48,
+            50,
+            51
           ]
         },
         {
@@ -306,16 +309,17 @@
             28,
             33,
             34,
-            37,
+            36,
             38,
             39,
             40,
-            43,
+            41,
             44,
-            46,
+            45,
             47,
-            49,
-            50
+            48,
+            50,
+            51
           ]
         },
         {
@@ -323,7 +327,7 @@
           "about": "Number of the warehouse that holds the ready stock. Stock update does not run without it",
           "secret": true,
           "used": [
-            46
+            47
           ]
         },
         {
@@ -331,7 +335,7 @@
           "about": "Name of the ready stock's rack",
           "secret": false,
           "used": [
-            46
+            47
           ]
         },
         {
@@ -374,11 +378,11 @@
             4,
             21,
             22,
-            37,
             38,
-            41,
+            39,
             42,
-            48
+            43,
+            49
           ]
         },
         {
@@ -390,11 +394,11 @@
             4,
             21,
             22,
-            37,
             38,
-            41,
+            39,
             42,
-            48
+            43,
+            49
           ]
         },
         {
@@ -405,7 +409,7 @@
             2,
             3,
             21,
-            37
+            38
           ]
         },
         {
@@ -416,7 +420,7 @@
             2,
             3,
             21,
-            37
+            38
           ]
         },
         {
@@ -427,11 +431,11 @@
             3,
             4,
             22,
-            37,
             38,
-            41,
+            39,
             42,
-            48
+            43,
+            49
           ]
         },
         {
@@ -442,11 +446,11 @@
             3,
             4,
             22,
-            37,
             38,
-            41,
+            39,
             42,
-            48
+            43,
+            49
           ]
         },
         {
@@ -457,11 +461,11 @@
             3,
             4,
             22,
-            37,
             38,
-            41,
+            39,
             42,
-            48
+            43,
+            49
           ]
         },
         {
@@ -472,11 +476,11 @@
             3,
             4,
             22,
-            37,
             38,
-            41,
+            39,
             42,
-            48
+            43,
+            49
           ]
         },
         {
@@ -564,7 +568,7 @@
           "secret": false,
           "usual": "6",
           "used": [
-            39
+            40
           ]
         }
       ]
@@ -577,7 +581,8 @@
           "about": "User name of the Myntra VMS login",
           "secret": true,
           "used": [
-            49
+            36,
+            50
           ]
         },
         {
@@ -585,7 +590,8 @@
           "about": "Password of the Myntra VMS login",
           "secret": true,
           "used": [
-            49
+            36,
+            50
           ]
         },
         {
@@ -595,7 +601,7 @@
           "secret": true,
           "used": [
             24,
-            43
+            44
           ]
         },
         {
@@ -605,7 +611,7 @@
           "usual": "3",
           "used": [
             21,
-            43
+            44
           ]
         },
         {
@@ -614,7 +620,7 @@
           "secret": false,
           "used": [
             32,
-            41
+            42
           ]
         },
         {
@@ -623,7 +629,7 @@
           "secret": false,
           "usual": "45111:TLPL,47460:MMRJ,49234:BOAT",
           "used": [
-            49
+            50
           ]
         },
         {
@@ -684,7 +690,7 @@
           "secret": false,
           "usual": "30",
           "used": [
-            43
+            44
           ]
         },
         {
@@ -693,7 +699,7 @@
           "secret": false,
           "usual": "20",
           "used": [
-            43
+            44
           ]
         },
         {
@@ -740,11 +746,11 @@
             21,
             22,
             24,
-            37,
             38,
-            41,
+            39,
             42,
-            43
+            43,
+            44
           ]
         },
         {
@@ -759,11 +765,11 @@
             21,
             22,
             24,
-            37,
             38,
-            41,
+            39,
             42,
-            43
+            43,
+            44
           ]
         },
         {
@@ -782,8 +788,8 @@
           "usual": "bhi_vas_wh_nl_01nl,frk_bts,gur_san_wh_nl_01nl,malur_bts,ulub_bts",
           "used": [
             24,
-            38,
-            43
+            39,
+            44
           ]
         },
         {
@@ -809,7 +815,7 @@
           "about": "Mobile number of the Slikk login. Its code is read from the SMS sheet",
           "secret": true,
           "used": [
-            43
+            44
           ]
         },
         {
@@ -818,7 +824,7 @@
           "secret": false,
           "usual": "180",
           "used": [
-            43
+            44
           ]
         }
       ]
@@ -837,9 +843,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         },
         {
@@ -853,9 +860,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         },
         {
@@ -869,9 +877,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         },
         {
@@ -885,9 +894,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         },
         {
@@ -901,9 +911,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         },
         {
@@ -918,9 +929,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         },
         {
@@ -934,9 +946,10 @@
             19,
             21,
             33,
-            43,
-            49,
-            50
+            36,
+            44,
+            50,
+            51
           ]
         }
       ]
@@ -950,7 +963,7 @@
           "secret": false,
           "usual": "0",
           "used": [
-            43
+            44
           ]
         },
         {
@@ -959,7 +972,7 @@
           "secret": false,
           "usual": "10",
           "used": [
-            49
+            50
           ]
         },
         {
@@ -968,7 +981,7 @@
           "secret": false,
           "usual": "8",
           "used": [
-            44
+            45
           ]
         },
         {
@@ -977,7 +990,7 @@
           "secret": false,
           "usual": "1",
           "used": [
-            49
+            50
           ]
         },
         {
@@ -985,7 +998,7 @@
           "about": "Ready stock orders: how many days of orders are read again each time",
           "secret": false,
           "used": [
-            40
+            41
           ]
         },
         {
@@ -994,7 +1007,7 @@
           "secret": false,
           "usual": "3",
           "used": [
-            47
+            48
           ]
         },
         {
@@ -1003,7 +1016,7 @@
           "secret": false,
           "usual": "7",
           "used": [
-            47
+            48
           ]
         },
         {
@@ -1012,7 +1025,7 @@
           "secret": false,
           "usual": "14",
           "used": [
-            47
+            48
           ]
         },
         {
@@ -1052,12 +1065,30 @@
           ]
         },
         {
+          "name": "ORDER_RECON_DAYS",
+          "about": "Stuck orders: how many days of orders are followed",
+          "secret": false,
+          "usual": "60",
+          "used": [
+            36
+          ]
+        },
+        {
+          "name": "ORDER_RECON_WAIT_MINUTES",
+          "about": "Stuck orders: how many minutes to wait for Myntra's morning report",
+          "secret": false,
+          "usual": "3",
+          "used": [
+            36
+          ]
+        },
+        {
           "name": "RATING_SALE_DAYS",
           "about": "Rating review: how many days of sale are looked at",
           "secret": false,
           "usual": "30",
           "used": [
-            39
+            40
           ]
         },
         {
@@ -1066,9 +1097,9 @@
           "secret": false,
           "usual": "45",
           "used": [
-            37,
             38,
-            42
+            39,
+            43
           ]
         },
         {
@@ -1133,7 +1164,8 @@
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1182,11 +1214,12 @@
             42,
             43,
             44,
-            46,
+            45,
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1235,11 +1268,12 @@
             42,
             43,
             44,
-            46,
+            45,
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1288,11 +1322,12 @@
             42,
             43,
             44,
-            46,
+            45,
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1345,7 +1380,8 @@
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1353,8 +1389,8 @@
           "about": "Drive file of the daily sale report",
           "secret": true,
           "used": [
-            38,
-            43
+            39,
+            44
           ]
         },
         {
@@ -1362,7 +1398,8 @@
           "about": "Drive file of the VMS report",
           "secret": true,
           "used": [
-            49
+            36,
+            50
           ]
         },
         {
@@ -1370,7 +1407,8 @@
           "about": "Drive file of the AJIO TAT list, used only when its folder is not set",
           "secret": true,
           "used": [
-            4
+            4,
+            36
           ]
         },
         {
@@ -1378,7 +1416,8 @@
           "about": "Drive folder of the AJIO TAT list",
           "secret": true,
           "used": [
-            4
+            4,
+            36
           ]
         },
         {
@@ -1394,7 +1433,7 @@
           "about": "Drive folder of the return analysis",
           "secret": true,
           "used": [
-            42
+            43
           ]
         },
         {
@@ -1403,7 +1442,7 @@
           "secret": true,
           "used": [
             24,
-            43
+            44
           ]
         },
         {
@@ -1463,7 +1502,7 @@
           "used": [
             0,
             30,
-            43
+            44
           ]
         },
         {
@@ -1479,8 +1518,8 @@
           "about": "Google Sheet the phones' SMS go to",
           "secret": false,
           "used": [
-            43,
-            45
+            44,
+            46
           ]
         },
         {
@@ -1489,7 +1528,7 @@
           "also": "The Telegram bot at Cloudflare keeps the same value. Change it there too, or SMS from phones stop.",
           "secret": true,
           "used": [
-            45
+            46
           ]
         },
         {
@@ -1498,7 +1537,7 @@
           "also": "The Telegram bot at Cloudflare and the script itself keep the same value. Change it there too, or SMS from phones stop.",
           "secret": true,
           "used": [
-            45
+            46
           ]
         }
       ]
@@ -1562,7 +1601,8 @@
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1619,7 +1659,8 @@
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1670,8 +1711,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1686,8 +1727,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1702,8 +1743,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1717,8 +1758,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1733,8 +1774,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1749,8 +1790,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1774,8 +1815,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1791,8 +1832,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1807,8 +1848,8 @@
             12,
             23,
             24,
-            39,
-            50
+            40,
+            51
           ]
         },
         {
@@ -1857,17 +1898,18 @@
             33,
             34,
             35,
-            37,
+            36,
             38,
             39,
-            41,
+            40,
             42,
             43,
             44,
-            47,
+            45,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1906,14 +1948,15 @@
             37,
             38,
             39,
-            41,
+            40,
             42,
             43,
             44,
-            47,
+            45,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {
@@ -1955,7 +1998,7 @@
             33,
             34,
             35,
-            37,
+            36,
             38,
             39,
             40,
@@ -1968,7 +2011,8 @@
             47,
             48,
             49,
-            50
+            50,
+            51
           ]
         },
         {

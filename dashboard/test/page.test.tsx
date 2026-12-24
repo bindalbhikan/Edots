@@ -142,7 +142,7 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
     ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
@@ -571,6 +571,15 @@ describe('the numbers add up on the page itself', () => {
     const table = await block(/^Return rate by portal/);
     expect([...table.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['Myntra MAIN', 'Myntra DBCC', 'Myntra FMCC', 'Myntra EXIM', 'Myntra, all accounts', 'Flipkart', 'AJIO', 'All portals']);
     expect([...(await block(/^States$/)).querySelectorAll('tbody tr')].at(-1)!.firstElementChild!.textContent).toBe('Not given');
+  });
+  test('Stuck orders: the steps add up to the total, and a step shows only its own orders', async () => {
+    open('/numbers/orders');
+    const recon = numbers().order_recon!, table = await block(/^Where they are stuck/);
+    const total = [...table.querySelectorAll('tbody tr.sum td.n')].at(-1)!;
+    expect(Number(total.textContent!.replace(/,/g, ''))).toBe(recon.steps.reduce((a, s) => a + s.n, 0));
+    fireEvent.change(await screen.findByLabelText('Stuck at'), { target: { value: '5' } });
+    const list = screen.getByRole('table', { name: 'Stuck orders' });
+    expect([...list.querySelectorAll('tbody tr')].every((r) => r.textContent!.includes('Return to warehouse'))).toBe(true);
   });
   test('a long list opens in place, whole', async () => {
     open('/numbers/vms');

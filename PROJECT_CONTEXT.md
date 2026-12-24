@@ -4,6 +4,8 @@ Updated: 24 Dec 2026.
 
 - Plan (24 Dec, owner): eight reconciliation and finance works added in order, `docs/plan.md` section 9. First: payment
   reconciliation (unpaid orders have no amount, Myntra's total is wrong); its lists do not go to a portal before that. Not started.
+- Order reconciliation (24 Dec, owner: plan section 9, item 2) is built: `run.py order-recon`, 11:30 AM daily, `docs/bots/order-recon.md`.
+  The rules were checked on saved real reports; it has not run live yet. After the merge: Cloudflare deploy, then `/orderrecon dry`, then `/orderrecon`.
 - Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its
   account's portal, and the Myntra OTP bot inserts its rows (it had written over 11 rows of 20-21 Dec on 22 Dec). The chat answers a day's
   returns with `daily_returns`.

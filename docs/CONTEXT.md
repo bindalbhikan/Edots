@@ -49,6 +49,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | myntra-spf | `python run.py myntra-spf` | Myntra SPF master | `myntra-spf.yml` Myntra - SPF master | 10:00 AM daily | `docs/bots/myntra-spf.md` |
 | myntra-tat | `python run.py myntra-tat` | Myntra courier scorecard | `myntra-tat.yml` Myntra - Courier scorecard | 6:30 PM daily | `docs/bots/myntra-tat.md` |
 | myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra - Zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
+| order-recon | `python run.py order-recon` | Order reconciliation | `order-recon.yml` Ops - Order reconciliation | 11:30 AM daily | `docs/bots/order-recon.md` |
 | portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Reports - Portal reports (monthly) | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
 | portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
 | rating-review | `python run.py rating-review` | Rating review master | `rating-review.yml` Reports - Rating review master | 9:00 AM monthly (14th) | `docs/bots/rating-review.md` |
@@ -95,6 +96,7 @@ AGENT WORK/
                      from OMSGuru, historical rows and portal listings at 1 AM (master-sheet), REMOVED LISTINGS, the owner's Master Sku / Fabric Code /
                      Launch Date & Size Count (owner, 24 Nov 2026; the old copies in BUSINESS REPORTING and RETURN
                      ANALYSIS/Supporting are no longer read)
+  ORDER RECON/       ORDER RECON.xlsx, the orders stuck between two steps, portal to payment (order-recon, daily; across portals)
   SPF CLAIMS/        the final SPF master sheets only: AJIO MASTER.xlsx, MYNTRA SPF MASTER.xlsx, MYNTRA SJIT SPF
                      MASTER.xlsx (SJIT / FBM returns and claims, own file: owner, 25 Nov 2026) (owner, 24 Nov 2026:
                      kept only here; core/drive.py spf_master). Their hand inputs stay in Drive SPF/AJIO/input and

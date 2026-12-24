@@ -144,6 +144,14 @@ const COMMANDS = {
            examples: ["/stock"], inputs: none("/stock") },
   labels: { workflow: "labels.yml", icon: "🏷", name: "Label check", portal: "all", minutes: 3,
             examples: ["/labels"], inputs: none("/labels") },
+  // the orders stuck between two steps, portal to payment (owner, 24 Dec 2026)
+  orderrecon: { workflow: "order-recon.yml", icon: "🧭", name: "Order reconciliation", portal: "reports", minutes: 15,
+                examples: ["/orderrecon dry", "/orderrecon"],
+                inputs: (args) => {
+                  if (args.length === 0) return {};
+                  if (args.length === 1 && args[0].toLowerCase() === "dry") return { dry_run: "1" };
+                  return "Use /orderrecon or /orderrecon dry";
+                } },
   listings: { workflow: "listings.yml", icon: "🧩", name: "Listing health", portal: "all", minutes: 6,
               examples: ["/listings"], inputs: none("/listings") },
   // OMSGuru Channel > Listings > Failed (channel_listings/failed), warehouse by warehouse
@@ -351,6 +359,8 @@ const SCHEDULE = [
   // { ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "fkprice" },
   { id: "fklisting", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
   { id: "listings", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
+  // on the 9 AM batch's order reports, before the 12 PM SLA warning (owner, 24 Dec 2026)
+  { id: "orderrecon", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "orderrecon" },
   { id: "sla-noon", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
   // Myntra colour grouping, every 3 days (office PC: myntra.com refuses GitHub's runners)
   ...[1, 4, 7, 10, 13, 16, 19, 22, 25, 28].map((day) => (
@@ -521,6 +531,7 @@ const SCREENS = {
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
       [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
+      [["🧭 Stuck orders", "r:orderrecon"]],
       back(),
     ],
   },
@@ -978,7 +989,7 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
-                           "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense"]);
+                           "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "order_recon", "run_order_recon"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });
