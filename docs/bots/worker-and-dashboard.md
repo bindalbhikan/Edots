@@ -8,7 +8,7 @@ buttons; only `ALLOWED_CHAT_IDS` + `EXTRA_CHAT_IDS` are obeyed), the scheduler (
 GitHub `workflow_dispatch`, `SCHEDULE` with `day` / `weekdays` filters), `/api/push/<key>` for the
 dashboard numbers (`DASHBOARD_TOKEN`, keys listed in `DASH_KEYS`), and `/api/myntra-session[/read]`
 for the saved Myntra sessions (`?account=main|dbcc|fmcc`). Deploy after every change:
-`cd worker && npx wrangler deploy`. Secrets: `TELEGRAM_BOT_TOKEN`, `GITHUB_TOKEN`, `WEBHOOK_SECRET`,
+`cd worker && npx wrangler deploy`. Secrets: `TELEGRAM_BOT_TOKEN`, `GITHUB_TOKEN` (a token saved on the dashboard goes first), `WEBHOOK_SECRET`,
 `ALLOWED_CHAT_IDS`, `EXTRA_CHAT_IDS`, `DASHBOARD_TOKEN`, `SESSION_KEY`.
 
 **Dashboard** `bindal-dashboard` (`dashboard/`): the owner's page for everything (`docs/apps/dashboard.md`): today, the

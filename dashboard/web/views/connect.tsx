@@ -6,11 +6,11 @@ import type { ReactNode } from 'react';
 import { post, sentence } from '../lib/api.ts';
 import { ADDON, isTried, signIn, stoppedBy, wayIn } from '../lib/connect.ts';
 import type { Way } from '../lib/connect.ts';
-import { can, checkLogin, runAgain, useLogins, useMe, useSend, useWorkspace } from '../lib/data.ts';
+import { can, checkLogin, runAgain, saveSecret, useGithub, useLogins, useMe, useSend, useWorkspace } from '../lib/data.ts';
 import { plainName } from '../lib/names.ts';
 import { pressedConnect } from '../lib/open.ts';
 import type { Login, Run } from '../lib/types.ts';
-import { Button, Note, Pending, Sheet, State, Waiting, useDo, useNow } from '../ui/kit.tsx';
+import { Button, Field, Note, Pending, Sheet, State, Waiting, useDo, useNow } from '../ui/kit.tsx';
 
 export function ConnectSheet({ id, close }: { id: string; close: () => void }) {
   const live = useLogins(true), login = live.data?.logins.find((l) => l.id === id);
@@ -65,12 +65,13 @@ function InWindow({ login, all, close }: Parts) {
 const Mine = () => <p className="quiet">You type your ID and password on the portal's own page. eDots does not see them; it only gets the login that comes out.</p>;
 
 function ByItself({ login, all, close }: Parts) {
-  const look = useSend(checkLogin, 'connections', 'audit'), [asked, setAsked] = useState<Asked>(), [why, setWhy] = useState('');
+  const look = useSend(checkLogin, 'connections', 'audit'), [asked, setAsked] = useState<Asked>(), [why, setWhy] = useState(''), may = can(useMe(), 'agent.manage'), [writing, setWriting] = useState(false);
   const send = useRef(look.mutateAsync); send.current = look.mutateAsync;
   const start = useCallback((before: number) => { setWhy(''); send.current(login.id).then(() => setAsked({ id: login.id, before, at: Date.now() }), (error: unknown) => setWhy(sentence(error))); }, [login.id]);
   // with a saved ID and password the press is enough; the others say first what to do
   const first = useRef(useState(() => pressedConnect(login.id) && Boolean(login.secrets))[0]), checked = useRef(login.checked);
   useEffect(() => { if (first.current) { first.current = false; start(checked.current); } }, [start]);
+  if (writing) return <NewPassword login={login} close={close} saved={() => { setWriting(false); setAsked(undefined); start(login.checked); }} />;
   return (
     <Sheet title={`Connect ${login.name}`} sub={<StateOf login={login} />} close={close} foot={asked ? <Button onClick={close}>Close</Button> : <Button look="main" busy={look.isPending} onClick={() => start(login.checked)}>{login.secrets ? 'Sign in now' : 'Check again'}</Button>}>
       <div className="connect">
@@ -79,7 +80,29 @@ function ByItself({ login, all, close }: Parts) {
           <><p>{login.secrets ? `eDots signs in to ${login.name} by itself, with the ID and password it has saved.` : login.state === 'info' ? login.detail.replace(/^\w/, (c) => c.toUpperCase()) : `eDots gets the login of ${login.name} from somewhere else.`}</p>
             {login.state !== 'ok' && login.state !== 'info' ? <Wrong login={login} /> : null}</>
         )}
+        {login.secrets && may ? <p>Has the password changed? <button type="button" className="link" onClick={() => setWriting(true)}>Save the new ID or password</button></p> : null}
       </div>
+    </Sheet>
+  );
+}
+/** A new ID or password for a login that eDots makes itself: locked here, saved on GitHub, and tried at once. */
+function NewPassword({ login, close, saved }: { login: Login; close: () => void; saved: () => void }) {
+  const github = useGithub(), [typed, setTyped] = useState<Record<string, string>>({}), [why, setWhy] = useState('');
+  const save = useSend(async (names: string[]) => { for (const name of names) await saveSecret({ name, value: typed[name].trim(), key: github.data!.key }); }, 'github', 'audit');
+  const names = github.data?.groups.flatMap((g) => g.names).filter((n) => login.secrets!.includes(n.name) && (n.set || !/_OTP$/.test(n.name))) || [], filled = names.filter((n) => typed[n.name]?.trim()).map((n) => n.name);
+  const go = () => { if (filled.length) { setWhy(''); save.mutateAsync(filled).then(saved, (error: unknown) => setWhy(sentence(error))); } };
+  return (
+    <Sheet title={`New password for ${login.name}`} close={close} foot={<Button look="main" disabled={!filled.length} busy={save.isPending} onClick={go}>Save and sign in</Button>}>
+      {!github.data ? <Pending query={github} what="the saved login" /> : github.data.refused.includes('secrets') || !github.data.key
+        ? <Note tone="warn"><p>GitHub does not let eDots change this yet. Open Settings, GitHub keys: it says there how to allow it, once.</p></Note> : (
+          <form className="form" onSubmit={(e) => { e.preventDefault(); go(); }}>
+            {why ? <Note tone="bad"><p>{why}</p></Note> : null}
+            <p>Type only what has changed. The rest stays as it is.</p>
+            {names.map((n) => <Field key={n.name} label={n.about}><input className="input" type={/PASSWORD|OTP/.test(n.name) ? 'password' : 'text'} autoComplete="new-password" spellCheck={false} value={typed[n.name] || ''} onChange={(e) => setTyped({ ...typed, [n.name]: e.target.value })} /></Field>)}
+            <p className="quiet">It is locked in this browser. Only GitHub, where the workings run, can open it.</p>
+            <button type="submit" hidden />
+          </form>
+        )}
     </Sheet>
   );
 }

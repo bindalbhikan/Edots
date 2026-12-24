@@ -38,6 +38,7 @@
 
 import { makeControl, ControlError, accepted, effectiveSchedule, startedRun } from "./control.js";
 import { makeChanges } from "./changes.js";
+import { makeGithub, makeRepository } from "./github.js";
 import { clientIp, deviceOf, hasBearer, newToken, sha256Hex, withinLimit } from "./guard.js";
 import { makeLogins } from "./logins.js";
 export const FREE_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/nvidia/nemotron-3-120b-a12b",
@@ -61,17 +62,14 @@ export function makeAgent({
   userAgent = "edots-worker",
   actionDefinitions = null,
   prepareInputs = async (_env, _workflow, inputs) => inputs,
+  repositoryNames = null,                // GitHub's secrets and variables in words (settings.json), for the dashboard
   schedule = [],                         // [{ist, name, portal}]: what the cron triggers start, for the app
 } = {}) {
   const allowedModels = new Set(models);
 
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  const github = (env, path, init = {}) => fetch(`https://api.github.com${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json",
-               "X-GitHub-Api-Version": "2022-11-28", "User-Agent": userAgent },
-  });
+  const github = makeGithub({ userAgent, db });
 
   // Telegram's answer; a network failure comes back as a 502 answer, so a caller checks only res.ok
   const telegram = async (env, method, body) => {
@@ -201,7 +199,8 @@ export function makeAgent({
     return { proposed: id, operation, message: "Waiting for approval in Approvals or Telegram. Nothing has run yet." };
   }
   const changes = makeChanges({ repo, github, dispatch, database: (env) => env[db], cached, keep });
-  const control = makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat, schedule, changes,
+  const repository = repositoryNames && makeRepository({ repo, github, settings: repositoryNames, database: (env) => env[db] });
+  const control = makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat, schedule, changes, repository,
     database: (env) => env[db], invalidate: forget, delegate: delegateControl, propose: proposeControl });
   async function controlRoute(request, env) {
     if (!await authorised(request, env)) return bad("forbidden", 403);

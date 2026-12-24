@@ -25,10 +25,11 @@ The app and Telegram use one action registry and one permission-checked executio
 | Steps of one run | Dashboard, a run's panel | workflow.steps |
 | Which workings may start without asking | Dashboard, Settings > Without asking | rules.list; rules.set only by the owner's own `/control execute` |
 | Code changes: ask, list, run the checks | Dashboard, Changes | change.ask / change.list / change.check, chat proposal for change.ask |
+| GitHub's secrets, variables and the token for them | Dashboard, Settings > GitHub keys | github.list; github.secret / github.variable / github.token only on the page, never in a chat |
 | Make a change live, take it back, throw it away | Dashboard, Changes | change.live / change.undo / change.drop, only by the owner's own `/control execute` |
 
 The dashboard (`docs/apps/dashboard.md`) uses the same routes as the app, as the signed-in person. Operations marked `own` in
-`worker/control.js` (rules.set, change.live, change.undo, change.drop) are refused for a chat request and for an extra chat: a
+`worker/control.js` (rules.set, change.live, change.undo, change.drop, github.*) are refused for a chat request and for an extra chat: a
 model cannot do or propose them. An action with `always_ask` in agent.toml (codechange, deploy, connector calls) asks first
 whatever the rule or `auto` says.
 

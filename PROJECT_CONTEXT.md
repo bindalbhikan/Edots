@@ -16,8 +16,10 @@ Updated: 23 Dec 2026.
   GitHub was tried and dropped (Myntra blocks it; the owner refused it). Looked at live 23 Dec, 7:19 PM: Today names the login that has ended with its Connect button.
   The owner's first real sign-in (Myntra Ads) waited for ever: the add-on could not see Myntra's cookies (no `Secure` mark);
   fixed in add-on 1.1, which the owner has to load once more. Their next sign-in is the proof.
-  **Next, in this order: `docs/apps/next-parts.md`** (GitHub's keys from the dashboard, one phone app, the app's remaining
+  **Next, in this order: `docs/apps/next-parts.md`** (one phone app, the app's remaining
   screens, the rest of the live look), with what is decided for each. Nothing of it is built yet.
+  **GitHub's keys from the dashboard are built (24 Dec)**: Settings > GitHub keys (`docs/apps/dashboard.md`); the bot's GitHub token
+  still needs the owner's rights for Secrets and Variables, the page says how.
 - `tests/test_myntra_calc.py` failed on GitHub only (it relied on the order of a folder listing); fixed 23 Dec.
 
 - Sale report FBF (22 Dec): Flipkart had not published 21 Dec by the afternoon and the bot wrote 0; such a day is now

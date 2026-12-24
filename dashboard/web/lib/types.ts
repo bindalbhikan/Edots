@@ -84,6 +84,15 @@ export interface Vms {
   day: string; codes: string[]; days: { date: string; codes: Record<string, Pair> }[];
   no_vms?: { awb: string; code: string; date: string }[]; label_errors?: number | string; published_at?: string;
 }
+export interface GithubName {
+  name: string; secret: boolean; about: string; also?: string; choices?: { value: string; label: string }[]; usual?: string; used: string[];
+  /** null: GitHub did not say. */
+  set: boolean | null; changed?: number; value?: string;
+}
+export interface Github {
+  groups: { title: string; names: GithubName[] }[]; unused: string[]; key: { id: string; key: string } | null; refused: ('secrets' | 'variables')[];
+  token: { last4: string; saved: number; by: string } | null;
+}
 export interface Missing { awb: string; code: string; date: string; packed_by: string; skus: string }
 export interface VmsErp {
   codes: string[]; from: string; to: string; total: Record<string, Pair>; days?: { date: string; codes: Record<string, Pair> }[];

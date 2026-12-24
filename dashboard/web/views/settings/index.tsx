@@ -6,11 +6,12 @@ import { settingsFor } from '../../lib/pages.ts';
 import { Block, Group, PageHead } from '../../ui/blocks.tsx';
 import { Strip } from '../../ui/kit.tsx';
 import { Connections } from './connections.tsx';
+import { GithubKeys } from './github.tsx';
 import { Activity, Alone, Memory, Phones, You } from './more.tsx';
 import { Keys, Model } from './model.tsx';
 import { People, Roles } from './people.tsx';
 
-const VIEWS: Record<string, () => ReactNode> = { you: () => <Block title="Your account" className="account"><You /></Block>, alone: Alone, model: Model, keys: Keys, memory: Memory, people: People, roles: Roles, phones: Phones, connections: Connections, activity: Activity };
+const VIEWS: Record<string, () => ReactNode> = { you: () => <Block title="Your account" className="account"><You /></Block>, alone: Alone, model: Model, keys: Keys, github: GithubKeys, memory: Memory, people: People, roles: Roles, phones: Phones, connections: Connections, activity: Activity };
 
 export function Settings({ part }: { part?: string }) {
   const parts = settingsFor(useMe()), here = parts.find((p) => p.id === part) || parts[0], View = VIEWS[here.id];

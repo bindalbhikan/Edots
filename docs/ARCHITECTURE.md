@@ -144,7 +144,7 @@ dashboard or Drive, so the rule that connected numbers agree is untouched.
    If it comes from a hand-run tool: copy it as `engine.py`, make its folder settable by an env
    variable, change nothing else, and compare its output with the tool's.
 2. `run.py`: add it to the docstring and to `BOTS`.
-3. Settings: read with `env()` / `num()`; add to `.env.example`; Drive folder / file ids and
+3. Settings: read with `env()` / `num()`; add to `.env.example` with its words for the dashboard (`#:`, see its top; a workflow's name without them fails the sync); Drive folder / file ids and
    logins as GitHub **secrets** (`gh secret set NAME`), tuning values as variables.
 4. `.github/workflows/<name>.yml`: copy a recent one (`ajio-ads.yml`); `bash scripts/github/ci_run.sh
    <name> …`, upload only `secure/`, pass every secret it needs, sensible `timeout-minutes`.

@@ -26,6 +26,7 @@ export const SETTINGS: { id: string; label: string; about: string; permission: s
   { id: 'alone', label: 'Without asking', about: 'Say once which workings eDots may start by itself in a conversation, and which it has to ask you for.', permission: 'agent.tools.read', words: 'rules auto approval permission' },
   { id: 'model', label: 'Model', about: 'Which model answers you, and which ones step in when it does not.', permission: 'agent.tools.read', words: 'ai cloudflare openrouter gemini claude openai order' },
   { id: 'keys', label: 'Keys', about: 'Keys of the companies that run the models. A key is never shown again after you save it.', permission: 'agent.tools.read', words: 'api key openrouter gemini' },
+  { id: 'github', label: 'GitHub keys', about: 'The logins and settings the workings read from GitHub. A secret is never shown again after you save it.', permission: 'agent.manage', words: 'secrets variables password login live dry run practice switch env token' },
   { id: 'memory', label: 'Memory', about: 'What eDots remembers about you and the business. Remove what is no longer true.', permission: 'agent.tools.read', words: 'notes remember forget' },
   { id: 'people', label: 'People', about: 'Who may sign in here and in the app.', permission: 'users.manage', words: 'users accounts add' },
   { id: 'roles', label: 'Roles', about: 'What each role may see and do.', permission: 'roles.manage', words: 'permissions rights' },

@@ -207,7 +207,12 @@
   .account .block-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; align-items: start; } .account .block-body > :not(form) { grid-column: 1; } .account form { grid-column: 2; grid-row: 1 / span 6; } .account form h3 { margin-top: -.125rem; }
   .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; } .setting > div:first-child { min-width: 0; overflow-wrap: anywhere; } .setting strong { font-weight: 560; } .setting small { display: block; } .setting time { white-space: nowrap; font-size: .9375rem; }
   .setting > .acts { flex: none; flex-wrap: nowrap; }
-  .phones small, .logins small { display: block; }
+  .phones small, .logins small, .github small { display: block; }
+  .github small { font-size: .8125rem; overflow-wrap: anywhere; } .github table { table-layout: fixed; } .github th:nth-child(2) { width: 34%; } .github th.do { width: 7rem; } .github td { overflow-wrap: anywhere; } .names { overflow-wrap: anywhere; }
+  .choices { border: 0; margin: 0; padding: 0; display: grid; gap: .5rem; } .choices label { display: flex; gap: .75rem; align-items: center; min-height: 3rem; padding: .625rem .875rem; border: 1px solid var(--line); border-radius: var(--round); cursor: pointer; }
+  .choices label:has(:checked) { border-color: var(--brand); background: var(--mint); } .choices input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--brand); }
+  .used { display: grid; gap: .25rem; } .used p { margin: 0; }
+  button.link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
   .connect { display: grid; gap: 1.25rem; } .connect .waiting { padding: 0; } .connect .lines { margin: 0; } .connect .lines > li { padding: .625rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   .connected { font-size: 1.125rem; font-weight: 560; }
   .order li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3rem; } .order .acts { flex-wrap: nowrap; gap: 0; margin-right: -.625rem; }

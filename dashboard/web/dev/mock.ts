@@ -1,8 +1,9 @@
 // Made-up data for `npm run dev` and the tests: no real order, amount, name or account. Runs in Node, never in the page.
 import actions from '../../../worker/actions.json' with { type: 'json' };
+import names from '../../../worker/settings.json' with { type: 'json' };
 import { loginId, wayOf } from '../../../worker/logins.js';
 import { dayStart } from '../lib/format.ts';
-import type { Action, Changes, Login, LoginState, Message, Numbers, Phone, PhoneAgent, Run, Slot, Working, Workspace } from '../lib/types.ts';
+import type { Action, Changes, Github, GithubName, Login, LoginState, Message, Numbers, Phone, PhoneAgent, Run, Slot, Working, Workspace } from '../lib/types.ts';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const iso = (at: number) => new Date(at).toISOString();
@@ -170,6 +171,15 @@ const people = [{ ...owner }, { ...owner, id: 'u2', name: 'Ravi Shah', username:
 const steps = (runId: string) => { const run = workspace().runs.find((r) => r.id === runId), over = run && run.status !== 'running'; const at = (i: number) => iso(Date.now() - (6 - i) * MINUTE);
   return { runId, jobs: [{ name: 'run', state: over ? (run.status === 'failed' ? 'failed' : 'done') : 'running', started: at(0), ended: over ? at(5) : null, steps: ['Set up job', 'Checkout', 'Set up Python', 'Run the working', 'Send the report', 'Post Checkout'].map((name, i) => ({ name, state: over ? (run.status === 'failed' && i === 3 ? 'failed' : run.status === 'failed' && i > 3 ? 'skipped' : 'done') : i < 3 ? 'done' : i === 3 ? 'running' : 'waiting', started: i <= 3 || over ? at(i) : null, ended: i < 3 || over ? at(i + 1) : null })) }] }; };
 
+// GitHub's secrets and variables: the real names and words, made-up states. The key is a public one no one has the other half of.
+const given = new Map<string, { at: number; value: string }>([['SPF_DRY_RUN', { at: Date.now() - 40 * DAY, value: '0' }], ['MYNTRA_SPF_TICKETS', { at: Date.now() - 50 * DAY, value: '1' }], ['AJIO_CHANNEL_IDS', { at: Date.now() - 50 * DAY, value: '11111,22222' }],
+  ...['OMSGURU_EMAIL', 'OMSGURU_PASSWORD', 'AJIO_USERNAME', 'AJIO_PASSWORD', 'VMS_USERNAME', 'VMS_PASSWORD', 'ERP_USERNAME', 'ERP_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'DASHBOARD_TOKEN'].map((n, i) => [n, { at: Date.now() - (i * 9 + 1) * DAY, value: '' }] as [string, { at: number; value: string }])]);
+export const github = (): Github => ({
+  groups: names.groups.map((g) => ({ title: g.title, names: (g.names as (Omit<GithubName, 'used' | 'set'> & { used: number[] })[]).map((n) => { const has = given.get(n.name);
+    return { ...n, used: n.used.map((i) => names.workings[i]), set: Boolean(has), ...(has ? { changed: has.at } : {}), ...(has && !n.secret ? { value: has.value } : {}) }; }) })),
+  unused: ['OLD_RELAY_URL'], key: { id: '1234567890', key: 'hSDwCYkwp1R0i33ctD73Wg2/Og0mOBr066SpjqqbTmo=' }, refused: [], token: null,
+});
+
 type Body = Record<string, any> | undefined;
 function controls(operation: string, args: Record<string, any>) {
   if (operation === 'workflow.steps') return steps(String(args.runId));
@@ -177,6 +187,8 @@ function controls(operation: string, args: Record<string, any>) {
   if (operation === 'rules.set') { rules.set(args.action, args.ask); return { saved: true }; }
   if (operation === 'schedule.set') { const s = slots().find((x) => x.id === args.id)!; changed.set(args.id, { enabled: args.enabled, cron: args.cron || s.cron, revision: s.revision + 1 }); return { saved: true, revision: s.revision + 1 }; }
   if (operation === 'change.list') return changes();
+  if (operation === 'github.list') return github();
+  if (operation === 'github.secret' || operation === 'github.variable') { (args.value === '' ? given.delete(args.name) : given.set(args.name, { at: Date.now(), value: args.value || '' })); return { saved: true, name: args.name }; }
   return { done: operation };
 }
 /** The made-up answer to one request. */

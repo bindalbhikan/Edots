@@ -13,6 +13,8 @@
 // and at most two short buttons per row.
 
 import ACTIONS from "../actions.json" with { type: "json" };
+import SETTINGS from "../settings.json" with { type: "json" };
+import { makeGithub } from "../github.js";
 import { effectiveSchedule } from "../control.js";
 import { phoneJobs } from "../phone.js";
 import { makeAgent } from "../agent.js";   // eDots' worker routes (the same for every seller)
@@ -1134,7 +1136,7 @@ const agent = makeAgent({ prepareInputs: async (env, workflow, inputs) => {
   if (Object.values(COMMANDS).some(c => c.workflow === workflow && c.office) && !inputs.runner)
     return {...inputs, runner: (await officeOnline(env)) ? "office" : "cloud"};
   return inputs;
-}, actionDefinitions: ACTIONS, repo: `${OWNER}/${REPO}`, token: (env) => env.DASHBOARD_TOKEN, allowedChat, kv: "DASH",
+}, actionDefinitions: ACTIONS, repositoryNames: SETTINGS, repo: `${OWNER}/${REPO}`, token: (env) => env.DASHBOARD_TOKEN, allowedChat, kv: "DASH",
                           userAgent: "bindal-edots-worker",
                           schedule: SCHEDULE.map((s) => ({ ...s, workflow: COMMANDS[s.cmd]?.workflow, name: s.label || COMMANDS[s.cmd]?.name || s.cmd,
                                                            portal: COMMANDS[s.cmd]?.portal || "all" })) });
@@ -1196,17 +1198,7 @@ function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function github(env, path, init = {}) {
-  return fetch(`https://api.github.com${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "bindal-edots-worker",
-    },
-  });
-}
+const github = makeGithub({ userAgent: "bindal-edots-worker" });
 
 async function telegram(env, method, body) {
   const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {

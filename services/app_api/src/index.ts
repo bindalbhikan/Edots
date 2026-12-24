@@ -721,7 +721,7 @@ async function route(request: Request, env: Env) {
     const { results } = await env.DB.prepare(`SELECT * FROM (SELECT id,actor_id AS actorId,action,target_id AS targetId,detail,created_at AS createdAt
         FROM app_audit WHERE action<>'workflow.run' ORDER BY created_at DESC,rowid DESC LIMIT 100)
       UNION ALL SELECT * FROM (SELECT id,CASE WHEN actor LIKE 'telegram:%' THEN 'telegram' ELSE actor END,operation,target,json_object('status',status),created_at
-        FROM agent_control_event WHERE actor<>'scheduler' AND substr(operation,1,instr(operation,'.')) IN ('workflow.','schedule.','rules.','change.')
+        FROM agent_control_event WHERE actor<>'scheduler' AND substr(operation,1,instr(operation,'.')) IN ('workflow.','schedule.','rules.','change.','github.')
         ORDER BY created_at DESC LIMIT 100)
       ORDER BY createdAt DESC LIMIT 100`).all();
     return json({ events: results.map((row) => ({ ...row, detail: JSON.parse(String(row.detail)) })) });

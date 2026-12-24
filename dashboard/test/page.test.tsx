@@ -3,12 +3,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../web/app.tsx';
-import { answer, freshLogins, numbers, owner, workspace } from '../web/dev/mock.ts';
+import { answer, freshLogins, github, numbers, owner, workspace } from '../web/dev/mock.ts';
 import { client } from '../web/lib/data.ts';
 import type { User } from '../web/lib/types.ts';
 
 // the afternoon of one Wednesday, whatever the real hour: the sample day's runs are always there
-vi.hoisted(() => vi.setSystemTime(new Date('2026-12-23T15:40:00+05:30')));
+const afternoon = vi.hoisted(() => { const set = () => vi.setSystemTime(new Date('2026-12-23T15:40:00+05:30')); set(); return set; });
 
 type Sent = { method: string; path: string; body: any };
 let sent: Sent[] = [], instead: (r: Sent) => { status: number; value: unknown } | undefined = () => undefined;
@@ -16,6 +16,7 @@ const asked = (path: string, method = 'GET') => sent.filter((s) => s.path.split(
 const changed = () => sent.filter((s) => s.method !== 'GET' && !(s.path === '/api/agent/control' && /\.(list|steps)$/.test(s.body.operation)));
 
 beforeEach(() => {
+  afternoon();                                         // a test that used other timers has put the real clock back
   sent = []; instead = () => undefined;
   answer('POST', '/api/session', {});                  // signed in, unless a test says otherwise
   freshLogins();
@@ -278,6 +279,68 @@ describe('phones', () => {
   });
 });
 
+describe("GitHub's keys", () => {
+  const controls = (operation: string) => sent.filter((s) => s.path === '/api/agent/control' && s.method === 'POST' && s.body.operation === operation).map((s) => s.body.args);
+  test('a secret is found by its words, leaves the page locked, and never comes back', async () => {
+    open('/settings/github');
+    fireEvent.change(await screen.findByLabelText('Find a key or setting'), { target: { value: 'omsguru password' } });
+    await press('Change OMSGURU_PASSWORD');
+    const box = await screen.findByLabelText(/^New value/) as HTMLInputElement;
+    expect([box.type, box.value]).toEqual(['password', '']);
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(box, { target: { value: ' made-up pass ' } });
+    await press('Save');
+    expect(await screen.findByText('Saved. The next run uses it.')).toBeTruthy();
+    const [args] = controls('github.secret');
+    expect(Object.keys(args).sort()).toEqual(['keyId', 'name', 'sealed']);
+    expect([args.name, args.keyId]).toEqual(['OMSGURU_PASSWORD', '1234567890']);
+    expect(atob(args.sealed)).toHaveLength('made-up pass'.length + 48);
+    expect(JSON.stringify(sent)).not.toContain('made-up pass');
+  });
+  test('a switch says what live means and asks before it changes', async () => {
+    open('/settings/github');
+    const row = (await screen.findByText('MYNTRA_SPF_REPLY')).closest('tr')!;
+    expect(row.textContent).toContain('Practice');
+    await press('Change MYNTRA_SPF_REPLY');
+    fireEvent.click(await screen.findByLabelText('Live: really sends them'));
+    await press('Save');
+    expect(controls('github.variable')).toEqual([]);
+    await press('Switch to live');
+    expect(await screen.findByText('Saved. The next run uses it.')).toBeTruthy();
+    expect(controls('github.variable')).toEqual([{ name: 'MYNTRA_SPF_REPLY', value: '1' }]);
+    await waitFor(() => expect(screen.getByText('MYNTRA_SPF_REPLY').closest('tr')!.textContent).toContain('Live'));
+  });
+  test('what GitHub does not let eDots read is not known, never "not set", and it says how to allow it', async () => {
+    instead = (r) => (r.body?.operation === 'github.list' ? { status: 200, value: { ...github(), refused: ['secrets', 'variables'], key: null, groups: github().groups.map((g) => ({ ...g, names: g.names.map(({ value, changed, ...n }) => ({ ...n, set: null })) })) } } : undefined);
+    open('/settings/github');
+    expect(await screen.findByRole('heading', { name: 'GitHub does not let eDots change these yet' })).toBeTruthy();
+    expect(screen.queryByText('Not set')).toBeNull();
+    expect(screen.queryByText('Practice')).toBeNull();
+    expect(screen.getAllByText('Not known').length).toBeGreaterThan(20);
+    await press('save it here');
+    fireEvent.change(await screen.findByLabelText(/^Token/), { target: { value: 'made_up_token_for_the_test' } });
+    await press('Try it and save');
+    expect(controls('github.token')).toEqual([{ token: 'made_up_token_for_the_test' }]);
+  });
+  test('a new password in Connect is saved locked, only what was typed, and then tried', async () => {
+    open('/settings/connections');
+    await press('Connect OMSGuru again');
+    await press('Save the new ID or password');
+    fireEvent.change(await screen.findByLabelText('Password of the OMSGuru login'), { target: { value: 'made-up new' } });
+    const before = asked('/api/edots/connectors/omsguru/check', 'POST').length;
+    await press('Save and sign in');
+    await waitFor(() => expect(asked('/api/edots/connectors/omsguru/check', 'POST')).toHaveLength(before + 1));
+    expect(controls('github.secret').map((a) => a.name)).toEqual(['OMSGURU_PASSWORD']);
+  });
+  test('without the right there is no such part', async () => {
+    as({ permissions: ['app.access', 'agent.tools.read'] });
+    open('/settings');
+    expect(await screen.findByRole('link', { name: 'You' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'GitHub keys' })).toBeNull();
+    expect(controls('github.list')).toEqual([]);
+  });
+});
+
 describe('a portal login', () => {
   /** The add-on as the page sees it; `tell` is what it says about the sign-in window. */
   const addon = (allowed: boolean | null, version = '1.1') => {
@@ -328,7 +391,7 @@ describe('a portal login', () => {
     expect(asked('/api/edots/connectors/myntra_ads/session', 'POST').map((s) => s.body)).toEqual([{ seller: '', cookies, from: 'chrome' }]);
     await sheet.findByText('Myntra Ads is connected');
     // what had stopped because of it runs again with one press
-    const stopped = within(sheet.getByText('Myntra ads report', { exact: false }).closest('li')!);
+    const stopped = within((await sheet.findByText('Myntra ads report', { exact: false })).closest('li')!);
     await press('Run again', stopped);
     expect(changed().at(-1)!.body).toMatchObject({ operation: 'workflow.rerun' });
     await stopped.findByRole('button', { name: 'Started' });

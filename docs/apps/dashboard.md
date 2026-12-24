@@ -31,7 +31,7 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 | **Workings** | every working with its last run; Run opens its settings (dates, accounts, dry run), its start times and last runs. A run shows its steps live, why it failed, and Stop / Run again / Ask for a fix |
 | **Schedule** | every automatic start, India time: pause, resume, move to another of the worker's trigger times |
 | **Changes** | say what should be different; eDots builds it, tests it and shows it here. Below |
-| **Settings** | your look, this dashboard's address (with a Copy button) and password; what may start **without asking**; model and its order; keys; memory; people; roles; phones; connections; activity (who did what) |
+| **Settings** | your look, this dashboard's address (with a Copy button) and password; what may start **without asking**; model and its order; keys; GitHub keys; memory; people; roles; phones; connections; activity (who did what) |
 
 `Ctrl K` opens the conversation from any page. The same box starts a working or opens a page when its name is typed; a
 question is always the first choice, and nothing starts before its form is confirmed.
@@ -104,10 +104,30 @@ page opens in a window of the person's own browser, they sign in, and the login 
 needs a small add-on (`/connect.zip`). Today names a login that ended with the workings it stopped. The whole story:
 `docs/apps/portal-logins.md`.
 
+## GitHub's keys and settings
+
+Settings > GitHub keys (right `agent.manage`) shows every secret and variable a workflow uses, in groups and plain words: what
+it is for, whether it is set and since when, which workings use it. A variable shows its value; the switches say **Live** or
+**Practice** and ask before they change. A secret is never shown, GitHub does not give it back. What GitHub refuses to tell is
+"Not known", never "Not set". The sheet of a login under Connections has the same for a new ID or password, and tries it at once.
+
+- **The list is generated** (`worker/settings.json`, by `scripts/docs/sync_controls.py`) from `.env.example` (its top says how the
+  words are written) and the workflow files. A workflow that uses a name without words there fails the sync and a test.
+- **A secret is locked in the browser** (`web/lib/seal.ts`: libsodium's sealed box, with GitHub's public key), so eDots passes on
+  what only GitHub can open. `worker/github.js` writes only names of the list. Nothing is deleted, except a variable that goes
+  back to its usual value.
+- Shared controls `github.list`, `github.secret`, `github.variable`, `github.token`: `own` (no chat agent, no extra chat) and
+  `sealed` (only from the page, never kept as an approval; the activity holds the name and no value).
+- **What eDots may do on GitHub** depends on its token: it needs "Actions", "Secrets" and "Variables: Read and write". Only the
+  owner can give it those. Until then the page says how, or takes another token: it is tried first (three questions that can
+  change nothing), kept encrypted in D1 (`github_token`, `KEYS_SECRET`), and used by every GitHub call of the worker before its
+  own secret `GITHUB_TOKEN`, which steps in again when the saved one has run out.
+- A PC's `.env` keeps the old value (AGENTS.md, "`.env` = GitHub").
+
 ## What stays outside
 
-Repository variables and secrets (live / dry-run switches such as `SPF_DRY_RUN`), the first administrator, and any CAPTCHA
-(the person answers it in the portal's own window). Variables and secrets come next: `next-parts.md`.
+The first administrator, the secrets of the Cloudflare workers, and any CAPTCHA (the person answers it in the portal's own
+window).
 
 ## How it is built
 

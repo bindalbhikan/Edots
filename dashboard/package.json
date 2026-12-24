@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "5.3.1",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "@tanstack/react-query": "5.108.9",
     "lucide-react": "1.96.0",
     "react": "19.3.1",

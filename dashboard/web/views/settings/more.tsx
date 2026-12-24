@@ -178,6 +178,7 @@ function AddPhone({ close }: { close: () => void }) {
 const DID: Record<string, string> = {
   'workflow.run': 'started', 'workflow.cancel': 'stopped a run', 'workflow.rerun': 'ran a working again', 'schedule.set': 'changed the schedule of', 'rules.set': 'changed whether eDots asks before', 'approval.decide': 'decided an approval',
   'change.ask': 'asked for a change to eDots', 'change.check': 'had a change checked', 'change.live': 'made a change live', 'change.undo': 'took a change back', 'change.drop': 'threw a change away',
+  'github.secret': 'changed the GitHub secret', 'github.variable': 'changed the GitHub setting', 'github.token': 'changed the GitHub token of eDots',
   'agent.settings': 'changed the model settings', 'agent.key.add': 'added a model key', 'agent.key.remove': 'removed a model key', 'agent.forget': 'removed a note from the memory', 'user.create': 'added', 'user.access': 'changed the access of',
   'role.save': 'changed the role', 'phone.block': 'changed the access of an SMS phone', 'phone.agent': 'added a phone that reads portals', 'phone.agent.revoke': 'stopped a phone reading portals', 'phone.remove': 'removed a phone', 'portal.connect': 'signed in to a portal,', 'edots.connector.check': 'had a portal login checked,', 'setup.first_admin': 'set up eDots',
 };
@@ -185,7 +186,7 @@ export function Activity() {
   const audit = useAudit(), people = usePeople('', 0), ws = useWorkspace().data, now = useNow(), [shown, more] = useMore(audit.data || [], 25);
   if (!audit.data) return <Pending query={audit} what="the activity" />;
   const who = new Map(people.data?.users.map((u) => [u.id, u.name])), name = (action: string) => { const w = ws?.workflows.find((x) => x.action === action); return w ? plainName(w.name) : action; };
-  const said = (e: AuditEvent) => `${DID[e.action] || e.action.replace(/[._]/g, ' ')}${{ 'workflow.run': ` ${name(e.targetId)}`, 'rules.set': ` ${name(e.targetId)}`, 'schedule.set': ` ${name(ws?.schedule.find((s) => s.id === e.targetId)?.cmd || e.targetId)}`, 'role.save': ` ${e.targetId}`,
+  const said = (e: AuditEvent) => `${DID[e.action] || e.action.replace(/[._]/g, ' ')}${{ 'workflow.run': ` ${name(e.targetId)}`, 'rules.set': ` ${name(e.targetId)}`, 'schedule.set': ` ${name(ws?.schedule.find((s) => s.id === e.targetId)?.cmd || e.targetId)}`, 'role.save': ` ${e.targetId}`, 'github.secret': ` ${e.targetId}`, 'github.variable': ` ${e.targetId}`,
     'user.create': ` ${who.get(e.targetId) || 'a person'}`, 'user.access': ` ${who.get(e.targetId) || 'a person'}` }[e.action] || ''}`;
   return (
     <Block title={audit.data.length ? 'What was done' : 'Nothing yet'}>

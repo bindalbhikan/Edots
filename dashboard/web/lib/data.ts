@@ -2,7 +2,8 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, control, get, post, remove } from './api.ts';
 import { isTried } from './connect.ts';
-import type { ApiKey, AuditEvent, Catalog, Changes, Login, Message, Note, Numbers, Person, Phone, PhoneAgent, Role, Rule, Session, Settings, Steps, User, Workspace } from './types.ts';
+import { seal } from './seal.ts';
+import type { ApiKey, AuditEvent, Catalog, Changes, Github, Login, Message, Note, Numbers, Person, Phone, PhoneAgent, Role, Rule, Session, Settings, Steps, User, Workspace } from './types.ts';
 
 export const client = new QueryClient({
   defaultOptions: { queries: { staleTime: 10_000, retry: (n, e) => n < 2 && (e as ApiError).status >= 500, refetchOnWindowFocus: true } },
@@ -72,6 +73,7 @@ export const useRules = simple('rules', 'agent.tools.read', () => control<{ rule
 export const useSettings = simple('settings', 'agent.tools.read', () => get<{ settings: Settings }>('/api/agent/settings'), (r) => r.settings);
 export const useKeys = simple('keys', 'agent.tools.read', () => get<{ keys: ApiKey[]; providers: string[] }>('/api/agent/keys'), (r) => r);
 export const useModels = simple('models', 'agent.tools.read', () => get<{ models: Record<string, { ids: string[]; updatedAt: number }> }>('/api/agent/models'), (r) => r.models);
+export const useGithub = simple('github', 'agent.manage', () => control<Github>('github.list'), (r) => r);
 export const useRoles = simple('roles', 'roles.manage', () => get<{ roles: Role[]; permissions: string[] }>('/api/admin/roles'), (r) => r);
 export const useAudit = simple('audit', 'users.manage', () => get<{ events: AuditEvent[] }>('/api/admin/audit'), (r) => r.events);
 export const usePhones = simple('phones', 'phone.manage', () => get<{ phones: Phone[] }>('/api/admin/phones'), (r) => r.phones);
@@ -103,6 +105,12 @@ export const startWorking = ({ action, inputs }: { action: string; inputs: Recor
   post<Started>('/api/workflows/run', { action, inputs, preview: false });
 export const stopRun = (runId: string) => control('workflow.cancel', { runId });
 export const runAgain = (runId: string) => control('workflow.rerun', { runId });
+/** The value is locked here; eDots only passes on what GitHub alone can open. */
+export async function saveSecret({ name, value, key }: { name: string; value: string; key: Github['key'] }) {
+  if (!key) throw new Error('GitHub gave no key to lock the value with. Look again in a minute.');
+  return control('github.secret', { name, sealed: await seal(value, key.key), keyId: key.id });
+}
+export const saveVariable = (args: { name: string; value: string }) => control('github.variable', args);
 export const checkLogin = (id: string) => post(`/api/edots/connectors/${id}/check`);
 export const decide = ({ id, approve }: { id: string; approve: boolean }) => post('/api/approvals/decide', { id, approve });
 export const askAgent = (text: string) => post<{ id: string; run?: string }>('/api/agent/chat', { text });

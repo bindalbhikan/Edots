@@ -32,6 +32,11 @@ export const CONTROL_OPERATIONS = {
   "change.live": { permission: "agent.manage", changes: true, own: true, about: "Make a checked code change live", fields: ["pr", "sha"] },
   "change.undo": { permission: "agent.manage", changes: true, own: true, about: "Take a live code change back", fields: ["pr"] },
   "change.drop": { permission: "agent.manage", changes: true, own: true, about: "Throw a code change away", fields: ["pr"] },
+  // GitHub's secrets and variables (worker/github.js). sealed: its arguments are never kept, so it cannot wait for a yes
+  "github.list": { permission: "agent.manage", changes: false, own: true, about: "Read which GitHub secrets and variables are set", fields: [] },
+  "github.secret": { permission: "agent.manage", changes: true, own: true, sealed: true, about: "Change a GitHub secret", fields: ["name", "sealed", "keyId"] },
+  "github.variable": { permission: "agent.manage", changes: true, own: true, sealed: true, about: "Change a GitHub variable", fields: ["name", "value"] },
+  "github.token": { permission: "agent.manage", changes: true, own: true, sealed: true, about: "Give eDots another GitHub token", fields: ["token"] },
 };
 
 // GitHub answers a start with 200 and the run's id (return_run_details), or with 204 where it does not name the run.
@@ -65,7 +70,7 @@ export async function effectiveSchedule(database, schedule) {
 // proposed to the owner chat; reads of keys, notes, models and phones are refused.
 export const EXTRA_CHAT_PERMISSIONS = ["workflows.read", "workflows.run", "schedule.read", "approvals.read", "approvals.decide"];
 
-export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose, changes }) {
+export function makeControl({ repo, actions, github, dispatch, allowedChat, ownerChat = allowedChat, database, invalidate, schedule = [], delegate, propose, changes, repository }) {
   const fail = (status, message) => { throw new ControlError(status, message); };
   const ids = schedule.map((s) => s.id);
   if (ids.some((id) => typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) || new Set(ids).size !== ids.length) {
@@ -150,6 +155,10 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     }
     if (["change.check", "change.live", "change.undo", "change.drop"].includes(operation) && (!Number.isSafeInteger(args.pr) || args.pr < 1)) fail(400, "Choose a change from the list.");
     if (operation === "change.live" && !/^[0-9a-f]{40}$/.test(String(args.sha || ""))) fail(400, "Refresh the change before making it live.");
+    if (operation.startsWith("github.")) {
+      if (!repository) fail(503, "GitHub's keys are not set up on this worker.");
+      repository.check(operation, args);
+    }
     if (operation === "schedule.set") {
       if (!schedule.some((s) => s.id === args.id)) fail(400, "Unknown scheduled task.");
       if (typeof args.enabled !== "boolean" || !Number.isSafeInteger(args.revision) || args.revision < 0) fail(400, "Choose enabled state and current revision.");
@@ -162,6 +171,7 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     const definition = CONTROL_OPERATIONS[operation];
     if (!definition) fail(403, "Your role does not allow this operation.");
     if (definition.own && (context?.source === "job" || who.asksOwner)) fail(403, "Only you can do this yourself, on the dashboard.");
+    if (definition.sealed && context?.source !== "app") fail(403, "Change this on the dashboard. A chat would keep what you type.");
     if (!can(who, definition.permission)) {
       // a change an extra chat asked for runs only once someone allowed to make it approved it
       if (who.asksOwner && options.approver && can(options.approver, definition.permission)) who = options.approver;
@@ -169,15 +179,16 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
     }
     const prepared = plan(env, operation, args);
     if (operation === "workflow.run") prepared.auto = await mayStart(env, args.action);
+    if (options.preview && definition.sealed) return { preview: true, message: "Preview only. Nothing was started or changed." };
     if (options.preview) return { preview: true, plan: prepared, message: "Preview only. Nothing was started or changed." };
     const toOwner = !can(who, definition.permission);
     if (definition.changes && (toOwner || !options.confirmed && !(operation === "workflow.run" && prepared.auto))) {
-      if (!propose) fail(409, "Confirm this operation before it can run.");
+      if (!propose || definition.sealed) fail(409, "Confirm this operation before it can run.");
       return propose(env, who, operation, args, { toOwner });
     }
     const event = crypto.randomUUID();
     if (definition.changes) await database(env).prepare("INSERT INTO agent_control_event(id,actor,operation,target,status,created_at) VALUES(?,?,?,?,'processing',?)")
-      .bind(event, who.id, operation, String(args.action || args.runId || args.id || args.pr || operation), Date.now()).run();
+      .bind(event, who.id, operation, String(args.action || args.runId || args.id || args.pr || args.name || operation), Date.now()).run();
     try {
       let result;
       if (operation === "workflow.run") {
@@ -229,6 +240,8 @@ export function makeControl({ repo, actions, github, dispatch, allowedChat, owne
       } else if (operation.startsWith("change.")) {
         if (!changes) fail(503, "Code changes are not set up on this worker.");
         result = await changes.run(env, who, operation, args);
+      } else if (operation.startsWith("github.")) {
+        result = await repository.run(env, who, operation, args);
       } else if (operation === "schedule.list") {
         result = { schedule: await effectiveSchedule(database(env), schedule) };
       } else if (operation === "schedule.set") {

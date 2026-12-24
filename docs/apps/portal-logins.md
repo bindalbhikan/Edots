@@ -16,7 +16,7 @@ the workings that stopped because of it, with the same button; after the sign-in
 | The login | What Connect does |
 |---|---|
 | Myntra partner portal (one per account), Myntra Ads | the portal's sign-in page opens in a private window; the person signs in; the window closes by itself; the new login is saved and tried (about a minute) |
-| OMSGuru, AJIO, AJIO SRM, Flipkart, ERP | eDots signs in by itself with the saved ID and password, so it only tries again and says what the portal answered |
+| OMSGuru, AJIO, AJIO SRM, Flipkart, ERP | eDots signs in by itself with the saved ID and password, so it only tries again and says what the portal answered; a changed ID or password is saved from the same sheet (`dashboard.md`, GitHub's keys) |
 | Myntra Seller API (OMSGuru's token), Slikk (SMS code) | says where the login comes from, and Check again |
 
 "Connected" is only ever said after the login check has really used the login.

@@ -1,7 +1,7 @@
 # A seller's own worker for eDots (worker/index.js). Copy next to index.js and
 # agent.js as wrangler.toml, fill it in, then: npx wrangler deploy
 #
-# Secrets (npx wrangler secret put <NAME>): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN (fine-grained, Actions:
+# Secrets (npx wrangler secret put <NAME>): TELEGRAM_BOT_TOKEN, GITHUB_TOKEN (fine-grained, Actions, Secrets, Variables:
 # write on the bots repo), WEBHOOK_SECRET, ALLOWED_CHAT_IDS (comma-separated), AGENT_TOKEN (any long
 # random string; the same value goes in the repo's AGENT_WORKER_TOKEN secret). Optional:
 # ALLOWED_USER_IDS (comma-separated Telegram user ids; when set, only these senders are obeyed, also
