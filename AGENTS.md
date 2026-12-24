@@ -1,6 +1,6 @@
 # AGENTS.md — read first, every agent, every session
 
-This repo (`bindalbhikan/Ultron`, **public**) is **eDots - Ecommerce Manager**: report bots ("workings")
+This repo (`bindalbhikan/Edots`, **public**) is **eDots - Ecommerce Manager**: report bots ("workings")
 for BINDAL EXPORTS on GitHub Actions, a Cloudflare Telegram worker + dashboard, and the eDots agent
 (`src/edots/`, seller-neutral, sellable). Any coding agent (Claude Code, Gemini CLI, the "Agent - AI fix on failure (opens a PR)"
 workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
@@ -9,7 +9,7 @@ workflow, Codex, Cursor, …) follows this file. `CLAUDE.md` imports it.
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
 > name is left in the code: Python package `edots`, app `com.bindal.edots`, variables
-> `EDOTS_*`. The few outside names that still say ultron (the GitHub repo, the `ultron-app-api` worker, D1 and R2
+> `EDOTS_*`. The few outside names that still say ultron (the `ultron-app-api` worker, D1 and R2
 > names, Drive folders) and the step that moves each are in `docs/RENAME-EDOTS.md`.
 
 ## Read next

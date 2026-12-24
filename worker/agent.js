@@ -424,7 +424,7 @@ export function makeAgent({
 
   async function memory(request, env, path) {
     if (!await authorised(request, env)) return new Response("forbidden", { status: 403 });
-    if (path === "/api/memory") return bad("the memory moved to D1: update ultron", 410);
+    if (path === "/api/memory") return bad("the memory moved to D1: update eDots", 410);
     try {
       await moveOldMemory(env);
       const m = request.method;

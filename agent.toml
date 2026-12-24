@@ -1,4 +1,4 @@
-# This seller's setup of eDots (github.com/bindalbhikan/Ultron). Every key: examples/agent.example.toml there.
+# This seller's setup of eDots (github.com/bindalbhikan/Edots). Every key: examples/agent.example.toml there.
 # No secrets here (the repo is public): logins and tokens stay in GitHub secrets / .env.
 
 [company]
@@ -9,7 +9,7 @@ owner_note = "The owner writes to you on Telegram, often in Hinglish."
 language = "plain English"
 
 [github]
-repo = "bindalbhikan/Ultron"
+repo = "bindalbhikan/Edots"
 docs = "docs/bots"
 
 [worker]

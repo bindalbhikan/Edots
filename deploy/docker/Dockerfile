@@ -10,5 +10,5 @@ WORKDIR /app
 COPY . /app
 RUN if [ -f /app/pyproject.toml ] && grep -q 'name = "edots"' /app/pyproject.toml; \
     then pip install --no-cache-dir "/app[full]"; \
-    else pip install --no-cache-dir "edots[full] @ git+https://github.com/bindalbhikan/Ultron.git"; fi
+    else pip install --no-cache-dir "edots[full] @ git+https://github.com/bindalbhikan/Edots.git"; fi
 CMD ["edots-py", "serve"]

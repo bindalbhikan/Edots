@@ -18,7 +18,7 @@ import subprocess
 from collections import defaultdict
 from datetime import datetime
 
-REPO = "bindalbhikan/Ultron"
+REPO = "bindalbhikan/Edots"
 SETUP = {"Set up job", "Run actions/checkout@v4", "Run ./.github/actions/setup"}
 SKIP = ("docs-sync.yml", "lint.yml", "tests.yml", "agent-watch.yml", "cloudflare-deploy.yml", "branch-cleanup.yml")
 MEASURE = re.compile(r"measure: wall ([\d.]+) s · cpu ([\d.]+) s .*? · waiting ([\d.]+) s \(\d+%\) · peak memory (\d+) MB")

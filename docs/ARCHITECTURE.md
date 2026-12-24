@@ -15,7 +15,7 @@ is in `docs/bots/`, the outside systems in `docs/PORTALS.md`.
         │                              └──────────────┬───────────────┘
         │                                 workflow_dispatch (GITHUB_TOKEN)
         │                                             ▼
-        │                              GitHub Actions  bindalbhikan/Ultron (public)
+        │                              GitHub Actions  bindalbhikan/Edots (public)
         │                              one workflow per bot → scripts/github/ci_run.sh → run.py <bot>
         │                                             │
         └──────────── Telegram API ◀──────────────────┤
@@ -66,7 +66,7 @@ src/edots/workings/
                             as engine.py and only feeds it inputs (return_analysis, myntra_spf,
                             ajio_ads, ajio_spf's master_engine.py)
 (eDots)                    the ops agent, the same for every seller: its own repo
-                            github.com/bindalbhikan/Ultron (local: AGENT\AGENT-ULTRON-BINDAL),
+                            github.com/bindalbhikan/Edots (local: AGENT\AGENT-ULTRON-BINDAL),
                             installed at a pinned release from requirements.txt (Python) and
                             worker/package.json (its worker routes)
 agent.toml                  this seller's agent setup: company, channel names, actions, tools

@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from edots.workings.portals.myntra import SELLERS as ACCOUNTS, MyntraPortal, SessionExpired, parse_session  # noqa: E402
 
-REPO = "bindalbhikan/Ultron"
+REPO = "bindalbhikan/Edots"
 ADS = "ADS"   # the Myntra Ads login (advertising.myntra.com), not a seller account
 LOGINS = [*ACCOUNTS, ADS]
 DROP = ROOT / "scripts" / "myntra"  # main.txt, dbcc.txt, fmcc.txt, exim.txt, ads.txt: request headers copied from DevTools

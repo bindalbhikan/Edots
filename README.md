@@ -2,7 +2,7 @@
 
 > **Name (owner, 20-21 Dec 2026):** the system is **eDots - Ecommerce Manager** (it was called Ultron), and no Ultron
 > name is left in the code: Python package `edots`, app `com.bindal.edots`, variables
-> `EDOTS_*`. The few outside names that still say ultron (the GitHub repo, the `ultron-app-api` worker, D1 and R2
+> `EDOTS_*`. The few outside names that still say ultron (the `ultron-app-api` worker, D1 and R2
 > names, Drive folders) and the step that moves each are in `docs/RENAME-EDOTS.md`.
 
 An AI e-commerce manager for marketplace sellers. It watches the seller's report bots (GitHub Actions
@@ -81,7 +81,7 @@ installed package names no seller.
 ## Install
 
 ```
-uv pip install "edots[full] @ git+https://github.com/bindalbhikan/Ultron.git@v0.1.0"   # a release
+uv pip install "edots[full] @ git+https://github.com/bindalbhikan/Edots.git@v0.1.0"   # a release
 uv sync --extra full --frozen                                                         # this checkout, locked versions
 ```
 
@@ -102,7 +102,7 @@ it the install is pure Python (Android / Termux).
    `[vars.AGENT_ACTIONS]` (the same workflows and inputs as `agent.toml [actions]`), create the KV
    namespace, put the secrets, `npx wrangler deploy`, then point the Telegram bot's webhook at the
    worker with the `WEBHOOK_SECRET`. A seller who already has a worker adds this repo as an npm
-   dependency (`"edots": "github:bindalbhikan/Ultron#v0.1.0"`), imports `makeAgent` from
+   dependency (`"edots": "github:bindalbhikan/Edots#v0.1.0"`), imports `makeAgent` from
    `edots/worker/agent.js` and calls `route`, `ask`, `isTap` and `decide` from it.
 4. **GitHub secrets.** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ARTIFACT_KEY` (any long random
    string), `AGENT_WORKER_URL` (the worker's address), `AGENT_WORKER_TOKEN` (the worker's

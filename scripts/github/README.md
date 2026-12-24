@@ -1,6 +1,6 @@
 # GitHub runs: logs and files
 
-The repo `bindalbhikan/Ultron` is public (free GitHub Actions minutes). So that nobody else
+The repo `bindalbhikan/Edots` is public (free GitHub Actions minutes). So that nobody else
 can read the bots' logs or files, every workflow runs its bot through `ci_run.sh`:
 
 * the public log on GitHub shows only that the run started and its exit code;

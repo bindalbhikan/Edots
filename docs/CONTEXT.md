@@ -4,7 +4,7 @@
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
-This folder is the working copy of the GitHub repo **`bindalbhikan/Ultron`** (public since
+This folder is the working copy of the GitHub repo **`bindalbhikan/Edots`** (public since
 2026-10-18). Read next: **`docs/ARCHITECTURE.md`** (how it fits together + the checklist for a new
 working), **`docs/PORTALS.md`** (every outside system, its API and limits), **`docs/bots/<bot>.md`**
 (one page per working). `README.md` is the short user guide. Every agent starts with

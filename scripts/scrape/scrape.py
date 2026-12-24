@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 from urllib.parse import urljoin, urlsplit
 
-USER_AGENT = "eDots-scrape/0.1 (+https://github.com/bindalbhikan/Ultron)"
+USER_AGENT = "eDots-scrape/0.1 (+https://github.com/bindalbhikan/Edots)"
 MIN_DELAY = 3.0
 MAX_PAGES = 200
 REFUSAL_STATUSES = {401, 403, 429, 503}

@@ -39,7 +39,7 @@ BOT_USERNAME = "bindal_exports_bot"
 # The dashboard's permanent address (never change it). /dashboard opens it; its "Numbers only" link is signed with the
 # SESSION_KEY secret (link.js).
 DASHBOARD_PAGE = "https://bindal-dashboard.bhikan-serein.workers.dev"
-# What eDots may start after an Approve tap (ultron/worker/agent.js): the same workflows
+# What eDots may start after an Approve tap (worker/agent.js): the same workflows
 # and inputs as [actions] in ../agent.toml (keep the two lists the same).
 # Actions are generated from agent.toml into actions.json; no second registry.
 

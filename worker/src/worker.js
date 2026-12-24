@@ -1,5 +1,5 @@
 // Telegram webhook for Bindal (@bindal_exports_bot): a button menu, portal by portal, that starts the
-// report workflows of github.com/bindalbhikan/Ultron, and eDots, Ecom Manager, for everything typed
+// report workflows of github.com/bindalbhikan/Edots, and eDots, Ecom Manager, for everything typed
 // in plain words. The worker also starts the daily reports on time (cron triggers) and keeps the
 // dashboard's numbers, the Myntra logins and eDots' memory and approvals (KV "DASH").
 //
@@ -27,7 +27,7 @@ import { answerLink, newLink } from "../link.js";   // the dashboard's "Numbers 
 const OWNER = "bindalbhikan";
 // The GitHub repo keeps its name until the owner renames it (docs/RENAME-EDOTS.md); a wrong name makes every
 // workflow start answer 404.
-const REPO = "Ultron";
+const REPO = "Edots";
 // A day or a month that exists (the shape alone took 2026-13-45); every command's date arguments use these.
 const isDate = (s) => {
   const d = new Date(`${s}T00:00:00Z`);
