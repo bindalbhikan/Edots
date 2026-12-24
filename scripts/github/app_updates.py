@@ -6,8 +6,7 @@ from pathlib import Path
 
 from edots.core import http
 
-PLATFORMS = {"eDots.apk": "android", "eDots-Windows.zip": "windows",
-             "eDots-macOS.zip": "macos", "eDots-Linux.tar.gz": "linux"}
+PLATFORMS = {"eDots.apk": "android"}
 
 
 def publish_updates(files: dict[str, Path], *, api: str, token: str, version: str, build: int) -> None:

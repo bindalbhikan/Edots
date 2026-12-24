@@ -111,7 +111,7 @@ code checks, docs, the app build, Cloudflare deploy and branch cleanup (not bots
 | Delete AI branches | `branch-cleanup.yml` |
 | Cloudflare deploy | `cloudflare-deploy.yml` |
 | Docs sync | `docs-sync.yml` |
-| App build (Flutter) | `flutter-app.yml` |
+| Phone app | `phone-app.yml` |
 | Lint | `lint.yml` |
 | Tests | `tests.yml` |
 
@@ -119,4 +119,4 @@ Started by another workflow:
 - `agent-watch.yml` after every bot run (and on a push that changes the schedule or a workflow).
 - `business-report.yml` after `portal-reports.yml` and `returns.yml`.
 - `ci-fix.yml` after a failed AJIO SPF, Myntra SPF or business report run.
-- `docs-sync.yml`, `tests.yml`, `lint.yml`, `flutter-app.yml` on a push.
+- `docs-sync.yml`, `tests.yml`, `lint.yml`, `phone-app.yml` on a push.

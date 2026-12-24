@@ -1,6 +1,6 @@
-# eDots app API (contract for the Flutter screens)
+# eDots app API (contract)
 
-The eDots app's eDots screens (phase 4) talk to these routes. They sit on the app API base (`ultron-app-api`,
+The Flutter app's eDots screens talked to these routes; that app ended on 24 Dec 2026 and only the connectors (portal logins) are on the page now. They sit on the app API base (`ultron-app-api`,
 the same base and the same `Authorization: Bearer <app session token>` as every other app route) under
 `/api/edots/`. The app API (`services/app_api/src/edots.ts`) checks the user's permissions and forwards, through the
 `OPS` service binding with the worker's token, to the Telegram worker's D1-backed `/api/edots/*` routes
@@ -10,10 +10,7 @@ the same base and the same `Authorization: Bearer <app session token>` as every 
 The multi-agent harness that filled the task board is gone (24 Dec 2026, [README.md](README.md)): the task, agent and model
 order routes still answer, with what was saved before; the chat answers come from the Python agent.
 
-The app uses the real routes by default. The in-memory sample client
-(`apps/edots_app/lib/src/edots/mock_client.dart`) is used only when the app is built with
-`--dart-define=EDOTS_API=mock` (for working on the screens without a server). Tests: `services/app_api/test/edots_app.test.ts`
-(the app API against the worker's real eDots routes on a local D1).
+Tests: `services/app_api/test/edots_app.test.ts` (the app API against the worker's real eDots routes on a local D1).
 
 ## Conventions
 

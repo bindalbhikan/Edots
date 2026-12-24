@@ -7,4 +7,4 @@
 - Outputs use edots/core/paths.py: OS user data output, overridden by EDOTS_OUTPUT. No customer data, credentials, cookies, tokens, Drive/chat ids in repository or printed logs; netcap is private.
 - Memory naming, reference and maintenance rules: `mem:memory_maintenance`.
 - Runtime/build choices: `mem:tech_stack`; shared implementation rules: `mem:conventions`; local commands: `mem:suggested_commands`; finish checks/docs: `mem:task_completion`.
-- Report orchestration and parity constraints: `mem:workings/core`; Cloudflare service boundaries: `mem:services/core`; Flutter/Android behavior: `mem:app/core`.
+- Report orchestration and parity constraints: `mem:workings/core`; Cloudflare service boundaries: `mem:services/core`; Android app behavior: `mem:app/core`.

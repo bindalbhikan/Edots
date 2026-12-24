@@ -76,7 +76,7 @@ scripts/                    manual tools, one folder per job, each with a README
   google/                     oauth_token.py: the Drive owner's OAuth refresh token
   local/                      run_local.bat: run a bot on this PC
 worker/                     Telegram bot + scheduler (Cloudflare); control.js (shared controls), changes.js (code changes)
-services/app_api/           the app API: users, roles, D1 migrations;  apps/edots_app/  the app (Flutter)
+services/app_api/           the app API: users, roles, D1 migrations;  apps/edots_app/  the Android app: the dashboard's page + the phone's own duties
 dashboard/                  the dashboard: web/ the page (React, Vite), src/index.js its server
 docs/                       this file, PORTALS.md, bots/<bot>.md
 ```

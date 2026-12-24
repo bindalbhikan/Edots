@@ -9,7 +9,7 @@ Run from the Drive checkout (G:\My Drive\BINDAL EXPORTS\AGENT\AGENT-ULTRON-BINDA
 - Docs: .venv\Scripts\python scripts\docs\sync_docs.py
 - Read encrypted run output: .venv\Scripts\python scripts\github\run_output.py <run-id>; keep decrypted customer data private.
 - services/app_api: npm ci --no-audit --no-fund; npm run check; npm test; npm run build. Worker syntax: node --check worker/agent.js from root.
-- apps/edots_app: flutter pub get --enforce-lockfile; dart format --output=none --set-exit-if-changed lib test; flutter analyze; flutter test; flutter build web --release. tool/dev.ps1 supports preview/analyze/test.
+- apps/edots_app/android: built and tried only on GitHub (phone-app.yml: unit tests, lint, scripts/phone/try_app.mjs on an emulator).
 - Deployment, only for requested changes: npx wrangler deploy in worker/, dashboard/ or services/app_api/; root has no wrangler configuration.
 - PowerShell file ops use Get-Content/Get-ChildItem and literal paths; quote paths with spaces. Search with rg/rg --files.
 - Private file backup after changes: powershell -ExecutionPolicy Bypass -File scripts\local\setup_pc.ps1 -Backup; never print private file contents.

@@ -31,7 +31,7 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 | **Workings** | every working with its last run; Run opens its settings (dates, accounts, dry run), its start times and last runs. A run shows its steps live, why it failed, and Stop / Run again / Ask for a fix |
 | **Schedule** | every automatic start, India time: pause, resume, move to another of the worker's trigger times |
 | **Changes** | say what should be different; eDots builds it, tests it and shows it here. Below |
-| **Settings** | your look, this dashboard's address (with a Copy button) and password; what may start **without asking**; model and its order; keys; GitHub keys; memory; people; roles; phones; connections; activity (who did what) |
+| **Settings** | your look; **this phone** (only in the app, `edots-app.md`); this dashboard's address (with a Copy button) and password; what may start **without asking**; model and its order; keys; GitHub keys; memory; people; roles; phones; connections; activity (who did what) |
 
 `Ctrl K` opens the conversation from any page. The same box starts a working or opens a page when its name is typed; a
 question is always the first choice, and nothing starts before its form is confirmed.

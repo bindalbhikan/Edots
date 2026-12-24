@@ -6,8 +6,8 @@ The owner connects and disconnects them in the eDots app (eDots > Connectors) an
 ones eDots may use freely, which wait for the owner's Approve, and which are off.
 
 Code: `worker/connectors.js` (D1, encrypted secrets, sign-ins), migration
-`services/app_api/migrations/0018_edots_connectors.sql`, app API `services/app_api/src/connectors.ts`, app screen
-`apps/edots_app/lib/src/edots/connectors_screen.dart`.
+`services/app_api/migrations/0018_edots_connectors.sql`, app API `services/app_api/src/connectors.ts`, page
+`dashboard/web/views/settings/connections.tsx` (portal logins).
 
 **What is in use (24 Dec 2026)**: the portal logins (Myntra, AJIO, Flipkart). The part that used the other apps (Google,
 GitHub, Shopify, Amazon ...) was the Rust agent, removed on 24 Dec 2026 ([README.md](README.md)); none was ever connected.

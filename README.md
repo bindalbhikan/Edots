@@ -31,7 +31,7 @@ repo on 25 Oct 2026):
 | `agent.toml` | Bindal's eDots setup (company, channels, actions, tools) |
 | `worker/src/worker.js`, `worker/wrangler.toml` | Bindal's Telegram worker: the bot is eDots, plus the daily schedule (`worker/README.md`) |
 | `dashboard/` | the dashboard: the page (`web/`) and its worker (`docs/apps/dashboard.md`) |
-| `apps/edots_app/` | Flutter control frontend: emerald mobile/desktop UI, required demo sign-in and Phone Work; live API/native migration pending ([guide](apps/edots_app/README.md)) |
+| `apps/edots_app/` | The Android app: the dashboard's own page, plus SMS, Agent mode, portal sign-in and updates ([guide](docs/apps/edots-app.md)) |
 | `scripts/`, `docs/` | manual tools; how each working runs (`docs/bots/`, which the watcher reads), `docs/BINDAL.md` |
 
 Install for the workings: `uv sync --all-extras --frozen` (the exact versions of `uv.lock`; on Windows

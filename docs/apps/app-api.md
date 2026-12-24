@@ -13,7 +13,7 @@ Once an administrator exists the route answers 409 for good. Or, from the owner'
 It asks for the name, username and password (hidden), registers through the API, then promotes the account with
 wrangler. The password never reaches a file or a log.
 
-A Cloudflare Worker (TypeScript) that the Flutter app (`apps/edots_app`) and the dashboard (`docs/apps/dashboard.md`, by service binding) talk to. It runs on Cloudflare's
+A Cloudflare Worker (TypeScript) that the phone app (`apps/edots_app`) and the dashboard (`docs/apps/dashboard.md`, by service binding) talk to. It runs on Cloudflare's
 own runtime (workerd), never on Node; Node only runs the tools on a PC or in CI (wrangler, tsc, tests).
 
 ## One D1 database, two workers

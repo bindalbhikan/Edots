@@ -30,7 +30,7 @@ irreversible.
 | 3. Dynamic workings | the agent writes a Polars script for a request no working covers, runs it in a locked sandbox on copies of saved data and sends the file to the same chat (Telegram and app); `codechange` makes it permanent as a PR | ✅ `run_adhoc`, `send_file`, `code-change.yml` (25 Nov 2026; `docs/ARCHITECTURE.md` Dynamic workings) |
 | 3. Code-fix PRs | on a failed AJIO / Myntra SPF run Claude Code (fallback: Gemini CLI, 1 Nov 2026) proposes a fix PR, never merged by itself | ✅ `ci-fix.yml` (31 Oct 2026) |
 | 3. What ran / was missed | every scheduled task ticked per day | ✅ Drive work-schedule sheet (`work-schedule`); a weekly "what failed / was fixed" message is not built |
-| 4. Cross-platform control app | Emerald Flutter frontend, required login and Phone Work | ✅ Live username auth/API, secure sessions and Android SMS/Agent mode migrated (23 Nov); private in-app chat connected (24 Nov), with central permission-checked controls shared by app/Telegram (25 Nov). Native runtime checks still require devices (`docs/apps/edots-app.md`) |
+| 4. Cross-platform control app | The dashboard's page in a native Android app (24 Dec 2026, `docs/apps/edots-app.md`); before it a Flutter app | ✅ Live username auth/API, secure sessions and Android SMS/Agent mode migrated (23 Nov); private in-app chat connected (24 Nov), with central permission-checked controls shared by app/Telegram (25 Nov). Native runtime checks still require devices (`docs/apps/edots-app.md`) |
 
 23 Dec 2026: the **dashboard** is the owner's page for everything (`docs/apps/dashboard.md`): today and what needs the owner, the
 numbers, start / stop / rerun, schedule, one conversation, what may start without asking, settings, and code changes from
@@ -169,7 +169,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 - Seller-neutral workings (Phase 3 of `docs/SCALING.md`).
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
-  5 pydantic ✅, 6 Polars ✅ (22 Nov 2026: every working; pandas out), 7 DuckDB + Parquet ⏳, 8 httpx ✅, 9 selectolax ✅, 10 small ones ✅, 11 Flutter ✅ (live app/API and native services),
+  5 pydantic ✅, 6 Polars ✅ (22 Nov 2026: every working; pandas out), 7 DuckDB + Parquet ⏳, 8 httpx ✅, 9 selectolax ✅, 10 small ones ✅, 11 Flutter: out since 24 Dec 2026 (the app is the dashboard's page + Kotlin),
   12 no openpyxl 🔧 (owner, 22 Nov 2026: ~25 files left, the SPF engines the biggest).
   Open, in order: openpyxl out working by working; DuckDB + Parquet for PORTAL REPORTS; pyright over `workings/`.
 - **Centralise** (owner, 16 Nov 2026): what every working repeats, moved to one place step by step, `docs/CENTRALISE.md`

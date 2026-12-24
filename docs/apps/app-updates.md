@@ -4,13 +4,12 @@ Status (24 Nov 2026): R2 enabled; dedicated Standard bucket ultron-app-releases 
 Release 0.1.24 (build 124) is published for Android, Windows, macOS and Linux; live downloads passed byte-count and SHA-256 verification.
 Cloudflare has no R2 product spending limit. These guards cover this app's managed bucket traffic, not unrelated account usage or direct administrator/API access.
 
-The app checks the public app API at startup and offers a newer build inside every screen, including SMS only.
-Profile also provides Check for updates. Version and build come from CI through Dart defines.
+The Android app (`edots-app.md`) looks at the dashboard's `/api/app` when it opens and offers a newer build over every page; Settings,
+This phone also has Check for an update. `/api/app` and `/app` pass on what the app API below publishes.
 
-Android streams the APK into private cache, checks byte count, SHA-256, package id and a strictly newer version code, then opens Android's installer.
-The user allows eDots as an installation source once and confirms each installation. Android enforces the signing key; CI uses the existing Ultron Phone key.
-Desktop updates open the Cloudflare download in the system browser; the user opens the package. No silent desktop replacement. iOS and web do not advertise native updates.
-Old installations need the first updated package installed from Drive once to gain the updater.
+It loads the APK into its private cache, checks byte count, SHA-256, package id and the build, then opens Android's installer.
+The person allows eDots as an installation source once and confirms each installation; Android enforces the signing key.
+Since 24 Dec 2026 only Android is published. The last desktop builds (macOS 155, Windows and Linux 157) stay where they are and get no newer one.
 
 ## Storage and publication
 
@@ -20,7 +19,7 @@ Incomplete multipart uploads under releases/ expire after one day. No Infrequent
 The owner enabled R2; the agent did not change the account's billing plan.
 Migration 0009_app_release.sql keeps the current completed build per platform. Its conditional update prevents an older CI run from replacing a newer release.
 
-CI retains the Drive packages, then scripts/github/app_updates.py uploads successful packages in 10 MB multipart chunks through the app API.
+`scripts/github/phone_app.py` calls scripts/github/app_updates.py, which uploads the APK in 10 MB multipart chunks through the app API.
 APP_UPDATES_API is the public app API origin; DASHBOARD_TOKEN is the existing private CI credential, matching the app API WORKER_TOKEN.
 Credentials and Drive links are not printed. The manifest advances after multipart completion and a guarded HEAD verifies the persisted size and reservation metadata.
 Failed uploads fail publication explicitly and preserve the previous manifest. Missing platform builds never create a new manifest.
@@ -47,7 +46,7 @@ At a cutoff, requests return 429 and updates pause. There is no paid fallback. E
 After enough releases fill the 2 GB reservation budget, audit completed objects and pending uploads before any cleanup/accounting adjustment; never reset the ledger blindly.
 The private GET /api/releases/usage endpoint exposes the application limits and reserved usage.
 Full downloads and HEAD responses use HTTP 200 even if R2 includes full-object range metadata; only explicit GET Range requests use 206, with the exact bytes of open (`bytes=5-`) and suffix (`bytes=-5`) ranges. Android requires 200 for its complete APK download.
-Downloads stay public (the Android updater and the desktop browser send no account), so each address may start 30 downloads (GET or HEAD) an hour; past that it gets 429 before the read budget is touched. One update is one download.
+Downloads stay public (the updater sends no account), so each address may start 30 downloads (GET or HEAD) an hour; past that it gets 429 before the read budget is touched. One update is one download.
 
 These are application safeguards, not a Cloudflare billing cap. They cannot limit unrelated buckets, direct account uploads/downloads, other credentials or another service.
 Keep public bucket access disabled and all app release traffic behind this Worker.

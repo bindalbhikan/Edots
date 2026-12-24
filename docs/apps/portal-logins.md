@@ -43,7 +43,8 @@ then Details > **Allow in Incognito**. The private window keeps eDots' login apa
 - Its icons and the dashboard's own are the eDots mark of `favicon.svg`, drawn by `python scripts/dashboard/icons.py` (version 1.2,
   24 Dec 2026: before that they were Flutter's logo).
 - Its id comes from the `key` in its manifest (`ADDON` in `web/lib/connect.ts`; a test compares them).
-- A phone's browser takes no add-on: there the sign-in belongs to the eDots app.
+- A phone's browser takes no add-on. In the eDots app, Connect opens the portal in the app itself (`PortalActivity.kt`), with the
+  same facts and the same way on, `from: 'phone'`.
 - Another portal that needs a person: its facts in `worker/logins.js` (`window`), its hosts in `manifest.json`.
 
 ## How a login travels
