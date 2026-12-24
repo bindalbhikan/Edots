@@ -74,12 +74,14 @@ const go = (path) => until(`the page ${path}`, async () => {
   await inPage(`location.href = ${JSON.stringify(path)}`).catch(() => undefined);
   await wait(1500);
 });
-/** Presses a button of Android itself. */
-const pressAndroid = (words, seconds) => until(`Android's button ${words}`, () => {
+/** Presses a button of Android itself; a frozen app of the emulator's own in front of it is waited for first. */
+const pressAndroid = (words, seconds) => until(`Android's button ${words}`, async () => {
   sh('uiautomator dump /sdcard/ui.xml');
-  const m = new RegExp(`text="(?:${words})"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i').exec(sh('cat /sdcard/ui.xml'));
+  const seen = sh('cat /sdcard/ui.xml'), frozen = /text="((?!eDots)[^"]*) isn[^"]{1,8}t responding"/.test(seen);
+  const m = new RegExp(`text="(?:${frozen ? 'Wait' : words})"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i').exec(seen);
   if (m) sh(`input tap ${(+m[1] + +m[3]) / 2} ${(+m[2] + +m[4]) / 2}`);
-  return Boolean(m);
+  if (frozen) await wait(3000);
+  return Boolean(m) && !frozen;
 }, seconds);
 const start = () => sh(`am start -W -n ${APP}/.MainActivity`), version = () => Number(/versionCode=(\d+)/.exec(sh(`dumpsys package ${APP}`))[1]);
 const allow = () => { for (const p of ['RECEIVE_SMS', 'READ_SMS', 'POST_NOTIFICATIONS']) sh(`pm grant ${APP} android.permission.${p}`); };
@@ -92,6 +94,7 @@ sh('settings put global hide_error_dialogs 1');      // the emulator's own launc
 sh('settings put global captive_portal_mode 0');      // the emulator's network counts as internet without asking Google
 sh('svc wifi disable; svc wifi enable');
 adb('logcat', '-G', '16M');
+await wait(30_000);      // a phone just switched on is busy with itself
 adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
 adb('install', '-r', first);
 start();
@@ -103,7 +106,7 @@ step('the page opens in the app');
 await go('/settings/this-phone');
 await type('Name of this phone', 'Trial phone');
 await press('Start');
-await pressAndroid('Allow|While using the app', 30);                     // Android asks for SMS, then for notifications
+await pressAndroid('Allow|While using the app', 60);                     // Android asks for SMS, then for notifications
 await pressAndroid('Allow', 15).catch(() => undefined);
 await shows('What arrives until then is kept');
 const code = await inPage(`return /[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}/.exec(document.body.innerText)[0]`);
