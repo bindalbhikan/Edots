@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); page.saveState(outState) }
     override fun onPause() { super.onPause(); bridge?.quiet(); CookieManager.getInstance().flush() }       // stays signed in
     override fun onResume() { super.onResume(); if (broken) tell() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) page.post { bridge?.bars() } }
     override fun onDestroy() { bridge?.quiet(); page.destroy(); super.onDestroy() }
 
     private inner class Pages : WebViewClient() {

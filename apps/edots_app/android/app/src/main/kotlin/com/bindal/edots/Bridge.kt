@@ -30,6 +30,9 @@ class Bridge(private val app: MainActivity, private val page: WebView) {
     private class No(message: String) : Exception(message)
     private val speech = Speech(app)
     fun quiet() = speech.end("")
+    private var light: Boolean? = null
+    /** Clock and battery readable on the page's look; again whenever the app is in front, since Android's start picture and its questions change them. */
+    fun bars() { light?.let { WindowCompat.getInsetsController(app.window, app.window.decorView).apply { isAppearanceLightStatusBars = !it; isAppearanceLightNavigationBars = !it; isAppearanceLightStatusBars = it; isAppearanceLightNavigationBars = it } } }
 
     fun attach() = WebViewCompat.addWebMessageListener(page, "edotsPhone", setOf(BuildConfig.HOME)) { _, message, _, isMainFrame, reply ->
         if (!isMainFrame) return@addWebMessageListener
@@ -51,7 +54,7 @@ class Bridge(private val app: MainActivity, private val page: WebView) {
         when (asked.optString("do")) {
             "state" -> reply.yes(asked, state())
             "device" -> reply.yes(asked, JSONObject().put("id", Device.id(app)).put("model", Device.model))     // for the app API only
-            "bars" -> { WindowCompat.getInsetsController(app.window, page).apply { val light = asked.optBoolean("light"); isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }; reply.yes(asked, null) }
+            "bars" -> { light = asked.optBoolean("light"); bars(); reply.yes(asked, null) }
             "permissions" -> app.ask(PERMISSIONS) { reply.yes(asked, state()) }
             "battery" -> { askBattery(); reply.yes(asked, state()) }
             "autostart" -> { openAutostart(); reply.yes(asked, null) }

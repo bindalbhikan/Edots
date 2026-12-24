@@ -88,7 +88,10 @@ adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
 adb('install', '-r', first);
 start();
 await shows('Asha', 90);
+await wait(3000);
 picture('1-today');
+const bars = () => sh('dumpsys window displays').split('\n').filter((l) => /mFocusedWindow|mLastAppearance|LIGHT_STATUS|appearance/i.test(l)).slice(0, 8).join('\n');
+console.log(bars());
 step('the page opens in the app');
 
 await go('/settings/this-phone');
@@ -101,7 +104,9 @@ const code = await inPage(`return /[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}/.exec(doc
 const register = got.find((g) => g.path === '/api/sms/register').body;
 assert.match(register.device_id, /^[0-9a-f]{32}$/);
 assert.equal(register.name, 'Trial phone');
+await wait(3000);
 picture('2-this-phone');
+console.log(bars());
 step('SMS is on, Android asked for it, and the phone registered with its device id');
 
 adb('emu', 'sms', 'send', '5551001', 'waiting 111111');
@@ -146,7 +151,7 @@ got.length = 0;
 adb('emu', 'sms', 'send', '5551005', 'updated 555555');
 assert.equal((await smsWith('555555')).body.name, 'Trial phone');
 step('the app updates itself, and SMS stays on through it');
-start();
+await pressAndroid('Open');
 await go('/settings/this-phone');
 await shows('Trial phone');
 await shows('0.2.2');
