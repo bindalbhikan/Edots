@@ -8,6 +8,9 @@ on:
       day:
         description: "A day of the month after the one reported, YYYY-MM-DD (empty = today)"
         default: ""
+      no_telegram:
+        description: "1 = test run: nothing is sent, the figures are only in the run's log"
+        default: ""
 
 concurrency:
   group: mis
@@ -53,6 +56,7 @@ jobs:
       AGENT_MODEL_ORDER: ${{ vars.AGENT_MODEL_ORDER }}
       AGENT_MODEL: ${{ vars.AGENT_MODEL }}
       IN_DAY: ${{ inputs.day }}
+      IN_NO_TELEGRAM: ${{ inputs.no_telegram }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -60,6 +64,7 @@ jobs:
         run: |
           set --
           if [ -n "$IN_DAY" ]; then set -- --day "$IN_DAY"; fi
+          if [ -n "$IN_NO_TELEGRAM" ]; then set -- "$@" --no-telegram; fi
           bash scripts/github/ci_run.sh mis "$@"
       - name: Upload run output (encrypted)
         if: always()

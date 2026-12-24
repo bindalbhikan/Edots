@@ -156,7 +156,7 @@ def run(args) -> int:
             text += "\n\n🧭 <b>Plan for this month</b>\n" + telegram.md(note)
     except Exception as exc:  # noqa: BLE001
         log.warning("No plan: %s", exc)
-    log.info("MIS: %d channels, %d order lines", len(rows), len(lines))
+    log.info("MIS: %d channels, %d order lines; no rate for %s", len(rows), len(lines), [r["channel"] for r in rows if "net" not in r])
     print(text) if args.no_telegram else telegram.send(text)
     return 0
 

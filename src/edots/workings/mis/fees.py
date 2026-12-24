@@ -55,5 +55,6 @@ def rates(lines: list[dict], channel_of, fees: pl.DataFrame | None) -> dict[str,
         (pl.col("COMMISSION").sum() / pl.col("VALUE").sum() * 100).alias("commission"),
         ((pl.col("VALUE") - pl.col("PAYOUT") - pl.col("COMMISSION")).sum() / pl.col("UNITS").sum()).alias("shipping"),
         pl.len().alias("orders"), pl.col("ORDER DATE").min().alias("from"), pl.col("ORDER DATE").max().alias("to"))
-    log.info("MIS rates measured: %s", {r["CHANNEL"]: r["orders"] for r in out.to_dicts()})
+    for r in out.sort("orders", descending=True).to_dicts():
+        log.info("MIS rate of %s: commission %.2f %%, shipping and other fees Rs %.2f a unit, on %d paid orders of %s to %s", *r.values())
     return {r.pop("CHANNEL"): r for r in out.filter(pl.col("orders") >= MIN_ORDERS).to_dicts()}
