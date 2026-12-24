@@ -54,6 +54,7 @@ export function insights(n: Numbers): Insight[] {
   const all = n.returns?.details?.['ALL PORTAL'], worst = all?.categories?.filter((c) => c.sold >= 100 && c.rate >= all.rate * 1.15).sort((a, b) => b.rate - a.rate)[0];
   if (all && worst) add('look', 'returns', `${calm(worst.name)} comes back the most`, `${percent(worst.rate)} returned in ${monthTitle(n.returns!.month)}, against ${percent(all.rate)} over all.`, '/numbers/returns');
   if (n.labels?.cancelled) add('look', 'labels', `${plural(n.labels.cancelled, 'label')} printed for a cancelled order`, 'Keep these parcels back.');
+  if (n.reorder?.pieces) add('look', 'reorder', `${plural(n.reorder.styles_count, 'style')} to make again`, `${num(n.reorder.pieces)} pieces in ${plural(n.reorder.skus, 'size')}, ${num(n.reorder.out)} of them out of stock now.`, '/numbers/reorder');
   if (n.deadstock?.dead) add('look', 'dead', `${plural(n.deadstock.dead, 'SKU')} sold nothing in ${num(n.deadstock.days)} days`, `${num(n.deadstock.dead_units)} pieces lie in stock.`);
   const rank = { bad: 0, look: 1, good: 2 };
   return out.sort((a, b) => rank[a.tone] - rank[b.tone]);

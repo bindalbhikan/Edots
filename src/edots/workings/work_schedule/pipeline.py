@@ -146,6 +146,7 @@ TASKS = [
     Task("Rating review master", "rating-review.yml", _at(9), "MONTHLY (14th)", day=14,
          before=((date(2026, 12, 16), ()),)),
     Task("Dead stock report", "deadstock.yml", _at(11), "MONTHLY (1st)", day=1),
+    Task("Reorder list", "reorder.yml", _at(11), "WEEKLY (MON)", weekdays=(0,), before=((date(2026, 12, 25), ()),)),   # new on 25 Dec 2026
     Task("Monthly MIS", "mis.yml", _at(11), "MONTHLY (2nd)", day=2),
     Task("Portal reports", "portal-reports.yml", _at(11), "MONTHLY (2nd)", day=2),
     Task("Portal reports fresh", "portal-reports.yml", _at(11), "MONTHLY (15th)", day=15),
@@ -206,6 +207,7 @@ WORK = {
     "Flipkart TAT daily update": "Flipkart dispatch TAT master (processing / Ekart pickup vs the SLA) in AGENT WORK/FLIPKART, sheet only: no ticket, no form",
     "Daily sale report": "Gross / return / cancel / net sale per channel into SALE REPORT.xlsx, Telegram day + month table",
     "Dead stock report": "Styles with stock but no sale in 90 days, and slow movers (Telegram)",
+    "Reorder list": "What to make, in which size and how many pieces, from sale pace, stock and returns; saved in AGENT WORK/REORDER LIST (Telegram)",
     "Evening summary": "Today's sale so far vs last week, orders still not ready to ship, today's bot runs (Telegram)",
     "Label check": "ERP label prints checked vs OMSGuru: labels printed for cancelled orders, missing prints (Telegram)",
     "Listing health": "Stock not reaching a channel, or listed more than in stock (Telegram)",

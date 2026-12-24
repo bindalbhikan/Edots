@@ -13,6 +13,7 @@ export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[]
   { id: 'myntra-spf', label: 'Myntra SPF', bots: ['myntra_spf'], words: 'myntra spf claims eligible open returns accounts' },
   { id: 'returns', label: 'Returns', bots: ['returns'], words: 'returns return rate analysis reasons brands states' },
   { id: 'payments', label: 'Payments', bots: [], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout myntra flipkart ajio' },
+  { id: 'reorder', label: 'Reorder', bots: ['reorder'], words: 'reorder make production pieces sizes stock' },
   { id: 'ads', label: 'Ads', bots: ['myntra_ads', 'ajio_ads'], words: 'ads myntra ajio spend roi wallet tot gap' },
 ];
 export const NAV = [

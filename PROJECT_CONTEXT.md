@@ -2,6 +2,8 @@
 
 Updated: 24 Dec 2026.
 
+- Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
+  run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.
 - Payment reconciliation (24 Dec, owner): plan.md section 9 item 1 built for Myntra, Flipkart, AJIO: Myntra's return cost corrected, unpaid
   orders estimated, missing payouts apart, claim file, dashboard Numbers > Payments. Checked on real MAIN files (Apr, May 2025, Sep 2026)
   and AJIO's report; open: the first full `business-report` run, then the owner looks at the missing payouts.
