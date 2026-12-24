@@ -16,7 +16,8 @@ import { zip } from "./zip.js";
 const KEYS = ["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "myntra_payment",
               "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
               "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads",
-              "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads"];
+              "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads",
+              "notices", "run_notices"];
 const PERSON = "__Host-edots", LINK = "bd_session", DAYS = 30;
 
 // What the page may ask of the app API. Everything else (first setup, releases, internal routes) stays out of reach.

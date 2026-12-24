@@ -142,7 +142,7 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+  const pages = ['/', '/numbers/sale', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
     ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
@@ -571,6 +571,15 @@ describe('the numbers add up on the page itself', () => {
     const table = await block(/^Return rate by portal/);
     expect([...table.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['Myntra MAIN', 'Myntra DBCC', 'Myntra FMCC', 'Myntra EXIM', 'Myntra, all accounts', 'Flipkart', 'AJIO', 'All portals']);
     expect([...(await block(/^States$/)).querySelectorAll('tbody tr')].at(-1)!.firstElementChild!.textContent).toBe('Not given');
+  });
+  test('Penalties: a portal not read is a dash, and a deduction without a reason is no penalty', async () => {
+    open('/numbers/notices');
+    const table = await block(/^Penalties, month by month/), now = table.querySelector('tbody tr')!;
+    expect([...now.querySelectorAll('td')].slice(1).map((td) => td.textContent)).toEqual(['₹230', '—', '₹0*']);
+    expect(within(await block(/^Every penalty$/)).queryByText(/Unexplained/)).toBeNull();
+    expect(within(await block(/^Deductions without a reason$/)).getByText('₹2,400')).toBeTruthy();
+    expect(screen.getByText(/Not read in the last run: Myntra EXIM/)).toBeTruthy();
+    expect(within(await block(/^How the portals rate us$/)).getByText('silver, worse')).toBeTruthy();
   });
   test('a long list opens in place, whole', async () => {
     open('/numbers/vms');

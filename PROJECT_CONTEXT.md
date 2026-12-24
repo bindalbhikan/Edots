@@ -4,6 +4,9 @@ Updated: 24 Dec 2026.
 
 - Plan (24 Dec, owner): eight reconciliation and finance works added in order, `docs/plan.md` section 9. First: payment
   reconciliation (unpaid orders have no amount, Myntra's total is wrong); its lists do not go to a portal before that. Not started.
+- Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Numbers >
+  Penalties. The money rules are checked on saved reports; the tier and announcement calls are not run live yet: look at the first run
+  after the merge and deploy. Open: AJIO notices and ratings (capture).
 - Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its
   account's portal, and the Myntra OTP bot inserts its rows (it had written over 11 rows of 20-21 Dec on 22 Dec). The chat answers a day's
   returns with `daily_returns`.

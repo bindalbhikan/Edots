@@ -12,6 +12,7 @@ import { Note, Pending, Strip, useNow } from '../../ui/kit.tsx';
 import { Ads } from './ads.tsx';
 import { AjioSpfPage, AjioTatPage } from './ajio.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
+import { NoticesPage } from './notices.tsx';
 import { Fresh } from './parts.tsx';
 import { ReturnsPage } from './returns.tsx';
 import { SalePage } from './sale.tsx';
@@ -28,6 +29,7 @@ const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactN
   'myntra-spf': { has: (n) => Object.keys(n.myntra_spf?.accounts || {}).length, view: (n) => <MyntraSpfPage spf={n.myntra_spf!} />, at: (n) => n.myntra_spf?.published_at },
   returns: { has: (n) => n.returns || n.returns_year, view: (n) => <ReturnsPage month={n.returns} year={n.returns_year} />, at: (n) => n.returns?.published_at || n.returns_year?.published_at, monthly: true },
   ads: { has: (n) => n.myntra_ads?.accounts?.length || n.ajio_ads?.months?.length, view: (n) => <Ads myntra={n.myntra_ads} ajio={n.ajio_ads} /> },
+  notices: { has: (n) => n.notices, view: (n) => <NoticesPage n={n.notices!} />, at: (n) => n.notices?.published_at },
 };
 const SOURCE: Record<string, string> = { myntra_ads: 'Myntra ads: the', ajio_ads: 'AJIO ads: the' };
 

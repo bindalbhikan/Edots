@@ -14,7 +14,7 @@ on:
                 "Flipkart - TAT daily update",
                 "Myntra - SPF master", "Myntra - Ads report", "Myntra - Monthly payment", "Myntra - Monthly expense", "Reports - Return analysis", "Reports - Daily sale", "Myntra - VMS report",
                 "Reports - Morning brief", "Ops - SLA warning", "Ops - Label check", "Ops - Stock-out alert",
-                "Reports - Evening summary", "Reports - Weekly review", "Reports - Dead stock", "Reports - Rating review master", "Ops - Listing health", "OMSGuru - MasterSheet rebuild",
+                "Reports - Evening summary", "Reports - Weekly review", "Reports - Dead stock", "Reports - Rating review master", "Reports - Penalties and notices", "Ops - Listing health", "OMSGuru - MasterSheet rebuild",
                 "Myntra - Courier scorecard", "Reports - Monthly MIS", "Myntra - Courier OTP", "Myntra - Daily reports", "Reports - Morning reports batch",
                 "Myntra - Zero TD", "Reports - Portal reports (monthly)", "Reports - Portal sale", "OMSGuru - Returns from ERP", "Ops - Stock update", "Reports - Business reporting", "Myntra - Colour grouping", "Ops - Ticket follow-up",
                 "Flipkart - Final TP update", "Flipkart - Calculator", "Myntra - Calculator",

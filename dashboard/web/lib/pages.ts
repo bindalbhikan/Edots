@@ -13,6 +13,7 @@ export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[]
   { id: 'myntra-spf', label: 'Myntra SPF', bots: ['myntra_spf'], words: 'myntra spf claims eligible open returns accounts' },
   { id: 'returns', label: 'Returns', bots: ['returns'], words: 'returns return rate analysis reasons brands states' },
   { id: 'ads', label: 'Ads', bots: ['myntra_ads', 'ajio_ads'], words: 'ads myntra ajio spend roi wallet tot gap' },
+  { id: 'notices', label: 'Penalties', bots: ['notices'], words: 'penalties fines notices warnings rating tier announcements' },
 ];
 export const NAV = [
   { to: '/', label: 'Today', icon: House, words: 'today home brief', may: (s: Session) => can(s.user, 'app.access') },

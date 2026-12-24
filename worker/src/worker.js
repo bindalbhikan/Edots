@@ -144,6 +144,8 @@ const COMMANDS = {
            examples: ["/stock"], inputs: none("/stock") },
   labels: { workflow: "labels.yml", icon: "🏷", name: "Label check", portal: "all", minutes: 3,
             examples: ["/labels"], inputs: none("/labels") },
+  notices: { workflow: "notices.yml", icon: "🚨", name: "Penalties and notices", portal: "all", minutes: 10,
+             examples: ["/notices"], inputs: none("/notices") },
   listings: { workflow: "listings.yml", icon: "🧩", name: "Listing health", portal: "all", minutes: 6,
               examples: ["/listings"], inputs: none("/listings") },
   // OMSGuru Channel > Listings > Failed (channel_listings/failed), warehouse by warehouse
@@ -350,6 +352,8 @@ const SCHEDULE = [
   // Flipkart Final TP updates are manual on request.
   // { ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "fkprice" },
   { id: "fklisting", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
+  // every portal's penalties, announcements and rating drops (owner, 24 Dec 2026)
+  { id: "notices", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "notices" },
   { id: "listings", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
   { id: "sla-noon", ist: "12:00 PM daily", cron: "30 6 * * *", cmd: "sla" },
   // Myntra colour grouping, every 3 days (office PC: myntra.com refuses GitHub's runners)
@@ -482,6 +486,7 @@ const SCREENS = {
       [["🔄 Inventory push", "m:inv"], ["❌ Failed listings", "m:invfailed"]],
       [["🌙 Evening summary", "r:evening"], ["🔐 Login check", "r:logins"]],
       [["📨 Returns SMS / POD catch-up", "r:smscatchup"], ["📋 MasterSheet", "r:mastersheet"]],
+      [["🚨 Penalties and notices", "r:notices"]],
       back(),
     ],
   },
@@ -978,7 +983,8 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
-                           "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense"]);
+                           "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense",
+                           "notices", "run_notices"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });

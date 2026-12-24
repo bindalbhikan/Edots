@@ -53,6 +53,10 @@ export function insights(n: Numbers): Insight[] {
   }
   const all = n.returns?.details?.['ALL PORTAL'], worst = all?.categories?.filter((c) => c.sold >= 100 && c.rate >= all.rate * 1.15).sort((a, b) => b.rate - a.rate)[0];
   if (all && worst) add('look', 'returns', `${calm(worst.name)} comes back the most`, `${percent(worst.rate)} returned in ${monthTitle(n.returns!.month)}, against ${percent(all.rate)} over all.`, '/numbers/returns');
+  const fell = n.notices?.standing.filter((s) => s.worse && s.tier) || [], news = n.notices?.notices.filter((x) => x.new) || [];
+  if (fell.length) add('bad', 'tier', `${plural(fell.length, 'portal tier')} went down`, `${list(fell.slice(0, 3).map((s) => `${calm(s.portal)}${s.account ? ` ${s.account}` : ''}, ${s.measure.replace(/: tier$/, '').toLowerCase()}: ${s.before} to ${s.value}`))}.`, '/numbers/notices');
+  if (n.notices?.drops.length) add('look', 'rating', `${plural(n.notices.drops.length, 'Myntra style')} lost stars`, 'Their rating fell by 0.2 or more in about a month.', '/numbers/notices');
+  if (news.length) add('look', 'notices', `${plural(news.length, 'new portal announcement')}`, `The newest: ${news[0].title}`, '/numbers/notices');
   if (n.labels?.cancelled) add('look', 'labels', `${plural(n.labels.cancelled, 'label')} printed for a cancelled order`, 'Keep these parcels back.');
   if (n.deadstock?.dead) add('look', 'dead', `${plural(n.deadstock.dead, 'SKU')} sold nothing in ${num(n.deadstock.days)} days`, `${num(n.deadstock.dead_units)} pieces lie in stock.`);
   const rank = { bad: 0, look: 1, good: 2 };

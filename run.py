@@ -41,6 +41,7 @@
   ready-stock-orders 10:01 AM: OMSGuru orders of the ready stock SKUs, with status  python run.py ready-stock-orders --help
   myntra-calc 2 AM daily, Myntra TP / SP calculator per account  python run.py myntra-calc --help
   myntra-ads 11 AM daily, Myntra Ads spend / revenue / ROI per style  python run.py myntra-ads --help
+  notices    11 AM daily, every portal's penalties, announcements and rating drops  python run.py notices --help
   myntra-payment 9 AM on the 3rd, last month's Myntra payment per account  python run.py myntra-payment --help
   myntra-expense 9 AM on the 7th, last month's Myntra invoices merged to PDF + the year's expense workbook  python run.py myntra-expense --help
   login-check 8 AM daily, every portal login still works (Telegram only when one needs you)  python run.py login-check --help
@@ -63,6 +64,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "reports": "edots.workings.reports.pipeline",
         "myntra-zero-td": "edots.workings.myntra_zero_td.pipeline",
         "myntra-ads": "edots.workings.myntra_ads.pipeline",
+        "notices": "edots.workings.notices.pipeline",
         "myntra-payment": "edots.workings.myntra_payment.pipeline",
         "myntra-expense": "edots.workings.myntra_expense.pipeline",
         "portal-reports": "edots.workings.portal_monthly.pipeline",

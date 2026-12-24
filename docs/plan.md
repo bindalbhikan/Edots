@@ -93,7 +93,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | W9 | Myntra ads report (spend, ROI per style / campaign / placement, wallet) | ✅ (9 Dec 2026) on the owner's saved login; TACoS in the MIS still open; keyword / search-term report waits for a keyword-targeting campaign (10 Dec 2026: every ad group is Auto Targeting, nothing to report) (`docs/knowledge/myntra-ads.md`) | `myntra-ads` 11 AM daily |
 | W10 | Myntra monthly payment per account to Telegram (owner, 10 Dec 2026) | ✅ (10 Dec 2026) payment-history per account, MAIN Nov checked against the portal | `myntra-payment` 9 AM on the 3rd |
 | W11 | Myntra monthly expense: invoices merged to PDF per account + yearly summary workbook (owner, 11 Dec 2026) | ✅ (11 Dec 2026) Invoicer list + PDFs per account, Nov 2026 run locally (86 documents) | `myntra-expense` 9 AM on the 7th |
-| W8 | Marketplace notices / penalties / rating drop | ❌ Myntra's calls are known (announcements, tasks, seller-performance: `docs/knowledge/myntra-partner.md`); Flipkart's seller tier + notifications calls are known too (`docs/knowledge/flipkart-seller.md`); AJIO still needs a capture. Wanted (24 Dec 2026): section 9 item 7 | |
+| W8 | Marketplace notices / penalties / rating drop | 🟡 built 24 Dec 2026 (`notices`, `docs/bots/notices.md`): penalties of AJIO, Flipkart and Myntra, Myntra announcements, Myntra and Flipkart tier and ratings. Open: first live run, AJIO notices and ratings (capture), Flipkart notification list | |
 
 ### Monthly
 
@@ -147,7 +147,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 - [ ] `MIS_RATES`: each channel's commission % and shipping per unit (for M1 net figures).
 - [ ] `docs/SCALING.md` section 9: Phase 1 now?, VPS / always-on PC, when seller-neutral workings,
       repo per seller, monthly budget ceiling.
-- [x] M2 / W8: wanted (owner, 24 Dec 2026), section 9 items 1 and 7.
+- [x] M2 / W8: wanted (owner, 24 Dec 2026), section 9 items 1 and 7. W8 is built (`notices`).
 - [ ] Section 9: the agreed rate cards (item 5), where the monthly Tally bank file is kept (item 3), the accountant's format (item 8).
 - [~] Myntra Seller API V4 (`docs/knowledge/myntra-seller-api.md`, client `portals/myntra_api.py`): base
       `api-integration.myntra.com` confirmed; we **borrow OMSGuru's token** rather than call `generate_token`
@@ -166,7 +166,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 - Browser: `browser_read` (Patchright, public pages, read-only) is built. Logged-in portal pages are
   not: decide which work needs them first; a tool that clicks or changes something must go through
   `propose_action`.
-- Section 9 (reconciliation and finance, with W8 and M2), W4 Flipkart pickup times, W6 weekly ads.
+- Section 9 (reconciliation and finance, with M2 and what is left of W8), W4 Flipkart pickup times, W6 weekly ads.
 - Seller-neutral workings (Phase 3 of `docs/SCALING.md`).
 - **Libraries, best-in-class** (owner, 16 Nov 2026): one change at a time, each with its page and status in
   `docs/libraries/` — 1 ruff ✅, 2 uv ✅ (everywhere since 22 Nov 2026), 3 pyright 🔧 (core; workings next), 4 tenacity ✅,
@@ -191,7 +191,7 @@ public file: they are in each portal's PAYMENT RECON workbook on Drive.
 | 4 | Return reconciliation | 🟡 Myntra and AJIO only, through SPF | returns the portal calls delivered that never reached the warehouse, for every portal | a return delivery source for each other portal |
 | 5 | Fee check | ❌ the recon takes the portal's own fees as right; the Myntra and Flipkart calculators already read portal rates | commission and shipping charged against the agreed rates | the owner's rate cards |
 | 6 | Reorder list | 🟡 `stock` and `deadstock` show stock against sale pace | what to make, which size, how many, from sales speed, stock and returns | |
-| 7 | Penalties and notices | ❌ W8 | portal warnings, penalties and rating drops in one place | AJIO capture |
+| 7 | Penalties and notices | 🟡 `notices` built 24 Dec 2026: daily 11 AM, Numbers > Penalties | AJIO notices and ratings; Flipkart's notification list | AJIO capture |
 | 8 | GST and TCS / TDS file | ❌ TCS / TDS are only columns of the business report | a monthly summary per portal for the accountant | the accountant's format |
 
 **Item 1, before any of its lists goes to a portal:**
