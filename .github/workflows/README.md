@@ -23,6 +23,7 @@ sale, morning, evening, weekly, monthly and business reports.
 | Bank match | `bank-match.yml` |
 | Dead stock | `deadstock.yml` |
 | Reorder list | `reorder.yml` |
+| GST, TCS and TDS | `gst.yml` |
 | Return reconciliation | `return-recon.yml` |
 | Evening summary | `evening.yml` |
 | Monthly MIS | `mis.yml` |

@@ -157,6 +157,14 @@ export interface OrderRecon {
   notes: string[]; published_at?: string;
 }
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }
+export interface Gst {
+  month: string; missing: string[]; notes: string[]; published_at?: string;
+  /** `file`: false = its file was not there, so it has no figures. tcs / tds: what the portal's own files say it kept. */
+  portals: { portal: string; sale: number | null; returns: number | null; net: number | null; tax: number | null; tcs: number | null; tds: number | null; complete: boolean; file: boolean }[];
+  states: { state: string; net: number | null; igst: number | null; cgst: number | null; sgst: number | null }[];
+  others: { name: string; net: number | null; tax: number | null }[];
+  transfers: { invoices: number; value: number | null } | null;
+}
 export interface Reorder {
   date: string; days: number; lead: number; cover: number; pieces: number; skus: number; out: number; styles_count: number; notes: string[]; published_at?: string;
   styles: { style: string; pieces: number; per_day: number; sizes: { size: string; make: number; stock: number }[] }[];
@@ -212,10 +220,10 @@ export interface Notices {
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];
   failed: Record<string, string>; notes: string[];
 }
-export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match';
+export type Bot = 'sale' | 'vms' | 'ajio_tat' | 'ajio_spf' | 'myntra_spf' | 'returns' | 'ajio_ads' | 'myntra_ads' | 'reorder' | 'gst' | 'notices' | 'return_recon' | 'order_recon' | 'bank_match';
 export type Numbers = {
   brief: Brief | null; day: Day | null; stock: Stock | null; myntra_tat: MyntraTat | null; flipkart_tat: FlipkartTat | null;
-  listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; myntra_payment: MyntraPayment | null;
+  listings: Listings | null; labels: Labels | null; deadstock: DeadStock | null; reorder: Reorder | null; gst: Gst | null; myntra_payment: MyntraPayment | null;
   sale: Sale | null; sale_today: SaleToday | null; vms: Vms | null; vms_erp: VmsErp | null; ajio_tat: AjioTat | null;
   ajio_spf: AjioSpf | null; myntra_spf: MyntraSpf | null; returns: Returns | null; returns_year: Returns | null;
   order_recon: OrderRecon | null; ajio_ads: AjioAds | null; myntra_ads: MyntraAds | null; recon_myntra: Recon | null; recon_flipkart: Recon | null; recon_ajio: Recon | null; fee_myntra: Fees | null; fee_flipkart: Fees | null; fee_ajio: Fees | null; bank_match: BankMatch | null; notices: Notices | null; return_recon: ReturnRecon | null;

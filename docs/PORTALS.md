@@ -206,6 +206,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   `POST https://srm-rrscm.ril.com/srm/rdl/api/v1/report/statement-off-acc/fetch`, company 9008.
   `payment_rows()` gives the columns of the hand-downloaded `StatementOfAccount*.xlsx`
   (DT, VENDORCODE, DOCDATE `dd.mm.yyyy`, AMOUNT, TEXT, …). Used by AJIO SPF and AJIO ads gap.
+* G4 is the invoice less 0.1 % income tax TDS, and an IC gives none of it back (Nov 2026, every invoice of the month). A credit note is posted
+  on another day than it is made, so a month's IC lines and the return report's credit notes of the month differ by those of the edges.
 * DT (document type; owner, 9 Dec 2026): AB contra (ledger adjustment), G4 sale, IC return, KG GST held against a
   sale (negative = released), KP payment received, ZK portal expenses (KE seen once; its TEXT says which: "OrderCancel Chg" and "Minimum ASP" are penalties, "TOT Mkt" is marketing). A line is paid when
   CLEARINGDOC / CLEARINGDOCUMENTDATE are set (cleared in a KP payout run); a G4 without them is a sale posted, not

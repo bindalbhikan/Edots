@@ -264,6 +264,11 @@ const COMMANDS = {
                examples: ["/deadstock"], inputs: none("/deadstock") },
   reorder: { workflow: "reorder.yml", icon: "🧵", name: "Reorder list", portal: "reports", minutes: 12,
              examples: ["/reorder"], inputs: none("/reorder") },
+  gst: { workflow: "gst.yml", icon: "🧮", name: "GST, TCS and TDS", portal: "reports", minutes: 5,
+         examples: ["/gst", "/gst 2026-11"], inputs: (args) => {
+           if (args.length === 0) return {};
+           return args.length === 1 && isMonth(args[0]) ? { month: args[0] } : "Use /gst or /gst YYYY-MM";
+         } },
   ratingreview: { workflow: "rating-review.yml", icon: "⭐", name: "Rating review master", portal: "reports", minutes: 30,
                   examples: ["/ratingreview"], inputs: none("/ratingreview") },
 };
@@ -361,6 +366,10 @@ const SCHEDULE = [
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
   // what to make, which size, how many (owner, 24 Dec 2026), after the 10 AM stock update
   { id: "reorder", ist: "11:00 AM Monday", cron: "30 5 * * *", weekdays: [1], cmd: "reorder" },
+  // last month's GST file for the accountant (owner, 24 Dec 2026): the 5th names the files still to be downloaded, the 9th is
+  // the last look before GSTR-1's 11th
+  { id: "gst-5", ist: "11:00 AM on the 5th", cron: "30 5 * * *", day: 5, cmd: "gst" },
+  { id: "gst-9", ist: "11:00 AM on the 9th", cron: "30 5 * * *", day: 9, cmd: "gst", label: "GST, TCS and TDS before filing" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
   // (return reports: the return analysis on the 10th / 15th)
@@ -550,7 +559,7 @@ const SCREENS = {
     rows: [
       [["📅 Weekly review", "r:weekly"], ["📆 Monthly MIS", "r:mis"]],
       [["↩️ Return analysis", "m:returns"], ["🪦 Dead stock", "r:deadstock"]],
-      [["🧵 Reorder list", "r:reorder"]],
+      [["🧵 Reorder list", "r:reorder"], ["🧮 GST, TCS and TDS", "r:gst"]],
       [["📑 Business report", "m:business"], ["🗂 Portal reports", "c:portalreports"]],
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
       [["🔎 Returns not received", "r:returnrecon"]],
@@ -1015,7 +1024,7 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 // The bots' latest numbers for the dashboard, stored in KV under their key.
 const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
                            "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio", "fee_myntra", "fee_flipkart", "fee_ajio",
-                           "notices", "run_notices",
+                           "notices", "run_notices", "gst", "run_gst",
                            "return_recon", "run_return_recon", "order_recon", "run_order_recon", "bank_match", "run_bank_match"]);
 
 async function pushDashboard(request, env, key) {

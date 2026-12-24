@@ -25,7 +25,7 @@ repo on 25 Oct 2026):
 
 | Path | What it is |
 |---|---|
-| `src/edots/workings/` | the report workings: sale, VMS, AJIO TAT / SPF / ads, Myntra SPF / OTP / reports / ads / monthly payment / monthly expense, returns, morning, SLA, labels, order reconciliation, bank match, stock, evening, weekly, dead stock, reorder list, rating review master, listings, Flipkart Final TP update and calculator, MIS, Myntra TAT, inventory push, the 8 AM login check, penalties and notices; their portal clients (`workings/portals`) and shared frame (`workings/core`) |
+| `src/edots/workings/` | the report workings: sale, VMS, AJIO TAT / SPF / ads, Myntra SPF / OTP / reports / ads / monthly payment / monthly expense, returns, morning, SLA, labels, order reconciliation, bank match, stock, evening, weekly, dead stock, reorder list, GST / TCS / TDS file, rating review master, listings, Flipkart Final TP update and calculator, MIS, Myntra TAT, inventory push, the 8 AM login check, penalties and notices; their portal clients (`workings/portals`) and shared frame (`workings/core`) |
 | `run.py` | `python run.py <working>`: what every report workflow runs (through `scripts/github/ci_run.sh`) |
 | `.github/workflows/` | one workflow per working, plus `agent-watch.yml` and `agent-chat.yml` (eDots) |
 | `agent.toml` | Bindal's eDots setup (company, channels, actions, tools) |

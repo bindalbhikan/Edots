@@ -5,6 +5,8 @@ Updated: 24 Dec 2026.
 - Bank match (24 Dec, owner: plan section 9 item 3): new working `bank-match` (7 PM, `docs/bots/bank-match.md`) and Numbers > Bank match.
   It reads the owner's Tally files (never changes them) and the saved payment reports. Checked on the real October and November 2026 files.
   Open: only the months whose Tally file is in the INPUT folder are matched; Myntra EXIM, Meesho, Nykaa, Amazon, Snapdeal have no payment report.
+- GST, TCS and TDS file (24 Dec, owner: plan section 9, item 8): new working `gst`, the 5th and the 9th, 11 AM (`docs/bots/gst.md`), and Numbers >
+  GST. Checked sheet by sheet against the owner's hand-made reports. Open: the files still put on Drive by hand, the accountant's word.
 - Fee check and MIS net (24 Dec, owner: plan section 9 item 5, "the fees are in the calculators"): `workings/fee_check/`, made with the
   business report; `mis/fees.py` measures the MIS net on the same payments; Flipkart's rates are saved daily by `flipkart-listing-file`.
   The Myntra and Flipkart rules were checked on real October and November payment files. Open: first live runs; AJIO has no rate anywhere.

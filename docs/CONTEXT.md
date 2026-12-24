@@ -32,6 +32,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | flipkart-listing-file | `python run.py flipkart-listing-file` | Flipkart listing file | `flipkart-listing-file.yml` Flipkart - Listing file | 11:00 AM daily | `docs/bots/flipkart-listing-file.md` |
 | flipkart-price | `python run.py flipkart-price` | Flipkart Final TP update | `flipkart-price.yml` Flipkart - Final TP update | On request | `docs/bots/flipkart-price.md` |
 | flipkart-tat | `python run.py flipkart-tat` | Flipkart TAT | `flipkart-tat.yml` Flipkart - TAT daily update | 6:00 PM daily | `docs/bots/flipkart-tat.md` |
+| gst | `python run.py gst` | GST, TCS and TDS file | `gst.yml` Reports - GST, TCS and TDS | 11:00 AM monthly (5th, 9th) | `docs/bots/gst.md` |
 | inv-push | `python run.py inv-push` | OMSGuru inventory push | `inv-push.yml` OMSGuru - Inventory push | every 3 hours, 6 AM - 3 AM daily (8 times) | `docs/bots/inv-push.md` |
 | labels | `python run.py labels` | Label check | `labels.yml` Ops - Label check | 6:00 PM daily | `docs/bots/labels.md` |
 | listings | `python run.py listings` | Listing health | `listings.yml` Ops - Listing health | 11:30 AM daily | `docs/bots/listings.md` |
@@ -90,6 +91,7 @@ AGENT WORK/
             times at MRP per style / day / month, <MON-YY>/<dd-mm-yy>/ every check), MYNTRA ADS/ (MYNTRA ADS REPORT.xlsx), MYNTRA SIZE CHART WORKING/, MYNTRA ORDER RETURN REPORTS .../
   AJIO/     Ajio Daily Order Tat Check Working/ (TAT master), Ajio Ads Gap Working/
   DAILY REPORTING/   DAILY SALE REPORT BINDAL/ (SALE REPORT.xlsx, PORTAL SALE REPORT.xlsx), VMS/ (the daily reports in one place)
+  GST REPORT/        <YYYY>/GST REPORT <MON-YY>.xlsx (gst; the files put in by hand are in ACCOUNTING/GSTR REPORT/INPUT beside AGENT WORK, only read)
   PORTAL REPORTS/    <MYNTRA|AJIO|FLIPKART>/<YYYY>/<Mon-YY>/<PORTAL> [<ACCOUNT>] ORDER|RETURN|PAYMENT REPORT <MON-YY>
                      every portal's monthly reports, one calendar month each, no sub folders (the name says
                      what it is; PARTIAL = days missing): order + payment reports on the 2nd (portal-reports, made anew on the 15th),

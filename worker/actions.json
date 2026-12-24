@@ -290,6 +290,22 @@
     "chat": false,
     "fields": {}
   },
+  "gst": {
+    "workflow": "gst.yml",
+    "inputs": [
+      "month"
+    ],
+    "about": "GST file for the accountant now: every portal's taxable sale and returns, GST, TCS and TDS of a month, saved in Drive, with the files still missing. inputs: month (YYYY-MM, default last month)",
+    "auto": true,
+    "chat": false,
+    "fields": {
+      "month": {
+        "description": "Month (YYYY-MM), empty = last month",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "reorder": {
     "workflow": "reorder.yml",
     "inputs": [],

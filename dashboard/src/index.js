@@ -17,7 +17,7 @@ const KEYS = ["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings",
               "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
               "order_recon", "run_order_recon", "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "recon_myntra", "recon_flipkart", "recon_ajio", "fee_myntra", "fee_flipkart", "fee_ajio",
               "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads",
-              "notices", "run_notices",
+              "notices", "run_notices", "gst", "run_gst",
               "return_recon", "run_return_recon", "bank_match", "run_bank_match"];
 const PERSON = "__Host-edots", LINK = "bd_session", DAYS = 30;
 

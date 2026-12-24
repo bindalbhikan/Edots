@@ -15,6 +15,7 @@ export const TOPICS: { id: string; label: string; bots: Bot[]; words: string }[]
   { id: 'returns', label: 'Returns', bots: ['returns'], words: 'returns return rate analysis reasons brands states' },
   { id: 'payments', label: 'Payments', bots: [], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout myntra flipkart ajio' },
   { id: 'bank', label: 'Bank match', bots: ['bank_match'], words: 'bank match tally remittance payout utr received settlement' },
+  { id: 'gst', label: 'GST', bots: ['gst'], words: 'gst tax tcs tds accountant gstr filing igst cgst sgst taxable month' },
   { id: 'reorder', label: 'Reorder', bots: ['reorder'], words: 'reorder make production pieces sizes stock' },
   { id: 'return-recon', label: 'Not received', bots: ['return_recon'], words: 'returns not received missing warehouse reconciliation grn lost claim' },
   { id: 'ads', label: 'Ads', bots: ['myntra_ads', 'ajio_ads'], words: 'ads myntra ajio spend roi wallet tot gap' },

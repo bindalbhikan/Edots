@@ -145,6 +145,10 @@ working uses it. The official API for orders, returns, stock and payments: `mynt
 | `/Pricing/recommendations` | "Access Denied" for the account used on 7 Nov 2026 (check which account can use the `fetchRecommendationsFilter` call above before building on it). |
 | `/Catalog` | Listings Management: brand / category / style / listing / approval filters, Download All, bulk update. |
 
+**The GSTR files of that page** (`gst` reads them, downloaded by hand; 24 Dec 2026): Packed goes by `order_packed_date`, RTO by `order_cancel_date`, RT by
+`fr_refunded_date`; `base_value` is the taxable value without the GTA fee, `base_amount` the value TCS is counted on (with it). Their
+`tds_amount` is 1 %, but the payouts keep 0.1 % (payment reports, column `TDS`, given back on the reverse rows).
+
 Left out as noise: `seller-activation/seller-achievements`, `actions-cards/card-event` (click
 tracking), `delighted/people` (survey, 403).
 

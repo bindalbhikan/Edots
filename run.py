@@ -45,6 +45,7 @@
   ready-stock-orders 10:01 AM: OMSGuru orders of the ready stock SKUs, with status  python run.py ready-stock-orders --help
   myntra-calc 2 AM daily, Myntra TP / SP calculator per account  python run.py myntra-calc --help
   myntra-ads 11 AM daily, Myntra Ads spend / revenue / ROI per style  python run.py myntra-ads --help
+  gst        the 5th and the 9th, 11 AM  last month's GST, TCS and TDS for the accountant  python run.py gst --help
   notices    11 AM daily, every portal's penalties, announcements and rating drops  python run.py notices --help
   myntra-payment 9 AM on the 3rd, last month's Myntra payment per account  python run.py myntra-payment --help
   myntra-expense 9 AM on the 7th, last month's Myntra invoices merged to PDF + the year's expense workbook  python run.py myntra-expense --help
@@ -62,7 +63,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "order-recon": "edots.workings.order_recon.pipeline",
         "stock": "edots.workings.stock.pipeline", "evening": "edots.workings.evening.pipeline",
         "weekly": "edots.workings.weekly.pipeline", "deadstock": "edots.workings.deadstock.pipeline",
-        "reorder": "edots.workings.reorder.pipeline",
+        "reorder": "edots.workings.reorder.pipeline", "gst": "edots.workings.gst_report.pipeline",
         "rating-review": "edots.workings.rating_review.pipeline",
         "listings": "edots.workings.listings.pipeline", "myntra-tat": "edots.workings.myntra_tat.pipeline",
         "mis": "edots.workings.mis.pipeline", "myntra-otp": "edots.workings.myntra_otp.pipeline",
