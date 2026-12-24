@@ -144,6 +144,8 @@ const COMMANDS = {
            examples: ["/stock"], inputs: none("/stock") },
   labels: { workflow: "labels.yml", icon: "🏷", name: "Label check", portal: "all", minutes: 3,
             examples: ["/labels"], inputs: none("/labels") },
+  notices: { workflow: "notices.yml", icon: "🚨", name: "Penalties and notices", portal: "all", minutes: 10,
+             examples: ["/notices"], inputs: none("/notices") },
   // the orders stuck between two steps, portal to payment (owner, 24 Dec 2026)
   orderrecon: { workflow: "order-recon.yml", icon: "🧭", name: "Order reconciliation", portal: "reports", minutes: 15,
                 examples: ["/orderrecon dry", "/orderrecon"],
@@ -197,6 +199,8 @@ const COMMANDS = {
                 } },
   erpomsreturn: { workflow: "erp-oms-return.yml", icon: "↩️", name: "ERP to OMSGuru returns", portal: "reports", minutes: 30,
                   examples: ["/erpomsreturn"], inputs: none("/erpomsreturn") },
+  returnrecon: { workflow: "return-recon.yml", icon: "🔎", name: "Return reconciliation", portal: "reports", minutes: 20,
+                 examples: ["/returnrecon"], inputs: none("/returnrecon") },
   ticketfollowup: { workflow: "ticket-followup.yml", icon: "🎫", name: "Ticket follow-up", portal: "reports", minutes: 5,
                     examples: ["/ticketfollowup"], inputs: none("/ticketfollowup") },
   grouping: { workflow: "myntra-grouping.yml", icon: "🎨", name: "Myntra colour grouping", portal: "myntra", minutes: 20, office: true,
@@ -250,6 +254,8 @@ const COMMANDS = {
          examples: ["/mis", "/mis 2026-10-02"], inputs: oneDate("day", "/mis or /mis YYYY-MM-DD") },
   deadstock: { workflow: "deadstock.yml", icon: "🪦", name: "Dead stock", portal: "reports", minutes: 6,
                examples: ["/deadstock"], inputs: none("/deadstock") },
+  reorder: { workflow: "reorder.yml", icon: "🧵", name: "Reorder list", portal: "reports", minutes: 12,
+             examples: ["/reorder"], inputs: none("/reorder") },
   ratingreview: { workflow: "rating-review.yml", icon: "⭐", name: "Rating review master", portal: "reports", minutes: 30,
                   examples: ["/ratingreview"], inputs: none("/ratingreview") },
 };
@@ -345,6 +351,8 @@ const SCHEDULE = [
   // before 10 AM, on the 14th only (owner, 15 Dec 2026)
   { id: "ratingreview", ist: "9:00 AM on the 14th", cron: "30 3 * * *", day: 14, cmd: "ratingreview" },
   { id: "deadstock", ist: "11:00 AM on the 1st", cron: "30 5 * * *", day: 1, cmd: "deadstock" },
+  // what to make, which size, how many (owner, 24 Dec 2026), after the 10 AM stock update
+  { id: "reorder", ist: "11:00 AM Monday", cron: "30 5 * * *", weekdays: [1], cmd: "reorder" },
   { id: "mis", ist: "11:00 AM on the 2nd", cron: "30 5 * * *", day: 2, cmd: "mis" },
   // last month's order + payment reports of every portal into Drive AGENT WORK/PORTAL REPORTS
   // (return reports: the return analysis on the 10th / 15th)
@@ -358,6 +366,8 @@ const SCHEDULE = [
   // Flipkart Final TP updates are manual on request.
   // { ist: "8:00 AM daily", cron: "30 2 * * *", cmd: "fkprice" },
   { id: "fklisting", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "fklisting" },
+  // every portal's penalties, announcements and rating drops (owner, 24 Dec 2026)
+  { id: "notices", ist: "11:00 AM daily", cron: "30 5 * * *", cmd: "notices" },
   { id: "listings", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "listings" },
   // on the 9 AM batch's order reports, before the 12 PM SLA warning (owner, 24 Dec 2026)
   { id: "orderrecon", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "orderrecon" },
@@ -377,6 +387,8 @@ const SCHEDULE = [
   { id: "evening", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "evening" },
   { id: "ticketfollowup", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "ticketfollowup" },
   { id: "erpomsreturn", ist: "8:00 PM daily", cron: "30 14 * * *", cmd: "erpomsreturn" },
+  // after the 8 PM ERP to OMSGuru run, whose sheet says what the warehouse booked in
+  { id: "returnrecon", ist: "9:00 PM daily", cron: "30 15 * * *", cmd: "returnrecon" },
   { id: "invretry-10am", ist: "10:15 AM daily", cron: "45 4 * * *", cmd: "invretry" },   // id kept: saved state
   { id: "invretry-3pm", ist: "3:00 PM daily", cron: "30 9 * * *", cmd: "invretry" },
   ...INV_PUSH_HOURS.map((h) => ({ id: `invpush-${h}`, ist: "every 3 hours from 6 AM", cron: `30 ${h} * * *`, cmd: "invpush" })),
@@ -492,6 +504,7 @@ const SCREENS = {
       [["🔄 Inventory push", "m:inv"], ["❌ Failed listings", "m:invfailed"]],
       [["🌙 Evening summary", "r:evening"], ["🔐 Login check", "r:logins"]],
       [["📨 Returns SMS / POD catch-up", "r:smscatchup"], ["📋 MasterSheet", "r:mastersheet"]],
+      [["🚨 Penalties and notices", "r:notices"]],
       back(),
     ],
   },
@@ -527,8 +540,10 @@ const SCREENS = {
     rows: [
       [["📅 Weekly review", "r:weekly"], ["📆 Monthly MIS", "r:mis"]],
       [["↩️ Return analysis", "m:returns"], ["🪦 Dead stock", "r:deadstock"]],
+      [["🧵 Reorder list", "r:reorder"]],
       [["📑 Business report", "m:business"], ["🗂 Portal reports", "c:portalreports"]],
       [["🎫 Ticket follow-up", "r:ticketfollowup"], ["↩️ ERP to OMS returns", "r:erpomsreturn"]],
+      [["🔎 Returns not received", "r:returnrecon"]],
       [["📣 AJIO Ads gap", "r:ajioads"], ["🧾 Real sale (portal)", "r:portalsale"]],
       [["🗃 Morning reports batch", "c:reports"], ["⭐ Rating review", "r:ratingreview"]],
       [["🧭 Stuck orders", "r:orderrecon"]],
@@ -988,8 +1003,10 @@ async function sendStatus(env, chatId, replyTo, editMessageId) {
 }
 
 // The bots' latest numbers for the dashboard, stored in KV under their key.
-const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
-                           "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "order_recon", "run_order_recon"]);
+const DASH_KEYS = new Set(["brief", "day", "stock", "flipkart_tat", "myntra_tat", "listings", "labels", "deadstock", "reorder", "run_reorder", "sale", "sale_today", "vms", "vms_erp", "ajio_tat", "ajio_spf",
+                           "returns", "returns_year", "myntra_spf", "ajio_ads", "myntra_ads", "run_sale", "run_vms", "run_ajio_tat", "run_ajio_spf", "run_returns", "run_myntra_spf", "run_ajio_ads", "run_myntra_ads", "myntra_payment", "run_myntra_payment", "myntra_expense", "run_myntra_expense", "recon_myntra", "recon_flipkart", "recon_ajio",
+                           "notices", "run_notices",
+                           "return_recon", "run_return_recon", "order_recon", "run_order_recon"]);
 
 async function pushDashboard(request, env, key) {
   if (!await hasBearer(request, env.DASHBOARD_TOKEN)) return new Response("forbidden", { status: 403 });

@@ -137,6 +137,7 @@ TASKS = [
     Task("Myntra zero TD 10 AM", "myntra-zero-td.yml", _at(10), "DAILY"),
     Task("Myntra courier OTP", "myntra-otp.yml", _at(11), "DAILY"),
     Task("Myntra Ads report", "myntra-ads.yml", _at(11), "DAILY"),
+    Task("Penalties and notices", "notices.yml", _at(11), "DAILY", before=((date(2026, 12, 25), ()),)),   # new (owner, 24 Dec 2026)
     Task("Stock-out alert", "stock.yml", _at(10, 30), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
     Task("Stock update", "stock-update.yml", _at(10), "DAILY"),
     Task("Ready stock orders", "ready-stock-orders.yml", _at(10, 1), "DAILY", before=((MOVED_14_DEC, _at(10)),)),
@@ -146,6 +147,7 @@ TASKS = [
     Task("Rating review master", "rating-review.yml", _at(9), "MONTHLY (14th)", day=14,
          before=((date(2026, 12, 16), ()),)),
     Task("Dead stock report", "deadstock.yml", _at(11), "MONTHLY (1st)", day=1),
+    Task("Reorder list", "reorder.yml", _at(11), "WEEKLY (MON)", weekdays=(0,), before=((date(2026, 12, 25), ()),)),   # new on 25 Dec 2026
     Task("Monthly MIS", "mis.yml", _at(11), "MONTHLY (2nd)", day=2),
     Task("Portal reports", "portal-reports.yml", _at(11), "MONTHLY (2nd)", day=2),
     Task("Portal reports fresh", "portal-reports.yml", _at(11), "MONTHLY (15th)", day=15),
@@ -173,6 +175,8 @@ TASKS = [
     Task("Myntra courier scorecard", "myntra-tat.yml", _at(18, 30), "DAILY"),
     Task("Ticket follow-up", "ticket-followup.yml", _at(20), "DAILY"),
     Task("ERP to OMSGuru returns", "erp-oms-return.yml", _at(20), "DAILY"),
+    # new on 24 Dec 2026 (owner)
+    Task("Return reconciliation", "return-recon.yml", _at(21), "DAILY", before=((date(2026, 12, 25), ()),)),
     Task("Myntra grouping status", "myntra-grouping.yml", _at(20), "DAILY"),
     Task("Evening summary", "evening.yml", _at(20), "DAILY"),
     Task("Returns SMS catch-up", "sms-catchup.yml", tuple(h * 60 for h in (9, 12, 15, 18, 21)), "DAILY (5 times)", when="every 3 hours, 9 AM - 9 PM"),
@@ -208,8 +212,10 @@ WORK = {
     "Flipkart TAT daily update": "Flipkart dispatch TAT master (processing / Ekart pickup vs the SLA) in AGENT WORK/FLIPKART, sheet only: no ticket, no form",
     "Daily sale report": "Gross / return / cancel / net sale per channel into SALE REPORT.xlsx, Telegram day + month table",
     "Dead stock report": "Styles with stock but no sale in 90 days, and slow movers (Telegram)",
+    "Reorder list": "What to make, in which size and how many pieces, from sale pace, stock and returns; saved in AGENT WORK/REORDER LIST (Telegram)",
     "Evening summary": "Today's sale so far vs last week, orders still not ready to ship, today's bot runs (Telegram)",
     "Label check": "ERP label prints checked vs OMSGuru: labels printed for cancelled orders, missing prints (Telegram)",
+    "Penalties and notices": "What every portal charged as a penalty, its announcements, and the ratings that fell (Telegram, dashboard)",
     "Order reconciliation": "Every order followed from the portal to OMSGuru, ERP, packing video, pickup, delivery or return and payment; only the stuck ones, in ORDER RECON.xlsx, Telegram and the dashboard",
     "Listing health": "Stock not reaching a channel, or listed more than in stock (Telegram)",
     "MasterSheet": "MasterData of AGENT WORK/MASTER SHEET/MasterSheet.xlsx rebuilt from OMSGuru's channel listings, portal ids filled; removed listings kept on REMOVED LISTINGS",
@@ -239,6 +245,7 @@ WORK = {
     "Return analysis report request": "Asks Myntra and Flipkart for the reports the 9:50 AM return analysis needs",
     "Return analysis fresh report request": "Asks Myntra and Flipkart for new reports (not the 10th's) for the 1 PM second try",
     "Return analysis second try": "The return analysis again with the fresh reports (returns to the 14th); its return reports replace the 10th's in PORTAL REPORTS",
+    "Return reconciliation": "Returns every portal calls delivered that the warehouse never booked in (ERP GRN), in AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx, Telegram and the dashboard; reads only, raises no claim",
     "SLA warning": "Orders due today or past their SLA and still not ready to ship, per channel (Telegram)",
     "Stock-out alert": "SKUs out of stock or running out within 3 days at the last 14 days' sale (Telegram)",
     "Weekly review": "This week vs last week per channel, top / falling styles, packers' label prints (Telegram)",

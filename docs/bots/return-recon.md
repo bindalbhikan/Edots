@@ -1,0 +1,42 @@
+# Return reconciliation - `python run.py return-recon`
+
+**When**: 9 PM daily (`return-recon.yml`, started by the worker's cron, `SCHEDULE` in `worker/src/worker.js`), after the 8 PM ERP to
+OMSGuru run. By hand: Menu > Reports & MIS > Returns not received, `/returnrecon`, or the workflow. On a PC: `--no-upload` (nothing on Drive or the
+dashboard), `--no-telegram`.
+
+**What it does** (owner, 24 Dec 2026): finds the returns a portal, or its courier, calls delivered back to us that the warehouse never booked
+in, for every portal. **It only reads**: no claim is raised and nothing is written on a portal or in OMSGuru. The SPF bots still raise the
+Myntra and AJIO claims.
+
+**What the warehouse booked in**: the GRN lines of `AGENT WORK/ERP TO OMSGURU RETURN.xlsx` (8 PM run). Older than 48 hours, or missing: the run
+fails, since every return would look missing.
+
+| Portal | Delivered back, from | Reaches back to |
+|---|---|---|
+| Flipkart | Returns report: the 9 AM batch's 45 days and the months in PORTAL REPORTS; `completed`, not FBF | the last 3 months and this one |
+| Myntra MAIN, DBCC, FMCC | `MYNTRA SPF MASTER.xlsx`, what it already found included; SJIT and FBM go to Myntra's warehouses and are left out | the master |
+| Myntra EXIM | the Returns and Return Delivery jobs the 9 AM batch made on the portal | those jobs |
+| AJIO | `AJIO MASTER.xlsx`, sheet RETURN DELIVERED | the master |
+| Every other OMSGuru channel (Meesho, Nykaa, Amazon, Snapdeal ...) | no portal report: OMSGuru's open returns (Return Init, Cancel Init) of the last `RETURN_RECON_ORDER_DAYS` (90) days of orders whose courier says they are back. One with no return AWB, or whose courier does not know it, is counted in a note, not guessed | 90 days |
+
+**Matching** (`recon.py`): by return AWB, then forward AWB (an RTO comes back on it), then the order with the same SKU. One booked piece answers
+one return. A Flipkart order and its items share the first 16 digits.
+
+| Status | Meaning | Sheet |
+|---|---|---|
+| NOT RECEIVED | delivered back, no GRN, not received in OMSGuru either: search the warehouse, then claim | NOT RECEIVED |
+| FEWER PIECES BOOKED | its AWB or order was booked in with fewer pieces than came back | NOT RECEIVED |
+| LOST PER PORTAL | the portal itself calls it lost | NOT RECEIVED |
+| IN OMSGURU, NOT IN ERP | received in OMSGuru, no GRN: book it, do not claim it | BOOK IN ERP |
+| TO CHECK | no delivery date, or OMSGuru could not be asked | TO CHECK |
+| WAITING FOR GRN | delivered in the last `RETURN_RECON_GRACE_DAYS` (3) days | WAITING |
+
+**Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the four sheets above), one Telegram message with the list
+as Excel, and the dashboard's Numbers > Not received (key `return_recon`: the figures per portal and the latest 300 rows). VALUE is the sale value where
+known (Flipkart: the saved OMSGURU REPORT months); not known is empty, never 0, and the total says for how many pieces it is known.
+
+**Open rows stay open**: a row its source no longer shows (older than the window, or the source failed) is read back from the last workbook
+and checked again until a piece is booked in. Not for the SPF masters, which hold every return themselves.
+
+**Failures**: a portal whose source failed or is older than 48 hours is named on Telegram and shown as a dash on the dashboard, never as 0; the others
+still go out. No portal readable: the run fails.

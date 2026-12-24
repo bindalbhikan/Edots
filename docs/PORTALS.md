@@ -95,6 +95,12 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   The checker joins these explicit links before comparing the live group with the intended SKUs;
   it preserves each original response separately for inspection.
 
+* Announcements (`GET /notifications/announcements?start&fetchSize`), the seller tier overview
+  (`GET /api/seller-dashboard/seller-tier/overview`) and the quarterly scorecard (`GET /seller-performance/dashboard`) are read by
+  `notices`; field names are from a capture, not yet from a live run (24 Dec 2026).
+* Non-order deductions in the payments: SPF and FM reimbursements are money given; a reference that matches a Myntra invoice
+  is a charge; `SplitNOD...` carries no reason.
+
 ## AJIO Seller Central — `portals/ajio.py`
 
 * Order report: an RTO stays `Shipped` for good (the ERP's GRN shows it is back), and about 5 in 100 sent parcels have no
@@ -152,6 +158,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   or start mid-month — also when requested by hand. Such a month is left out (never shown as
   0 % returns). The Sales Report carries Return events but cannot split RTO from customer returns
   and has no reasons, so it is not used for returns.
+* **Returns report columns the return reconciliation reads** (sheet `Returns`): `return_status` (`completed` = delivered back),
+  `return_completion_date` (dd/mm/yyyy), `return_completion_type` (`lost`), `reverse_logistics_tracking_id` (`RTr:` before the
+  AWB), `fulfilment_type` (`FBF` goes to Flipkart's warehouse), `return_type` (`courier_return` = RTO). An order (`OD...`) and
+  its items (`OI:...`) share the first 16 digits.
 * The local `.env` `FLIPKART_PASSWORD` was stale on 2026-10-18 (GitHub's secret works).
 * **Listings and prices** (`flipkart-price`, tested live 14 Nov 2026; `fk-csrf-token` header):
   * `POST /napi/listing/listingsDataForStates` `{"search_text":"","search_filters":{"internal_state":"ACTIVE"},
@@ -186,6 +196,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
     `file_link` under `/operations/downloadFile/`; the download path behind it was not found (the bare link and
     `/napi/...` guesses give HTML / 404). Not needed: the listing table has the same prices.
 
+  * Penalties (`notices`): the monthly settled transactions file has a **Fines** sheet and a product cancellation fee per order;
+    minus = taken, plus = given back (checked against the file's own summary, Oct and Nov 2026). Seller tier: `GET
+    /napi/darwin/finalTier`, `GET /napi/metrics/darwin/v3/tiering-metrics`.
+
 ## Reliance SRM — `portals/srm.py`
 
 * Statement of accounts (the AJIO vendor ledger: G4 payments, IC reversals, TOT charges):
@@ -193,7 +207,7 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   `payment_rows()` gives the columns of the hand-downloaded `StatementOfAccount*.xlsx`
   (DT, VENDORCODE, DOCDATE `dd.mm.yyyy`, AMOUNT, TEXT, …). Used by AJIO SPF and AJIO ads gap.
 * DT (document type; owner, 9 Dec 2026): AB contra (ledger adjustment), G4 sale, IC return, KG GST held against a
-  sale (negative = released), KP payment received, ZK portal expenses (KE seen once). A line is paid when
+  sale (negative = released), KP payment received, ZK portal expenses (KE seen once; its TEXT says which: "OrderCancel Chg" and "Minimum ASP" are penalties, "TOT Mkt" is marketing). A line is paid when
   CLEARINGDOC / CLEARINGDOCUMENTDATE are set (cleared in a KP payout run); a G4 without them is a sale posted, not
   paid yet (9 Dec 2026: 11,302 of 14,977 G4 lines cleared).
 

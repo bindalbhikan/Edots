@@ -49,12 +49,15 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | myntra-spf | `python run.py myntra-spf` | Myntra SPF master | `myntra-spf.yml` Myntra - SPF master | 10:00 AM daily | `docs/bots/myntra-spf.md` |
 | myntra-tat | `python run.py myntra-tat` | Myntra courier scorecard | `myntra-tat.yml` Myntra - Courier scorecard | 6:30 PM daily | `docs/bots/myntra-tat.md` |
 | myntra-zero-td | `python run.py myntra-zero-td` | Myntra zero TD | `myntra-zero-td.yml` Myntra - Zero TD | 7:00 AM mon-sat; 9:00 AM mon-sat; 10:00 AM daily; 11:00 AM mon-sat; 1:00 PM mon-sat; 3:00 PM mon-sat; 5:00 PM mon-sat; 7:00 PM mon-sat | `docs/bots/myntra-zero-td.md` |
+| notices | `python run.py notices` | Penalties and notices | `notices.yml` Reports - Penalties and notices | 11:00 AM daily | `docs/bots/notices.md` |
 | order-recon | `python run.py order-recon` | Order reconciliation | `order-recon.yml` Ops - Order reconciliation | 11:30 AM daily | `docs/bots/order-recon.md` |
 | portal-reports | `python run.py portal-reports` | Portal reports | `portal-reports.yml` Reports - Portal reports (monthly) | 11:00 AM monthly (2nd); 11:00 AM monthly (15th) | `docs/bots/portal-reports.md` |
 | portal-sale | `python run.py portal-sale` | Portal sale report (real sale) | `portal-sale.yml` Reports - Portal sale | 5:30 PM daily | `docs/bots/portal-sale.md` |
 | rating-review | `python run.py rating-review` | Rating review master | `rating-review.yml` Reports - Rating review master | 9:00 AM monthly (14th) | `docs/bots/rating-review.md` |
 | ready-stock-orders | `python run.py ready-stock-orders` | Ready stock orders | `ready-stock-orders.yml` Ops - Ready stock orders | 10:01 AM daily | `docs/bots/ready-stock-orders.md` |
+| reorder | `python run.py reorder` | Reorder list | `reorder.yml` Reports - Reorder list | 11:00 AM weekly (mon) | `docs/bots/reorder.md` |
 | reports | `python run.py reports` | Morning reports batch | `reports.yml` Reports - Morning reports batch | 9:00 AM daily | `docs/bots/reports.md` |
+| return-recon | `python run.py return-recon` | Return reconciliation | `return-recon.yml` Reports - Return reconciliation | 9:00 PM daily | `docs/bots/return-recon.md` |
 | returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 9:50 AM monthly (10th); 1:00 PM monthly (15th) | `docs/bots/returns.md` |
 | sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |
 | sla | `python run.py sla` | SLA warning | `sla.yml` Ops - SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |
@@ -96,6 +99,8 @@ AGENT WORK/
                      from OMSGuru, historical rows and portal listings at 1 AM (master-sheet), REMOVED LISTINGS, the owner's Master Sku / Fabric Code /
                      Launch Date & Size Count (owner, 24 Nov 2026; the old copies in BUSINESS REPORTING and RETURN
                      ANALYSIS/Supporting are no longer read)
+  PENALTIES AND NOTICES/ PENALTIES AND NOTICES.xlsx: every portal's penalties, announcements and ratings, and the bot's memory (notices)
+  RETURN RECON/      RETURN RECONCILIATION.xlsx: returns delivered back that the warehouse never booked in, every portal (return-recon)
   ORDER RECON/       ORDER RECON.xlsx, the orders stuck between two steps, portal to payment (order-recon, daily; across portals)
   SPF CLAIMS/        the final SPF master sheets only: AJIO MASTER.xlsx, MYNTRA SPF MASTER.xlsx, MYNTRA SJIT SPF
                      MASTER.xlsx (SJIT / FBM returns and claims, own file: owner, 25 Nov 2026) (owner, 24 Nov 2026:

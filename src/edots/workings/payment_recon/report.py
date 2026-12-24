@@ -4,7 +4,11 @@ portal's older one goes to the trash). Two sheets, each a heading row and the da
 notes or comment rows in a sheet):
 
   SUMMARY       one row per order month and a TOTAL row (recon.summary)
-  PROBLEM LIST  one row per order line paid short, not paid, charged too much or not dispatched (recon.problem_list)
+  PROBLEM LIST  one row per order line paid short, not paid, charged too much, paid too much or not dispatched (recon.problem_list)
+
+Beside it "<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx", one sheet CLAIM: only the lines to ask the portal for,
+with the amount of each (recon.claim_list). Nothing is sent to a portal. The dashboard's Payments page gets the same figures
+(dash.py).
 
 Rules: recon.py.
 """
@@ -14,12 +18,11 @@ import logging
 from datetime import date
 from pathlib import Path
 
-import polars as pl
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.drive import API, agent_folder, spf_master
 from ..core.xlsx import ACCENT2_HEADER, write_sheets
-from . import recon
+from . import dash, recon
 
 log = logging.getLogger("bindal.payment_recon")
 
@@ -31,9 +34,9 @@ TOLERANCE_NOTE = 1.0
 AJIO_SHEETS = ("RETURN DELIVERED", "Sheet1", "RETURN IN TRANSIT")   # ajio_spf.claims.read_sheet: Sheet1 before 31 Oct 2026
 
 
-def file_name(rep) -> str:
+def file_name(rep, kind: str = "RECON") -> str:
     m0, m1 = rep.raw["ORDER MONTH"].min(), rep.raw["ORDER MONTH"].max()
-    return f"{rep.portal} PAYMENT RECON {m0:%b-%y} TO {m1:%b-%y}".upper() + ".xlsx"
+    return f"{rep.portal} PAYMENT {kind} {m0:%b-%y} TO {m1:%b-%y}".upper() + ".xlsx"
 
 
 def write(rec: recon.Recon, path: Path) -> Path:
@@ -42,14 +45,21 @@ def write(rec: recon.Recon, path: Path) -> Path:
                         header_format=ACCENT2_HEADER, freeze=True, auto_width=True, autofilter=True)
 
 
-def upload(path: Path, portal: str) -> None:
+def write_claims(rec: recon.Recon, path: Path) -> Path:
+    c = recon.claim_list(rec)
+    return write_sheets(path, [("CLAIM", c.columns, c.rows())], header_format=ACCENT2_HEADER, freeze=True, auto_width=True, autofilter=True)
+
+
+def upload(path: Path, portal: str, kind: str = "RECON") -> str:
+    """The file to the portal's PAYMENT RECON folder, its older one of the same kind to the trash; the file's Drive id."""
     folder = agent_folder(portal, FOLDER, create=True)
-    folder.put(path, XLSX)
+    file_id = folder.put(path, XLSX)
     for name, meta in folder.children().items():
-        if name.startswith(f"{portal} PAYMENT RECON") and name != path.name:
+        if name.startswith(f"{portal} PAYMENT {kind} ") and name != path.name:
             r = folder.http.patch(f"{API}/{meta['id']}", params={"supportsAllDrives": "true"}, json={"trashed": True}, timeout=60)
             folder._check(r, f"trash of {name}")
             log.info("Older %s moved to the trash", name)
+    return file_id
 
 
 def line_id(v) -> str:
@@ -136,13 +146,17 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     back = {"MYNTRA": myntra_back, "AJIO": ajio_back}.get(rep.portal, lambda _: None)(out_dir)
     rec = recon.reconcile(rep.portal, rep.raw, today, back)
     out = write(rec, out_dir / file_name(rep))
+    claims = write_claims(rec, out_dir / file_name(rep, "CLAIM"))
+    data = dash.summary(rec, today)
     if not args.no_upload:
         upload(out, rep.portal)
-    probs = rec.problems
-    short = float(probs.filter(pl.col("DIFFERENCE") < 0)["DIFFERENCE"].sum() or 0)
-    text = f"💰 <b>{rep.portal}</b> payment recon: {probs.height:,} problem orders"
-    if short:
-        text += f", ₹{-short:,.0f} short"
+        claim_id = upload(claims, rep.portal, "CLAIM")
+        dashboard.publish(dash.KEYS[rep.portal], {**data, "file": f"https://drive.google.com/file/d/{claim_id}/view"})
+    text = f"💰 <b>{rep.portal}</b> payment recon: {data['claim']['count']:,} orders to claim, ₹{data['claim']['amount']:,.0f}"
+    if data["claim"]["estimated"]:
+        text += f" ({data['claim']['estimated']:,} not paid, amount estimated)"
+    if data["missing"]["count"]:
+        text += f"; {data['missing']['count']:,} more (about ₹{data['missing']['amount']:,.0f}) sit on a payout missing from the payment reports: check it first"
     notes = []
     if rec.left_out:
         notes.append(f"{rec.left_out:,} lines left out, payment not known ({recon.month_text(rec.left_out_months)})")
@@ -150,6 +164,8 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
         notes.append(f"₹{rec.coupon:,.0f} of coupons / offers (final amount less what customers paid): not short")
     if rec.no_value:
         notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value)")
+    if rec.no_estimate:
+        notes.append(f"{rec.no_estimate:,} unpaid lines have no sale value: their amount is not known and not in the total")
     if rep.portal in ("MYNTRA", "AJIO") and back is None:
         notes.append("SPF master not read: item-not-received check skipped")
     text += f" ⚠️ {telegram.esc('; '.join(notes))}" if notes else ""

@@ -1,0 +1,175 @@
+"""Return reconciliation: a return delivered back is called missing only when no GRN piece answers it, and a source that
+failed is named, never shown as 0. Every order, AWB and SKU here is made up."""
+from datetime import date, datetime, timedelta, timezone
+
+import polars as pl
+import pytest
+
+from edots.workings.awb_tracker import models as m
+from edots.workings.core import tables
+from edots.workings.core.xlsx import write_sheets
+from edots.workings.return_recon import pipeline, recon, sources
+from edots.workings.return_recon.recon import Register, Return
+
+D = date
+TODAY = D(2026, 12, 24)
+OLD = D(2026, 12, 1)
+OD = "OD100000000000000100"
+
+
+def ret(**kw) -> Return:
+    return Return(**{"portal": "Flipkart", "order": OD, "item": "1", "return_id": "R1", "sku": "FSH-KS-1-M", "return_awb": "AWB1",
+                     "delivered": OLD, **kw})
+
+
+def matched(returns, *pieces, grace=3):
+    reg = Register()
+    for awbs, order, sku, qty, day in pieces:
+        reg.add(awbs, order, sku, qty, day)
+    recon.match(returns, reg, TODAY, grace)
+    return [(r.status, r.missing) for r in returns]
+
+
+def test_one_booked_piece_answers_one_return_only():
+    two = [ret(return_id="R1"), ret(return_id="R2")]
+    assert matched(two, (("AWB1",), OD, "KS-1-M", 1, OLD)) == [(recon.RECEIVED, 0), (recon.SHORT, 1)]
+
+
+def test_a_return_is_found_by_its_return_awb_its_forward_awb_or_its_order_with_the_same_sku():
+    assert matched([ret()], (("RTr:awb1",), "", "OTHER", 1, OLD)) == [(recon.RECEIVED, 0)]
+    assert matched([ret(return_awb="", forward_awb="F1")], (("F1",), "", "KS-1-M", 1, OLD)) == [(recon.RECEIVED, 0)]
+    assert matched([ret()], ((), "OI:100000000000000103", "KS-1-M", 1, OLD)) == [(recon.RECEIVED, 0)]
+    assert matched([ret()], ((), OD, "KS-1-L", 1, OLD)) == [(recon.MISSING, 1)]          # another size of the order
+
+
+def test_status_of_a_return_with_no_grn():
+    assert matched([ret()]) == [(recon.MISSING, 1)]
+    assert matched([ret(delivered=TODAY - timedelta(days=3))]) == [(recon.WAITING, 1)]
+    assert matched([ret(delivered=None)]) == [(recon.CHECK, 1)]
+    assert matched([ret(lost=True)]) == [(recon.LOST, 1)]
+    assert matched([ret(received=True)]) == [(recon.RECEIVED, 0)]
+
+
+def test_a_value_that_is_not_known_is_not_zero_and_covers_the_missing_pieces_only():
+    rows = [ret(qty=2, value=1000.0), ret(return_id="R2", return_awb="AWB2", sku="FSH-KS-2-M", value=None, ticket="77")]
+    matched(rows, (("AWB1",), "", "KS-1-M", 1, OLD))
+    [s] = recon.summary(rows, TODAY)
+    assert (s["delivered"], s["received"], s["missing"], s["value"], s["valued"], s["claimed"]) == (3, 1, 2, 500.0, 1, 1)
+    matched(rows[1:])
+    assert recon.summary(rows[1:], TODAY)[0]["value"] is None
+
+
+def test_the_open_rows_come_back_from_the_workbook_as_they_were(tmp_path):
+    rows = [ret(qty=2, value=999.5), ret(portal="AJIO", return_id="R2", return_awb="000123456789", ticket="55")]
+    matched(rows, (("AWB1",), "", "KS-1-M", 1, OLD))
+    path = pipeline.workbook(tmp_path / pipeline.FILE, recon.summary(rows, TODAY), rows, ["a note"], TODAY)
+    short, whole = sorted(pipeline.last_open(path), key=lambda r: r.portal, reverse=True)
+    assert whole.key == rows[1].key and whole.return_awb == "000123456789" and whole.ticket == "55" and whole.delivered == OLD
+    # one of its two pieces is left: the piece booked before must not answer it again, one booked later does
+    assert short.qty == 1 and short.since == TODAY
+    assert matched([short], (("AWB1",), "", "KS-1-M", 1, OLD)) == [(recon.SHORT, 1)]
+    assert matched([short], (("AWB1",), "", "KS-1-M", 1, TODAY + timedelta(days=1))) == [(recon.RECEIVED, 0)]
+
+
+def test_rows_a_source_no_longer_shows_stay_open_but_not_those_of_a_whole_master():
+    old = [ret(), ret(return_id="R2"), ret(portal="AJIO", return_id="R3")]
+    kept = pipeline.carried(old, [ret()], {("Flipkart", "R1")}, {"AJIO"})
+    assert [r.return_id for r in kept] == ["R2"]
+
+
+FK = {"return_id": "R1", "order_item_id": "OI:100000000000000103", "sku": "SKU:FSH-KS-1-M", "quantity": "1", "return_type": "customer_return",
+      "reverse_logistics_tracking_id": "RTr:FMPR001", "return_completion_date": "05/12/2026", "return_status": "completed",
+      "return_completion_type": "", "fulfilment_type": "NON_FBF"}
+
+
+def test_flipkart_takes_completed_returns_to_our_own_warehouse_and_the_newest_line(monkeypatch):
+    files = {"old": [{**FK, "return_status": "in_transit", "return_completion_date": ""}],
+             "new": [FK, {**FK, "return_id": "R2", "fulfilment_type": "FBF"}, {**FK, "return_id": "R3", "return_status": "cancelled"},
+                     {**FK, "return_id": "R4", "return_type": "courier_return", "return_completion_type": "lost"}]}
+    monkeypatch.setattr(sources, "read_excel_text", lambda f, sheet: pl.DataFrame(files[f]))
+    got, seen = sources.flipkart(["old", "new"], {("OD1000000000000001", "KS-1-M"): 640.0})
+    assert [(r.return_id, r.kind, r.lost) for r in got] == [("R1", "Customer return", False), ("R4", "RTO", True)]
+    assert got[0].order == OD and got[0].return_awb == "FMPR001" and got[0].delivered == D(2026, 12, 5) and got[0].value == 640.0
+    assert ("Flipkart", "R3") in seen          # read, so an old open row of it is not carried on
+
+
+def test_myntra_reads_below_its_heading_rows_and_leaves_sjit_out(tmp_path, monkeypatch):
+    from edots.workings.myntra_spf import pipeline as spf
+    head = ["order_line_id", "return_id", "STORE ORDER ID", "type", "return_tracking_number", "deliver_to_seller_date", "ORDER AMOUNT", "TICKET ID", "MARK"]
+    path = write_sheets(tmp_path / "m.xlsx", [("MAIN", ["title", *[""] * 8], [
+        head, ["11", "21", "S1", "RETURN", "MYSR1", "2026-12-01", "700", "", "open"], ["12", "22", "S2", "RTO", "MYSR2", "2026-12-02", "", "9", "paid"],
+        ["13", "23", "S3", "RTO", "MYSR3", "2026-12-02", "", "", "sjit"]])])
+    monkeypatch.setattr(spf, "not_worked", lambda d: d["MARK"] == "sjit")
+    monkeypatch.setattr(spf, "final_status", lambda d: {"open": "Open", "paid": "SPF Paid"}[d["MARK"]])
+    got = sources.myntra(path)
+    assert [(r.portal, r.item, r.kind, r.received, r.value) for r in got] == [
+        ("Myntra MAIN", "11", "Customer return", False, 700.0), ("Myntra MAIN", "12", "RTO", True, None)]
+    assert got[0].delivered == D(2026, 12, 1) and got[0].return_awb == "MYSR1"
+
+
+def test_exim_takes_the_day_from_the_delivery_report():
+    line = {"model": "PPMP", "return_id": "5", "seller_sku_code": "KS-1-M", "quantity": "1", "type": "RETURN", "status": "IN_TRANSIT",
+            "forward_tracking_number": "F1", "return_tracking_number": "B1", "seller_order_id": "S1"}
+    returns = pl.DataFrame([{"order_line_id": "1", **line}, {"order_line_id": "2", **line}, {"order_line_id": "3", **line, "model": "SJIT"}])
+    delivery = pl.DataFrame({"order_line_id": ["1", "3"], "deliver_to_seller_date": ["2026-12-05", "2026-12-05"]})
+    assert [(r.item, r.delivered) for r in sources.myntra_exim_rows(returns, delivery)] == [("1", D(2026, 12, 5))]
+
+
+def track(status, raw=""):
+    return m.TrackResult(awb="A", partner="X", ok=True, status=status, status_raw=raw)
+
+
+def test_a_forward_awb_delivered_is_the_customers_delivery_not_a_return():
+    assert sources.came_back(track(m.DELIVERED), own_awb=True) is True
+    assert sources.came_back(track(m.DELIVERED), own_awb=False) is False
+    assert sources.came_back(track(m.RETURN_DELIVERED), own_awb=False) is True
+    assert sources.came_back(track(m.RTO, "RTO Delivered"), own_awb=False) is True
+    assert sources.came_back(track(m.RTO, "RTO in transit"), own_awb=False) is False
+    assert sources.came_back(track(m.NOT_FOUND), own_awb=True) is None and sources.came_back(None, True) is None
+
+
+class Lookup:
+    def __init__(self, client):
+        pass
+
+    def lookup_many(self, asks):
+        done = {"received_row": {"Received On": datetime(2026, 12, 3)}, "status": "Return Received"}
+        return [(asks[0], done), (asks[1], {"received_row": None, "status": "Return Init"})], [asks[2]]
+
+
+def test_omsguru_is_asked_before_a_return_is_called_missing(monkeypatch):
+    from edots.workings.portals import omsguru_returns
+    monkeypatch.setattr(omsguru_returns, "ReturnLookup", Lookup)
+    rows = [ret(return_id=str(i), return_awb=f"A{i}") for i in range(3)]
+    master = ret(return_id="9", return_awb="A9", source="AJIO SPF master")
+    matched([*rows, master])
+    pipeline.ask_omsguru(object(), [*rows, master])
+    assert [r.status for r in rows] == [recon.OMS_ONLY, recon.MISSING, recon.CHECK] and master.status == recon.MISSING
+    matched(rows)
+    pipeline.ask_omsguru(None, rows)                       # OMSGuru not reached: not known, never "missing"
+    assert {r.status for r in rows} == {recon.CHECK}
+
+
+def test_an_old_file_is_not_todays_truth():
+    now = datetime(2026, 12, 24, 21, 0, tzinfo=timezone.utc)
+    sources.fresh("f", "2026-12-24T14:30:00.000Z", now)
+    for modified in (None, "2026-12-21T14:30:00.000Z"):
+        with pytest.raises(sources.Stale):
+            sources.fresh("f", modified, now)
+
+
+def test_the_message_names_a_portal_left_out_and_never_gives_it_a_zero():
+    rows = [ret()]
+    matched(rows)
+    text = "\n".join(p for p in pipeline.message(recon.summary(rows, TODAY), rows, ["AJIO left out today: old file"], TODAY) if isinstance(p, str))
+    assert "AJIO left out today" in text and "AJIO  " not in text and "1 pieces missing, sale value not known" in text
+
+
+def test_the_register_needs_its_columns(tmp_path):
+    from edots.workings.erp_oms_return.pipeline import SHEET
+    head = ["GRN DATE", "FWD AWB", "RT AWB", "ORDER ID", "SKU", "QTY"]
+    path = write_sheets(tmp_path / "erp.xlsx", [(SHEET, head, [["2026-11-02", "F1", "B1", OD, "KS-1-M", 2]])])
+    reg, first = sources.grn_register(path)
+    assert first == D(2026, 11, 2) and len(reg.by_awb["B1"]) == 2 and tables.sheet_names(path) == [SHEET]
+    with pytest.raises(RuntimeError, match="columns missing"):
+        sources.grn_register(write_sheets(tmp_path / "bad.xlsx", [(SHEET, head[:5], [["2026-11-02", "F1", "B1", OD, "KS-1-M"]])]))

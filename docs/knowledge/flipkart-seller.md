@@ -20,7 +20,7 @@ downloadReport/<file>?sellerId&token`. `FlipkartClient.request_report` / `report
 | Group (`reportCategories`) | Report (`reportsNew?reportGroupName=`) | What it holds | Used by |
 |---|---|---|---|
 | Fulfilment Reports | **Orders** (id 5) | every order line, status, dates, SLA, cancellation / return ids — **no price** | `portal-reports` (ORDER REPORT) |
-| Fulfilment Reports | **Returns** (id 11) | every return line, reason, status, dates (`return_approval_date`) | return analysis (RETURN REPORT), `flipkart-tat` |
+| Fulfilment Reports | **Returns** (id 11) | every return line, reason, status, dates (`return_approval_date`) | return analysis (RETURN REPORT), `flipkart-tat`, `return-recon` |
 | Fulfilment Reports | Pickup Report (31), DBD Breached Shipments (134), Seller Cancelled Shipments (135) | handovers, delivery-by-date breaches, seller cancellations | not used |
 | Tax Reports | **Sales Report** (14) | every sale / return event with invoice values ("Start here") | return analysis, sale (Flipkart value) |
 | Tax Reports | TDS (17), GSTR return report (19) | TDS break-up; GSTR-1 / GSTR-8 summary | not used |
@@ -46,8 +46,8 @@ one-time requests only).
 
 | Call | What it gives |
 |---|---|
-| `GET /napi/darwin/finalTier` | the seller tier, when it changes next, and the breach / cancellation / revenue / units values against each tier's benchmark — a tier drop = W8 "rating drop" alert |
-| `GET /napi/metrics/darwin/v3/tiering-metrics` | the metrics behind the tier (customer experience, sales, service quality), evaluation dates |
+| `GET /napi/darwin/finalTier` | the seller tier, when it changes next, and the breach / cancellation / revenue / units values against each tier's benchmark — used by `notices` for a tier drop |
+| `GET /napi/metrics/darwin/v3/tiering-metrics` | the metrics behind the tier (customer experience, sales, service quality), evaluation dates; used by `notices` |
 | `GET /napi/get-notifications-count?mode&notificationStatus&priority[]` | count of seller notifications by priority — new ones = W8 "notice" alert |
 
 ## Account

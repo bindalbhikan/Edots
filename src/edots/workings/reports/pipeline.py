@@ -10,7 +10,8 @@ Three parts, side by side:
   older order month the Myntra SPF master still lacks. Its own Telegram message.
 * Flipkart: the Orders report of the days the portal sale (5:30 PM) writes, asked for once, waited for and saved
   in AGENT WORK/FLIPKART/DAILY REPORTS (`core/daily_reports.py`). Flipkart allows about 20 report requests a
-  day: this is one; a second try of the batch asks for nothing again once the file is saved.
+  day: this is one, and the Returns report of the last 45 days for the return reconciliation (9 PM) the second; a
+  second try of the batch asks for nothing again once a file is saved.
 * AJIO: the returns (RTV) and credit note reports of the AJIO SPF master's windows and the order reports of the
   portal sale's days, saved in AGENT WORK/AJIO/DAILY REPORTS for AJIO SPF (10 AM) and the portal sale.
 
@@ -55,6 +56,38 @@ def flipkart_orders(today: date) -> str:
         path.write_bytes(data)
         saved = daily_reports.save("FLIPKART", "orders", first, last, path)
     return f"Flipkart Orders {first:%d %b} to {last:%d %b} saved ({saved})"
+
+
+RETURN_DAYS = 45        # the return analysis asks for as many; older returns are in PORTAL REPORTS
+
+
+def flipkart_returns(today: date) -> str:
+    """The Flipkart Returns report of the last RETURN_DAYS days, saved for the return reconciliation (9 PM)."""
+    first, last = today - timedelta(days=RETURN_DAYS), today - timedelta(days=1)
+    words = f"Flipkart Returns {first:%d %b} to {last:%d %b}"
+    if daily_reports.have("FLIPKART", "returns", first, last):
+        return f"{words} already saved"
+    from ..core import clients
+    name, data = clients.flipkart().report("Returns", first, last, int(num("FLIPKART_REPORT_WAIT_MINUTES", 45)))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / Path(name).name
+        path.write_bytes(data)
+        saved = daily_reports.save("FLIPKART", "returns", first, last, path)
+    return f"{words} saved ({saved})"
+
+
+def flipkart_reports(today: date) -> str:
+    """Both Flipkart reports; one that fails does not stop the other, and is raised once both were tried."""
+    done, failed = [], []
+    for one in (flipkart_orders, flipkart_returns):
+        try:
+            done.append(one(today))
+        except Exception as exc:  # noqa: BLE001 - named in the batch's message
+            log.exception("%s failed", one.__name__)
+            failed.append(f"{one.__name__.removeprefix('flipkart_')}: {str(exc)[:200]}")
+    if failed:
+        raise RuntimeError("; ".join(failed))
+    return "; ".join(done)
 
 
 def up_to(parts: list, last: date, days: int = 7) -> list:
@@ -123,7 +156,7 @@ def load_parts() -> None:
 def run(args) -> int:
     today = datetime.strptime(args.date, "%Y-%m-%d").date() + timedelta(days=1) if args.date else date.today()
     parts = [p for p in PARTS if not args.only or p == args.only]
-    jobs = {"myntra": (myntra_reports, args), "flipkart": (flipkart_orders, today), "ajio": (ajio_reports, today)}
+    jobs = {"myntra": (myntra_reports, args), "flipkart": (flipkart_reports, today), "ajio": (ajio_reports, today)}
     failed: list[str] = []
     load_parts()
     with ThreadPoolExecutor(max_workers=len(parts)) as pool:

@@ -142,7 +142,7 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/ads', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
     ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
@@ -572,6 +572,15 @@ describe('the numbers add up on the page itself', () => {
     expect([...table.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['Myntra MAIN', 'Myntra DBCC', 'Myntra FMCC', 'Myntra EXIM', 'Myntra, all accounts', 'Flipkart', 'AJIO', 'All portals']);
     expect([...(await block(/^States$/)).querySelectorAll('tbody tr')].at(-1)!.firstElementChild!.textContent).toBe('Not given');
   });
+  test('Penalties: a portal not read is a dash, and a deduction without a reason is no penalty', async () => {
+    open('/numbers/notices');
+    const table = await block(/^Penalties, month by month/), now = table.querySelector('tbody tr')!;
+    expect([...now.querySelectorAll('td')].slice(1).map((td) => td.textContent)).toEqual(['₹230', '—', '₹0*']);
+    expect(within(await block(/^Every penalty$/)).queryByText(/Unexplained/)).toBeNull();
+    expect(within(await block(/^Deductions without a reason$/)).getByText('₹2,400')).toBeTruthy();
+    expect(screen.getByText(/Not read in the last run: Myntra EXIM/)).toBeTruthy();
+    expect(within(await block(/^How the portals rate us$/)).getByText('silver, worse')).toBeTruthy();
+  });
   test('Stuck orders: the steps add up to the total, and a step shows only its own orders', async () => {
     open('/numbers/orders');
     const recon = numbers().order_recon!, table = await block(/^Where they are stuck/);
@@ -678,4 +687,15 @@ describe('in the app on a phone', () => {
     await waitFor(() => expect(asked('/api/account', 'POST').map((s) => s.body)).toEqual([{ name: 'Ravi', username: 'ravi.k', password: 'made-up-123' }]));
     expect(asked('/api/session', 'POST').at(-1)!.body).toEqual({ username: 'ravi.k', password: 'made-up-123' });
   });
+});
+
+test('payments: the money to claim of each portal, a missing payout apart from it, an unknown amount marked', async () => {
+  open('/numbers/payments');
+  const all = await screen.findByRole('table', { name: 'Money to claim, by portal' });
+  expect(within(all).getAllByRole('row')).toHaveLength(4);
+  expect(screen.getByText(/seem to belong to a payout that is not in the payment reports/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Flipkart' }));
+  expect(screen.queryByText(/seem to belong to a payout/)).toBeNull();
+  expect(screen.getByText(/the amount of 4 is not known/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: /Open the claim file/ })).toBeTruthy();
 });

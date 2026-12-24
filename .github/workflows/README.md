@@ -21,10 +21,13 @@ sale, morning, evening, weekly, monthly and business reports.
 |---|---|
 | Business reporting | `business-report.yml` |
 | Dead stock | `deadstock.yml` |
+| Reorder list | `reorder.yml` |
+| Return reconciliation | `return-recon.yml` |
 | Evening summary | `evening.yml` |
 | Monthly MIS | `mis.yml` |
 | Morning | `morning.yml` |
 | Morning reports batch (9 AM: every report the workings read) | `reports.yml` |
+| Penalties and notices | `notices.yml` |
 | Portal reports (monthly) | `portal-reports.yml` |
 | Portal sale | `portal-sale.yml` |
 | Return analysis | `returns.yml` |

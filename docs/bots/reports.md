@@ -16,11 +16,12 @@ working reads what this run made and none asks a portal for a fresh report. The 
 |---|---|---|---|
 | Myntra (`myntra_reports.pipeline`, `docs/bots/myntra-reports.md`) | each account's 30-day orders, returns and return deliveries, listings and inventory snapshots, the SPF master's other windows (orders 31-60 days, SJIT returns) and at most one older order month the SPF master still lacks (`MYNTRA_SPF_OLD_ORDERS_NEW`, 1) | jobs on the partner portal (owner, 16 Nov 2026: no file); the return delivery workbook | SPF master 10 AM, morning 10 AM, Myntra Ads 11 AM, grouping 12 PM, sale 3:30 PM, portal sale 5:30 PM, courier scorecard 6:30 PM, Myntra TAT, MasterSheet 1 AM (the day before's listings) |
 | Flipkart | Orders of the portal sale's 60 days (to yesterday), one request a day | Drive `AGENT WORK/FLIPKART/DAILY REPORTS/FLIPKART ORDER REPORT <first> TO <last>.xlsx` (`core/daily_reports.py`) | portal sale 5:30 PM |
+| Flipkart | Returns of the last 45 days (to yesterday), one request a day | Drive `AGENT WORK/FLIPKART/DAILY REPORTS` (`core/daily_reports.py`, kind `returns`) | return reconciliation 9 PM |
 | AJIO | returns (RTV, 30 days a file) and credit notes (7 days a file) of the AJIO SPF master's windows to today; orders of the portal sale's 60 days | Drive `AGENT WORK/AJIO/DAILY REPORTS/AJIO <KIND> REPORT <first> TO <last>.xlsx` | AJIO SPF 10 AM, portal sale 5:30 PM |
 
 A new set of a kind moves the older files of that kind to the Drive trash (`daily_reports.save_set`).
 
-* **Flipkart's quota**: about 20 report requests a day; this run uses one (the monthly runs on the 2nd / 15th and the
+* **Flipkart's quota**: about 20 report requests a day; this run uses two (Orders and Returns; one failing does not stop the other; the monthly runs on the 2nd / 15th and the
   return analysis on the 10th / 15th use a few more). Wait: `FLIPKART_REPORT_WAIT_MINUTES` (45).
 * **Left live on purpose**: the AJIO TAT order report (6 PM): its pickup times change during the day, and a 9 AM file
   would raise wrong "pickup not done" tickets. The lists and APIs that answer at once and hold the state of now
