@@ -273,7 +273,8 @@ def agent_loop(system: str, task: str, tools: list[Callable], max_steps: int = 8
     `history`: earlier user / assistant messages of the conversation, oldest first.
     `budget`: seconds of wall clock (0 = none). Once spent, no more tools: the model answers from what it has
     within GRACE seconds; when even that fails, the answer says it ran out of time (usage["timed_out"]), so a
-    question always gets an answer before the run's own time limit."""
+    question always gets an answer before the run's own time limit.
+    An empty answer is asked for once more, in words and without tools."""
     fns = {t.__name__: t for t in tools}
     messages = [{"role": "system", "content": system}, *history, {"role": "user", "content": task}]
     usage = {"input": 0, "output": 0, "steps": 0, "model": model, "timed_out": False}
@@ -284,10 +285,14 @@ def agent_loop(system: str, task: str, tools: list[Callable], max_steps: int = 8
     def out_of_time() -> bool:
         return bool(soft) and time.monotonic() >= soft
 
-    for step in range(max_steps + 1):
+    asked_again = False
+    for step in range(max_steps + 2):      # the one more is for an empty answer
         late = out_of_time()
-        last = step == max_steps or late
-        if late:
+        last = step >= max_steps or late or asked_again
+        if asked_again:
+            messages.append({"role": "user", "content": "Your answer was empty. Write it now in plain words from what "
+                                                        "you have read, and say plainly what you could not do."})
+        elif late:
             usage["timed_out"] = True
             messages.append({"role": "user", "content": "Time is up: no more tool calls. Give your answer now from "
                                                         "what you have, and say plainly what you could not check."})
@@ -308,7 +313,12 @@ def agent_loop(system: str, task: str, tools: list[Callable], max_steps: int = 8
         msg = data["choices"][0]["message"]
         calls = msg.get("tool_calls") or []
         if not calls or last:
-            return (msg.get("content") or "").strip(), usage
+            text = (msg.get("content") or "").strip()
+            if text or asked_again:
+                return text, usage
+            log.warning("%s gave an empty answer; asked once more", data["model"])
+            asked_again = True
+            continue
         messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
         for call in calls:
             if out_of_time():          # the budget ran out between calls: the rest are not run

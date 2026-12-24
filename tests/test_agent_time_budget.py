@@ -96,3 +96,25 @@ def test_the_chat_workflow_stops_the_bot_before_the_job_limit():
     job = wf["jobs"]["run"]
     minutes = int(job["env"]["RUN_TIMEOUT"].rstrip("m"))
     assert minutes + 4 <= job["timeout-minutes"]               # setup + encrypting the log fit after it
+
+
+def _empty_then(texts, seen):
+    def chat(messages, tools=(), model="", max_tokens=4000, tier="", deadline=0.0):
+        seen.append((bool(tools), messages[-1]["content"]))
+        return {"model": "x:y", "choices": [{"message": {"content": texts[len(seen) - 1]}}]}
+    return chat
+
+
+@pytest.mark.parametrize("max_steps", [8, 0])          # in the middle of the steps, and at the very last one
+def test_an_empty_answer_is_asked_for_once_more(monkeypatch, max_steps):
+    seen = []
+    monkeypatch.setattr(llm, "chat", _empty_then([" ", "The sale report is on its way"], seen))
+    text, _ = llm.agent_loop("sys", "sale report", [], max_steps=max_steps)
+    assert text == "The sale report is on its way"
+    assert len(seen) == 2 and not seen[1][0] and "empty" in seen[1][1]
+
+
+def test_a_second_empty_answer_ends_it(monkeypatch):
+    seen = []
+    monkeypatch.setattr(llm, "chat", _empty_then(["", None], seen))
+    assert llm.agent_loop("sys", "q", [])[0] == "" and len(seen) == 2

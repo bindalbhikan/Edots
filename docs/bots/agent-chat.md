@@ -50,5 +50,8 @@ conversation) and `code-change.yml` (`PRIVATE_WORKFLOWS` in `tools/runs.py`, the
 * Time: the tool steps of one answer get `[chat] max_seconds` (540 s); then the model answers from what it has
   (2.5 minutes more at most), or the answer says it ran out of time. `RUN_TIMEOUT: 14m` stops the run before the
   job's 20 minutes, so its log is still encrypted and kept.
+* An empty answer from the model is asked for once more, in words and without tools (24 Dec 2026: "sale report chahiye"
+  ended in "Sorry, I could not find an answer"). A report asked for by its name starts that working (`sale` with
+  `snapshot=current` for the picture); it is never rebuilt from a run's raw files.
 * Not checked by the watcher (`[watch] skip`).
 * Locally: `edots-py serve` answers the same messages by Telegram long polling (`host/polling.py`).
