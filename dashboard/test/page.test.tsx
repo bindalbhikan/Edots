@@ -66,6 +66,38 @@ describe('the morning brief', () => {
   });
 });
 
+describe('refreshing the day so far', () => {
+  const region = async () => within(await screen.findByRole('region', { name: 'The day so far' }));
+  const state = (over: object) => { instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), day: { ...(numbers() as any).day, ...over } } } : undefined); };
+  test('it starts the quiet run, waits, and is ready again once the new figures are there', async () => {
+    state({ at: '2026-12-23T15:01:00' });
+    open();
+    await press('Refresh', await region());
+    expect(changed()).toEqual([{ method: 'POST', path: '/api/workflows/run', body: { action: 'sla', inputs: { refresh: '1' }, preview: false } }]);
+    expect(((await region()).getByRole('button', { name: 'Refreshing' }) as HTMLButtonElement).disabled).toBe(true);
+    state({ at: '2026-12-23T15:41:00' });
+    await act(async () => { await client.invalidateQueries({ queryKey: ['numbers'] }); });
+    expect(await (await region()).findByRole('button', { name: 'Refresh' })).toBeTruthy();
+    expect((await region()).getByText(/up to 3:41/)).toBeTruthy();
+  });
+  test('a run that failed is said, and the old figures stay', async () => {
+    state({ at: '2026-12-23T15:01:00' });
+    open();
+    await press('Refresh', await region());
+    const run = workspace().runs.filter((r) => r.action === 'sla' && r.status === 'running').sort((a, b) => Number(b.id) - Number(a.id))[0], was = instead;
+    instead = (r) => (r.path === '/api/workspace' ? { status: 200, value: { ...workspace(), runs: [{ ...run, status: 'failed' }] } } : was(r));
+    await act(async () => { await client.invalidateQueries({ queryKey: ['workspace'] }); });
+    expect(await screen.findByText(/could not be refreshed/)).toBeTruthy();
+    expect((await region()).getByText(/up to 3:01/)).toBeTruthy();
+    expect((await region()).getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  });
+  test('who may not start a working has no such button', async () => {
+    as({ permissions: ['app.access', 'reports.read'] });
+    open();
+    expect((await region()).queryByRole('button', { name: 'Refresh' })).toBeNull();
+  });
+});
+
 describe('the door', () => {
   test('a wrong password says so, the right one opens Today', async () => {
     as(null);

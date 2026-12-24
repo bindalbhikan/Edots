@@ -21,3 +21,5 @@
 * 20 Oct 2026, 4 PM: 7,402 order lines read, 1 at risk.
 
 **On the dashboard**: The run also sends the day so far to the dashboard's Today page (key `day`): units sold up to now per channel against the same weekday last week up to the same time, and the orders due today or late. It does so when nothing is at risk too. Flipkart FBF and Myntra SJIT are not in it (known the next day). The morning brief and the evening summary refresh the same figures with the same code (`publish_day`, `so_far`). A run with `--no-telegram` sends nothing.
+
+**Refresh** (owner, 24 Dec 2026): the button on The day so far starts this working with `refresh=1` (`--refresh`): only the dashboard's figures, no Telegram message, about 3 minutes; the run fails when they could not be sent. It has its own waiting line on GitHub, so it never takes the place of a warning.

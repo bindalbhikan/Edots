@@ -846,6 +846,7 @@ function describe(name, inputs) {
   if (inputs.today) return "Today so far";
   if (inputs.snapshot) return (inputs.erp_only ? "ERP vs VMS · " : "") + (inputs.snapshot === "current" ? "This month" : inputs.snapshot);
   if (inputs.erp_only) return "ERP vs VMS · yesterday and today";
+  if (inputs.refresh) return "Only the dashboard's figures";
   if (inputs.dry_run) return "Dry run · nothing posted";
   if (inputs.master_only) return "Master sheet only · nothing posted";
   if (inputs.disputes) return "Master + delivery disputes due · LIVE";

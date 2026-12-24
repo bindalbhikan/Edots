@@ -4,9 +4,14 @@ on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's
   # own schedule started runs late or not at all.
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: "1 = only refresh The day so far on the dashboard, no Telegram message"
+        default: ""
 
 concurrency:
-  group: sla
+  # the page's Refresh never takes the place of a waiting warning
+  group: sla${{ inputs.refresh && '-refresh' || '' }}
   cancel-in-progress: false
 
 # read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
@@ -41,7 +46,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - name: Run warning
-        run: bash scripts/github/ci_run.sh sla
+        env:
+          IN_REFRESH: ${{ inputs.refresh }}
+        run: bash scripts/github/ci_run.sh sla ${IN_REFRESH:+--refresh}
       - name: Upload run output (encrypted)
         if: always()
         uses: actions/upload-artifact@v4

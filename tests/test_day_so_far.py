@@ -35,6 +35,20 @@ def test_the_page_gets_the_orders_due_by_channel(monkeypatch):
     assert sent["day"]["sale"]["against"] == BEFORE
 
 
+def test_refresh_sends_the_figures_and_no_message(monkeypatch):
+    from types import SimpleNamespace
+    sent, said = [], []
+    monkeypatch.setattr(sla.clients, "omsguru", lambda: None)
+    monkeypatch.setattr(sla, "order_lines", lambda client, days: (LINES, NAMES))
+    monkeypatch.setattr(sla, "myntra_from_api", lambda client, lines, since, now, notes: lines)
+    monkeypatch.setattr(sla, "at_risk", lambda lines, now: [{"channel": "1", "sla": NOW}])
+    monkeypatch.setattr(sla.telegram, "send_report", lambda *a, **k: said.append(a))
+    for works, code in ((True, 0), (False, 1)):           # figures that did not arrive are a failed refresh
+        monkeypatch.setattr(sla.dashboard, "publish", lambda key, data, works=works: sent.append(key) or works)
+        assert sla.run(SimpleNamespace(no_telegram=False, refresh=True)) == code
+    assert sent == ["day", "day"] and not said
+
+
 def test_the_stock_figures_are_those_of_the_message():
     risk = at_risk(Counter({"X-L": 28, "X-M": 14, "Y-S": 14}), Counter({"X-L": 0, "X-M": 2, "Y-S": 50}), 14, 7, 3)
     got = board(risk, 14, 3, TODAY)

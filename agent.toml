@@ -116,7 +116,7 @@ myntraspf = { workflow = "myntra-spf.yml", inputs = ["request", "no_upload"], ab
 invpush = { workflow = "inv-push.yml", inputs = ["dry_run"], about = "OMSGuru Push Inventory: sends the stock OMSGuru already has to every channel; reads no sheet and adds no stock (quantities changed in the owner's sheet: stockupdate). inputs: dry_run=1 to only list channels" }
 invretry = { workflow = "inv-retry.yml", inputs = ["dry_run"], about = "OMSGuru failed listing retry: push the failed inventory again. inputs: dry_run=1 to only count failed listings" }
 morning = { workflow = "morning.yml", inputs = ["day"], about = "Morning brief: yesterday's sale, orders due today, what failed overnight. inputs: day (YYYY-MM-DD)", auto = true }
-sla = { workflow = "sla.yml", inputs = [], about = "SLA warning now. no inputs", auto = true }
+sla = { workflow = "sla.yml", inputs = ["refresh"], about = "SLA warning now. inputs: refresh=1 to only refresh The day so far on the dashboard, no message", auto = true }
 logins = { workflow = "login-check.yml", inputs = ["only"], about = "Check every portal login now (Myntra, Ads, OMSGuru, AJIO, SRM, Flipkart, ERP). inputs: only (portals, comma-separated; empty = all)", auto = true }
 labels = { workflow = "labels.yml", inputs = [], about = "ERP label check now. no inputs" }
 stock = { workflow = "stock.yml", inputs = [], about = "Stock-out alert now. no inputs", auto = true }

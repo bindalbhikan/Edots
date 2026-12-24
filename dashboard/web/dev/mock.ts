@@ -41,6 +41,7 @@ const slots = (): Slot[] => PLAN.map(([cmd, clock, more], i) => {
   return { id, cmd, cron, clock: clockOf(cron), ist: '', enabled: saved?.enabled ?? cmd !== 'grouping', revision: saved?.revision || 0, name: NAMES[cmd], workflow: file(cmd), portal: 'all', ...more };
 });
 
+const woke = Date.now();
 const started: Run[] = [];                       // what was started on this page
 const rules = new Map<string, boolean>();
 let approvals = [
@@ -133,7 +134,7 @@ export function numbers(now = Date.now()): Numbers {
   });
   const run = (hour: number, minutes: number, ok = true) => ({ ok, started_at: iso(today + hour * HOUR - (today + hour * HOUR > now ? DAY : 0)), minutes, ...(ok ? {} : { error: 'the portal asked for a new sign-in' }) });
   return {
-    day: { at: iso(Math.max(today, now - 40 * MINUTE)), sale: { against: day(7), cancelled: 14, rows: ([['FLIPKART', 88, 71], ['Myntra MAIN', 41, 52], ['MYNTRA DRESSBERRY CC', 26, 24], ['AJIO API', 31, 44], ['MEESHO', 19, 12], ['NYKAA FASHION', 6, 0]] as [string, number, number][]).map(([channel, now, before]) => ({ channel, now, before })) },
+    day: { at: iso(Math.max(today, woke - 40 * MINUTE, ...started.filter((r) => r.action === 'sla' && now - Date.parse(r.started) > 40_000).map((r) => Date.parse(r.started)))), sale: { against: day(7), cancelled: 14, rows: ([['FLIPKART', 88, 71], ['Myntra MAIN', 41, 52], ['MYNTRA DRESSBERRY CC', 26, 24], ['AJIO API', 31, 44], ['MEESHO', 19, 12], ['NYKAA FASHION', 6, 0]] as [string, number, number][]).map(([channel, now, before]) => ({ channel, now, before })) },
       due: [{ channel: 'FLIPKART', over: 4, today: 21 }, { channel: 'Myntra MAIN', over: 0, today: 12 }, { channel: 'AMAZON FLEX', over: 2, today: 1 }], notes: [] },
     stock: { date: day(0), days: 14, cover: 3, out: 23, low: 17, lost: 31.4, styles_count: 44, published_at: iso(today + 10.6 * HOUR), styles: row(12, (i) => ({ style: `COORD-AE-${i + 1}-N${10 + i}`, per_day: Math.round(90 / (i + 2)) / 10, sizes: [{ size: 'M', stock: 0 }, { size: 'L', stock: i % 3 }, ...(i % 2 ? [{ size: 'XL', stock: 4 }] : [])] })) },
     myntra_tat: { from: day(8), to: day(2), orders: 1312, late: 118, ours: 37, couriers: [{ courier: 'ML', orders: 902, late: 61, ours: 20 }] },

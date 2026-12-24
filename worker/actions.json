@@ -205,11 +205,19 @@
   },
   "sla": {
     "workflow": "sla.yml",
-    "inputs": [],
-    "about": "SLA warning now. no inputs",
+    "inputs": [
+      "refresh"
+    ],
+    "about": "SLA warning now. inputs: refresh=1 to only refresh The day so far on the dashboard, no message",
     "auto": true,
     "chat": false,
-    "fields": {}
+    "fields": {
+      "refresh": {
+        "description": "1 = only refresh The day so far on the dashboard, no Telegram message",
+        "default": "",
+        "type": "string"
+      }
+    }
   },
   "logins": {
     "workflow": "login-check.yml",

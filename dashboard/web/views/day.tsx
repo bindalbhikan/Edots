@@ -1,15 +1,17 @@
 // The parts of Today that read the numbers: the morning brief, the day so far, what is worth a look, the channels and the
 // stock that runs out. A part whose working has brought nothing yet is not there.
-import { ArrowDownRight, ArrowUpRight, Eye } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Eye, RefreshCw } from 'lucide-react';
+import { useCallback } from 'react';
 import { Link } from 'wouter';
 import { BarCell } from '../charts/charts.tsx';
-import { useNumbers } from '../lib/data.ts';
+import { can, useDayRefresh, useMe, useNumbers } from '../lib/data.ts';
 import { clock, day, dayStart, list, num, percent, plural, rate, share, toTime, when } from '../lib/format.ts';
 import { insights } from '../lib/insights.ts';
 import { calm } from '../lib/names.ts';
 import type { Brief, Day, Numbers, Stock } from '../lib/types.ts';
 import { Block, Facts, Row, Table, useMore } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
+import { Button, useDo, useOver } from '../ui/kit.tsx';
 import { Rich } from '../ui/rich.tsx';
 import { Change } from './numbers/parts.tsx';
 import { Channels } from './numbers/sale.tsx';
@@ -48,12 +50,21 @@ function Morning({ b }: { b: Brief }) {
   );
 }
 
+/** Reads the figures anew: whoever may start a working can press it. */
+function Refresh({ at }: { at: string }) {
+  const { say } = useOver(), run = useDo(), failed = useCallback(() => say({ text: 'The figures could not be refreshed. The ones shown are still the last good ones.', tone: 'bad' }), [say]);
+  const { start, busy } = useDayRefresh(at, failed);
+  return <Button look="text" small busy={busy} icon={<RefreshCw size={16} aria-hidden />}
+    onClick={() => run(start, (r) => (r.started ? 'The new figures come in about 3 minutes.' : 'It waits for a yes first, under Needs you.'))}>{busy ? 'Refreshing' : 'Refresh'}</Button>;
+}
+
 /** Sale up to now against the same weekday last week up to the same time, and what has to leave today. */
 function SoFar({ d }: { d: Day } & Partial<Head>) {
   const due = new Map(d.due.map((r) => [r.channel, r])), sold = new Map(d.sale.rows.map((r) => [r.channel, r])), names = [...new Set([...sold.keys(), ...due.keys()])];
   const sum = (of: 'now' | 'before') => d.sale.rows.reduce((a, r) => a + r[of], 0), over = d.due.reduce((a, r) => a + r.over, 0), today = d.due.reduce((a, r) => a + r.today, 0), of = (now: number, before: number) => (before ? rate(now - before, before) : null);
+  const me = useMe();
   return (
-    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`}>
+    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`} end={can(me, 'workflows.run') ? <Refresh at={d.at} /> : undefined}>
       <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n">Last week</th><th className="n">Change</th><th className="n">To ship today</th><th className="n">Late</th></tr></thead>
         <tbody>{names.map((c) => { const s = sold.get(c), r = due.get(c); return <tr key={c}><td>{calm(c)}</td><td className="n">{num(s?.now ?? 0)}</td><td className="n">{num(s?.before ?? 0)}</td><td className="n"><Change of={of(s?.now ?? 0, s?.before ?? 0)} /></td><td className="n">{num(r?.today ?? 0)}</td><td className={r?.over ? 'n bad' : 'n'}>{num(r?.over ?? 0)}</td></tr>; })}
           <tr className="sum"><td>Total</td><td className="n">{num(sum('now'))}</td><td className="n">{num(sum('before'))}</td><td className="n"><Change of={of(sum('now'), sum('before'))} /></td><td className="n">{num(today)}</td><td className={over ? 'n bad' : 'n'}>{num(over)}</td></tr></tbody></Table>

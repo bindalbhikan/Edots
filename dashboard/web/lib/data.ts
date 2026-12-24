@@ -1,5 +1,6 @@
 // What the page reads, how long it stays fresh, and how often it is asked again. Nothing is asked while the page is hidden.
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { ApiError, control, get, post, remove } from './api.ts';
 import { isTried } from './connect.ts';
 import { seal } from './seal.ts';
@@ -103,6 +104,29 @@ export function useSend<Args, Result = unknown>(send: (args: Args) => Promise<Re
 export type Started = { started?: string; run?: string; proposed?: string; id?: string };
 export const startWorking = ({ action, inputs }: { action: string; inputs: Record<string, string> }) =>
   post<Started>('/api/workflows/run', { action, inputs, preview: false });
+/** The day so far, read anew by its working (`sla`, figures only). Its numbers are asked for again until the new ones are
+ *  there: the run takes about 3 minutes, and Cloudflare can show the old value for a minute more. `at`: when the shown ones
+ *  were read. */
+export function useDayRefresh(at: string, failed: () => void) {
+  const queries = useQueryClient(), runs = useWorkspace().data?.runs, send = useMutation({ mutationFn: () => startWorking({ action: 'sla', inputs: { refresh: '1' } }) });
+  const [asked, setAsked] = useState<{ at: string; run?: string; since: number } | null>(null), waits = asked !== null && asked.at === at;
+  const mine = waits ? runs?.find((r) => r.id === asked.run) : undefined, over = Boolean(mine && mine.status !== 'running'), broke = over && mine!.status !== 'completed';
+  useEffect(() => {
+    if (!waits) return;
+    if (broke) { setAsked(null); failed(); return; }
+    const timer = setInterval(() => {
+      if (Date.now() - asked.since > 12 * 60_000) { setAsked(null); failed(); }
+      else queries.invalidateQueries({ queryKey: ['numbers'] });
+    }, over ? 8_000 : 45_000);
+    return () => clearInterval(timer);
+  }, [waits, over, broke, asked, queries, failed]);
+  const start = async () => {
+    const r = await send.mutateAsync();
+    if (r.started) { setAsked({ at, run: r.run, since: Date.now() }); queries.invalidateQueries({ queryKey: ['workspace'] }); }
+    return r;
+  };
+  return { start, busy: send.isPending || waits };
+}
 export const stopRun = (runId: string) => control('workflow.cancel', { runId });
 export const runAgain = (runId: string) => control('workflow.rerun', { runId });
 /** The value is locked here; eDots only passes on what GitHub alone can open. */

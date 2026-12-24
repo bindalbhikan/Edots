@@ -93,12 +93,12 @@ def so_far(lines: list[dict], names: dict[str, str], today: date, before: date, 
             "rows": [{"channel": c, "now": units[(c, today)], "before": units[(c, before)]} for c in chans]}
 
 
-def publish_day(lines: list[dict], risk: list[dict], names: dict[str, str], now: datetime, notes: list[str]) -> None:
+def publish_day(lines: list[dict], risk: list[dict], names: dict[str, str], now: datetime, notes: list[str]) -> bool:
     """The day so far for the dashboard's first page (key `day`): the sale up to now and the orders due today.
     lines: OMSGuru's order lines of at least the last 8 days, before the Seller API took over the Myntra ones."""
     per = Counter((channel_line(names.get(r["channel"], r["channel"])), r["sla"] < now) for r in risk)
     chans = sorted({c for c, _ in per}, key=lambda c: (-(per[(c, True)] + per[(c, False)]), c))
-    dashboard.publish("day", {
+    return dashboard.publish("day", {
         "at": now, "sale": so_far(lines, names, now.date(), now.date() - timedelta(days=7), now),
         "due": [{"channel": c, "over": per[(c, True)], "today": per[(c, False)]} for c in chans], "notes": notes})
 
@@ -112,8 +112,9 @@ def run(args) -> int:
     oms = lines
     lines = myntra_from_api(client, lines, days[-1], now, notes)
     risk = at_risk(lines, now)
-    if not args.no_telegram:
-        publish_day(oms, risk, names, now, notes)
+    sent = args.no_telegram or publish_day(oms, risk, names, now, notes)
+    if args.refresh:                                    # the page's Refresh button: its figures only, no message
+        return 0 if sent else 1
     log.info("SLA: %d order lines read, %d due today or overdue and not ready to ship", len(lines), len(risk))
     report = message(risk, names, now, notes) if risk else []
     if not risk:
@@ -126,4 +127,5 @@ def run(args) -> int:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="run.py sla", description="Orders due today that are not ready to ship")
     p.add_argument("--no-telegram", action="store_true", help="print the warning instead of sending it")
+    p.add_argument("--refresh", action="store_true", help="only the dashboard's day so far, no Telegram message")
     return run_bot("SLA warning", p, run, argv)
