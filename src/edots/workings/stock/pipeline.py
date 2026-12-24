@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..sale.oms_sales import CANCELLED, order_lines
@@ -103,6 +103,20 @@ def message(risk: list[dict], days: int, cover_days: float, today: date) -> list
     return out
 
 
+def board(risk: list[dict], days: int, cover_days: float, today: date, most: int = 40) -> dict:
+    """The dashboard's figures (key `stock`): the counts of the message and the styles that lose the most a day."""
+    styles: dict[str, list[dict]] = defaultdict(list)
+    for r in risk:
+        styles[style_size(r["sku"])[0]].append(r)
+    ranked = sorted(styles.items(), key=lambda kv: (-sum(r["per_day"] for r in kv[1]), kv[0]))
+    return {"date": today, "days": days, "cover": cover_days, "out": sum(1 for r in risk if r["stock"] == 0),
+            "low": sum(1 for r in risk if r["stock"]), "lost": round(sum(r["per_day"] for r in risk if r["stock"] == 0), 1),
+            "styles": [{"style": s, "per_day": round(sum(r["per_day"] for r in items), 1),
+                        "sizes": [{"size": style_size(r["sku"])[1] or r["sku"], "stock": r["stock"]}
+                                  for r in sorted(items, key=lambda r: size_key(style_size(r["sku"])[1]))]}
+                       for s, items in ranked[:most]], "styles_count": len(ranked)}
+
+
 def run(args) -> int:
     today = date.today()
     days = int(num("STOCK_SALE_DAYS", 14))
@@ -119,6 +133,8 @@ def run(args) -> int:
     risk = at_risk(sold, stock, days, min_sold, cover)
     log.info("Stock: %d SKUs in the inventory, %d sold in %d days, %d at risk (%d out of stock)",
              len(stock), len(sold), days, len(risk), sum(1 for r in risk if r["stock"] == 0))
+    if not args.no_telegram:
+        dashboard.publish("stock", board(risk, days, cover, today))
     report = message(risk, days, cover, today) if risk else []
     if not risk:
         log.info("Nothing at risk: nothing sent")

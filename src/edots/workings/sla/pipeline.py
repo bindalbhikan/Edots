@@ -14,11 +14,11 @@ from datetime import date, datetime, timedelta
 
 from edots.portals.omsguru_orders import OPEN, at_risk  # noqa: F401
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..morning.pipeline import channel_line
-from ..sale.oms_sales import order_lines
+from ..sale.oms_sales import CANCELLED, order_lines
 from ..core import clients
 
 log = logging.getLogger("bindal.sla")
@@ -78,14 +78,42 @@ def message(risk: list[dict], names: dict[str, str], now: datetime, notes: list[
         "<i>Over = SLA already passed; Today = due later today. Pack them and mark them ready to ship first.</i>"]
 
 
+def so_far(lines: list[dict], names: dict[str, str], today: date, before: date, until: datetime) -> dict:
+    """Units per channel ordered today up to `until`, and on `before` up to the same time; today's cancelled units.
+    OMSGuru's channels only: Flipkart FBF and Myntra SJIT are known the next day."""
+    cut, units, cancelled = until.time(), Counter(), 0
+    for l in lines:
+        if l["day"] not in (today, before) or l["ordered"].time() > cut:
+            continue
+        units[(channel_line(names.get(l["channel"], l["channel"])), l["day"])] += l["qty"]
+        if l["day"] == today and CANCELLED.match(l["status"]):
+            cancelled += l["qty"]
+    chans = sorted({c for c, _ in units}, key=lambda c: (-units[(c, today)], c))
+    return {"against": before, "cancelled": cancelled,
+            "rows": [{"channel": c, "now": units[(c, today)], "before": units[(c, before)]} for c in chans]}
+
+
+def publish_day(lines: list[dict], risk: list[dict], names: dict[str, str], now: datetime, notes: list[str]) -> None:
+    """The day so far for the dashboard's first page (key `day`): the sale up to now and the orders due today.
+    lines: OMSGuru's order lines of at least the last 8 days, before the Seller API took over the Myntra ones."""
+    per = Counter((channel_line(names.get(r["channel"], r["channel"])), r["sla"] < now) for r in risk)
+    chans = sorted({c for c, _ in per}, key=lambda c: (-(per[(c, True)] + per[(c, False)]), c))
+    dashboard.publish("day", {
+        "at": now, "sale": so_far(lines, names, now.date(), now.date() - timedelta(days=7), now),
+        "due": [{"channel": c, "over": per[(c, True)], "today": per[(c, False)]} for c in chans], "notes": notes})
+
+
 def run(args) -> int:
     now = datetime.now()
     days = [now.date() - timedelta(days=i) for i in range(int(num("SLA_ORDER_DAYS", 8)))]
     client = clients.omsguru()
     lines, names = order_lines(client, days)
     notes: list[str] = []
+    oms = lines
     lines = myntra_from_api(client, lines, days[-1], now, notes)
     risk = at_risk(lines, now)
+    if not args.no_telegram:
+        publish_day(oms, risk, names, now, notes)
     log.info("SLA: %d order lines read, %d due today or overdue and not ready to ship", len(lines), len(risk))
     report = message(risk, names, now, notes) if risk else []
     if not risk:

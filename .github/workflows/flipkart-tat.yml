@@ -43,6 +43,8 @@ jobs:
       FLIPKART_CHANNEL_IDS: ${{ vars.FLIPKART_CHANNEL_IDS }}
       FK_TAT_DAYS: ${{ inputs.days || vars.FK_TAT_DAYS }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ inputs.chat_id || secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4

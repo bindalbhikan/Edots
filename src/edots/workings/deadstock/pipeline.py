@@ -17,7 +17,7 @@ from datetime import date, timedelta
 
 from edots.core.style import MOBILE, tidy
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..sale.oms_sales import order_lines
@@ -103,6 +103,9 @@ def run(args) -> int:
     except Exception as exc:  # noqa: BLE001
         log.warning("No comment: %s", exc)
     telegram.send_report(out, "Dead_stock", dry=args.no_telegram)
+    if not args.no_telegram:
+        dashboard.publish("deadstock", {"date": today, "days": days, "dead": len(dead), "dead_units": sum(r["stock"] for r in dead),
+                                        "slow": len(slow), "slow_units": sum(r["stock"] for r in slow)})
     return 0
 
 

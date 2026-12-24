@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-from collections import Counter
 from datetime import date, datetime, timedelta
 
 from edots.integrations import github
@@ -15,9 +14,9 @@ from edots.core.style import MOBILE, tidy
 from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import num
-from ..morning.pipeline import channel_line, change_cell
-from ..sale.oms_sales import CANCELLED, order_lines
-from ..sla.pipeline import at_risk
+from ..morning.pipeline import change_cell
+from ..sale.oms_sales import order_lines
+from ..sla.pipeline import at_risk, myntra_from_api, publish_day, so_far
 from ..core import clients
 
 log = logging.getLogger("bindal.evening")
@@ -66,24 +65,15 @@ def _local_day(started: str | None) -> date | None:
 
 def sale_table(lines: list[dict], names: dict[str, str], today: date, before: date, until: datetime) -> tuple[str, int, int]:
     """Today's units so far per channel against the same weekday last week up to the same time."""
-    cut = until.time()
-    units: Counter = Counter()
-    cancel = 0
-    for l in lines:
-        if l["day"] not in (today, before) or l["ordered"].time() > cut:
-            continue
-        units[(channel_line(names.get(l["channel"], l["channel"])), l["day"])] += l["qty"]
-        if l["day"] == today and CANCELLED.match(l["status"]):
-            cancel += l["qty"]
-    chans = sorted({c for c, _ in units}, key=lambda c: -units[(c, today)])
+    sale = so_far(lines, names, today, before, until)
     rows = [f"{'Channel':<11}{format(today, '%d%b'):>6}{format(before, '%d%b'):>6}{'±':>5}"]   # 28 wide: a phone
     t_now = t_before = 0
-    for c in chans:
-        now, prev = units[(c, today)], units[(c, before)]
+    for r in sale["rows"]:
+        c, now, prev = r["channel"], r["now"], r["before"]
         t_now, t_before = t_now + now, t_before + prev
         rows.append(f"{c[:11]:<11}{now:>6}{prev:>6}{change_cell(now, prev):>5}")
     rows.append(f"{'Total':<11}{t_now:>6}{t_before:>6}{change_cell(t_now, t_before):>5}")
-    return "\n".join(rows), t_now, cancel
+    return "\n".join(rows), t_now, sale["cancelled"]
 
 
 def run(args) -> int:
@@ -93,7 +83,10 @@ def run(args) -> int:
     days = sorted({today - timedelta(days=i) for i in range(int(num("SLA_ORDER_DAYS", 8)))} | {before})
     lines, names = order_lines(client, days)
     table, total, cancel = sale_table(lines, names, today, before, now)
-    risk = at_risk(lines, now)
+    notes: list[str] = []          # counted as the SLA warning counts them: Myntra from its own API
+    risk = at_risk(myntra_from_api(client, lines, days[0], now, notes), now)
+    if not args.no_telegram:
+        publish_day(lines, risk, names, now, notes)
     over = sum(1 for r in risk if r["sla"] < now)
 
     bots = runs_today(today)

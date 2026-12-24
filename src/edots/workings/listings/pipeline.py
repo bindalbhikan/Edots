@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 
 import polars as pl
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..core.tables import pnum, read_text_csv
@@ -139,6 +139,11 @@ def run(args) -> int:
     log.info("Listings: %d checked, %d in stock not listed, %d over stock, %d capped, %d failed lately, "
              "%d in the Failed tab, %d unmanaged", res["listings"], len(res["not_listed"]), len(res["over"]),
              len(res["capped"]), len(res["failed"]), len(failed_tab), unmanaged)
+    if not args.no_telegram:
+        dashboard.publish("listings", {"at": now, "listings": res["listings"], "days": days, "unmanaged": unmanaged, "failed_tab": len(failed_tab),
+                                       **{k: len(res[k]) for k in ("not_listed", "over", "capped", "failed")},
+                                       "channels": [{"channel": c, "not_listed": n} for c, n in
+                                                    Counter(res["not_listed"]["channel"].to_list()).most_common()]})
     report = message(res, failed_tab, unmanaged, now, days)
     telegram.send_report(report, "Listing_health", dry=args.no_telegram)
     return 0

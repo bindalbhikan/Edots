@@ -19,3 +19,5 @@ in the same folder is not touched.
 
 Options: `--days N`, `--from` / `--to YYYY-MM-DD`, `--no-drive` (local master in <output folder>/flipkart_tat),
 `--no-telegram`.
+
+**On the dashboard**: The totals go to the dashboard's Today page (key `flipkart_tat`). A run with `--no-telegram` sends nothing.

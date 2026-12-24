@@ -37,7 +37,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | login-check | `python run.py login-check` | Login check | `login-check.yml` Ops - Login check | 8:00 AM daily | `docs/bots/login-check.md` |
 | master-sheet | `python run.py master-sheet` | MasterSheet | `master-sheet.yml` OMSGuru - MasterSheet rebuild | 1:00 AM daily | `docs/bots/master-sheet.md` |
 | mis | `python run.py mis` | Monthly MIS | `mis.yml` Reports - Monthly MIS | 11:00 AM monthly (2nd) | `docs/bots/mis.md` |
-| morning | `python run.py morning` | Morning brief | `morning.yml` Reports - Morning | 10:00 AM daily | `docs/bots/morning.md` |
+| morning | `python run.py morning` | Morning brief | `morning.yml` Reports - Morning brief | 10:00 AM daily | `docs/bots/morning.md` |
 | myntra-ads | `python run.py myntra-ads` | Myntra Ads report | `myntra-ads.yml` Myntra - Ads report | 11:00 AM daily | `docs/bots/myntra-ads.md` |
 | myntra-calc | `python run.py myntra-calc` | Myntra calculator | `myntra-calc.yml` Myntra - Calculator | 2:00 AM daily | `docs/bots/myntra-calc.md` |
 | myntra-expense | `python run.py myntra-expense` | Myntra monthly expense (`myntra-expense`) | `myntra-expense.yml` Myntra - Monthly expense | 9:00 AM monthly (7th) | `docs/bots/myntra-expense.md` |

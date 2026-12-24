@@ -23,7 +23,7 @@ from ..ajio_tat.pipeline import (XLSX, awbs_to_track, read_master_xlsx, save_mas
                                  track, warehouse_ids)
 from ..ajio_tat.tat_engine import (apply_status, apply_tracking, build_report, merge_master, needs_oms_refresh,
                                    normalize_master, parse_oms, summarize)
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import csv_list, num, output_dir
 from ..portals.omsguru import OmsGuruClient
@@ -133,6 +133,9 @@ def run(args) -> int:
         print(report)
     else:
         telegram.send(report)
+        dashboard.publish("flipkart_tat", {"at": datetime.now(), "orders": s["total"], "tat_pct": round(s["tat_pct"] * 100, 1),
+                                           "waiting": s["pickup"]["Pending Pickup"], "not_processed": s["process"]["Not Processed"],
+                                           "failed": len(errors)})
     for result, n in df.group_by("TAT Result").len().sort("len", descending=True, maintain_order=True).iter_rows():
         print(f"{result}  {n}")
     return 0

@@ -41,6 +41,8 @@ jobs:
       ERP_COMPANY_YEAR_ID: ${{ secrets.ERP_COMPANY_YEAR_ID }}
       ERP_BRANCH_ID: ${{ secrets.ERP_BRANCH_ID }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4

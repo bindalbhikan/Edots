@@ -14,7 +14,7 @@ const whole = (seed: number, from: number, to: number) => Math.round(pick(seed, 
 
 const NAMES: Record<string, string> = {
   sale: 'Reports - Daily sale', vms: 'Myntra - VMS report', ajiotat: 'AJIO - TAT daily update', ajiospf: 'AJIO - SPF run', myntraspf: 'Myntra - SPF master',
-  invpush: 'OMSGuru - Inventory push', invretry: 'OMSGuru - Failed listing retry', morning: 'Reports - Morning', sla: 'Ops - SLA warning', logins: 'Ops - Login check',
+  invpush: 'OMSGuru - Inventory push', invretry: 'OMSGuru - Failed listing retry', morning: 'Reports - Morning brief', sla: 'Ops - SLA warning', logins: 'Ops - Login check',
   labels: 'Ops - Label check', stock: 'Ops - Stock-out alert', evening: 'Reports - Evening summary', weekly: 'Reports - Weekly review', deadstock: 'Reports - Dead stock',
   listings: 'Ops - Listing health', mis: 'Reports - Monthly MIS', myntratat: 'Myntra - Courier scorecard', fktat: 'Flipkart - TAT daily update', returns: 'Reports - Return analysis',
   ajioads: 'AJIO - Ads TOT gap', myntraotp: 'Myntra - Courier OTP', reports: 'Reports - Morning reports batch', myntrazerotd: 'Myntra - Zero TD', myntraads: 'Myntra - Ads report',
@@ -133,6 +133,15 @@ export function numbers(now = Date.now()): Numbers {
   });
   const run = (hour: number, minutes: number, ok = true) => ({ ok, started_at: iso(today + hour * HOUR - (today + hour * HOUR > now ? DAY : 0)), minutes, ...(ok ? {} : { error: 'the portal asked for a new sign-in' }) });
   return {
+    day: { at: iso(Math.max(today, now - 40 * MINUTE)), sale: { against: day(7), cancelled: 14, rows: ([['FLIPKART', 88, 71], ['Myntra MAIN', 41, 52], ['MYNTRA DRESSBERRY CC', 26, 24], ['AJIO API', 31, 44], ['MEESHO', 19, 12], ['NYKAA FASHION', 6, 0]] as [string, number, number][]).map(([channel, now, before]) => ({ channel, now, before })) },
+      due: [{ channel: 'FLIPKART', over: 4, today: 21 }, { channel: 'Myntra MAIN', over: 0, today: 12 }, { channel: 'AMAZON FLEX', over: 2, today: 1 }], notes: [] },
+    stock: { date: day(0), days: 14, cover: 3, out: 23, low: 17, lost: 31.4, styles_count: 44, published_at: iso(today + 10.6 * HOUR), styles: row(12, (i) => ({ style: `COORD-AE-${i + 1}-N${10 + i}`, per_day: Math.round(90 / (i + 2)) / 10, sizes: [{ size: 'M', stock: 0 }, { size: 'L', stock: i % 3 }, ...(i % 2 ? [{ size: 'XL', stock: 4 }] : [])] })) },
+    myntra_tat: { from: day(8), to: day(2), orders: 1312, late: 118, ours: 37, couriers: [{ courier: 'ML', orders: 902, late: 61, ours: 20 }] },
+    flipkart_tat: { at: iso(now - 20 * HOUR), orders: 8120, tat_pct: 91.3, waiting: 27, not_processed: 6, failed: 0 },
+    listings: { at: iso(now - 26 * HOUR), listings: 41230, not_listed: 312, over: 4, capped: 11, failed: 90, failed_tab: 12, unmanaged: 5021, days: 7, channels: [{ channel: 'MEESHO', not_listed: 201 }] },
+    labels: { at: iso(now - 20 * HOUR), since: day(2), printed: 610, cancelled: 3, not_rts: 8, no_label: 1 },
+    deadstock: { date: day(20), days: 90, dead: 184, dead_units: 2210, slow: 96, slow_units: 5120 },
+    myntra_payment: { month: day(30).slice(0, 7), accounts: { MAIN: { total: 1_835_291 }, DBCC: { total: 611_020 } }, failed: {} },
     brief: { date: day(1), against: day(8), published_at: iso(Math.max(today, Math.min(now, today + 10 * HOUR + 2 * MINUTE))), rows: ([['FLIPKART', 195, 183, 21], ['Myntra MAIN', 96, 97, 9], ['AJIO', 34, 84, 5], ['MEESHO', 43, 30, 2]] as [string, number, number, number][]).map(([channel, sold, before, cancelled]) => ({ channel, sold, before, cancelled })),
       due: { orders: 41, over: 6 }, failed: ['Myntra - Ads'], drops: ['AJIO: down 60% (84 → 34)'], take: 'AJIO fell by more than half against last week. **Check its listings first.**', notes: ['FBF not published by Flipkart yet for 22 Dec'] },
     sale: { day: last, channels, published_at: published, days: sold.map((d, i) => ({ date: d, gross: Object.fromEntries(channels.map((c, k) => [c, unknown(c, i) ? null : Math.round(sizes[c] * pick(i * 7 + k, 0.55, 1.5))])) })),

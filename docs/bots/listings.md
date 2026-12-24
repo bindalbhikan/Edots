@@ -16,3 +16,5 @@ the agent on Telegram ("listings" action).
 * 🚫 the Failed tab (`failed_listings`), 🔒 listings capped at 0 (Max Listed Qty 0) while in
   stock, 🔗 the UnManaged count (not mapped to an OMSGuru SKU).
 * One line per channel + SKU, 15 per problem. 20 Oct: 0 / 33 / 16 / 29 / 1,433 / 1,398.
+
+**On the dashboard**: The counts, and the not listed ones by channel, go to the dashboard's Today page (key `listings`). A run with `--no-telegram` sends nothing.

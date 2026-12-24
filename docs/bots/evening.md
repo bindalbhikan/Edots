@@ -11,3 +11,5 @@
 * Every bot that ran today (GitHub Actions runs of the day in IST): runs and failures, with links
   to failed runs. Cancelled runs are not failures.
 * 2-3 lines from the agent's free model on the day and what to watch tomorrow.
+
+**On the dashboard**: The day so far on the dashboard's Today page (key `day`) is refreshed by this run. The orders due are counted as the SLA warning counts them: Myntra from its Seller API. A run with `--no-telegram` sends nothing.

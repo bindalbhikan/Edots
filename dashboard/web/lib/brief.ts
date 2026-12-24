@@ -1,7 +1,7 @@
 // What Today says: the few things that need the owner, and the numbers worth a look. Every line comes from live data; what is
 // not known is left out, never guessed.
 import { heldBy, isTried, loginsOf } from './connect.ts';
-import { clock, day, dayStart, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
+import { clock, day, dayStart, monthName, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
 import { behindTheScenes, plainName } from './names.ts';
 import { runsOf } from './schedule.ts';
 import type { Mark } from './schedule.ts';
@@ -100,6 +100,15 @@ export function headlines(n: Numbers): Headline[] {
     const all = allAccounts(accounts), claim = all.claims.ELIGIBLE || { count: 0, value: 0 };
     const part = claim.valued != null && claim.valued < claim.count ? ` for ${num(claim.valued)} of them` : '', value = worth(claim);
     out.push({ key: 'myntra-spf', topic: 'myntra-spf', label: 'Myntra returns to claim now', value: num(claim.count), note: `${value === '—' ? 'Their order value is not known yet' : `${value} order value${part}`}. ${num(all.final.Open || 0)} returns open` });
+  }
+  if (n.myntra_ads?.accounts.length) {
+    const spent = n.myntra_ads.accounts.reduce((a, x) => a + x.month.SPEND, 0), sold = n.myntra_ads.accounts.reduce((a, x) => a + (x.month.REVENUE || 0), 0);
+    out.push({ key: 'ads', topic: 'ads', label: 'Myntra ads this month', value: rupees(spent), note: spent && sold ? `${rupees(sold)} sold by them, ${(sold / spent).toFixed(2)} for each rupee` : 'No sale by ads yet' });
+  }
+  if (n.flipkart_tat) out.push({ key: 'flipkart', topic: '', label: 'Flipkart parcels past their pickup time', value: num(n.flipkart_tat.waiting), note: `${percent(n.flipkart_tat.tat_pct)} of the orders left in time. ${num(n.flipkart_tat.not_processed)} not processed` });
+  if (n.myntra_payment) {
+    const paid = Object.values(n.myntra_payment.accounts), failed = Object.keys(n.myntra_payment.failed);
+    if (paid.length) out.push({ key: 'paid', topic: '', label: `Paid by Myntra in ${monthName(`${n.myntra_payment.month}-01`)}`, value: rupees(paid.reduce((a, x) => a + x.total, 0)) + (failed.length ? '*' : ''), note: failed.length ? `Without ${failed.join(', ')}, not read` : `${num(paid.length)} accounts` });
   }
   const all = n.returns?.portals?.find((p) => p.portal === 'ALL PORTAL');
   if (n.returns && all) {

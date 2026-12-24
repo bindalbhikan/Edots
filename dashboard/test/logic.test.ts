@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import actions from '../../worker/actions.json' with { type: 'json' };
 import { loginId, wayOf } from '../../worker/logins.js';
 import { numbers, workspace } from '../web/dev/mock.ts';
+import { insights } from '../web/lib/insights.ts';
 import { allAccounts, daySentence, greeting, growth, headlines, needs, worth } from '../web/lib/brief.ts';
 import { commandsFor, score } from '../web/lib/commands.ts';
 import { NEEDS, before, stoppedBy } from '../web/lib/connect.ts';
@@ -252,5 +253,27 @@ describe('the add-on', () => {
       const { open, cookies, who } = wayOf(id).window!;
       for (const address of [open, cookies, who.from, who.url]) expect([address, may(address)]).toEqual([address, true]);
     }
+  });
+});
+
+describe('what is worth a look', () => {
+  const say = (over: object) => insights({ ...numbers(), ...over } as any);
+  test('the most pressing first, and nothing without its figures', () => {
+    const all = say({});
+    expect(all.map((i) => i.tone)).toEqual([...all].map((i) => i.tone).sort((a, b) => 'bad look good'.indexOf(a) - 'bad look good'.indexOf(b)));
+    expect(all.find((i) => i.key === 'stock')!.title).toBe('23 selling sizes out of stock');
+    expect(insights(Object.fromEntries(Object.keys(numbers()).map((k) => [k, null])) as any)).toEqual([]);
+  });
+  test('a day without one packing video says so; a day with few orders does not', () => {
+    const vms = (orders: number, seen: number) => say({ vms: { day: '2026-12-23', codes: ['A'], days: [{ date: '2026-12-23', codes: { A: [orders, seen] } }] } }).find((i) => i.key === 'vms');
+    expect(vms(205, 0)!.title).toBe('No packing video on 23 Dec');
+    expect(vms(100, 50)!.title).toBe('50 orders without a packing video');
+    expect(vms(5, 0)).toBeUndefined();
+    expect(vms(100, 95)).toBeUndefined();
+  });
+  test('a wallet that lasts three days or more is no news', () => {
+    const ads = (wallet: number) => say({ myntra_ads: { date: '2026-12-23', accounts: [{ name: 'A', wallet, pla_credit: 0, yesterday: { SPEND: 1 }, week: { SPEND: 27_880 }, month: { SPEND: 1 } }] } }).some((i) => i.key === 'wallet');
+    expect(ads(413)).toBe(true);
+    expect(ads(20_000)).toBe(false);
   });
 });

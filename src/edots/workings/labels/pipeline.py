@@ -18,7 +18,7 @@ import re
 from collections import Counter
 from datetime import date, datetime, timedelta
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import num
 from ..morning.pipeline import channel_line
@@ -117,6 +117,9 @@ def run(args) -> int:
     res = check(prints, lines, since, rts_from)
     log.info("Labels: %d prints since %s, %d matched, %d cancelled, %d not RTS, %d RTS without label",
              res["recent"], since, res["matched"], len(res["cancelled"]), len(res["not_rts"]), len(res["no_label"]))
+    if not args.no_telegram:
+        dashboard.publish("labels", {"at": now, "since": since, "printed": res["recent"], "cancelled": len(res["cancelled"]),
+                                     "not_rts": len(res["not_rts"]), "no_label": len(res["no_label"])})
     report = message(res, names, now, since, rts_from)
     telegram.send_report(report, "Label_check", dry=args.no_telegram)
     return 0

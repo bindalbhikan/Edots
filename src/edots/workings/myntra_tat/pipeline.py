@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 
 import polars as pl
 
-from ..core import telegram
+from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import csv_list, env, num
 from ..core.tables import read_text_csv
@@ -167,7 +167,14 @@ def run(args) -> int:
     df = score(rep, sla, first, last, now, api_sla)
     text = message(df, first, last, df.height, total) + ("\n\n⚠️ " + "\n⚠️ ".join(telegram.esc(n) for n in notes) if notes else "")
     log.info("Myntra TAT: %d orders scored of %d, %d late", df.height, total, int(df["late"].sum()))
-    print(text) if args.no_telegram else telegram.send(text)
+    if args.no_telegram:
+        print(text)
+        return 0
+    telegram.send(text)
+    couriers = (df.group_by("courier").agg(pl.len().alias("orders"), pl.col("late").sum().alias("late"), pl.col("ours").sum().alias("ours"))
+                  .sort(["orders", "courier"], descending=[True, False]))
+    dashboard.publish("myntra_tat", {"from": first, "to": last, "orders": df.height, "late": int(df["late"].sum()),
+                                     "ours": int(df.filter(pl.col("late"))["ours"].sum()), "couriers": couriers.to_dicts(), "notes": notes})
     return 0
 
 

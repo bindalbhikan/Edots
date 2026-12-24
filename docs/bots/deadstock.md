@@ -13,3 +13,5 @@ workflow.
 * 3 lines from the agent's free model on what to do (clearance, bundles, another channel, stop
   reorders).
 * 20 Oct 2026: dead 1,177 units, slow 3,288 units (DRESS-XC-1-N16 alone 952).
+
+**On the dashboard**: The counts and pieces go to the dashboard's Today page (key `deadstock`). A run with `--no-telegram` sends nothing.

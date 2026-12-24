@@ -18,3 +18,5 @@
 * 👷 label prints per packer (ERP "Created By") since yesterday, with the cancelled ones.
 * 25 orders listed per section at most. 20 Oct: 1,689 prints since 19 Oct, 9 for cancelled
   orders (Flipkart 8, Meesho 1), 0 not ready to ship, 40 ready to ship without an ERP label.
+
+**On the dashboard**: The counts go to the dashboard's Today page (key `labels`). A run with `--no-telegram` sends nothing.

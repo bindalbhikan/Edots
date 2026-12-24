@@ -1,0 +1,88 @@
+// The parts of Today that read the numbers: the morning brief, the day so far, what is worth a look, the channels and the
+// stock that runs out. A part whose working has brought nothing yet is not there.
+import { ArrowDownRight, ArrowUpRight, Eye } from 'lucide-react';
+import { Link } from 'wouter';
+import { BarCell } from '../charts/charts.tsx';
+import { useNumbers } from '../lib/data.ts';
+import { clock, day, dayStart, list, num, percent, plural, rate, share, toTime, when } from '../lib/format.ts';
+import { insights } from '../lib/insights.ts';
+import { calm } from '../lib/names.ts';
+import type { Brief, Day, Numbers, Stock } from '../lib/types.ts';
+import { Block, Facts, Row, Table, useMore } from '../ui/blocks.tsx';
+import type { Head } from '../ui/blocks.tsx';
+import { Rich } from '../ui/rich.tsx';
+import { Change } from './numbers/parts.tsx';
+import { Channels } from './numbers/sale.tsx';
+
+const isToday = (at: string | undefined, now: number) => { const t = toTime(at); return t !== null && dayStart(t) === dayStart(now); };
+
+export function DayInNumbers({ now }: { now: number }) {
+  const n = useNumbers().data;
+  if (!n) return null;
+  const today = n.day && isToday(n.day.at, now) ? n.day : null, stock = n.stock?.styles.length ? n.stock : null, sale = n.sale?.days?.length ? n.sale : null;
+  return (
+    <>
+      {n.brief && isToday(n.brief.published_at, now) ? <Morning b={n.brief} /> : null}
+      <Row>{today ? <SoFar key="day" w={6} d={today} /> : null}<Worth key="worth" w={today ? 6 : 12} n={n} /></Row>
+      {sale || stock ? <Row>{sale ? <Channels key="sale" w={stock ? 7 : 12} sale={sale} end={<Link href="/numbers/sale">Sale</Link>} /> : null}{stock ? <RunsOut key="stock" w={sale ? 5 : 12} s={stock} now={now} /> : null}</Row> : null}
+    </>
+  );
+}
+
+/** What the 10 AM brief said, the whole day: the same words and figures as its Telegram message. */
+function Morning({ b }: { b: Brief }) {
+  const add = (of: 'sold' | 'before' | 'cancelled') => b.rows.reduce((a, r) => a + r[of], 0), sold = add('sold'), before = add('before'), change = share(sold - before, before);
+  const facts = [
+    { label: `Sold on ${day(b.date)}`, value: num(sold), trend: before && sold !== before ? (sold < before ? 'down' as const : 'up' as const) : undefined, note: before ? `${percent(Math.abs(change))} ${sold < before ? 'less' : 'more'} than on ${day(b.against)} (${num(before)})` : undefined },
+    { label: 'Cancelled', value: num(add('cancelled')), note: sold ? `${percent(share(add('cancelled'), sold))} of what was sold` : undefined },
+    { label: 'Due today, not ready to ship', value: b.due ? num(b.due.orders) : '—', note: b.due ? `${num(b.due.over)} already past their time` : 'Could not be read' },
+    { label: 'Failed since last evening', value: b.failed ? num(b.failed.length) : '—', note: b.failed ? b.failed.join(', ') || 'Everything worked' : 'Could not be read' },
+  ];
+  return (
+    <Block title="Morning brief" end={<p className="fresh">As it was at {clock(b.published_at)}</p>}>
+      <Facts label="The morning brief in short" of={facts} />
+      {b.drops.length ? <ul className="brief-drops">{b.drops.map((d) => <li key={d}>{d}</li>)}</ul> : null}
+      {b.take ? <Rich text={b.take} /> : null}
+      {b.notes.length ? <p className="under">{b.notes.join('. ')}.</p> : null}
+    </Block>
+  );
+}
+
+/** Sale up to now against the same weekday last week up to the same time, and what has to leave today. */
+function SoFar({ d }: { d: Day } & Partial<Head>) {
+  const due = new Map(d.due.map((r) => [r.channel, r])), sold = new Map(d.sale.rows.map((r) => [r.channel, r])), names = [...new Set([...sold.keys(), ...due.keys()])];
+  const sum = (of: 'now' | 'before') => d.sale.rows.reduce((a, r) => a + r[of], 0), over = d.due.reduce((a, r) => a + r.over, 0), today = d.due.reduce((a, r) => a + r.today, 0), of = (now: number, before: number) => (before ? rate(now - before, before) : null);
+  return (
+    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`}>
+      <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n">Last week</th><th className="n">Change</th><th className="n">To ship today</th><th className="n">Late</th></tr></thead>
+        <tbody>{names.map((c) => { const s = sold.get(c), r = due.get(c); return <tr key={c}><td>{calm(c)}</td><td className="n">{num(s?.now ?? 0)}</td><td className="n">{num(s?.before ?? 0)}</td><td className="n"><Change of={of(s?.now ?? 0, s?.before ?? 0)} /></td><td className="n">{num(r?.today ?? 0)}</td><td className={r?.over ? 'n bad' : 'n'}>{num(r?.over ?? 0)}</td></tr>; })}
+          <tr className="sum"><td>Total</td><td className="n">{num(sum('now'))}</td><td className="n">{num(sum('before'))}</td><td className="n"><Change of={of(sum('now'), sum('before'))} /></td><td className="n">{num(today)}</td><td className={over ? 'n bad' : 'n'}>{num(over)}</td></tr></tbody></Table>
+      <p className="under">{plural(d.sale.cancelled, 'unit')} cancelled today. Flipkart FBF and Myntra SJIT are not in it, their sale is known the next day.{d.notes.length ? ` ${d.notes.join('. ')}.` : ''}</p>
+    </Block>
+  );
+}
+
+const MARK = { bad: <ArrowDownRight size={20} aria-label="Needs work" className="bad" />, look: <Eye size={20} aria-label="Worth a look" />, good: <ArrowUpRight size={20} aria-label="Good" className="good" /> };
+function Worth({ n }: { n: Numbers } & Partial<Head>) {
+  const all = insights(n), [shown, more] = useMore(all, 6);
+  return (
+    <Block title="Worth a look" sub="What stands out in your numbers">
+      {all.length ? <ul className="lines">{shown.map((i) => {
+        const inside = <>{MARK[i.tone]}<span className="stack"><strong>{i.title}</strong><small className="quiet">{i.detail}</small></span></>;
+        return <li key={i.key}>{i.to ? <Link href={i.to} className="row-link">{inside}</Link> : <div className="row-link">{inside}</div>}</li>;
+      })}</ul> : <p className="quiet">Nothing stands out right now.</p>}{more}
+    </Block>
+  );
+}
+
+function RunsOut({ s, now }: { s: Stock; now: number } & Partial<Head>) {
+  const [shown, more] = useMore(s.styles, 7), max = Math.max(1, ...s.styles.map((x) => x.per_day));
+  return (
+    <Block title="Running out of stock" sub={`${plural(s.out, 'size')} gone, ${num(s.low)} with ${plural(s.cover, 'day')} or less. ${when(s.published_at || s.date, now)}`}>
+      <Table bars label="Running out of stock"><thead><tr><th>Style</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">Sells a day</th></tr></thead>
+        <tbody>{shown.map((x) => { const gone = x.sizes.filter((z) => !z.stock).map((z) => z.size), low = x.sizes.filter((z) => z.stock).map((z) => `${z.size} (${num(z.stock)})`);
+          return <tr key={x.style}><td><span className="stack">{x.style}<small className="faint">{[gone.length ? `${list(gone)} gone` : '', low.length ? `${list(low)} left` : ''].filter(Boolean).join(', ')}</small></span></td><BarCell value={x.per_day} max={max} /><td className="n">{x.per_day.toFixed(1)}</td></tr>; })}</tbody></Table>{more}
+      {s.styles_count > s.styles.length ? <p className="under">The first {num(s.styles.length)} of {num(s.styles_count)} styles. All of them are in the Telegram message.</p> : null}
+    </Block>
+  );
+}

@@ -14,3 +14,5 @@
 * The message: how many SKUs are out of stock (and the units a day they sold) and running out,
   then up to 30 styles (SKU without its size), biggest sellers first, with each size's stock and
   days left or OUT. 20 Oct: 202 SKUs at risk, 161 out of stock (~194 units a day).
+
+**On the dashboard**: The counts and the first 40 styles go to the dashboard's Today page (key `stock`). A run with `--no-telegram` sends nothing.

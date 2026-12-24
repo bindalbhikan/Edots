@@ -55,6 +55,7 @@ const RESULT: Record<string, string> = { created: 'Raised', 'dry-run': 'Trial on
 const kind = (t: string) => (/DISPUTE/.test(t) ? 'Delivery dispute' : /NOT DELIVERED/.test(t) ? 'Not delivered' : t);
 export function AjioSpfPage({ spf }: { spf: AjioSpf }) {
   const raised = spf.raised.filter((r) => ['created', 'dry-run'].includes(r.result)).length, aged = spf.open_by_age.reduce((a, b) => a + b.count, 0), value = spf.open_by_age.reduce((a, b) => a + b.value, 0), rest = spf.open - aged;
+  const untold = spf.pickup ? spf.open - PICKUP.reduce((a, [k]) => a + (spf.pickup![k] || 0), 0) : 0;
   const [tickets, more] = useMore(spf.raised, 8);
   const facts: [string, string][] = [[spf.dry ? 'Tickets it would raise' : 'Tickets raised', num(raised)], [spf.dry ? 'Replies drafted' : 'Replies sent', num(spf.replies.length)], ['Disputes that fall due soon', num(spf.soon?.dispute)], ['Long-transit claims that fall due soon', num(spf.soon?.transit)]];
   return (
@@ -70,7 +71,7 @@ export function AjioSpfPage({ spf }: { spf: AjioSpf }) {
         <Block w={6} title="Open returns, by age" sub="Days since the return was made, with its invoice value">
           <BarTable first="Age" count="Returns" more="Value" rows={[...spf.open_by_age.map((a, i) => ({ name: `${a.age} days`, n: a.count, color: AGES[i % 4], also: rupees(a.value) })), ...(rest > 0 ? [{ name: 'Cancelled, or no date', n: rest, color: 'var(--rest)', also: '—' }] : [])]} />
         </Block>
-        <Block w={6} title="Pickup of the open returns" sub="From the courier's own tracking"><BarTable first="Status" count="Returns" rows={PICKUP.map(([k, name]) => ({ name, n: spf.pickup?.[k] }))} /></Block>
+        <Block w={6} title="Pickup of the open returns" sub="From the courier's own tracking"><BarTable first="Status" count="Returns" rows={[...PICKUP.map(([k, name]) => ({ name, n: spf.pickup?.[k] })), ...(untold > 0 ? [{ name: 'No status yet', n: untold, color: 'var(--rest)' }] : [])]} /></Block>
       </Row>
       <Row>
         <Block w={5} title={`The run of ${day(spf.date)}`} sub={spf.dry ? 'A trial: nothing was posted on AJIO' : 'Live: posted on AJIO'}>

@@ -7,7 +7,7 @@
   .rail > a[aria-current] { background: var(--mint); color: var(--ink); font-weight: 600; }
   .rail > a[aria-current] svg { color: var(--brand); }
   .rail > .mark, .rail > .mark:hover { font-size: 1.3125rem; font-weight: 660; font-stretch: 112%; color: var(--ink); background: none; margin-bottom: .75rem; }
-  .brief-drops { margin: 0; padding-left: 1.25rem; list-style: disc; }
+  .brief-drops { margin: 1rem 0 0; padding-left: 1.25rem; list-style: disc; }
   .rail-end { margin-top: auto; display: grid; gap: 1rem; padding: 1rem .25rem 0; }
   .who { display: flex; align-items: center; justify-content: space-between; }
   .rail-end p { display: grid; padding-inline: .5rem; line-height: 1.35; }

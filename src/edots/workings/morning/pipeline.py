@@ -101,11 +101,12 @@ def drops(gross: dict, day: date, before: date) -> list[str]:
 def due_today(now: datetime, notes: list[str]) -> dict:
     """{orders, over}: due today or overdue and not ready to ship, counted exactly as the SLA warning counts them."""
     from ..sale.oms_sales import order_lines
-    from ..sla.pipeline import at_risk, myntra_from_api          # it imports this module
+    from ..sla.pipeline import at_risk, myntra_from_api, publish_day          # it imports this module
     days = [now.date() - timedelta(days=i) for i in range(int(num("SLA_ORDER_DAYS", 8)))]
     client = clients.omsguru()
-    lines, _ = order_lines(client, days)
+    lines, names = order_lines(client, days)
     risk = at_risk(myntra_from_api(client, lines, days[-1], now, notes), now)
+    publish_day(lines, risk, names, now, [])
     return {"orders": len(risk), "over": sum(1 for r in risk if r["sla"] < now)}
 
 

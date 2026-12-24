@@ -21,3 +21,5 @@
 * Flipkart has no pickup time source yet: Ekart's tracking gives only the current status, and
   OMSGuru's "In Transit" time is its sync time.
 * 20 Oct 2026 (12-18 Oct): DBCC + FMCC 1,012 orders, 90% on time, the 92 late all on the courier side.
+
+**On the dashboard**: The totals and the couriers go to the dashboard's Today page (key `myntra_tat`). A run with `--no-telegram` sends nothing.

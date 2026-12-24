@@ -19,6 +19,7 @@ const HALVES = [{ title: 'Until noon', has: (s: Slot) => s.clock < '12:00' }, { 
 
 export function Schedule() {
   const live = useWorkspace(), ws = live.data, me = useMe(), now = useNow(), open = useOpen(), { sure } = useOver(), run = useDo(), [moving, setMoving] = useState<Slot | null>(null), [search, setSearch] = useState(''), [which, setWhich] = useState<'all' | 'paused'>('all');
+  const [spread, setSpread] = useState<string[]>([]);
   const send = useSend(save, 'workspace', 'catalog');
   const about = 'When workings start by themselves, India time.';
   if (!ws) return <div className="page"><PageHead title="Schedule" sub={about} /><Pending query={live} what="the schedule" /></div>;
@@ -38,14 +39,18 @@ export function Schedule() {
         <Block key={h.title} title={h.title} sub={`${h.slots.length} ${h.slots.length === 1 ? 'start' : 'starts'}`}>
           <Table className="clock" label={h.title}><thead><tr><th>Time</th><th>Working</th>{may ? <th className="do"><span className="sr">Move it</span></th> : null}<th className="do"><span className="sr">On or paused</span></th></tr></thead>
             {[...new Set(h.slots.map((s) => s.clock))].sort().map((t) => {
-              const same = h.slots.filter((s) => s.clock === t);
+              // one working on many days of the month at one time (colour grouping: ten): the next one, and the others on asking
+              const all = h.slots.filter((s) => s.clock === t), kin = (s: Slot) => all.filter((o) => o.cmd === s.cmd && o.label === s.label && o.day && s.day && o.enabled === s.enabled);
+              const first = (of: Slot[]) => of.reduce((a, b) => ((nextStart(b, now) ?? Infinity) < (nextStart(a, now) ?? Infinity) ? b : a));
+              const folded = (s: Slot) => !words && kin(s).length > 3 && !spread.includes(`${t} ${s.cmd} ${s.label}`), same = all.filter((s) => !folded(s) || first(kin(s)) === s);
               return <tbody key={t}>{same.map((s, i) => {
                 const next = nextStart(s, now);
                 return (
                   <tr key={s.id} data-off={s.enabled ? undefined : ''}>
                     {i ? null : <th scope="rowgroup" rowSpan={same.length}><h3>{timeOf(t)}</h3></th>}
                     <td><button type="button" className="as-link" onClick={() => open({ working: s.cmd })}>{nameOf(s)}</button>
-                      <small className="faint">{daysOf(s)}{s.enabled && next && !s.ifFailedToday && next - now > 86_400_000 ? `, next ${until(next, now)}` : ''}</small></td>
+                      <small className="faint">{daysOf(s)}{s.enabled && next && !s.ifFailedToday && next - now > 86_400_000 ? `, next ${until(next, now)}` : ''}</small>
+                      {folded(s) ? <Button look="text" small onClick={() => setSpread([...spread, `${t} ${s.cmd} ${s.label}`])}>{`Show the ${kin(s).length - 1} other days`}</Button> : null}</td>
                     {may ? <Fragment><td className="do"><Button look="text" small aria-label={`Move ${nameOf(s)}, now at ${timeOf(s.clock)}`} onClick={() => setMoving(s)}>Move</Button></td>
                       <td className="do"><Switch hideLabel label={`${nameOf(s)} at ${timeOf(s.clock)}`} on={s.enabled} disabled={send.isPending && send.variables?.id === s.id} set={(on) => toggle(s, on)} /></td></Fragment> : <td className="do">{s.enabled ? null : <span className="tag">Paused</span>}</td>}
                   </tr>

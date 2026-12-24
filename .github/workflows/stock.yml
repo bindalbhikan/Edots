@@ -36,6 +36,8 @@ jobs:
       STOCK_MIN_SOLD: ${{ vars.STOCK_MIN_SOLD }}
       STOCK_DAYS: ${{ vars.STOCK_DAYS }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
