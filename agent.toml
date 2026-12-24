@@ -56,7 +56,7 @@ backend = "auto"
 
 [watch]
 skip =["agent-watch.yml", "agent-chat.yml", "tests.yml"]
-failure_only = ["inv-push.yml"]     # runs every 3 hours: looked at only when it failed
+failure_only = ["inv-push.yml", "sms-catchup.yml"]     # run every 3 hours: looked at only when they failed
 max_steps = 6
 tools = ["knowledge", "edots.workings.agent_tools"]     # portal knowledge; the watcher can check the Myntra logins
 # A failed first attempt of one of these, whose log matches retry_when, is run again once by itself.

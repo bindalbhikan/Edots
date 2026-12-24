@@ -689,7 +689,7 @@ export function makeAgent({
   const dayStart = (now) => Math.floor((now + IST) / DAY) * DAY - IST;        // 12:00 AM India time
   // what of a GitHub run is kept: its own answer is 13 KB a run
   const briefRun = (r) => ({ id: String(r.id), workflow: r.workflow_id, file: fileOf(r), name: r.name, status: runStatus(r), note: r.conclusion || r.status,
-    started: r.run_started_at || r.created_at, updated: r.updated_at, done: r.status === "completed", url: r.html_url });
+    asked: r.created_at || r.run_started_at, started: r.run_started_at || r.created_at, updated: r.updated_at, done: r.status === "completed", url: r.html_url });
 
   // What changes rarely, read every 5 minutes: the workflows and the reports' times.
   async function slowPart(env) {
@@ -775,7 +775,8 @@ export function makeAgent({
     const runs = [...all.values()].sort((x, y) => Date.parse(y.started) - Date.parse(x.started))
       .filter((r, i) => i < 40 || Date.parse(r.started) >= today).map((r) => ({
         id: r.id, controllable: Boolean(byFile[r.file]), action: byFile[r.file]?.key || null, workflow: names[r.workflow] || r.name, marketplace: portalOf(r.name),
-        status: r.status, started: r.started, ended: r.done ? r.updated : null,
+        // asked: when it was first started; "Run again" moves GitHub's `started`, and the planned time it belongs to stays
+        status: r.status, asked: r.asked, started: r.started, ended: r.done ? r.updated : null,
         minutes: r.done ? Math.max(0, Math.round((Date.parse(r.updated) - Date.parse(r.started)) / 60000)) : null,
         note: r.note, url: r.url, ...(why[r.id] ? { why: why[r.id] } : {}) }));
     // every run since `since` is in the list: only from there on can the page say that a scheduled one did not start

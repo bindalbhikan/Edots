@@ -3,11 +3,11 @@ name: Agent - Watch runs + work schedule
 on:
   # After every bot run, one run with two jobs (one workflow, so a bot run starts one run, not two):
   #   watch     the agent (Cloudflare Workers AI, free allocation) checks the run (edots.agents.watch) and
-  #             tells Telegram only when something is wrong. The inventory push (every 3 hours) is checked
-  #             only when it failed; Flipkart TAT is not checked.
+  #             tells Telegram only when something is wrong. The inventory push (every 3 hours)
+  #             and the returns SMS catch-up (5 times a day) are checked only when they failed; Flipkart TAT is not checked.
   #   schedule  ticks the run's box in Drive AGENT WORK/AGENT REPORT WORK SCHEDULE REPORT.xlsx (rebuilt
   #             from the GitHub run history each time, so a missed update is caught by the next one).
-  #             Not after the inventory push (8 runs a day): its runs are counted by the next update.
+  #             Not after those two: their runs are counted by the next update.
   # A run of a pull request or of another repository's code (a fork) is never looked at (bug report #26).
   workflow_run:
     workflows: ["AJIO - Ads TOT gap", "AJIO - SPF run", "AJIO - TAT daily update", "OMSGuru - Inventory push", "OMSGuru - Failed listing retry",
@@ -18,7 +18,7 @@ on:
                 "Myntra - Courier scorecard", "Reports - Monthly MIS", "Myntra - Courier OTP", "Myntra - Daily reports", "Reports - Morning reports batch",
                 "Myntra - Zero TD", "Reports - Portal reports (monthly)", "Reports - Portal sale", "OMSGuru - Returns from ERP", "Ops - Stock update", "Reports - Business reporting", "Myntra - Colour grouping", "Ops - Ticket follow-up",
                 "Flipkart - Final TP update", "Flipkart - Calculator", "Myntra - Calculator",
-                "Flipkart - Listing file", "Ops - Ready stock orders", "Ops - Login check"]
+                "Flipkart - Listing file", "Ops - Ready stock orders", "Ops - Login check", "Ops - Returns SMS catch-up"]
     types: [completed]
   # A new task, a changed run time or a new working: the sheet is rebuilt as soon as it reaches main
   # (TASKS / WORK in the work schedule, the worker's SCHEDULE, run.py, a workflow).
@@ -50,7 +50,8 @@ jobs:
       github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Flipkart - TAT daily update' &&
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.name != 'OMSGuru - Inventory push' || github.event.workflow_run.conclusion != 'success')
+      (github.event.workflow_run.conclusion != 'success' ||
+       github.event.workflow_run.name != 'OMSGuru - Inventory push' && github.event.workflow_run.name != 'Ops - Returns SMS catch-up')
     concurrency:
       group: agent-watch-${{ github.event.workflow_run.id || inputs.run_id }}
       cancel-in-progress: false
@@ -99,6 +100,7 @@ jobs:
       github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch' && inputs.run_id == '' ||
       github.event_name == 'workflow_run' && github.event.workflow_run.name != 'OMSGuru - Inventory push' &&
+      github.event.workflow_run.name != 'Ops - Returns SMS catch-up' &&
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest

@@ -82,6 +82,17 @@ describe('the day', () => {
     expect(states(base({ schedule: [slot({})], since: ist('11:00') }))).toEqual([]);                   // not in the list any more
     expect(states(base({ schedule: [slot({})], github: 'GitHub said 502/502' }))).toEqual([]);         // GitHub did not answer
   });
+  test('a run that was run again still belongs to its planned time', () => {
+    const again = { ...run('11:00'), asked: new Date(ist('10:00')).toISOString() };
+    expect(marksOfDay(base({ schedule: [slot({})], runs: [again] }), now).map((m) => m.state)).toEqual(['done']);
+  });
+  test('a start that did not come asks for nothing once the working ran later', () => {
+    const asks = (ws: Workspace) => needs(ws, undefined, marksOfDay(ws, now), now).map((n) => n.kind);
+    expect(asks(base({ schedule: [slot({})] }))).toEqual(['missed']);
+    expect(asks(base({ schedule: [slot({})], runs: [run('09:00')] }))).toEqual(['missed']);
+    expect(asks(base({ schedule: [slot({})], runs: [run('11:00')] }))).toEqual([]);
+    expect(asks(base({ schedule: [slot({})], runs: [run('15:38', 'running')] }))).toEqual([]);
+  });
   test('the sentence counts what is on the panel', () => {
     const ws = base({ schedule: [slot({ clock: '17:30' })], runs: [run('09:00'), run('10:00', 'failed'), run('15:38', 'running')] });
     expect(daySentence(marksOfDay(ws, now))).toBe('1 done and 1 failed so far, 1 running now and 1 still to come.');

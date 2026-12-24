@@ -3,6 +3,7 @@
 import { heldBy, isTried, loginsOf } from './connect.ts';
 import { clock, day, dayStart, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
 import { behindTheScenes, plainName } from './names.ts';
+import { runsOf } from './schedule.ts';
 import type { Mark } from './schedule.ts';
 import type { Approval, Change, Changes, Claim, MyntraAccount, Numbers, Phone, Run, Sale, Vms, Workspace } from './types.ts';
 
@@ -34,7 +35,8 @@ export function needs(ws: Workspace, changes: Changes | undefined, marks: Mark[]
     else if (l.state === 'soon' && !isTried(l, now)) out.push({ kind: 'login', key: `login-${l.id}`, id: l.id, ended, title: `The login of ${l.name} runs out soon`, detail: 'Sign in again before it does, and nothing stops.' });
   }
   out.push(...failed);
-  for (const mark of marks) if (mark.state === 'missed') out.push({ kind: 'missed', key: `missed-${mark.key}`, title: `${plainName(mark.name)} did not start at ${clock(mark.at)}`, mark });
+  // a start that did not come needs nobody any more once the working ran later (a run that failed is said above)
+  for (const mark of marks) if (mark.state === 'missed' && !runsOf(ws, mark.slot!).some((r) => Date.parse(r.run.started) > mark.at)) out.push({ kind: 'missed', key: `missed-${mark.key}`, title: `${plainName(mark.name)} did not start at ${clock(mark.at)}`, mark });
   return out;
 }
 const list = (names: string[]) => (names.length < 2 ? names.join() : names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${num(names.length - 2)} more` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);

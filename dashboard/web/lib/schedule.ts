@@ -28,6 +28,11 @@ export function daysOf(slot: Slot) {
 /** One mark of the day on Today's panel. */
 export interface Mark { key: string; at: number; state: 'done' | 'failed' | 'stopped' | 'running' | 'next' | 'missed'; name: string; run?: Run; slot?: Slot }
 const LATE = 20 * MINUTE;
+/** A slot's own runs, by the time each was first started: one that was run again still belongs to its planned time. */
+export function runsOf(ws: Workspace, slot: Slot): { run: Run; asked: number }[] {
+  const file = ws.workflows.find((w) => w.file === slot.workflow);
+  return ws.runs.filter((r) => (file?.action ? r.action === file.action : r.workflow === file?.name)).map((run) => ({ run, asked: Date.parse(run.asked || run.started) }));
+}
 /** Today's runs, what is still to come, and what should have started but did not. */
 export function marksOfDay(ws: Workspace, now: number): Mark[] {
   const state = { completed: 'done', failed: 'failed', partial: 'stopped', running: 'running' } as const;
@@ -40,8 +45,7 @@ export function marksOfDay(ws: Workspace, now: number): Mark[] {
     if (at > now) marks.push({ key: slot.id, at, state: 'next', name, slot });
     // said only where every run since then is in the list, and never of a second try that runs only after a failure
     else if (at < now - LATE && at > ws.since && !slot.ifFailedToday && ws.github === 'ok') {
-      const file = ws.workflows.find((w) => w.file === slot.workflow);
-      const came = runs.some((r) => (file?.action ? r.action === file.action : r.workflow === file?.name) && Math.abs(Date.parse(r.started) - at) < LATE);
+      const came = runsOf(ws, slot).some((r) => Math.abs(r.asked - at) < LATE);
       if (!came) marks.push({ key: slot.id, at, state: 'missed', name, slot });
     }
   }

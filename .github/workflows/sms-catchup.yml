@@ -51,7 +51,12 @@ jobs:
       - name: Work the pending SMS again
         run: |
           export EDOTS_OUTPUT="$PWD/output"    # the shadow recording (scripts/phone/rework_sms.py)
-          python scripts/phone/rework_sms.py --pending --days "${IN_DAYS:-2}"
+          mkdir -p output
+          # its log names senders: only in the encrypted output, where the run watcher reads it
+          code=0
+          python scripts/phone/rework_sms.py --pending --days "${IN_DAYS:-2}" > output/run.log 2>&1 || code=$?
+          echo "SMS catch-up finished with exit code $code (log: encrypted artifact)"
+          exit $code
       # the script runs without scripts/github/ci_run.sh, so its shadow compare is here: counts only in the public
       # log, the differences (with the SMS) in output/shadow/sms-catchup/diff.json, uploaded only encrypted
       - name: Rust shadow
@@ -64,8 +69,8 @@ jobs:
           timeout -k 30 "${SHADOW_TIMEOUT:-5m}" "$EDOTS_RUST" shadow sms-catchup --dir output/shadow/sms-catchup \
             2>> output/shadow/sms-catchup/shadow.log || code=$?
           echo "rust shadow sms-catchup finished with exit code $code (0 = same as Python, 1 = differences, 2 = no shadow, other = did not finish)"
-      - name: Pack the shadow output (encrypted)
-        if: always() && env.RUST_SHADOW == '1'
+      - name: Pack the output (encrypted)
+        if: always()
         continue-on-error: true
         run: |
           mkdir -p secure
@@ -77,7 +82,7 @@ jobs:
           fi
           rm -rf output
       - name: Upload run output (encrypted)
-        if: always() && env.RUST_SHADOW == '1'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sms-catchup-${{ github.run_id }}

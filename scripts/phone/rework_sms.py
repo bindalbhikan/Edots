@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import logging
 import re
 import sys
 from datetime import timedelta
@@ -30,6 +31,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from edots.core import http  # noqa: E402
 from edots.workings.core import rust_shadow  # noqa: E402
 from edots.workings.core.config import env, load_dotenv, required  # noqa: E402
+
+log = logging.getLogger("edots.sms_catchup")
 
 COURIERS = re.compile(r"DLHVRY|SFX|XPBEES|EKART", re.I)
 LINK = re.compile(r"https?://\S+")
@@ -87,9 +90,16 @@ def pending(note: str) -> bool:
 
 def sms_rows():
     import gspread
+    from edots.core.retry import backoff, retry_call
     from edots.workings.core.gauth import credentials
-    return gspread.authorize(credentials(["https://www.googleapis.com/auth/spreadsheets"])).open_by_key(
-        required("SMS_SHEET_ID")).worksheet("SMS").get_all_values()[1:]
+
+    def read():
+        return gspread.authorize(credentials(["https://www.googleapis.com/auth/spreadsheets"])).open_by_key(
+            required("SMS_SHEET_ID")).worksheet("SMS").get_all_values()[1:]
+
+    # Google Sheets answers a 503 now and then (24 Dec 2026 failed the 9 AM run): only reading, so asked again
+    return retry_call(read, tries=lambda exc: 5 if exc.code == 429 or exc.code >= 500 else 1, wait=backoff(10, 60),
+                      on=(gspread.exceptions.APIError,), log=log, what="SMS sheet")
 
 
 def main() -> int:
@@ -101,6 +111,7 @@ def main() -> int:
         return code
     except Exception as exc:
         rec.put("crash", f"{type(exc).__name__}: {exc}")
+        print(f"ERROR {type(exc).__name__}: {exc}")      # the line the run watcher reads
         raise
     finally:
         rec.save()

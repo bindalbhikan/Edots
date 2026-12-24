@@ -8,6 +8,7 @@ export type Session = { user: User; link?: undefined } | { link: true; user?: un
 export type RunState = 'running' | 'completed' | 'partial' | 'failed';
 export interface Run {
   id: string; controllable: boolean; action: string | null; workflow: string; marketplace: string; status: RunState;
+  asked?: string;   // when it was first started: "Run again" moves `started`
   started: string; ended: string | null; minutes: number | null; note: string; url: string;
   why?: { what: string; cause: string; affected: string };
 }
