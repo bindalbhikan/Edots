@@ -61,7 +61,10 @@ def read_book(path: Path | None) -> dict[str, list[dict]]:
         if col in NUMBERS:
             return None if v is None else float(v)
         return v or ""
-    return {s: [{c: cell(c, r.get(c)) for c in cols} for r in read_excel_text(path, s).to_dicts()] for s, cols in SHEETS.items()}
+    book = {s: [{c: cell(c, r.get(c)) for c in cols} for r in read_excel_text(path, s).to_dicts()] for s, cols in SHEETS.items()}
+    for r in book["STANDING"]:          # the first run (25 Dec 2026) wrote the quarter as Myntra's whole time stamp
+        r["MEASURE"] = st.quarter_name(r["MEASURE"])
+    return book
 
 
 def write_book(path: Path, book: dict[str, list[dict]]) -> Path:
@@ -133,11 +136,17 @@ class Run:
         for month in wanted(self.book, portal, account, self.today, self.months):
             if month == month_start(self.today):
                 continue
+            name = f"{portal} {account}".strip()
             path = self.saved(portal, account, month)
             if path is None:
-                self.notes.append(f"{portal} {account}".strip() + f": no payment report of {month:%b %Y} on Drive")
+                self.notes.append(f"{name}: no payment report of {month:%b %Y} on Drive")
                 continue
-            rows, note = read(path)
+            try:
+                rows, note = read(path)
+            except Exception as exc:  # noqa: BLE001 - one month's file failing is named; the other months are still read
+                log.exception("%s %s not read", name, path.name)
+                self.failed[f"{name} penalties of {month:%b %Y}"] = f"{type(exc).__name__}: {exc}"[:300]
+                continue
             if "PARTIAL" in path.name:
                 note = "; ".join(x for x in (note, "days are missing from its report") if x)
             put_month(self.book, portal, account, month, rows, month_end(month), note)

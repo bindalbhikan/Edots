@@ -79,3 +79,12 @@ def test_an_internal_server_error_message_is_the_portal_down(monkeypatch):
     # schedule() asks with safe=True: a second report job changes no seller data
     assert p._call("POST", "/report/jobs/schedule", safe=True) == OK
     assert len(seen) == 2
+
+
+def test_a_500_around_a_400_is_a_refusal_not_asked_again(monkeypatch):
+    """25 Dec 2026: style ratings sorted by styleId; four tries of each account took most of the notices run."""
+    body = {"error": "Failed to fetch style data", "message": "/seller-performance/1/style/ratings failed with status: 400 code: u"}
+    p, seen = _portal([_Answer(500, body), _Answer(200, OK)], monkeypatch)
+    with pytest.raises(mp.PortalDown, match="status: 400"):
+        p._call("POST", "/seller-performance/style/ratings", safe=True)
+    assert len(seen) == 1

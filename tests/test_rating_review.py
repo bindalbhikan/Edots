@@ -77,7 +77,7 @@ def test_myntra_style_ratings_reads_past_a_page_of_repeats():
         def _call(self, method, path, *, safe=None, **kw):
             body = kw["json"]
             n, size = body["pageNo"], body["pageSize"]
-            if n == 1 and body.get("sortBy") == "styleId":   # one order repeats page 0 as page 1
+            if n == 1 and "sortBy" not in body:   # one order repeats page 0 as page 1
                 n = 0
             return {"status": {"totalCount": len(styles)}, "data": styles[n * size:(n + 1) * size]}
 

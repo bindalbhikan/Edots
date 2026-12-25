@@ -53,6 +53,34 @@ def test_myntra_unexplained_is_no_penalty_and_blind_payouts_are_named(tmp_path):
     assert note == "1 payouts without their lines (₹1,234)"
 
 
+def test_myntra_month_without_nod_lines_has_no_comment_column(tmp_path):
+    path = tmp_path / "p.csv"           # FMCC, Sep 2026: Myntra left NOD_Comment out
+    path.write_text("paymentDate,utrNumber,paymentAmount,Order_Type,Settled_Amount\n2026-09-20,U1,10,Forward,400\n", encoding="utf-8")
+    assert money.myntra(path, "FMCC") == ([], "")
+    path.write_text("paymentDate,utrNumber,paymentAmount,Order_Type\n2026-09-20,U1,10,Forward\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Settled_Amount"):
+        money.myntra(path, "FMCC")
+
+
+def test_one_bad_month_does_not_stop_the_others(monkeypatch, tmp_path):
+    r = pl.Run(_book(), TODAY, 4, tmp_path)
+    monkeypatch.setattr(r, "saved", lambda portal, account, month: tmp_path / f"{month:%Y-%m}.csv")
+
+    def read(path):
+        if path.stem == "2026-10":
+            raise KeyError("x")
+        return [], ""
+    r.closed_months("MYNTRA", "FMCC", read)
+    assert [c["MONTH"] for c in r.book["COVERAGE"]] == ["2026-09", "2026-11"]
+    assert list(r.failed) == ["MYNTRA FMCC penalties of Oct 2026"]
+
+
+def test_the_quarter_is_named_in_words():
+    got = st.scorecard({"data": [{"evalQuarter": "2026-10-01T00:00+05:30[Asia/Kolkata]", "totalStars": 3, "finalSellerTier": "GOLD"}]})
+    assert [m for m, _, _ in got] == ["Stars, quarter from Oct 2026", "Seller tier, quarter from Oct 2026"]
+    assert st.quarter_name("Returns %") == "Returns %"
+
+
 def _book(**sheets):
     return {**{s: [] for s in pl.SHEETS}, **sheets}
 

@@ -32,5 +32,9 @@ once; the first run calls nothing new.
 **On the dashboard**: Money > Penalties and each portal's own Penalties (key `notices`), and a tier that fell, styles that lost stars and new announcements under
 Worth a look on Today.
 
-**Open**: the calls for the Flipkart tier, Myntra announcements, tier overview and scorecard are written from browser
-captures; their first run on GitHub is the proof. AJIO notices and ratings need a capture.
+**First live run** (25 Dec 2026): every call answered, the Flipkart tier, Myntra announcements, tier overview and scorecard too. Two
+faults, fixed the same day: a Myntra month without non-order lines has no NOD_Comment column (FMCC, Sep 2026) and stopped that
+account's later months; and the style ratings were asked sorted by styleId, which Myntra refuses, with minutes of retries. One
+month's file that fails is now named and the other months are still read.
+
+**Open**: AJIO notices and ratings need a capture.
