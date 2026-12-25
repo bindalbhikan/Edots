@@ -96,6 +96,25 @@ describe('refreshing the day so far', () => {
     open();
     expect((await region()).queryByRole('button', { name: 'Refresh' })).toBeNull();
   });
+  test('before the first run of the day the block and its button are there, without yesterday\'s figures', async () => {
+    state({ at: '2026-12-22T20:03:00' });
+    open();
+    expect((await region()).getByText(/have not been read yet\. They come by themselves with the run at 4:30\sPM\. Refresh reads them now/)).toBeTruthy();
+    expect((await region()).queryByRole('table')).toBeNull();
+    await press('Refresh', await region());
+    expect(changed()).toEqual([{ method: 'POST', path: '/api/workflows/run', body: { action: 'sla', inputs: { refresh: '1' }, preview: false } }]);
+    expect((await region()).getByRole('button', { name: 'Refreshing' })).toBeTruthy();
+    state({ at: '2026-12-23T15:41:00' });
+    await act(async () => { await client.invalidateQueries({ queryKey: ['numbers'] }); });
+    expect(await (await region()).findByRole('table', { name: 'The day so far' })).toBeTruthy();
+    expect((await region()).getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  });
+  test('with no figures at all the block still says so', async () => {
+    instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), day: null } } : undefined);
+    open();
+    expect((await region()).getByText(/have not been read yet/)).toBeTruthy();
+    expect((await region()).getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  });
 });
 
 describe('the door', () => {

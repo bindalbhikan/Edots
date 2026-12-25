@@ -50,7 +50,7 @@ export function Today() {
             <Block title={list.length ? 'Needs you' : 'Nothing needs you right now'} sub={list.length ? undefined : 'Approvals, failed workings and changes that are ready show up here.'}>
               {list.length ? <ul className="needs">{list.map((n) => <li key={n.key}><One n={n} ws={ws} now={now} /></li>)}</ul> : null}
             </Block>
-            <DayInNumbers now={now} />
+            <DayInNumbers now={now} marks={marks} />
             <Figures now={now} />
             <Row slim><Latest ws={ws} now={now} /><Coming marks={marks} now={now} /></Row>
           </>

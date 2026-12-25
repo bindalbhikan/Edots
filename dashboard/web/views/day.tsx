@@ -1,13 +1,15 @@
 // The parts of Today that read the numbers: the morning brief, the day so far, what is worth a look, the channels and the
-// stock that runs out. A part whose working has brought nothing yet is not there.
+// stock that runs out. A part whose working has brought nothing yet is not there; only The day so far always is, with its
+// Refresh: from midnight to the first run of the morning it says that today's orders are not read yet.
 import { ArrowDownRight, ArrowUpRight, Eye, RefreshCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { Link } from 'wouter';
 import { BarCell } from '../charts/charts.tsx';
 import { can, useDayRefresh, useMe, useNumbers } from '../lib/data.ts';
-import { clock, day, dayStart, list, num, percent, plural, rate, share, toTime, when } from '../lib/format.ts';
+import { clock, day, dayStart, list, num, percent, plural, rate, share, tied, toTime, when } from '../lib/format.ts';
 import { insights } from '../lib/insights.ts';
 import { calm } from '../lib/names.ts';
+import type { Mark } from '../lib/schedule.ts';
 import type { Brief, Day, Numbers, Stock } from '../lib/types.ts';
 import { Block, Facts, Row, Table, useMore } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
@@ -18,14 +20,17 @@ import { Channels } from './numbers/sale.tsx';
 
 const isToday = (at: string | undefined, now: number) => { const t = toTime(at); return t !== null && dayStart(t) === dayStart(now); };
 
-export function DayInNumbers({ now }: { now: number }) {
+/** The workings that read the day so far on their planned runs. */
+const READERS = ['morning', 'sla', 'evening'];
+
+export function DayInNumbers({ now, marks }: { now: number; marks: Mark[] }) {
   const n = useNumbers().data;
   if (!n) return null;
-  const today = n.day && isToday(n.day.at, now) ? n.day : null, stock = n.stock?.styles.length ? n.stock : null, sale = n.sale?.days?.length ? n.sale : null;
+  const today = n.day && isToday(n.day.at, now) ? n.day : null, next = marks.find((m) => m.state === 'next' && READERS.includes(m.slot!.cmd)), stock = n.stock?.styles.length ? n.stock : null, sale = n.sale?.days?.length ? n.sale : null;
   return (
     <>
       {n.brief && isToday(n.brief.published_at, now) ? <Morning b={n.brief} /> : null}
-      <Row>{today ? <SoFar key="day" w={6} d={today} /> : null}<Worth key="worth" w={today ? 6 : 12} n={n} /></Row>
+      <Row><SoFar key="day" w={6} d={today} at={n.day?.at || ''} next={next?.at} /><Worth key="worth" w={6} n={n} /></Row>
       {sale || stock ? <Row>{sale ? <Channels key="sale" w={stock ? 7 : 12} sale={sale} end={<Link href="/numbers/sale">Sale</Link>} /> : null}{stock ? <RunsOut key="stock" w={sale ? 5 : 12} s={stock} now={now} /> : null}</Row> : null}
     </>
   );
@@ -50,26 +55,35 @@ function Morning({ b }: { b: Brief }) {
   );
 }
 
-/** Reads the figures anew: whoever may start a working can press it. */
-function Refresh({ at }: { at: string }) {
-  const { say } = useOver(), run = useDo(), failed = useCallback(() => say({ text: 'The figures could not be refreshed. The ones shown are still the last good ones.', tone: 'bad' }), [say]);
+/** Reads the figures anew: whoever may start a working can press it. `at`: when the last ones were read, today or before. */
+function Refresh({ at, shown }: { at: string; shown: boolean }) {
+  const { say } = useOver(), run = useDo(), failed = useCallback(() => say({ text: shown ? 'The figures could not be refreshed. The ones shown are still the last good ones.' : 'Today\'s orders could not be read. Try again in a few minutes.', tone: 'bad' }), [say, shown]);
   const { start, busy } = useDayRefresh(at, failed);
   return <Button look="text" small busy={busy} icon={<RefreshCw size={16} aria-hidden />}
     onClick={() => run(start, (r) => (r.started ? 'The new figures come in about 3 minutes.' : 'It waits for a yes first, under Needs you.'))}>{busy ? 'Refreshing' : 'Refresh'}</Button>;
 }
 
 /** Sale up to now against the same weekday last week up to the same time, and what has to leave today. */
-function SoFar({ d }: { d: Day } & Partial<Head>) {
+function SoFar({ d, at, next }: { d: Day | null; at: string; next?: number } & Partial<Head>) {
+  const mayRun = can(useMe(), 'workflows.run'), refresh = mayRun ? <Refresh at={at} shown={Boolean(d)} /> : undefined;
+  return d ? (
+    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`} end={refresh}><Sold d={d} /></Block>
+  ) : (
+    <Block title="The day so far" sub="Today's orders by channel" end={refresh}>
+      <p className="quiet">{tied(`Today's orders have not been read yet.${next ? ` They come by themselves with the run at ${clock(next)}.` : ''}${mayRun ? ' Refresh reads them now, in about 3 minutes.' : ''}`)}</p>
+    </Block>
+  );
+}
+function Sold({ d }: { d: Day }) {
   const due = new Map(d.due.map((r) => [r.channel, r])), sold = new Map(d.sale.rows.map((r) => [r.channel, r])), names = [...new Set([...sold.keys(), ...due.keys()])];
   const sum = (of: 'now' | 'before') => d.sale.rows.reduce((a, r) => a + r[of], 0), over = d.due.reduce((a, r) => a + r.over, 0), today = d.due.reduce((a, r) => a + r.today, 0), of = (now: number, before: number) => (before ? rate(now - before, before) : null);
-  const me = useMe();
   return (
-    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`} end={can(me, 'workflows.run') ? <Refresh at={d.at} /> : undefined}>
+    <>
       <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n">Last week</th><th className="n">Change</th><th className="n">To ship today</th><th className="n">Late</th></tr></thead>
         <tbody>{names.map((c) => { const s = sold.get(c), r = due.get(c); return <tr key={c}><td>{calm(c)}</td><td className="n">{num(s?.now ?? 0)}</td><td className="n">{num(s?.before ?? 0)}</td><td className="n"><Change of={of(s?.now ?? 0, s?.before ?? 0)} /></td><td className="n">{num(r?.today ?? 0)}</td><td className={r?.over ? 'n bad' : 'n'}>{num(r?.over ?? 0)}</td></tr>; })}
           <tr className="sum"><td>Total</td><td className="n">{num(sum('now'))}</td><td className="n">{num(sum('before'))}</td><td className="n"><Change of={of(sum('now'), sum('before'))} /></td><td className="n">{num(today)}</td><td className={over ? 'n bad' : 'n'}>{num(over)}</td></tr></tbody></Table>
       <p className="under">{plural(d.sale.cancelled, 'unit')} cancelled today. Flipkart FBF and Myntra SJIT are not in it, their sale is known the next day.{d.notes.length ? ` ${d.notes.join('. ')}.` : ''}</p>
-    </Block>
+    </>
   );
 }
 

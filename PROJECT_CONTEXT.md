@@ -1,7 +1,9 @@
 # Project context
 
-Updated: 24 Dec 2026.
+Updated: 25 Dec 2026.
 
+- Today page (25 Dec, owner: today's orders and Refresh were gone): The day so far was hidden from midnight until the morning brief had read the day.
+  It now always stands there with its Refresh button and says when the figures come (`views/day.tsx`). A press of Refresh before the first run is not tried live yet.
 - Yearly orders master (24 Dec, owner): new working `orders-master` (1 PM daily, `docs/bots/orders-master.md`) and Numbers > Orders master: every order of
   the financial year on one line, a workbook for Myntra, Flipkart and AJIO each, with a SUMMARY by month. Its rules were checked offline on real
   November 2026 files (Myntra DBCC, Flipkart) and 20 months of AJIO. First live run 25 Dec, both years, all three portals read to 23 Dec; its trial showed
