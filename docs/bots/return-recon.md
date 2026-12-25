@@ -40,7 +40,7 @@ ticket, is TO CHECK with the piece's day in the note, never a claim.
 | FEWER PIECES BOOKED | its AWB or order was booked in with fewer pieces than came back | NOT RECEIVED |
 | LOST PER PORTAL | the portal itself calls it lost | NOT RECEIVED |
 | IN OMSGURU, NOT IN ERP | received in OMSGuru, no GRN: book it, do not claim it | BOOK IN ERP |
-| TO CHECK | no delivery date, OMSGuru could not be asked, a piece of the SKU was booked in that day with no id, or one of the order under another SKU | TO CHECK |
+| TO CHECK | no delivery date, OMSGuru could not be asked or has the order without this SKU, a piece of the SKU was booked in that day with no id, or one of the order under another SKU | TO CHECK |
 | WAITING FOR GRN | delivered in the last `RETURN_RECON_GRACE_DAYS` (3) days | WAITING |
 
 **Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the four sheets above), one Telegram message with the list

@@ -340,12 +340,24 @@ def oms_lookup(today: date, ctx: dict) -> int:
         wanted.append({"return_order": f["return_order"], "return_awb": f["return_awb"],
                        "forward_awb": f["forward_awb"], "sku": f["sku"], "invoice": f["invoice"],
                        "order_id": claims.txt(r.get("FWD Seller Order ID"))})
+    try:        # OMSGuru shows our own SKU, which a design listed again under a new name does not have on the portal
+        from ..return_recon.sources import our_skus
+        ours = our_skus(WORK)
+        for ret in wanted:
+            ret["ours"] = ours.get(ret["sku"].upper(), "")
+    except Exception as exc:  # noqa: BLE001 - such a return then has no word of OMSGuru, and no ticket is raised on it
+        log.warning("MasterSheet not read: %s", exc)
     client = ReturnLookup.from_env()
     found, failed = client.lookup_many(wanted)
     if len(failed) > max(5, len(wanted) // 10):
         raise RuntimeError(f"{len(failed)} of {len(wanted)} OMSGuru lookups failed")
     # a few failed: the run goes on, but no ticket on a return OMSGuru may show as received
     ctx["lookup_failed"] = {ret["return_order"] for ret in failed}
+    # nor on one whose order is there without this SKU: it can be received under another one
+    unclear = {ret["return_order"] for ret, res in found if not res["received_row"] and not res["status"]}
+    if unclear:
+        log.warning("OMSGuru has the order but not the SKU of %d returns: no ticket on them", len(unclear))
+        ctx["lookup_failed"] |= unclear
 
     received = [res["received_row"] for _, res in found if res["received_row"]]
     if received:

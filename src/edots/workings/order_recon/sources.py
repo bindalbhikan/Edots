@@ -139,12 +139,13 @@ def _fresh(name: str, through: date, last: date, notes: list[str]) -> None:
 
 
 def flipkart(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFrame:
+    from ..business_report.flipkart import one_line_per_item
     from ..core.tables import read_excel_text
     saved = daily_reports.latest("FLIPKART", "orders", dest)
     if saved is None:
         raise RuntimeError("no saved order report")
     _fresh("Flipkart orders", saved.last, last, notes)
-    orders = read_excel_text(saved.path, "Orders")
+    orders = one_line_per_item(read_excel_text(saved.path, "Orders"))
     try:
         from ..return_recon.pipeline import flipkart_files
         returns = flipkart_returns(flipkart_files(last + timedelta(days=1), dest))

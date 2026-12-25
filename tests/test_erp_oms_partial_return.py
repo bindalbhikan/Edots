@@ -5,7 +5,7 @@ from edots.workings.erp_oms_return import accept as a, pipeline as p
 
 
 def _item(sku, status):
-    return (f'<tr><td>Qty: 2 {sku} - Kurta <span class="label label-info status">{status}</span>'
+    return (f'<tr data-id="1"><td><b>Qty:</b> 2</td><td><p><span class="sku">{sku} - Kurta</span></p><span class="label label-info status">{status}</span>'
             f' Return Reason size</td></tr>')
 
 
@@ -38,7 +38,7 @@ class _R:
 
 
 def _page(*items):
-    return '<div id="order-items"><table>' + "".join(items) + "</table></div>"
+    return '<div id="order-items"><table><tbody>' + "".join(items) + "</tbody></table></div>"
 
 
 def test_a_partly_received_item_is_not_already_accepted():

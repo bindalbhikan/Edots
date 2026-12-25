@@ -11,7 +11,9 @@ Updated: 25 Dec 2026.
   nothing due, the amount of a debited return whose item never came, orders never packed and cancelled. Stuck orders and an auditor have threads of their own.
   Second set the same day: AJIO's open returns (on the way and delivered but not here only; settled and cancelled ones apart), Flipkart's not received (the ERP
   books by our own SKU, so both SKUs are compared), AJIO invoices shipped after the GST file's report was saved, Flipkart months filled from the daily Orders file,
-  Myntra EXIM named as not in the SPF master, a portal that was not read is a dash on Not received. Open: the live runs of these, looked at once more.
+  Myntra EXIM named as not in the SPF master, a portal that was not read is a dash on Not received. Third set: OMSGuru's order page is read by its elements
+  ("Tag Loop" had been read as the SKU, so pieces received in OMSGuru were called not received by return-recon and AJIO SPF); an item Flipkart's Orders
+  report writes twice is one item, its return counts; the units beside a growth are the ones it compares. Open: the live runs of these, looked at once more.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
   known apart from Amazon (one block in the sale sheet), Snapdeal is not in the daily sale at all. Seen with sample data only. Open: the owner's word on it.

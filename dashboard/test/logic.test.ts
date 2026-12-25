@@ -168,6 +168,12 @@ describe('the headline figures', () => {
     expect(growth(month('12', [30, 30, 30]), month('11', [null, null, 20]), ['A'])).toBeNull();     // too little to compare
     expect(growth(month('12', [30]), [], ['A', 'B'])).toBeNull();
   });
+  test('the units named beside a growth are the ones it compares', () => {
+    const of = (m: string, xs: (number | null)[]) => xs.map((a, i) => ({ date: `2026-${m}-0${i + 1}`, gross: { FBF: a } }));
+    const say = (dec: (number | null)[], nov: (number | null)[]) => insights({ ...numbers(now), sale: { day: `2026-12-0${dec.length}`, channels: ['FBF'], days: [...of('11', nov), ...of('12', dec)] } } as any).find((x) => x.key === 'sale-up');
+    expect(say([200, 200, null], [100, 100, 14])!.detail).toBe('400 units from 1 to 2 December, 200 in the same days of November.');   // not 214: 3 Dec is not known yet
+    expect(say([200, null, 200], [100, 50, 100])!.detail).toBe('400 units on the 2 known days up to 3 December, 200 in the same days of November.');
+  });
   test('all accounts together are the sum of each', () => {
     const { accounts } = numbers(now).myntra_spf!, all = allAccounts(Object.values(accounts)), sum = (f: (a: (typeof accounts)[string]) => number) => Object.values(accounts).reduce((t, a) => t + f(a), 0);
     expect(all.rows).toBe(sum((a) => a.rows));

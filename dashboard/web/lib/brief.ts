@@ -64,13 +64,18 @@ export const partly = (d: Sale['days'][number]) => Object.values(d.gross || {}).
 /** Two months side by side, only over the days and channels known in both: what is not known on one side would look like
     growth or a fall. null: less than half of the days can be compared. */
 export function growth(now: Sale['days'], before: Sale['days'], channels: string[]): number | null {
-  const then = new Map(before.map((d) => [d.date.slice(8), d]));
+  const { a, b, both } = sameDays(now, before, channels);
+  return b && both * 2 >= now.length * channels.length ? ((a - b) / b) * 100 : null;
+}
+/** The units growth() compares: `a` now and `b` before, of the days known in both (`days`, the last of them `upto`). */
+export function sameDays(now: Sale['days'], before: Sale['days'], channels: string[]) {
+  const then = new Map(before.map((d) => [d.date.slice(8), d])), days = new Set<string>();
   let a = 0, b = 0, both = 0;
   for (const d of now) for (const c of channels) {
     const x = d.gross[c], y = then.get(d.date.slice(8))?.gross[c];
-    if (x != null && y != null) { a += x; b += y; both++; }
+    if (x != null && y != null) { a += x; b += y; both++; days.add(d.date.slice(8)); }
   }
-  return b && both * 2 >= now.length * channels.length ? ((a - b) / b) * 100 : null;
+  return { a, b, both, days: days.size, upto: Number([...days].sort().at(-1) || 0) };
 }
 export const vmsTotals = (codes: Vms['days'][number]['codes']) => Object.values(codes).reduce<[number, number]>((a, [o, v]) => [a[0] + o, a[1] + v], [0, 0]);
 export const sameMonth = (a: string, b: string) => a.slice(0, 7) === b.slice(0, 7);

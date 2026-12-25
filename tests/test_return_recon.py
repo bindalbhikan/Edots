@@ -199,6 +199,10 @@ def test_omsguru_is_asked_before_a_return_is_called_missing(monkeypatch):
     pipeline.ask_omsguru(object(), [*rows, master])
     assert [r.status for r in rows] == [recon.OMS_ONLY, recon.MISSING, recon.CHECK] and master.status == recon.MISSING
     matched(rows)
+    monkeypatch.setattr(Lookup, "lookup_many", lambda _s, asks: ([(a, {"received_row": None, "status": ""}) for a in asks], []))
+    pipeline.ask_omsguru(object(), rows)                   # the order is there without this SKU: not known either
+    assert {(r.status, r.note) for r in rows} == {(recon.CHECK, "OMSGuru has this order without this SKU")}
+    matched(rows)
     pipeline.ask_omsguru(None, rows)                       # OMSGuru not reached: not known, never "missing"
     assert {r.status for r in rows} == {recon.CHECK}
 

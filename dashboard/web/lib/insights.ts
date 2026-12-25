@@ -1,6 +1,6 @@
 // "Worth a look": what stands out in the numbers the workings brought, in plain words, the most pressing first. Each rule
 // needs its own figures; without them it says nothing.
-import { allAccounts, growth, sameMonth, vmsTotals, worth } from './brief.ts';
+import { allAccounts, growth, sameDays, sameMonth, vmsTotals, worth } from './brief.ts';
 import { day, list, monthBefore, monthName, monthTitle, num, percent, plural, rupees, share } from './format.ts';
 import { calm } from './names.ts';
 import { portalOf, wholeOf } from './portals.ts';
@@ -43,10 +43,11 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
 
   if (n.sale?.days?.length) {
     const month = n.sale.days.filter((d) => sameMonth(d.date, n.sale!.day)), upto = Number(month.at(-1)?.date.slice(8) || 0), past = monthBefore(n.sale.day);
-    const before = n.sale.days.filter((d) => d.date.startsWith(past) && Number(d.date.slice(8)) <= upto), sum = (days: typeof month, c: string) => days.reduce((a, d) => a + (d.gross[c] ?? 0), 0);
-    const moved = n.sale.channels.map((c) => ({ c, by: growth(month, before, [c]), now: sum(month, c), then: sum(before, c) })).filter((x) => x.by !== null && x.then >= 100 && Math.abs(x.by) >= 15)
+    const before = n.sale.days.filter((d) => d.date.startsWith(past) && Number(d.date.slice(8)) <= upto);
+    // the units named are the ones compared: a day not known in one of the two months counts in neither
+    const moved = n.sale.channels.map((c) => { const s = sameDays(month, before, [c]); return { c, by: growth(month, before, [c]), now: s.a, then: s.b, days: s.days, upto: s.upto }; }).filter((x) => x.by !== null && x.then >= 100 && Math.abs(x.by) >= 15)
       .sort((a, b) => Math.abs(b.now - b.then) - Math.abs(a.now - a.then));
-    const say = (x: (typeof moved)[number]) => `${num(x.now)} units from 1 to ${upto} ${monthName(n.sale!.day)}, ${num(x.then)} in the same days of ${monthName(`${past}-01`)}.`;
+    const say = (x: (typeof moved)[number]) => `${num(x.now)} units ${x.days === x.upto ? `from 1 to ${x.upto}` : `on the ${x.days} known days up to ${x.upto}`} ${monthName(n.sale!.day)}, ${num(x.then)} in the same days of ${monthName(`${past}-01`)}.`;
     const down = moved.find((x) => x.by! < 0), up = moved.find((x) => x.by! > 0);
     if (down) add('bad', 'sale-down', `${calm(down.c)} sells ${percent(-down.by!)} less than last month`, say(down), `/${portalOf(down.c)}/sale`);
     if (up) add('good', 'sale-up', `${calm(up.c)} sells ${percent(up.by!)} more than last month`, say(up), `/${portalOf(up.c)}/sale`);

@@ -71,19 +71,22 @@ def parse_order_page(html: str) -> tuple[list[dict], dict]:
              "carrier": (tracker.group(2) if tracker and tracker.group(2) else info.get("shipping company", "")),
              "latest": latest}
 
-    items_box = soup.select_one("#order-items") or soup
-    text = re.sub(r"\s+", " ", items_box.text())
     items = []
-    for seg in re.split(r"Qty:\s*\d+\s+", text)[1:]:
-        sku = seg.split(" - ")[0].strip().split(" ")[0]
+    for tr in soup.select("#order-items tbody tr[data-id]"):
+        cells, seg = tr.children("td"), text_of(tr)
+        # the SKU has its own element: the words around it change (25 Dec 2026: "Tag Loop: Enter Tag Loop" came between Qty and SKU,
+        # was read as the SKU, and pieces received in OMSGuru were called missing)
+        sku = text_of(tr.select_one("span.sku") or (cells[1] if len(cells) > 1 else None)).split(" - ")[0].split(" ")[0]
         log_hit = RETURN_LOG.search(seg)
         ret = RETURN_LABEL.search(seg)
         items.append({
             "sku": sku,
-            "status": ret.group(1) if ret else item_status(seg[:300]),
+            "status": ret.group(1) if ret else item_status(text_of(tr.select_one("span.status")) or seg[:300]),
             "log": log_hit.group(1) if log_hit else "",
             "received_on": datetime.strptime(log_hit.group(2), "%Y-%m-%d") if log_hit else None,
         })
+    if not items or not all(i["sku"] for i in items):       # never "no such item": the caller would take the piece for missing
+        raise OmsGuruError("The items of the order page could not be read - layout changed?")
     return items, order
 
 
@@ -116,9 +119,11 @@ class ReturnLookup:
     def lookup(self, ret: dict) -> dict | None:
         """What OMSGuru knows about one return, or None when no order matches.
 
-        ret: {return_awb, forward_awb, order_id, sku, invoice}
+        ret: {return_awb, forward_awb, order_id, sku, invoice} and `ours`, our own SKU of a
+        listing whose name differs (MasterSheet), which is the one OMSGuru shows.
         Returns {status, forward_awb, carrier, received_row}; received_row is a
-        row of the return sheet when the warehouse booked the return in.
+        row of the return sheet when the warehouse booked the return in. An order with none
+        of the two SKUs answers with no status, but for one that holds a single item.
         """
         ids: list[str] = []
         for term, kind in ((ret.get("return_awb"), "AWB"), (ret.get("forward_awb"), "AWB"), (ret.get("order_id"), "order")):
@@ -126,10 +131,13 @@ class ReturnLookup:
             if ids:
                 break
         best = None
-        for oid in ids:
-            items, order = self.order(oid)
+        pages = [self.order(oid) for oid in ids]
+        skus = {item["sku"].upper() for items, _ in pages for item in items}
+        only = len(ids) == 1 and len(pages[0][0]) == 1
+        known = any(same_sku(ret.get(k) or "", s) for k in ("sku", "ours") for s in skus)
+        for items, order in pages:
             for item in items:
-                if not same_sku(ret.get("sku", ""), item["sku"]):
+                if not (same_sku(ret.get("sku") or "", item["sku"]) or same_sku(ret.get("ours") or "", item["sku"]) or only and not known):
                     continue
                 received = None
                 if item["log"]:
@@ -137,7 +145,8 @@ class ReturnLookup:
                     received = {
                         "Return Log ID": item["log"], "Channel Name": "AJIO (order lookup)",
                         "Invoice Number": ret.get("invoice"), "Order Number": ret.get("order_id"),
-                        "Item SkuCode": item["sku"], "Return Tracker": ret.get("return_awb"),
+                        "Item SkuCode": item["sku"] if same_sku(ret.get("sku") or "", item["sku"]) else ret.get("sku") or item["sku"],
+                        "Return Tracker": ret.get("return_awb"),
                         "FWD Tracker": order["forward_awb"] or ret.get("forward_awb"), "Order Status": status,
                         "Received On": item["received_on"], "DATE": item["received_on"],
                     }

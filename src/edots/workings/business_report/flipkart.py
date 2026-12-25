@@ -64,9 +64,20 @@ def _sheets(files: list[Path], sheet: str, header: int | None = 0) -> "pl.DataFr
     return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
 
 
+def one_line_per_item(orders: "pl.DataFrame") -> "pl.DataFrame":
+    """Flipkart's Orders report writes an item twice at times, once DELIVERED and once with its return (3 of Oct-26, 25 Dec 2026):
+    one item, and the line with the return is the one that is still true. Without a return the last line counts, as before."""
+    pl = _pl()
+    if not orders.height or not orders["order_item_id"].is_duplicated().any():
+        return orders
+    returned = pl.col("return_id").fill_null("").str.strip_chars() != "" if "return_id" in orders.columns else pl.lit(False)
+    kept = orders.with_row_index("_at").with_columns(returned.alias("_back")).sort("_back", "_at").unique("order_item_id", keep="last", maintain_order=True)
+    return kept.sort("_at").drop("_at", "_back")
+
+
 def read_orders(files: list[Path]) -> "pl.DataFrame":
     o = _sheets(files, "Orders")
-    return o.unique("order_item_id", keep="last", maintain_order=True) if o.height else o
+    return one_line_per_item(o) if o.height else o
 
 
 def read_returns(files: list[Path]) -> "pl.DataFrame":

@@ -307,6 +307,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   search box (AWB / order id). The search box answers an **empty body** for no match; an HTML page is the login or an error page and raises, never "not found". `omsguru_returns.ReturnLookup`: an item counts as received only
   when its order page shows "Return Log RT… (date)". Myntra masters have no SKU, so Myntra
   lookups match the order on its AWBs / store order id.
+* An order page's items are read from their own elements (`tr[data-id]`, `span.sku`, `span.status`), never from the words around them: by
+  25 Dec 2026 OMSGuru wrote "Tag Loop: Enter Tag Loop" between Qty and SKU on many orders, "Tag" was read as the SKU, and returns received there were
+  called not received (Flipkart and AJIO). A page whose items cannot be read raises. The page shows our own SKU: a listing under another
+  name is looked for by both; an order without either says nothing about the piece (TO CHECK, and no AJIO ticket on it).
 * An order list line's status carries what became of it (Return Init, Return Received, Cancel Init,
   Cancelled ...), also for channels with no portal client: `portal-sale` reads it by order date
   (`order_lines_range`, some channels, one window per month). The channel filter on the orders page needs a

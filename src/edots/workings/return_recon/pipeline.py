@@ -63,7 +63,7 @@ def ask_omsguru(client, returns: list[Return]) -> None:
         return
     by_id = {id(r): r for r in asked}
     found, failed = ReturnLookup(client).lookup_many(
-        [{"id": k, "return_awb": r.return_awb, "forward_awb": r.forward_awb, "order_id": r.order, "sku": r.sku}
+        [{"id": k, "return_awb": r.return_awb, "forward_awb": r.forward_awb, "order_id": r.order, "sku": r.sku, "ours": r.ours}
          for k, r in by_id.items()])
     for ask, got in found:
         r = by_id[ask["id"]]
@@ -71,6 +71,8 @@ def ask_omsguru(client, returns: list[Return]) -> None:
             r.status, r.note = OMS_ONLY, f"OMSGuru: {got['status']} {got['received_row']['Received On']:%d-%m-%Y}"
         elif got["status"]:
             r.note = f"OMSGuru: {got['status']}"
+        elif r.status != WAITING:       # the order is there, the item is not: nobody can say it never came
+            r.status, r.note = CHECK, "OMSGuru has this order without this SKU"
     for ask in failed:
         r = by_id[ask["id"]]
         if r.status != WAITING:

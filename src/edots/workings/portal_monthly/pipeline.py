@@ -218,6 +218,7 @@ def flipkart_orders_with_daily(first: date, last: date, dest: Path, path: Path) 
     orders of 26 to 31 Oct too few, Nov-26 31). Without the batch's file the month's stays as it came."""
     import polars as pl
 
+    from ..business_report.flipkart import one_line_per_item
     from ..core import daily_reports
     from ..core.tables import read_excel_text, sheet_names
     from ..core.xlsx import write_sheets
@@ -232,8 +233,8 @@ def flipkart_orders_with_daily(first: date, last: date, dest: Path, path: Path) 
     book = {s: read_excel_text(path, s) for s in sheet_names(path)}
     month = book["Orders"]
     newer = daily.filter(_order_day(pl.col("order_date")).is_between(first, last))
-    book["Orders"] = pl.concat([month.join(newer, on="order_item_id", how="anti", maintain_order="left"), newer], how="diagonal_relaxed").sort(
-        "order_date", maintain_order=True)
+    book["Orders"] = one_line_per_item(pl.concat([month.join(newer, on="order_item_id", how="anti", maintain_order="left"), newer],
+                                                 how="diagonal_relaxed")).sort("order_date", maintain_order=True)
     log.info("Flipkart Orders %s..%s: month file %d lines, the daily report holds %d of the month, together %d", first, last, month.height,
              newer.height, book["Orders"].height)
     write_sheets(path, [(s, df.columns, df.rows()) for s, df in book.items()], bold_header=True)
