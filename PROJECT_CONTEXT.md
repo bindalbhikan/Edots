@@ -32,7 +32,8 @@ Updated: 25 Dec 2026.
   Flipkart returns booked in by AWB alone called not received (fixed, 80503eb). 25 Dec, owner ("too cluttered"): its ORDERS sheet went from 34-45 columns to 17-20
   (`rows.orders()`), no figure changed. Audit of 25 Dec: a booked piece now goes to the line of its own AWB
   first (`return_recon.recon.assign`, both workings), and what no courier has picked up yet is TO DISPATCH, not WITH COURIER (AJIO too). Myntra's days come before its status letter (Apr to Jun 2026
-  letters are mixed up; `business_report/myntra._status`, so the business report too), and a packed order no courier took is cancelled, not RTO. Open: the owner's word on the
+  letters are mixed up; `business_report/myntra._status`, so the business report too), and a packed order no courier took is cancelled, not RTO. AJIO: a return called off or never
+  handed over by the customer is no lost piece and no claim. Open: the owner's word on the
   column list of all master sheets (nothing more is removed before it); Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file

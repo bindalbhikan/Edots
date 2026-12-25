@@ -241,13 +241,25 @@ def _text(c: str) -> "pl.Expr":
     return pl.when(t != "").then(t)
 
 
+def without_called_off(r: "pl.DataFrame") -> "pl.DataFrame":
+    """The RTV lines without the older copies of a return called off since: its newest copy has Return QTY 0 and no Return Status, an
+    older file still 1 (audit, 25 Dec 2026). A 0 with a status is a return that did come: its copies stay."""
+    pl = _pl()
+    line = ["RETURN ORDER NUMBER", "SELLER SKU"]
+    if not r.height or not {*line, "Return QTY", "Return Status"} <= set(r.columns):
+        return r
+    off = (pnum(pl.col("Return QTY")).fill_null(0) == 0) & (_text("Return Status").fill_null("") == "")
+    newest = pl.int_range(pl.len()).reverse().over(line) == 0
+    return r.filter(pl.col("RETURN ORDER NUMBER").is_null() | newest | ~off.last().over(line))
+
+
 def windowed_rtv(rtv, month_of_key: "pl.DataFrame", all_returns: bool = False) -> "pl.DataFrame":
     """The RTV (return sheet) lines dated (Return Created Date) from their order line's order month's 1st to the next
     month's 14th (owner, 16 Nov 2026: a month's returns and RTO come from the return sheet, within that window).
     month_of_key: `key` ("Cust Order No|Seller SKU") -> `_om` (order month). A line of no known order line is left out.
     The lines keep their columns plus `key` and `created`. all_returns: no last day (myntra.raw_data_pl)."""
     pl = _pl()
-    r = _frame(rtv)
+    r = without_called_off(_frame(rtv))
     if not r.height:
         return r
     om = month_of_key.unique("key", keep="last", maintain_order=True)

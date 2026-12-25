@@ -118,6 +118,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   Direct downloads — nothing to reuse or wait for.
 * RTV `Return Type` also uses `SELF_SHIP_WITHOUT_SHIPPING_CHARGE` for customer returns (seen in
   Oct-Nov 2026). Treat it like `SELF_SHIP`, with positive Return QTY and the order month's return window.
+  A return called off keeps its row in the RTV report with Return QTY 0, no Return Status and no challan; the newest file decides (`ajio.without_called_off`). A 0
+  with a status did come back.
 * Listings (`listings`, the MasterSheet): `GET /malekith/api/inventory/AJIO?sellerId&page&size&sapId&pobId&businessModel=B2C&productType=STYLE&status=ACTIVE`,
   **100 a page at most** (more: HTTP 500 after ~15 s), `result.totalElements` / `last`; per size: jioCode, ean, sellerSKU,
   sellerStyleCode, tradeDiscount, product.size / color / mrp / style.brand / style.hsn. No stock in it (pobATP `{}`). The dashboard's

@@ -27,7 +27,7 @@ from ..return_recon import recon as returns
 from ..return_recon import sources as return_sources
 from ..return_recon.pipeline import FILE as RECON
 from ..return_recon.pipeline import FOLDER as RECON_FOLDER
-from .rows import LOOK, WAITING
+from .rows import BACK_DAYS, LOOK, WAITING
 
 log = logging.getLogger("bindal.orders_master")
 
@@ -182,15 +182,18 @@ def myntra_masters(paths: list[Path]) -> pl.DataFrame:
     return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
 
 
-def ajio_masters(paths: list[Path]) -> pl.DataFrame:
+def ajio_masters(paths: list[Path], today: date) -> pl.DataFrame:
     """The returns of the AJIO SPF master by "Cust Order No|Seller SKU"; AJIO gives no last date we know of. CAME: as the return
-    reconciliation reads it, for a delivered return only (one in transit can have a challan date too)."""
+    reconciliation reads it, for a delivered return only (one in transit can have a challan date too). A return the customer never
+    handed over is "Not Picked Up", whatever the team wrote for its ticket."""
+    from ..ajio_spf.claims import never_handed_over
     out = {}
     for path in paths:
         for key, r in ajio_master_rows(path):
             came = (return_sources.to_date(r.get("Return Delivered Date")) or return_sources.to_date(r.get("Delivery Challan Date"))
                     if r.get("SHEET") == "RETURN DELIVERED" else None)
-            out[key] = (key, ajio_result(r), *_ticket(r), None, None, came)
+            word = "Not Picked Up" if never_handed_over(r, today, BACK_DAYS) else ajio_result(r)
+            out[key] = (key, word, *_ticket(r), None, None, came)
     return pl.DataFrame(list(out.values()), schema=MASTER_SCHEMA, orient="row")
 
 
@@ -228,7 +231,7 @@ def looked(portal: str, path: Path) -> dict[tuple[str, str], dict[str, bool]]:
     return out
 
 
-def ours(portal: str, dest: Path, notes: list[str]) -> Ours:
+def ours(portal: str, today: date, dest: Path, notes: list[str]) -> Ours:
     """Each source by itself: one that cannot be read is named, and nothing is called not received or without a ticket by it."""
     from ..ticket_followup.pipeline import MASTER as TICKETS
     out = Ours()
@@ -244,7 +247,7 @@ def ours(portal: str, dest: Path, notes: list[str]) -> Ours:
     except Exception as exc:  # noqa: BLE001
         log.exception("%s not read", RECON)
         notes.append(f"{RECON} not read ({why(exc)}): returns OMSGuru received that have no GRN are called not received")
-    masters = {"MYNTRA": ((SPF_MASTER, SJIT_MASTER), myntra_masters), "AJIO": ((AJIO_MASTER,), ajio_masters)}.get(portal)
+    masters = {"MYNTRA": ((SPF_MASTER, SJIT_MASTER), myntra_masters), "AJIO": ((AJIO_MASTER,), lambda paths: ajio_masters(paths, today))}.get(portal)
     if masters:
         try:
             paths = [spf_master(name).download(dest / name) for name in reversed(masters[0])]      # the main master wins

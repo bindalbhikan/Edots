@@ -334,12 +334,28 @@ def test_the_masters_and_the_ticket_sheet(monkeypatch, tmp_path):
 def test_an_ajio_return_in_transit_is_not_back_though_it_has_a_challan_date(monkeypatch, tmp_path):
     row = {"Return Delivered Date": None, "Delivery Challan Date": "2026-12-10", "OMSGURU STATUS": "Return Init"}
     monkeypatch.setattr(sources, "ajio_master_rows", lambda path: iter([("back|S", {**row, "SHEET": "RETURN DELIVERED"}), ("moving|S", {**row, "SHEET": "RETURN IN TRANSIT"})]))
-    m = sources.ajio_masters([tmp_path / "a.xlsx"])
+    m = sources.ajio_masters([tmp_path / "a.xlsx"], TODAY)
     assert dict(m.select("KEY", "CAME").iter_rows()) == {"back|S": date(2026, 12, 10), "moving|S": None}
     lines = [{"CUST ORDER NO": k, "SELLER SKU": "S", "FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(1, 12), "RETURN STATUS": "Return Processed"}
              for k in ("back", "moving")]
     d = build(ajio(lines), "AJIO", masters=m)           # AJIO's "processed" does not say the piece is with us
     assert {k: r["OUR STATUS"] for k, r in d.items()} == {"back": "RETURN NOT RECEIVED", "moving": "RETURN ON THE WAY"}
+
+
+def test_an_ajio_return_the_customer_never_handed_over_is_no_claim(monkeypatch, tmp_path):
+    """AJIO paid the sale, took nothing back, and 45 days after the request has neither a status nor a challan for the return."""
+    never = {"SHEET": "RETURN IN TRANSIT", "Return Created Date": "2026-09-10", "G4 PAYMENT": 300.0, "TICKET ID": "Unable To Raise Ticket"}
+    rowsets = {"never": never, "new": {**never, "Return Created Date": "2026-12-20"}, "gone": {**never, "Return Status": "RETURN_CREATED", "Delivery Challan No": "C1"},
+               "asked": {**never, "TICKET ID": "789"}, "taken": {**never, "IC REVERSE": 300.0}}
+    monkeypatch.setattr(sources, "ajio_master_rows", lambda path: iter([(f"{k}|S", r) for k, r in rowsets.items()]))
+    m = sources.ajio_masters([tmp_path / "a.xlsx"], TODAY)
+    assert {k.split("|")[0] for k, word in m.select("KEY", "BACK").iter_rows() if word == "Not Picked Up"} == {"never"}
+    monkeypatch.setattr(sources, "agent_folder", lambda *a, **k: None)
+    monkeypatch.setattr(sources, "spf_master", lambda name: type("F", (), {"download": staticmethod(lambda path: path)}))
+    assert sources.ours("AJIO", TODAY, tmp_path, []).masters.equals(m)           # as the run reads them
+    line = {"CUST ORDER NO": "never", "SELLER SKU": "S", "FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(10, 9), "INVOICE PAID": 300.0, "NET SETTLEMENT": 300.0}
+    d = build(ajio([line]), "AJIO", masters=m)["never"]
+    assert (d["OUR STATUS"], d["PAYMENT STATUS"], d["CLAIM FOR"], d["CLAIM STATUS"]) == ("RETURN NOT PICKED UP", rows.PAID, "", "")
 
 
 def test_the_years_to_make():
@@ -371,7 +387,7 @@ def test_a_portal_that_fails_is_named_and_the_others_are_made(monkeypatch, tmp_p
     monkeypatch.setattr(pipeline.pnl, "costs", lambda work: (COSTS, "Costs: test"))
     monkeypatch.setattr(pipeline, "agent_folder", lambda *names, create=False: folder)
     monkeypatch.setattr(pipeline.dashboard, "publish", lambda key, data: pushed.update({key: data}))
-    monkeypatch.setattr(pipeline.sources, "ours", lambda portal, dest, notes: sources.Ours())
+    monkeypatch.setattr(pipeline.sources, "ours", lambda portal, today, dest, notes: sources.Ours())
     today = date.today()
     month = datetime(today.year, today.month, 1)
 

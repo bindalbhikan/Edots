@@ -160,6 +160,14 @@ def where(row: dict) -> str:
     return ON_WAY
 
 
+def never_handed_over(row: dict, today: date, days: int) -> bool:
+    """The customer asked for a return and never gave the piece: AJIO paid the sale, took nothing back, and `days` after the request
+    has neither a status nor a challan for the return. Nothing comes back and nothing is to claim."""
+    made = as_date(row.get("Return Created Date"))
+    return bool(made and (today - made).days > days and where(row) == SETTLED and not is_received(row) and not ticket_raised(row)
+                and not txt(row.get("Return Status")) and not txt(row.get("Delivery Challan No")))
+
+
 def decide(row: dict, today: date, rules: Rules, accepted: bool = False) -> tuple[str, str, int] | None:
     """(sub issue type, reason, age in days) when this row needs a ticket now. Only a return whose
     credit note is still pending; accepted=True: only one whose credit note AJIO accepted (the

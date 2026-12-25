@@ -95,7 +95,7 @@ def make(portal: str, years: list[int], today: date, work: Path, notes: list[str
     dest = work / portal.lower()
     dest.mkdir(parents=True, exist_ok=True)
     lines = sources.LINES[portal](date(years[0], 4, 1), today, dest, notes, master)
-    ours = sources.ours(portal, dest, notes)
+    ours = sources.ours(portal, today, dest, notes)
     d = rows.build(portal, lines.raw, today, masters=ours.masters, register=ours.register, first_grn=ours.first_grn, tickets=ours.tickets,
                    costs=costs[0], behind=lines.behind, stale=lines.stale, looked=ours.looked)
     out = {}
