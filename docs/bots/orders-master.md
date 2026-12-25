@@ -20,6 +20,11 @@ each portal's Whole year on the dashboard. Nothing is sent to a portal.
 
 ## The columns
 
+ORDERS has only the columns an order is read by (owner, 25 Dec 2026: no column that is of no use): ORDER DATE, ACCOUNT (Myntra), ORDER ID, SKU (the seller's), QTY, SCENARIO,
+OUR STATUS, PAYMENT STATUS, PAID ON, SALE VALUE, NET RECEIVED, PRODUCT COST, PROFIT / LOSS, CLAIM FOR, CLAIM AMOUNT, CLAIM LAST DATE (not AJIO), TICKET ID and
+TICKET STATUS (not Flipkart), CLAIM STATUS, CLAIM RECEIVED (not AJIO): 20 for Myntra, 17 for Flipkart and AJIO each. The portal's own status, the other dates, the reason, the UTR
+and the single fees are in the business report's RAW DATA. `rows.build()` still works them all out, for SUMMARY and the checks; `rows.orders()` picks the sheet's.
+
 * **SCENARIO**: the business report's final status with three differences, as this sheet follows an order to its end. A return counts whenever it
   came (the monthly report stops at the next month's 14th); a sale whose money the portal took back is a return; and a piece that went out and came back
   undelivered is an RTO, also when Myntra calls it cancelled after pickup, or when a portal still calls it on its way though the warehouse
@@ -34,11 +39,13 @@ each portal's Whole year on the dashboard. Nothing is sent to a portal.
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
 * **PRODUCT COST, PROFIT / LOSS**: net received less the MasterSheet's cost (of today) of a piece that is gone: delivered, not received, not picked up. A
-  piece that is back costs nothing. An order whose money is not final is PENDING, one without a cost COST NOT KNOWN; neither is in the totals.
+  piece that is back costs nothing. An order whose money is not final is PENDING, one without a cost COST NOT KNOWN; neither is in the totals
+  and both have an empty PROFIT / LOSS cell.
   A return of which nobody knows whether it is back counts no cost, as in the P&L.
-* **CLAIM**: what for, the amount (a lost piece: what the portal took back for it), the last date and window, ticket, and CLAIM STATUS. A lost Myntra return is
+* **CLAIM**: what for, the amount (a lost piece: what the portal took back for it), the last date, ticket, and CLAIM STATUS, where TO CLAIM NOW is a claim not raised whose
+  window is open: filter on it for the list. A lost Myntra return is
   claimed within the SPF bot's days (7 after it was delivered back, else 60 to 120 after it was made); Flipkart's 7 days count from the settlement that
-  took the money back; AJIO has no last date we know of. TO CLAIM NOW counts only what is not raised and still open, in two parts: PAYMENT (not
+  took the money back; AJIO has no last date we know of. SUMMARY's TO CLAIM NOW counts only what is not raised and still open, in two parts: PAYMENT (not
   paid, short paid, charged too much: the same claims as the daily `claims-due` list) and NOT RECEIVED (pieces the portal took the money back for that the
   warehouse never got; not in that list). The SPF bots raise Myntra's and AJIO's lost returns; Flipkart's are raised by hand. A lost piece also
   charged too much counts once, as not received.

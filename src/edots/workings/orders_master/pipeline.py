@@ -67,16 +67,18 @@ def rules(portal: str) -> list[tuple[str, str]]:
                           f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and still not booked in. Not known: older than the GRN lines we have, and no "
                           "other source says. Piece back with us: booked in, though the portal still calls the order delivered or on its way."),
            ("PROFIT / LOSS", "Net received from the portal, less the product cost of a piece that is gone (delivered, not received or not picked up). A piece that is "
-                             "back costs nothing. Pending: the money is not final yet. A return of which nobody knows whether it is back counts no cost."),
+                             "back costs nothing. Empty: the money is not final yet (pending), or the style has no cost in the MasterSheet. A return of which nobody knows whether it is back counts no cost."),
+           ("NET RECEIVED", "What the portal paid for the order after its fees and taxes, and after what it took back. The single fees, dates and ids of an order are in the "
+                            "business report's RAW DATA."),
            ("PRODUCT COST", "The MasterSheet's COST of today, also for older orders.")]
     if window is not None:
         out.append(("CLAIM WINDOW", f"{NAMES[portal]} takes a payment claim within {window} days of the settlement." + (
             f" A lost return: {sources.MYNTRA_WINDOW['delivered']} days after it was delivered back to us, else {sources.MYNTRA_WINDOW['from']} to "
             f"{sources.MYNTRA_WINDOW['to']} days after it was made." if portal == "MYNTRA" else " A lost return: counted from the settlement that took the money back.")))
     else:
-        out.append(("CLAIM WINDOW", f"{NAMES[portal]} has no last date we know of, so a claim not raised yet is shown as open."))
+        out.append(("CLAIM WINDOW", f"{NAMES[portal]} has no last date we know of, so a claim not raised yet is always {rows.CLAIM_NOW}."))
     if portal == "FLIPKART":
-        out.append(("TICKET ID", "Flipkart's tickets are in no file of ours yet, so these cells are empty. The claim money it paid is shown."))
+        out.append(("TICKETS", "Flipkart's tickets are in no file of ours yet, so there is no column for them. The claim money it paid is shown."))
         out.append(("SALE VALUE", "Flipkart shows it with the settlement, so it is empty until the order is settled."))
     if portal == "AJIO":
         out.append(("CLAIM STATUS", "AJIO's ledger does not say which payment is a claim's, so a ticket AJIO closed is shown as closed, not as paid."))

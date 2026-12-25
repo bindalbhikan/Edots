@@ -49,6 +49,7 @@ PROFIT, LOSS, NIL, PENDING, NO_COST = "PROFIT", "LOSS", "NO PROFIT NO LOSS", "PE
 
 CLAIM_PAID, ACCEPTED, REJECTED, IN_REVIEW, CLOSED, NOT_RAISED, TOO_LATE, REFUSED = (
     "PAID", "ACCEPTED, NOT PAID YET", "REJECTED", "WAITING FOR PORTAL", "CLOSED", "NOT RAISED", "NOT RAISED, TOO LATE", "COULD NOT BE RAISED")
+CLAIM_NOW = "TO CLAIM NOW"              # the ORDERS sheet's word for a claim not raised whose window is open
 NO_TICKET = "UNABLE TO RAISE TICKET"    # the SPF master's TICKET ID when the portal took none
 OPEN, SOON, OVER, NO_DATE = "OPEN", "WINDOW NOT OPEN YET", "OVER", "LAST DATE NOT KNOWN"
 TICKET_STATE = {"PAYMENT_COMPLETED": CLAIM_PAID, "ACCEPT": ACCEPTED, "INVOICE_INITIATED": ACCEPTED, "APPROVED": ACCEPTED,
@@ -328,25 +329,19 @@ def year_name(year: int) -> str:
 
 
 def orders(portal: str, d: pl.DataFrame) -> pl.DataFrame:
-    """The ORDERS sheet."""
-    at = LAYOUTS[portal]
+    """The ORDERS sheet: only what the owner reads an order by (25 Dec 2026: no column that is of no use). What happened to it, our
+    status, the payment, the amounts down to the profit, and the claim; the dates, fees and ids behind them are in the business report's
+    RAW DATA. A column the portal has nothing for is not there: Flipkart's tickets, AJIO's last claim date and claim money."""
     text = lambda c: pl.when(pl.col(c) != "").then(pl.col(c))  # noqa: E731 - an empty cell, not ""
-    claim_date = [pl.col("CLAIM LAST DATE"), text("CLAIM WINDOW")] if recon.claim_days(portal) is not None else []
+    claimed = [pl.when(pl.col("CLAIM MONEY") != 0).then("CLAIM MONEY").round(2).alias("CLAIM RECEIVED")] if LAYOUTS[portal].claim else []
     out = d.sort(["ORDER DATE", "ORDER", "_ROW"], nulls_last=True).select(
-        "ORDER DATE", *(["ACCOUNT"] if portal == "MYNTRA" else []), text("ORDER").alias("ORDER ID"),
-        *([] if portal == "AJIO" else [pl.col("LINE ID")]), *([] if portal == "FLIPKART" else [text("_O").alias("SELLER ORDER ID")]),
-        text("_P").alias("SELLER SKU"), text("OUR SKU"), text("BRAND"), "QTY", text("SHIPPED FROM").alias("FULFILMENT"),
-        "SCENARIO", text("PORTAL STATUS"), pl.col("SENT").alias(at.sent[0]), *([] if portal == "AJIO" else [pl.col("DELIVERED DATE")]),
-        pl.col("EVENT DATE").alias("CANCEL / RETURN DATE"), text("REASON"),
-        "OUR STATUS", pl.col("BOOKED").alias("RECEIVED ON"),
-        "PAYMENT STATUS", pl.col("PAY DATE").alias("PAID ON"), text("UTR").alias("INVOICE NO" if portal == "AJIO" else "UTR"),
-        *(pl.col(f"M.{name}").round(2).alias(name) for name, _ in at.money),
-        *([] if portal == "AJIO" else [pl.when(pl.col("CLAIM MONEY") != 0).then("CLAIM MONEY").round(2).alias("CLAIM MONEY RECEIVED")]),
-        pl.col("NET").round(2).alias("NET RECEIVED"), "SHOULD GET",
-        pl.when(~pl.col("PAYMENT STATUS").is_in([NOT_DUE, UNKNOWN, BY_FILE])).then("DIFFERENCE").alias("DIFFERENCE"),
-        pl.col("PRODUCT COST").round(2), "PROFIT / LOSS", "RESULT",
-        text("CLAIM FOR"), pl.col("CLAIM AMOUNT").round(2), *claim_date, text("TICKET ID"), "TICKET DATE", text("TICKET STATUS"),
-        text("CLAIM STATUS"))
+        "ORDER DATE", *(["ACCOUNT"] if portal == "MYNTRA" else []), text("ORDER").alias("ORDER ID"), text("_P").alias("SKU"), "QTY",
+        "SCENARIO", "OUR STATUS", "PAYMENT STATUS", pl.col("PAY DATE").alias("PAID ON"),
+        pl.col("M.SALE VALUE").round(2).alias("SALE VALUE"), pl.col("NET").round(2).alias("NET RECEIVED"), pl.col("PRODUCT COST").round(2), "PROFIT / LOSS",
+        text("CLAIM FOR"), pl.col("CLAIM AMOUNT").round(2), *(["CLAIM LAST DATE"] if recon.claim_days(portal) is not None else []),
+        *([] if portal == "FLIPKART" else [text("TICKET ID"), text("TICKET STATUS")]),
+        pl.when(to_claim()).then(pl.lit(CLAIM_NOW)).when(pl.col("CLAIM STATUS") == NOT_RAISED).then(pl.concat_str(pl.lit("NOT RAISED, "), "CLAIM WINDOW"))
+          .otherwise(text("CLAIM STATUS")).alias("CLAIM STATUS"), *claimed)
     return out.with_columns(cs.float() + 0.0)           # no "-0" in a cell
 
 
