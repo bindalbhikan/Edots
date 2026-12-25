@@ -113,8 +113,10 @@ def test_the_return_reconciliations_open_rows_are_read_by_order_and_sku(tmp_path
     head = ["PORTAL", "ORDER ID", "SKU"]
     path = write_sheets(tmp_path / "r.xlsx", [("NOT RECEIVED", head, [["Flipkart", "OD100000000000000100", "FSH-A-M"]]),
                                               ("BOOK IN ERP", head, [["Flipkart", "OD100000000000000200", "fsh-b-m"], ["AJIO", "FN1", "C"]]),
-                                              ("TO CHECK", head, [["Flipkart", "OD100000000000000300", "FSH-D-M"]])])
-    assert sources.looked("FLIPKART", path) == {("OD1000000000000002", "FSH-B-M"): {"": True}, ("OD1000000000000003", "FSH-D-M"): {"": False}}
+                                              ("TO CHECK", head, [["Flipkart", "OD100000000000000300", "FSH-D-M"]]),
+                                              ("NO ORDER ID IN ERP", head, [["Flipkart", "OD100000000000000400", "FSH-E-M"]])])
+    assert sources.looked("FLIPKART", path) == {("OD1000000000000002", "FSH-B-M"): {"": True}, ("OD1000000000000003", "FSH-D-M"): {"": False},
+                                                ("OD1000000000000004", "FSH-E-M"): {"": True}}
 
 
 def test_the_word_on_a_replacement_is_not_the_word_on_the_piece_it_replaced():

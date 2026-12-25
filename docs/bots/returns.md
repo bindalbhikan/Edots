@@ -70,6 +70,8 @@ canonical lines once, and renders closed months without requesting new portal jo
 both return reports is excluded; the old live-download backfill's fixed Jan-Jun Flipkart exclusion
 does not apply when complete archived sources exist. Each rebuilt month's reports and templates replace
 the ones in `Output/<MON-YY>/` and `Template/` (22 Nov 2026), so every month on Drive is the rebuilt one.
+With `--backfill-portals MYNTRA` only Myntra's own files are replaced, but each month is still built from every
+portal, so ALL PORTAL always holds them all (25 Dec 2026: such a run had left Myntra alone in it).
 Every figure is checked unit for unit against the business report's RAW DATA of the same order month and
 account (`reconciled.check_against_business`); one that differs is left out and named, never published.
 The analysis bridge keeps only its required columns and reuses each portal's frame across accounts

@@ -39,11 +39,19 @@ ticket, is TO CHECK with the piece's day in the note, never a claim.
 | NOT RECEIVED | delivered back, no GRN, not received in OMSGuru either: search the warehouse, then claim | NOT RECEIVED |
 | FEWER PIECES BOOKED | its AWB or order was booked in with fewer pieces than came back | NOT RECEIVED |
 | LOST PER PORTAL | the portal itself calls it lost | NOT RECEIVED |
-| IN OMSGURU, NOT IN ERP | received in OMSGuru, no GRN: book it, do not claim it | BOOK IN ERP |
+| IN OMSGURU, NOT IN ERP | received in OMSGuru, by the courier's POD or by hand, no GRN: book it, do not claim it | BOOK IN ERP |
 | TO CHECK | no delivery date, OMSGuru could not be asked or has the order without this SKU, a piece of the SKU was booked in that day with no id, or one of the order under another SKU | TO CHECK |
 | WAITING FOR GRN | delivered in the last `RETURN_RECON_GRACE_DAYS` (3) days | WAITING |
 
-**Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the four sheets above), one Telegram message with the list
+**BOOK IN ERP of AJIO and Myntra** (25 Dec 2026, `recon.match`): their SPF masters bring their returns already received, so until then this stood at 0,
+which was not true. A return its master calls received is now looked for in the GRN sheet too, and is to book in when no piece can be it. Not
+counted: one paid by the portal or never picked up, one whose master says the ERP has it, one that came back before the sheet's first day
+(1 Aug 2026), in the last 3 days, or in days when over a quarter of the pieces were booked with no id. It is never a claim.
+
+**NO ORDER ID IN ERP** (25 Dec 2026), a fifth sheet: returns OMSGuru received whose GRN has no order id, or another SKU. They are received and count
+so; the sheet tells the orders master, which calls a return with no GRN of its own not received (43 of Flipkart's 90 were these).
+
+**Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the five sheets above), one Telegram message with the list
 as Excel, and the dashboard's Returns > Not received, and each portal's own (key `return_recon`: the figures per portal and the latest 300 rows). VALUE is the sale value where
 known (Flipkart: the saved OMSGURU REPORT months); not known is empty, never 0, and the total says for how many pieces it is known.
 

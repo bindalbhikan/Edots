@@ -181,3 +181,34 @@ def test_a_copy_with_drives_checksum_is_used_without_a_download(tmp_path):
     folder = DriveFolder("folder", Http())
     meta = {"id": "f1", "mimeType": "text/csv", "modifiedTime": "x", "md5Checksum": hashlib.md5(b"same content").hexdigest()}
     assert folder.cached("R.csv", tmp_path, meta) == tmp_path / "R.csv" and Http.gets == 0
+
+
+def test_a_backfill_of_one_portal_keeps_every_portal_in_all_portal(monkeypatch, tmp_path):
+    """25 Dec 2026: a Myntra-only backfill had replaced each month's ALL PORTAL file with Myntra alone."""
+    from edots.workings.return_analysis import reconciled, yearly
+    seen = {}
+
+    def load_reports(_month, _master, _work, **kw):
+        assert not kw.get("allowed")
+        return {"MYNTRA": 1, "FLIPKART": 1, "AJIO": 1}, []
+
+    def build_month(_month, _supporting, _out, _work, **kw):
+        assert not kw.get("allowed")
+        names = ["MYNTRA MAIN", "FLIPKART", "AJIO", "MYNTRA COMBINED", "ALL PORTAL"]
+        return [{"portal": n, "month": "JAN-26"} for n in names], []
+
+    monkeypatch.setattr(reconciled, "load_context", lambda _s: (None, None, None, None))
+    monkeypatch.setattr(reconciled, "load_reports", load_reports)
+    monkeypatch.setattr(reconciled, "build_month", build_month)
+    monkeypatch.setattr(yearly, "months_to_fill", lambda _y, _t: [date(2026, 1, 1)])
+    monkeypatch.setattr(yearly, "save_month_data", lambda *_a: [])
+    monkeypatch.setattr(yearly, "rebuild_year", lambda *_a, **_k: [])
+    monkeypatch.setattr(yearly, "put_month", lambda _r, tag, results: seen.update({tag: [r["portal"] for r in results]}))
+
+    def files(portals):
+        yearly.backfill(None, 2026, tmp_path, tmp_path, date(2026, 12, 25), [], portals)
+        return seen["JAN-26"]
+
+    assert files({"MYNTRA"}) == ["MYNTRA MAIN", "MYNTRA COMBINED", "ALL PORTAL"]
+    assert files({"FLIPKART"}) == ["FLIPKART", "ALL PORTAL"]
+    assert len(files(None)) == 5

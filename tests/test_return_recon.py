@@ -265,3 +265,37 @@ def test_flipkart_reads_our_sku_and_the_value_by_it(monkeypatch):
     monkeypatch.setattr(sources, "read_excel_text", lambda f, sheet: pl.DataFrame([FK]))
     [r], _ = sources.flipkart(["f"], {("OD1000000000000001", "KS-7-M"): 500.0}, {"FSH-KS-1-M": "KS-7-M"})
     assert (r.ours, r.value) == ("KS-7-M", 500.0)
+
+
+def test_a_return_its_master_received_but_the_erp_never_booked_is_to_book_in():
+    today, first, back = date(2026, 12, 25), date(2026, 8, 1), date(2026, 12, 10)
+    here = {"source": "AJIO SPF master", "received": True, "delivered": back, "sku": "A-1"}
+    rows = [ret(order="1", return_awb="R1", **here), ret(order="2", return_awb="R2", **here), ret(order="3", **here, settled=True),
+            ret(order="4", **{**here, "delivered": date(2026, 7, 20)}), ret(order="5", **{**here, "delivered": date(2026, 12, 24)}),
+            ret(order="6", **{**here, "delivered": None})]
+    reg = Register()
+    reg.add(["R1"], "1", "A-1", 1, back)
+    recon.match(rows, reg, today, 3, first)
+    assert [r.status for r in rows] == [recon.RECEIVED, recon.OMS_ONLY] + [recon.RECEIVED] * 4      # booked; paid; before the register; just came; no day
+    assert rows[1].missing == 1 and "AJIO SPF master" in rows[1].note
+    recon.match(rows, reg, today, 3)
+    assert {r.status for r in rows} == {recon.RECEIVED}                                             # the first day not known: nothing is said
+    reg.add([], "", "B-1", 9, back)                                                                 # days whose pieces mostly have no id
+    recon.match(rows, reg, today, 3, first)
+    assert rows[1].status == recon.RECEIVED
+    assert sources.nothing_to_book("Cancel Init (Received) pickup not done", "") and sources.nothing_to_book("Return Received ERP", "")
+    assert not sources.nothing_to_book("Return Received POD", "Return Received")
+
+
+def test_a_return_omsguru_received_whose_piece_has_no_order_id_is_received_and_told_to_the_orders_master(tmp_path):
+    one, lost = ret(ours="KS-1-M"), ret(return_id="R2", return_awb="AWB8", sku="FSH-ZZ-1-M")
+    reg = Register()
+    reg.add((), "", "KS-1-M", 1, OLD)
+    recon.match([one, lost], reg, TODAY, 3)
+    one.status = recon.OMS_ONLY                                 # what ask_omsguru found
+    recon.without_id([one, lost], reg)
+    assert (one.status, one.no_id, lost.status, lost.no_id) == (recon.RECEIVED, True, recon.MISSING, False)
+    path = pipeline.workbook(tmp_path / pipeline.FILE, recon.summary([one, lost], TODAY), [lost], [], TODAY, [one])
+    from edots.workings.orders_master.sources import looked
+    assert list(looked("FLIPKART", path).values()) == [{"AWB1": True}]
+    assert [r.key for r in pipeline.last_open(path)] == [lost.key]          # the next run takes only the open ones back

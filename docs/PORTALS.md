@@ -225,7 +225,7 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * DT (document type; owner, 9 Dec 2026): AB contra (ledger adjustment), G4 sale, IC return, KG GST held against a
   sale (negative = released), KP payment received, ZK portal expenses (KE seen once; its TEXT says which: "OrderCancel Chg" and "Minimum ASP" are penalties, "TOT Mkt" is marketing). A line is paid when
   CLEARINGDOC / CLEARINGDOCUMENTDATE are set (cleared in a KP payout run); a G4 without them is a sale posted, not
-  paid yet (9 Dec 2026: 11,302 of 14,977 G4 lines cleared).
+  paid yet (9 Dec 2026: 11,302 of 14,977 G4 lines cleared). The date can lie days ahead (the next payout): paid only from that day.
 
 ## OMSGuru returns - `workings/erp_oms_return/accept.py`
 

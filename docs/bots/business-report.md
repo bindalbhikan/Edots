@@ -121,13 +121,15 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
 * **AJIO: an invoice posted is not an invoice paid** (25 Dec 2026). AJIO posts a G4 when it takes the invoice and pays it about 40 days later:
   only then the line has a CLEARINGDOCUMENTDATE. INVOICE PAID, CREDIT NOTE DEBIT, NET SETTLEMENT and PAYMENT DATE are filled only when every G4 of
   the invoice is cleared; the rest stands in INVOICE TO COME / CREDIT NOTE TO COME, on the PAYMENT sheet as "Invoiced, Not Paid Yet" and in the
-  INPUT LOG. Until then a posted invoice counted as money received.
+  INPUT LOG. Until then a posted invoice counted as money received. AJIO also clears invoices for its next payout days ahead (25 Dec 2026: 222
+  lines dated 28 Dec): a clearing date after today is no payment yet (`ajio.ledger`).
   A saved ledger does not learn of a later clearing: `portal_monthly.ajio_ledger_again` reads the statement of every month that still has an open G4
   from SRM again (needs `SRM_USERNAME` / `SRM_PASSWORD`), and keeps the saved file when the new one lacks a line of it.
 * **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
   the G4 of its INVOICE REFERENCE NUMBER. A G4 is shared among its invoice's lines by invoice value, or by sale value when
   a line of the invoice has no invoice value (0 in the order report), so that line still gets its part and the others do
-  not get it twice. A blank number matches nothing (never a blank on the other side): such ledger lines,
+  not get it twice. A cancelled line gets nothing; a piece cancelled out of a parcel whose other pieces went out carries the parcel's
+  status in the order report, so its Cancelled Qty decides (26 lines in Oct and Nov 2026). A blank number matches nothing (never a blank on the other side): such ledger lines,
   and any whose invoice is on no order line here, are left out of NET SETTLEMENT and named in the INPUT LOG ("Ledger not on
   these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`), its cancelled
   rows last: it has a row for each piece, so a line of 2 pieces with one cancelled is not Cancelled (25 Dec 2026).

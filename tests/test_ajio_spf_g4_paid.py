@@ -1,4 +1,6 @@
 """AJIO SPF: a G4 line is the sale posted; only a cleared one (paid in a KP run) counts as payment (9 Dec 2026)."""
+from datetime import date
+
 import xlsxwriter
 
 from edots.workings.ajio_spf import master_engine as e
@@ -21,6 +23,11 @@ def test_only_cleared_g4_is_paid(tmp_path, monkeypatch):
     assert amounts[("G4 PAYMENT", "INV1")] == 500
     assert amounts[("G4 PAYMENT", "INV2")] == 0
     assert amounts[("IC REVERSE", "DC9")] == 300
+
+
+def test_a_clearing_date_still_to_come_is_not_paid():
+    assert e.paid_out("28.12.2026", date(2026, 12, 28)) and not e.paid_out("28.12.2026", date(2026, 12, 25))
+    assert not e.paid_out("") and not e.paid_out(None)
 
 
 def test_bot_data_file_first_then_master(tmp_path, monkeypatch):

@@ -470,6 +470,13 @@ def is_received(value):
     return text(value).replace(" ", "") in RECEIVED_WORDS
 
 
+def paid_out(cleared, today=None):
+    """Is a ledger line paid: it has a clearing date and that day has come. AJIO clears invoices for its next payout days
+    ahead (25 Dec 2026: lines dated 28 Dec)."""
+    day = parse_date(cleared)
+    return bool(text(cleared)) and (day is None or day <= (today or date.today()))
+
+
 def first_existing(candidates):
     for candidate in candidates:
         try:
@@ -1185,7 +1192,7 @@ def read_payments():
                 key = text(record.get(field_name(field)))
                 if doc_type != wanted_type or not key:
                     continue
-                if column in PAYMENT_PAID_ONLY and not text(record.get(field_name(PAYMENT_CLEARED_FIELD))):
+                if column in PAYMENT_PAID_ONLY and not paid_out(record.get(field_name(PAYMENT_CLEARED_FIELD))):
                     amounts.setdefault((column, key), 0)        # posted, not paid yet: nothing received
                     continue
                 document = (doc_type, text(record.get(field_name(PAYMENT_DOC_FIELD))), key)

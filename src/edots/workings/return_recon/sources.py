@@ -154,6 +154,12 @@ def flipkart_values(files: list[Path]) -> dict[tuple[str, str], float]:
 
 # ------------------------------------------------------------------ AJIO and Myntra: the SPF masters
 
+def nothing_to_book(status: str, by_hand: str) -> bool:
+    """A return a master calls received that has no parcel to book in: its pickup was never done, or its GRN is what the master found."""
+    words = f"{status} {by_hand}".upper()
+    return "NOT PICK" in words or "PICKUP NOT DONE" in words or "RECEIVED ERP" in words
+
+
 def ajio(path: Path) -> list[Return]:
     """The RETURN DELIVERED sheet of AJIO MASTER.xlsx."""
     from ..ajio_spf.claims import is_received
@@ -168,7 +174,8 @@ def ajio(path: Path) -> list[Return]:
             kind="RTO" if d["Return Type"] == "RTO" else "Customer return",
             delivered=to_date(d["Return Delivered Date"]) or to_date(d["Delivery Challan Date"]),
             value=number(d["FWD B2B Invoice Amt"]), ticket=ticket if ticket.isdigit() else "",
-            ticket_status=str(d["STATUS"] or ""), source="AJIO SPF master", received=is_received(d)))
+            ticket_status=str(d["STATUS"] or ""), source="AJIO SPF master", received=is_received(d),
+            settled=nothing_to_book(str(d["OMSGURU STATUS"] or ""), str(d["MANUAL RETURN STATUS"] or ""))))
     return out
 
 
@@ -202,7 +209,8 @@ def myntra(path: Path) -> list[Return]:
                 delivered=to_date(d.get("deliver_to_seller_date")), value=number(d.get("ORDER AMOUNT")),
                 ticket=clean_id(d.get("TICKET ID")), ticket_status=str(d.get("STATUS") or ""), source="Myntra SPF master",
                 # paid or accepted as a claim: settled, nothing to look for
-                received=state in ("Return Received", "SPF Paid", "SPF Accepted")))
+                received=state in ("Return Received", "SPF Paid", "SPF Accepted"),
+                settled=state != "Return Received" or nothing_to_book(str(d.get("OMSGURU STATUS") or ""), str(d.get("MANUAL RETURN STATUS") or ""))))
     return out
 
 

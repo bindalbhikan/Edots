@@ -1,5 +1,7 @@
 """AJIO business report: a line of an invoice with no invoice value (0 in the order report) still gets its part of the G4,
 and a line left at PO created / Ready to ship with a shipment date counts as shipped once its file is old."""
+from datetime import date, datetime
+
 import polars as pl
 
 from edots.workings.business_report import ajio
@@ -52,3 +54,23 @@ def test_a_cancelled_line_of_the_invoice_gets_no_part_of_the_g4():
                           schema={c: pl.Utf8 for c in LEDGER_COLS})
     raw = ajio.raw_data(orders, None, ledger, MASTER)
     assert dict(zip(raw["SELLER SKU"], raw["INVOICE PAID"])) == {"A": 399.6, "B": 0.0}
+
+
+def test_a_piece_cancelled_out_of_a_parcel_that_went_out_is_cancelled_and_gets_no_part():
+    """The order report gives it the parcel's status (Delivered); only its Cancelled Qty tells."""
+    lines = [("A", "165", "0", "1"), ("B", "130", "104.45", "0"), ("C", "130", "104.45", "0")]
+    orders = pl.DataFrame([{**_order(sku, "Delivered", value, price), "Cancelled Qty": gone} for sku, price, value, gone in lines])
+    ledger = pl.DataFrame([{"DT": "G4", "REFERENCE": "INV1", "DOCNO": "D1", "AMOUNT": "-208.72", "DOCDATE": "15.09.2026",
+                            "CLEARINGDOCUMENTDATE": "20.09.2026", "INVOICE REFERENCE NUMBER": None}],
+                          schema={c: pl.Utf8 for c in LEDGER_COLS})
+    raw = ajio.raw_data(orders, None, ledger, MASTER)
+    assert dict(zip(raw["SELLER SKU"], raw["FINAL STATUS"])) == {"A": "Cancelled", "B": "Delivered", "C": "Delivered"}
+    assert dict(zip(raw["SELLER SKU"], raw["INVOICE PAID"])) == {"A": 0.0, "B": 104.36, "C": 104.36}
+
+
+def test_an_invoice_cleared_for_a_day_to_come_is_not_paid_yet():
+    row = {"DT": "G4", "REFERENCE": "INV1", "DOCNO": "D1", "AMOUNT": "-399.6", "DOCDATE": "15.09.2026",
+           "CLEARINGDOCUMENTDATE": "28.12.2026", "INVOICE REFERENCE NUMBER": None}
+    lines = pl.DataFrame([row], schema={c: pl.Utf8 for c in LEDGER_COLS})
+    assert ajio.ledger(lines, date(2026, 12, 25))["paid"].to_list() == [None]
+    assert ajio.ledger(lines, date(2026, 12, 28))["paid"].to_list() == [datetime(2026, 12, 28)]

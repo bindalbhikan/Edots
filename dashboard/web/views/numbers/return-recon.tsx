@@ -28,7 +28,7 @@ export function ReturnReconPage({ recon }: { recon: ReturnRecon }) {
         { label: 'Pieces not received', value: known(missing), note: read ? [`Of ${num(sum(portals, (p) => p.delivered))} delivered back`, without].filter(Boolean).join('. ') : 'Not read in the last run' },
         { label: 'Their sale value', value: valued ? rupees(sum(portals, (p) => p.value)) : '—', note: !read ? undefined : valued < missing ? `Known for ${num(valued)} of ${num(missing)}` : 'Known for all of them' },
         { label: 'With no claim yet', value: known(missing - claimed), note: read ? `${num(claimed)} have a ticket` : undefined },
-        { label: 'To book in the ERP', value: known(sum(portals, (p) => p.oms_only)), note: 'Received in OMSGuru only' },
+        { label: 'To book in the ERP', value: known(sum(portals, (p) => p.oms_only)), note: 'Received here, but not booked in the ERP' },
       ]} />
       <Block title={portals.length + recon.failed.length > 1 ? 'Side by side' : 'Delivered back, and received'} sub={`Pieces, as of ${day(recon.day)}`}>
         <Table className="wraps" label="Returns by portal"><thead><tr><th>Portal</th><th className="n">Delivered back</th><th className="n">Received</th><th className="n">Not received</th><th className="n">Value</th><th className="n">No claim yet</th><th className="n">Book in ERP</th><th className="n">To check</th><th className="n">Just arrived</th></tr></thead>

@@ -17,7 +17,7 @@ import re
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 from ..core.config import num
 
@@ -53,10 +53,12 @@ class Return:
     ticket_status: str = ""
     source: str = ""
     received: bool = False                  # the portal's own master already found it (GRN, OMSGuru, POD, by hand)
+    settled: bool = False                   # nothing to book in: paid by the portal, never picked up, or its master found the GRN
     lost: bool = False
     status: str = ""
     missing: int = 0
     note: str = ""
+    no_id: bool = False                     # received in OMSGuru, and a piece booked with no id (or another SKU) is its GRN (without_id)
     since: date | None = None               # only a piece booked in after this day answers it (from_row)
     booked: date | None = None              # the GRN day of the piece that answered it (assign)
 
@@ -202,11 +204,17 @@ def assign(returns: list[Return], reg: Register, rank: Callable[[Return], int] =
     return list(zip(got, known, strict=True))
 
 
-def match(returns: list[Return], reg: Register, today: date, grace: int) -> None:
-    """Sets status and missing on every return. The ones a master already found take their pieces first."""
+def match(returns: list[Return], reg: Register, today: date, grace: int, first: date | None = None) -> None:
+    """Sets status and missing on every return. The ones a master already found take their pieces first; one of them the ERP has no piece
+    of is to book in, when it came back since the register's first day (first) and not in days whose pieces mostly have no id."""
+    def to_book(r: Return) -> bool:
+        return bool(first and r.delivered and first <= r.delivered < today - timedelta(days=grace) and not r.settled and not reg.unsure(r.delivered))
     turn = sorted(returns, key=lambda r: (not r.received, r.delivered or date.max))
     for r, (got, known) in zip(turn, assign(turn, reg, lambda r: not r.received), strict=True):
         r.missing = 0
+        if r.received and got < r.qty and to_book(r):
+            r.status, r.missing, r.note = OMS_ONLY, r.qty - got, f"Received per the {r.source}"
+            continue
         if r.received or got >= r.qty:
             r.status = RECEIVED
             continue
@@ -230,7 +238,7 @@ def without_id(returns: list[Return], reg: Register) -> int:
     for r in sorted(ask, key=lambda r: (r.status != OMS_ONLY, r.delivered or date.max)):
         piece = reg.could_be([r.sku, r.ours], r.delivered, r.order)
         if piece and r.status == OMS_ONLY:
-            r.status, r.missing, r.booked = RECEIVED, 0, piece.day
+            r.status, r.missing, r.booked, r.no_id = RECEIVED, 0, piece.day, True
         elif piece:
             r.status, r.note = CHECK, (f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
                                        if r.is_sku(piece.sku) else
