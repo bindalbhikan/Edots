@@ -8,8 +8,10 @@ return (payment_recon/recon.money); and an order that went out and came back und
 courier took it, or one a portal still calls on its way whose piece the warehouse booked in. (AJIO gives a shipment date to orders that
 never left, so there a cancelled order stays cancelled.)
 
-OUR STATUS: whether the piece is back with us, by the warehouse's GRN lines, the SPF masters and OMSGuru. A piece is NOT RECEIVED
-only when a source that would know says so: the SPF master, or the GRN lines for a return made since their first day. A return
+OUR STATUS: whether the piece is back with us, by the warehouse's GRN lines, the SPF masters, OMSGuru and the return reconciliation
+(its TO CHECK and BOOK IN ERP rows). A piece is NOT RECEIVED only when a source that would know says so: the SPF master, the return
+reconciliation, or the GRN lines of days whose pieces were booked in with their order id or AWB (Register.unsure). A piece booked
+with neither that could be the return's makes it NOT KNOWN, as in the return reconciliation. A return
 still on its way is ON THE WAY for BACK_DAYS days; one the portal delivered back, for the days the return reconciliation gives the
 warehouse to book it in (return_recon.grace_days), or GRN_DAYS from the return when the portal does not say which day. Returns of SJIT,
 FBM and FBF orders go to the portal's own warehouse. NOT PICKED UP (AJIO): the courier never took the piece from the customer, so there is
@@ -49,11 +51,14 @@ PROFIT, LOSS, NIL, PENDING, NO_COST = "PROFIT", "LOSS", "NO PROFIT NO LOSS", "PE
 
 CLAIM_PAID, ACCEPTED, REJECTED, IN_REVIEW, CLOSED, NOT_RAISED, TOO_LATE, REFUSED = (
     "PAID", "ACCEPTED, NOT PAID YET", "REJECTED", "WAITING FOR PORTAL", "CLOSED", "NOT RAISED", "NOT RAISED, TOO LATE", "COULD NOT BE RAISED")
+CLAIM_NOW = "TO CLAIM NOW"              # the ORDERS sheet's word for a claim not raised whose window is open
 NO_TICKET = "UNABLE TO RAISE TICKET"    # the SPF master's TICKET ID when the portal took none
 OPEN, SOON, OVER, NO_DATE = "OPEN", "WINDOW NOT OPEN YET", "OVER", "LAST DATE NOT KNOWN"
 TICKET_STATE = {"PAYMENT_COMPLETED": CLAIM_PAID, "ACCEPT": ACCEPTED, "INVOICE_INITIATED": ACCEPTED, "APPROVED": ACCEPTED,
                 "REJECT": REJECTED, "REJECTED": REJECTED, "RESOLVED": CLOSED, "CLOSED": CLOSED, "COMPLETED": CLOSED, "AUTO_CLOSED": CLOSED,
                 "WITHDRAWN": CLOSED, "CANCELLED": CLOSED, "CANCELED": CLOSED}
+
+LOOK = {"BOOK IN ERP": True, "TO CHECK": False}     # the return reconciliation's sheets: received in OMSGuru, or not known
 
 BACK_DAYS = recon.RETURN_BACK_DAYS      # a return not back this long after it was made is not received
 GRN_DAYS = 15                           # the same, once the portal says it was delivered back to us but not which day
@@ -157,12 +162,25 @@ def booked(lines: pl.DataFrame, register: Register | None) -> pl.DataFrame:
     return pl.DataFrame(out, schema={"_ROW": pl.UInt32, "BOOKED": pl.Date}, orient="row").with_columns(pl.lit(True).alias("GRN"))
 
 
+def doubtful(d: pl.DataFrame, register: Register | None) -> pl.DataFrame:
+    """_ROW of the returns not booked in that a piece with no order id and no AWB could be, the oldest first: nobody knows of them. The
+    ones OMSGuru received take their pieces first. One with a ticket is left out: its claim is at the portal."""
+    if register is None:
+        return pl.DataFrame(schema={"_ROW": pl.UInt32})
+    day = pl.coalesce("_CAME", "EVENT DATE")
+    lines = (d.filter(pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("GRN").is_null() & ~pl.col("_HOUSE") & day.is_not_null() & ~pl.col("_TICKET"))
+              .select("_ROW", "_P", "_F", day.alias("DAY"), "HOME").sort(["HOME", "DAY", "_ROW"], descending=[True, False, False]))
+    found = [(row, home) for row, sku, ours, on, home in lines.iter_rows() if register.could_be([sku, ours], on)]
+    return pl.DataFrame([(row,) for row, home in found if not home], schema={"_ROW": pl.UInt32}, orient="row")
+
+
 # ------------------------------------------------------------------ one row per order line
 
 def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame | None = None, register: Register | None = None,
           first_grn: date | None = None, tickets: pl.DataFrame | None = None, costs: dict[str, float] | None = None,
-          behind: list[str] | None = None, stale: bool = False) -> pl.DataFrame:
-    """The full frame of a portal's order lines. behind: the accounts whose data ends at their saved months; stale: all of it does."""
+          behind: list[str] | None = None, stale: bool = False, looked: dict[tuple[str, str], bool] | None = None) -> pl.DataFrame:
+    """The full frame of a portal's order lines. behind: the accounts whose data ends at their saved months; stale: all of it does. looked:
+    the return reconciliation's word on an open return by (order, SKU): True = OMSGuru has it, False = to check."""
     at = LAYOUTS[portal]
     raw = raw.with_row_index("_ROW")
     back = dict(masters.select("KEY", "BACK").iter_rows()) if masters is not None else None
@@ -198,20 +216,34 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
     d = d.join(grn, on="_ROW", how="left", maintain_order="left").with_columns(
         (pl.col("GRN").fill_null(False) | (pl.col("_WORD") == "Return Received")
          | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("BACK").fill_null(False))).alias("HOME"))
+    if looked:
+        said = [looked.get((order_key(o), s.upper())) for o, s in d.select("_O", "_P").iter_rows()]
+        d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Boolean)).with_columns(
+            pl.col("HOME") | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").fill_null(False)))
+    else:
+        d = d.with_columns(pl.lit(None, dtype=pl.Boolean).alias("_LOOKED"))
     # only by today's word of the portal: in older data such an order may have been delivered and returned since
     now = pl.lit(not stale) & (~pl.col("_ACCOUNT").is_in(behind or []) if behind else pl.lit(True))
     d = d.with_columns(pl.when((pl.col("SCENARIO") == TRANSIT) & pl.col("HOME") & now).then(pl.lit(RTO)).otherwise("SCENARIO").alias("SCENARIO"))
-    d = d.with_columns(our_status(today, first_grn, register is not None).alias("OUR STATUS")).with_columns(payment_status().alias("PAYMENT STATUS"))
+    asked = masters.filter(pl.col("TICKET").fill_null("") != "")["KEY"].implode() if masters is not None else pl.lit([], dtype=pl.List(pl.Utf8))
+    d = d.with_columns(pl.col("KEY").is_in(asked).fill_null(False).alias("_TICKET"))
+    d = d.join(doubtful(d, register).with_columns(pl.lit(True).alias("_DOUBT")), on="_ROW", how="left", maintain_order="left")
+    d = d.with_columns(our_status(today, first_grn, register).alias("OUR STATUS")).with_columns(payment_status().alias("PAYMENT STATUS"))
     d = with_tickets(d, portal, masters, tickets)
     return with_profit(with_claims(d, portal, today))
 
 
-def our_status(today: date, first_grn: date | None, has_register: bool) -> pl.Expr:
+def our_status(today: date, first_grn: date | None, register: Register | None) -> pl.Expr:
     s, event, came = pl.col("SCENARIO"), pl.col("EVENT DATE"), pl.col("_CAME")
     word = pl.when(s == RTO).then(pl.lit("RTO ")).otherwise(pl.lit("RETURN "))
-    # who would know: the SPF master (BACK is False), else the GRN lines, for a piece that came back since their first day
-    known = (pl.col("BACK") == False).fill_null(False) | (  # noqa: E712
-        (pl.coalesce(came, event) >= pl.lit(first_grn, dtype=pl.Date)).fill_null(False) if has_register else pl.lit(False))
+    # who would know: the SPF master (BACK is False), else the GRN lines, for a piece that came back since their first day, unless
+    # too many pieces of those days have no id
+    day = pl.coalesce(came, event)
+    grn = pl.lit(False)
+    if register is not None:
+        unsure = day.map_elements(register.unsure, return_dtype=pl.Boolean, strategy="thread_local").fill_null(True)
+        grn = (day >= pl.lit(first_grn, dtype=pl.Date)).fill_null(False) & ~unsure
+    known = ((pl.col("BACK") == False).fill_null(False) | grn) & ~pl.col("_DOUBT").fill_null(False) & pl.col("_LOOKED").fill_null(True)  # noqa: E712
     age = (pl.lit(today) - pl.coalesce(came, event)).dt.total_days()
     wait = pl.when(came.is_not_null()).then(grace_days()).when(pl.col("_SAID")).then(GRN_DAYS).otherwise(BACK_DAYS)
     moving = (age <= wait).fill_null(False) & ~pl.col("_LOST")
@@ -328,25 +360,19 @@ def year_name(year: int) -> str:
 
 
 def orders(portal: str, d: pl.DataFrame) -> pl.DataFrame:
-    """The ORDERS sheet."""
-    at = LAYOUTS[portal]
+    """The ORDERS sheet: only what the owner reads an order by (25 Dec 2026: no column that is of no use). What happened to it, our
+    status, the payment, the amounts down to the profit, and the claim; the dates, fees and ids behind them are in the business report's
+    RAW DATA. A column the portal has nothing for is not there: Flipkart's tickets, AJIO's last claim date and claim money."""
     text = lambda c: pl.when(pl.col(c) != "").then(pl.col(c))  # noqa: E731 - an empty cell, not ""
-    claim_date = [pl.col("CLAIM LAST DATE"), text("CLAIM WINDOW")] if recon.claim_days(portal) is not None else []
+    claimed = [pl.when(pl.col("CLAIM MONEY") != 0).then("CLAIM MONEY").round(2).alias("CLAIM RECEIVED")] if LAYOUTS[portal].claim else []
     out = d.sort(["ORDER DATE", "ORDER", "_ROW"], nulls_last=True).select(
-        "ORDER DATE", *(["ACCOUNT"] if portal == "MYNTRA" else []), text("ORDER").alias("ORDER ID"),
-        *([] if portal == "AJIO" else [pl.col("LINE ID")]), *([] if portal == "FLIPKART" else [text("_O").alias("SELLER ORDER ID")]),
-        text("_P").alias("SELLER SKU"), text("OUR SKU"), text("BRAND"), "QTY", text("SHIPPED FROM").alias("FULFILMENT"),
-        "SCENARIO", text("PORTAL STATUS"), pl.col("SENT").alias(at.sent[0]), *([] if portal == "AJIO" else [pl.col("DELIVERED DATE")]),
-        pl.col("EVENT DATE").alias("CANCEL / RETURN DATE"), text("REASON"),
-        "OUR STATUS", pl.col("BOOKED").alias("RECEIVED ON"),
-        "PAYMENT STATUS", pl.col("PAY DATE").alias("PAID ON"), text("UTR").alias("INVOICE NO" if portal == "AJIO" else "UTR"),
-        *(pl.col(f"M.{name}").round(2).alias(name) for name, _ in at.money),
-        *([] if portal == "AJIO" else [pl.when(pl.col("CLAIM MONEY") != 0).then("CLAIM MONEY").round(2).alias("CLAIM MONEY RECEIVED")]),
-        pl.col("NET").round(2).alias("NET RECEIVED"), "SHOULD GET",
-        pl.when(~pl.col("PAYMENT STATUS").is_in([NOT_DUE, UNKNOWN, BY_FILE])).then("DIFFERENCE").alias("DIFFERENCE"),
-        pl.col("PRODUCT COST").round(2), "PROFIT / LOSS", "RESULT",
-        text("CLAIM FOR"), pl.col("CLAIM AMOUNT").round(2), *claim_date, text("TICKET ID"), "TICKET DATE", text("TICKET STATUS"),
-        text("CLAIM STATUS"))
+        "ORDER DATE", *(["ACCOUNT"] if portal == "MYNTRA" else []), text("ORDER").alias("ORDER ID"), text("_P").alias("SKU"), "QTY",
+        "SCENARIO", "OUR STATUS", "PAYMENT STATUS", pl.col("PAY DATE").alias("PAID ON"),
+        pl.col("M.SALE VALUE").round(2).alias("SALE VALUE"), pl.col("NET").round(2).alias("NET RECEIVED"), pl.col("PRODUCT COST").round(2), "PROFIT / LOSS",
+        text("CLAIM FOR"), pl.col("CLAIM AMOUNT").round(2), *(["CLAIM LAST DATE"] if recon.claim_days(portal) is not None else []),
+        *([] if portal == "FLIPKART" else [text("TICKET ID"), text("TICKET STATUS")]),
+        pl.when(to_claim()).then(pl.lit(CLAIM_NOW)).when(pl.col("CLAIM STATUS") == NOT_RAISED).then(pl.concat_str(pl.lit("NOT RAISED, "), "CLAIM WINDOW"))
+          .otherwise(text("CLAIM STATUS")).alias("CLAIM STATUS"), *claimed)
     return out.with_columns(cs.float() + 0.0)           # no "-0" in a cell
 
 
@@ -377,6 +403,7 @@ def particulars(portal: str) -> list[tuple[str, str, pl.Expr]]:
     out += [("AMOUNT", "SALE VALUE, ALL ORDERS", _money("M.SALE VALUE")), ("AMOUNT", "SALE VALUE, DELIVERED", _money("M.SALE VALUE", s == DELIVERED)),
             ("AMOUNT", "DELIVERED, SALE VALUE NOT KNOWN YET (PIECES)", _pieces((s == DELIVERED) & pl.col("M.SALE VALUE").is_null())),
             ("AMOUNT", "NET RECEIVED FROM PORTAL", _money("NET")),
+            *([("AMOUNT", "INVOICED BY AJIO, NOT PAID YET", _money("TO COME"))] if portal == "AJIO" else []),
             ("AMOUNT", "UNPAID, SHOULD GET", _money("SHOULD GET", (s == DELIVERED) & (pay == UNPAID)))]
     lost = pl.col("CLAIM FOR").str.ends_with(NOT_RECEIVED)      # the payment claims are the ones of the daily claim list
     for name, of in (("PAYMENT", to_claim() & ~lost), (NOT_RECEIVED, to_claim() & lost)):

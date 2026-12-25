@@ -110,6 +110,25 @@ def test_ajio_uses_the_ledger_and_leaves_out_monthly_file_payments():
     assert s.filter(pl.col("ORDER MONTH") == "TOTAL")["NOT DUE YET"].item() == 1
 
 
+def test_ajio_an_invoice_not_cleared_is_not_received_and_a_month_with_nothing_due_is_empty():
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 700.0, "INVOICE VALUE": 700.0, "OMS STATUS": "",
+            "FINAL STATUS": "Delivered", "SHIPMENT DATE": "2026-09-06", "RETURN CREATED DATE": None, "INVOICE PAID": None, "CREDIT NOTE DEBIT": None,
+            "PAYMENT DATE": None, "PAYMENT STATUS": "Invoiced, Not Paid Yet", "INVOICE TO COME": 699.3, "CREDIT NOTE TO COME": None}
+    raw = pl.DataFrame([
+        {**base, "CUST ORDER NO": "paid", "INVOICE PAID": 699.3, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled", "INVOICE TO COME": None},
+        {**base, "CUST ORDER NO": "late"},
+        {**base, "CUST ORDER NO": "back", "OMS STATUS": "Return Received", "INVOICE TO COME": -0.7, "CREDIT NOTE TO COME": -700.0},
+        {**base, "CUST ORDER NO": "new", "ORDER DATE": datetime(2026, 11, 20), "ORDER MONTH": datetime(2026, 11, 1)},
+    ], infer_schema_length=None)
+    rec = recon.reconcile("AJIO", raw, TODAY)
+    assert problems(rec) == {"late": "Not paid"}
+    assert dict(rec.lines.select("ORDER ID", "TO COME").iter_rows())["new"] == 699.3
+    s = {r["ORDER MONTH"]: r for r in recon.summary(rec).iter_rows(named=True)}
+    assert s["TOTAL"]["RECEIVED"] == 699.3
+    november = next(v for k, v in s.items() if k.startswith("2026-11"))
+    assert [november[c] for c in ("SHOULD GET", "RECEIVED", "TO CLAIM", "NOT DUE YET")] == [None, None, None, 1]
+
+
 def test_due_is_counted_to_the_latest_payment_not_today():
     raw = myntra([{"STORE ORDER ID": "a", "ORDER LINE ID": "1", "FWD PAYMENT DATE": datetime(2026, 9, 30)},
                   {"STORE ORDER ID": "b", "ORDER LINE ID": "2", "ORDER DATE": datetime(2026, 9, 20),

@@ -14,7 +14,8 @@ Updated: 25 Dec 2026.
 - Yearly orders master (24 Dec, owner): new working `orders-master` (1 PM daily, `docs/bots/orders-master.md`) and each portal's Whole year on the dashboard: every order of
   the financial year on one line, a workbook for Myntra, Flipkart and AJIO each, with a SUMMARY by month. Its rules were checked offline on real
   November 2026 files (Myntra DBCC, Flipkart) and 20 months of AJIO. First live run 25 Dec, both years, all three portals read to 23 Dec; its trial showed
-  Flipkart returns booked in by AWB alone called not received (fixed, 80503eb). Open: the owner's word on the files; Flipkart's ticket ids are in no file of ours.
+  Flipkart returns booked in by AWB alone called not received (fixed, 80503eb). 25 Dec, owner ("too cluttered"): its ORDERS sheet went from 34-45 columns to 17-20
+  (`rows.orders()`), no figure changed. Open: the live files show it after their next run; the owner's word on them; Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file
   puts what is past it on TOO LATE. Checked by replaying three order months of Myntra MAIN. Open: the owner's word on how an order never

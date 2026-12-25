@@ -6,10 +6,12 @@ reports kept in PORTAL REPORTS.
   RETURN REPORT   Dropship RTV report: one row per return line; RVP / REPL / SELF_SHIP and
                   SELF_SHIP_WITHOUT_SHIPPING_CHARGE =
                   customer return (REPL = exchange, counted as a return as on Myntra), RTO = RTO
-  PAYMENT REPORT  SRM statement of accounts (the AJIO ledger; owner's rule, 2 Nov 2026): G4 = payment
-                  received for an invoice (REFERENCE = the Seller Invoice No), IC = a payment reversed for a
+  PAYMENT REPORT  SRM statement of accounts (the AJIO ledger; owner's rules, 2 Nov and 9 Dec 2026): G4 = an
+                  invoice posted (REFERENCE = the Seller Invoice No), paid only once it is cleared
+                  (CLEARINGDOCUMENTDATE, about 40 days later); IC = a payment reversed for a
                   return (INVOICE REFERENCE NUMBER = the DOCNO of that invoice's G4), the rest (bank
-                  clearing, TOT, ads, holds) are neither received nor reversed money of an order line
+                  clearing, TOT, ads, holds) are neither received nor reversed money of an order line.
+                  A saved month's file is as old as its day: its open invoices are read again (portal_monthly.ajio_ledger_again)
 
   MONTHLY REPORT  the owner's monthly file (sheet SALE, Oct-25 to Jan-26): the order report's lines less the cancelled
                   ones and without Description, carrier or SLA (price and invoice value the same as the order report
@@ -22,8 +24,9 @@ FINAL STATUS: Customer Return / RTO from the RTV line (return qty > 0), Cancelle
 Delivered (status Delivered, no return; or Shipped, or PO created / Ready to ship with a shipment date, over
 SHIPPED_DAYS before the latest day the order and return reports reach, with no return: a report's status is as old as
 its file; not the run date, so the same files give the same report), In Transit (Shipped lately and the rest).
-SALE VALUE = Selling Price x qty; NET SETTLEMENT = G4 received less IC reversed (sign turned so money
-to us is positive), both matched by invoice number. An invoice can hold several order lines: G4 is shared
+SALE VALUE = Selling Price x qty; NET SETTLEMENT = the cleared G4 (INVOICE PAID) less IC reversed (sign turned so money
+to us is positive), both matched by invoice number. An invoice not cleared yet is no money received: its G4 less its IC is
+INVOICE TO COME, its IC CREDIT NOTE TO COME, and its NET SETTLEMENT is empty. An invoice can hold several order lines: G4 is shared
 by invoice value (by sale value when a line of the invoice has no invoice value), IC by the credit note value of the
 invoice's returned lines, so no rupee counts twice.
 BRAND from the order report; CATEGORY = the article type Myntra lists the same design under (MasterSheet
@@ -47,6 +50,7 @@ log = logging.getLogger("bindal.business_report")
 AJIO_FMT = "%a %b %d %H:%M:%S %Y"
 CUSTOMER = {"RVP", "REPL", "SELF_SHIP", "SELF_SHIP_WITHOUT_SHIPPING_CHARGE"}
 SHIPPED_DAYS = 60
+TO_COME = "Invoiced, Not Paid Yet"               # PAYMENT STATUS of an invoice AJIO posted and has not cleared
 NOT_MOVED = {"po created", "ready to ship"}     # order report statuses before Shipped
 
 
@@ -140,7 +144,8 @@ def file_payment(raw: "pl.DataFrame", rtv, months: set) -> "pl.DataFrame":
           .alias("CREDIT NOTE DEBIT"),
         pl.when(oms_line).then(pl.when(pl.col("FINAL STATUS") == "Delivered").then(value).otherwise(0.0))
           .when(hit).then(value.fill_null(0) + debit).when(month).then(None).otherwise(pl.col("NET SETTLEMENT")).alias("NET SETTLEMENT"),
-        pl.when(month).then(None).otherwise(pl.col("PAYMENT DATE")).alias("PAYMENT DATE"),
+        *[pl.when(month).then(None).otherwise(pl.col(c)).alias(c) for c in ("PAYMENT DATE", "INVOICE TO COME", "CREDIT NOTE TO COME")
+          if c in raw.columns],
         pl.when(oms_line).then(pl.lit("As per OMSGuru")).when(hit).then(pl.lit("As per monthly file"))
           .when(month).then(pl.lit("Not Applicable")).otherwise(pl.col("PAYMENT STATUS")).alias("PAYMENT STATUS"),
     ).drop("_k", "_fwd")
@@ -190,6 +195,7 @@ def payment_match(raw: "pl.DataFrame", ledger_, table: "pl.DataFrame") -> list[t
     cleared_unpaid = total(table, "Difference")
     charges = total(lg.filter(pl.col("paid").is_not_null() & ~both & (pl.col("DT") != "KP").fill_null(True)), "amt")
     open_lines = total(lg.filter(pl.col("paid").is_null() & both), "amt")
+    to_come = total(raw, "INVOICE TO COME")
     whole = total(lg.filter(both), "amt")
     file_lines = total(raw.filter(pl.col("PAYMENT STATUS") == "As per monthly file"), "NET SETTLEMENT")
     on_lines = total(raw, "NET SETTLEMENT")
@@ -199,7 +205,8 @@ def payment_match(raw: "pl.DataFrame", ledger_, table: "pl.DataFrame") -> list[t
             ("Not cleared yet in the ledger (G4 + IC)", open_lines),
             ("= G4 + IC, the whole ledger", whole),
             ("Order months before the ledger: as per the monthly files", file_lines),
-            ("G4 + IC of those months' invoices, already in the line above", on_lines - file_lines - whole),
+            ("Less: invoices of these orders AJIO has not paid yet (less their credit notes)", -to_come),
+            ("G4 + IC of those months' invoices, already in the line above", on_lines + to_come - file_lines - whole),
             ("= NET SETTLEMENT in RAW DATA = Net Received in MONTH WISE", on_lines)]
 
 
@@ -262,12 +269,13 @@ def credit_notes(rtv: "pl.DataFrame") -> "pl.DataFrame":
 
 
 def ledger(ledger_) -> "pl.DataFrame":
-    """ledger_lines() in Polars: the ledger's lines once each; amt: money to us is positive; paid: the clearing date."""
+    """ledger_lines() in Polars: the ledger's lines once each; amt: money to us is positive; paid: the clearing date, whichever copy
+    of the line has it (an older file does not know yet that the line was cleared)."""
     pl = _pl()
-    lg = _frame(ledger_)
+    lg, key = _frame(ledger_), ["DT", "REFERENCE", "DOCNO", "AMOUNT"]
     return (lg.with_columns(amt=-pnum(pl.col("AMOUNT")).fill_null(0),
                             paid=pl.col("CLEARINGDOCUMENTDATE").str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us"))
-              .unique(["DT", "REFERENCE", "DOCNO", "AMOUNT"], keep="first", maintain_order=True))
+              .with_columns(paid=pl.col("paid").max().over(key)).unique(key, keep="first", maintain_order=True))
 
 
 def reports_reach(orders, rtv) -> "datetime | None":
@@ -370,12 +378,14 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         padate(pl.col("FWD Shipment Date")).dt.truncate("1d").alias("SHIPMENT DATE"), pl.col("SLA Status").alias("SLA STATUS"),
         "key", "_row",
     )
-    # payments by invoice number: G4 received (REFERENCE), IC reversed (through the DOCNO of the G4)
+    # payments by invoice number: G4 posted, received once cleared (REFERENCE), IC reversed (through the DOCNO of the G4)
     lg = ledger(ledger_) if ledger_ is not None and len(ledger_) else None
     if lg is not None:
         lg = lg.with_columns(*[_text(c).alias(c) for c in ("REFERENCE", "DOCNO", "INVOICE REFERENCE NUMBER")])
         received, ic = lg.filter(pl.col("DT") == "G4"), lg.filter(pl.col("DT") == "IC")
-        g4 = received.group_by("REFERENCE").agg(g_amt=pl.col("amt").sum(), g_paid=pl.col("paid").max()).rename({"REFERENCE": "_inv"})
+        # an invoice is paid when all of it is cleared
+        g4 = (received.group_by("REFERENCE").agg(g_amt=pl.col("amt").sum(), g_paid=pl.col("paid").max(), g_open=pl.col("paid").is_null().any())
+                      .with_columns(g_paid=pl.when(~pl.col("g_open")).then("g_paid")).rename({"REFERENCE": "_inv"}))
         invoice_of = received.unique("DOCNO", keep="first", maintain_order=True).select(
             pl.col("DOCNO").alias("INVOICE REFERENCE NUMBER"), pl.col("REFERENCE").alias("_inv"))
         reversed_ = (ic.join(invoice_of, on="INVOICE REFERENCE NUMBER", how="inner")
@@ -399,14 +409,17 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         share = pl.when(pl.col("_total") > 0).then(pl.col("_base") / pl.col("_total")).otherwise(1 / pl.col("_n"))
         d = d.with_columns(_share=share, _noted=pl.col("_note").sum().over("_inv"))
         debit = pl.col("rev") * pl.when(pl.col("_noted") > 0).then(pl.col("_note") / pl.col("_noted")).otherwise(pl.col("_share"))
-        d = d.with_columns(**{"INVOICE PAID": pl.col("g_amt") * pl.col("_share"), "PAYMENT DATE": pl.col("g_paid"),
-                              "CREDIT NOTE DEBIT": pl.when(debit != 0).then(debit)})
-        d = d.with_columns(**{"NET SETTLEMENT": pl.when(pl.col("INVOICE PAID").is_not_null() | pl.col("CREDIT NOTE DEBIT").is_not_null())
-                              .then(pl.col("INVOICE PAID").fill_null(0) + pl.col("CREDIT NOTE DEBIT").fill_null(0))})
+        d = d.with_columns(_g4=pl.col("g_amt") * pl.col("_share"), _ic=pl.when(debit != 0).then(debit), _open=pl.col("g_open").fill_null(False))
+        posted = pl.col("_g4") + pl.col("_ic").fill_null(0)
+        d = d.with_columns(**{"INVOICE PAID": pl.when(~pl.col("_open")).then("_g4"), "PAYMENT DATE": pl.col("g_paid"),
+                              "CREDIT NOTE DEBIT": pl.when(~pl.col("_open")).then("_ic"), "NET SETTLEMENT": pl.when(~pl.col("_open")).then(posted),
+                              "INVOICE TO COME": pl.when("_open").then(posted), "CREDIT NOTE TO COME": pl.when("_open").then("_ic")})
     else:
-        d = d.with_columns(*[pl.lit(None, dtype=pl.Float64).alias(c) for c in ["INVOICE PAID", "CREDIT NOTE DEBIT", "NET SETTLEMENT"]],
+        d = d.with_columns(*[pl.lit(None, dtype=pl.Float64).alias(c) for c in ["INVOICE PAID", "CREDIT NOTE DEBIT", "NET SETTLEMENT",
+                                                                               "INVOICE TO COME", "CREDIT NOTE TO COME"]],
                            pl.lit(None, dtype=pl.Datetime("us")).alias("PAYMENT DATE"))
     d = d.with_columns(**{"PAYMENT STATUS": pl.when(pl.col("INVOICE PAID").is_not_null()).then(pl.lit("Settled"))
+                          .when(pl.col("INVOICE TO COME").is_not_null()).then(pl.lit(TO_COME))
                           .when(pl.col("FINAL STATUS").is_in(["Delivered", "Customer Return"])).then(pl.lit("Payment Pending"))
                           .otherwise(pl.lit("Not Applicable"))})
     cols = ["ORDER DATE", "ORDER MONTH", "CUST ORDER NO", "SELLER ORDER NO", "SELLER INVOICE NO", "JIOCODE", "SELLER STYLE CODE",
@@ -414,7 +427,7 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
             "SELLING PRICE", "SALE VALUE", "INVOICE VALUE", "FULFILLMENT TYPE", "PORTAL ORDER STATUS", "SOURCE", "STALE SHIPPED",
             "FINAL STATUS", "RETURN TYPE", "REASON", "RETURN ORDER NUMBER", "RETURN STATUS", "RETURN CREATED DATE", "RETURN MONTH",
             "CREDIT NOTE NUMBER", "COURIER", "SHIPMENT DATE", "SLA STATUS", "INVOICE PAID", "PAYMENT DATE", "CREDIT NOTE DEBIT",
-            "NET SETTLEMENT", "PAYMENT STATUS"]
+            "NET SETTLEMENT", "INVOICE TO COME", "CREDIT NOTE TO COME", "PAYMENT STATUS"]
     d = d.sort(["ORDER DATE", "CUST ORDER NO", "_row"], nulls_last=True).select(cols)
     return d
 
@@ -467,8 +480,9 @@ RAW_COLS = ["ORDER DATE", "ORDER MONTH", "SOURCE", "OMS STATUS", "CUST ORDER NO"
             "DESCRIPTION", "QTY", "MRP", "SELLING PRICE", "SALE VALUE", "INVOICE VALUE", "FULFILLMENT TYPE",
             "PORTAL ORDER STATUS", "FINAL STATUS", "RETURN TYPE", "REASON", "RETURN ORDER NUMBER", "RETURN STATUS",
             "RETURN CREATED DATE", "RETURN MONTH", "CREDIT NOTE NUMBER", "COURIER", "SHIPMENT DATE", "SLA STATUS",
-            "INVOICE PAID", "PAYMENT DATE", "CREDIT NOTE DEBIT", "NET SETTLEMENT", "PAYMENT STATUS"]
-MONEY = {"MRP", "SELLING PRICE", "SALE VALUE", "INVOICE VALUE", "INVOICE PAID", "CREDIT NOTE DEBIT", "NET SETTLEMENT"}
+            "INVOICE PAID", "PAYMENT DATE", "CREDIT NOTE DEBIT", "NET SETTLEMENT", "INVOICE TO COME", "PAYMENT STATUS"]
+MONEY = {"MRP", "SELLING PRICE", "SALE VALUE", "INVOICE VALUE", "INVOICE PAID", "CREDIT NOTE DEBIT", "NET SETTLEMENT", "INVOICE TO COME",
+         "CREDIT NOTE TO COME"}
 
 
 def report(raw: "pl.DataFrame", ledger_, input_log: list, file_months: "pl.DataFrame | None" = None) -> Report:
@@ -513,6 +527,6 @@ def report(raw: "pl.DataFrame", ledger_, input_log: list, file_months: "pl.DataF
         portal="AJIO", raw=raw, raw_cols=RAW_COLS, value="SALE VALUE",
         settle="NET SETTLEMENT" if have_pay else None, money_cols=MONEY,
         reasons=[("Customer Return Reason", "Customer Return"), ("RTO Reason", "RTO")],
-        pay_table=[("Invoice Value", "INVOICE VALUE"), ("Invoices Paid", "INVOICE PAID"),
+        pay_table=[("Invoice Value", "INVOICE VALUE"), ("Invoiced, Not Paid Yet", "INVOICE TO COME"), ("Invoices Paid", "INVOICE PAID"),
                    ("Credit Notes", "CREDIT NOTE DEBIT"), ("Net Settlement", "NET SETTLEMENT")],
         pay_months=pay_months, input_log=input_log, min_orders=200, recv_all=True)

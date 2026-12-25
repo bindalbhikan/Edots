@@ -10,18 +10,16 @@ import polars as pl
 from ..core.xlsx import ACCENT2_HEADER
 from . import rows
 
-WIDE = {"ORDER ID": 24, "SELLER ORDER ID": 22, "SELLER SKU": 26, "OUR SKU": 20, "REASON": 28, "SCENARIO": 26, "OUR STATUS": 28,
-        "PAYMENT STATUS": 26, "UTR": 22, "CLAIM FOR": 28, "CLAIM STATUS": 24, "RESULT": 20, "TICKET STATUS": 20}
+WIDE = {"ORDER ID": 24, "SKU": 26, "QTY": 6, "SCENARIO": 27, "OUR STATUS": 27, "PAYMENT STATUS": 25, "NET RECEIVED": 15, "PRODUCT COST": 15, "PROFIT / LOSS": 15,
+        "CLAIM FOR": 30, "CLAIM AMOUNT": 16, "CLAIM LAST DATE": 18, "CLAIM STATUS": 35, "CLAIM RECEIVED": 17, "TICKET STATUS": 24}
 RED, GREEN, AMBER = "#F8CBAD", "#C6E0B4", "#FFE699"
 # heading -> (words in the cell, colour), the first that fits
 COLOURS = {
     "OUR STATUS": ((rows.NOT_RECEIVED, RED), (rows.BACK_TOO, AMBER), (rows.RECEIVED, GREEN)),
     "PAYMENT STATUS": ((rows.UNPAID, RED), (rows.SHORT, RED), (rows.TAKEN, RED), (rows.EXTRA_CHARGE, RED), (rows.STILL_PAID, AMBER), (rows.PAID, GREEN)),
-    "RESULT": ((rows.LOSS, RED), (rows.PROFIT, GREEN), (rows.PENDING, AMBER)),
-    "CLAIM WINDOW": ((rows.SOON, AMBER), (rows.OPEN, GREEN), (rows.OVER, RED)),
-    "CLAIM STATUS": ((rows.TOO_LATE, RED), (rows.REFUSED, RED), (rows.NOT_RAISED, AMBER), (rows.REJECTED, RED), (rows.ACCEPTED, AMBER), (rows.CLAIM_PAID, GREEN)),
+    "CLAIM STATUS": ((rows.CLAIM_NOW, AMBER), (rows.TOO_LATE, RED), (rows.REFUSED, RED), (rows.REJECTED, RED), (rows.ACCEPTED, AMBER), (rows.CLAIM_PAID, GREEN)),
 }
-NOT_A_NAME = {rows.LOSS: "equal", rows.PROFIT: "equal", rows.PAID: "equal"}      # these words are also inside others ("UNPAID", "NO PROFIT NO LOSS")
+WHOLE_WORD = {rows.PAID}                # also inside other words ("UNPAID")
 TOTALS = {"TOTAL ORDERS", "NET PROFIT / LOSS"}
 
 
@@ -32,7 +30,9 @@ def write(path: Path, summary: pl.DataFrame, orders: pl.DataFrame, notes: list[t
                                          "strings_to_urls": False, "nan_inf_to_errors": True})
     head = wb.add_format(ACCENT2_HEADER)
     day, whole = wb.add_format({"num_format": "dd-mmm-yy"}), "#,##0;[Red]-#,##0;0"
-    paisa = wb.add_format({"num_format": "#,##0.00;[Red]-#,##0.00;0"})
+    rupees = wb.add_format({"num_format": whole})           # shown in whole rupees, the cell keeps the paise
+    paise = wb.add_format({"num_format": '0;"0"'})          # under half a rupee: 0, never a red -0
+    pieces, words_in = wb.add_format({"align": "center"}), wb.add_format({"indent": 1})
     colour = {c: wb.add_format({"bg_color": c}) for c in (RED, GREEN, AMBER)}
 
     ws = wb.add_worksheet("SUMMARY")
@@ -58,20 +58,24 @@ def write(path: Path, summary: pl.DataFrame, orders: pl.DataFrame, notes: list[t
         ws.set_column(c, c, WIDE.get(name, 13))
         ws.write_string(0, c, name, head)
         for words, tint in COLOURS.get(name, ()):
-            rule = ({"type": "cell", "criteria": "==", "value": f'"{words}"'} if words in NOT_A_NAME
+            rule = ({"type": "cell", "criteria": "==", "value": f'"{words}"'} if words in WHOLE_WORD
                     else {"type": "text", "criteria": "containing", "value": words})
             if orders.height:
                 ws.conditional_format(1, c, orders.height, c, {**rule, "format": colour[tint], "stop_if_true": True})
+        if name == "PROFIT / LOSS" and orders.height:
+            for sign, tint in ((">", GREEN), ("<", RED)):
+                ws.conditional_format(1, c, orders.height, c, {"type": "cell", "criteria": sign, "value": rows.TINY if sign == ">" else -rows.TINY,
+                                                               "format": colour[tint]})
     for r, row in enumerate(orders.iter_rows(), 1):
         for c, value in enumerate(row):
             if value is None:
                 continue
             if isinstance(value, str):
-                ws.write_string(r, c, value)
+                ws.write_string(r, c, value, words_in)
             elif isinstance(value, date):
                 ws.write_datetime(r, c, datetime(value.year, value.month, value.day), day)
             else:
-                ws.write_number(r, c, value, paisa if value % 1 else None)
+                ws.write_number(r, c, value, pieces if orders.columns[c] == "QTY" else rupees if abs(value) >= 0.5 else paise)
     ws.autofilter(0, 0, orders.height, orders.width - 1)
 
     ws = wb.add_worksheet("NOTES")

@@ -115,3 +115,36 @@ def test_categories_without_myntra_are_named(frames):
     assert any(row[0] == "Category" and "Myntra" in row[2] for row in rep.input_log)
     rep = bp.build_ajio(_files(months), MASTER, {"D": "Tops"}, date(2025, 4, 1))
     assert not any(row[0] == "Category" for row in rep.input_log)
+
+
+def test_an_invoice_is_paid_only_once_it_is_cleared_and_the_newest_copy_of_the_ledger_line_counts():
+    orders = pl.DataFrame([_order(f"O{i}", "Wed Oct 07 10:00:00 IST 2026", f"INV{i}") for i in range(1, 5)])
+    ledger = pl.concat([
+        _ledger([("G4", "INV1", "D1", "-800", "08.10.2026", None), ("G4", "INV2", "D2", "-800", "08.10.2026", None),
+                 ("G4", "INV3", "D3", "-800", "08.10.2026", None)]),                     # the month as saved on the 2nd
+        _ledger([("G4", "INV1", "D1", "-800", "08.10.2026", "17.11.2026")]),             # read again: paid since
+        _ledger([("IC", "CN", "D9", "800", "20.10.2026", None)]).with_columns(pl.lit("D3").alias("INVOICE REFERENCE NUMBER"))])
+    raw = ajio.raw_data(orders, pl.DataFrame(schema={c: pl.Utf8 for c in RTV_COLS}), ledger, MASTER)
+    got = {r["CUST ORDER NO"]: (r["PAYMENT STATUS"], r["NET SETTLEMENT"], r["INVOICE TO COME"], r["CREDIT NOTE TO COME"]) for r in raw.iter_rows(named=True)}
+    assert got == {"O1": ("Settled", 800.0, None, None), "O2": (ajio.TO_COME, None, 800.0, None),
+                   "O3": (ajio.TO_COME, None, 0.0, -800.0), "O4": ("Payment Pending", None, None, None)}
+    assert raw.filter(pl.col("CUST ORDER NO") == "O1")["PAYMENT DATE"].item() == datetime(2026, 11, 17)
+    steps = dict(ajio.payment_match(raw, ledger, pl.DataFrame({"Bank Paid (KP)": [800.0], "Difference": [0.0]})))
+    assert steps["= G4 + IC, the whole ledger"] == 1600.0 and list(steps.values())[-1] == 800.0
+    assert sum(v for k, v in steps.items() if not k.startswith("=")) == 800.0
+
+
+def test_a_saved_ledger_with_open_invoices_is_read_again(monkeypatch, tmp_path):
+    from edots.workings.portal_monthly import pipeline as pm
+    line = lambda doc, paid: _ledger([("G4", f"INV{doc}", doc, "-800", "08.10.2026", paid)])  # noqa: E731
+    books = {"sep": line("D1", "17.10.2026"), "oct": line("D2", None), "nov": line("D3", None), "again-10": line("D2", "17.11.2026"), "again-11": line("D8", None)}
+    monkeypatch.setattr(ajio, "read", lambda paths: books[Path(paths[0]).name])
+    asked, kept = [], []
+    monkeypatch.setattr(pm, "ajio_payments", lambda a, b, dest: asked.append((a, b)) or Path(f"again-{a:%m}"))
+    monkeypatch.setattr(pm.pr, "save", lambda *a, **k: kept.append(a))
+    files = [{"kind": k, "path": Path(p), "month": date(2026, m, 1), "partial": False, "saved": date(2026, 12, 15)}
+             for k, p, m in (("PAYMENT", "sep", 9), ("PAYMENT", "oct", 10), ("PAYMENT", "nov", 11), ("ORDER", "x", 10))]
+    notes = pm.ajio_ledger_again(files, tmp_path, keep=True)
+    assert asked == [(date(2026, 10, 1), date(2026, 10, 31)), (date(2026, 11, 1), date(2026, 11, 30))]      # September is all paid
+    assert [f["path"].name for f in files] == ["sep", "again-10", "nov", "x"] and [a[1] for a in kept] == [date(2026, 10, 1)]
+    assert len(notes) == 1 and "15 Dec 2026" in notes[0]                 # November came back without a line it had: the saved one stays

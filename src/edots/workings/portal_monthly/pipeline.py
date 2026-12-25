@@ -110,6 +110,39 @@ def ajio_payments(first: date, last: date, dest: Path) -> Path:
     return path
 
 
+def ajio_ledger_again(files: list[dict], dest: Path, *, keep: bool = False) -> list[str]:
+    """AJIO clears (pays) an invoice about 40 days after it posts it, so the ledger saved for a month calls invoices unpaid that were paid
+    since. Each saved month of `files` (business_report.pipeline.portal_files) with an invoice not cleared is read again and its file in
+    the list replaced; keep: the one in PORTAL REPORTS too, so every report reads the same ledger. Returns what could not be read, in
+    words: the older file stays then, as it does when the new one lacks a line of it."""
+    import polars as pl
+
+    from ..business_report.ajio import ledger, read
+    out = []
+    for f in files:
+        if f["kind"] != "PAYMENT" or f["partial"]:
+            continue
+        old = ledger(read([f["path"]]))
+        if not old.filter((pl.col("DT") == "G4") & pl.col("paid").is_null()).height:
+            continue
+        first = f["month"]
+        folder = dest / f"ledger_again_{first:%Y-%m}"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            path = ajio_payments(first, first.replace(day=calendar.monthrange(first.year, first.month)[1]), folder)
+            lost = old.join(ledger(read([path])), on=["DT", "REFERENCE", "DOCNO"], how="anti", nulls_equal=True).height
+            if lost:
+                raise RuntimeError(f"{lost:,} lines of the saved ledger are not in it")
+            if keep:
+                pr.save("AJIO", first, "payment", path)
+            f.update(path=path, saved=date.today())
+        except Exception as exc:  # noqa: BLE001 - the older ledger is right for its day
+            log.exception("AJIO ledger of %s not read again", pr.label(first))
+            as_of = f"{f['saved']:%d %b %Y}" if f.get("saved") else "its first reading"
+            out.append(f"AJIO: payments of the {pr.label(first)} invoices only as of {as_of} ({(str(exc).splitlines() or [type(exc).__name__])[0][:120]})")
+    return out
+
+
 OMS_CHANNELS = {"AJIO": {"ajio", "ajio api"}, "FLIPKART": {"flipkart"}}
 
 

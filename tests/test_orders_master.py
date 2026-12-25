@@ -82,6 +82,35 @@ def test_without_the_grn_lines_no_piece_is_called_not_received_but_by_the_spf_ma
     assert (d["a"]["OUR STATUS"], d["b"]["OUR STATUS"]) == ("RETURN NOT RECEIVED", "RETURN RECEIVED")
 
 
+def test_a_return_nobody_can_say_was_not_received_is_not_known():
+    def with_one_unknown_piece():
+        reg = booked("x")
+        reg.add(("A",), "", "KS-9-M", 9, date(2026, 9, 14))
+        reg.add((), "", "KS-1-M", 1, date(2026, 9, 14), batch=date(2026, 9, 12))    # RETURNED's day, no order id: it could be one of them
+        return reg
+    raw = myntra([{"STORE ORDER ID": k, **RETURNED} for k in ("maybe", "lost", "asked", "omsguru", "claimed")])
+    reg = with_one_unknown_piece()
+    d = build(raw, register=reg, masters=masters(("claimed", "", "7", "OPEN")),
+              looked={("ASKED", "BRAND-KS-1-M"): False, ("OMSGURU", "BRAND-KS-1-M"): True})
+    states = {k: r["OUR STATUS"] for k, r in d.items()}
+    assert states["claimed"] == "RETURN NOT RECEIVED" and states["asked"] == "RETURN NOT KNOWN"
+    # OMSGuru's is that piece; without its word one of the others could be
+    assert states["omsguru"] == "RETURN RECEIVED" and states["maybe"] == states["lost"] == "RETURN NOT RECEIVED"
+    reg = with_one_unknown_piece()
+    d = build(myntra([{"STORE ORDER ID": k, **RETURNED} for k in ("maybe", "lost")]), register=reg)
+    assert [d[k]["OUR STATUS"] for k in ("maybe", "lost")] == ["RETURN NOT KNOWN", "RETURN NOT RECEIVED"]
+    reg.add((), "", "KS-9-M", 5, date(2026, 9, 14))                                 # most pieces of those days have no id
+    assert build(myntra([{"STORE ORDER ID": "a", **RETURNED}]), register=reg)["a"]["OUR STATUS"] == "RETURN NOT KNOWN"
+
+
+def test_the_return_reconciliations_open_rows_are_read_by_order_and_sku(tmp_path):
+    head = ["PORTAL", "ORDER ID", "SKU"]
+    path = write_sheets(tmp_path / "r.xlsx", [("NOT RECEIVED", head, [["Flipkart", "OD100000000000000100", "FSH-A-M"]]),
+                                              ("BOOK IN ERP", head, [["Flipkart", "OD100000000000000200", "fsh-b-m"], ["AJIO", "FN1", "C"]]),
+                                              ("TO CHECK", head, [["Flipkart", "OD100000000000000300", "FSH-D-M"]])])
+    assert sources.looked("FLIPKART", path) == {("OD1000000000000002", "FSH-B-M"): True, ("OD1000000000000003", "FSH-D-M"): False}
+
+
 def test_the_warehouse_has_three_days_from_the_day_the_portal_delivered_a_piece_back():
     raw = myntra([{"STORE ORDER ID": k, **RETURNED, "RETURN CREATED DATE": made, "RETURN PORTAL STATUS": "DELIVERED_TO_SELLER"} for k, made in (
         ("just", at(1, 9)), ("late", at(14, 12)), ("no-day", at(14, 12)), ("since-grn", at(20, 7)))])
@@ -168,6 +197,14 @@ def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_so
     assert d["K"]["CLAIM FOR"] == "" and d["K"]["PROFIT / LOSS"] == 199.5
 
 
+def test_ajio_an_invoice_it_has_not_paid_is_no_money_received():
+    open_ = {"INVOICE PAID": None, "NET SETTLEMENT": None, "PAYMENT DATE": None, "INVOICE TO COME": 499.5, "PAYMENT STATUS": "Invoiced, Not Paid Yet"}
+    raw = ajio([{"CUST ORDER NO": "P", "PAYMENT DATE": at(20, 10)}, {"CUST ORDER NO": "N", "ORDER DATE": at(20, 9), **open_}])
+    d = rows.build("AJIO", raw, TODAY, register=booked(), first_grn=FIRST_GRN, costs=COSTS)
+    s = {r[1]: r[-1] for r in rows.summary("AJIO", d).rows()}
+    assert (s["NET RECEIVED FROM PORTAL"], s["INVOICED BY AJIO, NOT PAID YET"], s["PIECES: PENDING"], s["DELIVERED: NOT DUE YET"]) == (499.5, 499.5, 1, 1)
+
+
 def test_a_piece_booked_in_once_answers_one_line_and_the_returned_one_first():
     d = build(myntra([{"STORE ORDER ID": "1", "SELLER ORDER ID": "SAME"}, {"STORE ORDER ID": "2", "SELLER ORDER ID": "SAME", **RETURNED},
                       {"STORE ORDER ID": "3", "SELLER ORDER ID": "TWICE"}]), register=booked("same", "twice"))
@@ -190,6 +227,7 @@ def test_a_flipkart_return_is_found_by_the_awb_it_came_back_on():
     d = rows.build("FLIPKART", raw, TODAY, register=reg, first_grn=FIRST_GRN, costs=COSTS)
     assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {
         "11": "RETURN RECEIVED", "12": "RETURN NOT RECEIVED", "13": "RETURN ON THE WAY"}
+    assert not {"TICKET ID", "TICKET STATUS"} & set(rows.orders("FLIPKART", d).columns)        # no source of ours has them
 
 
 def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both(tmp_path):
@@ -212,9 +250,29 @@ def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both
     assert book["ORDERS"]["ORDER DATE"].to_list() == o["ORDER DATE"].to_list() and "ORDER MONTH" not in o.columns
 
 
-def test_a_difference_is_shown_only_once_the_payment_is_due():
-    o = rows.orders("MYNTRA", rows.build("MYNTRA", myntra([{"STORE ORDER ID": "n", **UNPAID, "ORDER DATE": at(20, 12), "DELIVERED DATE": at(23, 12)}]), TODAY))
-    assert o["PAYMENT STATUS"].item() == "NOT DUE YET" and o["DIFFERENCE"].item() is None
+def test_the_orders_sheet_has_only_what_an_order_is_read_by():
+    """Owner, 25 Dec 2026: no column that is of no use."""
+    status = ["SCENARIO", "OUR STATUS", "PAYMENT STATUS", "PAID ON"]
+    money = ["SALE VALUE", "NET RECEIVED", "PRODUCT COST", "PROFIT / LOSS"]
+    short = {"FWD SETTLED AMT": 500.0, "NET SETTLEMENT": 500.0}
+    d = rows.build("MYNTRA", myntra([
+        {"STORE ORDER ID": "a-paid", "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "b-new", **UNPAID, "ORDER DATE": at(20, 12), "DELIVERED DATE": at(23, 12)},
+        {"STORE ORDER ID": "c-open", **short, "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "d-late", **short}, {"STORE ORDER ID": "e-soon", **RETURNED},
+        {"STORE ORDER ID": "f-won", **RETURNED, "SPF / NOD AMT": 500.0, "NET SETTLEMENT": 440.0}]), TODAY, register=booked(), first_grn=FIRST_GRN, costs=COSTS,
+        masters=masters(("e-soon", "", "", "", date(2026, 12, 30), date(2027, 2, 10)), ("f-won", "", "8", "PAYMENT_COMPLETED")))
+    o = rows.orders("MYNTRA", d)
+    assert o.columns == ["ORDER DATE", "ACCOUNT", "ORDER ID", "SKU", "QTY", *status, *money, "CLAIM FOR", "CLAIM AMOUNT", "CLAIM LAST DATE",
+                         "TICKET ID", "TICKET STATUS", "CLAIM STATUS", "CLAIM RECEIVED"]
+    by = {r["ORDER ID"]: r for r in o.iter_rows(named=True)}
+    paid = by["a-paid"]
+    assert paid["NET RECEIVED"] - paid["PRODUCT COST"] == paid["PROFIT / LOSS"] == 500.0
+    assert {k: r["CLAIM STATUS"] for k, r in by.items()} == {"a-paid": None, "b-new": None, "c-open": "TO CLAIM NOW", "d-late": "NOT RAISED, TOO LATE",
+                                                             "e-soon": "NOT RAISED, WINDOW NOT OPEN YET", "f-won": "PAID"}
+    assert (o["CLAIM STATUS"] == rows.CLAIM_NOW).sum() == d.select(rows.to_claim().sum()).item()
+    a = rows.orders("AJIO", rows.build("AJIO", ajio([{"CUST ORDER NO": "C", "INVOICE PAID": 300.0, "NET SETTLEMENT": 300.0},
+                                                             {"CUST ORDER NO": "D", "PAYMENT DATE": at(20, 12)}]), TODAY, costs=COSTS))
+    assert a.columns == ["ORDER DATE", "ORDER ID", "SKU", "QTY", *status, *money, "CLAIM FOR", "CLAIM AMOUNT", "TICKET ID", "TICKET STATUS", "CLAIM STATUS"]
+    assert a["CLAIM STATUS"].to_list() == [rows.CLAIM_NOW, None]
 
 
 def test_the_masters_and_the_ticket_sheet(monkeypatch, tmp_path):
