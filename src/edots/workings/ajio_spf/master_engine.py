@@ -53,6 +53,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from ..payment_recon.recon import AJIO_TDS
+
 
 SHARED = Path(r"Z:\Serein\SereinData\serein\return sheet_W\OMSGURU RETURN SHEETS_08-12-2023")
 
@@ -153,6 +155,7 @@ SUMMARY_ACCOUNT_HEADER = "POB ID"
 # What a return is worth to us - the invoice we raised, not the customer MRP.
 SUMMARY_AMOUNT_HEADER = "FWD B2B Invoice Amt"
 NO_TICKET = ("", "#N/A")
+NOT_RAISED = "Unable To Raise Ticket"      # typed by the team when AJIO took no ticket: no claim was made
 # Look copied from "summary example.xlsx": yellow header and grand total,
 # light blue account totals, whole counts, two-decimal amounts.
 SUMMARY_HEADER_FILL = "FFFFFF00"
@@ -1233,6 +1236,14 @@ def share_out(amount, weights):
     return parts
 
 
+def own_payment(paid, credit, invoice):
+    """A return's own part of the G4 its invoice got: more than its item's value is other items' money, so the value less AJIO's 0.1 % TDS. An invoice of several items
+    is paid in one G4 and the items the customer kept are not in the master, so their sale stood on the returned item (25 Dec 2026: 186
+    returns). The value: the credit note's, else the invoice's; not known: the amount stays."""
+    value = abs(as_number(credit) or 0) or abs(as_number(invoice) or 0)
+    return round(value * (1 - AJIO_TDS), 2) if value and paid > value else paid
+
+
 def field_name(value):
     """A header reduced to letters and digits: "sub_Issue Type" -> "subissuetype"."""
     return "".join(char for char in str(value).casefold() if char.isalnum())
@@ -2165,6 +2176,14 @@ def main():
             payments_filled[column] += len(group)
             payments_shared[column] += len(group) > 1
 
+    paid_at, credit_at, invoice_at = (out_index[h] for h in ("G4 PAYMENT", "Credit Note Value", SUMMARY_AMOUNT_HEADER))
+    payments_cut = 0
+    for record in records:              # every row, also one whose ledger line is not in this run's files
+        paid = as_number(record[paid_at])
+        if paid and (own := own_payment(paid, record[credit_at], record[invoice_at])) < paid:
+            record[paid_at] = own
+            payments_cut += 1
+
     # Credit Note Report: only where the returns report has no credit note status yet
     credit_accepted = credit_pending = 0
     if credit_notes and all(h in out_index for h in (
@@ -2252,6 +2271,7 @@ def main():
         label = column.replace(" ", "_")
         print(f"PAYMENT_ROWS_{label}={payments_filled[column]}")
         print(f"PAYMENT_SPLIT_KEYS_{label}={payments_shared[column]}")
+    print(f"PAYMENT_OF_OTHER_ITEMS_TAKEN_OFF={payments_cut}")
     print(f"TOTAL_ROWS={len(records)}")
 
 
@@ -2568,11 +2588,8 @@ def write_summary(workbook, column_of, records, record_index, row_values=None):
             build(*pairs, (ticket, quoted(empty)))(row) for empty in NO_TICKET
         )
 
-    def has_ticket(build):
-        return lambda row: (
-            f"{build((ticket, quoted('<>')))(row)}"
-            f"-({build((ticket, quoted('#N/A')))(row)})"
-        )
+    def has_ticket(build, *pairs):
+        return lambda row: build(*pairs, (ticket, quoted("<>")), (ticket, quoted("<>#N/A")), (ticket, quoted(f"<>{NOT_RAISED}")))(row)
 
     # the same tests over the rows, for the saved values
     def cell(i, header):
@@ -2589,7 +2606,10 @@ def write_summary(workbook, column_of, records, record_index, row_values=None):
         return worked(i, "FINAL RETURN STATUS") not in (RECEIVED, PAYMENT_DONE)
 
     def ticketless(i):
-        return text(cell(i, "TICKET ID")) in ("", "#N/A")
+        return text(cell(i, "TICKET ID")) in NO_TICKET
+
+    def raised(i):
+        return not ticketless(i) and text(cell(i, "TICKET ID")).casefold() != NOT_RAISED.casefold()
 
     def open_as(i, kind):
         return is_open(i) and worked(i, "CLAIM TYPE") == kind
@@ -2621,11 +2641,10 @@ def write_summary(workbook, column_of, records, record_index, row_values=None):
          lambda i: claimable(i, MANUAL_CLAIM) and ticketless(i)),
         ("UPCOMING CLAIM AMT", AMOUNT_FORMAT, total(not_back, upcoming),
          lambda i: amount_of(i) if claimable(i, "UPCOMING CLAIM") else 0),
-        ("CLAIM DONE", COUNT_FORMAT, has_ticket(count), lambda i: not ticketless(i)),
-        # what AJIO paid on the claims: G4 paid to us, less IC taken back
-        ("SPF PAID AMT", AMOUNT_FORMAT,
-         lambda row: f"{total(amount='G4 PAYMENT')(row)}-({total(amount='IC REVERSE')(row)})",
-         lambda i: amount_of(i, "G4 PAYMENT") - amount_of(i, "IC REVERSE")),
+        ("CLAIM DONE", COUNT_FORMAT, has_ticket(count), raised),
+        # AJIO's ledger has no claim payment of its own: a claim it paid is a sale it paid and took nothing back of
+        ("SPF PAID AMT", AMOUNT_FORMAT, has_ticket(lambda *pairs: total(*pairs, amount="G4 PAYMENT"), payment_done),
+         lambda i: amount_of(i, "G4 PAYMENT") if raised(i) and worked(i, "FINAL RETURN STATUS") == PAYMENT_DONE else 0),
     ]
     first_data_column = 3
     positions = {header: first_data_column + i for i, (header, *_) in enumerate(columns)}

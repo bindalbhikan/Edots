@@ -735,10 +735,10 @@ def dashboard_data(rows, raised, replies, soon, ctx, dry, today) -> dict:
         "date": today, "dry": dry, "returns": len(rows), "received": len(rows) - sum(map(len, stand.values())),
         "open": len(still),
         "stand": {k: {"count": len(g), "value": round(sum(claims.amount(r.get("FWD B2B Invoice Amt")) for r in g)),
-                      "with_ticket": sum(claims.has_ticket(r) for r in g)} for k, g in stand.items()},
+                      "with_ticket": sum(claims.ticket_raised(r) for r in g)} for k, g in stand.items()},
         "open_by_age": [{"age": k, "count": v[0], "value": round(v[1]), "not_here": v[2]} for k, v in ages.items()
                         if v[0] or k != "No date"],
-        "open_with_ticket": sum(claims.has_ticket(r) for r in still), "soon": soon,
+        "open_with_ticket": sum(claims.ticket_raised(r) for r in still), "soon": soon,
         "pickup": {k: v for k, v in pickup.items() if k},
         "raised": [{k: r.get(k) for k in ("return_order", "type", "reason", "amount", "ticket", "result")} for r in raised][:200],
         "replies": [{k: r.get(k) for k in ("ticket", "return_order", "status", "reopen", "why", "result")} for r in replies][:200],

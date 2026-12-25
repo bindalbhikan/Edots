@@ -379,3 +379,36 @@ def test_the_recon_counts_a_return_whenever_it_came(monkeypatch, tmp_path):
     monkeypatch.setattr(daily_reports, "latest", lambda *_a: 1 / 0)                 # Drive does not answer: the saved months' returns
     bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
     assert seen["names"] == ["month.xlsx"]
+
+
+def test_a_problem_the_portal_put_right_after_its_newest_payment_file_is_none(tmp_path):
+    unpaid = {"FWD SETTLED AMT": None, "NET SETTLEMENT": None, "FWD PAYMENT DATE": None, "PAYMENT STATUS": "Payment Pending"}
+    raw = myntra([{"STORE ORDER ID": "ok", "ORDER LINE ID": "1"},
+                  *({"STORE ORDER ID": o, "ORDER LINE ID": o, **unpaid} for o in ("later", "never", "twice", "twice2", "before", "unsaid")),
+                  {"STORE ORDER ID": "extra", "ORDER LINE ID": "8", "FWD SETTLED AMT": 900.0, "NET SETTLEMENT": 900.0},
+                  {"STORE ORDER ID": "still", "ORDER LINE ID": "9", "FWD SETTLED AMT": 900.0, "NET SETTLEMENT": 900.0}])
+    raw = raw.with_columns(pl.col("STORE ORDER ID").replace("twice2", "twice"))
+    head = ["ORDER DATE", "ORDER ID", "SKU", "PAYMENT STATUS", "PAID ON", "NET RECEIVED"]
+    day, sku = date(2026, 12, 11), "SKU1"
+    from edots.workings.core.xlsx import write_sheets
+    path = write_sheets(tmp_path / "m.xlsx", [("ORDERS", head, [
+        [OLD.date(), "later", sku, "PAID", day, 790.0], [OLD.date(), "never", sku, "UNPAID", None, None], [OLD.date(), "twice", sku, "PAID", day, 790.0],
+        [OLD.date(), "twice", sku, "UNPAID", None, None], [OLD.date(), "before", sku, "PAID", date(2026, 12, 10), 790.0],
+        [OLD.date(), "extra", sku, "PAID", day, 800.0], [OLD.date(), "still", sku, "PAID", day, 900.0]])])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    was = problems(rec)
+    assert was == {**dict.fromkeys(("later", "never", "twice", "before", "unsaid"), "Not paid"), "extra": recon.EXTRA, "still": recon.EXTRA}
+    assert recon.settled_since(rec, report.paid_right(path)) == 2
+    assert problems(rec) == {k: v for k, v in was.items() if k not in ("later", "extra")}
+    now = {r["ORDER ID"]: r for r in rec.lines.to_dicts()}
+    assert (now["later"]["RECEIVED"], now["later"]["SHOULD GET"], now["later"]["DIFFERENCE"], now["later"]["PAY DATE"]) == (790.0, 790.0, 0.0, day)
+    assert (now["extra"]["RECEIVED"], now["extra"]["DIFFERENCE"]) == (800.0, 0.0)
+    assert "later" not in rec.claims["ORDER ID"].to_list() + rec.too_late["ORDER ID"].to_list() and not now["later"]["ESTIMATED"]
+    assert rec.lines.height == raw.height
+
+
+def test_every_order_is_in_one_column_of_the_summary():
+    raw = myntra([{"STORE ORDER ID": o, "ORDER LINE ID": o, "FINAL STATUS": s} for o, s in
+                  (("1", "Delivered"), ("2", "Customer Return"), ("3", "RTO"), ("4", "Cancelled"), ("5", "In Transit"))])
+    s = recon.summary(recon.reconcile("MYNTRA", raw, TODAY)).row(0, named=True)
+    assert s["IN TRANSIT"] == 1 and s["ORDERS"] == s["DELIVERED"] + s["RETURN + RTO"] + s["CANCELLED"] + s["IN TRANSIT"] == 5
