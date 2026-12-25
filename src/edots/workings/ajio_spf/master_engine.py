@@ -838,10 +838,35 @@ def saved_values(path):
     return out
 
 
+def worked_out(workbook):
+    """{sheet title: {"A1": value}} of the master's own formulas, worked out from its cells as they stand now."""
+    out, records, worked, index = {}, [], [], None
+    for sheet in master_sheets(workbook):
+        rows = sheet.iter_rows(values_only=True)
+        column_of = {str(h): i for i, h in enumerate(next(rows, ())) if h is not None}
+        index = index or column_of
+        if not {"AGE (DAYS)", "CLAIM STATUS", SUMMARY_ACCOUNT_HEADER, SUMMARY_AMOUNT_HEADER} <= set(column_of) or set(column_of) != set(index):
+            return {}
+        cells = out[sheet.title] = {}
+        for number, row in enumerate(rows, start=2):
+            now = computed_values(lambda header, row=row: row[column_of[header]] if header in column_of else None)
+            cells.update({f"{get_column_letter(column_of[h] + 1)}{number}": v for h, v in now.items() if h in column_of})
+            records.append(row if column_of == index else [row[column_of[h]] for h in index])
+            worked.append(now)
+    if records and SUMMARY_SHEET in workbook.sheetnames:
+        out[SUMMARY_SHEET] = write_summary(Workbook(), index, records, index, worked)[1]
+    return out
+
+
 def resave(workbook, path):
     """workbook.save(path) for a master opened with openpyxl (the bot log, pickups, tickets typed
-    in): openpyxl drops every formula's saved value, so they are read first and put back."""
+    in): openpyxl drops every formula's saved value, so they are read first and put back. The master's own ones are worked out again:
+    what was just written changes them (a pickup its CLAIM STATUS, a ticket the SUMMARY), and a phone or a preview shows the saved
+    value, not Excel's (25 Dec 2026: 16 rows said the state before the day's pickups)."""
     kept = saved_values(path)
+    for title, cells in worked_out(workbook).items():
+        had = kept.get(title, {})
+        had.update({ref: value for ref, value in cells.items() if ref in had})
     workbook.save(path)
     store_values(path, kept)
 

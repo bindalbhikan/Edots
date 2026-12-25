@@ -1,5 +1,7 @@
 """AJIO SPF: a return with Return QTY 0 was called off, so no parcel exists (25 Dec 2026: 6 of them stood as ELIGIBLE)."""
-from datetime import date
+from datetime import date, timedelta
+
+from openpyxl import Workbook, load_workbook
 
 from edots.workings.ajio_spf import claims
 from edots.workings.ajio_spf import master_engine as e
@@ -32,3 +34,40 @@ def test_the_master_says_the_same():
     assert [status(q) for q in (0, "0", 1, "", None)] == ["NON ELIGIBLE", "NON ELIGIBLE", "ELIGIBLE", "ELIGIBLE", "ELIGIBLE"]
     for proof in ({"Return Status": "RETURN_CREATED"}, {"Delivery Challan No": "DC1"}, {"IC REVERSE": -417.63}):
         assert e.computed_values(_row(0, **proof).get, TODAY)["CLAIM STATUS"] == "ELIGIBLE"
+
+
+def test_the_saved_values_follow_what_is_written_later(tmp_path):
+    """A pickup or a ticket written after the master was built changes CLAIM STATUS and the SUMMARY: the saved values too."""
+    head = ["POB ID", "RETURN ORDER NUMBER", "Return Created Date", "Return Status", "3PL Delivery Status", "Return Delivered Date",
+            "Delivery Challan Date", "Delivery Challan No", "Return QTY", "FWD B2B Invoice Amt", "OMSGURU STATUS", "MANUAL RETURN STATUS",
+            "G4 PAYMENT", "IC REVERSE", "TICKET ID", "COURIER PICKUP", "RETURN MONTH", "AGE (DAYS)", "CLAIM STATUS", "CLAIM TYPE",
+            "FINAL RETURN STATUS"]
+    column = {h: i for i, h in enumerate(head)}
+    made = date.today() - timedelta(days=70)
+    rows = [["PO1", f"RT{n}", made, *[None] * 5, 1, 500, *[None] * 11] for n in (1, 2)]
+    path = tmp_path / "m.xlsx"
+    wb = Workbook()
+    wb.active.title = e.SHEET
+    wb.active.append(head)
+    ws = wb.create_sheet(e.TRANSIT_SHEET)
+    ws.append(head)
+    for n, row in enumerate(rows, start=2):
+        ws.append(row)
+        for h, formula in e.computed_formulas(column, n).items():
+            ws.cell(n, column[h] + 1, formula)
+    worked = [e.computed_values(dict(zip(head, row)).get) for row in rows]
+    _, totals = e.write_summary(wb, column, rows, column, worked)
+    wb.save(path)
+    e.store_values(path, {e.TRANSIT_SHEET: {f"S{n}": w["CLAIM STATUS"] for n, w in enumerate(worked, start=2)}, e.SUMMARY_SHEET: totals})
+
+    def seen():
+        book = load_workbook(path, data_only=True)
+        total = {book[e.SUMMARY_SHEET].cell(1, c.column).value: c.value for c in book[e.SUMMARY_SHEET][book[e.SUMMARY_SHEET].max_row]}
+        return [book[e.TRANSIT_SHEET][f"S{n}"].value for n in (2, 3)], total["ELIGIBLE CLAIMS"], total["CLAIM DONE"]
+
+    assert seen() == (["ELIGIBLE", "ELIGIBLE"], 2, 0)
+    book = load_workbook(path)
+    book[e.TRANSIT_SHEET].cell(2, column["COURIER PICKUP"] + 1, "NOT PICKED UP")
+    book[e.TRANSIT_SHEET].cell(3, column["TICKET ID"] + 1, "123")
+    e.resave(book, path)
+    assert seen() == (["NON ELIGIBLE", "ELIGIBLE"], 0, 1)

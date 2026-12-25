@@ -32,6 +32,8 @@ Return Created Date month otherwise; SUMMARY's months match on it (until 24 Nov 
 A paid return (G4, Payment Done) is still claimed (`claims.py`); only a received one is not. A return in transit with Return QTY 0, no
 Return Status, no challan and no IC was called off, so no parcel exists: NON ELIGIBLE, never a ticket (`claims.no_piece`, 25 Dec 2026: 6
 stood as ELIGIBLE). A 0 with any of these is a real return (10 in transit that day) and stays claimable.
+The values saved with the formulas (what a phone or a Drive preview shows) are worked out again after the pickups and the tickets are written
+(`master_engine.resave`).
 
 **What counts as open** (25 Dec 2026, `claims.where`; dashboard and Telegram): a return not received is one of four. *Delivered
 per AJIO, not with us* (the RETURN DELIVERED sheet; the same pieces as `return-recon`'s AJIO list) and *on its way* are open.
