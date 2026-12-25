@@ -73,18 +73,17 @@ def flipkart_open(live: list[dict], known: list[dict], start: date) -> list[dict
     """Seller Hub's own list of fines (portals/flipkart.py fines) -> penalty rows of the ones not in a payment report yet.
 
     `known`: the penalty rows from the payment reports. The list is used only when it agrees with them: every fine they took
-    for a day from `start` on has to be in it with the same amount. Raises otherwise."""
+    or gave back for a day from `start` on has to be in it with the same amount and sign. Raises otherwise."""
     rows = [_row(_day(x["transactionDate"]), "FLIPKART", "", FINE, float(x["penalty"]), x["transactionId"],
                  f"Fine of {_day(x['transactionDate'])}, {OPEN}") for x in live]
-    listed = {r["REFERENCE"]: r["AMOUNT"] for r in rows}
-    paid = {r["REFERENCE"]: r["AMOUNT"] for r in known if r["PORTAL"] == "FLIPKART" and r["KIND"] == FINE and r["AMOUNT"] > 0
-            and OPEN not in r["TEXT"] and (day := _day(r["TEXT"].removeprefix("Fine of "))) and day >= start}
+    listed = {(r["REFERENCE"], r["AMOUNT"]) for r in rows}
+    settled = [r for r in known if r["PORTAL"] == "FLIPKART" and r["KIND"] == FINE and OPEN not in r["TEXT"]]
+    paid = {(r["REFERENCE"], r["AMOUNT"]) for r in settled if (day := _day(r["TEXT"].removeprefix("Fine of "))) and day >= start}
     if not paid:
         raise ValueError("no settled fine to check Seller Hub's list against, so this month's fines are not shown")
-    wrong = [k for k, amount in paid.items() if k not in listed or abs(listed[k] - amount) > 0.01]
-    if wrong:
+    if wrong := paid - listed:
         raise ValueError(f"Seller Hub's list does not agree with the payment reports on {len(wrong)} of {len(paid)} fines, so this month's fines are not shown")
-    done = {r["REFERENCE"] for r in known if r["PORTAL"] == "FLIPKART" and r["KIND"] == FINE and OPEN not in r["TEXT"]}
+    done = {r["REFERENCE"] for r in settled}
     return [r for r in rows if r["REFERENCE"] not in done]
 
 

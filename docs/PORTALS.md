@@ -127,10 +127,11 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   (batchType `SID`, brandId + brand), status in `GET /malekith/schmidt/v1/batch?batchType=SID`, file `GET /malekith/lockjaw/v1/resources/{resourceId}`.
   Seconds, at times 13 minutes; a second one for the same brand within 30 minutes: HTTP 422. It has both stores' stock.
 * SPF tickets (list, detail, comment, create) — used by the AJIO SPF bot.
-* Announcements (`notices`, 25 Dec 2026): `GET /malekith/mantis/newsfeed/v1/story?page&size&user=B2C&category=<comma list>`, pages from 0; the
-  categories are `defaultMargins[].category` of `GET /malekith/nickfury/v1/sellers/profiles` (`result.sellers[]`). Full text: `.../message/{id}`.
+* Announcements (`notices`, 25 Dec 2026): `GET /malekith/mantis/newsfeed/v1/story?page&size&user&category=<comma list>`, pages from 0; the
+  categories are `defaultMargins[].category` of `GET /malekith/nickfury/v1/sellers/profiles` (`result.sellers[]`), `user` is `B2B_AND_B2C`, `B2B` or `B2C` by its `vendorBusinessDetails[0].businessModel`. Full text: `.../message/{id}`.
   `story/update` and POST / DELETE on `story` change them: never called.
-* Seller score (`notices`): `GET /malekith/vision/v1/dashboard/sellerRating/{pob}/count?phase=1`, header `businessModel: B2C`; phase = how many
+* Seller score (`notices`): `GET /malekith/vision/v1/dashboard/sellerRating/{pob}/count?phase=1`, header `businessModel: B2C`; the pob is an
+  `id` of `GET /malekith/nickfury/v1/sellers/{profile id}/work-places?workPlaceType=POB&page=0&size=100` (`content[]`; the ids of the settings gave HTTP 400); phase = how many
   months ago the 26th to 25th cycle ended. `totalScore`, `rtsBreachPercent`, `pickUpBreachPercent`, `cancelPercent`, `returnPercent`, `totalSellerOrders`.
 * **A write is never sent twice** (12 Dec 2026): a ticket, comment or attachment POST / PUT is tried again only when
   it never reached AJIO (connect error / connect timeout, `http.resend_on`). After a 5xx or a read timeout AJIO may

@@ -9,6 +9,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 NOTICE_COLS = ["DATE", "PORTAL", "ACCOUNT", "ID", "TITLE", "TEXT", "PRIORITY", "EXPIRES", "FIRST SEEN"]
 STANDING_COLS = ["DAY", "PORTAL", "ACCOUNT", "MEASURE", "VALUE", "BETTER"]
 RATING_COLS = ["ACCOUNT", "STYLE ID", "RATING", "RATINGS", "DAY", "RATING BEFORE", "DAY BEFORE"]
+REPORT_READY = re.compile(r"\bis generated\s*$", re.I)
 TIERS = ["wood", "bronze", "silver", "gold", "diamond", "platinum"]      # Flipkart's, lowest first
 DROP, FEW, BASE_DAYS = 0.2, 10, 30     # a style's rating fell: by this much, with this many ratings, against a month ago
 
@@ -56,7 +57,9 @@ def ajio_announcements(rows: list[dict], today: date) -> list[dict]:
 
 
 def flipkart_notifications(rows: list[dict], today: date) -> list[dict]:
-    """Flipkart's notifications (portals/flipkart.py) -> NOTICES rows; it calls its urgent ones priority 0."""
+    """Flipkart's notifications (portals/flipkart.py) -> NOTICES rows; it calls its urgent ones priority 0. "Orders is
+    generated" only says that a report we asked for is ready: left out."""
+    rows = [r for r in rows if not REPORT_READY.search(r["requestJson"].get("title") or "")]
     return [_notice("FLIPKART", r["notificationDetailId"], r["startDate"], r["requestJson"].get("title"),
                     r["requestJson"].get("notificationFragment"), "HIGH" if str(r.get("priority")) == "0" else "", today) for r in rows]
 

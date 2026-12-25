@@ -152,11 +152,13 @@ def _portals(monkeypatch, tmp_path, ajio):
         def seller_tier(self): return {"tier": "gold"}
         def tier_metrics(self): return {}
         def notifications(self): return [{"notificationDetailId": 5, "startDate": 1798070400000, "priority": 0,
-                                          "requestJson": {"title": "Pickup slots", "notificationFragment": "New <b>slots</b>"}}]
+                                          "requestJson": {"title": "Pickup slots", "notificationFragment": "New <b>slots</b>"}},
+                                         {"notificationDetailId": 6, "startDate": 1798070400000, "requestJson": {"title": "Orders is generated"}}]
         def fines(self, start, end): return []
 
     class Ajio:
         def announcements(self): return [{"id": "s1", "subject": "Label size", "fromDate": "2026-12-20T10:00:00", "shortDesc": "<p>New size</p>"}]
+        def stores(self): return [{"id": "P1", "storeName": "One"}, {"id": "P2", "businessModel": "B2B"}]
         def seller_score(self, pob): return {"totalScore": 80, "totalSellerOrders": 9, "cancelPercent": 0}
 
     class Srm:
@@ -176,7 +178,6 @@ def _portals(monkeypatch, tmp_path, ajio):
     monkeypatch.setattr(pl.clients, "flipkart", Flipkart)
     monkeypatch.setattr(pl.clients, "srm", Srm)
     monkeypatch.setattr(pl.clients, "ajio", Ajio)
-    monkeypatch.setenv("AJIO_POB_IDS", "P1")
     monkeypatch.setattr(pl.money, "flipkart_open", lambda live, known, start: [])
     monkeypatch.setattr(pl, "agent_folder", lambda *a, **k: Folder())
     monkeypatch.setattr(pl, "output_dir", lambda bot: tmp_path / "..")
@@ -201,6 +202,7 @@ def test_two_runs_then_a_failed_source_keeps_what_was_known(monkeypatch, tmp_pat
     assert {(x["portal"], x["title"], x["priority"], x["new"]) for x in pushed[0][1]["notices"]} >= {
         ("FLIPKART", "Pickup slots", "HIGH", True), ("AJIO", "Label size", "", False)}
     assert {(s["measure"], s["value"]) for s in pushed[0][1]["standing"] if s["portal"] == "AJIO"} == {("Score", "80"), ("Cancelled quantity %", "0")}
+    assert "Orders is generated" not in str(pushed[0][1])
     assert "New deductions" not in sent[0] and pushed[0][0] == "notices"          # the first run lists nothing as new
     assert pushed[0][1]["months"][-1]["portals"]["AJIO"]["taken"] == 500
     lines.append(_ledger("ZK", "OrderCancel Chg", "250", "25.12.2026", "9"))
@@ -218,12 +220,12 @@ def _fine(no, day, amount):
 
 def test_flipkart_open_fines_only_when_the_list_agrees_with_the_payment_reports():
     row = lambda no, day, amount, of: dict(zip(money.COLS, (day, "FLIPKART", "", money.FINE, amount, no, f"Fine of {of}")))  # noqa: E731
-    known = [row("t1", date(2026, 11, 20), 40.0, "2026-11-17"), row("t1", date(2026, 11, 27), -40.0, "2026-11-17"), row("t0", date(2026, 9, 4), 9.0, "2026-09-01")]
-    start = date(2026, 10, 1)
-    (one,) = money.flipkart_open([_fine("t1", "2026-11-17", 40), _fine("t2", "2026-12-09", 25)], known, start)
+    known = [row("t1", date(2026, 11, 20), 40.0, "2026-11-17"), row("t3", date(2026, 11, 27), -40.0, "2026-11-19"), row("t0", date(2026, 9, 4), 9.0, "2026-09-01")]
+    start, back = date(2026, 10, 1), [_fine("t3", "2026-11-19", -40)]
+    (one,) = money.flipkart_open([*back, _fine("t1", "2026-11-17", 40), _fine("t2", "2026-12-09", 25)], known, start)
     assert (one["REFERENCE"], one["AMOUNT"], one["DATE"]) == ("t2", 25.0, date(2026, 12, 9)) and money.OPEN in one["TEXT"]
-    assert money.flipkart_open([_fine("t1", "2026-11-17", 40), _fine("t2", "2026-12-09", 25)], [*known, one], start) == [one]
-    for live in ([_fine("t2", "2026-12-09", 25)], [_fine("t1", "2026-11-17", 41)]):
+    assert money.flipkart_open([*back, _fine("t1", "2026-11-17", 40), _fine("t2", "2026-12-09", 25)], [*known, one], start) == [one]
+    for live in ([*back, _fine("t2", "2026-12-09", 25)], [*back, _fine("t1", "2026-11-17", 41)], [_fine("t1", "2026-11-17", 40), _fine("t3", "2026-11-19", 40)]):
         with pytest.raises(ValueError, match="does not agree"):
             money.flipkart_open(live, known, start)
     with pytest.raises(ValueError, match="no settled fine"):
@@ -279,10 +281,11 @@ def test_the_portal_calls_only_read(monkeypatch):
     from edots.workings.portals import ajio, flipkart
     monkeypatch.setattr("edots.core.http.json_of", lambda r: r.json())
     a = ajio.AjioClient("u", "p")
-    asked, get = _answers(a, [{"result": {"sellers": [{"additionalInfo": {"tenant": "AJIO"}, "defaultMargins": [{"category": ["A", "B"]}, {"category": ["B"]}]}]}},
+    asked, get = _answers(a, [{"result": {"sellers": [{"additionalInfo": {"tenant": "AJIO"}, "defaultMargins": [{"category": ["A", "B"]}, {"category": ["B"]}],
+                                                       "vendorBusinessDetails": [{"businessModel": ["B2B", "B2C"]}]}]}},
                               {"result": [{"id": 1, "subject": "S", "fromDate": "2026-12-01"}]}, {"result": {"totalScore": 5}}])
     monkeypatch.setattr(a, "_req", lambda method, path, **kw: get(method, path, params=kw["params"]))
-    assert [x["id"] for x in a.announcements()] == [1] and asked[1][1]["category"] == "A,B"
+    assert [x["id"] for x in a.announcements()] == [1] and (asked[1][1]["category"], asked[1][1]["user"]) == ("A,B", "B2B_AND_B2C")
     assert a.seller_score("P1") == {"totalScore": 5} and asked[2] == ("/malekith/vision/v1/dashboard/sellerRating/P1/count", {"phase": 1})
     f = flipkart.FlipkartClient("u", "p")
     card = lambda no: {"notificationDetailId": no, "startDate": 1, "requestJson": {"title": "T"}}  # noqa: E731

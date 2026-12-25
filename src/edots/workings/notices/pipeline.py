@@ -162,14 +162,13 @@ class Run:
         log.info("%s %s: %d notices read, %d new", portal, account, len(rows), len(fresh))
 
     def ajio_portal(self) -> None:
-        from ..portals.ajio import pob_ids, store_name
         aj = clients.ajio()
 
         def score():
-            pobs = pob_ids()
-            got = {pob: st.ajio_measures(aj.seller_score(pob)) for pob in pobs}
-            for pob, measures in got.items():
-                self.measures("AJIO", (store_name(pob) or pob) if len(pobs) > 1 else "", measures)
+            stores = [s for s in aj.stores() if s.get("businessModel") != "B2B"]
+            got = {str(s.get("storeName") or s["id"]): st.ajio_measures(aj.seller_score(s["id"])) for s in stores}
+            for name, measures in got.items():
+                self.measures("AJIO", name if len(got) > 1 else "", measures)
             if not any(got.values()):
                 self.notes.append("AJIO: no store had orders in the last score cycle")
         self.attempt("AJIO announcements", lambda: self.announced("AJIO", "", st.ajio_announcements(aj.announcements(), self.today)))
@@ -177,6 +176,8 @@ class Run:
 
     def flipkart_portal(self) -> None:
         fk = clients.flipkart()
+        # the reading of 25 Dec 2026 still kept the "report is ready" ones
+        self.book["NOTICES"] = [r for r in self.book["NOTICES"] if not (r["PORTAL"] == "FLIPKART" and st.REPORT_READY.search(r["TITLE"]))]
 
         def fines():
             """The months whose payment report is not there yet; it takes their place when it comes."""
@@ -271,9 +272,10 @@ def open_notices(rows: list[dict], today: date) -> list[dict]:
         day = r["DATE"] or r["FIRST SEEN"]
         if (r["EXPIRES"] and r["EXPIRES"] < today) or day < today - timedelta(days=60):
             continue
-        x = out.setdefault((r["PORTAL"], r["TITLE"], day), {"portal": r["PORTAL"], "accounts": [], "date": day, "title": r["TITLE"],
+        x = out.setdefault((r["PORTAL"], r["TITLE"], r["TEXT"], day), {"portal": r["PORTAL"], "accounts": [], "date": day, "title": r["TITLE"],
                            "text": r["TEXT"], "priority": r["PRIORITY"], "expires": r["EXPIRES"], "seen": r["FIRST SEEN"]})
-        x["accounts"].append(r["ACCOUNT"])
+        if r["ACCOUNT"] not in x["accounts"]:
+            x["accounts"].append(r["ACCOUNT"])
         x["seen"] = min(x["seen"], r["FIRST SEEN"])
     return sorted(out.values(), key=lambda r: r["date"], reverse=True)
 

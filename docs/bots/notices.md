@@ -19,8 +19,9 @@ nothing on a portal and raises no claim.
   transfers are not penalties.
 * Flipkart: the Fines sheet, and the product cancellation fee of the orders.
 * Flipkart's fines not settled yet are shown only when Seller Hub's list agrees with the payment reports: every fine of the last
-  88 days that was paid has to be in it with the same amount. Else the run says so and shows none. They stand on their own day;
+  88 days that was settled (taken or given back) has to be in it with the same amount. Else the run says so and shows none. They stand on their own day;
   the month's payment report takes their place.
+* Flipkart's "... is generated" notifications (a report we asked for is ready) are left out.
 * A portal's announcements are not called new at its first reading.
 * Myntra: non-order deductions other than SPF and FM reimbursements. `SplitNOD...` lines carry no reason: they are
   "Unexplained deduction", listed apart and outside the penalty totals.
