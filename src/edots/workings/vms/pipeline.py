@@ -205,7 +205,7 @@ def probe() -> int:
     """Temporary: what VMS itself holds for the days without a scan."""
     from collections import Counter
 
-    from ..core import http
+    from edots.core import http
     from .vms import BASE, VmsClient
     v = VmsClient(env("VMS_USERNAME"), env("VMS_PASSWORD"))
     v.login()
@@ -229,7 +229,11 @@ def probe() -> int:
 
 
 def run(args) -> int:
-    return probe()
+    try:
+        return probe()
+    except Exception as exc:  # noqa: BLE001
+        log.info("PROBE failed: %s", exc)
+        return 0
     if args.snapshot:
         return run_snapshot(args)
     return _run(args)
