@@ -10,13 +10,15 @@ import { answering, can, decide, mayConnect, runAgain, useCatalog, useChanges, u
 import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
 import { dockChat, useChatDocked, useConnect, useOpen } from '../lib/open.ts';
+import { PORTALS } from '../lib/pages.ts';
+import { numbersOf } from '../lib/portals.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Approval, Phone, Run, Workspace } from '../lib/types.ts';
-import { Block, Facts, Row } from '../ui/blocks.tsx';
+import { Block, Facts, Group, Row, Tile } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
 import { Button, IconButton, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
-import { DayInNumbers } from './day.tsx';
+import { DayInNumbers, SaleAndStock } from './day.tsx';
 import { Thread } from './thread.tsx';
 
 /** What needs the owner, for the page and for the count in the tab's title. */
@@ -52,6 +54,7 @@ export function Today() {
             </Block>
             <DayInNumbers now={now} marks={marks} />
             <Figures now={now} />
+            <SaleAndStock now={now} />
             <Row slim><Latest ws={ws} now={now} /><Coming marks={marks} now={now} /></Row>
           </>
         )}
@@ -118,13 +121,21 @@ function Approve({ a, ws, now }: { a: Approval; ws: Workspace; now: number }) {
   );
 }
 
+/** The figures of all portals together, then each portal with its own. */
 function Figures({ now }: { now: number }) {
-  const numbers = useNumbers(), list = numbers.data ? headlines(numbers.data) : [], fresh = numbers.data ? freshness(latest(numbers.data), now) : null;
+  const numbers = useNumbers(), n = numbers.data, fresh = n ? freshness(latest(n), now) : null;
+  const each = useMemo(() => (n ? PORTALS.map((a) => ({ a, list: headlines(numbersOf(n, a.portal!), a.portal).filter((h) => h.top) })).filter((p) => p.list.length) : []), [n]), all = n ? headlines(n).filter((h) => h.top) : [];
   if (numbers.fetchStatus === 'idle' && numbers.isPending) return null;
   return (
-    <Block title="The numbers" sub="Each working brings its own after its run" end={fresh ? <p className="fresh">{fresh.text}</p> : undefined}>
-      {!numbers.data ? <Pending query={numbers} what="the numbers" /> : list.length ? <Facts across={3} label="The numbers in short" of={list.map(({ topic, ...h }) => ({ ...h, to: topic ? `/numbers/${topic}` : undefined }))} /> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}
-    </Block>
+    <Group title="The numbers, portal by portal" sub="Press one to see more" end={fresh ? <p className="fresh">{fresh.text}</p> : undefined}>
+      {!n ? <Pending query={numbers} what="the numbers" /> : all.length || each.length ? <>
+        {all.length ? <Block title="All portals together"><Facts label="All portals together, in short" of={all} /></Block> : null}
+        <div className="portals">{each.map(({ a, list }) => (
+          <Block key={a.id} title={<><Tile of={a.portal!} />{a.label}</>} end={<Link href={`/${a.id}`} aria-label={`Open ${a.label}`}>Open</Link>}>
+            <ul className="lines">{list.map((h) => <li key={h.key}><Link href={h.to} className="row-link figure"><span className="stack"><strong>{h.label}</strong><small className="quiet">{h.note}</small></span><b>{h.value}</b></Link></li>)}</ul>
+          </Block>
+        ))}</div></> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}
+    </Group>
   );
 }
 const latest = (n: object) => Object.values(n).map((v) => (v as { published_at?: string } | null)?.published_at).filter((x): x is string => Boolean(x)).sort().at(-1);

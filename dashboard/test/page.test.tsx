@@ -6,6 +6,7 @@ import { App } from '../web/app.tsx';
 import { answer, freshLogins, github, numbers, owner, workspace } from '../web/dev/mock.ts';
 import { madeUpPhone, putPhone } from '../web/dev/phone.ts';
 import { client } from '../web/lib/data.ts';
+import { AREAS, MOVED, pathOf } from '../web/lib/pages.ts';
 import type { User } from '../web/lib/types.ts';
 
 // the afternoon of one Wednesday, whatever the real hour: the sample day's runs are always there
@@ -55,10 +56,10 @@ describe('the morning brief', () => {
     cleanup(); client.clear();
     instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), brief: { ...(numbers() as any).brief, published_at: '2026-12-22T10:02:00' } } } : undefined);
     open();
-    await screen.findByRole('heading', { name: 'The numbers' });
+    await screen.findByRole('heading', { name: 'The numbers, portal by portal' });
     expect(screen.queryByRole('region', { name: 'Morning brief' })).toBeNull();
   });
-  test('Sign out is beside the name and on the phone\'s More page', async () => {
+  test('Sign out is beside the name and on the phone\'s Menu page', async () => {
     open('/more');
     expect((await screen.findAllByRole('button', { name: 'Sign out' })).length).toBe(2);
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[1]); });
@@ -138,7 +139,8 @@ describe('the door', () => {
     as(null, true);
     open('/workings');
     expect(await screen.findByText('Units a day in', { exact: false })).toBeTruthy();
-    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Numbers', 'Sign in']);
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Myntra', 'Flipkart', 'AJIO', 'Other portals', 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Sign in']);
+    expect(location.pathname).toBe('/sale');
     expect(new Set(sent.map((s) => s.path))).toEqual(new Set(['/api/session', '/api/data']));
   });
   test('someone without a role waits', async () => {
@@ -151,7 +153,7 @@ describe('the door', () => {
     as({ permissions: ['app.access', 'reports.read', 'workflows.read', 'schedule.read'] });
     open('/workings');
     await screen.findByRole('heading', { name: 'Daily sale' });
-    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', 'Numbers', 'Workings', 'Schedule', 'Settings']);
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', 'Myntra', 'Flipkart', 'AJIO', 'Other portals', 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Workings', 'Schedule', 'Settings']);
     expect(screen.queryByRole('button', { name: /^Run / })).toBeNull();
     fireEvent.click(rail().getByText('Schedule'));
     await screen.findByRole('heading', { name: '10:00 AM' });
@@ -161,8 +163,8 @@ describe('the door', () => {
 });
 
 test('every page and panel opens without an error, with one title and a name on every control', async () => {
-  const pages = ['/', '/numbers/sale', '/numbers/orders', '/numbers/vms', '/numbers/ajio-tat', '/numbers/ajio-spf', '/numbers/myntra-spf', '/numbers/returns', '/numbers/payments', '/numbers/bank', '/numbers/ads', '/numbers/notices', '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
-    ...['you', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
+  const pages = ['/', ...AREAS.flatMap((a) => a.parts.map((p) => pathOf(a, p))), '/workings', '/schedule', '/changes', '/more', '/?ask=1', '/?run=5000', '/?working=sale', '/?working=nothing',
+    ...['you', 'github', 'alone', 'model', 'keys', 'memory', 'people', 'roles', 'phones', 'connections', 'activity'].map((p) => `/settings/${p}`)];
   for (const at of pages) {
     open(at);
     await waitFor(() => { expect(screen.queryAllByRole('status', { hidden: true }).filter((s) => /^Loading/.test(s.textContent || ''))).toEqual([]); expect(document.querySelectorAll('h1')).toHaveLength(1); }, { timeout: 3000 });
@@ -555,13 +557,13 @@ describe('a portal login', () => {
 
 test('the count of an earlier day is never shown as today', async () => {
   instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), sale_today: { at: '2026-11-26T06:40:12', gross: { MYNTRA: 20 } } } } : undefined);
-  open('/numbers/sale');
+  open('/sale');
   await screen.findByRole('heading', { name: /^Channels/ });
   expect(screen.queryByRole('heading', { name: 'Today so far' })).toBeNull();
 });
 
 test('a figure that is not known is a dash and a star, never a zero', async () => {
-  open('/numbers/sale');
+  open('/sale');
   const today = (await screen.findByRole('heading', { name: 'Today so far' })).closest('section')!;
   expect(within(today).getByText('Meesho').closest('div')!.textContent).toBe('Meesho—');
   const month = screen.getByRole('heading', { name: /^Channels/ }).closest('section')!;
@@ -572,7 +574,7 @@ describe('the numbers add up on the page itself', () => {
   const figures = (row: Element) => [...row.querySelectorAll('td')].slice(1).map((td) => Number(td.textContent!.replace(/[,₹%*]/g, '')));
   const block = async (name: RegExp) => (await screen.findByRole('heading', { name })).closest('section')!;
   test('AJIO TAT: every column of the chart is the orders of its day, with the parcels nobody timed', async () => {
-    open('/numbers/ajio-tat');
+    open('/ajio/pickups');
     const chart = await block(/^Handed over in time/);
     await press('Show table', within(chart));
     const rows = [...chart.querySelectorAll('tbody tr')].map(figures);
@@ -580,28 +582,28 @@ describe('the numbers add up on the page itself', () => {
     for (const row of rows) expect(row.slice(0, -1).reduce((a, b) => a + b, 0)).toBe(row.at(-1));
   });
   test('AJIO SPF: the open returns without an age have a line of their own', async () => {
-    open('/numbers/ajio-spf');
+    open('/ajio/claims');
     const ages = await block(/^Open returns, by age/), all = [...ages.querySelectorAll('tbody tr')].map((r) => Number(r.querySelectorAll('td')[2].textContent!.replace(/,/g, '')));
     expect(all.reduce((a, b) => a + b, 0)).toBe(numbers().ajio_spf!.open);
     expect(within(ages).getByText('Cancelled, or no date')).toBeTruthy();
   });
   test('Returns: the accounts of a portal, then the portal, and everything together at the end', async () => {
-    open('/numbers/returns');
+    open('/returns');
     const table = await block(/^Return rate by portal/);
     expect([...table.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['Myntra MAIN', 'Myntra DBCC', 'Myntra FMCC', 'Myntra EXIM', 'Myntra, all accounts', 'Flipkart', 'AJIO', 'All portals']);
     expect([...(await block(/^States$/)).querySelectorAll('tbody tr')].at(-1)!.firstElementChild!.textContent).toBe('Not given');
   });
   test('Penalties: a portal not read is a dash, and a deduction without a reason is no penalty', async () => {
-    open('/numbers/notices');
+    open('/money/penalties');
     const table = await block(/^Penalties, month by month/), now = table.querySelector('tbody tr')!;
-    expect([...now.querySelectorAll('td')].slice(1).map((td) => td.textContent)).toEqual(['₹230', '—', '₹0*']);
+    expect([...now.querySelectorAll('td')].slice(1).map((td) => td.textContent)).toEqual(['₹0*', '—', '₹230']);
     expect(within(await block(/^Every penalty$/)).queryByText(/Unexplained/)).toBeNull();
     expect(within(await block(/^Deductions without a reason$/)).getByText('₹2,400')).toBeTruthy();
     expect(screen.getByText(/Not read in the last run: Myntra EXIM/)).toBeTruthy();
-    expect(within(await block(/^How the portals rate us$/)).getByText('silver, worse')).toBeTruthy();
+    expect(within(await block(/^How we are rated$/)).getByText('silver, worse')).toBeTruthy();
   });
   test('Stuck orders: the steps add up to the total, and a step shows only its own orders', async () => {
-    open('/numbers/orders');
+    open('/orders');
     const recon = numbers().order_recon!, table = await block(/^Where they are stuck/);
     const total = [...table.querySelectorAll('tbody tr.sum td.n')].at(-1)!;
     expect(Number(total.textContent!.replace(/,/g, ''))).toBe(recon.steps.reduce((a, s) => a + s.n, 0));
@@ -609,34 +611,48 @@ describe('the numbers add up on the page itself', () => {
     const list = screen.getByRole('table', { name: 'Stuck orders' });
     expect([...list.querySelectorAll('tbody tr')].every((r) => r.textContent!.includes('Return to warehouse'))).toBe(true);
   });
-  test('Payments: the fee check of the picked portal; AJIO, which has no rate, is never called right or wrong', async () => {
-    open('/numbers/payments');
+  test('Payments: the fee check of a portal; AJIO, which has no rate, is never called right or wrong', async () => {
+    open('/myntra/payments');
     await screen.findByRole('heading', { name: 'Fees Myntra charged' });
     expect(within(await block(/^Orders charged more$/)).getByText('No order was charged more.')).toBeTruthy();
     const months = screen.getByRole('table', { name: 'Myntra fees by order month' });
     expect(months.querySelector('tbody tr')!.lastElementChild!.textContent).toBe('—');
-    await press('AJIO');
+    cleanup();
+    open('/ajio/payments');
     await screen.findByRole('heading', { name: 'Fees AJIO charged' });
     expect(screen.queryByText('Orders charged more')).toBeNull();
     expect(screen.getByText(/No calculator has AJIO's rate/)).toBeTruthy();
   });
-  test('Payments: the claims still in time come first, with their last date; what is past it is apart, and AJIO has no such date', async () => {
-    open('/numbers/payments');
+  test('Money to claim: every portal beside the others with its nearest last date, what is past it is apart, and AJIO has no such date', async () => {
+    open('/money');
     const table = await screen.findByRole('table', { name: 'Money to claim, by portal' }), due = numbers().claims_due!;
     const cells = (portal: string) => [...within(table).getByText(portal).closest('tr')!.cells].map((c) => c.textContent);
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
     expect(cells('Myntra')[1]).toBe(String(due.portals[0].count));
     expect(cells('Myntra')[4]).toBe('₹61,200');
     expect(cells('AJIO').slice(3, 5)).toEqual(['—', '—']);
+    expect(within(table).getByRole('link', { name: 'Flipkart' }).getAttribute('href')).toBe('/flipkart/payments');
+  });
+  test('Payments: the claims still in time come first, and the monthly list repeats none of them', async () => {
+    open('/myntra/payments');
     const list = await screen.findByRole('table', { name: 'Myntra claims in time' });
     expect(within(list).getAllByText('today').length).toBe(4);
     expect(screen.getByText(/Not read in the last run: Myntra DBCC/)).toBeTruthy();
-    // the monthly list repeats none of them: only orders with no known last date
+    expect(screen.getByText(/seem to belong to a payout that is not in the payment reports/)).toBeTruthy();
+    // the monthly list: only orders with no known last date
     expect(screen.getByRole('table', { name: 'Orders to claim' }).textContent).not.toContain('Last date');
-    await press('AJIO');
+    cleanup();
+    open('/ajio/payments');
+    await screen.findByRole('table', { name: 'Orders to claim' });
     expect(screen.queryByRole('table', { name: /claims in time/ })).toBeNull();
+    cleanup();
+    open('/flipkart/payments');
+    expect(await screen.findByText(/the amount of 4 is not known/)).toBeTruthy();
+    expect(screen.queryByText(/seem to belong to a payout/)).toBeNull();
+    expect(screen.getByRole('link', { name: /Open the claim file/ })).toBeTruthy();
   });
   test('Bank match: a portal with no whole payment report shows a dash, never 0, and the total is the bank file\'s', async () => {
-    open('/numbers/bank');
+    open('/money/bank');
     const table = await screen.findByRole('table', { name: 'Bank match by portal' }), cells = (portal: string) => [...within(table).getByText(portal).closest('tr')!.cells].map((c) => c.textContent);
     expect(cells('AJIO').slice(1, 5)).toEqual(['—', '—', '—', '—']);
     expect(cells('Myntra')[4]).toBe('₹18,250');
@@ -646,21 +662,26 @@ describe('the numbers add up on the page itself', () => {
     expect(within(check).getByText('₹18,250.40')).toBeTruthy();
     expect(within(check).getByText('Voucher 118')).toBeTruthy();
   });
-  test('Orders master: the summary of each portal made so far, its months add up to the total, and every year has its file', async () => {
-    open('/numbers/orders-master');
+  test('Whole year: the summary of a portal, its months add up to the total, and every year has its file', async () => {
+    open('/myntra/year');
     const table = await screen.findByRole('table', { name: 'Orders by month' }), own = numbers().orders_master_myntra!;
     const cells = (row: string) => [...within(table).getByText(row).closest('tr')!.cells].map((c) => Number(c.textContent!.replace(/\D/g, '')));
     expect(cells('Total orders').slice(1)).toEqual([own.rows[0].total, ...own.rows[0].values]);
     expect(cells('Total orders')[1]).toBe(['Cancelled before dispatch', 'RTO', 'Delivered', 'Customer return', 'In transit'].reduce((a, r) => a + cells(r)[1], 0));
     expect(screen.getByRole('link', { name: 'Orders master 2025-26' }).getAttribute('href')).toBe(own.files[1].file);
     expect(within(screen.getByRole('table', { name: 'Profit / loss by month' })).getByText('Total loss').closest('tr')!.textContent).toContain('-');
-    expect(screen.queryByRole('button', { name: 'Flipkart' })).toBeNull();          // not made yet: not there, never 0
     expect(screen.getByText(/Myntra DBCC: only the saved months/)).toBeTruthy();
-    await press('AJIO');
+    cleanup();
+    open('/ajio/year');
+    await screen.findByRole('table', { name: 'Orders by month' });
     expect(screen.queryByText(/Myntra DBCC: only the saved months/)).toBeNull();
+    cleanup();
+    open('/flipkart/year');                                                         // not made yet: it says so, never 0
+    expect(await screen.findByText(/^No numbers yet/)).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
   test('a long list opens in place, whole', async () => {
-    open('/numbers/vms');
+    open('/myntra/videos');
     const list = await screen.findByRole('list', { name: 'Orders without a video' });
     expect(list.children).toHaveLength(24);
     await press('Show all 234');
@@ -758,13 +779,50 @@ describe('in the app on a phone', () => {
   });
 });
 
-test('payments: the money to claim of each portal, a missing payout apart from it, an unknown amount marked', async () => {
-  open('/numbers/payments');
-  const all = await screen.findByRole('table', { name: 'Money to claim, by portal' });
-  expect(within(all).getAllByRole('row')).toHaveLength(4);
-  expect(screen.getByText(/seem to belong to a payout that is not in the payment reports/)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Flipkart' }));
-  expect(screen.queryByText(/seem to belong to a payout/)).toBeNull();
-  expect(screen.getByText(/the amount of 4 is not known/)).toBeTruthy();
-  expect(screen.getByRole('link', { name: /Open the claim file/ })).toBeTruthy();
+describe('portal by portal', () => {
+  test('a portal\'s first page says what each part is for, leads to it, and marks the one that failed', async () => {
+    open('/myntra');
+    const parts = within(await screen.findByRole('list', { name: /^Parts of Myntra/ })), area = AREAS.find((a) => a.id === 'myntra')!;
+    expect(parts.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([...area.parts.slice(1).map((p) => `/myntra/${p.id}`), '/settings/connections']);
+    for (const p of area.parts.slice(1)) expect(parts.getByText(p.about)).toBeTruthy();
+    const card = (name: string) => within(parts.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('a')!);
+    expect(card('Orders').getByText('28')).toBeTruthy();
+    expect(card('Ads').getByLabelText('Something failed here')).toBeTruthy();
+    expect(card('Sale').queryByLabelText('Something failed here')).toBeNull();
+  });
+  test('a page of one portal shows nothing of another', async () => {
+    for (const [at, table] of [['/flipkart/orders', 'Stuck orders'], ['/flipkart', 'The day so far']]) {
+      open(at);
+      const own = await screen.findByRole('table', { name: table });
+      expect(own.textContent).toContain('Flipkart');
+      expect(own.textContent).not.toMatch(/Myntra|AJIO|Meesho/);
+      cleanup();
+    }
+  });
+  test('its workings are only its own, and the login that ended is on its first page', async () => {
+    open('/ajio/workings');
+    const works = await screen.findByRole('table', { name: 'Only for AJIO' }), own = workspace().workflows.filter((w) => w.name.startsWith('AJIO - '));
+    expect(works.querySelectorAll('tbody tr')).toHaveLength(own.length);
+    cleanup();
+    open('/myntra');
+    expect((await screen.findByRole('heading', { name: /^Portal logins/ })).closest('a')!.textContent).toMatch(/signed out/);
+  });
+  test('every address of before leads to its page, and one that never was to the first', async () => {
+    for (const [before, now] of [...Object.entries(MOVED), ['', '/sale'], ['nothing', '/sale']]) {
+      open(`/numbers/${before}`);
+      await screen.findByRole('heading', { level: 1 });
+      expect(location.pathname, before).toBe(now);
+      cleanup();
+    }
+    open('/myntra/nothing');
+    await screen.findByRole('heading', { level: 1, name: 'Myntra' });
+    expect(location.pathname).toBe('/myntra');
+  });
+  test('Today shows each portal with its own figures', async () => {
+    open();
+    const mine = within(await screen.findByRole('region', { name: 'AJIO' }));
+    expect(mine.getByRole('link', { name: 'Open AJIO' }).getAttribute('href')).toBe('/ajio');
+    expect(mine.getByText('Returns still open')).toBeTruthy();
+    expect(mine.queryByText('Spent on ads this month')).toBeNull();
+  });
 });

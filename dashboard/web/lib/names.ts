@@ -1,7 +1,7 @@
 // Names in plain words. Workflows are called "Myntra - Courier OTP": the part before the dash is their group.
 import type { Action, Field, Working } from './types.ts';
 
-export const GROUPS = ['Myntra', 'AJIO', 'Flipkart', 'OMSGuru', 'Reports', 'Ops', 'Agent', 'Dev'];
+export const GROUPS = ['Myntra', 'Flipkart', 'AJIO', 'OMSGuru', 'Reports', 'Ops', 'Agent', 'Dev'];
 const TITLES: Record<string, string> = { Ops: 'Daily work', Agent: 'The agent', Dev: 'Behind the scenes' };
 export const groupOf = (name: string) => { const at = name.indexOf(' - '); return at < 0 ? 'Ops' : name.slice(0, at); };
 export const groupTitle = (group: string) => TITLES[group] || group;

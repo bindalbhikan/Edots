@@ -9,7 +9,9 @@ import { NEEDS, before, stoppedBy } from '../web/lib/connect.ts';
 import addon from '../web/public/connect/manifest.json' with { type: 'json' };
 import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
 import { aboutOf, askFor, calm, inputsOf, noteText, plainName } from '../web/lib/names.ts';
+import { AREAS, MOVED, pathOf } from '../web/lib/pages.ts';
 import { onePerPhone } from '../web/lib/phones.ts';
+import { PORTAL_IDS, numbersOf, portalOf, toClaim } from '../web/lib/portals.ts';
 import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
 import type { Action, LoginState, Phone, PhoneAgent, Slot, Workspace } from '../web/lib/types.ts';
 
@@ -170,6 +172,47 @@ describe('the headline figures', () => {
   });
 });
 
+describe('one portal out of all numbers', () => {
+  const n = numbers(now), of = Object.fromEntries(PORTAL_IDS.map((id) => [id, numbersOf(n, id)])), sum = (all: (number | null | undefined)[]) => all.reduce<number>((a, b) => a + (b ?? 0), 0);
+  test('a channel belongs to one portal; one nobody knows is among the others', () => {
+    expect(['MYNTRA', 'Myntra DBCC', 'SJIT', 'Flipkart', 'FBF', 'AJIO API', 'Meesho', 'Amazon FLEX', 'Something new'].map(portalOf)).toEqual(['myntra', 'myntra', 'myntra', 'flipkart', 'flipkart', 'ajio', 'other', 'other', 'other']);
+  });
+  test('nothing in it names another portal', () => {
+    const names: Record<string, RegExp> = { myntra: /flipkart|\bfbf\b|ajio|meesho|nykaa|amazon/i, flipkart: /myntra|\bsjit\b|ajio|meesho|nykaa|amazon/i, ajio: /myntra|\bsjit\b|flipkart|\bfbf\b|meesho|nykaa|amazon/i, other: /myntra|\bsjit\b|flipkart|\bfbf\b|ajio/i };
+    // a note may name two portals at once, and how a run went is said on the tab it belongs to
+    const words = (v: unknown, at = ''): string[] => (typeof v === 'string' ? [`${at}: ${v}`] : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'notes' || k.startsWith('run_') ? [] : [`${at}.${k}`, ...words(x, `${at}.${k}`)])) : []);
+    for (const id of PORTAL_IDS) {
+      const own = Object.fromEntries(Object.entries(of[id]).filter(([, v]) => v !== null));
+      expect(words(own).filter((w) => names[id].test(w)), id).toEqual([]);
+    }
+  });
+  test('the portals add up to the whole', () => {
+    const each = (f: (x: typeof n) => number | null | undefined) => sum(PORTAL_IDS.map((id) => f(of[id])));
+    for (const d of n.sale!.days.slice(-5)) expect(each((x) => sum(Object.values(x.sale?.days.find((y) => y.date === d.date)?.gross || {})))).toBe(sum(Object.values(d.gross)));
+    expect(each((x) => x.order_recon?.stuck)).toBe(n.order_recon!.stuck);
+    expect(each((x) => sum((x.return_recon?.portals || []).map((p) => p.missing)))).toBe(sum(n.return_recon!.portals.map((p) => p.missing)));
+    expect(each((x) => sum((x.day?.sale.rows || []).map((r) => r.now)))).toBe(sum(n.day!.sale.rows.map((r) => r.now)));
+    expect(each((x) => toClaim(x)?.count)).toBe(toClaim(n)!.count);
+  });
+  test('what is known only for all portals together is not known for one, never 0', () => {
+    expect(of.myntra.day!.sale.cancelled).toBeNull();
+    expect(of.other.listings).toMatchObject({ failed: null, unmanaged: null });
+    expect(of.myntra.stock).toBeNull();
+    // a day a channel was not read stays unknown
+    const day = { ...n, sale: { ...n.sale!, channels: ['MYNTRA', 'MEESHO'], days: [{ date: '2026-12-22', gross: { MYNTRA: 5, MEESHO: null } }] } };
+    expect(numbersOf(day, 'other').sale!.days).toEqual([{ date: '2026-12-22', gross: { MEESHO: null } }]);
+    // the list of stuck orders is cut: how many are new in one portal is not known then
+    expect(numbersOf({ ...n, order_recon: { ...n.order_recon!, orders: n.order_recon!.orders.slice(0, 5) } }, 'myntra').order_recon!.new).toBeNull();
+  });
+});
+
+test('every figure, hint and old address leads to a page that is there', () => {
+  const n = numbers(now), there = new Set(AREAS.flatMap((a) => a.parts.map((p) => pathOf(a, p))));
+  const to = [...headlines(n), ...PORTAL_IDS.flatMap((id) => headlines(numbersOf(n, id), id))].map((h) => h.to).concat(Object.values(MOVED), [n, ...PORTAL_IDS.map((id) => numbersOf(n, id))].flatMap((x, i) => insights(x, i ? PORTAL_IDS[i - 1] : undefined).flatMap((w) => w.to || [])));
+  expect(to.length).toBeGreaterThan(40);
+  expect(to.filter((t) => !there.has(t) && !/^\/(workings|settings|changes)/.test(t))).toEqual([]);
+});
+
 test('a claim without a known order amount has no value, not ₹0', () => {
   expect(worth({ count: 4, value: 0, valued: 0 })).toBe('—');
   expect(worth({ count: 4, value: 0 })).toBe('—');
@@ -178,7 +221,7 @@ test('a claim without a known order amount has no value, not ₹0', () => {
 });
 
 describe('the box', () => {
-  const pages = [{ to: '/numbers/returns', label: 'Returns', words: 'return rate' }];
+  const pages = [{ to: '/returns', label: 'Returns', words: 'return rate' }];
   const ask = (text: string, more = {}) => commandsFor(text, { workings: workspace(now).workflows, pages, mayRun: true, mayChange: true, mayAsk: true, ...more }).map((c) => `${c.kind}: ${c.label}`);
   test('a question always comes first; a working or page is offered when its name is typed', () => {
     expect(ask('run vms')).toEqual(['ask: run vms', 'run: Run Myntra VMS report']);

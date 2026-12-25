@@ -7,8 +7,8 @@ By hand: `/claimsdue`, or `/claimsdue dry` for a trial that sends and saves noth
 with the monthly business report, so most of those weeks were over before anyone saw the order.
 
 **Result**: only what can still be claimed: `AGENT WORK/CLAIMS TO RAISE/CLAIMS TO RAISE.xlsx` (the same file every day, sheets MYNTRA and FLIPKART,
-the nearest last date first), a Telegram message with that Excel when there is something to claim, and Numbers > Payments on the
-dashboard. Nothing is sent to a portal.
+the nearest last date first), a Telegram message with that Excel when there is something to claim, and Money > To claim and each portal's Payments on
+the dashboard. Nothing is sent to a portal.
 
 ## The last date
 

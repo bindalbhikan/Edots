@@ -32,7 +32,7 @@ one return. A Flipkart order and its items share the first 16 digits.
 | WAITING FOR GRN | delivered in the last `RETURN_RECON_GRACE_DAYS` (3) days | WAITING |
 
 **Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the four sheets above), one Telegram message with the list
-as Excel, and the dashboard's Numbers > Not received (key `return_recon`: the figures per portal and the latest 300 rows). VALUE is the sale value where
+as Excel, and the dashboard's Returns > Not received, and each portal's own (key `return_recon`: the figures per portal and the latest 300 rows). VALUE is the sale value where
 known (Flipkart: the saved OMSGURU REPORT months); not known is empty, never 0, and the total says for how many pieces it is known.
 
 **Open rows stay open**: a row its source no longer shows (older than the window, or the source failed) is read back from the last workbook

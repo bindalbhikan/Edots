@@ -1,7 +1,9 @@
 // How eDots behaves and who may use it. Every part is its own address: /settings/people.
 import { Link } from 'wouter';
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { useMe } from '../../lib/data.ts';
+import { grouped } from '../../lib/format.ts';
 import { settingsFor } from '../../lib/pages.ts';
 import { Group, PageHead } from '../../ui/blocks.tsx';
 import { Strip } from '../../ui/kit.tsx';
@@ -20,7 +22,7 @@ export function Settings({ part }: { part?: string }) {
     <div className="page">
       <PageHead title="Settings" />
       <div className="settings">
-        <Strip label="Settings" at={here.id}>{parts.map((p) => <Link key={p.id} href={`/settings/${p.id}`} aria-current={p === here ? 'page' : undefined}>{p.label}</Link>)}</Strip>
+        <Strip label="Settings" at={here.id}>{[...grouped(parts, (p) => p.group)].map(([name, of]) => <Fragment key={name}><h2>{name}</h2>{of.map((p) => <Link key={p.id} href={`/settings/${p.id}`} aria-current={p === here ? 'page' : undefined}>{p.label}</Link>)}</Fragment>)}</Strip>
         <Group title={here.label} sub={here.about}><View key={here.id} /></Group>
       </div>
     </div>

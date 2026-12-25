@@ -5,7 +5,7 @@ bank file and no payment report changed since the last result, it ends at once a
 `/bankmatch dry` for a trial that sends and saves nothing.
 
 **Result** (owner, 24 Dec 2026: "compare what each portal says it paid with your Tally bank file"): `AGENT WORK/BANK REMIDANCE/OUTPUT/BANK
-MATCH.xlsx` (the same file every run), a short Telegram message with that Excel, and the dashboard's Numbers > Bank match. It only reads:
+MATCH.xlsx` (the same file every run), a short Telegram message with that Excel, and the dashboard's Money > Bank match. It only reads:
 no portal is asked for anything, and the owner's files in INPUT are never changed.
 
 ## Sources

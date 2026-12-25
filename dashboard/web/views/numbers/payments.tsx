@@ -1,9 +1,11 @@
 import { ExternalLink } from 'lucide-react';
-import { useState } from 'react';
-import { day, dayStart, list, monthOf, num, plural, rupees } from '../../lib/format.ts';
-import type { ClaimsDue, Fees, Owed, Recon } from '../../lib/types.ts';
-import { Block, Facts, None, Row, Table, useMore } from '../../ui/blocks.tsx';
-import { Note, Picks } from '../../ui/kit.tsx';
+import { Link } from 'wouter';
+import { day, dayStart, list, monthOf, monthTitle, num, plural, rupees } from '../../lib/format.ts';
+import type { BankMatch, ClaimsDue, Fees, MyntraPayment, Owed, Recon } from '../../lib/types.ts';
+import { Block, Facts, Group, None, Row, Table, useMore } from '../../ui/blocks.tsx';
+import type { Head } from '../../ui/blocks.tsx';
+import { Note } from '../../ui/kit.tsx';
+import { BankOfPortal } from './bank.tsx';
 import { FeeCheck } from './fees.tsx';
 import { Fresh } from './parts.tsx';
 
@@ -13,24 +15,59 @@ const name = (r: Recon) => NAMES[r.portal] || r.portal;
 const money = (o: Owed) => `${rupees(o.amount)}${o.amount !== null && o.valued < o.count ? '*' : ''}`;
 const known = (o: Owed) => (o.valued < o.count ? `, the amount of ${num(o.count - o.valued)} is not known` : '');
 
-/** What each portal still owes, from the monthly payment reconciliation. Nothing here is sent to a portal. */
-export function PaymentsPage({ of, fees, due }: { of: Recon[]; fees: Fees[]; due: ClaimsDue | null }) {
-  const [picked, setPicked] = useState(''), r = of.find((x) => x.portal === picked) || of[0], f = fees.find((x) => x.portal === r.portal);
-  const now = (x: Recon) => due?.portals.find((p) => p.portal === x.portal), days = of.find((x) => x.window)?.window;
+/** The amount and the count the daily list gives, else the monthly reconciliation. */
+const dailyOf = (due: ClaimsDue | null, portal: string) => due?.portals.find((p) => p.portal === portal);
+
+/** What every portal still owes, side by side; each line leads to its own page. Nothing here is sent to a portal. */
+export function MoneyPage({ of, fees, due }: { of: Recon[]; fees: Fees[]; due: ClaimsDue | null }) {
+  const days = of.find((x) => x.window)?.window, at = (portal: string) => `/${portal.toLowerCase()}/payments`;
   return (
     <>
       <Block title="Money to claim, by portal" sub={days ? `Orders not paid, short paid or charged too much. Myntra and Flipkart take a claim within ${days} days of the settlement` : 'Orders not paid, short paid or charged too much, once their payment is due'}>
         <Table label="Money to claim, by portal"><thead><tr><th>Portal</th><th className="n">Orders</th><th className="n">To claim now</th><th>Nearest last date</th><th className="n">Too late</th><th className="n">Payout to check</th><th>Payments read up to</th></tr></thead>
-          <tbody>{of.map((x) => { const d = now(x), to = d ? d.paid_to : x.paid_to; return (
-            <tr key={x.portal}><td><strong>{name(x)}</strong></td><td className="n">{num(d ? d.count : x.claim.count)}</td><td className="n"><strong>{d ? rupees(d.amount) : money(x.claim)}</strong></td><td>{d?.first ? day(d.first) : '—'}</td>
+          <tbody>{of.map((x) => { const d = dailyOf(due, x.portal), to = d ? d.paid_to : x.paid_to; return (
+            <tr key={x.portal}><td><Link href={at(x.portal)}><strong>{name(x)}</strong></Link></td><td className="n">{num(d ? d.count : x.claim.count)}</td><td className="n"><strong>{d ? rupees(d.amount) : money(x.claim)}</strong></td><td>{d?.first ? day(d.first) : '—'}</td>
               <td className="n">{x.window && x.late ? money(x.late) : '—'}</td><td className="n">{money(x.missing)}</td><td className="quiet">{to ? day(to) : '—'}</td></tr>); })}</tbody></Table>
-        {of.some((x) => x.claim.valued < x.claim.count || x.missing.valued < x.missing.count) ? <p className="under">* The amount of some orders is not known. It is missing here.</p> : null}
+        {of.some((x) => [dailyOf(due, x.portal) ? undefined : x.claim, x.window ? x.late : undefined, x.missing].some((o) => o && money(o).endsWith('*'))) ? <p className="under">* The amount of some orders is not known. It is missing here.</p> : null}
+        <p className="under">Press a portal to see its orders, the claim file and its fees.</p>
       </Block>
-      <div className="filters"><Picks label="Portal" of={of.map((x) => ({ value: x.portal, label: name(x) }))} picked={r.portal} pick={setPicked} /><Fresh at={r.published_at} monthly /></div>
-      {due && r.window ? <ClaimNow key={`due ${r.portal}`} due={due} portal={r.portal} name={name(r)} /> : null}
-      <OnePortal key={r.portal} r={r} daily={Boolean(now(r))} />
-      {f ? <FeeCheck key={`fees ${f.portal}`} f={f} name={name(r)} /> : null}
+      {fees.length ? <Block title="Fees they charged" sub="On paid orders, against the rate your calculator had on the order's day">
+        <Table label="Fees by portal"><thead><tr><th>Portal</th><th className="n">Orders checked</th><th className="n">Charged more</th><th className="n">Amount</th></tr></thead>
+          <tbody>{fees.map((f) => <tr key={f.portal}><td><Link href={at(f.portal)}><strong>{NAMES[f.portal] || f.portal}</strong></Link>{f.judged ? null : <span className="quiet">, no rate in any calculator</span>}</td><td className="n">{f.judged ? num(f.checked) : '—'}</td><td className="n">{f.judged ? num(f.over.count) : '—'}</td><td className="n">{f.judged ? rupees(f.over.amount) : '—'}</td></tr>)}</tbody></Table>
+      </Block> : null}
     </>
+  );
+}
+
+/** One portal: what it owes and until when, the monthly reconciliation, its fees, and its payouts against the bank. */
+export function PaymentsPage({ r, fees, due, bank, paid, title }: { r?: Recon; fees?: Fees; due: ClaimsDue | null; bank: BankMatch | null; paid: MyntraPayment | null; title: string }) {
+  const KEY = title.toUpperCase(), d = dailyOf(due, KEY);
+  return (
+    <>
+      {r || d ? <Facts label={`${title} payments in short`} of={[
+        { label: 'To claim now', value: d ? rupees(d.amount) : money(r!.claim), note: plural(d ? d.count : r!.claim.count, 'order') },
+        { label: 'Nearest last date', value: d?.first ? day(d.first) : '—', note: r && !r.window ? `${title} gives no last date` : 'After it, the portal takes no claim' },
+        { label: 'Too late to claim', value: r?.window && r.late ? money(r.late) : '—', note: r?.window && r.late ? `${plural(r.late.count, 'order')}, over ${r.window} days since the settlement` : undefined },
+        { label: 'Payout to check', value: r ? money(r.missing) : '—', note: r?.missing.count ? 'Not in the payment reports' : undefined },
+      ]} /> : null}
+      {due && (r?.window || d || Object.keys(due.failed).length) ? <ClaimNow due={due} portal={KEY} name={title} /> : null}
+      {r ? <Group title="The monthly reconciliation" sub="Every order against what was paid for it" end={<Fresh at={r.published_at} monthly />}><OnePortal r={r} daily={Boolean(d)} /></Group> : null}
+      {fees ? <FeeCheck f={fees} name={title} /> : null}
+      {bank || paid ? <Row>
+        {bank ? <BankOfPortal key="bank" w={paid ? 7 : 12} b={bank} /> : null}
+        {paid ? <Paid key="paid" w={bank ? 5 : 12} p={paid} name={title} /> : null}
+      </Row> : null}
+    </>
+  );
+}
+function Paid({ p, name }: { p: MyntraPayment; name: string } & Partial<Head>) {
+  const all = Object.entries(p.accounts), failed = Object.keys(p.failed);
+  return (
+    <Block title={`Paid by ${name} in ${monthTitle(p.month)}`} sub="As each account's payment report says">
+      <Table label={`Paid by ${name}, by account`}><thead><tr><th>Account</th><th className="n">Paid</th></tr></thead>
+        <tbody>{all.map(([k, x]) => <tr key={k}><td>{k}</td><td className="n">{rupees(x.total)}</td></tr>)}{failed.map((k) => <tr key={k}><td>{k}, not read</td><td className="n">—</td></tr>)}
+          <tr className="sum"><td>Total</td><td className="n">{rupees(all.reduce((a, [, x]) => a + x.total, 0))}{failed.length ? '*' : ''}</td></tr></tbody></Table>
+    </Block>
   );
 }
 
@@ -60,7 +97,7 @@ function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
     <>
       {r.missing.count ? <Note tone="warn"><p><strong>{plural(r.missing.count, 'order')} ({money(r.missing)}) seem to belong to a payout that is not in the payment reports.</strong> Look for it in the portal and in the bank before asking for these.</p>
         <details><summary>Delivered on these days</summary>{r.missing.days.map((d) => <p key={`${d.account} ${d.day}`}>{d.account ? `${d.account}, ` : ''}{day(d.day)} {d.day.slice(0, 4)}: {plural(d.count, 'order')}, {rupees(d.amount)}</p>)}</details></Note> : null}
-      <Facts across={3} label={`${name(r)} payments in short`} of={[
+      <Facts across={3} label={`${name(r)} reconciliation in short`} of={[
         { label: daily ? 'To claim, last date not known' : 'To claim', value: money(claim), note: `${plural(claim.count, 'order')}${known(claim)}` },
         r.window && r.late ? { label: 'Too late to claim', value: money(r.late), note: `${plural(r.late.count, 'order')}, over ${r.window} days since the settlement` }
           : { label: 'Of these, the amount is an estimate', value: num(r.claim.estimated), note: 'Not paid, so worked out from what similar orders got' },

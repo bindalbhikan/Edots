@@ -1,10 +1,10 @@
 // The orders stuck between two steps on their way from the portal to the money (the working order-recon).
 import { useState } from 'react';
-import { day, num, plural } from '../../lib/format.ts';
-import type { OrderRecon } from '../../lib/types.ts';
-import { Block, Facts, None, Row, Table, useMore } from '../../ui/blocks.tsx';
+import { day, num, percent, plural, rate, when } from '../../lib/format.ts';
+import type { FlipkartTat, MyntraTat, OrderRecon } from '../../lib/types.ts';
+import { Block, Facts, Group, None, Row, Table, useMore } from '../../ui/blocks.tsx';
 import { SearchBox } from '../../ui/kit.tsx';
-import { BarTable, CopyList, Notes } from './parts.tsx';
+import { BarTable, CopyList, Fresh, Notes } from './parts.tsx';
 
 const ALL = 'All';
 
@@ -18,7 +18,7 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
     <>
       <Facts label="Stuck orders in short" across={3} of={[
         { label: 'Stuck orders', value: num(recon.stuck), note: `Orders since ${day(recon.from)}: ${plural(recon.parcels, 'parcel')} followed` },
-        { label: 'New today', value: num(recon.new), note: 'Not on the list before' },
+        { label: 'New today', value: num(recon.new), note: recon.new === null ? 'Not known' : 'Not on the list before' },
         { label: 'Most are stuck at', value: worst?.n ? worst.step : '—', note: worst?.n ? plural(worst.n, 'order') : 'Nothing is stuck' },
       ]} />
       <Row>
@@ -30,15 +30,15 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
             <tbody>{used.length ? used.map((i) => <tr key={i}><td>{steps[i].step}</td><td>{steps[i].todo}</td></tr>) : <None of={2}>Nothing is stuck.</None>}</tbody></Table>
         </Block>
       </Row>
-      <Block title="Where they are stuck" sub="By channel; a step with no stuck order is left out">
+      {recon.channels.length > 1 ? <Block title="Where they are stuck" sub="By channel; a step with no stuck order is left out">
         <Table label="Stuck orders by channel and step"><thead><tr><th>Channel</th>{used.map((i) => <th key={i} className="n">{steps[i].step}</th>)}<th className="n">All</th></tr></thead>
           <tbody>{channels.length ? channels.map((c) => <tr key={c.channel}><td>{c.channel}</td>{used.map((i) => <td key={i} className="n">{num(c.n[i])}</td>)}<td className="n"><strong>{num(c.all)}</strong></td></tr>) : <None of={used.length + 2}>Nothing is stuck.</None>}
             {channels.length ? <tr className="sum"><td>Total</td>{used.map((i) => <td key={i} className="n">{num(steps[i].n)}</td>)}<td className="n">{num(recon.stuck)}</td></tr> : null}</tbody></Table>
-      </Block>
+      </Block> : null}
       <Block title={plural(recon.stuck, 'stuck order')} sub={orders.length < recon.stuck ? 'The oldest of each step. All of them are in ORDER RECON.xlsx on Drive.' : 'The longest stuck first, step by step'} end={<CopyList of={list.map((o) => o.awb || o.order)} what={list.every((o) => o.awb) ? 'AWBs' : 'AWBs or order ids'} />}>
         <div className="filters">
           <select className="input input-small" aria-label="Stuck at" value={step} onChange={(e) => setStep(e.target.value)}><option value={ALL}>Every step</option>{used.map((i) => <option key={i} value={i}>{steps[i].step}</option>)}</select>
-          <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel}>{c.channel}</option>)}</select>
+          {channels.length > 1 ? <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel}>{c.channel}</option>)}</select> : null}
           <SearchBox label="Find an order, AWB or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <Table label="Stuck orders"><thead><tr><th>Order</th><th>AWB</th><th>SKU</th><th>Channel</th><th>Stuck at</th><th>Status</th><th className="n">Since</th><th className="n">Days</th></tr></thead>
           <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{o.channel}</td><td>{steps[o.step].step}</td><td>{o.status || '—'}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
@@ -47,3 +47,30 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
     </>
   );
 }
+
+/** How the orders of Myntra left: in time, late by us, or late by the courier (the working myntra-tat). */
+export const MyntraCouriers = ({ t }: { t: MyntraTat }) => (
+  <Group title="Did they leave in time?" sub={`Orders of ${day(t.from)} to ${day(t.to)}`} end={<Fresh at={t.published_at} />}>
+    <Facts label="Myntra orders that left in time, in short" across={3} of={[
+      { label: 'Left late', value: percent(rate(t.late, t.orders)), note: `${num(t.late)} of ${plural(t.orders, 'order')}` },
+      { label: 'Packed late by us', value: num(t.ours) },
+      { label: 'Picked up late by the courier', value: num(t.late - t.ours) },
+    ]} />
+    {t.couriers.length ? <Block title="Courier by courier" sub="The most orders first">
+      <Table label="Myntra couriers"><thead><tr><th>Courier</th><th className="n">Orders</th><th className="n">Late</th><th className="n">Share</th><th className="n">By us</th><th className="n">By the courier</th></tr></thead>
+        <tbody>{[...t.couriers].sort((a, b) => b.orders - a.orders).map((c) => <tr key={c.courier}><td>{c.courier}</td><td className="n">{num(c.orders)}</td><td className="n">{num(c.late)}</td><td className="n"><strong>{percent(rate(c.late, c.orders))}</strong></td><td className="n">{num(c.ours)}</td><td className="n">{num(c.late - c.ours)}</td></tr>)}</tbody></Table>
+      {t.notes?.length ? <p className="under">{t.notes.join('. ')}.</p> : null}
+    </Block> : null}
+  </Group>
+);
+/** The same for Flipkart (the working flipkart-tat): it knows the parcels that still wait, not who was late. */
+export const FlipkartPickups = ({ t }: { t: FlipkartTat }) => (
+  <Group title="Did they leave in time?" sub={`As of ${when(t.at)}`} end={<Fresh at={t.published_at || t.at} />}>
+    <Facts label="Flipkart orders that left in time, in short" of={[
+      { label: 'Left in time', value: percent(t.tat_pct), note: `Of ${plural(t.orders, 'order')}` },
+      { label: 'Past their pickup time', value: num(t.waiting), note: 'Ask the courier for the pickup' },
+      { label: 'Not processed', value: num(t.not_processed), note: 'Pack them first' },
+      { label: 'Could not be looked up', value: num(t.failed) },
+    ]} />
+  </Group>
+);

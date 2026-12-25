@@ -13,7 +13,7 @@ beside it, never instead. On a phone, "Add to Home screen" makes it open like an
 | Who | How | Sees |
 |---|---|---|
 | a person | the eDots app's **username and password** (`docs/apps/app-api.md`); stays signed in until 30 days without a visit | what their role allows; the app API checks every single request |
-| a Telegram chat | "Numbers only" of `/dashboard` (10 minutes, once), then 30 days on that device | the numbers only |
+| a Telegram chat | "Numbers only" of `/dashboard` (10 minutes, once), then 30 days on that device | the numbers only (Portals and All portals together) |
 
 A new account waits until an administrator gives it a role (Settings > People), the same as in the app.
 
@@ -24,14 +24,32 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 
 ## The pages
 
+**Portal by portal** (owner, 25 Dec 2026: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what").
+The menu has three groups, and every page says in one line what it is for:
+
+- **Portals**: Myntra, Flipkart, AJIO, Other portals. All of one portal is in its own place, on tabs with the same names and in the
+  same order everywhere (Overview, Sale, Orders, Returns, Not received, SPF claims, Payments, Penalties, Whole year, Workings ...; a
+  portal has only the tabs it needs). Nothing of another portal is ever on them.
+- **All portals together**: Sale, Stuck orders, Returns, Money (To claim, Bank match, GST, Penalties), Stock (Running out, What to make).
+  To compare the portals, or what belongs to none of them.
+- **eDots**: Workings, Schedule, Changes, Settings.
+
+On a phone the bar has Today, Myntra, Flipkart, AJIO and **Menu**: every page with what it is for. The bar of tabs is always in
+capitals (owner, 24 Dec 2026). Menu, tabs, their words and their one line: `web/lib/pages.ts`, nowhere else.
+
 | Page | What it is for |
 |---|---|
-| **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start and has not run since (a run that was run again keeps its planned time), a login that ended), the headline numbers, and one conversation with eDots, typed or spoken. Its close button gives the page the whole width; the device remembers that, and Ask eDots or `Ctrl K` brings it back. Then the numbers of the day (`views/day.tsx`): the morning brief, **The day so far** (sale up to now against last week's same hours, orders due and late; **Refresh** reads them anew in about 3 minutes, `docs/bots/sla.md`; the block and its button are always there: from midnight to the day's first run it says that today's orders are not read yet and when they come, never yesterday's figures), **Worth a look** (what stands out, by the rules in `lib/insights.ts`; a rule without its figures says nothing), the channels' month against the last one, and the styles running out of stock |
-| **Numbers** | what each working brought: sale, stuck orders (`order-recon`), the orders master (the yearly summary of each portal by month with its workbooks, `orders-master`), VMS, AJIO TAT, AJIO SPF, Myntra SPF, returns, payments (what each portal still owes, the claims still in time with their last date (`claims-due`, daily) and those too late, a payout missing from its reports, the orders and the claim file, and the fees it charged against the calculator's rates), the bank match (each payout against the Tally bank file, `bank-match`), GST (taxable value, GST, TCS and TDS a portal, the files still missing), the reorder list, returns not received, ads, penalties and notices. A figure that is not known is a dash, and a total without it carries a star; never 0. Two months are compared only over the days and channels known in both |
+| **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start and has not run since (a run that was run again keeps its planned time), a login that ended), and one conversation with eDots, typed or spoken. Its close button gives the page the whole width; the device remembers that, and Ask eDots or `Ctrl K` brings it back. Then the numbers of the day (`views/day.tsx`): the morning brief, **The day so far** (sale up to now against last week's same hours, orders due and late; **Refresh** reads them anew in about 3 minutes, `docs/bots/sla.md`; the block and its button are always there: from midnight to the day's first run it says that today's orders are not read yet and when they come, never yesterday's figures), **Worth a look** (what stands out, by the rules in `lib/insights.ts`; a rule without its figures says nothing), the headline numbers of all portals together and then of each portal, the channels' month against the last one, and the styles running out of stock |
+| **A portal** | Its **Overview** has a card for each part: what it is for, its main figure, a mark when its last run failed; then the portal's logins, its day so far and what stands out on it. Its tabs show what each working brought for this portal: sale, stuck orders (`order-recon`) with how late they leave, packing videos (Myntra), pickups (AJIO), returns, returns not received, SPF claims, payments (what it still owes, the claims still in time with their last date (`claims-due`, daily) and those too late, a payout missing from its reports, the orders and the claim file, the fees it charged against the calculator's rates, what it paid and its payouts in the bank), ads, penalties and ratings, the whole year by month with its workbooks (`orders-master`), and its own workings |
+| **All portals together** | the same numbers side by side, and what has no portal: the bank match (each payout against the Tally bank file, `bank-match`), GST (taxable value, GST, TCS and TDS a portal, the files still missing), stock and the reorder list |
 | **Workings** | every working with its last run; Run opens its settings (dates, accounts, dry run), its start times and last runs. A run shows its steps live, why it failed, and Stop / Run again / Ask for a fix |
 | **Schedule** | every automatic start, India time: pause, resume, move to another of the worker's trigger times |
 | **Changes** | say what should be different; eDots builds it, tests it and shows it here. Below |
 | **Settings** | your look; **this phone** (only in the app, `edots-app.md`); this dashboard's address (with a Copy button) and password; what may start **without asking**; model and its order; keys; GitHub keys; memory; people; roles; phones; connections; activity (who did what) |
+
+A figure that is not known is a dash, and a total without it carries a star; never 0. Two months are compared only over the days
+and channels known in both. What a working knows only for all portals together (today's cancelled orders, a list it cut) is not
+known for one portal. The addresses of before (`/numbers/...`) lead to the new pages (`MOVED` in `web/lib/pages.ts`).
 
 `Ctrl K` opens the conversation from any page. The same box starts a working or opens a page when its name is typed; a
 question is always the first choice, and nothing starts before its form is confirmed.
@@ -154,7 +172,9 @@ own table behind "Show table", and columns that are parts of a whole always add 
 numbers (11 channels, gaps, an empty account, long names, lists of hundreds) because five neat rows hide a page's faults.
 
 **A new working's numbers**: its key in `DASH_KEYS` (`worker/src/worker.js`) and `KEYS` (`dashboard/src/index.js`), its shape
-in `web/lib/types.ts`, a topic in `web/lib/pages.ts`, its view in `web/views/numbers/`, made-up data in `web/dev/mock.ts`.
+in `web/lib/types.ts`, its tab in `web/lib/pages.ts` (under each portal it is about, and under All portals together only when comparing them helps), which
+channels are whose in `numbersOf` (`web/lib/portals.ts`; a test fails when another portal's name is left in), its view in
+`web/views/numbers/` and its line in `index.tsx` there, its main figure in `headlines` (`web/lib/brief.ts`), made-up data in `web/dev/mock.ts`.
 Its runs, form, schedule and "without asking" appear by themselves from `agent.toml` and the worker.
 
 ```powershell

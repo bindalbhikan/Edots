@@ -7,7 +7,8 @@ import { Block, Facts, Row, Stack, Table } from '../../ui/blocks.tsx';
 import type { Fact, Head } from '../../ui/blocks.tsx';
 import { Change, Notes } from './parts.tsx';
 
-export function SalePage({ sale, today }: { sale: Sale; today: SaleToday | null }) {
+/** `name`: the portal whose channels these are; without it, every channel. */
+export function SalePage({ sale, today, name: portal }: { sale: Sale; today: SaleToday | null; name?: string }) {
   const month = sale.days.filter((d) => sameMonth(d.date, sale.day)), upto = Number(month.at(-1)?.date.slice(8) || 0), past = monthBefore(sale.day);
   const before = sale.days.filter((d) => d.date.startsWith(past) && Number(d.date.slice(8)) <= upto), name = monthName(sale.day), pastName = monthName(`${past}-01`);
   const sold = month.filter((d) => saleTotal(d) > 0), last = sold.at(-1), prior = sale.days.filter((d) => saleTotal(d) > 0 && last && d.date < last.date).at(-1);
@@ -31,8 +32,8 @@ export function SalePage({ sale, today }: { sale: Sale; today: SaleToday | null 
       <Facts of={facts} label="Sale in short" />
       <Row>
         <Stack w={7}>
-        <Figure title={`Units a day in ${name}`} sub="By order date, all channels together" chart={BarChart} first="Day" label={`Units a day in ${name}`} tick={(v) => short(v ?? 0)} height={300} series={[{ key: 'units', name: 'Units', color: 'var(--s1)' }]}
-          rows={month.map((d) => ({ key: d.date, label: String(Number(d.date.slice(8))), title: day(d.date), values: { units: saleTotal(d) }, note: partly(d) ? 'A channel is not known for this day and is left out.' : undefined }))} />
+        <Figure title={`Units a day in ${name}`} sub={`By order date${sale.channels.length > 1 ? `, ${portal ? 'its' : 'all'} channels together` : ''}`} chart={BarChart} first="Day" label={`Units a day in ${name}`} tick={(v) => short(v ?? 0)} height={300} series={[{ key: 'units', name: 'Units', color: 'var(--s1)' }]}
+          rows={month.map((d) => ({ key: d.date, label: String(Number(d.date.slice(8))), title: day(d.date), values: { units: Object.values(d.gross).some((v) => v != null) ? saleTotal(d) : null }, note: partly(d) ? (sale.channels.length > 1 ? 'A channel is not known for this day and is left out.' : 'The sale of this day is not known.') : undefined }))} />
         {live.length ? <Block title="Today so far" sub={`Up to ${when(today!.at)}`}><dl className="cells">{live.map(([c, v]) => <div key={c}><dt>{calm(c)}</dt><dd>{num(v)}</dd></div>)}</dl></Block> : null}
         </Stack>
         <Channels w={5} sale={sale} />
@@ -43,7 +44,7 @@ export function SalePage({ sale, today }: { sale: Sale; today: SaleToday | null 
 }
 
 /** Each channel's month against the same days of the month before. On the Sale page and on Today. */
-export function Channels({ sale, end }: { sale: Sale } & Partial<Head>) {
+export function Channels({ sale, end, title = 'Channels' }: { sale: Sale } & Partial<Head>) {
   const month = sale.days.filter((d) => sameMonth(d.date, sale.day)), upto = Number(month.at(-1)?.date.slice(8) || 0), past = monthBefore(sale.day);
   const before = sale.days.filter((d) => d.date.startsWith(past) && Number(d.date.slice(8)) <= upto), name = monthName(sale.day), pastName = monthName(`${past}-01`);
   const sold = month.filter((d) => saleTotal(d) > 0), last = sold.at(-1);
@@ -52,7 +53,7 @@ export function Channels({ sale, end }: { sale: Sale } & Partial<Head>) {
   const max = Math.max(1, ...rows.map((r) => r.now)), part = rows.some((r) => r.part);
   const grown = growth(month, before, sale.channels);
   return (
-    <Block title="Channels" end={end} sub={`1 to ${upto} ${name}, against the same days of ${pastName}`}>
+    <Block title={title} end={end} sub={`1 to ${upto} ${name}, against the same days of ${pastName}`}>
       <Table bars><thead><tr><th>Channel</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">{last ? day(last.date) : 'Last day'}</th><th className="n">{name}</th><th className="n">Change</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.c}><td>{calm(r.c)}</td><BarCell value={r.now} max={max} /><td className="n">{num(r.last)}</td><td className="n">{num(r.now)}{star(r.part)}</td><td className="n"><Change of={r.change} /></td></tr>)}
           <tr className="sum"><td>Total</td><td /><td className="n">{last ? num(saleTotal(last)) + star(partly(last)) : '—'}</td><td className="n">{num(total)}{star(part)}</td><td className="n"><Change of={grown} /></td></tr></tbody></Table>

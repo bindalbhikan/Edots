@@ -6,10 +6,15 @@ import { Children, createContext, useContext, useId, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Link } from 'wouter';
 import { num, tied } from '../lib/format.ts';
+import { PORTAL_NAMES } from '../lib/portals.ts';
+import type { PortalId } from '../lib/portals.ts';
 
 /** How many of twelve columns a block takes in its row. */
 export type Wide = 4 | 5 | 6 | 7 | 8 | 12;
 const Level = createContext<2 | 3>(2);
+
+/** A portal's first letter in its own colour: the same mark in the menu, on its pages and on Today. */
+export const Tile = ({ of, big }: { of: PortalId; big?: boolean }) => <i className={big ? 'tile tile-big' : 'tile'} data-of={of} data-letter={of === 'other' ? '+' : PORTAL_NAMES[of][0]} aria-hidden />;
 
 /** The top of a page: its name, what it is for, and at the end what can be done on it. */
 export const PageHead = ({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) => (

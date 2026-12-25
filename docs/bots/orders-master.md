@@ -10,7 +10,7 @@ return; beside it the owner wants our own status (cancel, RTO or return received
 status and the claim's payment, every amount, and the profit or loss against the cost. A file for each portal, with a summary.
 
 **Result**: `AGENT WORK/<PORTAL>/ORDERS MASTER/<PORTAL> ORDERS MASTER <YYYY-YY>.xlsx` for Myntra, Flipkart and AJIO, April to March, and
-Numbers > Orders master on the dashboard. Nothing is sent to a portal.
+each portal's Whole year on the dashboard. Nothing is sent to a portal.
 
 | Sheet | What |
 |---|---|

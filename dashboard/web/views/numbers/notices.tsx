@@ -1,37 +1,38 @@
 // What the portals took as penalties, what they announced, and which ratings fell.
 import { day, list, monthOf, num, plural, rupees } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
+import type { PortalId } from '../../lib/portals.ts';
 import type { Notices, Penalty } from '../../lib/types.ts';
 import { Block, Facts, None, Row, Table, useMore } from '../../ui/blocks.tsx';
 import { Note } from '../../ui/kit.tsx';
 import { Notes } from './parts.tsx';
 
-const PORTALS = ['AJIO', 'FLIPKART', 'MYNTRA'], UNEXPLAINED = 'Unexplained deduction';
+const PORTALS = ['MYNTRA', 'FLIPKART', 'AJIO'], UNEXPLAINED = 'Unexplained deduction';
 const who = (r: { portal: string; account: string }) => `${calm(r.portal)}${r.account ? ` ${r.account}` : ''}`;
 
-export function NoticesPage({ n }: { n: Notices }) {
-  const failed = Object.entries(n.failed);
+/** Every portal side by side or, with `id`, one portal (`n` is then its share, `numbersOf`): its last three months. */
+export function NoticesPage({ n, id }: { n: Notices; id?: PortalId }) {
+  const failed = Object.entries(n.failed), of = id ? [id.toUpperCase()] : PORTALS;
+  const fact = (p: string, at: Notices['months'][number] | undefined, label: string) => { const m = at?.portals[p]; return { label, value: rupees(m?.taken), note: m ? `Up to ${day(m.through)}${m.back ? `, and ${rupees(m.back)} given back` : ''}${m.note ? '. Not complete' : ''}` : 'Not read yet' }; };
   return (
     <>
       {failed.length ? <Note tone="bad"><p><strong>Not read in the last run: {list(failed.map(([what]) => what))}.</strong> What was known before is shown.</p></Note> : null}
-      <Facts across={3} label="Penalties in short" of={PORTALS.map((p) => {
-        const at = n.months.findLast((m) => m.portals[p]), m = at?.portals[p];
-        return { label: `${calm(p)}${at ? `, ${monthOf(at.month)}` : ''}`, value: rupees(m?.taken), note: m ? `Up to ${day(m.through)}${m.back ? `, and ${rupees(m.back)} given back` : ''}${m.note ? '. Not complete' : ''}` : 'Not read yet' };
-      })} />
-      <Row><Months n={n} /><Standing n={n} /></Row>
+      <Facts across={3} label="Penalties in short" of={id ? n.months.slice(-3).reverse().map((at) => fact(of[0], at, `Penalties in ${monthOf(at.month)}`))
+        : of.map((p) => { const at = n.months.findLast((m) => m.portals[p]); return fact(p, at, `${calm(p)}${at ? `, ${monthOf(at.month)}` : ''}`); })} />
+      <Row><Months n={n} of={of} /><Standing n={n} /></Row>
       <Lines n={n} />
-      <Row><Announced n={n} /><Drops n={n} /></Row>
+      {id && id !== 'myntra' ? <Note><p>Announcements and style ratings are read only from Myntra so far, not from {calm(of[0])}.</p></Note> : <Row><Announced n={n} /><Drops n={n} /></Row>}
       {n.notes.length ? <Notes of={n.notes} /> : null}
     </>
   );
 }
 
-function Months({ n }: { n: Notices }) {
-  const open = n.months.flatMap((m) => PORTALS.flatMap((p) => (m.portals[p]?.note ? [`${calm(p)}, ${monthOf(m.month)}: ${m.portals[p].note}`] : [])));
+function Months({ n, of }: { n: Notices; of: string[] }) {
+  const open = n.months.flatMap((m) => of.flatMap((p) => (m.portals[p]?.note ? [`${calm(p)}, ${monthOf(m.month)}: ${m.portals[p].note}`] : [])));
   return (
-    <Block w={6} title="Penalties, month by month" sub="Fines and charges the portals took. A dash is not known, not zero">
-      <Table label="Penalties, month by month"><thead><tr><th>Month</th>{PORTALS.map((p) => <th key={p} className="n">{calm(p)}</th>)}</tr></thead>
-        <tbody>{[...n.months].reverse().map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td>{PORTALS.map((p) => { const x = m.portals[p]; return <td key={p} className="n">{rupees(x?.taken)}{x?.note ? '*' : ''}{x?.back ? <small className="quiet"> ({rupees(x.back)} back)</small> : null}</td>; })}</tr>)}</tbody></Table>
+    <Block title="Penalties, month by month" sub="Fines and charges the portals took. A dash is not known, not zero">
+      <Table label="Penalties, month by month"><thead><tr><th>Month</th>{of.map((p) => <th key={p} className="n">{calm(p)}</th>)}</tr></thead>
+        <tbody>{[...n.months].reverse().map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td>{of.map((p) => { const x = m.portals[p]; return <td key={p} className="n">{rupees(x?.taken)}{x?.note ? '*' : ''}{x?.back ? <small className="quiet"> ({rupees(x.back)} back)</small> : null}</td>; })}</tr>)}</tbody></Table>
       {open.length ? <p className="under">* Not complete. {open.join('; ')}.</p> : null}
     </Block>
   );
@@ -40,8 +41,8 @@ function Months({ n }: { n: Notices }) {
 function Standing({ n }: { n: Notices }) {
   const [rows, more] = useMore([...n.standing].sort((a, b) => Number(b.worse) - Number(a.worse)), 8);
   return (
-    <Block w={6} title="How the portals rate us" sub="Now, and about a week before. What got worse is first">
-      <Table label="How the portals rate us"><thead><tr><th>Portal</th><th>Measure</th><th className="n">Before</th><th className="n">Now</th></tr></thead>
+    <Block title="How we are rated" sub="Now, and about a week before. What got worse is first">
+      <Table label="How we are rated"><thead><tr><th>Portal</th><th>Measure</th><th className="n">Before</th><th className="n">Now</th></tr></thead>
         <tbody>{rows.length ? rows.map((s) => <tr key={`${who(s)} ${s.measure}`}><td>{who(s)}</td><td>{s.measure}</td><td className="n">{s.before ?? '—'}</td><td className="n">{s.worse ? <strong className="bad">{s.value}, worse</strong> : s.value}</td></tr>) : <None of={4}>Not read yet.</None>}</tbody></Table>
       {more}
     </Block>
@@ -52,7 +53,7 @@ function Lines({ n }: { n: Notices }) {
   const sure = n.penalties.filter((r) => r.kind !== UNEXPLAINED), odd = n.penalties.filter((r) => r.kind === UNEXPLAINED);
   return (
     <>
-      <Deductions title="Every penalty" sub={n.penalties_count > n.penalties.length ? `The newest ones; all ${num(n.penalties_count)} lines are in the workbook on Drive` : `The last ${plural(n.months.length, 'month')}, newest first`} of={sure} none="No penalty in the months that were read." />
+      <Deductions title="Every penalty" sub={n.penalties_count === null || n.penalties_count > n.penalties.length ? `The newest ones; all ${n.penalties_count === null ? '' : `${num(n.penalties_count)} `}lines are in the workbook on Drive` : `The last ${plural(n.months.length, 'month')}, newest first`} of={sure} none="No penalty in the months that were read." />
       {odd.length ? <Deductions title="Deductions without a reason" sub="Myntra took or gave these without saying why. They are not in the penalties above; ask Myntra" of={odd} none="" /> : null}
     </>
   );
@@ -71,7 +72,7 @@ function Deductions({ title, sub, of, none }: { title: string; sub: string; of: 
 function Announced({ n }: { n: Notices }) {
   const [rows, more] = useMore(n.notices, 8);
   return (
-    <Block w={7} title="Announcements" sub="Myntra, last 60 days. AJIO and Flipkart are not read yet">
+    <Block w={7} title="Announcements" sub="Of Myntra, the last 60 days. AJIO and Flipkart are not read yet">
       <Table label="Announcements"><thead><tr><th>Date</th><th>What it says</th><th>Accounts</th></tr></thead>
         <tbody>{rows.length ? rows.map((x) => <tr key={`${x.date} ${x.title}`}><td>{day(x.date)}</td><td><strong>{x.title}</strong>{x.new ? <span className="bad"> New</span> : null}{x.text ? <><br /><span className="quiet">{x.text.length > 300 ? `${x.text.slice(0, 300)}…` : x.text}</span></> : null}</td><td>{x.accounts.join(', ')}</td></tr>) : <None of={3}>No announcement was read.</None>}</tbody></Table>
       {more}

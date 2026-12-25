@@ -1,8 +1,10 @@
 // What Today says: the few things that need the owner, and the numbers worth a look. Every line comes from live data; what is
 // not known is left out, never guessed.
 import { heldBy, isTried, loginsOf } from './connect.ts';
-import { clock, day, dayStart, monthName, monthTitle, num, percent, rupees, share, toTime, when } from './format.ts';
+import { clock, day, dayStart, monthName, monthTitle, num, percent, plural, rate, rupees, share, toTime, when } from './format.ts';
 import { behindTheScenes, plainName } from './names.ts';
+import { mastersOf, toClaim, wholeOf } from './portals.ts';
+import type { PortalId } from './portals.ts';
 import { runsOf } from './schedule.ts';
 import type { Mark } from './schedule.ts';
 import type { Approval, Change, Changes, Claim, MyntraAccount, Numbers, Phone, Run, Sale, Vms, Workspace } from './types.ts';
@@ -53,9 +55,10 @@ export function dayParts(marks: Mark[]): { state?: Mark['state']; text: string }
 export const daySentence = (marks: Mark[]) => dayParts(marks).map((p) => p.text).join('');
 export const greeting = (hour: number) => (hour < 4 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
 
-// ------------------------------------------------------------------ headline figures (Today and the top of Numbers)
+// ------------------------------------------------------------------ headline figures (Today and each portal's Overview)
 
-export interface Headline { key: string; topic: string; label: string; value: string; note: string; trend?: 'up' | 'down' }
+/** One figure of one tab. `part`: the tab it belongs to, `to`: its address. `top`: also on Today. */
+export interface Headline { key: string; part: string; to: string; label: string; value: string; note: string; trend?: 'up' | 'down'; top?: boolean }
 export const saleTotal = (d: Sale['days'][number]) => Object.values(d.gross || {}).reduce<number>((a, v) => a + (v ?? 0), 0);
 export const partly = (d: Sale['days'][number]) => Object.values(d.gross || {}).some((v) => v == null);
 /** Two months side by side, only over the days and channels known in both: what is not known on one side would look like
@@ -72,48 +75,62 @@ export function growth(now: Sale['days'], before: Sale['days'], channels: string
 export const vmsTotals = (codes: Vms['days'][number]['codes']) => Object.values(codes).reduce<[number, number]>((a, [o, v]) => [a[0] + o, a[1] + v], [0, 0]);
 export const sameMonth = (a: string, b: string) => a.slice(0, 7) === b.slice(0, 7);
 
-export function headlines(n: Numbers): Headline[] {
-  const out: Headline[] = [];
+/** The figures of all portals together or, with `id`, of one portal (then `n` is that portal's share, `numbersOf`). What is
+    not known is left out or a dash, never 0. */
+export function headlines(n: Numbers, id?: PortalId): Headline[] {
+  const out: Headline[] = [], add = (key: string, part: string, label: string, value: string, note: string, more: Partial<Headline> = {}) => out.push({ key, part, to: id ? `/${id}/${part}` : `/${part}`, label, value, note, ...more });
   const sold = n.sale?.days?.filter((d) => saleTotal(d) > 0);
   if (n.sale && sold?.length) {
     const last = sold.at(-1)!, before = sold.at(-2), change = before && !partly(last) && !partly(before) ? share(saleTotal(last) - saleTotal(before), saleTotal(before)) : null;
     const month = n.sale.days.filter((d) => sameMonth(d.date, n.sale!.day)).reduce((a, d) => a + saleTotal(d), 0);
-    out.push({ key: 'sale', topic: 'sale', label: `Units sold on ${day(last.date)}`, value: num(saleTotal(last)) + (partly(last) ? '*' : ''), trend: change === null ? undefined : change < 0 ? 'down' : 'up',
-      note: `${change === null ? '' : `${percent(Math.abs(change))} ${change < 0 ? 'less' : 'more'} than the day before. `}${num(month)} this month` });
+    add('sale', 'sale', `Units sold on ${day(last.date)}`, num(saleTotal(last)) + (partly(last) ? '*' : ''),
+      `${change === null ? '' : `${percent(Math.abs(change))} ${change < 0 ? 'less' : 'more'} than the day before. `}${num(month)} this month`, { trend: change === null ? undefined : change < 0 ? 'down' : 'up', top: true });
   }
+  if (n.order_recon) {
+    const worst = [...n.order_recon.steps].sort((a, b) => b.n - a.n)[0];
+    add('stuck', 'orders', 'Stuck orders', num(n.order_recon.stuck), worst?.n ? `Most at: ${worst.step}, ${num(worst.n)}` : `Of ${num(n.order_recon.parcels)} parcels`, { top: true });
+  }
+  if (n.flipkart_tat && id) add('flipkart', 'orders', 'Parcels past their pickup time', num(n.flipkart_tat.waiting), `${percent(n.flipkart_tat.tat_pct)} of the orders left in time. ${num(n.flipkart_tat.not_processed)} not processed`, { top: true });
   const scan = n.vms?.days?.at(-1);
-  if (n.vms && scan) {
+  if (n.vms && scan && id) {
     const [orders, seen] = vmsTotals(scan.codes), month = n.vms.days.filter((d) => sameMonth(d.date, n.vms!.day)).map((d) => vmsTotals(d.codes));
-    out.push({ key: 'vms', topic: 'vms', label: `VMS on ${day(scan.date)}`, value: percent(share(seen, orders)),
-      note: `${num(seen)} of ${num(orders)} orders have a packing video. ${percent(share(month.reduce((a, m) => a + m[1], 0), month.reduce((a, m) => a + m[0], 0)))} this month` });
+    add('vms', 'videos', `With a packing video, ${day(scan.date)}`, percent(rate(seen, orders)), `${num(seen)} of ${num(orders)} orders. ${percent(share(month.reduce((a, m) => a + m[1], 0), month.reduce((a, m) => a + m[0], 0)))} this month`, { top: true });
   }
-  if (n.ajio_tat) {
+  if (n.ajio_tat && id) {
     const late = n.ajio_tat.pickup_pending.filter((p) => p.over).length, due = n.ajio_tat.pickup_pending.length - late;
-    out.push({ key: 'pickup', topic: 'ajio-tat', label: 'AJIO pickups past their time', value: num(late), note: `${num(due)} more are due` });
+    add('pickup', 'pickups', 'Pickups past their time', num(late), `${num(due)} more are due`, { top: true });
   }
-  if (n.ajio_spf) {
-    out.push({ key: 'ajio-spf', topic: 'ajio-spf', label: 'AJIO returns still open', value: num(n.ajio_spf.open),
-      note: `${rupees(n.ajio_spf.open_by_age.reduce((a, b) => a + b.value, 0))} invoice value, ${num(n.ajio_spf.open_with_ticket)} with a ticket` });
+  const all = wholeOf(n.returns, id), rated = n.returns?.portals?.find((p) => p.portal === all?.name) || (id && n.returns?.portals?.length === 1 ? n.returns.portals[0] : undefined);
+  if (n.returns && rated) add('returns', 'returns', `Return rate, ${monthTitle(n.returns.month)}`, percent(rated.rate), `${num(rated.returned)} of ${num(rated.sold)} units`, { top: !id });
+  if (n.return_recon?.portals.length) {
+    const missing = n.return_recon.portals.reduce((a, p) => a + p.missing, 0), claimed = n.return_recon.portals.reduce((a, p) => a + p.claimed, 0);
+    add('gone', id ? 'not-received' : 'returns/not-received', 'Returned pieces not received', num(missing) + (n.return_recon.failed.length ? '*' : ''), `${num(missing - claimed)} with no claim yet`);
+  }
+  if (n.ajio_spf && id) {
+    add('ajio-spf', 'claims', 'Returns still open', num(n.ajio_spf.open), `${rupees(n.ajio_spf.open_by_age.reduce((a, b) => a + b.value, 0))} invoice value, ${num(n.ajio_spf.open_with_ticket)} with a ticket`, { top: true });
   }
   const accounts = Object.values(n.myntra_spf?.accounts || {});
-  if (accounts.length) {
-    const all = allAccounts(accounts), claim = all.claims.ELIGIBLE || { count: 0, value: 0 };
+  if (accounts.length && id) {
+    const every = allAccounts(accounts), claim = every.claims.ELIGIBLE || { count: 0, value: 0 };
     const part = claim.valued != null && claim.valued < claim.count ? ` for ${num(claim.valued)} of them` : '', value = worth(claim);
-    out.push({ key: 'myntra-spf', topic: 'myntra-spf', label: 'Myntra returns to claim now', value: num(claim.count), note: `${value === '—' ? 'Their order value is not known yet' : `${value} order value${part}`}. ${num(all.final.Open || 0)} returns open` });
+    add('myntra-spf', 'claims', 'Returns to claim now', num(claim.count), `${value === '—' ? 'Their order value is not known yet' : `${value} order value${part}`}. ${num(every.final.Open || 0)} returns open`, { top: true });
   }
-  if (n.myntra_ads?.accounts.length) {
-    const spent = n.myntra_ads.accounts.reduce((a, x) => a + x.month.SPEND, 0), sold = n.myntra_ads.accounts.reduce((a, x) => a + (x.month.REVENUE || 0), 0);
-    out.push({ key: 'ads', topic: 'ads', label: 'Myntra ads this month', value: rupees(spent), note: spent && sold ? `${rupees(sold)} sold by them, ${(sold / spent).toFixed(2)} for each rupee` : 'No sale by ads yet' });
-  }
-  if (n.flipkart_tat) out.push({ key: 'flipkart', topic: '', label: 'Flipkart parcels past their pickup time', value: num(n.flipkart_tat.waiting), note: `${percent(n.flipkart_tat.tat_pct)} of the orders left in time. ${num(n.flipkart_tat.not_processed)} not processed` });
-  if (n.myntra_payment) {
+  const owed = toClaim(n);
+  if (owed) add('owed', id ? 'payments' : 'money', 'Money to claim', `${rupees(owed.amount)}${owed.whole || owed.amount === null ? '' : '*'}`, `${plural(owed.count, 'order')}${owed.first ? `, the nearest last date is ${day(owed.first)}` : ''}`, { top: true });
+  if (n.myntra_payment && id) {
     const paid = Object.values(n.myntra_payment.accounts), failed = Object.keys(n.myntra_payment.failed);
-    if (paid.length) out.push({ key: 'paid', topic: '', label: `Paid by Myntra in ${monthName(`${n.myntra_payment.month}-01`)}`, value: rupees(paid.reduce((a, x) => a + x.total, 0)) + (failed.length ? '*' : ''), note: failed.length ? `Without ${failed.join(', ')}, not read` : `${num(paid.length)} accounts` });
+    if (paid.length) add('paid', 'payments', `Paid in ${monthName(`${n.myntra_payment.month}-01`)}`, rupees(paid.reduce((a, x) => a + x.total, 0)) + (failed.length ? '*' : ''), failed.length ? `Without ${failed.join(', ')}, not read` : plural(paid.length, 'account'), { top: true });
   }
-  const all = n.returns?.portals?.find((p) => p.portal === 'ALL PORTAL');
-  if (n.returns && all) {
-    out.push({ key: 'returns', topic: 'returns', label: `Return rate, ${monthTitle(n.returns.month)}`, value: percent(all.rate), note: `${num(all.returned)} of ${num(all.sold)} units, all portals` });
+  if (n.myntra_ads?.accounts.length && id) {
+    const spent = n.myntra_ads.accounts.reduce((a, x) => a + x.month.SPEND, 0), earned = n.myntra_ads.accounts.reduce((a, x) => a + (x.month.REVENUE || 0), 0);
+    add('ads', 'ads', 'Spent on ads this month', rupees(spent), spent && earned ? `${rupees(earned)} sold by them, ${(earned / spent).toFixed(2)} for each rupee` : 'No sale by ads yet', { top: true });
   }
+  const charged = n.ajio_ads?.months.filter((m) => m.total != null) || [];
+  if (charged.length && id) add('ads', 'ads', 'Charged, as a share of the sale (G4)', percent(rate(charged.reduce((a, m) => a + m.total!, 0), charged.reduce((a, m) => a + m.g4, 0))), '3% is agreed');
+  const KEY = id?.toUpperCase() || '', fined = n.notices?.months.findLast((m) => m.portals[KEY]), fine = fined?.portals[KEY];
+  if (fine) add('fines', 'penalties', `Penalties in ${monthName(`${fined!.month}-01`)}`, `${rupees(fine.taken)}${fine.note ? '*' : ''}`, `Up to ${day(fine.through)}${fine.back ? `, and ${rupees(fine.back)} given back` : ''}${fine.note ? '. Not complete' : ''}`);
+  const master = id ? mastersOf(n)[0] : undefined, line = (name: string) => master?.rows.find((r) => r.name === name)?.total;
+  if (master) add('year', 'year', `Orders in ${master.year}`, num(line('TOTAL ORDERS')), `${num(line('DELIVERED'))} delivered, ${num(line('CUSTOMER RETURN'))} returned`);
   return out;
 }
 

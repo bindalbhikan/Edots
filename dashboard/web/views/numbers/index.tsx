@@ -1,14 +1,20 @@
-// The numbers each working brings after its run, one topic at a time.
+// The page of a portal, or of what is about all portals together: its name, its tabs, and in one line what the open tab is
+// for. A portal's tabs read only that portal's share of the numbers (`numbersOf`).
 import { CircleAlert } from 'lucide-react';
-import { useEffect } from 'react';
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, Redirect } from 'wouter';
-import { useNumbers } from '../../lib/data.ts';
+import { useNumbers, useSession } from '../../lib/data.ts';
 import { when } from '../../lib/format.ts';
 import { sentenceCase } from '../../lib/names.ts';
-import { TOPICS } from '../../lib/pages.ts';
-import type { Numbers as All } from '../../lib/types.ts';
+import { partsOf, pathOf } from '../../lib/pages.ts';
+import type { Area, Part } from '../../lib/pages.ts';
+import { PORTAL_NAMES, feesOf, mastersOf, numbersOf, reconsOf } from '../../lib/portals.ts';
+import type { PortalId } from '../../lib/portals.ts';
+import type { Numbers } from '../../lib/types.ts';
+import { Tile } from '../../ui/blocks.tsx';
 import { Note, Pending, Strip, useNow } from '../../ui/kit.tsx';
+import { WorkingsOf } from '../workings.tsx';
 import { Ads } from './ads.tsx';
 import { AjioSpfPage, AjioTatPage } from './ajio.tsx';
 import { BankPage } from './bank.tsx';
@@ -16,53 +22,78 @@ import { GstPage } from './gst.tsx';
 import { MyntraSpfPage } from './myntra-spf.tsx';
 import { NoticesPage } from './notices.tsx';
 import { OrdersMasterPage } from './orders-master.tsx';
-import { OrdersPage } from './orders.tsx';
+import { FlipkartPickups, MyntraCouriers, OrdersPage } from './orders.tsx';
+import { Overview } from './overview.tsx';
 import { Fresh } from './parts.tsx';
-import { PaymentsPage } from './payments.tsx';
+import { MoneyPage, PaymentsPage } from './payments.tsx';
 import { ReorderPage } from './reorder.tsx';
 import { ReturnReconPage } from './return-recon.tsx';
 import { ReturnsPage } from './returns.tsx';
 import { SalePage } from './sale.tsx';
+import { StockPage } from './stock.tsx';
 import { VmsPage } from './vms.tsx';
 
-const LAST = 'edots-topic';
-const remembered = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
-// `at`: when it was read. A page with two sources says it beside each of them instead.
-const VIEWS: Record<string, { has: (n: All) => unknown; view: (n: All) => ReactNode; at?: (n: All) => string | undefined; monthly?: boolean }> = {
-  sale: { has: (n) => n.sale, view: (n) => <SalePage sale={n.sale!} today={n.sale_today} />, at: (n) => n.sale?.published_at },
-  orders: { has: (n) => n.order_recon, view: (n) => <OrdersPage recon={n.order_recon!} />, at: (n) => n.order_recon?.published_at },
-  'orders-master': { has: (n) => n.orders_master_myntra || n.orders_master_flipkart || n.orders_master_ajio, view: (n) => <OrdersMasterPage of={[n.orders_master_myntra, n.orders_master_flipkart, n.orders_master_ajio].filter((o) => o != null)} /> },
-  vms: { has: (n) => n.vms || n.vms_erp, view: (n) => <VmsPage vms={n.vms} erp={n.vms_erp} /> },
-  'ajio-tat': { has: (n) => n.ajio_tat, view: (n) => <AjioTatPage tat={n.ajio_tat!} />, at: (n) => n.ajio_tat?.published_at },
-  'ajio-spf': { has: (n) => n.ajio_spf, view: (n) => <AjioSpfPage spf={n.ajio_spf!} />, at: (n) => n.ajio_spf?.published_at },
-  'myntra-spf': { has: (n) => Object.keys(n.myntra_spf?.accounts || {}).length, view: (n) => <MyntraSpfPage spf={n.myntra_spf!} />, at: (n) => n.myntra_spf?.published_at },
-  returns: { has: (n) => n.returns || n.returns_year, view: (n) => <ReturnsPage month={n.returns} year={n.returns_year} />, at: (n) => n.returns?.published_at || n.returns_year?.published_at, monthly: true },
-  payments: { has: (n) => n.recon_myntra || n.recon_flipkart || n.recon_ajio, view: (n) => <PaymentsPage of={[n.recon_myntra, n.recon_flipkart, n.recon_ajio].filter((r) => r != null)} fees={[n.fee_myntra, n.fee_flipkart, n.fee_ajio].filter((f) => f != null)} due={n.claims_due} /> },
-  bank: { has: (n) => n.bank_match?.months.length, view: (n) => <BankPage b={n.bank_match!} />, at: (n) => n.bank_match?.published_at, monthly: true },
-  gst: { has: (n) => n.gst, view: (n) => <GstPage g={n.gst!} />, at: (n) => n.gst?.published_at, monthly: true },
-  reorder: { has: (n) => n.reorder, view: (n) => <ReorderPage r={n.reorder!} />, at: (n) => n.reorder?.published_at, monthly: true },
-  'return-recon': { has: (n) => n.return_recon, view: (n) => <ReturnReconPage recon={n.return_recon!} />, at: (n) => n.return_recon?.published_at },
-  ads: { has: (n) => n.myntra_ads?.accounts?.length || n.ajio_ads?.months?.length, view: (n) => <Ads myntra={n.myntra_ads} ajio={n.ajio_ads} /> },
-  notices: { has: (n) => n.notices, view: (n) => <NoticesPage n={n.notices!} />, at: (n) => n.notices?.published_at },
-};
-const SOURCE: Record<string, string> = { myntra_ads: 'Myntra ads: the', ajio_ads: 'AJIO ads: the' };
+// `at`: when it was read. A page with several sources says it beside each of them instead.
+interface View { has: (n: Numbers) => unknown; view: (n: Numbers) => ReactNode; at?: (n: Numbers) => string | undefined; monthly?: boolean }
+const sale = (name?: string): View => ({ has: (n) => n.sale, view: (n) => <SalePage sale={n.sale!} today={n.sale_today} name={name} />, at: (n) => n.sale?.published_at });
+const returns: View = { has: (n) => n.returns || n.returns_year, view: (n) => <ReturnsPage month={n.returns} year={n.returns_year} />, at: (n) => n.returns?.published_at || n.returns_year?.published_at, monthly: true };
+const notReceived: View = { has: (n) => n.return_recon, view: (n) => <ReturnReconPage recon={n.return_recon!} />, at: (n) => n.return_recon?.published_at };
+const penalties = (id?: PortalId): View => ({ has: (n) => n.notices, view: (n) => <NoticesPage n={n.notices!} id={id} />, at: (n) => n.notices?.published_at });
 
-export function Numbers({ topic }: { topic?: string }) {
-  const numbers = useNumbers(), now = useNow(), here = TOPICS.find((t) => t.id === topic), n = numbers.data;
-  useEffect(() => { if (here) try { localStorage.setItem(LAST, here.id); } catch { /* the first topic opens next time */ } }, [here]);
-  if (!here) return <Redirect to={`/numbers/${TOPICS.find((t) => t.id === remembered())?.id || 'sale'}`} replace />;
-  const v = VIEWS[here.id], failed = n ? here.bots.map((b) => ({ b, r: n[`run_${b}`] })).filter((x) => x.r && !x.r.ok) : [];
+const OF_PORTAL: Record<string, (id: PortalId) => View> = {
+  sale: (id) => sale(PORTAL_NAMES[id]),
+  orders: () => ({ has: (n) => n.order_recon || n.myntra_tat || n.flipkart_tat, at: (n) => n.order_recon?.published_at,
+    view: (n) => <>{n.order_recon ? <OrdersPage recon={n.order_recon} /> : null}{n.myntra_tat ? <MyntraCouriers t={n.myntra_tat} /> : null}{n.flipkart_tat ? <FlipkartPickups t={n.flipkart_tat} /> : null}</> }),
+  videos: () => ({ has: (n) => n.vms || n.vms_erp, view: (n) => <VmsPage vms={n.vms} erp={n.vms_erp} /> }),
+  pickups: () => ({ has: (n) => n.ajio_tat, view: (n) => <AjioTatPage tat={n.ajio_tat!} />, at: (n) => n.ajio_tat?.published_at }),
+  returns: () => returns,
+  'not-received': () => notReceived,
+  claims: (id) => (id === 'ajio' ? { has: (n) => n.ajio_spf, view: (n) => <AjioSpfPage spf={n.ajio_spf!} />, at: (n) => n.ajio_spf?.published_at }
+    : { has: (n) => Object.keys(n.myntra_spf?.accounts || {}).length, view: (n) => <MyntraSpfPage spf={n.myntra_spf!} />, at: (n) => n.myntra_spf?.published_at }),
+  payments: (id) => ({ has: (n) => reconsOf(n).length || feesOf(n).length || n.claims_due || n.bank_match || n.myntra_payment,
+    view: (n) => <PaymentsPage r={reconsOf(n)[0]} fees={feesOf(n)[0]} due={n.claims_due} bank={n.bank_match} paid={n.myntra_payment} title={PORTAL_NAMES[id]} /> }),
+  ads: () => ({ has: (n) => n.myntra_ads?.accounts?.length || n.ajio_ads?.months?.length, view: (n) => <Ads myntra={n.myntra_ads} ajio={n.ajio_ads} /> }),
+  penalties: (id) => penalties(id),
+  year: () => ({ has: (n) => mastersOf(n).length, view: (n) => <OrdersMasterPage o={mastersOf(n)[0]} />, at: (n) => mastersOf(n)[0]?.published_at }),
+};
+const TOGETHER: Record<string, View> = {
+  'sale/sale': sale(),
+  'orders/orders': { has: (n) => n.order_recon, view: (n) => <OrdersPage recon={n.order_recon!} />, at: (n) => n.order_recon?.published_at },
+  'returns/rate': returns,
+  'returns/not-received': notReceived,
+  'money/claim': { has: (n) => reconsOf(n).length, view: (n) => <MoneyPage of={reconsOf(n)} fees={feesOf(n)} due={n.claims_due} />, at: (n) => n.claims_due?.published_at || reconsOf(n)[0]?.published_at, monthly: true },
+  'money/bank': { has: (n) => n.bank_match?.months.length, view: (n) => <BankPage b={n.bank_match!} />, at: (n) => n.bank_match?.published_at, monthly: true },
+  'money/gst': { has: (n) => n.gst, view: (n) => <GstPage g={n.gst!} />, at: (n) => n.gst?.published_at, monthly: true },
+  'money/penalties': penalties(),
+  'stock/now': { has: (n) => n.stock || n.listings || n.deadstock, view: (n) => <StockPage s={n.stock} listings={n.listings} dead={n.deadstock} />, at: (n) => n.stock?.published_at },
+  'stock/reorder': { has: (n) => n.reorder, view: (n) => <ReorderPage r={n.reorder!} />, at: (n) => n.reorder?.published_at, monthly: true },
+};
+
+const stopped = (n: Numbers | undefined, part: Part) => (n ? part.bots.filter((b) => n[`run_${b}`]?.ok === false) : []);
+
+export function AreaPage({ area, part }: { area: Area; part?: string }) {
+  const numbers = useNumbers(), all = numbers.data, session = useSession().data, id = area.portal;
+  const n = useMemo(() => (all && id ? numbersOf(all, id) : all), [all, id]);
+  const parts = partsOf(area, session), here = part ? parts.find((p) => p.id === part) : parts[0];
+  if (!here || (part && here === parts[0])) return <Redirect to={`/${area.id}`} replace />;
+  const v = here.id === 'overview' || here.id === 'workings' ? undefined : id ? OF_PORTAL[here.id](id) : TOGETHER[`${area.id}/${here.id}`];
   return (
     <div className="page">
-      <header className="page-head numbers-head"><h1>Numbers</h1>
-        <Strip className="tabs" label="Topics" at={here.id}>{TOPICS.map((t) => <Link key={t.id} href={`/numbers/${t.id}`} aria-current={t === here ? 'page' : undefined}>{t.label}{n && t.bots.some((b) => n[`run_${b}`]?.ok === false) ? <CircleAlert aria-label="Its last run failed" /> : null}</Link>)}</Strip>
-        {n && v.at ? <Fresh at={v.at(n)} monthly={v.monthly} /> : null}</header>
-      {!n ? <Pending query={numbers} what="the numbers" /> : (
-        <>
-          {failed.map(({ b, r }) => <Note key={b} tone="bad"><p><strong>{SOURCE[b] || 'The'} last run failed ({when(r!.started_at, now).replace(/^Yesterday/, 'yesterday')}).</strong> What is shown is from the run before.</p>{r!.error ? <p className="quiet">{sentenceCase(r!.error)}</p> : null}</Note>)}
-          {v.has(n) ? v.view(n) : <Note><p>No numbers yet. They appear after the working's next run.</p></Note>}
-        </>
-      )}
+      <header className="page-head area-head">
+        <div className="area-name">{id ? <Tile of={id} big /> : null}<div><h1>{area.label}</h1><p className="quiet">{here.about}</p></div></div>
+        {n && v?.at ? <Fresh at={v.at(n)} monthly={v.monthly} /> : null}
+      </header>
+      {parts.length > 1 ? <Strip className="tabs" label={`Parts of ${area.label}`} at={`${area.id}/${here.id}`}>{parts.map((p) => <Link key={p.id} href={pathOf(area, p)} aria-current={p === here ? 'page' : undefined}>{p.label}{stopped(n, p).length ? <CircleAlert aria-label="Its last run failed" /> : null}</Link>)}</Strip> : null}
+      {here.id === 'workings' ? <WorkingsOf portal={area.label} /> : !n ? <Pending query={numbers} what="the numbers" /> : !v ? <Overview area={area} parts={parts} n={n} /> : <Shown key={`${area.id}/${here.id}`} n={n} part={here} v={v} />}
     </div>
+  );
+}
+function Shown({ n, part, v }: { n: Numbers; part: Part; v: View }) {
+  const now = useNow();
+  return (
+    <>
+      {stopped(n, part).map((b) => { const r = n[`run_${b}`]!; return <Note key={b} tone="bad"><p><strong>The last run failed ({when(r.started_at, now).replace(/^Yesterday/, 'yesterday')}).</strong> What is shown is from the run before.</p>{r.error ? <p className="quiet">{sentenceCase(r.error)}</p> : null}</Note>; })}
+      {v.has(n) ? v.view(n) : <Note><p>No numbers yet. They appear after the working's next run.</p></Note>}
+    </>
   );
 }

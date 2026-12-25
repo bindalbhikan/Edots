@@ -7,7 +7,7 @@ By hand: `/gst` or `/gst 2026-11` on Telegram, Reports > GST, TCS and TDS, or th
 
 **Result** (owner, 24 Dec 2026: "a monthly summary per portal for your accountant", the format left to eDots): Drive
 `AGENT WORK/GST REPORT/<YYYY>/GST REPORT <MON-YY>.xlsx`, and `... - BINDAL EXIM.xlsx` for the other company (its own GSTIN, Myntra only).
-Both also go to Telegram; the figures are on Numbers > GST of the dashboard (key `gst`). It is a working paper: nothing is filed, no
+Both also go to Telegram; the figures are on Money > GST of the dashboard (key `gst`). It is a working paper: nothing is filed, no
 portal is asked for anything, and the owner's own files are only read. `ACCOUNTING/GSTR REPORT/FINAL` (the hand-made reports) is never touched.
 
 **Sheets**: `SUMMARY` (portal wise with a STATUS, GSTIN wise, stock transfers), `TCS TDS`, `NOTES`, then the sheets of the owner's hand-made

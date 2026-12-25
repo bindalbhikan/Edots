@@ -1,9 +1,11 @@
 // What each portal says it paid against the owner's Tally bank file (the working bank-match).
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'wouter';
 import { day, list, monthOf, num, paise, plural, rupees } from '../../lib/format.ts';
 import type { BankMatch, BankMonth } from '../../lib/types.ts';
 import { Block, Facts, None, Table, useMore } from '../../ui/blocks.tsx';
+import type { Head } from '../../ui/blocks.tsx';
 import { Picks } from '../../ui/kit.tsx';
 import { Notes } from './parts.tsx';
 
@@ -39,3 +41,11 @@ export function BankPage({ b }: { b: BankMatch }) {
     </>
   );
 }
+
+/** One portal's months against the bank, on its Payments page. `b` holds only that portal (`numbersOf`). */
+export const BankOfPortal = ({ b }: { b: BankMatch } & Partial<Head>) => (
+  <Block title="Did its payouts reach the bank?" sub="Each payout against your Tally bank file" end={<Link href="/money/bank">Bank match</Link>}>
+    <Table className="wraps" label="Its payouts against the bank"><thead><tr><th>Month</th><th className="n">Portal says paid</th><th className="n">Found in bank</th><th className="n">Not in bank</th><th>Result</th></tr></thead>
+      <tbody>{[...b.months].sort((x, y) => y.month.localeCompare(x.month)).map((m) => <tr key={m.month}><td className="line">{monthOf(m.month)}</td><td className="n">{rupees(m.paid)}</td><td className="n">{rupees(m.found)}</td><td className="n">{m.missing ? <strong className="bad">{rupees(m.missing)}</strong> : rupees(m.missing)}</td><td className="quiet">{m.state}</td></tr>)}</tbody></Table>
+  </Block>
+);

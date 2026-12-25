@@ -2,9 +2,13 @@
 
 Updated: 25 Dec 2026.
 
+- Dashboard by portal (25 Dec, owner: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what"): the one Numbers page with
+  15 mixed tabs is gone. The menu has a place for each portal (Myntra, Flipkart, AJIO, Other portals), one group for all portals together (Sale, Stuck orders,
+  Returns, Money, Stock) and one for eDots itself; every page says in one line what it is for. A portal's pages read only its own share of the numbers
+  (`web/lib/portals.ts`, tested). Old `/numbers/...` addresses lead to the new ones. `docs/apps/dashboard.md`. Open: the owner's word on it.
 - Today page (25 Dec, owner: today's orders and Refresh were gone): The day so far was hidden from midnight until the morning brief had read the day.
   It now always stands there with its Refresh button and says when the figures come (`views/day.tsx`). A press of Refresh before the first run is not tried live yet.
-- Yearly orders master (24 Dec, owner): new working `orders-master` (1 PM daily, `docs/bots/orders-master.md`) and Numbers > Orders master: every order of
+- Yearly orders master (24 Dec, owner): new working `orders-master` (1 PM daily, `docs/bots/orders-master.md`) and each portal's Whole year on the dashboard: every order of
   the financial year on one line, a workbook for Myntra, Flipkart and AJIO each, with a SUMMARY by month. Its rules were checked offline on real
   November 2026 files (Myntra DBCC, Flipkart) and 20 months of AJIO. First live run 25 Dec, both years, all three portals read to 23 Dec; its trial showed
   Flipkart returns booked in by AWB alone called not received (fixed, 80503eb). Open: the owner's word on the files; Flipkart's ticket ids are in no file of ours.
@@ -12,10 +16,10 @@ Updated: 25 Dec 2026.
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file
   puts what is past it on TOO LATE. Checked by replaying three order months of Myntra MAIN. Open: the owner's word on how an order never
   paid counts (now: from the payout of its delivery day), and Flipkart's own dates on the first live runs.
-- Bank match (24 Dec, owner: plan section 9 item 3): new working `bank-match` (7 PM, `docs/bots/bank-match.md`) and Numbers > Bank match.
+- Bank match (24 Dec, owner: plan section 9 item 3): new working `bank-match` (7 PM, `docs/bots/bank-match.md`) and Money > Bank match.
   It reads the owner's Tally files (never changes them) and the saved payment reports. Checked on the real October and November 2026 files.
   Open: only the months whose Tally file is in the INPUT folder are matched; Myntra EXIM, Meesho, Nykaa, Amazon, Snapdeal have no payment report.
-- GST, TCS and TDS file (24 Dec, owner: plan section 9, item 8): new working `gst`, the 7th, 11 AM, and again the 8th, 3:30 PM (`docs/bots/gst.md`), and Numbers >
+- GST, TCS and TDS file (24 Dec, owner: plan section 9, item 8): new working `gst`, the 7th, 11 AM, and again the 8th, 3:30 PM (`docs/bots/gst.md`), and Money >
   GST. Checked sheet by sheet against the owner's hand-made reports; the first live run (24 Dec, November) gave the same figures. Open: the files still put on Drive by hand, the accountant's word.
 - Fee check and MIS net (24 Dec, owner: plan section 9 item 5, "the fees are in the calculators"): `workings/fee_check/`, made with the
   business report; `mis/fees.py` measures the MIS net on the same payments; Flipkart's rates are saved daily by `flipkart-listing-file`.
@@ -26,13 +30,13 @@ Updated: 25 Dec 2026.
 - Return reconciliation (24 Dec, `return-recon`, 9 PM daily): returns delivered back that the ERP has no GRN for, every portal; reads only. The 9 AM
   batch now also asks Flipkart for its Returns report. Matching checked on saved Flipkart and AJIO files; check Myntra, EXIM and the other
   channels on the first live run.
-- Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Numbers >
+- Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Money >
   Penalties. The money rules are checked on saved reports; the tier and announcement calls are not run live yet: look at the first run
   after the merge and deploy. Open: AJIO notices and ratings (capture).
 - Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
   run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.
 - Payment reconciliation (24 Dec, owner): plan.md section 9 item 1 built for Myntra, Flipkart, AJIO: Myntra's return cost corrected, unpaid
-  orders estimated, missing payouts apart, claim file, dashboard Numbers > Payments. Checked on real MAIN files (Apr, May 2025, Sep 2026)
+  orders estimated, missing payouts apart, claim file, each portal's Payments on the dashboard. Checked on real MAIN files (Apr, May 2025, Sep 2026)
   and AJIO's report; open: the first full `business-report` run, then the owner looks at the missing payouts.
 - Plan (24 Dec, owner): seven more reconciliation and finance works, in order, `docs/plan.md` section 9.
 - Daily OTP sheet (24 Dec, owner: portal and courier names wrong): names follow the sheet's own list, an unread Xpressbees return takes its

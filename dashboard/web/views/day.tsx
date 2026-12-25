@@ -1,6 +1,6 @@
-// The parts of Today that read the numbers: the morning brief, the day so far, what is worth a look, the channels and the
-// stock that runs out. A part whose working has brought nothing yet is not there; only The day so far always is, with its
-// Refresh: from midnight to the first run of the morning it says that today's orders are not read yet.
+// The parts of Today that read the numbers: the morning brief, the day so far, what is worth a look and, below the portals,
+// the channels and the stock that runs out. A part whose working has brought nothing yet is not there; only The day so far
+// always is, with its Refresh: from midnight to the first run of the morning it says that today's orders are not read yet.
 import { ArrowDownRight, ArrowUpRight, Eye, RefreshCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { Link } from 'wouter';
@@ -9,6 +9,8 @@ import { can, useDayRefresh, useMe, useNumbers } from '../lib/data.ts';
 import { clock, day, dayStart, list, num, percent, plural, rate, share, tied, toTime, when } from '../lib/format.ts';
 import { insights } from '../lib/insights.ts';
 import { calm } from '../lib/names.ts';
+import { PORTAL_NAMES } from '../lib/portals.ts';
+import type { PortalId } from '../lib/portals.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Brief, Day, Numbers, Stock } from '../lib/types.ts';
 import { Block, Facts, Row, Table, useMore } from '../ui/blocks.tsx';
@@ -22,19 +24,30 @@ const isToday = (at: string | undefined, now: number) => { const t = toTime(at);
 
 /** The workings that read the day so far on their planned runs. */
 const READERS = ['morning', 'sla', 'evening'];
+const nextRead = (marks: Mark[]) => marks.find((m) => m.state === 'next' && READERS.includes(m.slot!.cmd))?.at;
 
 export function DayInNumbers({ now, marks }: { now: number; marks: Mark[] }) {
   const n = useNumbers().data;
   if (!n) return null;
-  const today = n.day && isToday(n.day.at, now) ? n.day : null, next = marks.find((m) => m.state === 'next' && READERS.includes(m.slot!.cmd)), stock = n.stock?.styles.length ? n.stock : null, sale = n.sale?.days?.length ? n.sale : null;
+  const today = n.day && isToday(n.day.at, now) ? n.day : null;
   return (
     <>
       {n.brief && isToday(n.brief.published_at, now) ? <Morning b={n.brief} /> : null}
-      <Row><SoFar key="day" w={6} d={today} at={n.day?.at || ''} next={next?.at} /><Worth key="worth" w={6} n={n} /></Row>
-      {sale || stock ? <Row>{sale ? <Channels key="sale" w={stock ? 7 : 12} sale={sale} end={<Link href="/numbers/sale">Sale</Link>} /> : null}{stock ? <RunsOut key="stock" w={sale ? 5 : 12} s={stock} now={now} /> : null}</Row> : null}
+      <Row><SoFar key="day" w={6} d={today} at={n.day?.at || ''} next={nextRead(marks)} /><Worth key="worth" w={6} n={n} /></Row>
     </>
   );
 }
+
+/** Every channel of the month beside the stock that runs out: both are about all portals. */
+export function SaleAndStock({ now }: { now: number }) {
+  const n = useNumbers().data, stock = n?.stock?.styles.length ? n.stock : null, sale = n?.sale?.days?.length ? n.sale : null;
+  return sale || stock ? <Row>{sale ? <Channels key="sale" w={stock ? 7 : 12} sale={sale} end={<Link href="/sale">Sale</Link>} /> : null}{stock ? <RunsOut key="stock" w={sale ? 5 : 12} s={stock} now={now} /> : null}</Row> : null;
+}
+
+/** The same two blocks for one portal: its day so far and what stands out on it. `n` is that portal's share (`numbersOf`). */
+export const PortalDay = ({ n, id, now, marks }: { n: Numbers; id: PortalId; now: number; marks: Mark[] }) => (
+  <Row><SoFar key="day" w={6} d={n.day && isToday(n.day.at, now) ? n.day : null} at={n.day?.at || ''} next={nextRead(marks)} id={id} /><Worth key="worth" w={6} n={n} id={id} /></Row>
+);
 
 /** What the 10 AM brief said, the whole day: the same words and figures as its Telegram message. */
 function Morning({ b }: { b: Brief }) {
@@ -64,17 +77,19 @@ function Refresh({ at, shown }: { at: string; shown: boolean }) {
 }
 
 /** Sale up to now against the same weekday last week up to the same time, and what has to leave today. */
-function SoFar({ d, at, next }: { d: Day | null; at: string; next?: number } & Partial<Head>) {
+function SoFar({ d, at, next, id }: { d: Day | null; at: string; next?: number; id?: PortalId } & Partial<Head>) {
   const mayRun = can(useMe(), 'workflows.run'), refresh = mayRun ? <Refresh at={at} shown={Boolean(d)} /> : undefined;
   return d ? (
-    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`} end={refresh}><Sold d={d} /></Block>
+    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`} end={refresh}><Sold d={d} id={id} /></Block>
   ) : (
-    <Block title="The day so far" sub="Today's orders by channel" end={refresh}>
+    <Block title="The day so far" sub={id ? "Today's orders" : "Today's orders by channel"} end={refresh}>
       <p className="quiet">{tied(`Today's orders have not been read yet.${next ? ` They come by themselves with the run at ${clock(next)}.` : ''}${mayRun ? ' Refresh reads them now, in about 3 minutes.' : ''}`)}</p>
     </Block>
   );
 }
-function Sold({ d }: { d: Day }) {
+// known only the next day, so not in the figures of today
+const LATER: Partial<Record<PortalId, string>> = { myntra: 'Myntra SJIT is not in it, its sale is known the next day.', flipkart: 'Flipkart FBF is not in it, its sale is known the next day.' };
+function Sold({ d, id }: { d: Day; id?: PortalId }) {
   const due = new Map(d.due.map((r) => [r.channel, r])), sold = new Map(d.sale.rows.map((r) => [r.channel, r])), names = [...new Set([...sold.keys(), ...due.keys()])];
   const sum = (of: 'now' | 'before') => d.sale.rows.reduce((a, r) => a + r[of], 0), over = d.due.reduce((a, r) => a + r.over, 0), today = d.due.reduce((a, r) => a + r.today, 0), of = (now: number, before: number) => (before ? rate(now - before, before) : null);
   return (
@@ -82,16 +97,16 @@ function Sold({ d }: { d: Day }) {
       <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n">Last week</th><th className="n">Change</th><th className="n">To ship today</th><th className="n">Late</th></tr></thead>
         <tbody>{names.map((c) => { const s = sold.get(c), r = due.get(c); return <tr key={c}><td>{calm(c)}</td><td className="n">{num(s?.now ?? 0)}</td><td className="n">{num(s?.before ?? 0)}</td><td className="n"><Change of={of(s?.now ?? 0, s?.before ?? 0)} /></td><td className="n">{num(r?.today ?? 0)}</td><td className={r?.over ? 'n bad' : 'n'}>{num(r?.over ?? 0)}</td></tr>; })}
           <tr className="sum"><td>Total</td><td className="n">{num(sum('now'))}</td><td className="n">{num(sum('before'))}</td><td className="n"><Change of={of(sum('now'), sum('before'))} /></td><td className="n">{num(today)}</td><td className={over ? 'n bad' : 'n'}>{num(over)}</td></tr></tbody></Table>
-      <p className="under">{plural(d.sale.cancelled, 'unit')} cancelled today. Flipkart FBF and Myntra SJIT are not in it, their sale is known the next day.{d.notes.length ? ` ${d.notes.join('. ')}.` : ''}</p>
+      <p className="under">{[d.sale.cancelled === null ? '' : `${plural(d.sale.cancelled, 'unit')} cancelled today.`, id ? LATER[id] : 'Flipkart FBF and Myntra SJIT are not in it, their sale is known the next day.', d.notes.length ? `${d.notes.join('. ')}.` : ''].filter(Boolean).join(' ')}</p>
     </>
   );
 }
 
 const MARK = { bad: <ArrowDownRight size={20} aria-label="Needs work" className="bad" />, look: <Eye size={20} aria-label="Worth a look" />, good: <ArrowUpRight size={20} aria-label="Good" className="good" /> };
-function Worth({ n }: { n: Numbers } & Partial<Head>) {
-  const all = insights(n), [shown, more] = useMore(all, 8);
+function Worth({ n, id }: { n: Numbers; id?: PortalId } & Partial<Head>) {
+  const all = insights(n, id), [shown, more] = useMore(all, 8);
   return (
-    <Block title="Worth a look" sub="What stands out in your numbers">
+    <Block title="Worth a look" sub={id ? `What stands out in the numbers of ${id === 'other' ? 'the other portals' : PORTAL_NAMES[id]}` : 'What stands out in your numbers'}>
       {all.length ? <ul className="lines">{shown.map((i) => {
         const inside = <>{MARK[i.tone]}<span className="stack"><strong>{i.title}</strong><small className="quiet">{i.detail}</small></span></>;
         return <li key={i.key}>{i.to ? <Link href={i.to} className="row-link">{inside}</Link> : <div className="row-link">{inside}</div>}</li>;
@@ -100,7 +115,7 @@ function Worth({ n }: { n: Numbers } & Partial<Head>) {
   );
 }
 
-function RunsOut({ s, now }: { s: Stock; now: number } & Partial<Head>) {
+export function RunsOut({ s, now }: { s: Stock; now: number } & Partial<Head>) {
   const [shown, more] = useMore(s.styles, 7), max = Math.max(1, ...s.styles.map((x) => x.per_day));
   return (
     <Block title="Running out of stock" sub={`${plural(s.out, 'size')} gone, ${num(s.low)} with ${plural(s.cover, 'day')} or less. ${when(s.published_at || s.date, now)}`}>

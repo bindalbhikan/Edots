@@ -13,7 +13,7 @@ import type { Field as Input, Workspace, Working } from '../lib/types.ts';
 import { Button, Field, Note, Pending, SearchBox, Sheet, State, Switch, useDo, useNow } from '../ui/kit.tsx';
 
 export function Workings() {
-  const live = useWorkspace(), ws = live.data, catalog = useCatalog().data, open = useOpen(), me = useMe(), now = useNow(), [search, setSearch] = useState('');
+  const live = useWorkspace(), ws = live.data, catalog = useCatalog().data, [search, setSearch] = useState('');
   const groups = useMemo(() => {
     const list = (ws?.workflows || []).filter((w) => !search.trim() || score(search, `${w.name} ${w.action || ''} ${catalog?.actions[w.action || '']?.about || ''}`) > 0);
     const names = [...new Set([...GROUPS, ...list.map((w) => groupOf(w.name))])];
@@ -21,32 +21,48 @@ export function Workings() {
   }, [ws, catalog, search]);
   const about = 'Everything eDots does by itself or when you start it.';
   if (!ws) return <div className="page"><PageHead title="Workings" sub={about} /><Pending query={live} what="the workings" /></div>;
-  const mayRun = can(me, 'workflows.run'), said = (at: string | number | null) => when(at, now).replace(/^(Yesterday|Tomorrow)/, (d) => d.toLowerCase());
-  const next = (w: Working) => { const at = Math.min(...ws.schedule.filter((s) => s.workflow === w.file).map((s) => nextStart(s, now) ?? Infinity)); return Number.isFinite(at) ? when(at, now) : null; };
-  const row = (w: Working) => (
-    <tr key={w.id}>
-      <td><h3>{plainName(w.name, true)}</h3></td>
-      <td className="quiet">{aboutOf(catalog?.actions[w.action || ''])}</td>
-      <td><State of={w.status}>{w.status === 'running' ? 'Running now' : w.status === 'none' ? 'Not run yet' : `${{ completed: 'Done', failed: 'Failed', partial: 'Stopped' }[w.status]} ${said(w.updated)}`}</State></td>
-      <td>{next(w) ?? <span className="faint">When you start it</span>}</td>
-      <td className="do">{w.action ? <Button small icon={mayRun ? <Play size={15} aria-hidden /> : undefined} aria-label={`${mayRun ? 'Run' : 'Look at'} ${plainName(w.name)}`} onClick={() => open({ working: w.action! })}>{mayRun ? 'Run' : 'Details'}</Button> : null}</td>
-    </tr>
-  );
   return (
     <div className="page">
       <PageHead title="Workings" sub={about}><SearchBox label="Find a working" value={search} onChange={(e) => setSearch(e.target.value)} /></PageHead>
-      {groups.map((g) => (
-        <Block key={g.name} title={groupTitle(g.name)}>
-          <Table folds className="works" label={groupTitle(g.name)}><thead><tr><th>Working</th><th>What it does</th><th>Last run</th><th>Next start</th><th className="do"><span className="sr">Start it</span></th></tr></thead><tbody>{g.list.map(row)}</tbody></Table>
-        </Block>
-      ))}
+      {groups.map((g) => <Works key={g.name} title={groupTitle(g.name)} list={g.list} ws={ws} />)}
       {groups.length ? null : <Block title={`No working matches “${search}”`}><div><Button onClick={() => setSearch('')}>Show all</Button></div></Block>}
       {ws && !search.trim() ? <><Reports ws={ws} /><Went ws={ws} /></> : null}
     </div>
   );
 }
 
-const PAGE_OF: Record<string, string> = { sale: '/numbers/sale', sale_today: '/numbers/sale', vms: '/numbers/vms', vms_erp: '/numbers/vms', returns: '/numbers/returns', returns_year: '/numbers/returns', ajio_tat: '/numbers/ajio-tat', ajio_spf: '/numbers/ajio-spf', myntra_spf: '/numbers/myntra-spf', return_recon: '/numbers/return-recon', ajio_ads: '/numbers/ads', order_recon: '/numbers/orders', bank_match: '/numbers/bank', claims_due: '/numbers/payments', orders_master: '/numbers/orders-master' };
+/** Workings in a table: what each does, how its last run went, when it starts next, and a button to start it. */
+function Works({ title, list, ws }: { title: string; list: Working[]; ws: Workspace }) {
+  const catalog = useCatalog().data, open = useOpen(), now = useNow(), mayRun = can(useMe(), 'workflows.run'), said = (at: string | number | null) => when(at, now).replace(/^(Yesterday|Tomorrow)/, (d) => d.toLowerCase());
+  const next = (w: Working) => { const at = Math.min(...ws.schedule.filter((s) => s.workflow === w.file).map((s) => nextStart(s, now) ?? Infinity)); return Number.isFinite(at) ? when(at, now) : null; };
+  return (
+    <Block title={title}>
+      <Table folds className="works" label={title}><thead><tr><th>Working</th><th>What it does</th><th>Last run</th><th>Next start</th><th className="do"><span className="sr">Start it</span></th></tr></thead>
+        <tbody>{list.map((w) => (
+          <tr key={w.id}>
+            <td><h3>{plainName(w.name, true)}</h3></td>
+            <td className="quiet">{aboutOf(catalog?.actions[w.action || ''])}</td>
+            <td><State of={w.status}>{w.status === 'running' ? 'Running now' : w.status === 'none' ? 'Not run yet' : `${{ completed: 'Done', failed: 'Failed', partial: 'Stopped' }[w.status]} ${said(w.updated)}`}</State></td>
+            <td>{next(w) ?? <span className="faint">When you start it</span>}</td>
+            <td className="do">{w.action ? <Button small icon={mayRun ? <Play size={15} aria-hidden /> : undefined} aria-label={`${mayRun ? 'Run' : 'Look at'} ${plainName(w.name)}`} onClick={() => open({ working: w.action! })}>{mayRun ? 'Run' : 'Details'}</Button> : null}</td>
+          </tr>))}</tbody></Table>
+    </Block>
+  );
+}
+
+/** The workings of one portal, on its own page. */
+export function WorkingsOf({ portal }: { portal: string }) {
+  const live = useWorkspace(), ws = live.data, list = (ws?.workflows || []).filter((w) => groupOf(w.name) === portal).sort((a, b) => a.name.localeCompare(b.name));
+  if (!ws) return <Pending query={live} what="the workings" />;
+  return (
+    <>
+      {list.length ? <Works title={`Only for ${portal}`} list={list} ws={ws} /> : <Note><p>No working is only for {portal}.</p></Note>}
+      <p className="under">The daily sale, the stock, the morning brief and other workings for all portals together are under <Link href="/workings">Workings</Link>.</p>
+    </>
+  );
+}
+
+const PAGE_OF: Record<string, string> = { sale: '/sale', sale_today: '/sale', vms: '/myntra/videos', vms_erp: '/myntra/videos', returns: '/returns', returns_year: '/returns', ajio_tat: '/ajio/pickups', ajio_spf: '/ajio/claims', myntra_spf: '/myntra/claims', return_recon: '/returns/not-received', myntra_ads: '/myntra/ads', ajio_ads: '/ajio/ads', order_recon: '/orders', bank_match: '/money/bank', claims_due: '/money', orders_master: '/myntra/year', gst: '/money/gst', reorder: '/stock/reorder', notices: '/money/penalties' };
 /** The reports behind the pages, and when each was made. */
 function Reports({ ws }: { ws: Workspace }) {
   const now = useNow();

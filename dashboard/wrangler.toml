@@ -4,7 +4,7 @@ compatibility_date = "2026-11-17"
 workers_dev = true
 
 # The page: built by `npm run build` from web/ into dist/ (the Cloudflare deploy workflow does it). Cloudflare serves it
-# itself, without a worker request; a page address (/numbers/sale) gets index.html. Only these paths reach src/index.js;
+# itself, without a worker request; a page address (/myntra/sale) gets index.html. Only these paths reach src/index.js;
 # /assets/* so that a file which is not there is a 404, never index.html kept by the browser for a year.
 [assets]
 directory = "./dist"

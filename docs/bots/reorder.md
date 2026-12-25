@@ -5,7 +5,7 @@ update. By hand: `/reorder` on Telegram, Reports > Reorder list, or the workflow
 
 **Result** (owner, 24 Dec 2026: "what to make, in which size and how many, from sales speed, stock and returns"): Drive
 `AGENT WORK/REORDER LIST/REORDER LIST.xlsx` (replaced each run; Drive keeps the old versions), a Telegram message with the first 10
-styles and the workbook, and Numbers > Reorder on the dashboard (key `reorder`). It is a list only: nothing is ordered.
+styles and the workbook, and Stock > What to make on the dashboard (key `reorder`). It is a list only: nothing is ordered.
 
 **Pieces to make** of a SKU = net pieces a day x (lead + cover days) - stock - pieces being made, rounded up.
 

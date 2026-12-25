@@ -206,7 +206,7 @@ never stops the report.
   for an order never paid: `docs/bots/claims-due.md`, the daily list that catches a claim inside its week. An order whose date cannot be told stays in
   CLAIM with an empty LAST DATE. So that no week is lost, a line of these two portals counts as due once it is settled (or its day's payout came
   without it) when that shows a claim, also before the days below.
-* **Dashboard**: Numbers > Payments (`payment_recon/dash.py`, keys `recon_myntra`, `recon_flipkart`, `recon_ajio`), written with every run
+* **Dashboard**: each portal's Payments, side by side on Money > To claim (`payment_recon/dash.py`, keys `recon_myntra`, `recon_flipkart`, `recon_ajio`), written with every run
   that uploads.
 * **What a line should get** (owner, 12 Dec 2026), by FINAL STATUS: Delivered = the sale less the portal's own fees on it
   (Myntra: what the customer paid, RAW DATA's CUSTOMER PAID from the payment file's customer_paid_amt (the final amount
@@ -271,7 +271,7 @@ is sent to a portal.
   together are more than Rs 1 over the saved rates, the largest first) and **NOT ON
   RATE CARD** (fees taken, and not given back by a return, that no calculator has a rate for). Beside it `FEES <PORTAL>.parquet`, what each
   paid order of the last 3 order months paid out: the MIS reads it (`docs/bots/mis.md`).
-* **Dashboard**: Numbers > Payments, under each portal (`fee_check/dash.py`, keys `fee_myntra`, `fee_flipkart`, `fee_ajio`).
+* **Dashboard**: each portal's Payments, side by side on Money > To claim (`fee_check/dash.py`, keys `fee_myntra`, `fee_flipkart`, `fee_ajio`).
 * **Rates by day** (`fee_check/cards.py`): a line is checked against the rate of its own order day. A day, brand or category without a saved
   rate is counted as "rate not saved" and named, never judged.
 

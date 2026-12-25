@@ -1,17 +1,17 @@
-import { Ellipsis, LogOut, MessageCircle } from 'lucide-react';
+import { LogOut, Menu as MenuIcon, MessageCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
 import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wouter';
 import { can, client, mayConnect, useNumbers, useSession, useWorkspace } from './lib/data.ts';
 import { dockChat, useOpen } from './lib/open.ts';
-import { NAV, settingsFor } from './lib/pages.ts';
+import { AREAS, MOVED, homeOf, menuFor, nameOf, settingsFor } from './lib/pages.ts';
+import type { Place } from './lib/pages.ts';
 import { followLook, inApp, usePhone } from './lib/phone.ts';
 import type { Session, User } from './lib/types.ts';
-import { Block, PageHead } from './ui/blocks.tsx';
+import { Block, PageHead, Tile } from './ui/blocks.tsx';
 import { Button, IconButton, OverPage, Pending, Sheet, useOver } from './ui/kit.tsx';
 import { Changes } from './views/changes.tsx';
 import { ConnectSheet } from './views/connect.tsx';
-import { Numbers } from './views/numbers/index.tsx';
+import { AreaPage } from './views/numbers/index.tsx';
 import { NewerApp, SmsOnly } from './views/phone.tsx';
 import { RunSheet } from './views/run.tsx';
 import { Schedule } from './views/schedule.tsx';
@@ -41,8 +41,9 @@ function Door() {
 
 function Shell({ session }: { session: Session }) {
   const [path] = useLocation(), open = useOpen(), [params] = useSearchParams(), chat = can(session.user, 'agent.chat');
-  const pages = NAV.filter((p) => p.may(session)), here = (to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
-  useTitle(pages.find((p) => here(p.to))?.label);
+  const menu = menuFor(session), places = menu.flatMap((g) => g.places), here = (to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
+  const area = AREAS.find((a) => here(`/${a.id}`)), part = area?.parts.find((p) => path === `/${area.id}/${p.id}`) || area?.parts[0];
+  useTitle(area && part ? nameOf(area, part) : places.find((p) => here(p.to))?.label);
   useFreshPage();
   const first = useRef(true);
   // a new page starts at its top, and a screen reader goes on from there
@@ -68,16 +69,15 @@ function Shell({ session }: { session: Session }) {
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [chat, talk]);
-  const item = ({ to, label, icon: Icon }: (typeof NAV)[number], extra?: ReactNode) => (
-    <Link key={to} href={to} aria-current={here(to) ? 'page' : undefined}><Icon size={20} aria-hidden /><span>{label}</span>{extra}</Link>
-  );
-  const bar = pages.length > 5 ? pages.filter((p) => !['/schedule', '/settings'].includes(p.to)) : pages;
+  const item = (p: Place) => <Link key={p.to} href={p.to} title={p.about} aria-current={here(p.to) ? 'page' : undefined}><Sign of={p} /><span>{p.label}</span></Link>;
+  // a phone's bar has room for four and the menu: the portals first, then whatever this person may see
+  const bar = [...places.filter((p) => p.quick), ...places.filter((p) => !p.quick)].slice(0, 4);
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to the page</a>
       <nav className="rail" aria-label="Pages">
-        <Link href={pages[0]?.to || '/numbers'} className="mark"><img src="/favicon.svg" alt="" width={28} height={28} />eDots</Link>
-        {pages.map((p) => item(p))}
+        <Link href={homeOf(session)} className="mark"><img src="/favicon.svg" alt="" width={28} height={28} />eDots</Link>
+        <div className="rail-places">{menu.map((g) => <div key={g.title} role="group" aria-label={g.title || undefined}>{g.title ? <h2>{g.title}</h2> : null}{g.places.map(item)}</div>)}</div>
         <div className="rail-end">
           {chat ? <Button icon={<MessageCircle size={18} />} onClick={talk}>Ask eDots <kbd>Ctrl K</kbd></Button> : null}
           {session.user ? <div className="who"><p><strong>{session.user.name}</strong><span className="faint">{session.user.roleName}</span></p><IconButton label="Sign out" onClick={signOut}><LogOut size={20} /></IconButton></div> : <Link href="/sign-in" className="btn btn-line">Sign in</Link>}
@@ -87,22 +87,24 @@ function Shell({ session }: { session: Session }) {
         <Offline />
         <NewerApp />
         <Switch>
+          {/* the addresses of before, in Telegram messages and bookmarks */}
+          <Route path="/numbers/:topic?">{({ topic }) => <Redirect to={MOVED[topic || ''] || '/sale'} replace />}</Route>
+          {AREAS.map((a) => <Route key={a.id} path={`/${a.id}/:part?`}>{(at) => <AreaPage area={a} part={at.part} />}</Route>)}
+          <Route path="/more"><Menu menu={menu} me={session.user} /></Route>
+          <Route path="/sign-in">{session.user ? <Redirect to="/" replace /> : <SignIn inside />}</Route>
           {/* a Telegram link opens the numbers, whatever address it came to */}
-          {session.link && !/^\/(numbers|sign-in)(\/|$)/.test(path) ? <Route><Redirect to="/numbers" replace /></Route> : null}
+          {session.link ? <Route><Redirect to={homeOf(session)} replace /></Route> : null}
           <Route path="/"><Today /></Route>
-          <Route path="/numbers/:topic?">{({ topic }) => <Numbers topic={topic} />}</Route>
           <Route path="/workings"><Workings /></Route>
           <Route path="/schedule"><Schedule /></Route>
           <Route path="/changes"><Changes /></Route>
           <Route path="/settings/:part?">{({ part }) => <Settings part={part} />}</Route>
-          <Route path="/more"><More pages={pages} me={session.user} /></Route>
-          <Route path="/sign-in">{session.user ? <Redirect to="/" replace /> : <SignIn inside />}</Route>
           <Route><Redirect to="/" replace /></Route>
         </Switch>
       </main>
       <nav className="bar" aria-label="Pages">
-        {bar.map((p) => item(p))}
-        {bar.length < pages.length ? <Link href="/more" aria-current={['/more', '/schedule', '/settings'].some(here) ? 'page' : undefined}><Ellipsis size={20} aria-hidden /><span>More</span></Link> : null}
+        {bar.map(item)}
+        <Link href="/more" aria-current={bar.some((p) => here(p.to)) ? undefined : 'page'}><MenuIcon size={20} aria-hidden /><span>Menu</span></Link>
       </nav>
       {params.get('run') ? <RunSheet key={params.get('run')} id={params.get('run')!} close={() => open()} />
         : params.get('working') ? <WorkingSheet key={params.get('working')} action={params.get('working')!} close={() => open()} />
@@ -112,13 +114,16 @@ function Shell({ session }: { session: Session }) {
   );
 }
 
-/** On a phone: the pages that do not fit the bar. */
-const More = ({ pages, me }: { pages: typeof NAV; me?: User }) => (
-  <div className="page">
-    <PageHead title="More" />
-    {pages.some((p) => p.to === '/schedule') ? <Block title="Pages"><ul className="lines">{pages.filter((p) => p.to === '/schedule').map(({ to, label, icon: Icon }) => <li key={to}><Link href={to} className="row-link"><Icon size={20} aria-hidden /><strong>{label}</strong></Link></li>)}</ul></Block> : null}
-    <Block title="Settings"><ul className="lines">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack"><strong>{s.label}</strong><small className="quiet">{s.about}</small></span></Link></li>)}</ul></Block>
-    {me ? <Block title={me.name} sub={me.roleName} end={<Button look="stop" icon={<LogOut size={18} />} onClick={signOut}>Sign out</Button>} /> : null}
+/** What a place looks like in the menu: a portal's letter on its colour, else an icon. */
+const Sign = ({ of: { portal, icon: Icon } }: { of: Place }) => (portal ? <Tile of={portal} /> : Icon ? <Icon size={20} aria-hidden /> : null);
+
+/** On a phone: the whole menu, and what each page is for. */
+const Menu = ({ menu, me }: { menu: ReturnType<typeof menuFor>; me?: User }) => (
+  <div className="page menu">
+    <PageHead title="Menu" sub="Every page, and what it is for" />
+    {menu.map((g) => <Block key={g.title} title={g.title || 'Start'}><ul className="lines">{g.places.filter((p) => p.to !== '/settings').map((p) => <li key={p.to}><Link href={p.to} className="row-link"><Sign of={p} /><span className="stack"><strong>{p.label}</strong><small className="quiet">{p.about}</small></span></Link></li>)}</ul></Block>)}
+    {me ? <Block title="Settings"><ul className="lines">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack"><strong>{s.label}</strong><small className="quiet">{s.about}</small></span></Link></li>)}</ul></Block> : null}
+    {me ? <Block title={me.name} sub={me.roleName} end={<Button look="stop" icon={<LogOut size={18} />} onClick={signOut}>Sign out</Button>} /> : <Block title="Not signed in" sub="A Telegram link shows the numbers only" end={<Link href="/sign-in" className="btn btn-line">Sign in</Link>} />}
   </div>
 );
 

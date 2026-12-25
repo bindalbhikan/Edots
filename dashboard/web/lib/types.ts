@@ -138,7 +138,7 @@ export interface Brief {
   due: { orders: number; over: number } | null; failed: string[] | null; drops: string[]; take: string; notes: string[]; published_at?: string;
 }
 export interface Day {
-  at: string; sale: { against: string; cancelled: number; rows: { channel: string; now: number; before: number }[] };
+  at: string; sale: { against: string; /** null: not known for one portal alone. */ cancelled: number | null; rows: { channel: string; now: number; before: number }[] };
   due: { channel: string; over: number; today: number }[]; notes: string[]; published_at?: string;
 }
 export interface Stock {
@@ -147,7 +147,8 @@ export interface Stock {
 }
 export interface MyntraTat { from: string; to: string; orders: number; late: number; ours: number; couriers: { courier: string; orders: number; late: number; ours: number }[]; notes?: string[]; published_at?: string }
 export interface FlipkartTat { at: string; orders: number; tat_pct: number; waiting: number; not_processed: number; failed: number; published_at?: string }
-export interface Listings { at: string; listings: number; not_listed: number; over: number; capped: number; failed: number; failed_tab: number; unmanaged: number; days: number; channels: { channel: string; not_listed: number }[]; published_at?: string }
+/** null: counted over all channels only, so not known for one portal. */
+export interface Listings { at: string; listings: number; not_listed: number; over: number | null; capped: number | null; failed: number | null; failed_tab: number | null; unmanaged: number | null; days: number; channels: { channel: string; not_listed: number }[]; published_at?: string }
 export interface Labels { at: string; since: string; printed: number; cancelled: number; not_rts: number; no_label: number; published_at?: string }
 // step: its place in `steps`; new: null when there was no list before to compare with
 export interface OrderRecon {
@@ -216,9 +217,9 @@ export interface ReconPortal {
   portal: string; delivered: number; received: number; missing: number; claimed: number; value: number | null; valued: number;
   oms_only: number; check: number; waiting: number; ages: Record<string, number>;
 }
-/** Returns delivered back to us and never booked in. `failed`: portals not read that day; `listed`: how many, `missing` holds the latest. */
+/** Returns delivered back to us and never booked in. `failed`: portals not read that day; `listed`: how many (null: not known for one portal), `missing` holds the latest. */
 export interface ReturnRecon {
-  day: string; portals: ReconPortal[]; failed: string[]; notes: string[]; listed: number; published_at?: string;
+  day: string; portals: ReconPortal[]; failed: string[]; notes: string[]; listed: number | null; published_at?: string;
   missing: { portal: string; order: string; awb: string; sku: string; qty: number; delivered: string | null; value: number | null; ticket: string; why: string }[];
 }
 export interface BotRun { ok: boolean; started_at: string; minutes: number; error?: string }
@@ -227,7 +228,7 @@ export interface PenaltyMonth { taken: number; back: number; unexplained: number
 export interface Penalty { date: string; portal: string; account: string; kind: string; amount: number; reference: string; text: string }
 export interface Notices {
   day: string; published_at?: string; months: { month: string; portals: Record<string, PenaltyMonth> }[];
-  penalties: Penalty[]; penalties_count: number;
+  penalties: Penalty[]; /** null: the list is cut, and how many are one portal's is not known. */ penalties_count: number | null;
   notices: { portal: string; accounts: string[]; date: string; title: string; text: string; priority: string; expires: string | null; seen: string; new: boolean }[];
   standing: { portal: string; account: string; measure: string; value: string; day: string; before: string | null; before_day: string | null; worse: boolean; tier: boolean }[];
   drops: { account: string; style: string; rating: number; before: number; since: string; ratings: number }[];

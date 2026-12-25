@@ -38,10 +38,15 @@ export function State({ of, children, bare }: { of: string; children?: ReactNode
 export function Strip({ label, at, className, children }: { label: string; at: string; className?: string; children: ReactNode }) {
   const strip = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    const row = strip.current!, one = row.querySelector('[aria-current]');
-    if (!one || row.scrollWidth <= row.clientWidth) return;
-    const a = one.getBoundingClientRect(), b = row.getBoundingClientRect();
-    row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+    const show = () => {
+      const row = strip.current, one = row?.querySelector('[aria-current]');
+      if (!row || !one || row.scrollWidth <= row.clientWidth) return;
+      const a = one.getBoundingClientRect(), b = row.getBoundingClientRect();
+      row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+    };
+    show();
+    // the first time the words get wider when their font arrives
+    document.fonts?.ready.then(show);
   }, [at]);
   return <nav ref={strip} className={className} aria-label={label}>{children}</nav>;
 }

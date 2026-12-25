@@ -4,7 +4,7 @@
 9 AM batch saved. By hand: `/orderrecon`, or `/orderrecon dry` for a trial that sends and saves nothing.
 
 **Result**: only the orders stuck between two steps (owner, 24 Dec 2026): `AGENT WORK/ORDER RECON/ORDER RECON.xlsx` (the same file every
-day: SUMMARY, STUCK ORDERS, NOTES), a short Telegram message with that Excel, and the dashboard's Numbers > Stuck orders. It only
+day: SUMMARY, STUCK ORDERS, NOTES), a short Telegram message with that Excel, and the dashboard's Stuck orders (each portal's own under its Orders). It only
 reads: no portal is asked for a report, nothing is changed in OMSGuru, the ERP or VMS.
 
 ## The steps

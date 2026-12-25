@@ -29,7 +29,7 @@ nothing on a portal and raises no claim.
 COVERAGE). It is also the bot's memory: do not rename its sheets or columns. The first run reads 6 months. Telegram tells what is new
 once; the first run calls nothing new.
 
-**On the dashboard**: Numbers > Penalties (key `notices`), and a tier that fell, styles that lost stars and new announcements under
+**On the dashboard**: Money > Penalties and each portal's own Penalties (key `notices`), and a tier that fell, styles that lost stars and new announcements under
 Worth a look on Today.
 
 **Open**: the calls for the Flipkart tier, Myntra announcements, tier overview and scorecard are written from browser

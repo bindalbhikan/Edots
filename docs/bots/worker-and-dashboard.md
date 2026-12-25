@@ -20,23 +20,32 @@ a chat taken off them is out at once, a new `SESSION_KEY` ends every link, and t
 The numbers come from KV `DASH`, one key per working, pushed at the end of its run. The keys the page reads are `KEYS` in
 `dashboard/src/index.js` and must also be in the worker's `DASH_KEYS`; their shapes are in `dashboard/web/lib/types.ts`.
 
-| Numbers page | Key(s) | Shows |
+A portal's page shows only that portal's share of a key (`numbersOf` in `dashboard/web/lib/portals.ts`); the same key is shown for all
+portals together under the second address.
+
+| Page | Key(s) | Shows |
 |---|---|---|
-| Sale | `sale`, `sale_today` | daily gross chart, channels vs last month, today so far (only a count made today: `/sale today` writes it when someone asks) |
-| VMS | `vms`, `vms_erp` | VMS % by SLA date, NO VMS list, ERP vs VMS by packer |
-| TAT | `ajio_tat` | TAT result per day, couriers, pickup pending list |
-| AJIO SPF | `ajio_spf` | open returns by age, run summary, courier pickup, tickets |
-| Myntra SPF | `myntra_spf` | per account / total: final status, received source (ERP / OMSGuru / manual), claim status + value (and how many values are known), open by age, returns per month |
-| Returns | `returns`, `returns_year` | return % per portal (month / year), % by month, top reasons, brands, categories, states (`src/edots/workings/return_analysis/dash.py`) |
-| Ads | `myntra_ads`, `ajio_ads` | Myntra: wallet, spend, ad sale, ROI per account, styles to pause / push; AJIO: G4 per month, charge, charge / G4 %, pending months |
+| each portal > Sale; `/sale` | `sale`, `sale_today` | daily gross chart, channels vs last month, today so far (only a count made today: `/sale today` writes it when someone asks) |
+| each portal > Orders; `/orders` | `order_recon`, `myntra_tat`, `flipkart_tat` | stuck orders step by step; under Myntra the couriers' scorecard, under Flipkart the parcels past their pickup time |
+| Myntra > Packing videos | `vms`, `vms_erp` | VMS % by SLA date, NO VMS list, ERP vs VMS by packer |
+| AJIO > Pickups | `ajio_tat` | TAT result per day, couriers, pickup pending list |
+| AJIO > SPF claims | `ajio_spf` | open returns by age, run summary, courier pickup, tickets |
+| Myntra > SPF claims | `myntra_spf` | per account / total: final status, received source (ERP / OMSGuru / manual), claim status + value (and how many values are known), open by age, returns per month |
+| each portal > Returns; `/returns` | `returns`, `returns_year` | return % per portal (month / year), % by month, top reasons, brands, categories, states (`src/edots/workings/return_analysis/dash.py`) |
+| each portal > Not received; `/returns/not-received` | `return_recon` | returns delivered back but not booked in |
+| each portal > Payments; `/money` | `recon_*`, `claims_due`, `fee_*`, `bank_match`, `myntra_payment` | what the portal owes and until when, the monthly reconciliation, its fees, what it paid, its payouts against the bank |
+| `/money/bank`, `/money/gst` | `bank_match`, `gst` | all portals: the bank file match; taxable value, GST, TCS, TDS |
+| each portal > Penalties; `/money/penalties` | `notices` | fines by month, ratings, announcements |
+| Myntra > Ads; AJIO > Ads charge | `myntra_ads`, `ajio_ads` | Myntra: wallet, spend, ad sale, ROI per account, styles to pause / push; AJIO: G4 per month, charge, charge / G4 %, pending months |
+| each portal > Whole year | `orders_master_*` | the yearly summary by month, with its workbooks |
+| `/stock`, `/stock/reorder` | `stock`, `listings`, `deadstock`, `reorder` | sizes running out, listings shown as empty, stock that does not sell; what to make again |
 
 Operations reliability (24 Nov): approval decisions use atomic D1 claims shared by app/Telegram.
 Explicit GitHub client refusals retain the request; network/server ambiguity blocks another dispatch.
 Phone jobs/results have independent D1 rows (worker/phone.js, migration 0008), so Zero TD and Grouping cannot overwrite each other.
 Next claims atomically with a 30-minute lease; collection needs every part. The current KV job is imported during deployment.
 
-Today shows the headline of each: sale, VMS %, AJIO pickups past their time, AJIO open returns, Myntra claims eligible, last
-month's return %. A number page says when its working's last run failed (`run_<key>`, pushed by `core/app.py`).
+Today shows the headlines of all portals together, then each portal with its own. A page says when its working's last run failed (`run_<key>`, pushed by `core/app.py`).
 
 Other routes of the worker:
 
