@@ -100,7 +100,7 @@ _STATUS_RULES: list[tuple[str, str]] = [
      r"refused|rejected|\bnsl\b", UNDELIVERED),
     # An agent on the way to collect -- the parcel is NOT yet picked up, so
     # this must outrank the PICKED_UP rule below.
-    (r"out ?for ?pick ?up|outforpickup|pickup scheduled|agent assigned", OUT_FOR_PICKUP),
+    (r"out ?for ?pick ?up|outforpickup|pickup scheduled|agent assigned|pickup employee is out", OUT_FOR_PICKUP),
     (r"out for delivery|ofd\b|outfordelivery|reaching you|near you|"
      r"arriving today|with delivery agent", OUT_FOR_DELIVERY),
     # (?<!un) so "undelivered" can never fall through to this rule.

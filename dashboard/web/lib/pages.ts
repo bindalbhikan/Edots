@@ -51,7 +51,7 @@ export const TOGETHER: Area[] = [
   { id: 'sale', label: 'Sale', about: 'How many units every channel sold, side by side.', icon: ChartColumn, parts: [
     { id: 'sale', label: 'Sale', about: 'How many units every channel sold, side by side, day by day.', bots: ['sale'], words: 'daily sale all portals channels units sold gross today month' }] },
   { id: 'orders', label: 'Stuck orders', about: 'Orders of every portal that are stuck between two steps, and what to do.', icon: Package, parts: [
-    { id: 'orders', label: 'Stuck orders', about: 'Orders of every portal that are stuck on their way from the portal to the money, and what to do about each.', bots: ['order_recon'], words: 'all orders order reconciliation stuck pickup delivery return not paid' }] },
+    { id: 'orders', label: 'Stuck orders', about: 'Orders of every portal that are stuck on their way, by the scans of the courier itself, and what to do about each.', bots: ['order_recon'], words: 'all orders order reconciliation stuck pickup delivery return courier' }] },
   { id: 'returns', label: 'Returns', about: 'The return rate of every portal, and returns that never reached the warehouse.', icon: Undo2, parts: [
     { id: 'rate', label: 'Return rate', about: 'How much comes back on every portal, and why.', bots: ['returns'], words: 'all returns return rate analysis reasons brands states' },
     { id: 'not-received', label: 'Not received', about: 'Returns the portals call delivered back, but the warehouse never booked in.', bots: ['return_recon'], words: 'all returns not received missing warehouse reconciliation grn lost claim' }] },

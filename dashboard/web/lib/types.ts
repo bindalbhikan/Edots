@@ -161,9 +161,12 @@ export interface Listings { at: string; listings: number; not_listed: number; ov
 export interface Labels { at: string; since: string; printed: number; cancelled: number; not_rts: number; no_label: number; published_at?: string }
 // step: its place in `steps`; new: null when there was no list before to compare with
 export interface OrderRecon {
-  at: string; from: string; parcels: number; stuck: number; new: number | null; steps: { step: string; n: number; todo: string }[];
+  at: string; from: string; parcels: number; stuck: number; new: number | null;
+  /** late: past the usual time, but the courier scanned it in the last days, so not stuck. Both only for all channels together. */
+  late?: number | null; not_judged?: number | null;
+  steps: { step: string; n: number; todo: string }[];
   channels: { channel: string; parcels: number; n: number[] }[];
-  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; new: boolean }[];
+  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; courier?: string | null; scan?: string | null; new: boolean }[];
   notes: string[]; published_at?: string;
 }
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }

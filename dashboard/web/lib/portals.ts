@@ -61,7 +61,7 @@ export function numbersOf(n: Numbers, id: PortalId): Numbers {
     day: n.day ? { ...n.day, sale: { ...n.day.sale, cancelled: null, rows: n.day.sale.rows.filter((r) => mine(r.channel)) }, due: n.day.due.filter((r) => mine(r.channel)), notes: notesOf(n.day.notes, id) } : null,
     listings: n.listings && empty.length ? { ...n.listings, not_listed: sum(empty.map((c) => c.not_listed)), channels: empty, over: null, capped: null, failed: null, failed_tab: null, unmanaged: null } : null,
     // the list holds only the oldest of each step; how many are new is known only when it is whole
-    order_recon: recon && stuckAt.length ? { ...recon, steps, stuck, orders, channels: stuckAt, parcels: sum(stuckAt.map((c) => c.parcels)), new: recon.new !== null && orders.length === stuck ? orders.filter((o) => o.new).length : null, notes: notesOf(recon.notes, id) } : null,
+    order_recon: recon && stuckAt.length ? { ...recon, late: null, not_judged: null, steps, stuck, orders, channels: stuckAt, parcels: sum(stuckAt.map((c) => c.parcels)), new: recon.new !== null && orders.length === stuck ? orders.filter((o) => o.new).length : null, notes: notesOf(recon.notes, id) } : null,
     returns: returns(n.returns), returns_year: returns(n.returns_year),
     return_recon: back && (from.length || silent.length) ? { ...back, portals: from, failed: silent, missing: gone, listed: back.listed === back.missing.length ? gone.length : null, notes: notesOf(back.notes, id) } : null,
     claims_due: due && (owed.length || Object.keys(unread).length) ? { ...due, portals: owed, orders: due.orders.filter((o) => o.portal === KEY), failed: unread, notes: notesOf(due.notes, id) } : null,

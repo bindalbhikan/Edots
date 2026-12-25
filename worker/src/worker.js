@@ -146,7 +146,7 @@ const COMMANDS = {
             examples: ["/labels"], inputs: none("/labels") },
   notices: { workflow: "notices.yml", icon: "🚨", name: "Penalties and notices", portal: "all", minutes: 10,
              examples: ["/notices"], inputs: none("/notices") },
-  // the orders stuck between two steps, portal to payment (owner, 24 Dec 2026)
+  // the orders stuck between two steps, by the couriers' own scans (owner, 24-25 Dec 2026)
   orderrecon: { workflow: "order-recon.yml", icon: "🧭", name: "Order reconciliation", portal: "reports", minutes: 15,
                 examples: ["/orderrecon dry", "/orderrecon"],
                 inputs: (args) => {

@@ -247,7 +247,7 @@
     "inputs": [
       "dry_run"
     ],
-    "about": "Order reconciliation now: every order followed from the portal to OMSGuru, ERP, packing video, pickup, delivery or return and payment; lists only the stuck ones. inputs: dry_run=1 for a trial that saves and sends nothing",
+    "about": "Order reconciliation now: every order followed from the portal to OMSGuru, ERP, packing video, pickup and delivery or return; lists only the ones the courier's scans show stuck. inputs: dry_run=1 for a trial that saves and sends nothing",
     "auto": true,
     "chat": false,
     "fields": {

@@ -10,7 +10,8 @@ import polars as pl
 
 from ..core import daily_reports
 from ..core.config import env, num
-from ..core.tables import pajio_date, pany_date, pclean_id, pnum
+from ..core.tables import pajio_date, pany_date, pclean_id, pcol, pnum
+from ..return_recon.recon import order_of_item
 from .steps import PORTAL_SCHEMA
 
 log = logging.getLogger("bindal.order_recon")
@@ -29,23 +30,52 @@ def _day(c: str) -> pl.Expr:
     return pl.when(d > date(2000, 1, 1)).then(d)
 
 
-def flipkart_lines(orders: pl.DataFrame) -> pl.DataFrame:
-    """The Orders report's lines the seller packs (FBF is Flipkart's own warehouse)."""
+def flipkart_returns(files: list[Path]) -> pl.DataFrame:
+    """The Returns reports' lines (oldest file first, a later one wins) by order and SKU: whether the return is delivered back to us, and
+    the AWB it travels on. One that was cancelled has gone=False: the piece stays with the customer."""
+    from ..business_report.flipkart import pclean
+    from ..core.tables import read_excel_text
+    from ..return_recon.recon import clean_awb, order_key
+    d = pl.concat([read_excel_text(f, "Returns") for f in files], how="diagonal_relaxed").unique(["return_id", "order_item_id"], keep="last", maintain_order=True)
+    status = _text("return_status").str.to_lowercase()
+    return (d.select(_text("order_item_id").map_elements(order_key, return_dtype=pl.Utf8).alias("_order"),
+                     pclean(pl.col("sku")).alias("SKU"), (status != "cancelled").alias("gone"), (status == "completed").alias("p_back"),
+                     pl.col("reverse_logistics_tracking_id").map_elements(clean_awb, return_dtype=pl.Utf8).alias("p_return_awb"))
+             # a cancelled return and the one asked for after it: the later one is what happened
+             .group_by(["_order", "SKU"], maintain_order=True).agg(pl.col("gone").any(), pl.col("p_back").any(),
+                                                                   pl.col("p_return_awb").filter(pl.col("gone") & (pl.col("p_return_awb") != "")).last()))
+
+
+def flipkart_lines(orders: pl.DataFrame, returns: pl.DataFrame | None = None) -> pl.DataFrame:
+    """The Orders report's lines the seller packs (FBF is Flipkart's own warehouse), each with its return (`flipkart_returns`). The SKU
+    is written `\"\"\"SKU:...\"\"\"` in this report and `SKU:...` in the other."""
+    from ..business_report.flipkart import pclean
+    from ..return_recon.recon import order_key
     kind = _text("fulfilment_type").str.replace_all(r"[\s_]", "").str.to_uppercase()
     status = _text("order_item_status").str.to_uppercase()
-    return orders.filter(kind != "FBF").select(
+    d = orders.filter(kind != "FBF").select(
         pl.lit("FLIPKART").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), _text("order_id").alias("ORDER"),
         _text("order_id").alias("PORTAL ORDER ID"),
         _text("delivery_tracking_id").str.replace(r"^[^:]*:", "").str.to_uppercase().alias("AWB"),       # "DTr:FMP..."
-        _text("sku").alias("SKU"), pnum(pl.col("quantity")).fill_null(1).alias("QTY"), _day("order_date").alias("DAY"),
+        pclean(pl.col("sku")).alias("SKU"), pnum(pl.col("quantity")).fill_null(1).alias("QTY"), _day("order_date").alias("DAY"),
         status.alias("PORTAL STATUS"), status.is_in(["CANCELLED", "REJECTED"]).alias("p_cancelled"),
         _day("dispatched_date").alias("p_picked"), pl.lit(False).alias("p_moving"), (status == "DELIVERED").alias("p_delivered"),
         status.is_in(["RETURNED", "RETURN_REQUESTED"]).alias("p_returned"), _day("order_return_approval_date").alias("p_return_day"),
-    ).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
+        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"),
+        _text("order_id").map_elements(order_key, return_dtype=pl.Utf8).alias("_order"), pclean(pl.col("sku")).alias("_sku"))
+    if returns is None:
+        returns = pl.DataFrame(schema={"_order": pl.Utf8, "SKU": pl.Utf8, "gone": pl.Boolean, "p_back": pl.Boolean, "p_return_awb": pl.Utf8})
+    d = d.join(returns.rename({"SKU": "_sku"}), on=["_order", "_sku"], how="left", maintain_order="left")
+    kept = ~pl.col("gone").fill_null(True)          # the return was cancelled: the customer keeps the piece
+    return d.with_columns((pl.col("p_returned") & ~kept).alias("p_returned"), (pl.col("p_delivered") | (pl.col("p_returned") & kept)).alias("p_delivered")) \
+            .select(list(PORTAL_SCHEMA)).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
 
 
 def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
-    """The Dropship order report's lines, with the return each has in the RTV report (cancelled pickups are no return)."""
+    """The Dropship order report's lines, with the return each has in the RTV report. A pickup that was cancelled or failed its quality
+    check is no return: the customer keeps the piece. Delivered back: the SPF bot's rule (`claims.delivered_on`), since the courier's
+    column stays on "Return Intransit" for most returns AJIO calls delivered and dates."""
+    from ..ajio_spf.claims import DELIVERED_STATUSES
     status = _text("Status")
     d = orders.select(
         pl.lit("AJIO").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), pclean_id(_text("FWD Seller Order NO")).alias("ORDER"),
@@ -54,16 +84,24 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
         pajio_date(pl.col("Cust Order Date")).dt.date().alias("DAY"), status.alias("PORTAL STATUS"),
         (status.str.to_lowercase() == "cancelled").alias("p_cancelled"),
         pajio_date(pl.col("Pickup Timestamp")).dt.date().alias("p_picked"), pl.lit(False).alias("p_moving"),
-        (status.str.to_lowercase() == "delivered").alias("p_delivered"))
+        (status.str.to_lowercase() == "delivered").alias("p_delivered"), pcol(orders, "FWD Carrier").alias("COURIER"))
     keys = ["PORTAL ORDER ID", "SKU"]
     if rtv is None or not rtv.height:
-        back = pl.DataFrame(schema={"PORTAL ORDER ID": pl.Utf8, "SKU": pl.Utf8, "p_return_day": pl.Date})
+        back = pl.DataFrame(schema={"PORTAL ORDER ID": pl.Utf8, "SKU": pl.Utf8, "p_return_day": pl.Date, "p_return_awb": pl.Utf8,
+                                    "p_return_courier": pl.Utf8, "p_back": pl.Boolean})
     else:
         cols = {str(c).strip().casefold(): c for c in rtv.columns}
-        back = (rtv.filter(~_text(cols["3pl delivery status"]).str.to_lowercase().str.contains("cancel"))
+        state = _text(cols["3pl delivery status"]).str.to_lowercase()
+        awb = pclean_id(pcol(rtv, "Return AWB No").fill_null("")).str.to_uppercase()
+        home = ((state == "return delivered") | pcol(rtv, "Return Status").fill_null("").str.strip_chars().str.to_uppercase().is_in(list(DELIVERED_STATUSES))
+                | (pcol(rtv, "Return Delivered Date").fill_null("").str.strip_chars() != ""))
+        back = (rtv.filter(home | ~state.str.contains("cancel|qc failed"))
                    .select(_text(cols["cust order no"]).alias("PORTAL ORDER ID"), _text(cols["seller sku"]).alias("SKU"),
-                           pajio_date(pl.col(cols["return created date"])).dt.date().alias("p_return_day"))
-                   .group_by(keys).agg(pl.col("p_return_day").min()))
+                           pajio_date(pl.col(cols["return created date"])).dt.date().alias("p_return_day"),
+                           pl.when(awb != "").then(awb).alias("p_return_awb"), pcol(rtv, "Return Carrier Name").alias("p_return_courier"),
+                           home.alias("p_back"))
+                   .group_by(keys, maintain_order=True).agg(pl.col("p_return_day").min(), pl.col("p_return_awb").drop_nulls().last(),
+                                                            pl.col("p_return_courier").drop_nulls().last(), pl.col("p_back").all()))
     d = d.join(back.with_columns(pl.lit(True).alias("p_returned")), on=keys, how="left", maintain_order="left")
     return d.with_columns(pl.col("p_returned").fill_null(False)).select(list(PORTAL_SCHEMA)).cast(PORTAL_SCHEMA)  # type: ignore[arg-type]
 
@@ -81,7 +119,8 @@ def myntra_lines(orders: pl.DataFrame, account: str) -> pl.DataFrame:
         ((status == "F") & rto.is_null()).alias("p_cancelled"), _day("fmpu date").alias("p_picked"),
         (status == "SH").alias("p_moving"), ((status == "C") | _day("delivered on").is_not_null()).alias("p_delivered"),
         ((status == "RTO") | rto.is_not_null() | (_day("return creation date").is_not_null() & (status != "F"))).alias("p_returned"),
-        pl.coalesce(rto, _day("return creation date")).alias("p_return_day"),
+        pl.coalesce(rto, _day("return creation date")).alias("p_return_day"), pl.lit(None).alias("COURIER"),
+        pl.lit(None).alias("p_return_awb"), pl.lit(None).alias("p_return_courier"), pl.lit(None).alias("p_back"),
     ).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
 
 
@@ -105,7 +144,15 @@ def flipkart(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFr
     if saved is None:
         raise RuntimeError("no saved order report")
     _fresh("Flipkart orders", saved.last, last, notes)
-    return flipkart_lines(read_excel_text(saved.path, "Orders"))
+    orders = read_excel_text(saved.path, "Orders")
+    try:
+        from ..return_recon.pipeline import flipkart_files
+        returns = flipkart_returns(flipkart_files(last + timedelta(days=1), dest))
+    except Exception as exc:  # noqa: BLE001 - the orders still count
+        log.warning("Flipkart returns not read: %s", exc)
+        notes.append(f"Flipkart returns report not read: its returns are not judged ({str(exc)[:80]})")
+        returns = None
+    return flipkart_lines(orders, returns)
 
 
 def ajio(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFrame:
@@ -199,18 +246,44 @@ def portals(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFra
     return pl.concat(frames)
 
 
-def erp_data(first: date) -> tuple[dict[str, date], set[str]]:
-    """(AWB -> the day of its first label print, the AWBs booked back in the GRN)."""
+def myntra_home(today: date, dest: Path, notes: list[str]) -> dict[str, set[str] | None]:
+    """The AWBs (the way out and the way back) of the parcels Myntra calls delivered back to us, by account group, as return-recon reads
+    them: its orders report is 30 days old at most, and Ekart's last scan of a return is at its own hub. None: not read."""
+    from ..return_recon import pipeline as rr, sources as rs
+
+    def master() -> list:
+        file = rr.spf_master("MYNTRA SPF MASTER.xlsx")
+        path = file.download(dest / "MYNTRA SPF MASTER.xlsx")
+        rs.fresh("MYNTRA SPF MASTER.xlsx", file.meta.get("modifiedTime"), datetime.now())
+        return rs.myntra(path)
+    out: dict[str, set[str] | None] = {}
+    for name, read in (("MYNTRA", master), ("MYNTRA EXIM", lambda: rs.myntra_exim(today))):
+        try:
+            got = read()
+            out[name] = {a.upper() for r in got for a in (r.forward_awb, r.return_awb) if a}
+            log.info("%s: %d returns delivered back", name, len(got))
+        except Exception as exc:  # noqa: BLE001 - the other account's returns still count
+            log.exception("%s returns not read", name)
+            notes.append(f"{name.title()}: its delivered returns were not read, so its returns are not judged ({str(exc)[:80]})")
+            out[name] = None
+    return out
+
+
+def erp_data(first: date) -> tuple[dict[str, date], set[str], set[str]]:
+    """(AWB -> the day of its first label print, the AWBs booked back in the GRN, the orders booked back in it: many lines have
+    the order only in their item id)."""
     from ..labels.pipeline import first_prints
     from ..portals.erp import DISPATCH_HEADERS, DISPATCH_REPORT, Erp
     erp = Erp.from_env()
     erp.login()
     rows = erp.report(DISPATCH_REPORT, DISPATCH_HEADERS, where=[("TRANS_DATE", ">=", f"{first:%Y-%m-%d}T00:00:00")])
     labels = {awb: r["Created On"].date() for awb, r in first_prints(rows).items() if isinstance(r["Created On"], datetime)}
-    grn = {str(r.get("Order Tracking Id") or "").strip().upper() for r in erp.grn()} - {"", "-"}
+    lines = erp.grn()
+    grn = {str(r.get("Order Tracking Id") or "").strip().upper() for r in lines} - {"", "-"}
+    orders = {order_of_item(r.get("Order Item Id")) for r in lines} - {""}
     if not labels or not grn:
         raise RuntimeError(f"the ERP gave {len(labels)} label prints and {len(grn)} returns")
-    return labels, grn
+    return labels, grn, orders
 
 
 def vms_scans(first: date, last: date) -> set[str]:
@@ -233,17 +306,14 @@ def myntra_numbers() -> dict[str, str]:
     return {a.strip().upper(): m.strip().upper() for a, m in d.select("Courier AWB", "Myntra AWB").iter_rows()}
 
 
-def unpaid(portal: str, dest: Path) -> tuple[pl.DataFrame, date]:
-    """(the PROBLEM LIST of the portal's newest PAYMENT RECON workbook, the day it was made)."""
-    from ..core.drive import agent_folder
-    from ..core.tables import read_excel_text
-    from ..payment_recon.report import FOLDER
-    folder = agent_folder(portal, FOLDER)
-    found = {n: m for n, m in (folder.children() if folder else {}).items() if n.startswith(f"{portal} PAYMENT RECON") and n.endswith(".xlsx")}
-    if not folder or not found:
-        raise RuntimeError("no PAYMENT RECON workbook")
-    name = max(found, key=lambda n: found[n].get("modifiedTime") or "")
-    path = folder.download(name, dest / name)
-    if path is None:
-        raise RuntimeError(f"{name} could not be downloaded")
-    return read_excel_text(path, "PROBLEM LIST"), date.fromisoformat(str(found[name]["modifiedTime"])[:10])
+def return_awbs(client, rows: pl.DataFrame) -> dict[tuple[str, str], tuple[str, str]]:
+    """{(order, AWB): the return's own (AWB, courier)} of OMSGuru's order pages, for the returns whose portal report has none."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from ..return_recon.sources import order_page
+    asked = rows.filter((pl.col("LEG") == "back") & (pl.col("p_return_awb").fill_null("") == "")).select("ORDER", "AWB").unique(maintain_order=True).rows()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        got = list(pool.map(lambda x: order_page(client, x[1], x[0]), asked))
+    found = {key: page for key, page in zip(asked, got) if page[0]}
+    log.info("OMSGuru order pages: %d of %d returns have an AWB of their own", len(found), len(asked))
+    return found
