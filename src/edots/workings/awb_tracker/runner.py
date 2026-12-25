@@ -129,14 +129,17 @@ def track_all(
     def missed(r: TrackResult | None) -> bool:
         return r is not None and not r.ok and r.status in (NOT_FOUND, UNKNOWN)
 
-    retry = [(i, name) for i, r in enumerate(results) if missed(r)
-             for name in registry.alternatives(jobs[i].awb, exclude=r.partner)[:1]]
+    retry = [(i, names) for i, r in enumerate(results) if missed(r)
+             if (names := registry.alternatives(jobs[i].awb, exclude=r.partner))]
     if retry:
         def second(item):
-            i, name = item
-            started = time.monotonic()
-            alt = registry.get(name).fetch(jobs[i].awb)
-            timed(f"{name} (second try)", started, [alt])
+            i, names = item
+            for name in names:
+                started = time.monotonic()
+                alt = registry.get(name).fetch(jobs[i].awb)
+                timed(f"{name} (second try)", started, [alt])
+                if alt.ok:
+                    break
             return i, alt
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             for i, alt in pool.map(second, retry):

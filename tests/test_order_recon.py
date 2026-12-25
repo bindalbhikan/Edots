@@ -6,7 +6,11 @@ import polars as pl
 import pytest
 
 from edots.workings.core.tables import read_excel_text
-from edots.workings.order_recon import pipeline, sources, steps
+from edots.workings.awb_tracker import TrackEvent, TrackResult
+from edots.workings.awb_tracker.couriers.ekart import Ekart
+from edots.workings.awb_tracker.registry import CourierRegistry
+from edots.workings.order_recon import couriers, pipeline, sources, steps
+from edots.workings.order_recon.couriers import Word
 
 NOW = datetime(2026, 12, 24, 11, 30)
 TODAY = NOW.date()
@@ -30,31 +34,151 @@ def seen(order, status, days, awb="", portal="FLIPKART", account="", **more):
     return row
 
 
-def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None):
+NEVER = Word(couriers.WAITING, ago(3), ago(3))          # the label was made 3 days ago, nobody picked the parcel up
+
+
+def silent(kind=couriers.MOVING, days=6, **more):
+    return Word(kind, ago(30), ago(days), courier="EKART", text="Received at Hub", **more)
+
+
+def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None):
+    """words: what the courier says of each AWB; one word for all of them; None: no courier knows any."""
+    def ask(rows):
+        if asked is not None:
+            asked.extend(rows["AWB"])
+        said = {r["ID"]: words if isinstance(words, Word) else (words or {}).get(r["AWB"]) for r in rows.iter_rows(named=True)}
+        return {k: w for k, w in said.items() if w}
     judged, parts = pipeline.build(
         steps.oms_parcels(lines, {}), pl.DataFrame(list(portal), schema=steps.PORTAL_SCHEMA), NOW, ago(60), notes if notes is not None else [],
-        labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {})
+        labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {}, ask=ask)
     return dict(judged.select("ORDER", "STATE").iter_rows()), steps.finish(parts, None, TODAY)
 
 
-@pytest.mark.parametrize("status, more, grn, state", [
-    ("READY_TO_SHIP", {"p_picked": ago(11)}, (), steps.NOT_DELIVERED),
-    ("READY_TO_SHIP", {"p_picked": ago(10)}, (), steps.ON_TIME),
-    ("DELIVERED", {"p_picked": ago(20), "p_delivered": True}, (), steps.FINISHED),
-    ("RETURNED", {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(22)}, (), steps.NOT_BACK),
-    ("RETURNED", {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(21)}, (), steps.ON_TIME),
-    ("RETURNED", {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(22)}, ("AWB1",), steps.FINISHED),
-    # AJIO leaves an RTO on "Shipped": the warehouse's GRN says it is back
-    ("Shipped", {"p_picked": ago(30)}, ("AWB1",), steps.FINISHED),
-    ("CANCELLED", {"p_cancelled": True}, (), steps.CANCELLED),
+BACK22 = {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(22)}
+
+
+@pytest.mark.parametrize("status, more, grn, word, state", [
+    # on its way: only the courier's silence makes it stuck, not how long it takes
+    ("READY_TO_SHIP", {"p_picked": ago(11)}, (), silent(), steps.NOT_DELIVERED),
+    ("READY_TO_SHIP", {"p_picked": ago(7)}, (), silent(), steps.NOT_DELIVERED),
+    ("READY_TO_SHIP", {"p_picked": ago(23)}, (), silent(days=0), steps.LATE),
+    ("READY_TO_SHIP", {"p_picked": ago(9)}, (), silent(days=5), steps.ON_TIME),
+    ("READY_TO_SHIP", {"p_picked": ago(11)}, (), silent(couriers.DELIVERED), steps.FINISHED),
+    ("READY_TO_SHIP", {"p_picked": ago(11)}, (), silent(couriers.LOST, 1), steps.NOT_DELIVERED),
+    ("READY_TO_SHIP", {"p_picked": ago(11)}, (), None, steps.NOT_JUDGED),
+    ("DELIVERED", {"p_picked": ago(20), "p_delivered": True}, (), None, steps.FINISHED),
+    ("RETURNED", BACK22, (), silent(), steps.NOT_BACK),
+    ("RETURNED", BACK22, (), silent(days=2), steps.LATE),
+    ("RETURNED", {**BACK22, "p_return_day": ago(21)}, (), silent(), steps.ON_TIME),
+    ("RETURNED", BACK22, ("AWB1",), None, steps.FINISHED),
+    # delivered back but not booked in: that is on Returns > Not received
+    ("RETURNED", {**BACK22, "p_back": True}, (), None, steps.FINISHED),
+    ("RETURNED", BACK22, (), silent(couriers.BACK), steps.FINISHED),
+    # the pickup at the customer failed: nothing of ours is on its way
+    ("RETURNED", BACK22, (), NEVER, steps.FINISHED),
+    # "delivered" on the AWB it went out on is the customer's delivery, not the return's
+    ("RETURNED", BACK22, (), silent(couriers.DELIVERED), steps.NOT_JUDGED),
+    # AJIO leaves an RTO on "Shipped": the warehouse's GRN, or the courier, says it came back
+    ("Shipped", {"p_picked": ago(30)}, ("AWB1",), None, steps.FINISHED),
+    ("Shipped", {"p_picked": ago(30)}, (), silent(couriers.TURNED, 25, turned=ago(25)), steps.NOT_BACK),
+    ("Shipped", {"p_picked": ago(30)}, (), silent(couriers.TURNED, 15, turned=ago(15)), steps.ON_TIME),
+    ("CANCELLED", {"p_cancelled": True}, (), None, steps.CANCELLED),
     # cancelled after the courier took it: it has to come back
-    ("F", {"p_cancelled": True, "p_picked": ago(39)}, (), steps.NOT_BACK),
-    ("APPROVED", {}, (), steps.NOT_PICKED),
+    ("F", {"p_cancelled": True, "p_picked": ago(39)}, (), silent(), steps.NOT_BACK),
+    ("APPROVED", {}, (), NEVER, steps.NOT_PICKED),
+    ("APPROVED", {}, (), Word(couriers.WAITING, ago(1), ago(1)), steps.ON_TIME),
+    ("APPROVED", {}, (), Word(couriers.WAITING, ago(4), TODAY, coming=True), steps.ON_TIME),
+    ("APPROVED", {}, (), Word(couriers.ABSENT), steps.NOT_PICKED),
+    ("APPROVED", {}, (), silent(days=1), steps.LATE),
+    ("APPROVED", {}, (), None, steps.NOT_JUDGED),
 ])
-def test_where_the_portal_and_the_warehouse_say_a_parcel_is(status, more, grn, state):
-    got, rows = judge([line("O1", "Ready to ship", 40, "AWB1")], [seen("O1", status, 40, "AWB1", **more)], grn=grn)
+def test_where_a_parcel_is(status, more, grn, word, state):
+    got, rows = judge([line("O1", "Ready to ship", 40, "AWB1")], [seen("O1", status, 40, "AWB1", **more)], grn=grn, words=word)
     assert got["O1"] == state
     assert rows["STUCK AT"].to_list() == ([state] if state in steps.STEPS else [])
+
+
+def test_omsguru_runs_behind_the_courier():
+    """25 Dec 2026: Nykaa's parcels stood on "Ready to ship" while Delhivery had them out for delivery."""
+    sent = [line(f"N{i}", "Delivered", 20, f"N{i}", channel="NYKAA") for i in range(9)]
+    lines = [*sent, line("A", "Ready to ship", 5, "A", channel="NYKAA"), line("B", "Ready to ship", 5, "B", channel="NYKAA")]
+    got, rows = judge(lines, words={"A": silent(days=0), "B": NEVER})
+    assert (got["A"], got["B"]) == (steps.LATE, steps.NOT_PICKED)
+    assert rows.select("ORDER ID", "STUCK SINCE", "DAYS").rows() == [("B", ago(3), 3)]
+
+
+def test_who_is_asked_about():
+    lines = [line(o, "In Transit", d, o) for o, d in (("DONE", 20), ("NEW", 4), ("WAY", 6), ("OLD", 30))] + [line("BACK", "Return Init", 40)]
+    portal = [seen("DONE", "DELIVERED", 20, "DONE", p_picked=ago(19), p_delivered=True), seen("NEW", "READY_TO_SHIP", 4, "NEW", p_picked=ago(3)),
+              seen("WAY", "READY_TO_SHIP", 6, "WAY", p_picked=ago(5)), seen("OLD", "READY_TO_SHIP", 30, "OLD", p_picked=ago(29)),
+              seen("BACK", "RETURNED", 40, p_returned=True, p_return_day=ago(30))]
+    asked = []
+    judge(lines, portal, asked=asked)
+    # what looks stuck first, the longest first; then what has been on its way for 5 days (BACK has no AWB in OMSGuru)
+    assert asked == ["", "OLD", "WAY"]
+
+
+def track(status, *events, detail="", partner="EKART", ok=True, awb="X", error=""):
+    return TrackResult(awb=awb, partner=partner, ok=ok, status=status, status_detail=detail, error=error,
+                       events=[TrackEvent(timestamp=t, status=s) for t, s in events]).finalize()
+
+
+def test_the_couriers_words():
+    out, hub = ("2026-12-02T10:00:00", "Pickup From Seller"), ("2026-12-03T10:00:00", "Received at Hub")
+    made = ("2026-12-01T10:00:00", "Shipment Created")
+    kind = lambda r, **k: couriers.word(r, **{"certain": True, **k}).kind  # noqa: E731
+    assert kind(track("UNKNOWN", made)) == couriers.WAITING
+    assert kind(track("UNKNOWN", made, ("2026-12-01T12:00:00", "Marked RTO: ORDER_REJECT"))) == couriers.WAITING
+    assert kind(track("UNKNOWN", made, out, hub)) == couriers.MOVING
+    w = couriers.word(track("UNKNOWN", made, out, hub, ("2026-12-05T10:00:00", "Marked RTO: x"), ("2026-12-08T10:00:00", "RtoReceived - Hub")), certain=True)
+    assert (w.kind, w.turned, w.last) == (couriers.TURNED, date(2026, 12, 5), date(2026, 12, 8))
+    assert kind(track("UNKNOWN", out, ("2026-12-09T10:00:00", "Delivered"))) == couriers.DELIVERED
+    assert kind(track("UNKNOWN", out, ("2026-12-09T10:00:00", "Delivered")), own_return=True) == couriers.BACK
+    assert kind(track("UNKNOWN", out, ("2026-12-09T10:00:00", "RTO Delivered"))) == couriers.BACK
+    # Shadowfax has no status of its own for it
+    assert kind(track("UNDELIVERED", ("2026-12-09T10:00:00", "Delivery Failed"), detail="The shipment is getting returned to origin")) == couriers.TURNED
+    gone = track("NOT_FOUND", ok=False)
+    assert kind(gone) == couriers.ABSENT and kind(gone, certain=False) == couriers.UNKNOWN
+    assert kind(track("UNKNOWN", ok=False, error="HTTP 500")) == couriers.UNKNOWN and kind(None) == couriers.UNKNOWN
+    # no date of any scan: whether it still moves is not known
+    assert kind(track("IN_TRANSIT")) == couriers.UNKNOWN
+
+
+def test_ekart_writes_the_first_leg_with_the_label_and_an_empty_record_for_any_number():
+    ekart = Ekart(client=object())
+    scan = lambda t, s: {"date": f"2026-12-24 {t}:00", "statusDetails": s, "city": "SURAT"}  # noqa: E731
+    fresh = ekart._build("MYSP1", {"shipmentTrackingDetails": [scan("19:36", "Shipment Created"), scan("19:36", "Dispatched to Hub")]}).finalize()
+    assert fresh.status == "PENDING" and len(fresh.events) == 1
+    sent = ekart._build("MYSP1", {"shipmentTrackingDetails": [scan("09:00", "Shipment Created"), scan("09:20", "Dispatched to Hub"),
+                                                              scan("17:00", "Pickup From Seller"), scan("17:30", "Dispatched to Far")]}).finalize()
+    assert sent.status == "IN_TRANSIT" and [e.status for e in sent.events] == ["Shipment Created", "Pickup From Seller", "Dispatched to Far"]
+    other = ekart._build("59650000", {"shipmentTrackingDetails": []})
+    assert not other.ok and other.status == "NOT_FOUND"
+
+
+def test_the_couriers_by_the_shape_of_the_number():
+    reg = CourierRegistry({})
+    assert [reg.resolve_name("", a).name for a in ("FMPC6817987790", "28449718174132", "5965877681352", "13694900000000")] == [
+        "EKART", "DELHIVERY", "DELHIVERY", "XPRESSBEES"]
+    assert reg.alternatives("13372437313325", exclude="XPRESSBEES") == ["DELHIVERY"]
+
+
+def test_a_return_is_asked_about_on_its_own_awb(monkeypatch):
+    rows = pl.DataFrame({"ID": ["1", "2", "3", "4"], "LEG": ["back", "back", "back", "out"], "ORDER": ["O1", "O2", "O3", "O4"],
+                         "AWB": ["F1", "F2", "F3", "FMPC000001"], "COURIER": [None, None, "BLUEDART", None],
+                         "p_return_awb": ["R1", None, None, None], "p_return_courier": ["SHADOWFAX", None, None, None]})
+    jobs = []
+
+    def fake(js, registry, workers=8, progress=True, timings=None):
+        jobs.extend((j.awb, j.partner) for j in js)
+        return [track("UNKNOWN", ("2026-12-09T10:00:00", "Delivered"), awb=j.awb, partner=j.partner or "EKART") for j in js]
+    monkeypatch.setattr(couriers, "track_all", fake)
+    notes = []
+    words = couriers.ask(rows, {("O2", "F2"): ("R2", "Valmo")}, CourierRegistry({}), notes)
+    assert jobs == [("R1", "SHADOWFAX"), ("R2", "Valmo"), ("F3", "BLUEDART"), ("FMPC000001", "")] and not notes
+    assert [words[i].kind for i in "1234"] == [couriers.BACK, couriers.BACK, couriers.DELIVERED, couriers.DELIVERED]
+    monkeypatch.setenv("ORDER_RECON_TRACK_CAP", "1")
+    assert list(couriers.ask(rows, {}, CourierRegistry({}), notes)) == ["1"] and "3 parcels" in notes[0]
 
 
 def test_a_portal_cancel_that_omsguru_calls_a_return_never_left():
@@ -66,7 +190,7 @@ def test_not_packed_goes_by_the_sla_and_a_label_means_packed():
     late, later = NOW - timedelta(hours=1), NOW + timedelta(hours=1)
     lines = [line("LATE", "New", 1, "A1", sla=late), line("DUE", "New", 1, "A2", sla=later), line("OLD", "Pending", 2, "A3"),
              line("LABEL", "New", 1, "A4", sla=late)]
-    got, _ = judge(lines, [seen(x["order"], "APPROVED", 1, x["awb"]) for x in lines], labels={"A4": ago(1)})
+    got, _ = judge(lines, [seen(x["order"], "APPROVED", 1, x["awb"]) for x in lines], labels={"A4": ago(1)}, words=NEVER)
     assert got == {"LATE": steps.NOT_PACKED, "DUE": steps.ON_TIME, "OLD": steps.NOT_PACKED, "LABEL": steps.ON_TIME}
 
 
@@ -74,7 +198,10 @@ def test_ready_to_ship_without_a_label_only_where_the_erp_packs_the_channel():
     sent = [line(f"S{i}", "In Transit", 9, f"S{i}") for i in range(10)]
     portal = [seen(f"S{i}", "READY_TO_SHIP", 9, f"S{i}", p_picked=ago(8)) for i in range(10)] + [seen("X", "APPROVED", 2, "X")]
     lines = [*sent, line("X", "Ready to ship", 2, "X")]
-    assert judge(lines, portal, labels={f"S{i}": ago(9) for i in range(10)})[0]["X"] == steps.NOT_PACKED
+    labels = {f"S{i}": ago(9) for i in range(10)}
+    assert judge(lines, portal, labels=labels, words=NEVER)[0]["X"] == steps.NOT_PACKED
+    # the portal gave it its number only last evening: it is packed today
+    assert judge(lines, portal, labels=labels, words=Word(couriers.WAITING, ago(1), ago(1)))[0]["X"] == steps.ON_TIME
     notes = []
     assert judge(lines, portal, labels={"S0": ago(9)}, notes=notes)[0]["X"] == steps.ON_TIME
     assert any("1 of 10 sent parcels have an ERP label" in n for n in notes)
@@ -89,7 +216,7 @@ def myntra_labels(n_scanned):
 
 def test_no_video_is_listed_unless_vms_itself_is_incomplete():
     lines, portal, labels, scans = myntra_labels(9)
-    got, _ = judge(lines, portal, labels=labels, scans=scans)
+    got, _ = judge(lines, portal, labels=labels, scans=scans, words=NEVER)
     assert [o for o, s in got.items() if s == steps.NO_VIDEO] == ["M9"]
     lines, portal, labels, scans = myntra_labels(3)
     notes = []
@@ -108,12 +235,12 @@ def test_another_couriers_number_is_looked_up_by_the_myntra_number():
 def test_an_order_omsguru_lacks_is_listed_and_ids_that_do_not_fit_are_not():
     lines = [line(f"O{i}", "Delivered", 5, f"A{i}") for i in range(20)]
     portal = [seen(f"O{i}", "DELIVERED", 5, f"A{i}", p_delivered=True) for i in range(20)]
-    lost = [seen("LOST", "APPROVED", 1), seen("GONE", "CANCELLED", 1, p_cancelled=True), seen("NEW", "APPROVED", 0)]
+    lost = [seen("LOST", "APPROVED", 1), seen("SENT", "READY_TO_SHIP", 9, p_picked=ago(8)), seen("GONE", "CANCELLED", 1, p_cancelled=True), seen("NEW", "APPROVED", 0)]
     _, rows = judge(lines, portal + lost)
     assert rows.select("STUCK AT", "ORDER ID").rows() == [(steps.NOT_IN_OMS, "LOST")]
     notes = []
     _, rows = judge(lines[:5], portal + lost, notes=notes)
-    assert rows.height == 0 and any("5 of 21 portal orders found in OMSGuru" in n for n in notes)
+    assert rows.height == 0 and any("5 of 22 portal orders found in OMSGuru" in n for n in notes)
 
 
 def test_a_missing_source_is_never_read_as_stuck_or_fine():
@@ -129,7 +256,7 @@ def test_an_order_of_two_parcels_and_a_parcel_of_two_lines():
     lines = [line("O1", "Delivered", 30, "A1"), line("O1", "Ready to ship", 30, "A2", sku="KURTA-2-M"),
              line("O1", "Ready to ship", 30, "A2", sku="KURTA-3-M", qty=2)]
     portal = [seen("O1", "DELIVERED", 30, "A1", p_delivered=True), seen("O1", "READY_TO_SHIP", 30, "A2", p_picked=ago(28))]
-    _, rows = judge(lines, portal)
+    _, rows = judge(lines, portal, words=silent())
     assert rows.select("AWB", "SKU", "QTY", "VALUE").rows() == [("A2", "KURTA-2-M, KURTA-3-M", 3.0, 1000.0)]
 
 
@@ -143,19 +270,30 @@ def test_the_portal_reports_as_lines():
     orders = pl.DataFrame({"FWD Seller Order NO": ["FN1", "FN2"], "Cust Order No": ["C1", "C2"], "FWD AWB": ["1.0", "2"], "Seller SKU": ["S", "S"],
                            "Order Qty": ["1", "1"], "Cust Order Date": [when] * 2, "Pickup Timestamp": [when, None], "Status": ["Delivered", "Shipped"]})
     rtv = pl.DataFrame({"Cust Order No": ["C1", "C2"], "Seller SKU": ["S", "S"], "Return Created Date": [when] * 2, "3PL Delivery Status": ["In Transit", "Cancelled"]})
+    rtv = rtv.with_columns(pl.Series("Return AWB No", ["77.0", ""]), pl.Series("Return Carrier Name", ["DELHIVERY", None]))
     aj = sources.ajio_lines(orders, rtv)
+    assert aj.select("p_return_awb", "p_return_courier", "p_back").rows() == [("77", "DELHIVERY", False), (None, None, None)]
     assert aj.select("ORDER", "AWB", "p_returned", "p_picked").rows() == [("FN1", "1", True, date(2026, 12, 1)), ("FN2", "2", False, None)]
 
 
-def test_first_listed_is_kept_and_not_paid_comes_from_the_payment_recon():
-    problems = pl.DataFrame({"ORDER DATE": ["2026-11-01", "2026-11-02", "2026-11-03"], "ORDER ID": ["P1", "P2", "P3"], "SKU": ["S"] * 3,
-                             "STATUS": ["Delivered"] * 3, "SALE VALUE": ["700", "800", "900"],
-                             "PROBLEM": ["Not paid", "Short paid", "Not paid, payout missing"]})
-    part = steps.unpaid_rows("FLIPKART", problems, TODAY)
-    first = steps.finish([part], None, ago(3))
-    again = steps.finish([part], first.select(*steps.ID, "FIRST LISTED"), TODAY)
-    assert again.select("STUCK AT", "CHANNEL", "PORTAL ORDER ID", "VALUE", "FIRST LISTED").rows() == [
-        (steps.NOT_PAID, "Flipkart", "P1", 700.0, ago(3)), (steps.NOT_PAID, "Flipkart", "P3", 900.0, ago(3))]
+def test_flipkarts_returns_report_says_what_is_back_and_what_was_called_off(monkeypatch):
+    report = pl.DataFrame({"return_id": ["1", "2", "3"], "order_item_id": [f"OI:{n}000000000000000{i}" for i, n in enumerate((111, 222, 333))], "sku": ["SKU:S"] * 3,
+                           "return_status": ["completed", "cancelled", "init"], "reverse_logistics_tracking_id": ["RTr:R1", "RTr:R2", "RTr:R3"]})
+    monkeypatch.setattr("edots.workings.core.tables.read_excel_text", lambda path, sheet: report)
+    orders = pl.DataFrame({"fulfilment_type": ["NON_FBF"] * 3, "order_id": [f"OD{n}00000000000000000" for n in (111, 222, 333)], "delivery_tracking_id": ["A", "B", "C"],
+                           "sku": ["S"] * 3, "quantity": ["1"] * 3, "order_date": ["2026-12-01 10:00:00"] * 3, "order_item_status": ["RETURNED"] * 3,
+                           "dispatched_date": ["2026-12-02 10:00:00"] * 3, "order_return_approval_date": ["2026-12-09 10:00:00"] * 3})
+    got = sources.flipkart_lines(orders, sources.flipkart_returns(["one file"]))
+    assert got.select("p_returned", "p_delivered", "p_back", "p_return_awb").rows() == [
+        (True, False, True, "R1"), (False, True, False, None), (True, False, False, "R3")]
+
+
+def test_first_listed_is_kept():
+    lines = [line("P1", "Ready to ship", 9, "P1")]
+    _, first = judge(lines, [seen("P1", "APPROVED", 9, "P1")], words=NEVER)
+    part = first.drop("WHAT TO DO", "FIRST LISTED")
+    again = steps.finish([part], first.select(*steps.ID).with_columns(pl.lit(ago(3)).alias("FIRST LISTED")), TODAY)
+    assert again.select("STUCK AT", "ORDER ID", "FIRST LISTED").rows() == [(steps.NOT_PICKED, "P1", ago(3))]
 
 
 class Folder:
@@ -185,8 +323,9 @@ def test_the_whole_run(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "order_lines", lambda client, days: (lines, {}))
     monkeypatch.setattr(pipeline, "agent_folder", lambda *a, **k: folder)
     monkeypatch.setattr(pipeline, "output_dir", lambda bot: tmp_path / "out")
-    for name in ("myntra", "ajio", "flipkart", "erp_data", "vms_scans", "myntra_numbers", "unpaid"):
+    for name in ("myntra", "ajio", "flipkart", "erp_data", "vms_scans", "myntra_numbers"):
         monkeypatch.setattr(sources, name, fail)
+    monkeypatch.setattr(couriers, "track_all", fail)
     monkeypatch.setattr(pipeline.telegram, "send", sent.append)
     monkeypatch.setattr(pipeline.telegram, "send_document", lambda *a: sent.append("file"))
     monkeypatch.setattr(pipeline.dashboard, "publish", lambda key, data: pushed.update({key: data}))
@@ -210,4 +349,4 @@ def test_the_whole_run(tmp_path, monkeypatch):
     assert {o["order"]: o["new"] for o in pushed["order_recon"]["orders"]} == {"O1": False, "O3": True}
     summary = read_excel_text(folder.path, pipeline.SUMMARY)
     for r in summary.iter_rows(named=True):      # every parcel is counted once
-        assert int(r["PARCELS"]) == sum(int(r[c]) for c in summary.columns[3:8]) + sum(int(r[c]) for c in summary.columns[9:])
+        assert int(r["PARCELS"]) == sum(int(r[c]) for c in summary.columns[3:])

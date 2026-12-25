@@ -26,13 +26,15 @@ COURIER_CLASSES: list[type[BaseCourier]] = [
 AWB_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^VL\d{10,}$", re.I), "VALMO"),
     (re.compile(r"^(SF|R)\w{8,}$", re.I), "SHADOWFAX"),
-    (re.compile(r"^SDLC\d{6,}$", re.I), "EKART"),
+    (re.compile(r"^(SDLC|FMP[A-Z])\d{6,}$", re.I), "EKART"),
     # Myntra's own forward AWBs, tracked on Ekart (MYSP1465289997, MYSC1338070194, MYEC1118968134, 9 Dec 2026;
     # Ekart keeps a few months of history, older ones answer "no tracking data")
     (re.compile(r"^MY(SP|SC|EC|EP)\d{8,}$", re.I), "EKART"),
     (re.compile(r"^\d{11}$"), "BLUEDART"),
-    (re.compile(r"^1950\d{11}$"), "DELHIVERY"),
+    # Delhivery: AJIO's 1950..., Nykaa's 284..., Flipkart's and Myntra's 5965... (Dec 2026)
+    (re.compile(r"^(1950\d{11}|284\d{11}|5965\d{9})$"), "DELHIVERY"),
     (re.compile(r"^\d{13,14}$"), "XPRESSBEES"),
+    (re.compile(r"^\d{13,14}$"), "DELHIVERY"),     # the second try: both couriers use this length
 ]
 
 
