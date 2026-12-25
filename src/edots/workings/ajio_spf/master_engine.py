@@ -660,11 +660,14 @@ def computed_formulas(column_of, row):
     cn = letter("Credit Note Acceptance date") if "Credit Note Acceptance date" in column_of else None
     accepted = f'{cn}{row}<>""' if cn else "FALSE"
     back = f'AND({is_delivered},{since}<>"")'
+    # Return QTY 0: the return was called off, no parcel is on its way (claims.no_piece)
+    qty = letter("Return QTY") if "Return QTY" in column_of else None
+    no_piece = f'AND({qty}{row}<>"",IFERROR(VALUE({qty}{row}),1)=0)' if qty else "FALSE"
     window = (f'IF({no_pickup},"NON ELIGIBLE",IF({back},'
               f'IF({age}{row}<{DISPUTE_AFTER_DAYS},"UPCOMING CLAIM",IF({age}{row}<=365,"ELIGIBLE","NON ELIGIBLE")),'
-              f'IF({created}{row}<>"",'
+              f'IF({created}{row}<>"",IF({no_piece},"NON ELIGIBLE",'
               f'IF({age}{row}<60,"UPCOMING CLAIM",'
-              f'IF({age}{row}<=90,"ELIGIBLE","NON ELIGIBLE")),"")))')
+              f'IF({age}{row}<=90,"ELIGIBLE","NON ELIGIBLE"))),"")))')
 
     return {
         # yyyy-mm (owner, 24 Nov 2026): a return delivered to us by the month it was delivered (the
@@ -735,7 +738,8 @@ def computed_values(get, today=None):
     elif back:
         claim = "UPCOMING CLAIM" if age < DISPUTE_AFTER_DAYS else "ELIGIBLE" if age <= 365 else "NON ELIGIBLE"
     elif created:
-        claim = "UPCOMING CLAIM" if age < 60 else "ELIGIBLE" if age <= 90 else "NON ELIGIBLE"
+        no_piece = not _empty(get("Return QTY")) and as_number(get("Return QTY")) == 0
+        claim = "NON ELIGIBLE" if no_piece else "UPCOMING CLAIM" if age < 60 else "ELIGIBLE" if age <= 90 else "NON ELIGIBLE"
     else:
         claim = ""
     oms, manual = str(get("OMSGURU STATUS") or "").upper(), str(get("MANUAL RETURN STATUS") or "").strip()
