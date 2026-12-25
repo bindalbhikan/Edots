@@ -223,6 +223,7 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
         d = d.join(masters.select("KEY", "CAME", pl.lit(True).alias("_LISTED")), on="KEY", how="left", maintain_order="left").with_columns(
             pl.coalesce("CAME", "_CAME").alias("_CAME"), pl.col("_SAID") & pl.col("_LISTED").is_null())
     picked = pl.col("SENT").is_not_null() & (portal == "MYNTRA")            # AJIO's shipment date is no proof (see above)
+    d = d.with_columns(pl.col("NOT DISPATCHED") & ~picked)                  # Myntra's status can stay at Packed after the pickup too
     d = d.with_columns(pl.when((pl.col("STATUS") == recon.CANCELLED) & picked).then(pl.lit(RTO))
                          .otherwise(pl.col("STATUS").replace_strict(OF_STATUS, default=TRANSIT)).alias("SCENARIO"))
     d = d.with_columns(pl.coalesce("EVENT DATE", pl.when(pl.col("SCENARIO").is_in([RTO, CANCELLED])).then("_CANCELLED")).alias("EVENT DATE"))

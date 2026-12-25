@@ -64,6 +64,8 @@ def test_every_order_is_one_of_the_owners_scenarios_and_says_what_is_back_with_u
         {"STORE ORDER ID": "coming", **RETURNED, "RETURN CREATED DATE": at(20, 12)},
         {"STORE ORDER ID": "old", **RETURNED, "RETURN CREATED DATE": at(20, 7)},             # before the first GRN line: nobody knows
         {"STORE ORDER ID": "sjit", **RETURNED, "PO TYPE": "SJIT"},
+        {"STORE ORDER ID": "packed", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None, "PICKED UP DATE": None},
+        {"STORE ORDER ID": "packed-gone", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None},
         {"STORE ORDER ID": "moving", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None}]),
         register=booked("after-pickup", "back"))
     assert {k: (r["SCENARIO"], r["OUR STATUS"]) for k, r in d.items()} == {
@@ -71,7 +73,7 @@ def test_every_order_is_one_of_the_owners_scenarios_and_says_what_is_back_with_u
         "after-pickup": ("RTO", "RTO RECEIVED"), "rto-lost": ("RTO", "RTO NOT RECEIVED"), "back": ("CUSTOMER RETURN", "RETURN RECEIVED"),
         "lost": ("CUSTOMER RETURN", "RETURN NOT RECEIVED"), "coming": ("CUSTOMER RETURN", "RETURN ON THE WAY"),
         "old": ("CUSTOMER RETURN", "RETURN NOT KNOWN"), "sjit": ("CUSTOMER RETURN", "RETURN AT PORTAL WAREHOUSE"),
-        "moving": ("IN TRANSIT", "WITH COURIER")}
+        "packed": ("IN TRANSIT", "TO DISPATCH"), "packed-gone": ("IN TRANSIT", "WITH COURIER"), "moving": ("IN TRANSIT", "WITH COURIER")}
     assert d["back"]["BOOKED"] == date(2026, 9, 25) and d["lost"]["BOOKED"] is None
 
 

@@ -40,7 +40,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
   IN TRANSIT is two things, both also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, WITH COURIER has left. Not left is, for Myntra, status
-  Packed; for Flipkart, no dispatch day; for AJIO, a status before Shipped and no pickup time in its order report or in the AJIO TAT master (its shipment
+  Packed and no pickup day; for Flipkart, no dispatch day; for AJIO, a status before Shipped and no pickup time in its order report or in the AJIO TAT master (its shipment
   date is the day the label was made). A booked piece belongs to the line whose AWB it came back on; only without one does the order id with the SKU decide.
   Flipkart's replacement is a second line of the same order and SKU, and until 25 Dec 2026 its piece could stand on the line it replaced (checked
   on the returns of Aug to Dec 2026: none is left).
