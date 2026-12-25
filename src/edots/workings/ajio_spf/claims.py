@@ -137,6 +137,11 @@ def is_cancelled(row: dict) -> bool:
     return "CANCEL" in txt(row.get("3PL Delivery Status")).upper()
 
 
+def no_piece(row: dict) -> bool:
+    """AJIO writes Return QTY 0 on a return the customer or AJIO called off: no parcel exists."""
+    return txt(row.get("Return QTY")) != "" and amount(row.get("Return QTY")) == 0
+
+
 NOT_HERE, ON_WAY, SETTLED, CALLED_OFF = "not_here", "on_way", "settled", "called_off"
 
 
@@ -150,7 +155,7 @@ def where(row: dict) -> str:
         return NOT_HERE
     if amount(row.get("G4 PAYMENT")) and not amount(row.get("IC REVERSE")):
         return SETTLED
-    if is_cancelled(row) or txt(row.get("COURIER PICKUP")) == "PICKUP CANCELLED":
+    if is_cancelled(row) or no_piece(row) or txt(row.get("COURIER PICKUP")) == "PICKUP CANCELLED":
         return CALLED_OFF
     return ON_WAY
 
@@ -170,7 +175,7 @@ def decide(row: dict, today: date, rules: Rules, accepted: bool = False) -> tupl
             paid = " (G4 paid)" if amount(row.get("G4 PAYMENT")) else ""
             return DISPUTE, f"delivered {age} days ago, not received{paid}", age
         return None
-    if is_cancelled(row):
+    if is_cancelled(row) or no_piece(row):
         return None
     created = as_date(row.get("Return Created Date"))
     if not created:
@@ -214,7 +219,7 @@ def upcoming(rows: list[dict], today: date, rules: Rules) -> dict[str, int]:
                 soon["missed_dispute"] += 1
             continue
         created = as_date(row.get("Return Created Date"))
-        if created and not is_cancelled(row) and rules.transit_after - 7 <= (today - created).days < rules.transit_after:
+        if created and not is_cancelled(row) and not no_piece(row) and rules.transit_after - 7 <= (today - created).days < rules.transit_after:
             soon["transit"] += 1
     return soon
 
