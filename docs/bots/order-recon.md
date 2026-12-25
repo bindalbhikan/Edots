@@ -43,7 +43,7 @@ days with Flipkart's courier (666 parcels) and 3.5 with Blue Dart (298); XpressB
 | OMSGuru order list, every channel | the middle of the way; without it the run fails |
 | Order reports: Myntra per account (the partner portal's 30-day job; SJIT / FBM left out), Flipkart (FBF left out), AJIO + returns, from DAILY REPORTS | what the portal says: pickup, delivery, return, cancel |
 | AJIO TAT master | pickup times AJIO's own report lacks |
-| ERP report 62 (label prints) and GRN | packing, returns back in the warehouse |
+| ERP report 62 (label prints) and GRN | packing; returns back in the warehouse, by AWB, or by the order id in the GRN's item id when the order is one parcel with one piece |
 | VMS scans, 15 days; the VMS workbook's hidden Myntra numbers | packing video |
 | The couriers' own tracking (`awb_tracker/`): every parcel that looks stuck or cannot be judged, and every one on its way for 5 days or more | where the parcel is |
 | Flipkart's and AJIO's return reports; OMSGuru's order page | the return's own AWB |

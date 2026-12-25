@@ -11,6 +11,7 @@ import polars as pl
 from ..core import daily_reports
 from ..core.config import env, num
 from ..core.tables import pajio_date, pany_date, pclean_id, pcol, pnum
+from ..return_recon.recon import order_of_item
 from .steps import PORTAL_SCHEMA
 
 log = logging.getLogger("bindal.order_recon")
@@ -238,18 +239,21 @@ def portals(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFra
     return pl.concat(frames)
 
 
-def erp_data(first: date) -> tuple[dict[str, date], set[str]]:
-    """(AWB -> the day of its first label print, the AWBs booked back in the GRN)."""
+def erp_data(first: date) -> tuple[dict[str, date], set[str], set[str]]:
+    """(AWB -> the day of its first label print, the AWBs booked back in the GRN, the orders booked back in it: many lines have
+    the order only in their item id)."""
     from ..labels.pipeline import first_prints
     from ..portals.erp import DISPATCH_HEADERS, DISPATCH_REPORT, Erp
     erp = Erp.from_env()
     erp.login()
     rows = erp.report(DISPATCH_REPORT, DISPATCH_HEADERS, where=[("TRANS_DATE", ">=", f"{first:%Y-%m-%d}T00:00:00")])
     labels = {awb: r["Created On"].date() for awb, r in first_prints(rows).items() if isinstance(r["Created On"], datetime)}
-    grn = {str(r.get("Order Tracking Id") or "").strip().upper() for r in erp.grn()} - {"", "-"}
+    lines = erp.grn()
+    grn = {str(r.get("Order Tracking Id") or "").strip().upper() for r in lines} - {"", "-"}
+    orders = {order_of_item(r.get("Order Item Id")) for r in lines} - {""}
     if not labels or not grn:
         raise RuntimeError(f"the ERP gave {len(labels)} label prints and {len(grn)} returns")
-    return labels, grn
+    return labels, grn, orders
 
 
 def vms_scans(first: date, last: date) -> set[str]:

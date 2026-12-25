@@ -57,9 +57,9 @@ def attempt(name: str, consequence: str, notes: list[str], read):
 
 def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, notes: list[str], *,
           labels: dict[str, date] | None, grn: set[str] | None, scans: set[str] | None, scans_from: date | None,
-          alias: dict[str, str], ask) -> tuple[pl.DataFrame, list[pl.DataFrame]]:
+          alias: dict[str, str], ask, orders: set[str] | None = None) -> tuple[pl.DataFrame, list[pl.DataFrame]]:
     """(every OMSGuru parcel with its STATE, the list rows); a source that does not fit is named and left out. ask: the parcels
-    to look up -> {ID: couriers.Word}, or None when no courier could be asked."""
+    to look up -> {ID: couriers.Word}, or None when no courier could be asked. grn / orders: the AWBs / the orders booked back in."""
     today = now.date()
     parcels = steps.portal_parcels(portal)
     _, lost = steps.match(oms, parcels)
@@ -72,7 +72,7 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
         parcels = parcels.filter(~((pl.col("PORTAL") == p) & (pl.col("ACCOUNT") == a)))
     x, lost = steps.match(oms, parcels)
     # OMSGuru is read a day earlier than the portals, so that a line at midnight of the first day has its partner
-    x = steps.with_erp(x.filter(pl.col("DAY") >= first), labels, grn, scans, alias)
+    x = steps.with_erp(x.filter(pl.col("DAY") >= first), labels, grn, scans, alias, orders)
     erp_ok = set()
     if labels is not None:
         for c, (n, k) in sorted(steps.erp_channels(x).items()):
@@ -179,7 +179,7 @@ def run(args) -> int:
         return attempt("Couriers' tracking", "no parcel is called stuck on its way today", notes,
                        lambda: couriers.ask(looked, own, project_registry(), notes))
     judged, parts = build(oms, portal, now, first, notes, labels=erp[0] if erp else None, grn=erp[1] if erp else None,
-                          scans=scans, scans_from=scans_from, alias=alias or {}, ask=ask)
+                          scans=scans, scans_from=scans_from, alias=alias or {}, ask=ask, orders=erp[2] if erp else None)
 
     folder = agent_folder(FOLDER, create=not args.no_upload)
     before = attempt("Yesterday's list", "every order counts as listed today", notes,

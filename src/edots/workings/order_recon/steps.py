@@ -28,6 +28,8 @@ from datetime import date, datetime
 
 import polars as pl
 
+from ..return_recon.recon import order_key
+
 STEPS = ["Portal to OMSGuru", "OMSGuru to ERP packing", "ERP packing to video", "Packing to pickup", "Pickup to delivery",
          "Return to warehouse"]
 NOT_IN_OMS, NOT_PACKED, NO_VIDEO, NOT_PICKED, NOT_DELIVERED, NOT_BACK = STEPS
@@ -136,16 +138,19 @@ def matched_share(portal: pl.DataFrame, lost: pl.DataFrame, today: date) -> dict
 
 
 def with_erp(x: pl.DataFrame, labels: dict[str, date] | None, back: set[str] | None, scans: set[str] | None,
-             alias: dict[str, str]) -> pl.DataFrame:
-    """The parcels with their ERP label day, GRN and video. alias: the AWB OMSGuru shows -> the number the ERP and VMS know it by
+             alias: dict[str, str], orders: set[str] | None = None) -> pl.DataFrame:
+    """The parcels with their ERP label day, GRN and video. orders: the orders booked back in the GRN, which tell of an order that is one
+    parcel with one piece. alias: the AWB OMSGuru shows -> the number the ERP and VMS know it by
     (Myntra parcels carried by another courier). None: that source was not read."""
     x = x.with_columns(pl.col("AWB").replace_strict(alias, default=pl.col("AWB"), return_dtype=pl.Utf8).alias("KEY"))
     # a Myntra parcel with only the other courier's number cannot be looked up in the ERP or VMS
     usable = (pl.col("KEY") != "") & ((pl.col("PORTAL") != "MYNTRA") | pl.col("KEY").str.contains(r"^MY[A-Z]{2}\d{6,}$"))
     lab = pl.DataFrame({"KEY": list(labels or {}), "LABEL": list((labels or {}).values())}, schema={"KEY": pl.Utf8, "LABEL": pl.Date})
     inside = lambda s: (pl.col("KEY").is_in(list(s)) | pl.col("AWB").is_in(list(s))) & (pl.col("AWB") != "")  # noqa: E731
+    key = lambda c: pl.col(c).fill_null("").map_elements(order_key, return_dtype=pl.Utf8).is_in(list(orders or ()))  # noqa: E731
+    booked = (key("ORDER") | key("PORTAL ORDER ID")) & (pl.col("QTY") == 1) & (pl.len().over(["CHANNEL", "ORDER"]) == 1)
     return (x.join(lab, on="KEY", how="left", maintain_order="left")
-             .with_columns(usable.alias("usable"), inside(back or set()).alias("grn"), inside(scans or set()).alias("video")))
+             .with_columns(usable.alias("usable"), (inside(back or set()) | booked).alias("grn"), inside(scans or set()).alias("video")))
 
 
 def erp_channels(x: pl.DataFrame) -> dict[str, tuple[int, int]]:

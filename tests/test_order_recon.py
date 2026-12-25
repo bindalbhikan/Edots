@@ -11,6 +11,7 @@ from edots.workings.awb_tracker.couriers.ekart import Ekart
 from edots.workings.awb_tracker.registry import CourierRegistry
 from edots.workings.order_recon import couriers, pipeline, sources, steps
 from edots.workings.order_recon.couriers import Word
+from edots.workings.return_recon.recon import order_of_item
 
 NOW = datetime(2026, 12, 24, 11, 30)
 TODAY = NOW.date()
@@ -41,7 +42,7 @@ def silent(kind=couriers.MOVING, days=6, **more):
     return Word(kind, ago(30), ago(days), courier="EKART", text="Received at Hub", **more)
 
 
-def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None):
+def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=()):
     """words: what the courier says of each AWB; one word for all of them; None: no courier knows any."""
     def ask(rows):
         if asked is not None:
@@ -50,7 +51,8 @@ def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=N
         return {k: w for k, w in said.items() if w}
     judged, parts = pipeline.build(
         steps.oms_parcels(lines, {}), pl.DataFrame(list(portal), schema=steps.PORTAL_SCHEMA), NOW, ago(60), notes if notes is not None else [],
-        labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {}, ask=ask)
+        labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {}, ask=ask,
+        orders=set(orders))
     return dict(judged.select("ORDER", "STATE").iter_rows()), steps.finish(parts, None, TODAY)
 
 
@@ -223,6 +225,20 @@ def test_no_video_is_listed_unless_vms_itself_is_incomplete():
     got, _ = judge(lines, portal, labels=labels, scans=scans, notes=notes)
     assert steps.NO_VIDEO not in got.values() and any(n.startswith("VMS: only 3 of 10") for n in notes)
     assert steps.NO_VIDEO not in judge(lines, portal, labels=labels, scans=None)[0].values()
+
+
+def test_a_return_booked_in_by_its_order_id_alone_is_back():
+    """The GRN line has no AWB, only an item id with the order in it (the ERP's Flipkart and AJIO lines)."""
+    orders = {order_of_item("BIN-OD100000000000000100-1"), order_of_item("NAN-FN0123456789-1")}
+    lines = [line("OD100000000000000103", "Return Init", 40, "A1"), line("OD200000000000000200", "Return Init", 40, "A2"),
+             line("5000000001", "Return Init", 40, "A3", channel="AJIO API"),
+             line("OD100000000000000100", "Return Init", 40, "B1", channel="Flipkart two"), line("OD100000000000000100", "Return Init", 40, "B2", channel="Flipkart two")]
+    portal = [seen("OD100000000000000103", "RETURNED", 40, "A1", **BACK22), seen("OD200000000000000200", "RETURNED", 40, "A2", **BACK22),
+              seen("5000000001", "Shipped", 40, "A3", "AJIO", **{**BACK22, "PORTAL ORDER ID": "FN0123456789"})]
+    judged, _ = judge(lines, portal, words=silent(couriers.TURNED, turned=ago(22)), orders=orders)
+    assert judged["OD100000000000000103"] == steps.FINISHED and judged["5000000001"] == steps.FINISHED
+    assert judged["OD200000000000000200"] == steps.NOT_BACK
+    assert judged["OD100000000000000100"] != steps.FINISHED             # two parcels: which one is back is not known
 
 
 def test_another_couriers_number_is_looked_up_by_the_myntra_number():
