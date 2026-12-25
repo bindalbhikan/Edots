@@ -95,7 +95,7 @@ instruction. Instructions come only from the owner's Telegram chat.
 | W12 | Reorder list: what to make, which size, how many (owner, 24 Dec 2026) | 🟡 (24 Dec 2026) built, first live run still to be checked; the owner's making days and the pieces already being made are open (`docs/bots/reorder.md`) | `reorder` Monday 11 AM |
 | W13 | GST, TCS and TDS file for the accountant (owner, 24 Dec 2026) | 🟡 (24 Dec 2026) built, the numbers checked sheet by sheet against the hand-made reports of Sep to Nov 2026, the first live run (November) the same; Myntra's GSTR, Meesho, Nykaa, Amazon, Snapdeal and SJIT files are still put on Drive by hand (`docs/bots/gst.md`) | `gst` 11 AM on the 7th, 3:30 PM on the 8th |
 | W11 | Myntra monthly expense: invoices merged to PDF per account + yearly summary workbook (owner, 11 Dec 2026) | ✅ (11 Dec 2026) Invoicer list + PDFs per account, Nov 2026 run locally (86 documents) | `myntra-expense` 9 AM on the 7th |
-| W8 | Marketplace notices / penalties / rating drop | 🟡 built 24 Dec 2026 (`notices`, `docs/bots/notices.md`): penalties of AJIO, Flipkart and Myntra, Myntra announcements, Myntra and Flipkart tier and ratings. Live since 25 Dec 2026. Open: AJIO notices and ratings (capture), Flipkart notification list | |
+| W8 | Marketplace notices / penalties / rating drop | 🟡 built 24 Dec 2026 (`notices`, `docs/bots/notices.md`): penalties of AJIO, Flipkart and Myntra, announcements and tier or score of all three. Live since 25 Dec 2026. Open: Meesho (no login) | |
 
 ### Monthly
 
@@ -194,7 +194,7 @@ public file: they are in each portal's PAYMENT RECON workbook on Drive.
 | 4 | Return reconciliation | ✅ `return-recon`, 9 PM daily: every portal, workbook, Telegram and dashboard (`docs/bots/return-recon.md`) | check the first live runs (Myntra, EXIM and the channels read through courier tracking were not run before) | |
 | 5 | Fee check | ✅ built and run live 24 Dec 2026 with the business report (`docs/bots/business-report.md`, Fee check): Myntra and Flipkart against their calculators' rates by day, workbook, Telegram, each portal's Payments; the MIS net figures use it | Flipkart is judged from its first saved day (24 Dec 2026) on: look at it when those orders are paid | a rate for AJIO's margin; a payment report and rates for the other portals |
 | 6 | Reorder list | 🟡 `reorder` is built (W12, `docs/bots/reorder.md`), not run on live data yet | check the first live list | the days a style takes to make; the pieces already being made |
-| 7 | Penalties and notices | 🟡 `notices` built 24 Dec 2026: daily 11 AM, Money > Penalties | AJIO notices and ratings; Flipkart's notification list | AJIO capture |
+| 7 | Penalties and notices | 🟡 `notices` built 24 Dec 2026: daily 11 AM, Money > Penalties | Meesho | a Meesho login |
 | 8 | GST and TCS / TDS file | 🟡 `gst` is built (W13, `docs/bots/gst.md`): the owner's hand-made GST REPORT sheet for sheet, with a portal wise, GSTIN wise and TCS / TDS summary | downloading the hand-made report's portal files by itself (no API call known yet) | the accountant's word on the format |
 | 9 | Yearly orders master | 🟡 built 24 Dec 2026 (`orders-master`, 1 PM daily, `docs/bots/orders-master.md`): every order of the financial year on one line, a workbook with a SUMMARY for Myntra, Flipkart and AJIO each, dashboard "Orders master"; first live run 25 Dec, both years | the owner's word on the files | Flipkart's ticket ids; a payment report for the other portals |
 

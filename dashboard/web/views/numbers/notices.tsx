@@ -21,7 +21,7 @@ export function NoticesPage({ n, id }: { n: Notices; id?: PortalId }) {
         : of.map((p) => { const at = n.months.findLast((m) => m.portals[p]); return fact(p, at, `${calm(p)}${at ? `, ${monthOf(at.month)}` : ''}`); })} />
       <Row><Months n={n} of={of} /><Standing n={n} /></Row>
       <Lines n={n} />
-      {id && id !== 'myntra' ? <Note><p>Announcements and style ratings are read only from Myntra so far, not from {calm(of[0])}.</p></Note> : <Row><Announced n={n} /><Drops n={n} /></Row>}
+      {id && id !== 'myntra' ? <Announced n={n} /> : <Row><Announced n={n} w={7} all={!id} /><Drops n={n} /></Row>}
       {n.notes.length ? <Notes of={n.notes} /> : null}
     </>
   );
@@ -69,12 +69,12 @@ function Deductions({ title, sub, of, none }: { title: string; sub: string; of: 
   );
 }
 
-function Announced({ n }: { n: Notices }) {
+function Announced({ n, w, all }: { n: Notices; w?: 7; all?: boolean }) {
   const [rows, more] = useMore(n.notices, 8);
   return (
-    <Block w={7} title="Announcements" sub="Of Myntra, the last 60 days. AJIO and Flipkart are not read yet">
-      <Table label="Announcements"><thead><tr><th>Date</th><th>What it says</th><th>Accounts</th></tr></thead>
-        <tbody>{rows.length ? rows.map((x) => <tr key={`${x.date} ${x.title}`}><td>{day(x.date)}</td><td><strong>{x.title}</strong>{x.new ? <span className="bad"> New</span> : null}{x.text ? <><br /><span className="quiet">{x.text.length > 300 ? `${x.text.slice(0, 300)}…` : x.text}</span></> : null}</td><td>{x.accounts.join(', ')}</td></tr>) : <None of={3}>No announcement was read.</None>}</tbody></Table>
+    <Block w={w} title="Announcements" sub="What the portals told their sellers in the last 60 days, newest first">
+      <Table label="Announcements"><thead><tr><th>Date</th><th>What it says</th><th>{all ? 'Portal' : 'Accounts'}</th></tr></thead>
+        <tbody>{rows.length ? rows.map((x) => <tr key={`${x.portal} ${x.date} ${x.title}`}><td>{day(x.date)}</td><td><strong>{x.title}</strong>{x.new ? <span className="bad"> New</span> : null}{x.text ? <><br /><span className="quiet">{x.text.length > 300 ? `${x.text.slice(0, 300)}…` : x.text}</span></> : null}</td><td>{[all ? calm(x.portal) : '', x.accounts.filter(Boolean).join(', ')].filter(Boolean).join(' ') || '—'}</td></tr>) : <None of={3}>No announcement was read.</None>}</tbody></Table>
       {more}
     </Block>
   );

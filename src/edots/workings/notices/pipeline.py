@@ -1,9 +1,9 @@
 """Penalties and notices (owner, 24 Dec 2026): every portal's penalties, announcements and rating drops in one place.
 
 Penalties   (money.py) AJIO from its ledger up to today; Myntra from its payouts, this month up to today; Flipkart
-            from the saved monthly payment report, so up to the end of last month
-Notices     Myntra's announcements to each account
-Standing    Myntra: orders fulfilled, returns, cancellations, stars; Flipkart: seller tier, breaches, cancellations;
+            from the saved monthly payment report, and this month's fines from Seller Hub's own list
+Notices     what AJIO, Flipkart and Myntra (each account) announced
+Standing    AJIO: each store's score; Myntra: orders fulfilled, returns, cancellations, stars; Flipkart: seller tier, breaches, cancellations;
             each beside its value a week ago. Myntra styles whose star rating fell
 
 All of it is kept in AGENT WORK/PENALTIES AND NOTICES/PENALTIES AND NOTICES.xlsx, which is also what the next run
@@ -37,6 +37,7 @@ SHEETS = {"PENALTIES": money.COLS, "NOTICES": st.NOTICE_COLS, "STANDING": st.STA
 DATES = {"DATE", "DAY", "DAY BEFORE", "EXPIRES", "FIRST SEEN", "THROUGH"}
 NUMBERS = {"AMOUNT", "RATING", "RATINGS", "RATING BEFORE"}
 MONTHS = 6             # shown, and read at the first run
+OPEN_NOTE = "fines only, by their own day; what is charged on orders comes with the payment report"
 KEEP_DAYS = 400        # standing: one row per measure and day
 
 
@@ -151,9 +152,47 @@ class Run:
                 note = "; ".join(x for x in (note, "days are missing from its report") if x)
             put_month(self.book, portal, account, month, rows, month_end(month), note)
 
-    def flipkart_standing(self) -> None:
+    def announced(self, portal: str, account: str, rows: list[dict]) -> None:
+        """The portal's notices beside the ones known; at its first reading they are all old, so none is called new."""
+        first = not any((r["PORTAL"], r["ACCOUNT"]) == (portal, account) for r in self.book["NOTICES"])
+        if first:
+            rows = [{**r, "FIRST SEEN": min(r["DATE"] or self.today, self.today)} for r in rows]
+        self.book["NOTICES"], fresh = st.merge(self.book["NOTICES"], rows)
+        self.new_notices += [] if first else fresh
+        log.info("%s %s: %d notices read, %d new", portal, account, len(rows), len(fresh))
+
+    def ajio_portal(self) -> None:
+        from ..portals.ajio import pob_ids, store_name
+        aj = clients.ajio()
+
+        def score():
+            pobs = pob_ids()
+            got = {pob: st.ajio_measures(aj.seller_score(pob)) for pob in pobs}
+            for pob, measures in got.items():
+                self.measures("AJIO", (store_name(pob) or pob) if len(pobs) > 1 else "", measures)
+            if not any(got.values()):
+                self.notes.append("AJIO: no store had orders in the last score cycle")
+        self.attempt("AJIO announcements", lambda: self.announced("AJIO", "", st.ajio_announcements(aj.announcements(), self.today)))
+        self.attempt("AJIO seller score", score)
+
+    def flipkart_portal(self) -> None:
         fk = clients.flipkart()
-        self.measures("FLIPKART", "", st.flipkart_measures(fk.seller_tier(), fk.tier_metrics()))
+
+        def fines():
+            """The months whose payment report is not there yet; it takes their place when it comes."""
+            start = self.today - timedelta(days=88)
+            rows = money.flipkart_open(fk.fines(start, self.today), self.book["PENALTIES"], start)
+            this = month_start(self.today)
+            cover = {r["MONTH"]: r["NOTE"] for r in self.book["COVERAGE"] if r["PORTAL"] == "FLIPKART"}
+            for month in (month_start(self.today, 1), this):
+                if month == this or cover.get(f"{month:%Y-%m}", OPEN_NOTE) == OPEN_NOTE:
+                    put_month(self.book, "FLIPKART", "", month, rows, min(month_end(month), self.today), OPEN_NOTE)
+                    rows = [r for r in rows if f"{r['DATE']:%Y-%m}" != f"{month:%Y-%m}"]
+            if rows:            # of a month whose payment report is there already: it did not hold them
+                self.notes.append(f"Flipkart: {len(rows)} fines of earlier months, {_rs(sum(r['AMOUNT'] for r in rows))}, are not settled yet")
+        self.attempt("Flipkart seller tier", lambda: self.measures("FLIPKART", "", st.flipkart_measures(fk.seller_tier(), fk.tier_metrics())))
+        self.attempt("Flipkart notifications", lambda: self.announced("FLIPKART", "", st.flipkart_notifications(fk.notifications(), self.today)))
+        self.attempt("Flipkart fines of this month", fines)
 
     def myntra(self, account: str) -> None:
         from ..myntra_spf.payments import account_payments
@@ -172,8 +211,7 @@ class Run:
             put_month(self.book, "MYNTRA", account, month, rows, self.today, note)
 
         def notices():
-            self.book["NOTICES"], fresh = st.merge(self.book["NOTICES"], st.announcements(portal.announcements(), account, self.today))
-            self.new_notices += fresh
+            self.announced("MYNTRA", account, st.announcements(portal.announcements(), account, self.today))
 
         def ratings():
             read, total = portal.style_ratings()
@@ -195,7 +233,9 @@ class Run:
 
 
 def new_penalties(old: list[dict], now: list[dict]) -> list[dict]:
-    key = lambda r: (r["PORTAL"], r["ACCOUNT"], r["DATE"], r["KIND"], r["AMOUNT"], r["REFERENCE"])  # noqa: E731
+    """A Flipkart fine is known by its number: it moves to its payment day when the payment report comes."""
+    key = lambda r: (r["PORTAL"], r["ACCOUNT"], None if r["PORTAL"] == "FLIPKART" and r["KIND"] == money.FINE else r["DATE"],  # noqa: E731
+                     r["KIND"], r["AMOUNT"], r["REFERENCE"])
     have = {key(r) for r in old}
     return [r for r in now if key(r) not in have]
 
@@ -306,7 +346,8 @@ def run(args) -> int:
         old, told = list(r.book["PENALTIES"]), fallen(r.book, today)
         r.attempt("AJIO charges", r.ajio)
         r.attempt("Flipkart fines", lambda: r.closed_months("FLIPKART", "", lambda p: (money.flipkart(p), "")))
-        r.attempt("Flipkart seller tier", r.flipkart_standing)
+        r.attempt("Flipkart Seller Hub", r.flipkart_portal)
+        r.attempt("AJIO Seller Central", r.ajio_portal)
         for account in mp.ACCOUNTS:
             r.attempt(f"Myntra {account}", lambda account=account: r.myntra(account))
         r.book["STANDING"] = [x for x in r.book["STANDING"] if x["DAY"] >= today - timedelta(days=KEEP_DAYS)]

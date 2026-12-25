@@ -22,6 +22,7 @@ FINE, CANCEL, ASP, OTHER, UNEXPLAINED = ("Fine", "Order cancellation charge", "M
 AJIO_NOT_CHARGES = {"G4", "IC", "KP", "AB", "KG", "KE"}
 AJIO_OTHER_MONEY = re.compile(r"TOT\s*Mkt|Balance\s*Trf", re.I)
 MYNTRA_OTHER_MONEY = re.compile(r"SPF|FMReim|^M\d+KA[A-Z]*N", re.I)
+OPEN = "not settled yet"          # in the text of a fine known only from Seller Hub's list
 MYNTRA_PENALTY = re.compile(r"penal|fine|cancel|breach|sla", re.I)
 
 
@@ -66,6 +67,25 @@ def settled_table(path: Path, sheet: str) -> list[dict]:
         raise ValueError(f"{path.name}: sheet {sheet} has no 'NEFT ID' row (Flipkart changed the layout?)")
     names = [re.sub(r"\s+", " ", str(v or "")).strip() for v in rows[at]]
     return [{n: v for n, v in zip(names, r) if n} for r in rows[at + 1:] if any(v not in (None, "") for v in r)]
+
+
+def flipkart_open(live: list[dict], known: list[dict], start: date) -> list[dict]:
+    """Seller Hub's own list of fines (portals/flipkart.py fines) -> penalty rows of the ones not in a payment report yet.
+
+    `known`: the penalty rows from the payment reports. The list is used only when it agrees with them: every fine they took
+    for a day from `start` on has to be in it with the same amount. Raises otherwise."""
+    rows = [_row(_day(x["transactionDate"]), "FLIPKART", "", FINE, float(x["penalty"]), x["transactionId"],
+                 f"Fine of {_day(x['transactionDate'])}, {OPEN}") for x in live]
+    listed = {r["REFERENCE"]: r["AMOUNT"] for r in rows}
+    paid = {r["REFERENCE"]: r["AMOUNT"] for r in known if r["PORTAL"] == "FLIPKART" and r["KIND"] == FINE and r["AMOUNT"] > 0
+            and OPEN not in r["TEXT"] and (day := _day(r["TEXT"].removeprefix("Fine of "))) and day >= start}
+    if not paid:
+        raise ValueError("no settled fine to check Seller Hub's list against, so this month's fines are not shown")
+    wrong = [k for k, amount in paid.items() if k not in listed or abs(listed[k] - amount) > 0.01]
+    if wrong:
+        raise ValueError(f"Seller Hub's list does not agree with the payment reports on {len(wrong)} of {len(paid)} fines, so this month's fines are not shown")
+    done = {r["REFERENCE"] for r in known if r["PORTAL"] == "FLIPKART" and r["KIND"] == FINE and OPEN not in r["TEXT"]}
+    return [r for r in rows if r["REFERENCE"] not in done]
 
 
 def _need(rows: list[dict], path: Path, *names: str) -> None:

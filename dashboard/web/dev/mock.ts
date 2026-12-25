@@ -256,10 +256,13 @@ export function numbers(now = Date.now()): Numbers {
       ],
       notices: [
         { portal: 'MYNTRA', accounts: ['MAIN', 'DBCC'], date: day(1), title: 'Example: packing rules change next month', text: 'A made-up announcement for the page.', priority: 'HIGH', expires: null, seen: day(1), new: true },
+        { portal: 'FLIPKART', accounts: [''], date: day(2), title: 'Example: pickup slots change', text: 'A made-up notification for the page.', priority: 'HIGH', expires: null, seen: day(2), new: true },
+        { portal: 'AJIO', accounts: [''], date: day(6), title: 'Example: new label size', text: 'A made-up announcement for the page.', priority: '', expires: null, seen: day(6), new: false },
         { portal: 'MYNTRA', accounts: ['MAIN'], date: day(20), title: 'Example: holiday pickups', text: '', priority: '', expires: null, seen: day(20), new: false },
       ],
       standing: [
         { portal: 'FLIPKART', account: '', measure: 'Seller tier', value: 'silver', day: day(0), before: 'gold', before_day: day(7), worse: true, tier: true },
+        { portal: 'AJIO', account: '', measure: 'Score', value: '82', day: day(0), before: '85', before_day: day(7), worse: true, tier: false },
         { portal: 'MYNTRA', account: 'MAIN', measure: 'Returns %', value: '21.4', day: day(0), before: '22.1', before_day: day(7), worse: false, tier: false },
         { portal: 'MYNTRA', account: 'DBCC', measure: 'Orders fulfilled %', value: '97.0', day: day(0), before: null, before_day: null, worse: false, tier: false },
       ],
