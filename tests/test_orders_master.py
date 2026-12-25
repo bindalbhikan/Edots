@@ -342,20 +342,26 @@ def test_an_ajio_return_in_transit_is_not_back_though_it_has_a_challan_date(monk
     assert {k: r["OUR STATUS"] for k, r in d.items()} == {"back": "RETURN NOT RECEIVED", "moving": "RETURN ON THE WAY"}
 
 
-def test_an_ajio_return_the_customer_never_handed_over_is_no_claim(monkeypatch, tmp_path):
-    """AJIO paid the sale, took nothing back, and 45 days after the request has neither a status nor a challan for the return."""
-    never = {"SHEET": "RETURN IN TRANSIT", "Return Created Date": "2026-09-10", "G4 PAYMENT": 300.0, "TICKET ID": "Unable To Raise Ticket"}
-    rowsets = {"never": never, "new": {**never, "Return Created Date": "2026-12-20"}, "gone": {**never, "Return Status": "RETURN_CREATED", "Delivery Challan No": "C1"},
-               "asked": {**never, "TICKET ID": "789"}, "taken": {**never, "IC REVERSE": 300.0}}
+def test_an_ajio_return_is_claimed_in_the_bots_days_and_one_never_handed_over_is_no_claim_after_them(monkeypatch, tmp_path):
+    """AJIO paid the sale, took nothing back, and has neither a status nor a challan for the return: claimed from day 60 to 90, then left."""
+    never = {"SHEET": "RETURN IN TRANSIT", "Return Created Date": "2026-09-10", "G4 PAYMENT": 300.0}
+    booked_in = {**never, "Return Status": "RETURN_CREATED", "Delivery Challan No": "C1", "IC REVERSE": 300.0}
+    rowsets = {"never": {**never, "TICKET ID": "Unable To Raise Ticket"}, "asked": {**never, "TICKET ID": "789"}, "late": booked_in,
+               "now": {**never, "Return Created Date": "2026-10-15"}, "soon": {**never, "Return Created Date": "2026-11-05"},
+               "back": {**booked_in, "SHEET": "RETURN DELIVERED", "Return Delivered Date": "2026-12-01"}}
     monkeypatch.setattr(sources, "ajio_master_rows", lambda path: iter([(f"{k}|S", r) for k, r in rowsets.items()]))
     m = sources.ajio_masters([tmp_path / "a.xlsx"], TODAY)
     assert {k.split("|")[0] for k, word in m.select("KEY", "BACK").iter_rows() if word == "Not Picked Up"} == {"never"}
     monkeypatch.setattr(sources, "agent_folder", lambda *a, **k: None)
     monkeypatch.setattr(sources, "spf_master", lambda name: type("F", (), {"download": staticmethod(lambda path: path)}))
     assert sources.ours("AJIO", TODAY, tmp_path, []).masters.equals(m)           # as the run reads them
-    line = {"CUST ORDER NO": "never", "SELLER SKU": "S", "FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(10, 9), "INVOICE PAID": 300.0, "NET SETTLEMENT": 300.0}
-    d = build(ajio([line]), "AJIO", masters=m)["never"]
-    assert (d["OUR STATUS"], d["PAYMENT STATUS"], d["CLAIM FOR"], d["CLAIM STATUS"]) == ("RETURN NOT PICKED UP", rows.PAID, "", "")
+    lines = [{"CUST ORDER NO": k, "SELLER SKU": "S", "FINAL STATUS": "Customer Return", "RETURN CREATED DATE": datetime.fromisoformat(r["Return Created Date"]),
+              "INVOICE PAID": 300.0, "NET SETTLEMENT": 300.0} for k, r in rowsets.items()]
+    d = build(ajio(lines), "AJIO", masters=m)
+    assert (d["never"]["OUR STATUS"], d["never"]["PAYMENT STATUS"], d["never"]["CLAIM FOR"]) == ("RETURN NOT PICKED UP", rows.PAID, "")
+    assert {k: (r["CLAIM STATUS"], r["CLAIM WINDOW"]) for k, r in d.items() if k != "never"} == {
+        "asked": (rows.IN_REVIEW, rows.OVER), "late": (rows.TOO_LATE, rows.OVER), "now": (rows.NOT_RAISED, rows.OPEN),
+        "soon": (rows.NOT_RAISED, rows.SOON), "back": (rows.NOT_RAISED, rows.OPEN)}
 
 
 def test_the_years_to_make():

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import polars as pl
 
+from ..ajio_spf.claims import Rules
 from ..business_report import pipeline as report
 from ..business_report import pnl
 from ..core import dashboard, telegram
@@ -61,7 +62,7 @@ def years_of(text: str, today: date) -> list[int]:
 
 def rules(portal: str) -> list[tuple[str, str]]:
     """What the words of the sheets mean, for the NOTES sheet."""
-    window = rows.recon.claim_days(portal)
+    window, bot = rows.recon.claim_days(portal), Rules()
     out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet; OUR STATUS says whether it is still with us (to dispatch) or with the courier."),
            ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: delivered back "
                           f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and no booked piece can be it. Not known: a piece of its SKU was booked in with no "
@@ -76,7 +77,8 @@ def rules(portal: str) -> list[tuple[str, str]]:
             f" A lost return: {sources.MYNTRA_WINDOW['delivered']} days after it was delivered back to us, else {sources.MYNTRA_WINDOW['from']} to "
             f"{sources.MYNTRA_WINDOW['to']} days after it was made." if portal == "MYNTRA" else " A lost return: counted from the settlement that took the money back.")))
     else:
-        out.append(("CLAIM WINDOW", f"{NAMES[portal]} has no last date we know of, so a claim not raised yet is always {rows.CLAIM_NOW}."))
+        out.append(("CLAIM WINDOW", f"{NAMES[portal]} has no last date we know of for a payment claim, so one not raised yet is always {rows.CLAIM_NOW}. A lost return is "
+                    f"claimed from {bot.dispute_after} days after AJIO delivered it back, else {bot.transit_after} to {bot.transit_max} days after it was made (the SPF bot's days)."))
     if portal == "FLIPKART":
         out.append(("TICKETS", "Flipkart's tickets are in no file of ours yet, so there is no column for them. The claim money it paid is shown."))
         out.append(("SALE VALUE", "Flipkart shows it with the settlement, so it is empty until the order is settled."))
