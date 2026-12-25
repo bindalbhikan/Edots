@@ -3,13 +3,14 @@
   .shell { min-height: 100dvh; display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
   .rail { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 1.25rem 0 1.25rem .75rem; }
   .rail a { display: flex; align-items: center; gap: .75rem; min-height: 2.375rem; padding: 0 .75rem; border-radius: var(--round); color: var(--ink-2); text-decoration: none; }
+  .rail a.inner { margin-left: 1.375rem; } .menu .row-link.inner { padding-left: 1.75rem; }
   .rail a:hover { background: var(--mint); color: var(--ink); }
   .rail a[aria-current] { background: var(--mint); color: var(--ink); font-weight: 600; } .rail a[aria-current] > svg { color: var(--brand); }
   @media (max-height: 50rem) { .rail { padding-block: .875rem; } .rail a { min-height: 2.0625rem; } .rail-places { gap: .625rem; } }
   @media (pointer: coarse) { .rail a { min-height: 2.75rem; } }
   .rail > .mark, .rail > .mark:hover { flex: none; font-size: 1.3125rem; font-weight: 660; font-stretch: 112%; color: var(--ink); background: none; margin-bottom: .5rem; }
   /* the places scroll by themselves on a low screen; the chat and the person below them stay */
-  .rail-places { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 1rem; padding: .125rem .5rem .5rem 0; }
+  .rail-places { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 1rem; padding: .125rem .5rem 1.5rem 0; mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); scroll-padding-block: .5rem 1.75rem; }
   .rail-places > div { display: grid; gap: .0625rem; } .rail-places h2 { padding: 0 .75rem .25rem; font-size: .8125rem; font-weight: 560; font-stretch: 100%; letter-spacing: 0; color: var(--ink-3); }
   .broken { max-width: 34rem; margin: 15vh auto 0; padding: 0 1.25rem; } .broken p { margin-top: .75rem; } .broken button { min-height: 2.75rem; margin-right: 1rem; padding: 0 1rem; border: 0; border-radius: .625rem; background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; }
   td > .stack { display: grid; }
@@ -170,7 +171,7 @@
   .sheet:has(.thread) .sheet-body { padding: 0; display: block; overflow: hidden; }
 
   /* ---- portals: each with its own figures on Today, and its parts as cards on its own page */
-  .portals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--gap); }
+  .portals { display: flex; flex-wrap: wrap; gap: var(--gap); } .portals > * { flex: 1 1 min(24rem, 100%); min-width: 0; }
   .portals .block-head h2, .portals .block-head h3 { display: flex; align-items: center; gap: .625rem; }
   .figure b { flex: none; font-size: 1.1875rem; font-weight: 630; font-variant-numeric: tabular-nums; } .figure .stack { min-width: 0; flex: 1; }
   /* the name, what it is for and the figure of the cards in one line stand at the same height */
@@ -275,7 +276,7 @@
     :root { --gap: .75rem; --pad: 1rem; }
     .shell { display: block; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
     .rail { display: none; }
-    .bar .tile { width: 1.25rem; height: 1.25rem; font-size: .75rem; } .menu .row-link { min-height: 3.25rem; }
+    .bar .tile { width: 1.25rem; height: 1.25rem; } .menu .row-link { min-height: 3.25rem; }
     .area-name .tile { display: none; }
     .bar { position: fixed; inset: auto 0 0; z-index: 4; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
     .bar a { flex: 1; display: grid; justify-items: center; align-content: center; gap: .125rem; min-height: 4rem; color: var(--ink-3); text-decoration: none; font-size: .8125rem; font-stretch: 94%; }

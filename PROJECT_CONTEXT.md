@@ -2,8 +2,11 @@
 
 Updated: 25 Dec 2026.
 
+- A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
+  all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
+  known apart from Amazon (one block in the sale sheet), Snapdeal is not in the daily sale at all. Seen with sample data only. Open: the owner's word on it.
 - Dashboard by portal (25 Dec, owner: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what"): the one Numbers page with
-  15 mixed tabs is gone. The menu has a place for each portal (Myntra, Flipkart, AJIO, Other portals), one group for all portals together (Sale, Stuck orders,
+  15 mixed tabs is gone. The menu has a place for each portal (first Myntra, Flipkart, AJIO, Other portals), one group for all portals together (Sale, Stuck orders,
   Returns, Money, Stock) and one for eDots itself; every page says in one line what it is for. A portal's pages read only its own share of the numbers
   (`web/lib/portals.ts`, tested). Old `/numbers/...` addresses lead to the new ones. `docs/apps/dashboard.md`. Open: the owner's word on it.
 - Today page (25 Dec, owner: today's orders and Refresh were gone): The day so far was hidden from midnight until the morning brief had read the day.

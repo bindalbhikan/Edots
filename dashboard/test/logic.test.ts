@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import actions from '../../worker/actions.json' with { type: 'json' };
 import { loginId, wayOf } from '../../worker/logins.js';
@@ -9,11 +10,14 @@ import { NEEDS, before, stoppedBy } from '../web/lib/connect.ts';
 import addon from '../web/public/connect/manifest.json' with { type: 'json' };
 import { clock, dayStart, grouped, monthBefore, monthTitle, num, percent, rate, rupees, short, tied, toTime, until, when } from '../web/lib/format.ts';
 import { aboutOf, askFor, calm, inputsOf, noteText, plainName } from '../web/lib/names.ts';
-import { AREAS, MOVED, pathOf } from '../web/lib/pages.ts';
+import { AREAS, MOVED, PORTALS, pathOf } from '../web/lib/pages.ts';
 import { onePerPhone } from '../web/lib/phones.ts';
-import { PORTAL_IDS, numbersOf, portalOf, toClaim } from '../web/lib/portals.ts';
+import { PORTAL_NAMES, UNDER, notesOf, numbersOf, portalOf, toClaim } from '../web/lib/portals.ts';
+import type { PortalId } from '../web/lib/portals.ts';
 import { daysOf, marksOfDay, nextStart } from '../web/lib/schedule.ts';
 import type { Action, LoginState, Phone, PhoneAgent, Slot, Workspace } from '../web/lib/types.ts';
+
+const PORTAL_IDS = Object.keys(PORTAL_NAMES) as PortalId[], OWN = PORTAL_IDS.filter((id) => !UNDER[id]);
 
 // 23 Dec 2026, a Wednesday; ist('15:40') = that time in India
 const ist = (time: string, date = '2026-12-23') => Date.parse(`${date}T${time}:00+05:30`);
@@ -175,19 +179,44 @@ describe('the headline figures', () => {
 describe('one portal out of all numbers', () => {
   const n = numbers(now), of = Object.fromEntries(PORTAL_IDS.map((id) => [id, numbersOf(n, id)])), sum = (all: (number | null | undefined)[]) => all.reduce<number>((a, b) => a + (b ?? 0), 0);
   test('a channel belongs to one portal; one nobody knows is among the others', () => {
-    expect(['MYNTRA', 'Myntra DBCC', 'SJIT', 'Flipkart', 'FBF', 'AJIO API', 'Meesho', 'Amazon FLEX', 'Something new'].map(portalOf)).toEqual(['myntra', 'myntra', 'myntra', 'flipkart', 'flipkart', 'ajio', 'other', 'other', 'other']);
+    expect(['MYNTRA', 'Myntra DBCC', 'SJIT', 'Flipkart', 'FBF', 'AJIO API', 'Meesho', 'Nykaa Fashion', 'SNAPDEAL', 'SLIKK', 'Something new'].map(portalOf)).toEqual(['myntra', 'myntra', 'myntra', 'flipkart', 'flipkart', 'ajio', 'meesho', 'nykaa', 'snapdeal', 'other', 'other']);
+    // the sale sheet counts Amazon, Flex and FBA in one block; the orders know Flex by itself
+    expect(['Amazon', 'AZ/FX/FBA', 'AMAZON/FLEX/FBA', 'FBA', 'Amazon SC', 'Amazon SmartConnect WI', 'AMAZON FLEX', 'COCOBLU'].map(portalOf)).toEqual(['amazon', 'amazon', 'amazon', 'amazon', 'flex', 'flex', 'flex', 'cocoblu']);
+    expect([calm('Amazon SC'), calm('COCOBLU')]).toEqual(['Amazon Flex', 'Cocoblu']);
+  });
+  test('every portal has its place and its logo, and Flex and Cocoblu stand under Amazon', () => {
+    expect(PORTALS.map((a) => a.portal)).toEqual(PORTAL_IDS);
+    expect(readdirSync('web/portals').sort()).toEqual(PORTAL_IDS.map((id) => `${id}.png`).sort());
+    // width and height out of each PNG's own header: one size for all
+    expect(new Set(PORTAL_IDS.map((id) => { const b = readFileSync(`web/portals/${id}.png`); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`; }))).toEqual(new Set(['512x512']));
+    const rows = (id: PortalId) => of[id].day!.sale.rows.map((r) => r.channel);
+    expect([rows('amazon'), rows('flex'), rows('cocoblu')]).toEqual([['Amazon', 'Amazon SC', 'COCOBLU'], ['Amazon SC'], ['COCOBLU']]);
+    expect(of.flex.sale).toBeNull();                 // counted together with Amazon: not known, not 0
+    expect(of.snapdeal.sale).toBeNull();
+  });
+  test('what failed for all portals without a report of their own is said on each of them', () => {
+    const failed = { ...n, return_recon: { ...n.return_recon!, portals: [], missing: [], failed: ['Other channels'] } };
+    for (const id of PORTAL_IDS) expect(numbersOf(failed, id).return_recon?.failed, id).toEqual(['myntra', 'flipkart', 'ajio'].includes(id) ? undefined : ['Other channels']);
+    expect(PORTAL_IDS.filter((id) => notesOf(['Other channels: 14 have no return AWB'], id).length)).toEqual(PORTAL_IDS.slice(3));
+    expect(PORTAL_IDS.filter((id) => notesOf(['Amazon SC: not read'], id).length)).toEqual(['amazon', 'flex']);
+  });
+  test('money in the bank from someone who is no portal is on no portal\'s page', () => {
+    expect(PORTAL_IDS.flatMap((id) => of[id].bank_match?.months.map((m) => m.portal) || [])).not.toContain('OTHERS');
+    expect(headlines(of.meesho, 'meesho').find((h) => h.part === 'payments')).toMatchObject({ value: '₹52,000', label: expect.stringMatching(/^Received in the bank/) });
+    expect(headlines(of.myntra, 'myntra').find((h) => h.key === 'banked')).toBeUndefined();
   });
   test('nothing in it names another portal', () => {
-    const names: Record<string, RegExp> = { myntra: /flipkart|\bfbf\b|ajio|meesho|nykaa|amazon/i, flipkart: /myntra|\bsjit\b|ajio|meesho|nykaa|amazon/i, ajio: /myntra|\bsjit\b|flipkart|\bfbf\b|meesho|nykaa|amazon/i, other: /myntra|\bsjit\b|flipkart|\bfbf\b|ajio/i };
+    const said: Record<PortalId, string> = { myntra: 'myntra|\\bsjit\\b', flipkart: 'flipkart|\\bfbf\\b', ajio: 'ajio', meesho: 'meesho', amazon: 'amazon(?! sc)', flex: 'amazon sc', cocoblu: 'cocoblu', nykaa: 'nykaa', snapdeal: 'snapdeal', other: 'slikk' };
+    const names = (id: PortalId) => new RegExp(PORTAL_IDS.filter((x) => x !== id && UNDER[x] !== id).map((x) => said[x]).join('|'), 'i');
     // a note may name two portals at once, and how a run went is said on the tab it belongs to
     const words = (v: unknown, at = ''): string[] => (typeof v === 'string' ? [`${at}: ${v}`] : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'notes' || k.startsWith('run_') ? [] : [`${at}.${k}`, ...words(x, `${at}.${k}`)])) : []);
     for (const id of PORTAL_IDS) {
       const own = Object.fromEntries(Object.entries(of[id]).filter(([, v]) => v !== null));
-      expect(words(own).filter((w) => names[id].test(w)), id).toEqual([]);
+      expect(words(own).filter((w) => names(id).test(w)), id).toEqual([]);
     }
   });
   test('the portals add up to the whole', () => {
-    const each = (f: (x: typeof n) => number | null | undefined) => sum(PORTAL_IDS.map((id) => f(of[id])));
+    const each = (f: (x: typeof n) => number | null | undefined) => sum(OWN.map((id) => f(of[id])));
     for (const d of n.sale!.days.slice(-5)) expect(each((x) => sum(Object.values(x.sale?.days.find((y) => y.date === d.date)?.gross || {})))).toBe(sum(Object.values(d.gross)));
     expect(each((x) => x.order_recon?.stuck)).toBe(n.order_recon!.stuck);
     expect(each((x) => sum((x.return_recon?.portals || []).map((p) => p.missing)))).toBe(sum(n.return_recon!.portals.map((p) => p.missing)));
@@ -196,11 +225,11 @@ describe('one portal out of all numbers', () => {
   });
   test('what is known only for all portals together is not known for one, never 0', () => {
     expect(of.myntra.day!.sale.cancelled).toBeNull();
-    expect(of.other.listings).toMatchObject({ failed: null, unmanaged: null });
+    expect(of.meesho.listings).toMatchObject({ failed: null, unmanaged: null });
     expect(of.myntra.stock).toBeNull();
     // a day a channel was not read stays unknown
     const day = { ...n, sale: { ...n.sale!, channels: ['MYNTRA', 'MEESHO'], days: [{ date: '2026-12-22', gross: { MYNTRA: 5, MEESHO: null } }] } };
-    expect(numbersOf(day, 'other').sale!.days).toEqual([{ date: '2026-12-22', gross: { MEESHO: null } }]);
+    expect(numbersOf(day, 'meesho').sale!.days).toEqual([{ date: '2026-12-22', gross: { MEESHO: null } }]);
     // the list of stuck orders is cut: how many are new in one portal is not known then
     expect(numbersOf({ ...n, order_recon: { ...n.order_recon!, orders: n.order_recon!.orders.slice(0, 5) } }, 'myntra').order_recon!.new).toBeNull();
   });

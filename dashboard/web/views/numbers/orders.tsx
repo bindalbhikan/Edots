@@ -1,6 +1,7 @@
 // The orders stuck between two steps on their way from the portal to the money (the working order-recon).
 import { useState } from 'react';
 import { day, num, percent, plural, rate, when } from '../../lib/format.ts';
+import { calm } from '../../lib/names.ts';
 import type { FlipkartTat, MyntraTat, OrderRecon } from '../../lib/types.ts';
 import { Block, Facts, Group, None, Row, Table, useMore } from '../../ui/blocks.tsx';
 import { SearchBox } from '../../ui/kit.tsx';
@@ -32,16 +33,16 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
       </Row>
       {recon.channels.length > 1 ? <Block title="Where they are stuck" sub="By channel; a step with no stuck order is left out">
         <Table label="Stuck orders by channel and step"><thead><tr><th>Channel</th>{used.map((i) => <th key={i} className="n">{steps[i].step}</th>)}<th className="n">All</th></tr></thead>
-          <tbody>{channels.length ? channels.map((c) => <tr key={c.channel}><td>{c.channel}</td>{used.map((i) => <td key={i} className="n">{num(c.n[i])}</td>)}<td className="n"><strong>{num(c.all)}</strong></td></tr>) : <None of={used.length + 2}>Nothing is stuck.</None>}
+          <tbody>{channels.length ? channels.map((c) => <tr key={c.channel}><td>{calm(c.channel)}</td>{used.map((i) => <td key={i} className="n">{num(c.n[i])}</td>)}<td className="n"><strong>{num(c.all)}</strong></td></tr>) : <None of={used.length + 2}>Nothing is stuck.</None>}
             {channels.length ? <tr className="sum"><td>Total</td>{used.map((i) => <td key={i} className="n">{num(steps[i].n)}</td>)}<td className="n">{num(recon.stuck)}</td></tr> : null}</tbody></Table>
       </Block> : null}
       <Block title={plural(recon.stuck, 'stuck order')} sub={orders.length < recon.stuck ? 'The oldest of each step. All of them are in ORDER RECON.xlsx on Drive.' : 'The longest stuck first, step by step'} end={<CopyList of={list.map((o) => o.awb || o.order)} what={list.every((o) => o.awb) ? 'AWBs' : 'AWBs or order ids'} />}>
         <div className="filters">
           <select className="input input-small" aria-label="Stuck at" value={step} onChange={(e) => setStep(e.target.value)}><option value={ALL}>Every step</option>{used.map((i) => <option key={i} value={i}>{steps[i].step}</option>)}</select>
-          {channels.length > 1 ? <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel}>{c.channel}</option>)}</select> : null}
+          {channels.length > 1 ? <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel} value={c.channel}>{calm(c.channel)}</option>)}</select> : null}
           <SearchBox label="Find an order, AWB or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <Table label="Stuck orders"><thead><tr><th>Order</th><th>AWB</th><th>SKU</th><th>Channel</th><th>Stuck at</th><th>Status</th><th className="n">Since</th><th className="n">Days</th></tr></thead>
-          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{o.channel}</td><td>{steps[o.step].step}</td><td>{o.status || '—'}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
+          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{calm(o.channel)}</td><td>{steps[o.step].step}</td><td>{o.status || '—'}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
       </Block>
       {recon.notes.length ? <Notes of={recon.notes} /> : null}
     </>

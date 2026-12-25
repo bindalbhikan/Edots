@@ -4,6 +4,7 @@ import { Boxes, CalendarClock, ChartColumn, House, IndianRupee, ListChecks, Pack
 import type { Page } from './commands.ts';
 import { can } from './data.ts';
 import { inApp } from './phone.ts';
+import { PORTAL_NAMES, UNDER, hasReports, inWords } from './portals.ts';
 import type { PortalId } from './portals.ts';
 import type { Bot, Session, User } from './types.ts';
 
@@ -16,28 +17,34 @@ const seesNumbers = (s: Session) => Boolean(s.link) || can(s.user, 'reports.read
 const seesWorkings = (s: Session) => can(s.user, 'workflows.read') || can(s.user, 'workflows.run');
 
 /** The tabs a portal can have, in the same order and with the same names on each of them. */
-const TABS: Record<string, (name: string) => Omit<Part, 'id'>> = {
+const TABS: Record<string, (name: string, id: PortalId) => Omit<Part, 'id'>> = {
   overview: (p) => ({ label: 'Overview', about: `Everything about ${p}: what each part is for, and how it stands now.`, bots: [], words: 'overview start' }),
-  sale: (p) => ({ label: 'Sale', about: `How many units ${p} sold, day by day, against the month before.`, bots: ['sale'], words: 'daily sale units sold gross channels today month' }),
+  sale: (p, id) => ({ label: 'Sale', about: `How many units ${p} sold, day by day, against the month before.${id === 'amazon' ? ' Flex and FBA are counted in it.' : ''}`, bots: ['sale'], words: 'daily sale units sold gross channels today month' }),
   orders: (p) => ({ label: 'Orders', about: `Orders of ${p} that are stuck on their way, and what to do about each.`, bots: ['order_recon'], words: 'orders order reconciliation stuck pickup delivery courier late' }),
   videos: () => ({ label: 'Packing videos', about: 'Parcels that left without a packing video (VMS). Without one, a wrong return is hard to dispute.', bots: ['vms'], words: 'vms packing videos erp packers awb' }),
   pickups: () => ({ label: 'Pickups', about: 'Whether orders are packed and picked up in time (TAT), and the parcels the courier has not taken yet.', bots: ['ajio_tat'], words: 'tat pickup pending couriers late' }),
   returns: (p) => ({ label: 'Returns', about: `How much of what ${p} sold comes back, and why.`, bots: ['returns'], words: 'returns return rate analysis reasons brands states' }),
-  'not-received': (p) => ({ label: 'Not received', about: `Returns delivered back per ${p}, but never booked in by the warehouse.`, bots: ['return_recon'], words: 'returns not received missing warehouse reconciliation grn lost' }),
+  'not-received': (p, id) => ({ label: 'Not received', about: hasReports(id) ? `Returns delivered back per ${p}, but never booked in by the warehouse.` : `Returns of ${p} that are back per the courier, but never booked in by the warehouse.`, bots: ['return_recon'], words: 'returns not received missing warehouse reconciliation grn lost' }),
   claims: (p) => ({ label: 'SPF claims', about: p === 'AJIO' ? 'Returns that are still open on AJIO, and the SPF tickets raised for them.' : 'Returns you can claim from the Myntra SPF: now, soon, or no longer.', bots: [p === 'AJIO' ? 'ajio_spf' : 'myntra_spf'], words: 'spf claims tickets eligible open returns' }),
-  payments: (p) => ({ label: 'Payments', about: `What ${p} still owes you, until when you can claim it, the fees it took, and whether its payouts reached the bank.`, bots: ['claims_due', 'bank_match'], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout fees commission' }),
+  payments: (p, id) => (!hasReports(id) ? { label: 'Payments', about: `What came from ${p} into your bank, month by month, as in your Tally bank file.`, bots: ['bank_match'], words: 'payment bank received money payout settlement tally' } : { label: 'Payments', about: `What ${p} still owes you, until when you can claim it, the fees it took, and whether its payouts reached the bank.`, bots: ['claims_due', 'bank_match'], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout fees commission' }),
   ads: (p) => (p === 'AJIO' ? { label: 'Ads charge', about: 'What AJIO charges for ads each month, against the 3% that is agreed.', bots: ['ajio_ads'], words: 'ads tot gap g4 charge' }
     : { label: 'Ads', about: 'What the ads cost, what they sold, and the money left in the wallet.', bots: ['myntra_ads'], words: 'ads spend roi wallet' }),
   penalties: (p) => ({ label: 'Penalties', about: `The fines ${p} took, how it rates you, and what it announced.`, bots: ['notices'], words: 'penalties fines notices warnings rating tier announcements' }),
   year: (p) => ({ label: 'Whole year', about: `Every ${p} order of the financial year, month by month: delivered, returned, paid, claimed, and the profit.`, bots: ['orders_master'], words: 'orders master yearly year summary cancelled rto delivered customer return received paid unpaid ticket profit loss cost' }),
   workings: (p) => ({ label: 'Workings', about: `What eDots does for ${p} by itself: when it ran last, and a button to start it.`, bots: [], words: 'workings bots runs start', may: seesWorkings }),
 };
-const portal = (id: PortalId, label: string, about: string, tabs: string[], name = label): Area => ({ id, label, about, portal: id, parts: tabs.map((t) => ({ id: t, ...TABS[t](name) })) });
+const portal = (id: PortalId, about: string, tabs: string[]): Area => ({ id, label: PORTAL_NAMES[id], about, portal: id, parts: tabs.map((t) => ({ id: t, ...TABS[t](inWords(id), id) })) });
 export const PORTALS: Area[] = [
-  portal('myntra', 'Myntra', 'All Myntra accounts: sale, orders, packing videos, returns, SPF claims, payments, ads and penalties.', ['overview', 'sale', 'orders', 'videos', 'returns', 'not-received', 'claims', 'payments', 'ads', 'penalties', 'year', 'workings']),
-  portal('flipkart', 'Flipkart', 'Flipkart and FBF: sale, orders, returns, payments and penalties.', ['overview', 'sale', 'orders', 'returns', 'not-received', 'payments', 'penalties', 'year', 'workings']),
-  portal('ajio', 'AJIO', 'AJIO: sale, orders, pickups, returns, SPF claims, payments, ads charge and penalties.', ['overview', 'sale', 'orders', 'pickups', 'returns', 'not-received', 'claims', 'payments', 'ads', 'penalties', 'year', 'workings']),
-  portal('other', 'Other portals', 'Meesho, Amazon, Nykaa and the rest: sale, orders and returns not received.', ['overview', 'sale', 'orders', 'not-received'], 'the other portals'),
+  portal('myntra', 'All Myntra accounts: sale, orders, packing videos, returns, SPF claims, payments, ads and penalties.', ['overview', 'sale', 'orders', 'videos', 'returns', 'not-received', 'claims', 'payments', 'ads', 'penalties', 'year', 'workings']),
+  portal('flipkart', 'Flipkart and FBF: sale, orders, returns, payments and penalties.', ['overview', 'sale', 'orders', 'returns', 'not-received', 'payments', 'penalties', 'year', 'workings']),
+  portal('ajio', 'AJIO: sale, orders, pickups, returns, SPF claims, payments, ads charge and penalties.', ['overview', 'sale', 'orders', 'pickups', 'returns', 'not-received', 'claims', 'payments', 'ads', 'penalties', 'year', 'workings']),
+  portal('meesho', 'Meesho: sale, orders, returns not received, and what came into the bank.', ['overview', 'sale', 'orders', 'not-received', 'payments']),
+  portal('amazon', 'All of Amazon, with Flex and Cocoblu: sale, orders, returns not received, and what came into the bank.', ['overview', 'sale', 'orders', 'not-received', 'payments']),
+  portal('flex', 'Amazon Flex: its orders and returns not received. Its daily sale is counted together with Amazon.', ['overview', 'orders', 'not-received']),
+  portal('cocoblu', 'Cocoblu, a seller on Amazon: sale, orders and returns not received.', ['overview', 'sale', 'orders', 'not-received']),
+  portal('nykaa', 'Nykaa: sale, orders, returns not received, and what came into the bank.', ['overview', 'sale', 'orders', 'not-received', 'payments']),
+  portal('snapdeal', 'Snapdeal: orders, returns not received, and what came into the bank. The daily sale leaves it out.', ['overview', 'orders', 'not-received', 'payments']),
+  portal('other', 'Slikk, and any channel that has no place of its own yet.', ['overview', 'sale', 'orders', 'not-received', 'payments']),
 ];
 /** What is about all portals together: to compare them, or because it belongs to none. */
 export const TOGETHER: Area[] = [
@@ -61,9 +68,9 @@ export const AREAS = [...PORTALS, ...TOGETHER];
 export const pathOf = (area: Area, part: Part) => (part === area.parts[0] ? `/${area.id}` : `/${area.id}/${part.id}`);
 export const partsOf = (area: Area, session: Session | null | undefined) => area.parts.filter((p) => !p.may || Boolean(session && p.may(session)));
 
-/** A place in the menu. `quick`: in the bar at the bottom of a phone. */
-export interface Place { to: string; label: string; about: string; words: string; icon?: typeof House; portal?: PortalId; quick?: boolean; may: (s: Session) => boolean }
-const placeOf = (a: Area): Place => ({ to: `/${a.id}`, label: a.label, about: a.about, words: a.parts[0].words, icon: a.icon, portal: a.portal, quick: Boolean(a.portal) && a.portal !== 'other', may: seesNumbers });
+/** A place in the menu. `under`: it belongs to the place above it. `quick`: in the bar at the bottom of a phone. */
+export interface Place { to: string; label: string; under?: boolean; about: string; words: string; icon?: typeof House; portal?: PortalId; quick?: boolean; may: (s: Session) => boolean }
+const placeOf = (a: Area): Place => ({ to: `/${a.id}`, label: a.id === 'flex' ? 'Flex' : a.label, under: Boolean(a.portal && UNDER[a.portal]), about: a.about, words: a.parts[0].words, icon: a.icon, portal: a.portal, quick: Boolean(a.portal && hasReports(a.portal)), may: seesNumbers });
 export const MENU: { title: string; places: Place[] }[] = [
   { title: '', places: [{ to: '/', label: 'Today', about: 'The day so far, what needs you, and what stands out.', icon: House, words: 'today home brief', quick: true, may: (s) => can(s.user, 'app.access') }] },
   { title: 'Portals', places: PORTALS.map(placeOf) },

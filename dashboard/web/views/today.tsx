@@ -11,7 +11,7 @@ import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
 import { dockChat, useChatDocked, useConnect, useOpen } from '../lib/open.ts';
 import { PORTALS } from '../lib/pages.ts';
-import { numbersOf } from '../lib/portals.ts';
+import { UNDER, numbersOf } from '../lib/portals.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Approval, Phone, Run, Workspace } from '../lib/types.ts';
@@ -124,7 +124,7 @@ function Approve({ a, ws, now }: { a: Approval; ws: Workspace; now: number }) {
 /** The figures of all portals together, then each portal with its own. */
 function Figures({ now }: { now: number }) {
   const numbers = useNumbers(), n = numbers.data, fresh = n ? freshness(latest(n), now) : null;
-  const each = useMemo(() => (n ? PORTALS.map((a) => ({ a, list: headlines(numbersOf(n, a.portal!), a.portal).filter((h) => h.top) })).filter((p) => p.list.length) : []), [n]), all = n ? headlines(n).filter((h) => h.top) : [];
+  const each = useMemo(() => (n ? PORTALS.filter((a) => !UNDER[a.portal!]).map((a) => ({ a, list: headlines(numbersOf(n, a.portal!), a.portal).filter((h) => h.top) })).filter((p) => p.list.length) : []), [n]), all = n ? headlines(n).filter((h) => h.top) : [];
   if (numbers.fetchStatus === 'idle' && numbers.isPending) return null;
   return (
     <Group title="The numbers, portal by portal" sub="Press one to see more" end={fresh ? <p className="fresh">{fresh.text}</p> : undefined}>

@@ -13,8 +13,9 @@ export function plainName(name: string, inGroup = false) {
   if (inGroup || ['Reports', 'Ops', 'Agent', 'Dev'].includes(group)) return rest;
   return `${group} ${/^[A-Z][a-z]+(\s|$)/.test(rest) ? rest[0].toLowerCase() + rest.slice(1) : rest}`;
 }
-/** "MYNTRA COMBINED" as "Myntra, all accounts", "FLIPKART" as "Flipkart"; short words are codes and stay: AJIO, DBCC. */
-export const calm = (text: string) => text.replace(/^(\w+) COMBINED$/, '$1, all accounts').replace(/^ALL PORTALS?$/, 'All portals').replace(/\b[A-Z]{5,}\b/g, (w) => w[0] + w.slice(1).toLowerCase());
+/** "MYNTRA COMBINED" as "Myntra, all accounts", "FLIPKART" as "Flipkart"; short words are codes and stay: AJIO, DBCC.
+    OMSGuru's "Amazon SmartConnect" is what the owner calls Amazon Flex. */
+export const calm = (text: string) => text.replace(/^Amazon SC$/i, 'Amazon Flex').replace(/^(\w+) COMBINED$/, '$1, all accounts').replace(/^ALL PORTALS?$/, 'All portals').replace(/\b[A-Z]{5,}\b/g, (w) => w[0] + w.slice(1).toLowerCase());
 /** A note the watcher wrote about a run, for people: "ajio-spf, 24 Dec: ..." without the run's number, file ending and pictures. */
 export const noteText = (text: string) => text.replace(/^([\w-]+)\.yml: (\d{1,2} \w{3}) run \d+: /, '$1, $2: ').replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '').trim();
 /** Not the owner's daily work: these never ask for attention on Today. */

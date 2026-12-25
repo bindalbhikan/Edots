@@ -43,9 +43,14 @@ export function BankPage({ b }: { b: BankMatch }) {
 }
 
 /** One portal's months against the bank, on its Payments page. `b` holds only that portal (`numbersOf`). */
-export const BankOfPortal = ({ b }: { b: BankMatch } & Partial<Head>) => (
+export const BankOfPortal = ({ b }: { b: BankMatch } & Partial<Head>) => (b.months.every((m) => m.paid === null) ? (
+  <Block title="What came into the bank" sub="As in your Tally bank file. There is no payout report to check it against" end={<Link href="/money/bank">Bank match</Link>}>
+    <Table className="wraps" label="What came into the bank"><thead><tr><th>Month</th><th className="n">Received in bank</th><th>Result</th></tr></thead>
+      <tbody>{[...b.months].sort((x, y) => y.month.localeCompare(x.month)).map((m) => <tr key={`${m.month} ${m.portal}`}><td className="line">{monthOf(m.month)}</td><td className="n">{rupees(m.received)}</td><td className="quiet">{m.state}</td></tr>)}</tbody></Table>
+  </Block>
+) : (
   <Block title="Did its payouts reach the bank?" sub="Each payout against your Tally bank file" end={<Link href="/money/bank">Bank match</Link>}>
     <Table className="wraps" label="Its payouts against the bank"><thead><tr><th>Month</th><th className="n">Portal says paid</th><th className="n">Found in bank</th><th className="n">Not in bank</th><th>Result</th></tr></thead>
       <tbody>{[...b.months].sort((x, y) => y.month.localeCompare(x.month)).map((m) => <tr key={m.month}><td className="line">{monthOf(m.month)}</td><td className="n">{rupees(m.paid)}</td><td className="n">{rupees(m.found)}</td><td className="n">{m.missing ? <strong className="bad">{rupees(m.missing)}</strong> : rupees(m.missing)}</td><td className="quiet">{m.state}</td></tr>)}</tbody></Table>
   </Block>
-);
+));

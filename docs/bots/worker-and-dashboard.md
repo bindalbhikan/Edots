@@ -21,7 +21,8 @@ The numbers come from KV `DASH`, one key per working, pushed at the end of its r
 `dashboard/src/index.js` and must also be in the worker's `DASH_KEYS`; their shapes are in `dashboard/web/lib/types.ts`.
 
 A portal's page shows only that portal's share of a key (`numbersOf` in `dashboard/web/lib/portals.ts`); the same key is shown for all
-portals together under the second address.
+portals together under the second address. Meesho, Amazon (with Flex and Cocoblu under it), Nykaa and Snapdeal have only the parts
+that are read of them (`docs/apps/dashboard.md`, The pages).
 
 | Page | Key(s) | Shows |
 |---|---|---|
@@ -33,7 +34,7 @@ portals together under the second address.
 | Myntra > SPF claims | `myntra_spf` | per account / total: final status, received source (ERP / OMSGuru / manual), claim status + value (and how many values are known), open by age, returns per month |
 | each portal > Returns; `/returns` | `returns`, `returns_year` | return % per portal (month / year), % by month, top reasons, brands, categories, states (`src/edots/workings/return_analysis/dash.py`) |
 | each portal > Not received; `/returns/not-received` | `return_recon` | returns delivered back but not booked in |
-| each portal > Payments; `/money` | `recon_*`, `claims_due`, `fee_*`, `bank_match`, `myntra_payment` | what the portal owes and until when, the monthly reconciliation, its fees, what it paid, its payouts against the bank |
+| each portal > Payments; `/money` | `recon_*`, `claims_due`, `fee_*`, `bank_match`, `myntra_payment` | what the portal owes and until when, the monthly reconciliation, its fees, what it paid, its payouts against the bank; of a portal without a payout report only what the bank received |
 | `/money/bank`, `/money/gst` | `bank_match`, `gst` | all portals: the bank file match; taxable value, GST, TCS, TDS |
 | each portal > Penalties; `/money/penalties` | `notices` | fines by month, ratings, announcements |
 | Myntra > Ads; AJIO > Ads charge | `myntra_ads`, `ajio_ads` | Myntra: wallet, spend, ad sale, ROI per account, styles to pause / push; AJIO: G4 per month, charge, charge / G4 %, pending months |

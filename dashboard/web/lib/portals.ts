@@ -2,16 +2,27 @@
 // only this share, so nothing of another portal is ever on it.
 import type { Numbers, ReturnDetail, Returns } from './types.ts';
 
-export type PortalId = 'myntra' | 'flipkart' | 'ajio' | 'other';
-export const PORTAL_IDS: PortalId[] = ['myntra', 'flipkart', 'ajio', 'other'];
-export const PORTAL_NAMES: Record<PortalId, string> = { myntra: 'Myntra', flipkart: 'Flipkart', ajio: 'AJIO', other: 'Other portals' };
+export type PortalId = 'myntra' | 'flipkart' | 'ajio' | 'meesho' | 'amazon' | 'flex' | 'cocoblu' | 'nykaa' | 'snapdeal' | 'other';
+export const PORTAL_NAMES: Record<PortalId, string> = { myntra: 'Myntra', flipkart: 'Flipkart', ajio: 'AJIO', meesho: 'Meesho', amazon: 'Amazon', flex: 'Amazon Flex', cocoblu: 'Cocoblu', nykaa: 'Nykaa', snapdeal: 'Snapdeal', other: 'Other portals' };
+/** Its name inside a sentence. */
+export const inWords = (id: PortalId) => (id === 'other' ? 'the other portals' : PORTAL_NAMES[id]);
+/** Sold through another portal: the numbers are also in that portal's own. */
+export const UNDER: Partial<Record<PortalId, PortalId>> = { flex: 'amazon', cocoblu: 'amazon' };
+/** The portals whose own reports the workings read. The others are known from OMSGuru, the couriers and the bank only. */
+const REPORTS: PortalId[] = ['myntra', 'flipkart', 'ajio'];
+export const hasReports = (id: PortalId) => REPORTS.includes(id);
 
-// SJIT is stock sold from Myntra's own warehouse, FBF the same at Flipkart
-const SAYS: [PortalId, RegExp][] = [['myntra', /myntra|\bsjit\b/i], ['flipkart', /flipkart|\bfbf\b/i], ['ajio', /ajio/i], ['other', /meesho|nykaa|amazon|cocoblu|slikk|snapdeal|limeroad|other channels/i]];
-/** The portal a channel or account name belongs to: "SJIT" is Myntra's, "FBF" Flipkart's, "Meesho" one of the others. */
+// SJIT is stock sold from Myntra's own warehouse, FBF the same at Flipkart; OMSGuru calls Amazon Flex "Amazon SmartConnect" (SC)
+const SAYS: [PortalId, RegExp][] = [['myntra', /myntra|\bsjit\b/i], ['flipkart', /flipkart|\bfbf\b/i], ['ajio', /ajio/i], ['meesho', /meesho/i], ['flex', /amazon[ -]flex\b|^flex$|amazon sc\b|smart ?connect/i], ['cocoblu', /cocoblu/i],
+  ['amazon', /amazon|\baz\/fx\b|\bfba\b/i], ['nykaa', /nykaa/i], ['snapdeal', /snapdeal/i], ['other', /slikk|limeroad/i]];
+/** What the workings call all portals without a report of their own, where they are read in one go. */
+const REST = /^other channels\b/i;
+/** The portal a channel or account name belongs to: "SJIT" is Myntra's, "FBF" Flipkart's, "Amazon SC" Amazon Flex's. */
 export const portalOf = (name: string): PortalId => SAYS.find(([, says]) => says.test(name))?.[0] ?? 'other';
+/** Whether a channel or account is this portal's, or of one that sells through it. */
+const isOf = (name: string, id: PortalId) => { const p = portalOf(name); return REST.test(name) ? !hasReports(id) : p === id || UNDER[p] === id; };
 /** The notes that say something about this portal, and those that name none. */
-export const notesOf = (notes: string[] | undefined, id: PortalId) => (notes || []).filter((t) => { const named = SAYS.filter(([, says]) => says.test(t)); return !named.length || named.some(([p]) => p === id); });
+export const notesOf = (notes: string[] | undefined, id: PortalId) => (notes || []).filter((t) => { const named = SAYS.filter(([, says]) => says.test(t)).map(([p]) => p); return REST.test(t) ? !hasReports(id) : !named.length || named.some((p) => p === id || UNDER[p] === id); });
 
 const sum = (of: number[]) => of.reduce((a, b) => a + b, 0);
 const everything = (name: string) => /^ALL\b/.test(name);
@@ -23,7 +34,7 @@ export const wholeOf = (r: Returns | null | undefined, id?: PortalId): { name: s
 };
 
 export function numbersOf(n: Numbers, id: PortalId): Numbers {
-  const mine = (name: string) => portalOf(name) === id, KEY = id.toUpperCase();
+  const mine = (name: string) => isOf(name, id), KEY = id.toUpperCase();
   const only = <T>(of: PortalId, value: T | null): T | null => (of === id ? value ?? null : null);
   const keep = <T>(of: Record<string, T> | undefined) => Object.fromEntries(Object.entries(of || {}).filter(([k]) => mine(k) && !everything(k)));
 
@@ -36,7 +47,8 @@ export function numbersOf(n: Numbers, id: PortalId): Numbers {
   const back = n.return_recon, gone = back?.missing.filter((m) => mine(m.portal)) || [], from = back?.portals.filter((p) => mine(p.portal)) || [], silent = back?.failed.filter(mine) || [];
   const due = n.claims_due, owed = due?.portals.filter((p) => p.portal === KEY) || [], unread = Object.fromEntries(Object.entries(due?.failed || {}).filter(([k]) => mine(k)));
   const told = n.notices, fines = told?.penalties.filter((p) => mine(p.portal)) || [];
-  const bank = n.bank_match, months = bank?.months.filter((m) => m.portal === KEY) || [];
+  // OTHERS is what came into the bank from someone who is no portal
+  const banked = (portal: string) => portal !== 'OTHERS' && mine(portal), bank = n.bank_match, months = bank?.months.filter((m) => banked(m.portal)) || [];
   const empty = n.listings?.channels.filter((c) => mine(c.channel)) || [];
 
   return {
@@ -55,7 +67,7 @@ export function numbersOf(n: Numbers, id: PortalId): Numbers {
     claims_due: due && (owed.length || Object.keys(unread).length) ? { ...due, portals: owed, orders: due.orders.filter((o) => o.portal === KEY), failed: unread, notes: notesOf(due.notes, id) } : null,
     notices: told ? { ...told, months: told.months.map((m) => ({ month: m.month, portals: m.portals[KEY] ? { [KEY]: m.portals[KEY] } : {} })), penalties: fines, penalties_count: told.penalties_count === told.penalties.length ? fines.length : null,
       notices: told.notices.filter((x) => mine(x.portal)), standing: told.standing.filter((s) => mine(s.portal)), drops: id === 'myntra' ? told.drops : [], failed: Object.fromEntries(Object.entries(told.failed).filter(([k]) => notesOf([k], id).length)), notes: notesOf(told.notes, id) } : null,
-    bank_match: bank && months.length ? { ...bank, months, check: bank.check.filter((c) => c.portal === KEY), notes: notesOf(bank.notes, id) } : null,
+    bank_match: bank && months.length ? { ...bank, months, check: bank.check.filter((c) => banked(c.portal)), notes: notesOf(bank.notes, id) } : null,
     vms: only('myntra', n.vms), vms_erp: only('myntra', n.vms_erp), myntra_spf: only('myntra', n.myntra_spf), myntra_ads: only('myntra', n.myntra_ads), myntra_tat: only('myntra', n.myntra_tat), myntra_payment: only('myntra', n.myntra_payment),
     flipkart_tat: only('flipkart', n.flipkart_tat), ajio_tat: only('ajio', n.ajio_tat), ajio_spf: only('ajio', n.ajio_spf), ajio_ads: only('ajio', n.ajio_ads),
     recon_myntra: only('myntra', n.recon_myntra), recon_flipkart: only('flipkart', n.recon_flipkart), recon_ajio: only('ajio', n.recon_ajio),

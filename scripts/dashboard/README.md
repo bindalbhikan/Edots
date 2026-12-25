@@ -22,6 +22,11 @@ pictures out of the project folder.
 
 `python scripts/dashboard/icons.py` draws the PNG icons of the dashboard and the add-on from the mark in `favicon.svg`.
 
+## Logos of the portals: `portal_logo.py`
+
+`python scripts/dashboard/portal_logo.py <mark.png> "#rrggbb" <portal id>` puts a portal's mark (see-through around it, no words) on
+its tile, `dashboard/web/portals/<portal id>.png`: the same square and the same size to the eye as all the others.
+
 ## Connect in a real browser: `try_connect.py`
 
 The add-on (`dashboard/web/public/connect`) signs in to a made-up Myntra on this computer (`docs/apps/portal-logins.md`). Run

@@ -7,7 +7,10 @@ import { answer, freshLogins, github, numbers, owner, workspace } from '../web/d
 import { madeUpPhone, putPhone } from '../web/dev/phone.ts';
 import { client } from '../web/lib/data.ts';
 import { AREAS, MOVED, pathOf } from '../web/lib/pages.ts';
+import { numbersOf } from '../web/lib/portals.ts';
 import type { User } from '../web/lib/types.ts';
+
+const PLACES = ['Myntra', 'Flipkart', 'AJIO', 'Meesho', 'Amazon', 'Flex', 'Cocoblu', 'Nykaa', 'Snapdeal', 'Other portals'];
 
 // the afternoon of one Wednesday, whatever the real hour: the sample day's runs are always there
 const afternoon = vi.hoisted(() => { const set = () => vi.setSystemTime(new Date('2026-12-23T15:40:00+05:30')); set(); return set; });
@@ -139,7 +142,7 @@ describe('the door', () => {
     as(null, true);
     open('/workings');
     expect(await screen.findByText('Units a day in', { exact: false })).toBeTruthy();
-    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Myntra', 'Flipkart', 'AJIO', 'Other portals', 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Sign in']);
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', ...PLACES, 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Sign in']);
     expect(location.pathname).toBe('/sale');
     expect(new Set(sent.map((s) => s.path))).toEqual(new Set(['/api/session', '/api/data']));
   });
@@ -153,7 +156,7 @@ describe('the door', () => {
     as({ permissions: ['app.access', 'reports.read', 'workflows.read', 'schedule.read'] });
     open('/workings');
     await screen.findByRole('heading', { name: 'Daily sale' });
-    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', 'Myntra', 'Flipkart', 'AJIO', 'Other portals', 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Workings', 'Schedule', 'Settings']);
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', ...PLACES, 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Workings', 'Schedule', 'Settings']);
     expect(screen.queryByRole('button', { name: /^Run / })).toBeNull();
     fireEvent.click(rail().getByText('Schedule'));
     await screen.findByRole('heading', { name: '10:00 AM' });
@@ -786,7 +789,7 @@ describe('portal by portal', () => {
     expect(parts.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([...area.parts.slice(1).map((p) => `/myntra/${p.id}`), '/settings/connections']);
     for (const p of area.parts.slice(1)) expect(parts.getByText(p.about)).toBeTruthy();
     const card = (name: string) => within(parts.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('a')!);
-    expect(card('Orders').getByText('28')).toBeTruthy();
+    expect(card('Orders').getByText(String(numbersOf(numbers(), 'myntra').order_recon!.stuck))).toBeTruthy();
     expect(card('Ads').getByLabelText('Something failed here')).toBeTruthy();
     expect(card('Sale').queryByLabelText('Something failed here')).toBeNull();
   });
@@ -806,6 +809,40 @@ describe('portal by portal', () => {
     cleanup();
     open('/myntra');
     expect((await screen.findByRole('heading', { name: /^Portal logins/ })).closest('a')!.textContent).toMatch(/signed out/);
+  });
+  test('Amazon has its own place, and Flex and Cocoblu are under it', async () => {
+    open('/amazon');
+    const parts = within(await screen.findByRole('list', { name: /^Parts of Amazon/ }));
+    expect(parts.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/amazon/sale', '/amazon/orders', '/amazon/not-received', '/amazon/payments', '/flex', '/cocoblu']);
+    expect(rail().getAllByRole('link').filter((a) => a.className === 'inner').map((a) => a.textContent)).toEqual(['Flex', 'Cocoblu']);
+    // the page, the menu and the parts show the same logo
+    for (const id of ['flex', 'cocoblu']) expect(new Set([...document.querySelectorAll<HTMLImageElement>(`a[href="/${id}"] img`)].map((i) => i.getAttribute('src'))).size).toBe(1);
+  });
+  test('the open place in the menu is kept in sight, also where scrolling answers with a promise', async () => {
+    const seen: (string | null)[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.textContent); return Promise.resolve() as unknown as void; };     // as Chrome does now
+    try {
+      open('/snapdeal');
+      await screen.findByRole('heading', { level: 1, name: 'Snapdeal' });
+      fireEvent.click(rail().getByText('Nykaa'));
+      await screen.findByRole('heading', { level: 1, name: 'Nykaa' });
+      expect(seen).toEqual(['Snapdeal', 'Nykaa']);
+    } finally { delete (Element.prototype as Partial<Element>).scrollIntoView; }
+  });
+  test('a run that has nothing of a portal is not called "no numbers yet"', async () => {
+    open('/snapdeal/orders');
+    expect(await screen.findByText('The last run has nothing of Snapdeal.')).toBeTruthy();
+  });
+  test('before the first run it is', async () => {
+    instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), order_recon: null } } : undefined);
+    open('/snapdeal/orders');
+    expect(await screen.findByText(/^No numbers yet/)).toBeTruthy();
+  });
+  test('a portal without a payout report shows only what the bank received', async () => {
+    open('/meesho/payments');
+    const table = await screen.findByRole('table', { name: 'What came into the bank' });
+    expect(within(table).getAllByText('₹52,000').length).toBe(2);
+    expect(table.textContent).not.toMatch(/₹0|says paid/);
   });
   test('every address of before leads to its page, and one that never was to the first', async () => {
     for (const [before, now] of [...Object.entries(MOVED), ['', '/sale'], ['nothing', '/sale']]) {

@@ -117,6 +117,9 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
   }
   const owed = toClaim(n);
   if (owed) add('owed', id ? 'payments' : 'money', 'Money to claim', `${rupees(owed.amount)}${owed.whole || owed.amount === null ? '' : '*'}`, `${plural(owed.count, 'order')}${owed.first ? `, the nearest last date is ${day(owed.first)}` : ''}`, { top: true });
+  // a portal without a payment report: only what the bank says is known
+  const banked = id && !owed ? [...(n.bank_match?.months || [])].sort((a, b) => b.month.localeCompare(a.month)) : [];
+  if (banked.length && banked.every((m) => m.paid === null)) add('banked', 'payments', `Received in the bank in ${monthName(`${banked[0].month}-01`)}`, rupees(banked.filter((m) => m.month === banked[0].month).reduce((a, m) => a + m.received, 0)), 'As in your Tally bank file');
   if (n.myntra_payment && id) {
     const paid = Object.values(n.myntra_payment.accounts), failed = Object.keys(n.myntra_payment.failed);
     if (paid.length) add('paid', 'payments', `Paid in ${monthName(`${n.myntra_payment.month}-01`)}`, rupees(paid.reduce((a, x) => a + x.total, 0)) + (failed.length ? '*' : ''), failed.length ? `Without ${failed.join(', ')}, not read` : plural(paid.length, 'account'), { top: true });

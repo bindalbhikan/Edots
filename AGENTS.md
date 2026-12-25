@@ -162,6 +162,7 @@ forgotten sync is caught within a minute; the hand-written parts are still yours
   alone makes it work; keep it so. No inline script or style (`web/public/_headers`), no raw HTML, unknown = a dash.
   Arranged by portal (owner, 25 Dec 2026): what is about one portal goes on that portal's page and shows only its own numbers (`numbersOf`),
   every page says in one line what it is for (`web/lib/pages.ts`), and only what compares or has no portal stands under All portals together.
+  Each portal has its own place and a logo of the one family (Flex and Cocoblu under Amazon): `PORTAL_NAMES`, `SAYS`, `UNDER` in `web/lib/portals.ts`.
 - **Portal logins** (owner, 23 Dec 2026: "direct from the dashboard"): `docs/apps/portal-logins.md`. A person signs in in their own
   browser (Connect on the dashboard + the eDots add-on); never a browser on GitHub, never a stored password, never a CAPTCHA
   answered. The state of a login comes only from the login check (D1 `portal_login`), "Connected" only after it used the login.

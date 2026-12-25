@@ -69,7 +69,9 @@ function Shell({ session }: { session: Session }) {
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [chat, talk]);
-  const item = (p: Place) => <Link key={p.to} href={p.to} title={p.about} aria-current={here(p.to) ? 'page' : undefined}><Sign of={p} /><span>{p.label}</span></Link>;
+  // the menu can be longer than the screen: the open page's place is always in sight
+  useEffect(() => { document.querySelector('.rail-places [aria-current]')?.scrollIntoView?.({ block: 'nearest' }); }, [path]);
+  const item = (p: Place) => <Link key={p.to} href={p.to} title={p.about} className={p.under ? 'inner' : undefined} aria-current={here(p.to) ? 'page' : undefined}><Sign of={p} /><span>{p.label}</span></Link>;
   // a phone's bar has room for four and the menu: the portals first, then whatever this person may see
   const bar = [...places.filter((p) => p.quick), ...places.filter((p) => !p.quick)].slice(0, 4);
   return (
@@ -114,14 +116,14 @@ function Shell({ session }: { session: Session }) {
   );
 }
 
-/** What a place looks like in the menu: a portal's letter on its colour, else an icon. */
+/** What a place looks like in the menu: a portal's logo, else an icon. */
 const Sign = ({ of: { portal, icon: Icon } }: { of: Place }) => (portal ? <Tile of={portal} /> : Icon ? <Icon size={20} aria-hidden /> : null);
 
 /** On a phone: the whole menu, and what each page is for. */
 const Menu = ({ menu, me }: { menu: ReturnType<typeof menuFor>; me?: User }) => (
   <div className="page menu">
     <PageHead title="Menu" sub="Every page, and what it is for" />
-    {menu.map((g) => <Block key={g.title} title={g.title || 'Start'}><ul className="lines">{g.places.filter((p) => p.to !== '/settings').map((p) => <li key={p.to}><Link href={p.to} className="row-link"><Sign of={p} /><span className="stack"><strong>{p.label}</strong><small className="quiet">{p.about}</small></span></Link></li>)}</ul></Block>)}
+    {menu.map((g) => <Block key={g.title} title={g.title || 'Start'}><ul className="lines">{g.places.filter((p) => p.to !== '/settings').map((p) => <li key={p.to}><Link href={p.to} className={p.under ? 'row-link inner' : 'row-link'}><Sign of={p} /><span className="stack"><strong>{p.label}</strong><small className="quiet">{p.about}</small></span></Link></li>)}</ul></Block>)}
     {me ? <Block title="Settings"><ul className="lines">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack"><strong>{s.label}</strong><small className="quiet">{s.about}</small></span></Link></li>)}</ul></Block> : null}
     {me ? <Block title={me.name} sub={me.roleName} end={<Button look="stop" icon={<LogOut size={18} />} onClick={signOut}>Sign out</Button>} /> : <Block title="Not signed in" sub="A Telegram link shows the numbers only" end={<Link href="/sign-in" className="btn btn-line">Sign in</Link>} />}
   </div>

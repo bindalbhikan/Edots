@@ -9,7 +9,7 @@ import { can, useDayRefresh, useMe, useNumbers } from '../lib/data.ts';
 import { clock, day, dayStart, list, num, percent, plural, rate, share, tied, toTime, when } from '../lib/format.ts';
 import { insights } from '../lib/insights.ts';
 import { calm } from '../lib/names.ts';
-import { PORTAL_NAMES } from '../lib/portals.ts';
+import { inWords } from '../lib/portals.ts';
 import type { PortalId } from '../lib/portals.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Brief, Day, Numbers, Stock } from '../lib/types.ts';
@@ -92,6 +92,7 @@ const LATER: Partial<Record<PortalId, string>> = { myntra: 'Myntra SJIT is not i
 function Sold({ d, id }: { d: Day; id?: PortalId }) {
   const due = new Map(d.due.map((r) => [r.channel, r])), sold = new Map(d.sale.rows.map((r) => [r.channel, r])), names = [...new Set([...sold.keys(), ...due.keys()])];
   const sum = (of: 'now' | 'before') => d.sale.rows.reduce((a, r) => a + r[of], 0), over = d.due.reduce((a, r) => a + r.over, 0), today = d.due.reduce((a, r) => a + r.today, 0), of = (now: number, before: number) => (before ? rate(now - before, before) : null);
+  if (id && !names.length) return <p className="quiet">There is no order of {inWords(id)} among those read so far today.</p>;
   return (
     <>
       <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n">Last week</th><th className="n">Change</th><th className="n">To ship today</th><th className="n">Late</th></tr></thead>
@@ -106,7 +107,7 @@ const MARK = { bad: <ArrowDownRight size={20} aria-label="Needs work" className=
 function Worth({ n, id }: { n: Numbers; id?: PortalId } & Partial<Head>) {
   const all = insights(n, id), [shown, more] = useMore(all, 8);
   return (
-    <Block title="Worth a look" sub={id ? `What stands out in the numbers of ${id === 'other' ? 'the other portals' : PORTAL_NAMES[id]}` : 'What stands out in your numbers'}>
+    <Block title="Worth a look" sub={id ? `What stands out in the numbers of ${inWords(id)}` : 'What stands out in your numbers'}>
       {all.length ? <ul className="lines">{shown.map((i) => {
         const inside = <>{MARK[i.tone]}<span className="stack"><strong>{i.title}</strong><small className="quiet">{i.detail}</small></span></>;
         return <li key={i.key}>{i.to ? <Link href={i.to} className="row-link">{inside}</Link> : <div className="row-link">{inside}</div>}</li>;

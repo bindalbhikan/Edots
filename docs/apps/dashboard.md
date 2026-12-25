@@ -27,12 +27,27 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 **Portal by portal** (owner, 25 Dec 2026: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what").
 The menu has three groups, and every page says in one line what it is for:
 
-- **Portals**: Myntra, Flipkart, AJIO, Other portals. All of one portal is in its own place, on tabs with the same names and in the
+- **Portals**: Myntra, Flipkart, AJIO, Meesho, Amazon with Flex and Cocoblu under it, Nykaa, Snapdeal (owner, 25 Dec 2026: "each portal
+  apart, Flex and Cocoblu under Amazon"), and Other portals for Slikk and any channel without a place of its own. All of one portal is in its own place, on tabs with the same names and in the
   same order everywhere (Overview, Sale, Orders, Returns, Not received, SPF claims, Payments, Penalties, Whole year, Workings ...; a
   portal has only the tabs it needs). Nothing of another portal is ever on them.
 - **All portals together**: Sale, Stuck orders, Returns, Money (To claim, Bank match, GST, Penalties), Stock (Running out, What to make).
   To compare the portals, or what belongs to none of them.
 - **eDots**: Workings, Schedule, Changes, Settings.
+
+What the smaller portals can show follows from what is read of them. Only Myntra, Flipkart and AJIO have reports of their own here
+(`hasReports` in `web/lib/portals.ts`); the others are known from OMSGuru, the couriers and the Tally bank file:
+
+- **Amazon** holds all its channels, **Flex** and **Cocoblu** again only their own (`UNDER`). The sale sheet counts Amazon, Flex and FBA in one
+  block (`AZ/FX/FBA`), so Flex has no Sale tab and says so; its orders and returns are apart, because OMSGuru has the channel
+  "Amazon SmartConnect WI" (`Amazon SC`, shown as Amazon Flex).
+- **Snapdeal** has no Sale tab: the daily sale leaves that channel out (`IGNORE` in `sale/oms_sales.py`).
+- **Payments** of a portal without a payout report show only what came into the bank.
+- When the last run read everything and has nothing of a portal, its page says that; "No numbers yet" is only for before the first run.
+
+**Logos**: `web/portals/<portal id>.png`, one family: 512 x 512, one flat colour, only the portal's own mark without words, equally large
+to the eye; the page rounds the corners. The marks are from the portals' own app icons, Amazon's from Simple Icons. Flex and Cocoblu carry
+Amazon's mark on Amazon's orange and its dark blue (no logo of Cocoblu's own was found). A new one: `python scripts/dashboard/portal_logo.py <mark.png> "#rrggbb" <portal id>`.
 
 On a phone the bar has Today, Myntra, Flipkart, AJIO and **Menu**: every page with what it is for. The bar of tabs is always in
 capitals (owner, 24 Dec 2026). Menu, tabs, their words and their one line: `web/lib/pages.ts`, nowhere else.
@@ -176,6 +191,9 @@ in `web/lib/types.ts`, its tab in `web/lib/pages.ts` (under each portal it is ab
 channels are whose in `numbersOf` (`web/lib/portals.ts`; a test fails when another portal's name is left in), its view in
 `web/views/numbers/` and its line in `index.tsx` there, its main figure in `headlines` (`web/lib/brief.ts`), made-up data in `web/dev/mock.ts`.
 Its runs, form, schedule and "without asking" appear by themselves from `agent.toml` and the worker.
+
+**A new portal**: its id and name in `PORTAL_NAMES`, how the workings call it in `SAYS`, and `UNDER` when it sells through another one
+(`web/lib/portals.ts`), its tabs in `PORTALS` (`web/lib/pages.ts`), and its logo. A test fails when one of them is missing.
 
 ```powershell
 cd dashboard
