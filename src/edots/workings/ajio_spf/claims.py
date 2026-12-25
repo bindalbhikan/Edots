@@ -138,8 +138,10 @@ def is_cancelled(row: dict) -> bool:
 
 
 def no_piece(row: dict) -> bool:
-    """AJIO writes Return QTY 0 on a return the customer or AJIO called off: no parcel exists."""
-    return txt(row.get("Return QTY")) != "" and amount(row.get("Return QTY")) == 0
+    """AJIO writes Return QTY 0 on a return the customer or AJIO called off: no parcel exists. A 0 with a Return Status or a challan, or
+    whose money AJIO took back (IC), is a return all the same (25 Dec 2026: 10 in transit, 29 delivered)."""
+    return (txt(row.get("Return QTY")) != "" and amount(row.get("Return QTY")) == 0 and not txt(row.get("Return Status"))
+            and not txt(row.get("Delivery Challan No")) and not amount(row.get("IC REVERSE")))
 
 
 NOT_HERE, ON_WAY, SETTLED, CALLED_OFF = "not_here", "on_way", "settled", "called_off"

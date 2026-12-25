@@ -660,9 +660,10 @@ def computed_formulas(column_of, row):
     cn = letter("Credit Note Acceptance date") if "Credit Note Acceptance date" in column_of else None
     accepted = f'{cn}{row}<>""' if cn else "FALSE"
     back = f'AND({is_delivered},{since}<>"")'
-    # Return QTY 0: the return was called off, no parcel is on its way (claims.no_piece)
+    # Return QTY 0 with no status, no challan and no IC: the return was called off, no parcel is on its way (claims.no_piece)
     qty = letter("Return QTY") if "Return QTY" in column_of else None
-    no_piece = f'AND({qty}{row}<>"",IFERROR(VALUE({qty}{row}),1)=0)' if qty else "FALSE"
+    challan_no = f',{letter("Delivery Challan No")}{row}=""' if "Delivery Challan No" in column_of else ""
+    no_piece = f'AND({qty}{row}<>"",IFERROR(VALUE({qty}{row}),1)=0,{status}{row}=""{challan_no},NOT({reversed_}))' if qty else "FALSE"
     window = (f'IF({no_pickup},"NON ELIGIBLE",IF({back},'
               f'IF({age}{row}<{DISPUTE_AFTER_DAYS},"UPCOMING CLAIM",IF({age}{row}<=365,"ELIGIBLE","NON ELIGIBLE")),'
               f'IF({created}{row}<>"",IF({no_piece},"NON ELIGIBLE",'
@@ -738,7 +739,8 @@ def computed_values(get, today=None):
     elif back:
         claim = "UPCOMING CLAIM" if age < DISPUTE_AFTER_DAYS else "ELIGIBLE" if age <= 365 else "NON ELIGIBLE"
     elif created:
-        no_piece = not _empty(get("Return QTY")) and as_number(get("Return QTY")) == 0
+        no_piece = (not _empty(get("Return QTY")) and as_number(get("Return QTY")) == 0 and _empty(get("Return Status"))
+                    and _empty(get("Delivery Challan No")) and number("IC REVERSE") == 0)
         claim = "NON ELIGIBLE" if no_piece else "UPCOMING CLAIM" if age < 60 else "ELIGIBLE" if age <= 90 else "NON ELIGIBLE"
     else:
         claim = ""

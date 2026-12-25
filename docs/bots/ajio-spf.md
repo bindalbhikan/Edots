@@ -29,8 +29,9 @@ RETURN IN TRANSIT and moves over on the run after AJIO marks it delivered (until
 received return sat on RETURN DELIVERED). **RETURN MONTH** (a formula column): the delivery month
 (Return Delivered Date, else the Delivery Challan Date AGE counts from) for a delivered return, the
 Return Created Date month otherwise; SUMMARY's months match on it (until 24 Nov 2026 by created date).
-A paid return (G4, Payment Done) is still claimed (`claims.py`); only a received one is not. A return in transit with Return QTY 0 was called
-off, so no parcel exists: NON ELIGIBLE, never a ticket (`claims.no_piece`, 25 Dec 2026: 6 stood as ELIGIBLE).
+A paid return (G4, Payment Done) is still claimed (`claims.py`); only a received one is not. A return in transit with Return QTY 0, no
+Return Status, no challan and no IC was called off, so no parcel exists: NON ELIGIBLE, never a ticket (`claims.no_piece`, 25 Dec 2026: 6
+stood as ELIGIBLE). A 0 with any of these is a real return (10 in transit that day) and stays claimable.
 
 **What counts as open** (25 Dec 2026, `claims.where`; dashboard and Telegram): a return not received is one of four. *Delivered
 per AJIO, not with us* (the RETURN DELIVERED sheet; the same pieces as `return-recon`'s AJIO list) and *on its way* are open.
