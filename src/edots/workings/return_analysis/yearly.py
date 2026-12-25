@@ -288,11 +288,22 @@ def put_month(root: DriveFolder, month_tag: str, results: list[dict]) -> None:
             template_folder.put(Path(r["template"]), "text/csv")
 
 
+def asked(name: str, allowed: set[str]) -> bool:
+    """Is this report one a backfill of these portals replaces? A combined one is when it holds any of them."""
+    if name == "ALL PORTAL":
+        return True
+    if name == "MYNTRA COMBINED":
+        return any(p.startswith("MYNTRA ") for p in allowed)
+    return name in allowed
+
+
 def backfill(root: DriveFolder, year: int, supporting: Path, work: Path, today: date,
              notes: list[str], portals: set[str] | None = None) -> tuple[list[date], list[dict]]:
     """Rebuild closed months from saved portal reports using the canonical business lines.
 
     No new portal jobs are requested. Sources unavailable in the archive are named and excluded.
+    portals: only these portals' own files are replaced. The months are built from every portal all the same, so
+    ALL PORTAL always holds them all (25 Dec 2026: a Myntra-only backfill left Myntra alone in it).
     """
     from .reconciled import build_month, load_context, load_reports
     months = months_to_fill(year, today)
@@ -304,14 +315,15 @@ def backfill(root: DriveFolder, year: int, supporting: Path, work: Path, today: 
     if not allowed:
         raise RuntimeError(f"no known portal in {sorted(portals)} (MYNTRA, AJIO, FLIPKART)")
     context = load_context(supporting)
-    reports, failures = load_reports(months[-1], context[0], work / "canonical", allowed=allowed)
+    reports, failures = load_reports(months[-1], context[0], work / "canonical")
     notes.extend(f"{portal} left out: {why}" for portal, why in failures)
     filled = []
     for m in months:
         results, skipped = build_month(m, supporting, work / "months" / tag(m) / "out", work / "canonical",
-                                        allowed=allowed, context=context, reports_by_portal=reports)
+                                        context=context, reports_by_portal=reports)
         for portal, reason in skipped:
             notes.append(f"{tag(m)} {portal} left out: {reason[:80]}")
+        results = [r for r in results if asked(r["portal"], allowed)]
         if results:
             save_month_data(root, [r for r in results if r.get("df") is not None and r["month"] == tag(m)], work)
             put_month(root, tag(m), results)
