@@ -393,6 +393,20 @@ def test_a_return_with_no_portal_report_is_never_called_stuck():
     assert got == {"QUIET": steps.NOT_JUDGED, "LOST": steps.NOT_BACK}
 
 
+def test_a_return_the_portal_calls_lost_is_listed_though_no_courier_knows_it():
+    """Myntra's "RTO Lost" stood on a number (1000...) that no courier we can ask knows."""
+    lines = [line(o, "Cancel Init", 40, o, channel="Myntra MAIN") for o in ("LOST", "CREATED")]
+    portal = [seen(o, f"RTO {o.title()}", 40, o, "MYNTRA", p_returned=True, p_return_day=ago(30)) for o in ("LOST", "CREATED")]
+    got, rows = judge(lines, portal, words=Word(couriers.UNKNOWN), home={"MYNTRA": set()})
+    assert got == {"LOST": steps.NOT_BACK, "CREATED": steps.NOT_JUDGED}
+    assert rows.select("STUCK SINCE", "WHAT TO DO").rows() == [(ago(30), steps.PORTAL_LOST)]
+
+
+@pytest.mark.parametrize("awb", ["MYSP1465289997", "MYSR1271015916", "MYER1077298537"])
+def test_myntras_own_numbers_are_ekarts_whatever_omsguru_calls_the_courier(awb):
+    assert CourierRegistry({}).resolve_name("Ek_E2E", awb).name == "EKART" and CourierRegistry({}).alternatives(awb) == ["EKART"]
+
+
 def test_a_return_pickup_that_failed_is_no_pickup():
     """Ekart's "return_unpicked_update" was read as picked up."""
     failed = track("UNKNOWN", ("2026-10-29T10:05:00", "OutForPickupEvent - Hub"), ("2026-10-29T14:39:00", "return_unpicked_update - Hub"), ("2026-10-29T19:25:00", "return_pickup_failed - Hub"),

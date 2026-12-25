@@ -28,8 +28,9 @@ AWB_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^(SF|R)\w{8,}$", re.I), "SHADOWFAX"),
     (re.compile(r"^(SDLC|FMP[A-Z])\d{6,}$", re.I), "EKART"),
     # Myntra's own forward AWBs, tracked on Ekart (MYSP1465289997, MYSC1338070194, MYEC1118968134, 9 Dec 2026;
-    # Ekart keeps a few months of history, older ones answer "no tracking data")
-    (re.compile(r"^MY(SP|SC|EC|EP)\d{8,}$", re.I), "EKART"),
+    # Ekart keeps a few months of history, older ones answer "no tracking data") and its returns' (MYSR1271015916, MYER1077298537, 25 Dec
+    # 2026: OMSGuru names their courier "Ek_E2E")
+    (re.compile(r"^MY(SP|SC|SR|EC|EP|ER)\d{8,}$", re.I), "EKART"),
     (re.compile(r"^\d{11}$"), "BLUEDART"),
     # Delhivery: AJIO's 1950..., Nykaa's 284..., Flipkart's and Myntra's 5965... (Dec 2026)
     (re.compile(r"^(1950\d{11}|284\d{11}|5965\d{9})$"), "DELHIVERY"),

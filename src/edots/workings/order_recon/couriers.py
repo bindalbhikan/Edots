@@ -29,7 +29,7 @@ from ..awb_tracker import CourierRegistry, Job, TrackResult, models as m, track_
 from ..core.config import num
 from ..return_recon.sources import BACK_AT_ORIGIN
 from .steps import (CALLED_BACK, CANCELLED, FINISHED, LATE, NO_VIDEO, NOT_BACK, NOT_DELIVERED, NOT_JUDGED, NOT_PACKED, NOT_PICKED, ON_TIME, PICKUP_DAYS,
-                    RETURN_DAYS, STEPS, TRANSIT_DAYS)
+                    PORTAL_LOST, RETURN_DAYS, STEPS, TRANSIT_DAYS)
 
 log = logging.getLogger("bindal.order_recon")
 
@@ -44,6 +44,7 @@ HANDED_OVER = re.compile(r"^FMPP")              # Flipkart's pickup number: anot
 # what the courier's answer says of the parcel
 WAITING, MOVING, DELIVERED, TURNED, BACK, LOST, ABSENT, UNKNOWN = ("waiting for pickup", "on its way", "delivered", "coming back", "back with us",
                                                                  "lost", "never seen", "not known")
+LOST_THERE = re.compile(r"\blost\b", re.I)          # Myntra's "RTO Lost"
 TURNED_ROUND = re.compile(r"\brto\b|return(ed|ing)?\s+(back\s+)?to\s+(origin|shipper|seller)|returned to origin", re.I)
 BEFORE_PICKUP = {m.PENDING, m.OUT_FOR_PICKUP, m.PICKUP_FAILED, m.CANCELLED, m.RETURN_PENDING}
 AFTER_PICKUP = {m.PICKED_UP, m.IN_TRANSIT, m.OUT_FOR_DELIVERY, m.UNDELIVERED, m.DELIVERED}
@@ -180,11 +181,18 @@ def verdict(row: dict, w: Word, today: date, grn_read: bool) -> tuple[str, date 
     return (NOT_JUDGED if silent and not w.sure else state), since
 
 
+def portal_lost(row: dict, w: Word) -> bool:
+    """The portal itself calls the return lost, and no courier says otherwise."""
+    return row["LEG"] == "back" and w.kind in (UNKNOWN, ABSENT) and bool(LOST_THERE.search(row["PORTAL STATUS"] or ""))
+
+
 def _verdict(row: dict, w: Word, today: date, grn_read: bool) -> tuple[str, date | None]:
     state, since = row["STATE"], row["SINCE"]
     past = lambda d, n: d is not None and (today - d).days > n  # noqa: E731
     still = SLOW.get(w.courier, STILL_DAYS)
     own_words = (NOT_JUDGED if state in STEPS else state), since          # the courier cannot tell: never called stuck
+    if portal_lost(row, w) and grn_read:
+        return NOT_BACK, row["p_return_day"] or since
     if w.kind == UNKNOWN or (w.kind == ABSENT and state not in (NOT_PACKED, NO_VIDEO, NOT_PICKED)):
         return own_words
     if w.called and row["p_picked"]:
@@ -230,7 +238,7 @@ def settle(judged: pl.DataFrame, words: dict[str, list[Word]], today: date, grn_
         state, since, w = min(said, key=lambda t: URGENT.index(t[0]) if t[0] in URGENT else len(URGENT))
         out.append((r["ID"], state, since, w.courier.title(), w.text or (w.kind.capitalize() if w.kind == ABSENT else None), w.last, w.kind,
                     ", ".join(v.awb for s, _, v in said if s == state and v.awb) or None,
-                    CALLED_BACK if state == NOT_PICKED and w.called else None))
+                    CALLED_BACK if state == NOT_PICKED and w.called else PORTAL_LOST if state == NOT_BACK and portal_lost(r, w) else None))
     asked = pl.DataFrame(out, orient="row", schema={"ID": pl.Utf8, "_state": pl.Utf8, "_since": pl.Date, "CARRIED BY": pl.Utf8,
                                                     "COURIER SAYS": pl.Utf8, "LAST SCAN": pl.Date, "KIND": pl.Utf8, "TRACKED": pl.Utf8, "TODO": pl.Utf8})
     x = judged.join(asked, on="ID", how="left", maintain_order="left")

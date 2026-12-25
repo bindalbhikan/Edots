@@ -333,9 +333,9 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   is "not found", not an error (Delhivery forgets after ~2–3 months).
 * Ekart answers another courier's AWB with an empty record (also "not found"). It writes "Dispatched to ..." within the hour of
   the label ("Shipment Created"), before any pickup: no scan of the parcel (24-25 Dec 2026, 40 of 40 new Myntra parcels).
-* Which courier an AWB is of (`registry.py`, checked against the couriers 25 Dec 2026): `FMP..` / `MY..` Ekart; 11 digits Blue Dart; `SF..`
+* Which courier an AWB is of (`registry.py`, checked against the couriers 25 Dec 2026): `FMP..` / `MYSP..`, `MYSC..`, `MYEC..`, `MYEP..` and Myntra's returns `MYSR..`, `MYER..` Ekart; 11 digits Blue Dart; `SF..`
   Shadowfax; `1950` + 11 digits, `284` + 11 and `5965` + 9 Delhivery; other 13-14 digits XpressBees, then Delhivery. Amazon's `37...` (12 digits,
-  Cocoblu) is known to none of them.
+  Cocoblu) is known to none of them, nor are Myntra's 13 digits starting `1000` (9 asked at all of them).
 * The last scan of a return that did come back (about 1,100 checked, 25 Dec 2026): Ekart "Picked Up" (returns) or "Marked RTO" (RTOs) for most of them, 11 to 14
   days before it is with us; Shadowfax "Shipment has been received."; Blue Dart "Returned To Origin At Shipper's Request", up to 20 days before. XpressBees and
   Delhivery scan the delivery back too. So silence on a return is no proof with the first three.

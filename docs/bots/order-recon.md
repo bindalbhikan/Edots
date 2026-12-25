@@ -23,7 +23,7 @@ Every parcel (channel, order id, AWB) of the last `ORDER_RECON_DAYS` (60) days i
 | ERP packing to video | Myntra: label printed in the last 15 days, before today, no VMS scan, not picked up |
 | Packing to pickup | more than 2 days after the courier got the label, and the courier has not scanned the parcel |
 | Pickup to delivery | picked up, not delivered, and no scan at all for 5 days (XpressBees 8), or the courier calls it lost |
-| Return to warehouse | a return or RTO that started more than 21 days ago, that the portal's own fresh return report calls open, not booked in by us, and no scan for longer than its courier's returns take after their last scan (below), or lost |
+| Return to warehouse | a return or RTO that started more than 21 days ago, that the portal's own fresh return report calls open, not booked in by us, and no scan for longer than its courier's returns take after their last scan (below), or lost (the courier says so, or Myntra's "RTO Lost") |
 
 Not listed, and why:
 

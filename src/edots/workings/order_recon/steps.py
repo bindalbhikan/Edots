@@ -45,6 +45,7 @@ TODO = {
     NOT_BACK: "Ask the courier where the return is; if it is lost, raise a claim",
 }
 PACK_DAYS, PICKUP_DAYS, TRANSIT_DAYS, RETURN_DAYS = 2, 2, 10, 21
+PORTAL_LOST = "The portal itself calls it lost: raise a claim"
 CALLED_BACK = "Called back before the pickup: put the piece back in stock and check on the portal that the order is cancelled"
 NO_DATE_EXTRA = 14          # more days when only an earlier date is known (the order's or the label's, not the step's own)
 MATCHED = 0.90              # under this share of a portal account's orders found in OMSGuru, the ids do not fit: not judged
