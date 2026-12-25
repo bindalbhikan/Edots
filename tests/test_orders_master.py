@@ -231,6 +231,30 @@ def test_an_ajio_order_no_courier_picked_up_is_still_to_dispatch(monkeypatch, tm
     assert sources.picked_up(raw, tmp_path, notes) is raw and "AJIO TAT master not read" in notes[0]
 
 
+def test_ajios_returns_of_the_batch_are_read_for_the_saved_months_too(monkeypatch, tmp_path):
+    """A month saved early misses returns and credit notes AJIO gave later: the newer copy must reach the builder, after the month's."""
+    asked = {}
+
+    def read(portal, kind, first, last, dest):
+        asked[kind] = first
+        dest.mkdir(parents=True)
+        saved = []
+        for a, b in ((date(2026, 11, 24), date(2026, 12, 23)), (date(2026, 9, 25), date(2026, 11, 23))):      # newest first
+            path = dest / f"{a}.xlsx"
+            path.write_text("x")
+            saved.append(sources.daily_reports.Saved(path, a, b))
+        return sources.daily_reports.Read(saved, [date(2026, 9, 24), date(2026, 12, 2)])
+    monkeypatch.setattr(sources.daily_reports, "read", read)
+    monkeypatch.setattr(sources.live, "open_periods", lambda *a: [])
+    files = [{"month": date(2026, 11, 1), "kind": k, "account": "", "partial": False} for k in ("ORDER", "RETURN")]
+    notes: list[str] = []
+    got = sources.by_place(files + sources.ajio_live(files, TODAY, tmp_path, notes))
+    assert asked == {"orders": date(2026, 9, 25), "returns": date(2026, 9, 25)}
+    assert [f["name"] for f in got if f["kind"] == "RETURN" and "name" in f] == ["2026-09-25.xlsx", "2026-11-24.xlsx"]
+    assert "name" not in next(f for f in got if f["kind"] == "RETURN")                  # the saved month comes first, the newest copy last
+    assert len(notes) == 2 and all("02 Dec" in n and "24 Sep" not in n for n in notes)  # a day the saved month holds is not missing
+
+
 def test_ajio_an_invoice_it_has_not_paid_is_no_money_received():
     open_ = {"INVOICE PAID": None, "NET SETTLEMENT": None, "PAYMENT DATE": None, "INVOICE TO COME": 499.5, "PAYMENT STATUS": "Invoiced, Not Paid Yet"}
     raw = ajio([{"CUST ORDER NO": "P", "PAYMENT DATE": at(20, 10)}, {"CUST ORDER NO": "N", "ORDER DATE": at(20, 9), **open_}])

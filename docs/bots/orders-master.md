@@ -71,7 +71,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 |---|---|
 | PORTAL REPORTS from April on | the orders, returns and settlements of the saved months, read by the business report's own builders |
 | `claims_due/sources.py` | Myntra's and Flipkart's days after them: the 9 AM batch and the portals' own settlements |
-| The 9 AM batch and the SRM ledger | the same for AJIO |
+| The 9 AM batch and the SRM ledger | the same for AJIO; the batch's returns (90 days) and orders (60 days) also bring the saved months up to date: a month saved early misses returns and credit notes AJIO gave later |
 | `AJIO_TAT_MASTER.xlsx` | the courier's pickup scan where AJIO's order report has no pickup time |
 | `ERP TO OMSGURU RETURN.xlsx`, the SPF masters, `TICKET MASTER.xlsx`, MasterSheet | received pieces, tickets, costs |
 
