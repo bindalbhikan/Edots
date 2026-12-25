@@ -1167,6 +1167,15 @@
           ]
         },
         {
+          "name": "ORDER_RECON_TRACK_CAP",
+          "about": "Stuck orders: the most parcels to ask the couriers about",
+          "secret": false,
+          "usual": "5000",
+          "used": [
+            40
+          ]
+        },
+        {
           "name": "PAYMENT_CLAIM_DAYS_MYNTRA",
           "about": "Claims: how many days after the settlement Myntra takes a claim",
           "secret": false,

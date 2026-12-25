@@ -2,6 +2,9 @@
 
 Updated: 25 Dec 2026.
 
+- Stuck orders (25 Dec, owner: "orders shown as stuck are already in transit"): the list went by OMSGuru's and the portals' old statuses, and most of it was
+  unpaid orders. Now the couriers' own scans decide (`order_recon/couriers.py`, `docs/bots/order-recon.md`), the payment step is gone, late but moving
+  parcels are counted apart, and what no courier can tell is "not judged". Open: Cocoblu's courier (no tracking we can read); the owner's word on the list.
 - Every number counted again (25 Dec, owner: "calculate all numbers again, they are wrong"): recounted from the raw portal files. Right: Myntra's October
   statuses and net, Flipkart's payments of October and November, the bank match, the videos. Put right: AJIO's paid (posted is not cleared), not received (the
   GRN sheet's ITEM ID was not read), in time of Myntra / Flipkart / AJIO, packing videos (7 days counted again), the brief without Slikk, 0 for months with
@@ -34,7 +37,7 @@ Updated: 25 Dec 2026.
   Run live 24 Dec: Myntra's rates back-filled from 1 Jun 2026 and every order month since checked; the MIS measured on five channels.
   Open: Flipkart's first judged orders (rates saved since 24 Dec); AJIO has no rate anywhere.
 - Order reconciliation (24 Dec, owner: plan section 9, item 2) is built: `run.py order-recon`, 11:30 AM daily, `docs/bots/order-recon.md`.
-  The rules were checked on saved real reports; it has not run live yet. After the merge: Cloudflare deploy, then `/orderrecon dry`, then `/orderrecon`.
+  Runs live since 25 Dec; its rules were put right the same day (Stuck orders, above).
 - Return reconciliation (24 Dec, `return-recon`, 9 PM daily): returns delivered back that the ERP has no GRN for, every portal; reads only. The 9 AM
   batch now also asks Flipkart for its Returns report. Matching checked on saved Flipkart and AJIO files; check Myntra, EXIM and the other
   channels on the first live run.

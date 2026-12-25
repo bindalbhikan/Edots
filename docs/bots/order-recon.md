@@ -7,6 +7,11 @@
 day: SUMMARY, STUCK ORDERS, NOTES), a short Telegram message with that Excel, and the dashboard's Stuck orders (each portal's own under its Orders). It only
 reads: no portal is asked for a report, nothing is changed in OMSGuru, the ERP or VMS.
 
+**The courier has the last word** (owner, 25 Dec 2026: "orders shown as stuck are already in transit"). Until then the list went by OMSGuru's and
+the portals' status, which run behind: all 19 Nykaa parcels it called not picked up were delivered or on their way. Now those records only
+say which parcels to ask about, and the courier's own scans decide (`couriers.py`). The payment step is gone too: 1,476 of that day's
+1,706 lines were unpaid orders, some from May 2025, and no parcel was stuck in any of them.
+
 ## The steps
 
 Every parcel (channel, order id, AWB) of the last `ORDER_RECON_DAYS` (60) days is at one place. It is listed when:
@@ -16,13 +21,20 @@ Every parcel (channel, order id, AWB) of the last `ORDER_RECON_DAYS` (60) days i
 | Portal to OMSGuru | on the portal's order report, not cancelled, ordered before today, and OMSGuru has neither its order id nor its AWB |
 | OMSGuru to ERP packing | no ERP label print, and: New / Pending / Processing / Packed past its SLA (no SLA: 2 days after the order), or Ready to ship 2 days after the order |
 | ERP packing to video | Myntra: label printed in the last 15 days, before today, no VMS scan, not picked up |
-| Packing to pickup | more than 2 days after the label (else OMSGuru's pack log, else the order) and not picked up |
-| Pickup to delivery | more than 10 days after the pickup, neither delivered nor returned |
-| Return to warehouse | more than 21 days after the return, the RTO or a cancel after pickup started, not in the ERP's GRN nor received in OMSGuru |
-| Delivery to payment | "Not paid" in the portal's newest PAYMENT RECON workbook, the same lines, so the two numbers agree (all its months, not only 60 days) |
+| Packing to pickup | more than 2 days after the courier got the label, and the courier has not scanned the parcel |
+| Pickup to delivery | picked up, not delivered, and no scan at all for 5 days (XpressBees 8), or the courier calls it lost |
+| Return to warehouse | a return or RTO that started more than 21 days ago, not back, and no scan at all for 5 days (XpressBees 8), or lost |
 
-The day limits come from real parcels of October to December 2026, where 98 of 100 are quicker. When only an earlier date is known (the
-order's, not the pickup's), 14 days are added.
+Not listed, and why:
+
+* **Late, still moving**: over 10 days on its way (a return over 21), but scanned in the last days. Counted on the SUMMARY sheet, on Telegram and on the
+  dashboard beside the list, never in it.
+* **Delivered back, not booked in by the warehouse**: that is `return-recon`'s list (Returns > Not received).
+* **Not paid**: on each portal's Payments (`business-report`) and, while it can be claimed, in `claims-due`.
+* **A return the customer still has**: a pickup that failed its quality check, was cancelled or has not happened yet.
+
+The day limits come from real parcels of October to December 2026. Longest wait between two scans of a parcel that was delivered: for 99 of 100, 4.2
+days with Flipkart's courier (666 parcels) and 3.5 with Blue Dart (298); XpressBees up to 7.1 (40).
 
 ## Sources
 
@@ -33,12 +45,16 @@ order's, not the pickup's), 14 days are added.
 | AJIO TAT master | pickup times AJIO's own report lacks |
 | ERP report 62 (label prints) and GRN | packing, returns back in the warehouse |
 | VMS scans, 15 days; the VMS workbook's hidden Myntra numbers | packing video |
-| PAYMENT RECON workbooks | not paid |
+| The couriers' own tracking (`awb_tracker/`): every parcel that looks stuck or cannot be judged, and every one on its way for 5 days or more | where the parcel is |
+| Flipkart's and AJIO's return reports; OMSGuru's order page | the return's own AWB |
 
 OMSGuru and the portals are joined on the AWB, else on the order id when the order is one parcel on the portal.
 
 ## Never shown wrong
 
+* A parcel that looks stuck but whose courier does not answer, or does not know the AWB, is NOT JUDGED, never stuck. A courier that did not
+  answer is named in the notes. Cocoblu's own courier (12 digits, 37...) has no tracking we can read, and OMSGuru does not follow it either.
+* Ekart writes "Dispatched to ..." together with the label: that is no pickup (`awb_tracker/couriers/ekart.py`).
 * A source that fails, or whose data ends more than 3 days ago, is left out and named in the notes. Parcels it would have told about are
   NOT JUDGED on the SUMMARY sheet, neither stuck nor fine.
 * A portal account with under 90% of its orders found in OMSGuru is left out and named (the ids do not fit).
@@ -47,11 +63,15 @@ OMSGuru and the portals are joined on the AWB, else on the order id when the ord
 * A channel with no portal report (Meesho, Nykaa, Amazon ...) is followed past packing only if OMSGuru moved at least 80% of its parcels
   older than 15 days on.
 * Myntra orders older than 30 days have no fresh report: only what the GRN, or OMSGuru's delivered / cancelled, shows is judged.
-* SUMMARY: PARCELS = steps 2 to 6 + FINISHED + CANCELLED + ON TIME + NOT JUDGED. Steps 1 and 7 come from other lists and stand beside it.
+* SUMMARY: PARCELS = steps 2 to 6 + FINISHED + CANCELLED + ON TIME + LATE, STILL MOVING + NOT JUDGED. Step 1 comes from the portal's report and stands beside it.
 
 FIRST LISTED is kept from the last file, so "new today" counts orders not listed before. If the file is deleted, every order starts anew.
 
-**On the dashboard**: key `order_recon` (every count, and the 300 longest stuck orders of each step) and `run_order_recon`. A run with
+CARRIED BY, COURIER SAYS and LAST SCAN stand beside every order, so each line can be checked against the courier's page. The run's log names every
+parcel whose place the courier changed.
+
+**On the dashboard**: key `order_recon` (every count, `late`, `not_judged`, and the 300 longest stuck orders of each step) and `run_order_recon`. A run with
 `--no-upload` leaves Drive and the dashboard alone; `--no-telegram` sends nothing.
 
-**Settings**: `ORDER_RECON_DAYS`, `ORDER_RECON_WAIT_MINUTES` (3: how long to wait for Myntra's morning job).
+**Settings**: `ORDER_RECON_DAYS`, `ORDER_RECON_WAIT_MINUTES` (3: how long to wait for Myntra's morning job), `ORDER_RECON_TRACK_CAP`
+(5000: the most parcels to ask the couriers about; the ones over it are named in the notes).

@@ -224,7 +224,7 @@ WORK = {
     "Evening summary": "Today's sale so far vs last week, orders still not ready to ship, today's bot runs (Telegram)",
     "Label check": "ERP label prints checked vs OMSGuru: labels printed for cancelled orders, missing prints (Telegram)",
     "Penalties and notices": "What every portal charged as a penalty, its announcements, and the ratings that fell (Telegram, dashboard)",
-    "Order reconciliation": "Every order followed from the portal to OMSGuru, ERP, packing video, pickup, delivery or return and payment; only the stuck ones, in ORDER RECON.xlsx, Telegram and the dashboard",
+    "Order reconciliation": "Every order followed from the portal to OMSGuru, ERP, packing video, pickup and delivery or return; only the ones the couriers' scans show stuck, in ORDER RECON.xlsx, Telegram and the dashboard",
     "Listing health": "Stock not reaching a channel, or listed more than in stock (Telegram)",
     "MasterSheet": "MasterData of AGENT WORK/MASTER SHEET/MasterSheet.xlsx rebuilt from OMSGuru's channel listings, portal ids filled; removed listings kept on REMOVED LISTINGS",
     "Myntra calculator": "One TP / SP calculator workbook per Myntra account (MAIN, DBCC, FMCC, EXIM) in AGENT WORK/MYNTRA/CALCULATOR: portal rate card, GT, anchors, TP events, MasterSheet COST; checked against the portal's live quotes",

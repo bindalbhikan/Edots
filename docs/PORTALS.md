@@ -324,6 +324,12 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 * BlueDart, Delhivery, Ekart, Shadowfax, Valmo, XpressBees. A courier with no record of an AWB
   is "not found", not an error (Delhivery forgets after ~2–3 months).
+* Ekart answers another courier's AWB with an empty record (also "not found"). It writes "Dispatched to ..." within the hour of
+  the label ("Shipment Created"), before any pickup: no scan of the parcel (24-25 Dec 2026, 40 of 40 new Myntra parcels).
+* Which courier an AWB is of (`registry.py`, checked against the couriers 25 Dec 2026): `FMP..` / `MY..` Ekart; 11 digits Blue Dart; `SF..`
+  Shadowfax; `1950` + 11 digits, `284` + 11 and `5965` + 9 Delhivery; other 13-14 digits XpressBees, then Delhivery. Amazon's `37...` (12 digits,
+  Cocoblu) is known to none of them.
+* A courier's scans are fresher than what a portal or OMSGuru shows: "is this parcel moving" is asked here (`order_recon/couriers.py`).
 
 ## Google Drive — `core/drive.py`
 

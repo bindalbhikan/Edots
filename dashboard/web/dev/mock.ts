@@ -27,15 +27,14 @@ const STUCK: [string, string, number][] = [
   ['Portal to OMSGuru', 'Bring the order into OMSGuru, then pack it', 2], ['OMSGuru to ERP packing', 'Pack it today, or cancel it', 7],
   ['ERP packing to video', 'Find the parcel and scan it in VMS before it leaves', 5], ['Packing to pickup', 'Ask the courier for the pickup', 9],
   ['Pickup to delivery', 'Ask the courier where it is; raise a lost claim', 14], ['Return to warehouse', 'Look for it in the warehouse; raise a claim if it never came', 31],
-  ['Delivery to payment', 'Check the payment on the portal', 22],
 ];
 const orderRecon = () => {
   const channels = ['Myntra MAIN', 'Flipkart', 'Ajio', 'Meesho', 'Amazon', 'Amazon SC', 'COCOBLU', 'Nykaa'], date = (back: number) => new Date(Date.now() + 5.5 * 3_600_000 - back * 86_400_000).toISOString().slice(0, 10);
-  const orders = STUCK.flatMap(([, , n], step) => Array.from({ length: n }, (_, i) => ({ step, channel: step === 2 ? channels[0] : channels[step === 6 ? (i + step) % 3 : i % 5 ? (i + step) % 4 : 4 + ((i / 5 + step) % 4)], order: `DEMO-${step + 1}${String(i + 1).padStart(4, '0')}`,
-    awb: step === 6 ? null : `DEMOAWB${step + 1}${String(i + 1).padStart(4, '0')}`, sku: `KURTA-${i + 1}-M`, since: date(70 - step * 6 - i), days: 70 - step * 6 - i, status: step === 5 ? 'RETURNED' : 'Ready to ship', new: i > n - 3 })));
-  return { at: new Date().toISOString(), from: date(60), parcels: 8120, stuck: orders.length, new: orders.filter((o) => o.new).length, steps: STUCK.map(([step, todo, n]) => ({ step, todo, n })),
+  const orders = STUCK.flatMap(([, , n], step) => Array.from({ length: n }, (_, i) => ({ step, channel: step === 2 ? channels[0] : channels[i % 5 ? (i + step) % 4 : 4 + ((i / 5 + step) % 4)], order: `DEMO-${step + 1}${String(i + 1).padStart(4, '0')}`,
+    awb: `DEMOAWB${step + 1}${String(i + 1).padStart(4, '0')}`, sku: `KURTA-${i + 1}-M`, since: date(70 - step * 6 - i), days: 70 - step * 6 - i, status: step === 5 ? 'RETURNED' : step > 2 ? 'In transit' : 'Ready to ship', courier: step > 2 ? ['Ekart', 'Delhivery', 'BlueDart'][i % 3] : null, scan: step > 2 ? date(6 + i) : null, new: i > n - 3 })));
+  return { at: new Date().toISOString(), from: date(60), parcels: 8120, stuck: orders.length, late: 34, not_judged: 118, new: orders.filter((o) => o.new).length, steps: STUCK.map(([step, todo, n]) => ({ step, todo, n })),
     channels: channels.map((channel, k) => ({ channel, parcels: [3700, 2400, 1100, 420, 260, 90, 110, 40][k], n: STUCK.map((_, s) => orders.filter((o) => o.step === s && o.channel === channel).length) })), orders,
-    notes: ['Meesho: no portal report and OMSGuru does not follow the delivery, so checked only up to packing', 'Not paid is as in the payment recon files of Myntra 20 Dec, Flipkart 20 Dec; not checked for a claim yet'], published_at: new Date().toISOString() };
+    notes: ['Meesho: no portal report and OMSGuru does not follow the delivery, so checked only up to packing', 'COCOBLU: its courier has no tracking we can read, so its parcels are not judged'], published_at: new Date().toISOString() };
 };
 // made-up payouts: one of Myntra never came, one entry of the bank is in no report, and Meesho has no payment report
 const bankMatch = (): BankMatch => {

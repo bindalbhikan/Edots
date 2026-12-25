@@ -619,6 +619,9 @@ describe('the numbers add up on the page itself', () => {
     fireEvent.change(await screen.findByLabelText('Stuck at'), { target: { value: '5' } });
     const list = screen.getByRole('table', { name: 'Stuck orders' });
     expect([...list.querySelectorAll('tbody tr')].every((r) => r.textContent!.includes('Return to warehouse'))).toBe(true);
+    // the courier's own word and its last scan stand beside the order; late but moving is said apart, never counted
+    expect(list.querySelector('tbody tr')!.textContent).toMatch(/Ekart|Delhivery|BlueDart/);
+    expect(screen.getByText(/34 more are late but still moving/)).toBeTruthy();
   });
   test('Payments: the fee check of a portal; AJIO, which has no rate, is never called right or wrong', async () => {
     open('/myntra/payments');

@@ -52,6 +52,7 @@ jobs:
       TAT_DRIVE_FOLDER_ID: ${{ secrets.TAT_DRIVE_FOLDER_ID }}
       ORDER_RECON_DAYS: ${{ vars.ORDER_RECON_DAYS }}
       ORDER_RECON_WAIT_MINUTES: ${{ vars.ORDER_RECON_WAIT_MINUTES }}
+      ORDER_RECON_TRACK_CAP: ${{ vars.ORDER_RECON_TRACK_CAP }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       # the Myntra sessions are read from the worker with the dashboard token
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}

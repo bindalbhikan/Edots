@@ -106,7 +106,7 @@ AGENT WORK/
                      ANALYSIS/Supporting are no longer read)
   PENALTIES AND NOTICES/ PENALTIES AND NOTICES.xlsx: every portal's penalties, announcements and ratings, and the bot's memory (notices)
   RETURN RECON/      RETURN RECONCILIATION.xlsx: returns delivered back that the warehouse never booked in, every portal (return-recon)
-  ORDER RECON/       ORDER RECON.xlsx, the orders stuck between two steps, portal to payment (order-recon, daily; across portals)
+  ORDER RECON/       ORDER RECON.xlsx, the orders stuck between two steps, portal to delivery or return, by the couriers' scans (order-recon, daily; across portals)
   CLAIMS TO RAISE/   CLAIMS TO RAISE.xlsx, the Myntra and Flipkart claims still inside their 7 days (claims-due, daily; across portals)
   <PORTAL>/ORDERS MASTER/ <PORTAL> ORDERS MASTER <YYYY-YY>.xlsx for MYNTRA, FLIPKART and AJIO: every order of the financial year (orders-master, daily)
   BANK REMIDANCE/    INPUT/ the owner's monthly Tally bank files (read only, never changed), OUTPUT/ BANK MATCH.xlsx (bank-match) beside
