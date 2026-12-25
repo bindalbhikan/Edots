@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - name: Run scorecard
-        run: bash scripts/github/ci_run.sh myntra-tat
+        run: bash scripts/github/ci_run.sh myntra-tat --no-telegram
       - name: Upload run output (encrypted)
         if: always()
         uses: actions/upload-artifact@v4
