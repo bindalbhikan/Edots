@@ -84,6 +84,8 @@ Delhivery, Shadowfax or XpressBees: Ekart's own page then ends at "Pickup From S
   with under 70% of the labelled parcels scanned.
 * A channel with no portal report (Meesho, Nykaa, Amazon ...) is followed past packing only if OMSGuru moved at least 80% of its parcels
   older than 15 days on.
+* A parcel booked in under the number it went out on counts as back whole. When only one of its pieces came back, the other is not on this list (one parcel in
+  90 days of Flipkart returns, 25 Dec 2026).
 * Myntra orders older than 30 days have no fresh report: only what the GRN, or OMSGuru's delivered / cancelled, shows is judged.
 * SUMMARY: PARCELS = steps 2 to 6 + FINISHED + CANCELLED + ON TIME + LATE, STILL MOVING + NOT JUDGED. Step 1 comes from the portal's report and stands beside it.
 
