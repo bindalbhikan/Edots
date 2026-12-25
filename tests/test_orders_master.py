@@ -163,16 +163,19 @@ def test_a_claim_has_its_window_its_ticket_and_what_became_of_it():
     raw = myntra([{"STORE ORDER ID": "open", **short, "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "late", **short},
                   {"STORE ORDER ID": "asked", **short}, {"STORE ORDER ID": "fine"},
                   *({"STORE ORDER ID": k, **RETURNED} for k in ("won", "lost", "soon", "refused")),
-                  {"STORE ORDER ID": "paid", **RETURNED, "SPF / NOD AMT": 500.0, "NET SETTLEMENT": 440.0}])
+                  {"STORE ORDER ID": "paid", **RETURNED, "SPF / NOD AMT": 500.0, "NET SETTLEMENT": 440.0},
+                  {"STORE ORDER ID": "here", **CANCELLED, "FINAL STATUS": "RTO", "NEVER LEFT": True}])
     m = masters(("won", "", "7", "ACCEPT"), ("lost", "", "", "", date(2026, 11, 11), date(2027, 1, 10)), ("paid", "", "8", "PAYMENT_COMPLETED"),
                 ("soon", "", "", "", date(2026, 12, 30), date(2027, 2, 10)), ("refused", "", "", rows.NO_TICKET, date(2026, 11, 11), date(2027, 1, 10)))
     t = pl.DataFrame([("asked", "55", "IN_PROGRESS", date(2026, 9, 28)), ("fine", "56", "RESOLVED", date(2026, 9, 28)), ("won", "99", "CLOSED", None),
+                      ("here", "57", "REJECT", None),
                       ("x", "7", "ACCEPT", date(2026, 10, 1))], schema=sources.TICKET_SCHEMA, orient="row")
     d = build(raw, masters=m, tickets=t)
     seen = {k: (r["CLAIM FOR"], r["CLAIM WINDOW"], r["TICKET ID"], r["CLAIM STATUS"]) for k, r in d.items()}
     assert seen == {
         "open": ("SHORT PAID", "OPEN", "", "NOT RAISED"), "late": ("SHORT PAID", "OVER", "", "NOT RAISED, TOO LATE"),
         "asked": ("SHORT PAID", "OVER", "55", "WAITING FOR PORTAL"),
+        "here": ("", "", "57", "REJECTED"),                             # never left, but the portal called it an RTO: its ticket stays seen
         "fine": ("", "", "", ""),                                       # an order's ticket is no word on a line with no problem
         "won": ("RETURN NOT RECEIVED", "LAST DATE NOT KNOWN", "7", "ACCEPTED, NOT PAID YET"),
         "lost": ("RETURN NOT RECEIVED", "OPEN", "", "NOT RAISED"), "soon": ("RETURN NOT RECEIVED", "WINDOW NOT OPEN YET", "", "NOT RAISED"),
@@ -184,7 +187,7 @@ def test_a_claim_has_its_window_its_ticket_and_what_became_of_it():
     assert (s["TO CLAIM NOW: PAYMENT (PIECES)"], s["TO CLAIM NOW: PAYMENT (KNOWN AMOUNT)"]) == (1, 300.0)
     assert (s["TO CLAIM NOW: NOT RECEIVED (PIECES)"], s["TO CLAIM NOW: NOT RECEIVED (KNOWN AMOUNT)"]) == (1, 860.0)
     assert (s["NOT RAISED: WINDOW NOT OPEN YET (PIECES)"], s["TOO LATE TO CLAIM (PIECES)"], s["COULD NOT BE RAISED (PIECES)"]) == (1, 1, 1)
-    assert (s["TICKETS RAISED"], s["CLAIM MONEY RECEIVED"]) == (3, 500.0)
+    assert (s["TICKETS RAISED"], s["CLAIM MONEY RECEIVED"]) == (4, 500.0)
 
 
 def ajio(lines: list[dict]) -> pl.DataFrame:

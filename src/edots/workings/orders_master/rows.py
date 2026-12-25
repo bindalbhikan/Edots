@@ -311,7 +311,8 @@ def with_tickets(d: pl.DataFrame, portal: str, masters: pl.DataFrame | None, tic
         d = d.with_columns(*(pl.lit(None, dtype=pl.Date if c.endswith("RAISED") else pl.Utf8).alias(c)
                              for c in ("T.TICKET", "T.STATUS", "T.RAISED", "I.RAISED")))
     own = pl.col("M.TICKET").fill_null("") != ""
-    order = ~own & (pl.col("SCENARIO").is_in([RTO, RETURN]) | pl.col("PROBLEM").is_not_null())
+    came_back = pl.col("SCENARIO").is_in([RTO, RETURN]) | (pl.col("STATUS") == recon.RTO)      # the portal's RTO that never left has one too
+    order = ~own & (came_back | pl.col("PROBLEM").is_not_null())
     pick = lambda a, b: pl.when(own).then(a).when(order).then(b)  # noqa: E731
     ticket = pick(pl.col("M.TICKET"), pl.col("T.TICKET")).fill_null("")
     return d.with_columns(ticket.alias("TICKET ID"),
