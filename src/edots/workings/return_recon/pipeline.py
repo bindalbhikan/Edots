@@ -138,7 +138,7 @@ def message(rows: list[dict], open_: list[Return], notes: list[str], today: date
     if gone:
         out.append(f"{sum(r.missing for r in gone)} pieces missing, {money(rows)}. "
                    f"Search the warehouse first; nothing was claimed by this run.")
-    for status, words in ((OMS_ONLY, "received in OMSGuru, no GRN in the ERP: book them"), (CHECK, "to check: a piece booked in without an id may be it, or not known"),
+    for status, words in ((OMS_ONLY, "received here (OMSGuru, courier's POD or by hand), no GRN in the ERP: book them"), (CHECK, "to check: a piece booked in without an id may be it, or not known"),
                           (WAITING, "delivered in the last days, GRN awaited")):
         n = sum(r.missing for r in open_ if r.status == status)
         if n:
@@ -253,10 +253,10 @@ def run(args) -> int:
     everything = returns + kept
     for r in everything:
         r.ours = r.ours or ours.get(r.sku.upper(), "")
-    recon.match(everything, register, today, recon.grace_days())
+    recon.match(everything, register, today, recon.grace_days(), first)
     ask_omsguru(client, everything)
     try:
-        fill_skus([r for r in everything if r.status in (MISSING, SHORT)], today, work)
+        fill_skus([r for r in everything if r.status in (MISSING, SHORT, OMS_ONLY)], today, work)
     except Exception as exc:  # noqa: BLE001 - the list still stands, without Myntra's SKUs
         log.exception("Myntra's SKUs not read")
         notes.append(f"Myntra's returns have no SKU today ({str(exc)[:80]}): pieces booked in without an id were not compared with them")

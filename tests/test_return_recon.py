@@ -265,3 +265,23 @@ def test_flipkart_reads_our_sku_and_the_value_by_it(monkeypatch):
     monkeypatch.setattr(sources, "read_excel_text", lambda f, sheet: pl.DataFrame([FK]))
     [r], _ = sources.flipkart(["f"], {("OD1000000000000001", "KS-7-M"): 500.0}, {"FSH-KS-1-M": "KS-7-M"})
     assert (r.ours, r.value) == ("KS-7-M", 500.0)
+
+
+def test_a_return_its_master_received_but_the_erp_never_booked_is_to_book_in():
+    today, first, back = date(2026, 12, 25), date(2026, 8, 1), date(2026, 12, 10)
+    here = {"source": "AJIO SPF master", "received": True, "delivered": back, "sku": "A-1"}
+    rows = [ret(order="1", return_awb="R1", **here), ret(order="2", return_awb="R2", **here), ret(order="3", **here, settled=True),
+            ret(order="4", **{**here, "delivered": date(2026, 7, 20)}), ret(order="5", **{**here, "delivered": date(2026, 12, 24)}),
+            ret(order="6", **{**here, "delivered": None})]
+    reg = Register()
+    reg.add(["R1"], "1", "A-1", 1, back)
+    recon.match(rows, reg, today, 3, first)
+    assert [r.status for r in rows] == [recon.RECEIVED, recon.OMS_ONLY] + [recon.RECEIVED] * 4      # booked; paid; before the register; just came; no day
+    assert rows[1].missing == 1 and "AJIO SPF master" in rows[1].note
+    recon.match(rows, reg, today, 3)
+    assert {r.status for r in rows} == {recon.RECEIVED}                                             # the first day not known: nothing is said
+    reg.add([], "", "B-1", 9, back)                                                                 # days whose pieces mostly have no id
+    recon.match(rows, reg, today, 3, first)
+    assert rows[1].status == recon.RECEIVED
+    assert sources.nothing_to_book("Cancel Init (Received) pickup not done", "") and sources.nothing_to_book("Return Received ERP", "")
+    assert not sources.nothing_to_book("Return Received POD", "Return Received")
