@@ -72,7 +72,7 @@ Delhivery, Shadowfax or XpressBees: Ekart's own page then ends at "Pickup From S
 * A Flipkart parcel that ends at "Pickup From Seller", and whose number in Flipkart's report is not known or gives no answer, was perhaps handed to another
   courier: NOT JUDGED.
 * A return is stuck only where the portal's own return report has it and does not call it delivered back. The courier alone cannot tell (above). With no line in
-  that report, the report not read, or no report at all (Meesho, Nykaa, Amazon ...), it is NOT JUDGED, unless the courier itself calls it lost. The one
+  that report (Myntra: in the SPF master's RETURN IN TRANSIT), the report not read, or no report at all (Meesho, Nykaa, Amazon ...), it is NOT JUDGED, unless the courier itself calls it lost. The one
   exception: a parcel that turned round on its way out, with XpressBees or Delhivery, which scan the delivery back too.
 * A month's Flipkart Returns file says what was so on the day it was saved: an open return in a file older than 10 days is NOT JUDGED.
 * AJIO's courier column stays on "Return Intransit" for most returns it calls delivered: Return Status and Return Delivered Date count too, the SPF

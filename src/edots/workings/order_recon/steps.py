@@ -243,15 +243,18 @@ def judge(x: pl.DataFrame, now: datetime, *, erp_ok: set[str], followed: set[str
 SHOWS_BACK = ["XPRESSBEES", "DELHIVERY"]        # the couriers that scan a return until it is delivered back
 
 
-def returns_told(judged: pl.DataFrame, unread: set[str]) -> pl.DataFrame:
+def returns_told(judged: pl.DataFrame, unread: set[str], open_: set[str] | None = None) -> pl.DataFrame:
     """A return is called stuck only where the portal can say "delivered back" and does not: Flipkart's and AJIO's return report has it, and
-    Myntra's delivered returns were read (unread: "MYNTRA", "MYNTRA EXIM"). Else it is not judged: Ekart, Blue Dart and Shadowfax scan most
+    Myntra's register was read (unread: "MYNTRA", "MYNTRA EXIM") and holds it as open (open_: those AWBs; EXIM's has only the delivered ones). Else it is not judged: Ekart, Blue Dart and Shadowfax scan most
     returns no more on their way back, so their silence proves nothing. So a channel with no portal report has a stuck return only when the
     courier calls it lost, and a parcel that turned round while the portal still has it on its way out (LEG "out") only by a courier that
     shows the way back (SHOWS_BACK)."""
     exim = pl.col("CHANNEL").str.to_uppercase().str.starts_with("MYNTRA EXIM")
     shown = (pl.col("LEG") == "out") & pl.col("CARRIED BY").str.to_uppercase().is_in(SHOWS_BACK)
-    blind = (pl.when(pl.col("PORTAL") == "MYNTRA").then(pl.when(exim).then(pl.lit("MYNTRA EXIM" in unread)).otherwise(pl.lit("MYNTRA" in unread)))
+    held = pl.any_horizontal(pl.col(c).fill_null("").str.to_uppercase().str.split(", ").list.eval(pl.element().is_in(list(open_ or ()))).list.any()
+                             for c in ("AWB", "TRACKED", "p_return_awb"))
+    gone = pl.lit("MYNTRA" in unread) | (pl.lit(open_ is not None) & ~held)
+    blind = (pl.when(pl.col("PORTAL") == "MYNTRA").then(pl.when(exim).then(pl.lit("MYNTRA EXIM" in unread)).otherwise(gone))
                .when(pl.col("PORTAL") == "").then(pl.col("KIND").fill_null("") != "lost")
                .otherwise(pl.col("p_back").is_null() & ~shown.fill_null(False)))
     return judged.with_columns(pl.when((pl.col("STATE") == NOT_BACK) & blind).then(pl.lit(NOT_JUDGED)).otherwise(pl.col("STATE")).alias("STATE"))

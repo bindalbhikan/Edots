@@ -110,7 +110,8 @@ _STATUS_RULES: list[tuple[str, str]] = [
     (r"in ?transit|dispatched|received at|returnreceived|return received|returnexpected|"
      r"reached|left |bagged|connected|shipped|forwarded|arrived|departed|"
      r"inscan|in scan|misroute|detained|held (at|by)", IN_TRANSIT),
-    (r"picked ?up|picked ?complete|pick ?up done|pick ?done|pickup from|collected", PICKED_UP),
+    # Ekart's "return_pickup_update" is the pickup at the customer's door: on 76 of 76 returns that came back "PickedComplete" follows
+    (r"picked ?up|picked ?complete|return ?pick ?up ?update|pick ?up done|pick ?done|pickup from|collected", PICKED_UP),
     (r"pending|manifest|data received|shipment created|order (confirmed|placed|received)|"
      r"ready for pickup|pick ?up requested|awaiting|reschedul|reattempt|"
      r"soft ?data", PENDING),

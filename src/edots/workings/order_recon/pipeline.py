@@ -100,7 +100,7 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
         notes.append(f"OMSGuru status not known, not judged: {', '.join(unknown)[:200]}")
     looked = judged
     words = ask(couriers.to_ask(judged, today)) or {}
-    judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in home.items() if v is None})
+    judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in home.items() if v is None}, known.open)
     judged = steps.with_receipts(judged, received(judged.filter(pl.col("STATE") == steps.NOT_BACK)) if received else {}, known.claims)
     moves = Counter((c, a, k, b) for c, a, k, b in zip(looked["CHANNEL"], looked["STATE"], judged["KIND"], judged["STATE"]) if k)
     for (channel, was, kind, now_), n in sorted(moves.items(), key=lambda t: -t[1]):

@@ -261,9 +261,11 @@ def portals(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFra
 @dataclass
 class Returns:
     """What the portals' return registers know. home: account group ("MYNTRA", "MYNTRA EXIM", "AJIO") -> the AWBs of the returns nobody has
-    to look for (delivered back, booked in, paid as a claim, called off), None: not read. claims: AWB -> the SPF ticket raised for it.
+    to look for (delivered back, booked in, paid as a claim, called off), None: not read. open: the AWBs of the returns Myntra's register
+    holds and calls open, None: not read. claims: AWB -> the SPF ticket raised for it.
     older: the open returns of orders from before the list (PORTAL_SCHEMA)."""
     home: dict[str, set[str] | None] = field(default_factory=dict)
+    open: set[str] | None = None
     claims: dict[str, str] = field(default_factory=dict)
     older: pl.DataFrame = field(default_factory=lambda: pl.DataFrame(schema=PORTAL_SCHEMA))
 
@@ -327,7 +329,8 @@ def flipkart_older(first: date, today: date, dest: Path) -> pl.DataFrame:
     if not frames:
         raise RuntimeError("no order report of the months before")
     lines = flipkart_lines(one_line_per_item(_concat(frames)), flipkart_returns(flipkart_files(today, dest), today))
-    return lines.filter(pl.col("p_returned") & ~pl.col("p_back"))
+    # the whole order's pieces: of an order with a replacement one can be booked in, and the GRN's order id does not say which
+    return lines.with_columns(pl.col("QTY").sum().over("ORDER")).filter(pl.col("p_returned") & ~pl.col("p_back"))
 
 
 def returns_known(first: date, today: date, dest: Path, notes: list[str]) -> Returns:
@@ -350,6 +353,7 @@ def returns_known(first: date, today: date, dest: Path, notes: list[str]) -> Ret
     def myntra_master() -> None:
         path = master("MYNTRA SPF MASTER.xlsx")
         done, still = myntra_transit(path)
+        got.open = {a for r, _ in still for a in (r["AWB"], r["p_return_awb"]) if a}
         keep("MYNTRA", done | {a.upper() for r in rs.myntra(path) for a in (r.forward_awb, r.return_awb) if a}, still)
 
     def exim() -> None:

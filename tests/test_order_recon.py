@@ -42,7 +42,7 @@ def silent(kind=couriers.MOVING, days=6, courier="EKART", **more):
     return Word(kind, ago(30), ago(days), courier=courier, text="Received at Hub", **more)
 
 
-def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=(), home=None, older=(), claims=None, received=None):
+def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=(), home=None, older=(), claims=None, received=None, opened=None):
     """words: what the courier says of each AWB; one word for all of them; None: no courier knows any."""
     def ask(rows):
         if asked is not None:
@@ -53,7 +53,7 @@ def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=N
         steps.oms_parcels(lines, {}), pl.DataFrame(list(portal), schema=steps.PORTAL_SCHEMA), NOW, ago(60), notes if notes is not None else [],
         labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {}, ask=ask,
         orders=set(orders), received=received,
-        known=sources.Returns(home or {}, claims or {}, pl.DataFrame(list(older), schema=steps.PORTAL_SCHEMA)))
+        known=sources.Returns(home or {}, opened, claims or {}, pl.DataFrame(list(older), schema=steps.PORTAL_SCHEMA)))
     return dict(judged.select("ORDER", "STATE").iter_rows()), steps.finish(parts, None, TODAY)
 
 
@@ -292,7 +292,7 @@ def test_the_return_registers_group_by_group(monkeypatch, tmp_path):
     notes = []
     got = sources.returns_known(ago(60), TODAY, tmp_path, notes)
     assert got.home == {"MYNTRA": {"MYSP1", "MYSR1", "MYSP2", "MYSP3", "MYSR3"}, "MYNTRA EXIM": None, "AJIO": {"83", "84"}}
-    assert got.claims == {"MYSP4": "77", "MYSR4": "77"}
+    assert got.claims == {"MYSP4": "77", "MYSR4": "77"} and got.open == {"MYSP4", "MYSR4", "MYSP5"}
     assert got.older.select("PORTAL", "ACCOUNT", "ORDER", "AWB", "p_return_awb", "DAY", "p_return_day").rows() == [
         ("MYNTRA", "MAIN", "S2", "MYSP4", "MYSR4", None, ago(70)), ("AJIO", "", "125", "82", "82", ago(65), ago(50))]
     assert [n.split(":")[0] for n in notes] == ["Myntra Exim", "Flipkart older orders"]
@@ -393,6 +393,14 @@ def test_a_return_with_no_portal_report_is_never_called_stuck():
     assert got == {"QUIET": steps.NOT_JUDGED, "LOST": steps.NOT_BACK}
 
 
+def test_a_myntra_return_is_listed_only_when_myntras_own_register_calls_it_open():
+    """An order that comes back to Myntra's own warehouse is in neither sheet of the SPF master: nobody can say it is late to us."""
+    lines = [line(o, "Return Init", 40, o, channel="Myntra MAIN") for o in ("OPEN", "OWN", "NOWHERE")]
+    portal = [seen(o, "RTO Created", 40, o, "MYNTRA", p_returned=True, p_return_day=ago(30), p_return_awb="MYSR9" if o == "OWN" else None) for o in ("OPEN", "OWN", "NOWHERE")]
+    got, _ = judge(lines, portal, words=silent(couriers.TURNED, 30, turned=ago(30)), home={"MYNTRA": set()}, opened={"OPEN", "MYSR9"})
+    assert got == {"OPEN": steps.NOT_BACK, "OWN": steps.NOT_BACK, "NOWHERE": steps.NOT_JUDGED}
+
+
 def test_a_return_the_portal_calls_lost_is_listed_though_no_courier_knows_it():
     """Myntra's "RTO Lost" stood on a number (1000...) that no courier we can ask knows."""
     lines = [line(o, "Cancel Init", 40, o, channel="Myntra MAIN") for o in ("LOST", "CREATED")]
@@ -414,6 +422,25 @@ def test_a_return_pickup_that_failed_is_no_pickup():
     assert couriers.word(failed, certain=True, own_return=True).kind == couriers.WAITING
     done = track("UNKNOWN", ("2026-10-27T08:13:00", "OutForPickupEvent - Hub"), ("2026-10-27T19:02:00", "PickedComplete - Hub"), ("2026-10-28T09:24:00", "returnExpected - Hub"))
     assert couriers.word(done, certain=True, own_return=True).kind == couriers.MOVING
+    # taken at the customer's door on 18 Oct and never seen at a hub: seven of them stood on no list
+    taken = track("UNKNOWN", ("2026-10-18T09:25:00", "OutForPickupEvent - Hub"), ("2026-10-18T19:39:00", "return_pickup_update - Hub"))
+    assert couriers.word(taken, certain=True, own_return=True).kind == couriers.MOVING
+
+
+def test_an_older_order_with_a_replacement_is_not_settled_by_its_order_id(monkeypatch, tmp_path):
+    """OD438893318341690100: the replacement came back and is booked in under the order id; the first piece is still out."""
+    orders = pl.DataFrame({"fulfilment_type": ["NON_FBF"] * 2, "order_id": ["OD438893318341690100"] * 2, "order_item_id": ["OI:1", "OI:2"], "delivery_tracking_id": ["DTr:FMPP1", "DTr:FMPP2"],
+                           "sku": ["S"] * 2, "quantity": ["1"] * 2, "order_date": [f"{ago(70)} 10:00:00"] * 2, "order_item_status": ["RETURN_REQUESTED", "RETURNED"],
+                           "dispatched_date": [f"{ago(69)} 10:00:00"] * 2, "order_return_approval_date": [f"{ago(50)} 10:00:00"] * 2})
+    returns = pl.DataFrame({"return_id": ["1", "2"], "order_item_id": ["OI:1", "OI:2"], "return_status": ["init", "completed"], "return_completion_date": [None, "20/12/2026"],
+                            "return_approval_date": [f"{ago(50)} 00:00:00.0"] * 2, "reverse_logistics_tracking_id": ["RTr:FMPR1", "RTr:FMPR2"]})
+    monkeypatch.setattr("edots.workings.core.tables.read_excel_text", lambda path, sheet: {"Orders": orders, "Returns": returns}[sheet])
+    monkeypatch.setattr("edots.workings.core.portal_reports.load", lambda portal, month, kind, dest: ["f"] if month == date(ago(70).year, ago(70).month, 1) else [])
+    monkeypatch.setattr("edots.workings.return_recon.pipeline.flipkart_files", lambda today, dest: ["r"])
+    older = sources.flipkart_older(ago(60), TODAY, tmp_path)
+    assert older.select("ORDER", "AWB", "p_return_awb").rows() == [("OD438893318341690100", "FMPP1", "FMPR1")]
+    got, rows = judge([line("NEW", "Delivered", 10, "N1")], [seen("NEW", "DELIVERED", 10, "N1", p_delivered=True)], older=older.to_dicts(), orders=("OD438893318341690100",), words=silent(days=40))
+    assert got["OD438893318341690100"] == steps.NOT_BACK
 
 
 def test_a_return_booked_in_by_its_order_id_alone_is_back():
