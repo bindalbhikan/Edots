@@ -50,9 +50,29 @@ def test_rto_from_the_return_sheet_even_when_the_order_says_cancelled():
 def test_a_cancelled_order_that_myntra_calls_complete_is_cancelled():
     """25 Dec 2026: Myntra's order reports of Apr to Jun 2026 give status C to orders with a cancelled day and no delivered day, none ever
     paid: 389 of them were Delivered here, and "Not paid" in the payment reconciliation."""
-    o = pl.DataFrame({"order status": ["C", "C", "C", "F", "SH"], "cancelled on": ["2026-05-04 10:00:00", None, "2026-05-04", "2026-05-04", None],
-                      "delivered on": [None, "2026-05-09 11:00:00", "2026-05-03", None, None]}, schema_overrides={"delivered on": pl.Utf8})
+    o = days({"order status": ["C", "C", "C", "F", "SH"], "cancelled on": ["2026-05-04 10:00:00", None, "2026-05-04", "2026-05-04", None],
+              "delivered on": [None, "2026-05-09 11:00:00", "2026-05-03", None, None]})
     assert o.select(m._status().alias("s"))["s"].to_list() == ["F", "C", "C", "F", "SH"]
+
+
+def days(cols: dict) -> pl.DataFrame:
+    """An order report's status and day columns; the ones not given are empty."""
+    n = len(cols["order status"])
+    names = ["order status", "packed on", "fmpu date", "inscanned on", "shipped on", "delivered on", "cancelled on", "rto creation date"]
+    return pl.DataFrame({c: cols.get(c, [None] * n) for c in names}, schema=dict.fromkeys(names, pl.Utf8))
+
+
+def test_the_days_decide_not_the_status_letter():
+    """25 Dec 2026 (audit): the letters of Apr to Jun 2026 are mixed up. 367 paid lines with a delivered day said F or RTO, and cancelled
+    lines that were never packed have a pickup date."""
+    d = "2026-05-04 10:00:00"
+    o = days({"order status": ["F", "RTO", "RTO", "RTO", "F", "F", "F"],
+              "packed on": [d, d, None, d, None, d, d], "fmpu date": [d, d, d, d, d, None, d], "shipped on": [d, d, None, d, None, None, None],
+              "delivered on": [d, d, None, None, None, None, None], "cancelled on": [None, None, d, d, d, d, d]})
+    got = o.select(m._status().alias("s"), m._picked().alias("p"), m._never_left().alias("n"))
+    assert got["s"].to_list() == ["C", "C", "F", "RTO", "F", "F", "F"]
+    assert got["p"].to_list() == [True, True, False, True, False, False, True]          # a pickup date alone is none
+    assert got["n"].to_list() == [False, False, True, False, True, True, False]
 
 
 def test_payment_files_with_total_convenience_commission_give_the_logistics_fee():

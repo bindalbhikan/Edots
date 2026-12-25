@@ -212,6 +212,7 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
         _text(raw, at.house).str.to_uppercase().is_in(list(at.houses)).alias("_HOUSE"),
         _text(raw, at.returned).str.to_uppercase().str.contains(at.back_word).alias("_SAID"),
         (_text(raw, "RETURN COMPLETION").str.to_uppercase() == "LOST").alias("_LOST"),
+        (_text(raw, "NEVER LEFT") == "true").alias("_NEVER"),               # Myntra's returns report has an RTO of a packed one too
         _text(raw, "REASON").alias("REASON"), _day(raw, at.came).alias("_CAME"), _day(raw, at.sent[1]).alias("SENT"), _day(raw, "CANCELLED DATE").alias("_CANCELLED"),
         _text(raw, at.utr).alias("UTR"), _text(raw, "PAYMENT STATUS").alias("_PAID"), _num(raw, "NET SETTLEMENT").alias("NET"),
         _num(raw, at.claim).fill_null(0).alias("CLAIM MONEY"), pnl.unit_cost(raw, costs or {}).alias("UNIT COST"),
@@ -224,7 +225,7 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
             pl.coalesce("CAME", "_CAME").alias("_CAME"), pl.col("_SAID") & pl.col("_LISTED").is_null())
     picked = pl.col("SENT").is_not_null() & (portal == "MYNTRA")            # AJIO's shipment date is no proof (see above)
     d = d.with_columns(pl.col("NOT DISPATCHED") & ~picked)                  # Myntra's status can stay at Packed after the pickup too
-    d = d.with_columns(pl.when((pl.col("STATUS") == recon.CANCELLED) & picked).then(pl.lit(RTO))
+    d = d.with_columns(pl.when("_NEVER").then(pl.lit(CANCELLED)).when((pl.col("STATUS") == recon.CANCELLED) & picked).then(pl.lit(RTO))
                          .otherwise(pl.col("STATUS").replace_strict(OF_STATUS, default=TRANSIT)).alias("SCENARIO"))
     d = d.with_columns(pl.coalesce("EVENT DATE", pl.when(pl.col("SCENARIO").is_in([RTO, CANCELLED])).then("_CANCELLED")).alias("EVENT DATE"))
     grn = booked(d.select("_ROW", pl.col("SCENARIO").alias("_S"), "_O", "_P", "_F", pl.col("QTY").alias("_Q"), "_CAME",

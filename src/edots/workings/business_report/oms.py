@@ -77,11 +77,15 @@ def read(files: list[Path]) -> pl.DataFrame:
 
 def match(raw: pl.DataFrame, id_col: str, oms: pl.DataFrame) -> tuple[pl.Series, set]:
     """For every raw line its OMSGuru row (`_i`, -1 = none), and the rows used. By order id + FINAL SKU, the nth line with
-    the nth; then a line left over with the only row left of its order (a SKU spelled otherwise in the master)."""
+    the nth, cancelled ones last on both sides (OMSGuru has a row for each piece of a line cancelled in part); then a line
+    left over with the only row left of its order (a SKU spelled otherwise in the master)."""
+    nth = lambda status: ((pl.col(status) == "Cancelled").fill_null(False).cast(pl.Int8).rank("ordinal")  # noqa: E731
+                          .over(["i", "s"]).cast(pl.Int64) - 1)
+    raw = raw if "FINAL STATUS" in raw.columns else raw.with_columns(pl.lit(None, dtype=pl.Utf8).alias("FINAL STATUS"))
     a = raw.select(i=_id(pl.col(id_col)),
-                   s=pl.col("FINAL SKU").cast(pl.Utf8).fill_null("").str.strip_chars().str.to_uppercase()) \
-           .with_row_index("_r").with_columns(n=pl.int_range(pl.len()).over(["i", "s"]))
-    b = oms.select("_i", i="ORDER", s="SKU").with_columns(n=pl.int_range(pl.len()).over(["i", "s"]))
+                   s=pl.col("FINAL SKU").cast(pl.Utf8).fill_null("").str.strip_chars().str.to_uppercase(), f="FINAL STATUS") \
+           .with_row_index("_r").with_columns(n=nth("f")).drop("f")
+    b = oms.select("_i", i="ORDER", s="SKU", f="FINAL").with_columns(n=nth("f")).drop("f")
     first = a.join(b, on=["i", "s", "n"], how="left", maintain_order="left").with_columns(pl.col("_i").fill_null(-1))
     used = set(first.filter(pl.col("_i") >= 0)["_i"].to_list())
     left = oms.filter(~pl.col("_i").is_in(list(used)))

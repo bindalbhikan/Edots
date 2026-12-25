@@ -43,3 +43,15 @@ def test_blank_order_id_matches_no_omsguru_row(tmp_path):
     found, used = oms.match(raw, "ORDER ID", lines)
     assert found.to_list() == [-1, 1] and used == {1}
     assert lines["ORDER"].to_list() == [None, "A1"]
+
+
+def test_a_line_cancelled_in_part_is_not_cancelled(tmp_path):
+    """25 Dec 2026 (audit): 2 pieces, one cancelled and one delivered, are 2 rows in OMSGuru and one line in AJIO's report, which took the
+    first row's word and became Cancelled. The cancelled rows come last on both sides."""
+    from edots.workings.business_report import oms
+    path = oms.write(tmp_path / "AJIO OMSGURU REPORT NOV-26.xlsx",
+                     [["2026-11-25", "Ajio Api", o, "S1", 1, s, 100] for o in ("A1", "A2") for s in ("Cancelled", "Delivered")])
+    lines = oms.read([path])
+    raw = pl.DataFrame({"ORDER ID": ["A1", "A2", "A2"], "FINAL SKU": ["S1"] * 3, "FINAL STATUS": ["Delivered", "Cancelled", "Delivered"]})
+    found, _ = oms.match(raw, "ORDER ID", lines)
+    assert oms.status_of(raw, found, lines)[1].to_list() == ["Delivered", "Cancelled", "Delivered"]

@@ -32,7 +32,10 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   even when the order report says cancelled (Myntra sets a returned RTO order to F: 21,965 Myntra lines Apr-25..Oct-26
   had been counted Cancelled, e.g. all about you RTO 3,209 -> 10,143, Cancelled 16,722 -> 9,788; SUB STATUS
   "RTO (order report: cancelled)"); Cancelled = the order report's cancel with no return sheet line, also when Myntra's status is C but the line has a
-  cancelled day and no delivered day (389 lines of Apr to Jun 2026, none ever paid, were Delivered until 25 Dec 2026). Checked on
+  cancelled day and no delivered day (389 lines of Apr to Jun 2026, none ever paid, were Delivered until 25 Dec 2026). **Myntra's days come before its
+  status letter**, as the letters of Apr to Jun 2026 are mixed up: a line has a delivered or a cancelled day, never both, and one with a delivered day is
+  Delivered (or returned) also when the letter says F or RTO (367 lines, all paid). Its `fmpu date` is a pickup only on a packed line: the same months
+  give it to lines cancelled before packing (`myntra._status`, `_picked`, `_never_left`). Checked on
   Apr-25..Oct-26 by a separate VLOOKUP of every line in the return sheets: Myntra the same on every line; Flipkart and
   AJIO the same but for lines returned in part (two rows of one item). Flipkart's OMSGuru-only lines (no order item
   id, so nothing to look up) are never RTO / returned: OMSGuru's RTO -> Cancelled, its return -> Delivered (23 units).
@@ -126,7 +129,8 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   a line of the invoice has no invoice value (0 in the order report), so that line still gets its part and the others do
   not get it twice. A blank number matches nothing (never a blank on the other side): such ledger lines,
   and any whose invoice is on no order line here, are left out of NET SETTLEMENT and named in the INPUT LOG ("Ledger not on
-  these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`).
+  these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`), its cancelled
+  rows last: it has a row for each piece, so a line of 2 pieces with one cancelled is not Cancelled (25 Dec 2026).
 * **Payment match, Flipkart and AJIO** (PAYMENT sheet, by payment month). Flipkart: Order Settlement, SPF / Ads / Storage, Net Bank Paid
   (Settled Transactions' `Summary of report`, Net Bank Settlement (A); before May-26 the total row of the monthly file), the
   transfers that file lists (rounded by Flipkart) and the difference. AJIO: G4, IC and the other ledger lines give Net Due, KP is the bank

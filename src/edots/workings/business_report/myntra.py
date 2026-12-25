@@ -49,11 +49,29 @@ def pdt(e: "pl.Expr") -> "pl.Expr":
     return pl.when(d > pl.datetime(2000, 1, 1)).then(d).otherwise(None)
 
 
-def _status() -> "pl.Expr":
-    """The order report's status of the line, F (cancelled) where it says C (complete) of one that was cancelled and never delivered."""
+def _has(c: str) -> "pl.Expr":
     import polars as pl
-    called_off = pdt(pl.col("cancelled on")).is_not_null() & pdt(pl.col("delivered on")).is_null()
-    return pl.when((pl.col("order status") == "C") & called_off).then(pl.lit("F")).otherwise(pl.col("order status"))
+    return pdt(pl.col(c)).is_not_null()
+
+
+def _picked() -> "pl.Expr":
+    """Did the pickup (fmpu date) happen: Apr to Jun 2026 also give the date to lines cancelled before they were packed."""
+    return _has("fmpu date") & _has("packed on")
+
+
+def _never_left() -> "pl.Expr":
+    """A cancelled line no courier took: no pickup, no hub scan, no shipped day, no RTO day. Myntra's returns report calls it an RTO too
+    once it was packed (its courier has no pickup of it either, checked 25 Dec 2026)."""
+    return _has("cancelled on") & ~(_has("delivered on") | _picked() | _has("inscanned on") | _has("shipped on") | _has("rto creation date"))
+
+
+def _status() -> "pl.Expr":
+    """The order report's status of the line, by its days where they say otherwise (its letters of Apr to Jun 2026 are mixed up; a line has
+    a delivered or a cancelled day, never both): delivered = C (complete); cancelled and called C, or never sent = F (cancelled)."""
+    import polars as pl
+    st, called_off = pl.col("order status"), _has("cancelled on") & ~_has("delivered on")
+    return (pl.when(_has("delivered on")).then(pl.lit("C"))
+              .when(((st == "C") & called_off) | _never_left()).then(pl.lit("F")).otherwise(st))
 
 
 def round2(e: "pl.Expr") -> "pl.Expr":
@@ -174,7 +192,7 @@ def raw_data_pl(o, r, m, p, *, all_returns: bool = False) -> "pl.DataFrame":
             pl.col("Settled_Amount").sum().alias("NOD"))
         pay = [f.filter(pl.col("order_line_id").is_not_null()).rename({"order_line_id": "_oli"}) for f in (fwd, rev, nod)]
 
-    for c in ("seller order id", "order tracking number", "fmpu date"):
+    for c in ("seller order id", "order tracking number", "packed on", "fmpu date", "inscanned on", "shipped on"):
         if c not in o.columns:
             o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     status_names = {"C": "Complete", "F": "Cancelled", "RTO": "RTO", "SH": "Shipped", "PK": "Packed", "WP": "WP"}
@@ -193,7 +211,8 @@ def raw_data_pl(o, r, m, p, *, all_returns: bool = False) -> "pl.DataFrame":
         _status().alias("_st"), pl.col("cancellation reason").alias("_canc"),
         pdt(pl.col("delivered on")).dt.truncate("1d").alias("_delivered"),
         pdt(pl.col("cancelled on")).dt.truncate("1d").alias("_cancelled"),
-        pdt(pl.col("rto creation date")).alias("_orto"), pdt(pl.col("fmpu date")).dt.truncate("1d").alias("_picked"),
+        pdt(pl.col("rto creation date")).alias("_orto"), pl.when(_picked()).then(pdt(pl.col("fmpu date")).dt.truncate("1d")).alias("_picked"),
+        _never_left().alias("_here"),
         pl.col("seller order id").alias("_soid"), pl.col("order tracking number").alias("_awb"),
         pl.col("courier code").alias("_courier"), pl.col("city").alias("_city"), pl.col("state").alias("_state"))
     d = d.with_columns(_month(pl.col("ORDER DATE")).alias("ORDER MONTH"))
@@ -262,7 +281,7 @@ def raw_data_pl(o, r, m, p, *, all_returns: bool = False) -> "pl.DataFrame":
         pl.col("REV_DATE").alias("REVERSE PAYMENT DATE"), pl.col("REV_LOGISTICS").alias("RETURN LOGISTICS FEE"),
         pl.col("NOD").alias("SPF / NOD AMT"), "NET SETTLEMENT", "PAYMENT STATUS",
         # not in the workbook (RAW_COLS): what the orders master finds a parcel by
-        pl.col("_picked").alias("PICKED UP DATE"), pl.col("_soid").alias("SELLER ORDER ID"),
+        pl.col("_picked").alias("PICKED UP DATE"), pl.col("_here").alias("NEVER LEFT"), pl.col("_soid").alias("SELLER ORDER ID"),
         pl.coalesce(pl.col("_awb"), pl.col("_rfwd")).alias("FWD AWB"), pl.col("_rawb").alias("RETURN AWB"))
     return out.sort(["ORDER DATE", "ACCOUNT"], nulls_last=True, maintain_order=True)
 
