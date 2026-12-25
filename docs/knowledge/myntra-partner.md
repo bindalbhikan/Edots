@@ -33,7 +33,7 @@ agent without the owner's approval, and only through a working built for it.
 |---|---|---|
 | `GET /api/partners/notifications/announcements?start&fetchSize` | Read | Myntra's announcements to the seller: `title`, `content`, `priority`, `activationDate`, `expiryDate`, `createdOn`. Used by `notices` (new ones since the last run). |
 | `GET /api/partners/notifications/tasks?recipient&type&fetchSize` | Read | the seller's pending tasks / action items (`data` list). |
-| `GET /api/partners/seller-performance/dashboard` | Read | quarterly seller scorecard: `evalQuarter`, `totalStars`, `finalSellerTier`, `metricScores[]`, and last quarter's `previous*` metrics (cancel, breach, return, rating, freshness). Tried by `notices` without the page's `param` (value not known). |
+| `GET /api/partners/seller-performance/dashboard` | Read | quarterly seller scorecard: `evalQuarter`, `totalStars`, `finalSellerTier`, `metricScores[]`, and last quarter's `previous*` metrics (cancel, breach, return, rating, freshness). Used by `notices` without the page's `param`: it answers (25 Dec 2026). |
 | `GET /api/partners/seller-performance/contract-tier`, `/tier-cutoff` | Read | the contract tier and the cut-offs for each tier. |
 | `GET /api/seller-dashboard/home/summary` | Read | health per tab: overview, listing and inventory, pricing, customer impressions (`health`, `gmv_impact`). |
 | `GET /api/seller-dashboard/summary` | Read | today / this week GMV and orders, fulfilled, cancellation and return requests, pending packing / handover — a quick cross-check for `morning` and `sla`. |

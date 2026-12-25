@@ -101,16 +101,17 @@ def myntra(path: Path, account: str) -> tuple[list[dict], str]:
     out, blind = [], {}
     with path.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        need = {"Order_Type", "NOD_Comment", "Settled_Amount", "paymentDate", "utrNumber"}
-        if missing := need - set(reader.fieldnames or []):
-            # a file whose payouts all came without lines has only the payout columns: nothing to read, not a new layout
-            if missing - {"Order_Type", "NOD_Comment", "Settled_Amount"}:
-                raise ValueError(f"{path.name}: no column {', '.join(sorted(missing))}")
+        have = set(reader.fieldnames or [])
+        # Myntra leaves a column out when no line of the month fills it: a month without NOD lines has no NOD_Comment
+        # (FMCC, Sep 2026), and one whose payouts all came without lines has only the payout columns
+        need = {"paymentDate", "utrNumber"} | ({"Settled_Amount"} if "Order_Type" in have else set())
+        if missing := need - have:
+            raise ValueError(f"{path.name}: no column {', '.join(sorted(missing))}")
         for r in reader:
             if not r.get("Order_Type"):
                 blind[r["utrNumber"]] = float(r.get("paymentAmount") or 0)
                 continue
-            note = (r["NOD_Comment"] or "").strip()
+            note = (r.get("NOD_Comment") or "").strip()
             if r["Order_Type"].upper() != "NOD" or MYNTRA_OTHER_MONEY.search(note):
                 continue
             amount = -float(r["Settled_Amount"] or 0)

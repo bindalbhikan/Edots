@@ -375,7 +375,8 @@ class MyntraPortal:
             except PortalDown as exc:
                 if not is_safe(method, safe):
                     raise PortalUnsure(f"{exc}; the portal may have done it, not sent again") from exc
-                if not down:
+                # a gateway's 500 around a 400 is a refusal of what was asked: the same answer every time
+                if not down or "failed with status: 400" in str(exc):
                     raise
                 pause, why = down.pop(0), exc
             except SessionExpired as exc:
@@ -408,7 +409,7 @@ class MyntraPortal:
         if r.status_code >= 400 or status.get("statusType") not in (None, "SUCCESS"):
             msg = status.get("statusMessage") or r.text[:200]
             if r.status_code >= 500 or re.search(r"internal server error|service unavailable|timed? ?out", str(msg), re.I):
-                raise PortalDown(f"portal down: HTTP {r.status_code} {str(msg)[:120]}")
+                raise PortalDown(f"portal down: HTTP {r.status_code} {str(msg)[:200]}")
             if re.search(r"auth|login|session|unauthori", str(msg), re.I):
                 raise SessionExpired(f"portal: {msg}")
             raise RuntimeError(f"Myntra portal {path}: HTTP {r.status_code} {msg}")
@@ -445,8 +446,8 @@ class MyntraPortal:
         ratings (Catalog > Product Rating: styleLifetimeTotalRatings / styleLifetimeTotalReviews /
         styleLifetimeAvgRating). A read sent as a POST (safe). The portal's pages are not stable (15 Dec 2026: two
         reads a few minutes apart gave 1,137 and 383 MAIN styles, a page repeating styles of another), so the list
-        is read in two orders, each page by page until a page comes back empty or short (a page of styles already
-        seen does not end it), and the two are joined. The caller compares the count with totalCount."""
+        is read twice, in the portal's own order and by number of ratings, each page by page until a page comes back empty or short (a page of styles already
+        seen does not end it), and the two are joined. Sorting by styleId is refused (400, every account, 25 Dec 2026). The caller compares the count with totalCount."""
         path = "/seller-performance/style/ratings"
         out: dict[str, dict] = {}
         total = 0
@@ -478,14 +479,14 @@ class MyntraPortal:
                 n += 1
                 batch = page(n, sort)
 
-        for sort in (("styleId", "ASC"), ("styleLifetimeTotalRatings", "DESC")):
-            if total and len(out) >= total:
-                break
+        read(None)
+        if not total or len(out) < total:
+            sort = ("styleLifetimeTotalRatings", "DESC")
             try:
                 read(sort)
             except SessionExpired:
                 raise
-            except Exception as exc:  # noqa: BLE001 - an order the portal does not take: read once without one
+            except Exception as exc:  # noqa: BLE001 - an order the portal does not take: read again without one
                 log.warning("Myntra style ratings sorted by %s failed (%s)", sort[0], exc)
                 read(None)
         return out, total

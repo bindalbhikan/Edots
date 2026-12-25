@@ -97,7 +97,9 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 * Announcements (`GET /notifications/announcements?start&fetchSize`), the seller tier overview
   (`GET /api/seller-dashboard/seller-tier/overview`) and the quarterly scorecard (`GET /seller-performance/dashboard`) are read by
-  `notices`; field names are from a capture, not yet from a live run (24 Dec 2026).
+  `notices` (live since 25 Dec 2026; the scorecard answers without the page's `param`). Style ratings: `sortBy: styleId` is refused, as a
+  500 around "failed with status: 400", which is never asked again.
+* A payment CSV leaves out a column that no line of the month fills (no `NOD_Comment` in a month without NOD lines).
 * Non-order deductions in the payments: SPF and FM reimbursements are money given; a reference that matches a Myntra invoice
   is a charge; `SplitNOD...` carries no reason.
 

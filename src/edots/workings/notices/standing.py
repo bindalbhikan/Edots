@@ -82,14 +82,20 @@ def myntra_measures(overview: dict) -> list[tuple[str, object, str]]:
     return out
 
 
+def quarter_name(text: str) -> str:
+    """Myntra names a quarter by the time stamp of its first day: 2026-10-01T00:00+05:30[Asia/Kolkata] = quarter from Oct 2026."""
+    return re.sub(r"(\d{4}-\d{2}-\d{2})T[\d:.+]+Z?(?:\[[^\]]*\])?", lambda m: f"quarter from {date.fromisoformat(m[1]):%b %Y}", text)
+
+
 def scorecard(answer: dict) -> list[tuple[str, object, str]]:
     """seller-performance/dashboard: the newest quarter's stars and tier."""
     quarters = [q for q in answer.get("data") or [] if q.get("evalQuarter")]
     if not quarters:
         raise ValueError("no quarter in the answer")
     q = max(quarters, key=lambda x: str(x.get("dataInsertTime") or ""))
-    return [x for x in ((f"Stars, {q['evalQuarter']}", q.get("totalStars"), "high"),
-                        (f"Seller tier, {q['evalQuarter']}", q.get("finalSellerTier"), "")) if x[1] not in (None, "")]
+    quarter = quarter_name(str(q["evalQuarter"]))
+    return [x for x in ((f"Stars, {quarter}", q.get("totalStars"), "high"),
+                        (f"Seller tier, {quarter}", q.get("finalSellerTier"), "")) if x[1] not in (None, "")]
 
 
 def number(value) -> float | None:
