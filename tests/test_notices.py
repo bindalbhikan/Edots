@@ -158,8 +158,6 @@ def _portals(monkeypatch, tmp_path, ajio):
 
     class Ajio:
         def announcements(self): return [{"id": "s1", "subject": "Label size", "fromDate": "2026-12-20T10:00:00", "shortDesc": "<p>New size</p>"}]
-        def stores(self): return [{"id": "P1", "storeName": "One"}, {"id": "P2", "businessModel": "B2B"}]
-        def seller_score(self, pob): return {"totalScore": 80, "totalSellerOrders": 9, "cancelPercent": 0}
 
     class Srm:
         def statement(self, *_): return ajio()
@@ -201,7 +199,6 @@ def test_two_runs_then_a_failed_source_keeps_what_was_known(monkeypatch, tmp_pat
     assert _run("2026-12-24") == 0
     assert {(x["portal"], x["title"], x["priority"], x["new"]) for x in pushed[0][1]["notices"]} >= {
         ("FLIPKART", "Pickup slots", "HIGH", True), ("AJIO", "Label size", "", False)}
-    assert {(s["measure"], s["value"]) for s in pushed[0][1]["standing"] if s["portal"] == "AJIO"} == {("Score", "80"), ("Cancelled quantity %", "0")}
     assert "Orders is generated" not in str(pushed[0][1])
     assert "New deductions" not in sent[0] and pushed[0][0] == "notices"          # the first run lists nothing as new
     assert pushed[0][1]["months"][-1]["portals"]["AJIO"]["taken"] == 500
@@ -256,7 +253,6 @@ def test_a_portal_read_for_the_first_time_has_nothing_new():
     assert [x["ID"] for x in r.new_notices] == ["2"]
     with pytest.raises(ValueError, match="readable date"):
         st.ajio_announcements([{**note(3), "fromDate": "soon"}], TODAY)
-    assert st.ajio_measures({"totalSellerOrders": 0, "totalScore": 0}) == []
 
 
 def _answers(client, bodies):
@@ -283,10 +279,9 @@ def test_the_portal_calls_only_read(monkeypatch):
     a = ajio.AjioClient("u", "p")
     asked, get = _answers(a, [{"result": {"sellers": [{"additionalInfo": {"tenant": "AJIO"}, "defaultMargins": [{"category": ["A", "B"]}, {"category": ["B"]}],
                                                        "vendorBusinessDetails": [{"businessModel": ["B2B", "B2C"]}]}]}},
-                              {"result": [{"id": 1, "subject": "S", "fromDate": "2026-12-01"}]}, {"result": {"totalScore": 5}}])
+                              {"result": [{"id": 1, "subject": "S", "fromDate": "2026-12-01"}]}])
     monkeypatch.setattr(a, "_req", lambda method, path, **kw: get(method, path, params=kw["params"]))
     assert [x["id"] for x in a.announcements()] == [1] and (asked[1][1]["category"], asked[1][1]["user"]) == ("A,B", "B2B_AND_B2C")
-    assert a.seller_score("P1") == {"totalScore": 5} and asked[2] == ("/malekith/vision/v1/dashboard/sellerRating/P1/count", {"phase": 1})
     f = flipkart.FlipkartClient("u", "p")
     card = lambda no: {"notificationDetailId": no, "startDate": 1, "requestJson": {"title": "T"}}  # noqa: E731
     asked, get = _answers(f, [{"notifications": [card(1)], "searchMetadataAfter": "x"}, {"notifications": [card(2)]},

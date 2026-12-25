@@ -64,19 +64,6 @@ def flipkart_notifications(rows: list[dict], today: date) -> list[dict]:
                     r["requestJson"].get("notificationFragment"), "HIGH" if str(r.get("priority")) == "0" else "", today) for r in rows]
 
 
-def ajio_measures(score: dict) -> list[tuple[str, object, str]]:
-    """My Score of a store -> measures; a store without orders in the cycle has none."""
-    if not score.get("totalSellerOrders"):
-        return []
-    out = [(name, score.get(key), better) for name, key, better in
-           (("Score", "totalScore", "high"), ("Not ready to ship in time %", "rtsBreachPercent", "low"), ("Not picked up in time %", "pickUpBreachPercent", "low"),
-            ("Cancelled quantity %", "cancelPercent", "low"), ("Customer returns %", "returnPercent", "low"))]
-    out = [x for x in out if x[1] not in (None, "")]
-    if not out:
-        raise ValueError("AJIO's seller score came in another shape")
-    return out
-
-
 def merge(old: list[dict], new: list[dict]) -> tuple[list[dict], list[dict]]:
     """(every notice, the ones never seen before)."""
     key = lambda r: (r["PORTAL"], r["ACCOUNT"], r["ID"])  # noqa: E731

@@ -130,9 +130,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * Announcements (`notices`, 25 Dec 2026): `GET /malekith/mantis/newsfeed/v1/story?page&size&user&category=<comma list>`, pages from 0; the
   categories are `defaultMargins[].category` of `GET /malekith/nickfury/v1/sellers/profiles` (`result.sellers[]`), `user` is `B2B_AND_B2C`, `B2B` or `B2C` by its `vendorBusinessDetails[0].businessModel`. Full text: `.../message/{id}`.
   `story/update` and POST / DELETE on `story` change them: never called.
-* Seller score (`notices`): `GET /malekith/vision/v1/dashboard/sellerRating/{pob}/count?phase=1`, header `businessModel: B2C`; the pob is an
-  `id` of `GET /malekith/nickfury/v1/sellers/{profile id}/work-places?workPlaceType=POB&page=0&size=100` (`content[]`; the ids of the settings gave HTTP 400); phase = how many
-  months ago the 26th to 25th cycle ended. `totalScore`, `rtsBreachPercent`, `pickUpBreachPercent`, `cancelPercent`, `returnPercent`, `totalSellerOrders`.
+* Seller score ("My Score", Dashboard > Performance): only for JIT sellers. The portal takes that page out of a dropship seller's menu, and its
+  call (`GET /malekith/vision/v1/dashboard/sellerRating/{pob}/count?phase=1`) answers HTTP 400 for our stores (25 Dec 2026): not used.
 * **A write is never sent twice** (12 Dec 2026): a ticket, comment or attachment POST / PUT is tried again only when
   it never reached AJIO (connect error / connect timeout, `http.resend_on`). After a 5xx or a read timeout AJIO may
   have made it, so `AjioUnsure` is raised and the portal is read instead: `create_spf` looks for a ticket of that

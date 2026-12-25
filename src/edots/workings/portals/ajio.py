@@ -227,17 +227,13 @@ class AjioClient:
         return r.content
 
 
-    # ------------------------------------------------------------ announcements and score
-    def _page(self, path: str, what: str, headers: dict | None = None, **params) -> dict:
-        """The answer of a read-only call of the portal's own pages."""
-        r = self._req("GET", path, params=params, headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
-                                                           **(headers or {})})
+    # ------------------------------------------------------------ announcements
+    def _result(self, path: str, what: str, **params):
+        """`result` of a read-only call of the portal's own pages."""
+        r = self._req("GET", path, params=params, headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO"})
         if r.status_code != 200:
             raise AjioError(f"AJIO {what}: HTTP {r.status_code} {r.text[:200]}")
-        return http.json_of(r)
-
-    def _result(self, path: str, what: str, headers: dict | None = None, **params):
-        body = self._page(path, what, headers, **params)
+        body = http.json_of(r)
         if not isinstance(body, dict) or body.get("result") is None:
             raise AjioError(f"AJIO {what}: the answer has no result")
         return body["result"]
@@ -248,13 +244,6 @@ class AjioClient:
         if not sellers:
             raise AjioError("AJIO seller profile: the answer has no seller")
         return next((s for s in sellers if str((s.get("additionalInfo") or {}).get("tenant") or "").upper() == "AJIO"), sellers[0])
-
-    def stores(self) -> list[dict]:
-        """The seller's stores ("POB") as the portal lists them: id, storeName, businessModel."""
-        d = self._page(f"/malekith/nickfury/v1/sellers/{self.profile()['id']}/work-places", "stores", workPlaceType="POB", page=0, size=100)
-        if not d.get("content") or len(d["content"]) < (d.get("totalElements") or 0):
-            raise AjioError(f"AJIO stores: read {len(d.get('content') or [])} of {d.get('totalElements')}")
-        return d["content"]
 
     def announcements(self, size: int = 12, pages: int = 10) -> list[dict]:
         """The seller's "AJIO Announcement" page, newest first, `size` x `pages` at the most: id, subject, shortDesc (HTML),
@@ -276,11 +265,6 @@ class AjioClient:
                 break
         log.info("AJIO announcements for %s, %d categories: %d", user, len(names), len(out))
         return list(out.values())
-
-    def seller_score(self, pob: str, back: int = 1) -> dict:
-        """Dashboard > My Score of a store, for the cycle (26th to 25th) that ended `back` months ago: totalScore, and what it
-        is made of (rtsBreachPercent, pickUpBreachPercent, cancelPercent, returnPercent, aql, totalSellerOrders ...)."""
-        return self._result(f"/malekith/vision/v1/dashboard/sellerRating/{pob}/count", "seller score", {"businessModel": "B2C"}, phase=back)
 
     # ------------------------------------------------------------ listings
     def listings(self, status: str = "ACTIVE", size: int = 100) -> list[dict]:

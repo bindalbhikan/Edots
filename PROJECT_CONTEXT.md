@@ -40,7 +40,7 @@ Updated: 25 Dec 2026.
   channels on the first live run.
 - Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Money >
   Penalties. First live run 25 Dec: all calls answered; FMCC's Sep-Nov
-  months and the slow style ratings are fixed, proven by the next run. 25 Dec: AJIO announcements and score, Flipkart notifications and open fines added.
+  months and the slow style ratings are fixed, proven by the next run. 25 Dec: AJIO announcements (its score is only for JIT sellers), Flipkart notifications and open fines added.
   Open: Meesho (no login).
 - Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
   run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.

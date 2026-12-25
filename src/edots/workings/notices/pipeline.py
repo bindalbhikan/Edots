@@ -3,7 +3,7 @@
 Penalties   (money.py) AJIO from its ledger up to today; Myntra from its payouts, this month up to today; Flipkart
             from the saved monthly payment report, and this month's fines from Seller Hub's own list
 Notices     what AJIO, Flipkart and Myntra (each account) announced
-Standing    AJIO: each store's score; Myntra: orders fulfilled, returns, cancellations, stars; Flipkart: seller tier, breaches, cancellations;
+Standing    Myntra: orders fulfilled, returns, cancellations, stars; Flipkart: seller tier, breaches, cancellations;
             each beside its value a week ago. Myntra styles whose star rating fell
 
 All of it is kept in AGENT WORK/PENALTIES AND NOTICES/PENALTIES AND NOTICES.xlsx, which is also what the next run
@@ -161,18 +161,8 @@ class Run:
         self.new_notices += [] if first else fresh
         log.info("%s %s: %d notices read, %d new", portal, account, len(rows), len(fresh))
 
-    def ajio_portal(self) -> None:
-        aj = clients.ajio()
-
-        def score():
-            stores = [s for s in aj.stores() if s.get("businessModel") != "B2B"]
-            got = {str(s.get("storeName") or s["id"]): st.ajio_measures(aj.seller_score(s["id"])) for s in stores}
-            for name, measures in got.items():
-                self.measures("AJIO", name if len(got) > 1 else "", measures)
-            if not any(got.values()):
-                self.notes.append("AJIO: no store had orders in the last score cycle")
-        self.attempt("AJIO announcements", lambda: self.announced("AJIO", "", st.ajio_announcements(aj.announcements(), self.today)))
-        self.attempt("AJIO seller score", score)
+    def ajio_announcements(self) -> None:
+        self.announced("AJIO", "", st.ajio_announcements(clients.ajio().announcements(), self.today))
 
     def flipkart_portal(self) -> None:
         fk = clients.flipkart()
@@ -349,7 +339,7 @@ def run(args) -> int:
         r.attempt("AJIO charges", r.ajio)
         r.attempt("Flipkart fines", lambda: r.closed_months("FLIPKART", "", lambda p: (money.flipkart(p), "")))
         r.attempt("Flipkart Seller Hub", r.flipkart_portal)
-        r.attempt("AJIO Seller Central", r.ajio_portal)
+        r.attempt("AJIO announcements", r.ajio_announcements)
         for account in mp.ACCOUNTS:
             r.attempt(f"Myntra {account}", lambda account=account: r.myntra(account))
         r.book["STANDING"] = [x for x in r.book["STANDING"] if x["DAY"] >= today - timedelta(days=KEEP_DAYS)]

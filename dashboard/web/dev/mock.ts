@@ -262,7 +262,6 @@ export function numbers(now = Date.now()): Numbers {
       ],
       standing: [
         { portal: 'FLIPKART', account: '', measure: 'Seller tier', value: 'silver', day: day(0), before: 'gold', before_day: day(7), worse: true, tier: true },
-        { portal: 'AJIO', account: '', measure: 'Score', value: '82', day: day(0), before: '85', before_day: day(7), worse: true, tier: false },
         { portal: 'MYNTRA', account: 'MAIN', measure: 'Returns %', value: '21.4', day: day(0), before: '22.1', before_day: day(7), worse: false, tier: false },
         { portal: 'MYNTRA', account: 'DBCC', measure: 'Orders fulfilled %', value: '97.0', day: day(0), before: null, before_day: null, worse: false, tier: false },
       ],
