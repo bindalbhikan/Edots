@@ -17,13 +17,13 @@ const some = (c?: Claim) => Boolean(c?.count && c.valued && c.valued < c.count);
 const value = (c?: Claim) => `${worth(c)}${some(c) ? '*' : ''}`;
 
 export function MyntraSpfPage({ spf }: { spf: MyntraSpf }) {
-  const names = Object.keys(spf.accounts), [picked, setPicked] = useState(ALL), one = names.includes(picked) ? picked : ALL, a = one === ALL ? allAccounts(Object.values(spf.accounts)) : spf.accounts[one];
+  const names = Object.keys(spf.accounts).filter((k) => spf.accounts[k].rows || spf.accounts[k].not_worked), absent = [...new Set([...(spf.left_out || []), ...Object.keys(spf.accounts).filter((k) => !names.includes(k))])], [picked, setPicked] = useState(ALL), one = names.includes(picked) ? picked : ALL, a = one === ALL ? allAccounts(Object.values(spf.accounts)) : spf.accounts[one];
   const now = a.claims.ELIGIBLE, soon = a.claims['UPCOMING CLAIM'], open = a.final.Open || 0, back = a.final['Return Received'] || 0, part = (n: number) => `${percent(rate(n, a.rows))} of ${num(a.rows)} returns`;
   const known = (c?: Claim) => (!c?.count ? 'No order amount to add up' : worth(c) === '—' ? 'Their order value is not known yet' : `${worth(c)} order value${some(c) ? `, of ${num(c.valued)} of them` : ''}`);
   return (
     <>
       <div className="filters"><Picks label="Account" of={[ALL, ...names].map((n) => ({ value: n, label: n === ALL ? 'All accounts' : n }))} picked={one} pick={setPicked} />
-        <p className="quiet">As of {spf.day ? day(spf.day) : when(spf.published_at)}{a.not_worked ? `. ${num(a.not_worked)} SJIT and FBM rows are not worked and left out.` : ''}</p></div>
+        <p className="quiet">As of {spf.day ? day(spf.day) : when(spf.published_at)}{a.not_worked ? `. ${num(a.not_worked)} SJIT and FBM rows are not worked and left out.` : ''}{absent.length ? ` Without ${absent.join(', ')}: not in the SPF master, so its returns are not known here.` : ''}</p></div>
       <Facts label="Myntra returns in short" of={[
         { label: 'To claim now', value: num(now?.count || 0), note: known(now) },
         { label: 'Can be claimed soon', value: num(soon?.count || 0), note: known(soon) },

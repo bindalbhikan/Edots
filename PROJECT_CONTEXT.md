@@ -8,7 +8,10 @@ Updated: 25 Dec 2026.
 - Every number counted again (25 Dec, owner: "calculate all numbers again, they are wrong"): recounted from the raw portal files. Right: Myntra's October
   statuses and net, Flipkart's payments of October and November, the bank match, the videos. Put right: AJIO's paid (posted is not cleared), not received (the
   GRN sheet's ITEM ID was not read), in time of Myntra / Flipkart / AJIO, packing videos (7 days counted again), the brief without Slikk, 0 for months with
-  nothing due, the amount of a debited return whose item never came, orders never packed and cancelled. Open: see the thread's list; stuck orders and an auditor have threads of their own.
+  nothing due, the amount of a debited return whose item never came, orders never packed and cancelled. Stuck orders and an auditor have threads of their own.
+  Second set the same day: AJIO's open returns (on the way and delivered but not here only; settled and cancelled ones apart), Flipkart's not received (the ERP
+  books by our own SKU, so both SKUs are compared), AJIO invoices shipped after the GST file's report was saved, Flipkart months filled from the daily Orders file,
+  Myntra EXIM named as not in the SPF master, a portal that was not read is a dash on Not received. Open: the live runs of these, looked at once more.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
   known apart from Amazon (one block in the sale sheet), Snapdeal is not in the daily sale at all. Seen with sample data only. Open: the owner's word on it.
@@ -22,7 +25,9 @@ Updated: 25 Dec 2026.
   the financial year on one line, a workbook for Myntra, Flipkart and AJIO each, with a SUMMARY by month. Its rules were checked offline on real
   November 2026 files (Myntra DBCC, Flipkart) and 20 months of AJIO. First live run 25 Dec, both years, all three portals read to 23 Dec; its trial showed
   Flipkart returns booked in by AWB alone called not received (fixed, 80503eb). 25 Dec, owner ("too cluttered"): its ORDERS sheet went from 34-45 columns to 17-20
-  (`rows.orders()`), no figure changed. Open: the live files show it after their next run; the owner's word on them; Flipkart's ticket ids are in no file of ours.
+  (`rows.orders()`), no figure changed. Audit of 25 Dec: a booked piece now goes to the line of its own AWB
+  first (`return_recon.recon.assign`, both workings), and what no courier has picked up yet is TO DISPATCH, not WITH COURIER (AJIO too). Open: the owner's word on the
+  column list of all master sheets (nothing more is removed before it); Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file
   puts what is past it on TOO LATE. Checked by replaying three order months of Myntra MAIN. Open: the owner's word on how an order never
@@ -43,7 +48,7 @@ Updated: 25 Dec 2026.
   channels on the first live run.
 - Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Money >
   Penalties. First live run 25 Dec: all calls answered; FMCC's Sep-Nov
-  months and the slow style ratings are fixed, proven by the next run. 25 Dec: AJIO announcements and score, Flipkart notifications and open fines added.
+  months and the slow style ratings are fixed, proven by the next run. 25 Dec: AJIO announcements (its score is only for JIT sellers), Flipkart notifications and open fines added.
   Open: Meesho (no login).
 - Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
   run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.

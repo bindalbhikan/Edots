@@ -31,6 +31,11 @@ received return sat on RETURN DELIVERED). **RETURN MONTH** (a formula column): t
 Return Created Date month otherwise; SUMMARY's months match on it (until 24 Nov 2026 by created date).
 A paid return (G4, Payment Done) is still claimed (`claims.py`); only a received one is not.
 
+**What counts as open** (25 Dec 2026, `claims.where`; dashboard and Telegram): a return not received is one of four. *Delivered
+per AJIO, not with us* (the RETURN DELIVERED sheet; the same pieces as `return-recon`'s AJIO list) and *on its way* are open.
+*Settled* (AJIO paid the sale and took nothing back, "Payment Done") and *called off* (the return or its pickup was cancelled)
+are not: no parcel comes. Until then all four were shown as "returns still open", about a third too many.
+
 **Master sheets** (owner, 9 Dec 2026): RETURN DELIVERED, RETURN IN TRANSIT, SUMMARY only; no CLAIM TAT. The bot's own
 INPUT LOG (every report read; the next run's returns report starts where it ends) and SPF BOT LOG (every ticket and
 reply posted) are in `AGENT WORK/SPF CLAIMS/AJIO SPF BOT DATA.xlsx` (`master_engine.SOURCE_DATA`), downloaded and

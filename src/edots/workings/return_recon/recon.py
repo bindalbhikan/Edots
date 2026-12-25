@@ -2,7 +2,8 @@
 the pieces the warehouse booked in (the ERP's GRN lines).
 
 A GRN piece answers one return only: an AWB with two returned pieces and one piece booked leaves one missing. A return finds its
-piece by its return AWB, its forward AWB (an RTO comes back on it), then its order with the same SKU.
+piece by its return AWB, its forward AWB (an RTO comes back on it), then, once every return has the pieces of its own AWBs, by its
+order with the same SKU (assign).
 
 Some pieces are booked in with no order id and no AWB (12,542 of 40,567 GRN lines of Aug to Dec 2026; 9 of 10 in the first weeks of
 August, 1 of 20 in December). Whose piece such a one was nobody can say, so a return it could be is TO CHECK, not NOT RECEIVED: only a
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import date
 
@@ -39,7 +41,8 @@ class Return:
     order: str = ""
     item: str = ""
     return_id: str = ""
-    sku: str = ""
+    sku: str = ""                           # as the portal writes it
+    ours: str = ""                          # the SKU the warehouse books it by (MasterSheet's MASTER SKU), where it is known
     qty: int = 1
     return_awb: str = ""
     forward_awb: str = ""
@@ -55,11 +58,14 @@ class Return:
     missing: int = 0
     note: str = ""
     since: date | None = None               # only a piece booked in after this day answers it (from_row)
-    booked: date | None = None              # the GRN day of the piece that answered it (take)
+    booked: date | None = None              # the GRN day of the piece that answered it (assign)
 
     @property
     def key(self) -> tuple[str, str]:
         return self.portal, self.return_id or self.item or f"{self.return_awb or self.forward_awb} {self.sku}"
+
+    def is_sku(self, sku: str) -> bool:
+        return same_sku(self.sku, sku) or same_sku(self.ours, sku)
 
 
 @dataclass
@@ -99,9 +105,14 @@ class Register:
         near = [n for d, n in self.booked.items() if AROUND[0] <= (d - day).days <= AROUND[1]]
         return sum(n[1] for n in near) > UNSURE_SHARE * max(1, sum(n[0] for n in near))
 
-    def could_be(self, skus, day: date | None) -> Piece | None:
-        """A piece booked with no id, of the return's SKU, that the courier brought on the day the portal delivered it back. It then
-        answers that return only."""
+    def could_be(self, skus, day: date | None, order: str = "") -> Piece | None:
+        """A piece that may be the return's though nothing proves it: one booked in for its order under another SKU, that no return of
+        the order took (a wrong size or design typed in), or one booked with no id, of the return's SKU, that the courier brought on
+        the day the portal delivered it back. It then answers that return only."""
+        for p in self.by_order.get(order_key(order), ()) if order and day else ():
+            if not p.used and p.day is not None and (p.day - day).days >= AROUND[0]:
+                p.used = True
+                return p
         for sku in filter(None, (s.upper() for s in skus)) if day else ():
             for p in [*self.no_id.get(sku, ()), *self.no_id.get(sku.partition("-")[2], ())]:
                 if not p.used and (p.batch == day if p.batch else p.day is not None and 0 <= (p.day - day).days <= grace_days()):
@@ -146,26 +157,55 @@ def same_sku(portal_sku: str, ours: str) -> bool:
     return bool(a and b) and (a == b or a.endswith("-" + b))
 
 
-def take(r: Return, reg: Register) -> tuple[int, bool]:
-    """(the pieces of the return found and used up, whether its AWB was booked in at all)."""
-    on_awb = [p for a in (r.return_awb, r.forward_awb) if a for p in reg.by_awb.get(a, ())]
-    on_order = [p for p in reg.by_order.get(order_key(r.order), ()) if same_sku(r.sku, p.sku)] if r.order else []
-    got = 0
-    # the same SKU on the AWB first, then anything on the AWB (a wrong item is still a parcel that came), then the order
-    for p in [*(p for p in on_awb if same_sku(r.sku, p.sku)), *on_awb, *on_order]:
-        if got >= r.qty:
-            break
-        if not p.used and not (r.since and (p.day is None or p.day <= r.since)):
-            p.used = True
-            r.booked = p.day
-            got += 1
-    return got, bool(on_awb or on_order)
+def assign(returns: list[Return], reg: Register, rank: Callable[[Return], int] = lambda r: 0) -> list[tuple[int, bool]]:
+    """Gives every booked piece to the line it belongs to: of each line (the pieces it got, whether its AWB or order was booked in at all).
+
+    First every line takes the pieces booked on its own AWBs (its SKU, then anything on them: a wrong item is still a parcel that
+    came). Only what is left then goes by order and SKU, to the line that came back nearest before the piece was booked: Flipkart's
+    replacement of a returned piece is a second line of the same order and SKU, and each comes back with its own AWB. rank: who goes
+    first within a step, the lowest number."""
+    got, known = [0] * len(returns), [False] * len(returns)
+    turn = sorted(range(len(returns)), key=lambda i: rank(returns[i]))
+    waiting: dict[str, list[int]] = defaultdict(list)       # order -> the lines that still look for a piece
+
+    def fits(i: int, p: Piece) -> bool:
+        r = returns[i]
+        return got[i] < r.qty and not p.used and not (r.since and (p.day is None or p.day <= r.since))
+
+    def give(i: int, p: Piece) -> None:
+        p.used, returns[i].booked, got[i] = True, p.day, got[i] + 1
+
+    for same in (True, False):
+        for i in turn:
+            for awb in filter(None, (returns[i].return_awb, returns[i].forward_awb)):
+                for p in reg.by_awb.get(awb, ()):
+                    known[i] = True
+                    if fits(i, p) and (not same or returns[i].is_sku(p.sku)):
+                        give(i, p)
+    for i in turn:
+        if returns[i].order:
+            key = order_key(returns[i].order)
+            known[i] |= any(returns[i].is_sku(p.sku) for p in reg.by_order.get(key, ()))
+            if got[i] < returns[i].qty:
+                waiting[key].append(i)
+
+    def far(i: int, p: Piece) -> tuple[int, int, int]:
+        day, back = p.batch or p.day, returns[i].delivered
+        gap = (day - back).days if day and back else None
+        return rank(returns[i]), 1 if gap is None else 0 if gap >= AROUND[0] else 2, abs(gap or 0)
+
+    for order, lines in waiting.items():
+        for p in sorted(reg.by_order.get(order, ()), key=lambda p: p.day or date.max):
+            able = [i for i in lines if returns[i].is_sku(p.sku) and fits(i, p)]
+            if able:
+                give(min(able, key=lambda i: far(i, p)), p)
+    return list(zip(got, known, strict=True))
 
 
 def match(returns: list[Return], reg: Register, today: date, grace: int) -> None:
     """Sets status and missing on every return. The ones a master already found take their pieces first."""
-    for r in sorted(returns, key=lambda r: (not r.received, r.delivered or date.max)):
-        got, known = take(r, reg)
+    turn = sorted(returns, key=lambda r: (not r.received, r.delivered or date.max))
+    for r, (got, known) in zip(turn, assign(turn, reg, lambda r: not r.received), strict=True):
         r.missing = 0
         if r.received or got >= r.qty:
             r.status = RECEIVED
@@ -182,17 +222,19 @@ def match(returns: list[Return], reg: Register, today: date, grace: int) -> None
 
 
 def without_id(returns: list[Return], reg: Register) -> int:
-    """After OMSGuru was asked: the returns a piece booked with no order id and no AWB could be. One OMSGuru received is that piece, so
-    there is nothing left to book; one still called missing is TO CHECK, with that piece's day in its note. One with a ticket stays as it
-    is: its claim is at the portal. Returns how many pieces are to check for it."""
+    """After OMSGuru was asked: the returns a piece booked with no order id and no AWB, or for the order under another SKU, could be
+    (Register.could_be). One OMSGuru received is that piece, so there is nothing left to book; one still called missing is TO CHECK, with
+    that piece in its note. One with a ticket stays as it is: its claim is at the portal. Returns how many pieces are to check for it."""
     n = 0
     ask = [r for r in returns if r.status == OMS_ONLY or r.status in (MISSING, SHORT) and not r.ticket]
     for r in sorted(ask, key=lambda r: (r.status != OMS_ONLY, r.delivered or date.max)):
-        piece = reg.could_be([r.sku], r.delivered)
+        piece = reg.could_be([r.sku, r.ours], r.delivered, r.order)
         if piece and r.status == OMS_ONLY:
             r.status, r.missing, r.booked = RECEIVED, 0, piece.day
         elif piece:
-            r.status, r.note = CHECK, f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
+            r.status, r.note = CHECK, (f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
+                                       if r.is_sku(piece.sku) else
+                                       f"This order's piece was booked in on {piece.day:%d-%m-%Y} as {piece.sku}: is it this one?")
             n += r.missing
     return n
 

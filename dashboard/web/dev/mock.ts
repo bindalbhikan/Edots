@@ -223,7 +223,9 @@ export function numbers(now = Date.now()): Numbers {
       missing: row(209, (i) => ({ awb: awb(900 + i), code: codes[i % 5 > 2 ? 0 : i % 3], date: day(i % 2), packed_by: i === 40 ? '' : packers[i % 7 > 4 ? 0 : i % 3], skus: i % 11 ? `KS-${1200 + i}-RED-M` : `KS-${1200 + i}-RED-M, KT-${800 + i}-BLU-XL` })) },
     ajio_tat: { published_at: published, lookup_errors: 0, days: tat, couriers: [['Courier A', 1430, 1407, 2, 0, 21], ['Courier B', 388, 371, 4, 1, 12], ['Courier C', 96, 92, 1, 0, 3], ['Courier D', 8, 8, 0, 0, 0]].map(([courier, orders, done, pend, due, proc]) => ({ courier: String(courier), orders: Number(orders), done: Number(done), pend: Number(pend), due: Number(due), proc: Number(proc) })),
       pickup_pending: row(7, (i) => ({ awb: awb(4000 + i), courier: `Courier ${'ABC'[i % 3]}`, ready: i % 6 ? day(1 + (i % 4)) : null, over: i < 6 })) },
-    ajio_spf: { date: day(0), dry: true, open: 779, open_with_ticket: 223, returns: 7303, received: 6524, open_by_age: [{ age: '0-30', count: 419, value: 153_834 }, { age: '31-60', count: 28, value: 11_020 }, { age: '61-90', count: 66, value: 27_440 }, { age: '90+', count: 196, value: 88_310 }], pickup: { tracked: 493, 'PICKED UP': 443, 'NOT PICKED UP': 34, 'PICKUP CANCELLED': 147, 'PICKUP FAILED': 29, 'NO TRACKING': 21 },
+    ajio_spf: { date: day(0), dry: true, open: 512, open_with_ticket: 151, returns: 7303, received: 6524,
+      stand: { not_here: { count: 161, value: 72_410, with_ticket: 151 }, on_way: { count: 351, value: 129_800, with_ticket: 0 }, settled: { count: 201, value: 77_120, with_ticket: 98 }, called_off: { count: 66, value: 20_340, with_ticket: 0 } },
+      open_by_age: [{ age: '0-30', count: 340, value: 126_834, not_here: 2 }, { age: '31-60', count: 14, value: 5_020, not_here: 6 }, { age: '61-90', count: 39, value: 16_440, not_here: 34 }, { age: '90+', count: 119, value: 53_916, not_here: 119 }], pickup: { 'PICKED UP': 443, 'NOT PICKED UP': 34, 'PICKUP CANCELLED': 5, 'PICKUP FAILED': 9, 'NO TRACKING': 21 },
       raised: row(7, (i) => ({ return_order: `TESTR${1001 + i}`, type: i % 3 ? 'NOT DELIVERED RETURNS' : 'DELIVERY DISPUTE RETURNS', amount: 899 + i * 120, result: i === 6 ? 'skipped' : 'dry-run', reason: i % 3 ? 'In transit for 41 days, the courier shows no movement' : 'Shown as delivered, not received at the warehouse' })), replies: [], soon: { dispute: 0, transit: 5 },
       errors: ['Drive master: <HttpError 500 when requesting https://example.test/upload returned "Internal Error">', 'SRM statement: ReadTimeout after 60 s, the last saved one is 3 days old and was not used for this run', 'Courier pickup check: 21 numbers without an answer'], published_at: published },
     myntra_spf: { day: day(0), accounts: { MAIN: account(31_856, true), DBCC: account(18_787, false), FMCC: account(3_752, false), EXIM: account(0, false) }, published_at: published,
@@ -261,7 +263,6 @@ export function numbers(now = Date.now()): Numbers {
       ],
       standing: [
         { portal: 'FLIPKART', account: '', measure: 'Seller tier', value: 'silver', day: day(0), before: 'gold', before_day: day(7), worse: true, tier: true },
-        { portal: 'AJIO', account: '', measure: 'Score', value: '82', day: day(0), before: '85', before_day: day(7), worse: true, tier: false },
         { portal: 'MYNTRA', account: 'MAIN', measure: 'Returns %', value: '21.4', day: day(0), before: '22.1', before_day: day(7), worse: false, tier: false },
         { portal: 'MYNTRA', account: 'DBCC', measure: 'Orders fulfilled %', value: '97.0', day: day(0), before: null, before_day: null, worse: false, tier: false },
       ],

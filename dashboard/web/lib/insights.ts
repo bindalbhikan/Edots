@@ -38,8 +38,8 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
 
   const claims = Object.values(n.myntra_spf?.accounts || {}), now = claims.length ? allAccounts(claims).claims.ELIGIBLE : undefined;
   if (now?.count) add('look', 'myntra-claim', `${plural(now.count, 'Myntra return')} can be claimed now`, worth(now) === '—' ? 'Their order value is not known yet.' : `${worth(now)} order value.`, '/myntra/claims');
-  const old = n.ajio_spf?.open_by_age?.find((a) => /90\+/.test(a.age));
-  if (old?.count) add('look', 'ajio-old', `${plural(old.count, 'AJIO return')} open for more than 90 days`, `${rupees(old.value)} invoice value.`, '/ajio/claims');
+  const lost = n.ajio_spf?.stand?.not_here;
+  if (lost?.count) add('look', 'ajio-lost', `${plural(lost.count, 'AJIO return')} delivered per AJIO, not received by the warehouse`, `${rupees(lost.value)} invoice value. ${num(lost.count - lost.with_ticket)} without a ticket.`, '/ajio/claims');
 
   if (n.sale?.days?.length) {
     const month = n.sale.days.filter((d) => sameMonth(d.date, n.sale!.day)), upto = Number(month.at(-1)?.date.slice(8) || 0), past = monthBefore(n.sale.day);

@@ -42,6 +42,22 @@ def test_a_return_is_found_by_its_return_awb_its_forward_awb_or_its_order_with_t
     assert matched([ret()], ((), OD, "KS-1-L", 1, OLD)) == [(recon.MISSING, 1)]          # another size of the order
 
 
+def test_a_replacements_piece_is_not_the_piece_it_replaced():
+    """Flipkart's replacement is a second line of the same order and SKU: each comes back with its own AWB."""
+    first, second = ret(return_id="R1", return_awb="A1"), ret(return_id="R2", return_awb="A2", delivered=D(2026, 12, 10))
+    assert matched([first, second], (("A2",), OD, "KS-1-M", 1, D(2026, 12, 11))) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+    # booked with the order id and no AWB we know: the one that came back nearest before it
+    pieces = [((), OD, "KS-1-M", 1, day) for day in (D(2026, 12, 2), D(2026, 12, 11))]
+    assert matched([ret(return_id="R1"), ret(return_id="R2", delivered=D(2026, 12, 10))], pieces[1]) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+    assert matched([ret(return_id="R2", delivered=D(2026, 12, 10)), ret(return_id="R1")], pieces[0]) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+    assert matched([ret(return_id="R1"), ret(return_id="R2", delivered=D(2026, 12, 10))], *pieces) == [(recon.RECEIVED, 0)] * 2
+
+
+def test_an_awb_with_two_items_gives_each_line_its_own_sku_first():
+    two = [ret(return_id="R1", sku="FSH-KS-1-L"), ret(return_id="R2")]
+    assert matched(two, (("AWB1",), "", "KS-1-M", 1, OLD)) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+
+
 def test_status_of_a_return_with_no_grn():
     assert matched([ret()]) == [(recon.MISSING, 1)]
     assert matched([ret(delivered=TODAY - timedelta(days=3))]) == [(recon.WAITING, 1)]
@@ -216,3 +232,32 @@ def test_the_register_needs_its_columns(tmp_path):
     assert first == D(2026, 11, 2) and len(reg.by_awb["B1"]) == 2 and tables.sheet_names(path) == [SHEET]
     with pytest.raises(RuntimeError, match="columns missing"):
         sources.grn_register(write_sheets(tmp_path / "bad.xlsx", [(SHEET, head[:5], [["2026-11-02", "F1", "B1", OD, "KS-1-M"]])]))
+
+
+def test_a_piece_is_found_by_our_own_sku_and_one_booked_under_another_is_a_question():
+    """The ERP books by MasterSheet's MASTER SKU: a design listed again as KS-9 is KS-1 there."""
+    def seen(one, *pieces):
+        reg = Register()
+        for ids, sku, day in pieces:
+            reg.add((), ids, sku, 1, day)
+        recon.match([one], reg, TODAY, 3)
+        recon.without_id([one], reg)
+        return one.status
+    came = OLD + timedelta(days=1)
+    again = dict(sku="FSH-KS-9-M", return_awb="AWB9")
+    assert seen(ret(**again), (OD, "KS-1-M", came)) == recon.CHECK                         # another SKU of the order: is it this one?
+    assert seen(ret(**again, ours="KS-1-M"), (OD, "KS-1-M", came)) == recon.RECEIVED
+    assert seen(ret(**again, ours="KS-1-M"), ("", "KS-1-M", came)) == recon.CHECK          # booked with no id
+    assert seen(ret(**again), (OD, "KS-1-M", OLD - timedelta(days=5))) == recon.MISSING    # it came before this return did
+    one, other = ret(**again), ret(return_id="R2", return_awb="AWB8", sku="FSH-KS-1-M")
+    reg = Register()
+    reg.add((), OD, "KS-1-M", 1, came)
+    recon.match([one, other], reg, TODAY, 3)
+    recon.without_id([one, other], reg)
+    assert (one.status, other.status) == (recon.MISSING, recon.RECEIVED)                   # the order's piece is the other return's
+
+
+def test_flipkart_reads_our_sku_and_the_value_by_it(monkeypatch):
+    monkeypatch.setattr(sources, "read_excel_text", lambda f, sheet: pl.DataFrame([FK]))
+    [r], _ = sources.flipkart(["f"], {("OD1000000000000001", "KS-7-M"): 500.0}, {"FSH-KS-1-M": "KS-7-M"})
+    assert (r.ours, r.value) == ("KS-7-M", 500.0)

@@ -132,6 +132,12 @@ def test_ajio_sale_is_what_was_shipped_on_the_months_invoices():
     assert any("1 invoices of the month with nothing shipped" in n for n in m.notes)
 
 
+def test_an_ajio_invoice_shipped_after_the_months_report_was_saved_is_a_sale():
+    m = month(table("ajio orders", [aj("A1", "2026-11-01", 100, 1), aj("A2", "2026-11-30", 200, 0)]), table("ajio orders", [aj("A2", "2026-11-30", 200, 1)]),
+              table("ajio returns", [cn("C1", "2026-11-20", 40)]))
+    assert net(m, "AJIO")[SALE] == 300
+
+
 def test_ajio_return_goes_by_the_credit_notes_day_over_every_report():
     old = [cn("", "", 40), cn("C2", "2026-11-02", 60, "R2"), cn("C0", "2026-10-30", 10, "R0")]              # R1 has no credit note yet in the older report
     new = [cn("C1", "2026-11-20", 40), cn("C2", "2026-11-02", 60, "R2"), cn("C9", "2026-12-01", 99, "R9")]
@@ -225,6 +231,8 @@ def test_the_files_of_the_month_from_drive_oldest_first(monkeypatch, tmp_path):
     names = [p.name for p in f.paths]
     assert names[:2] == ["a.csv", "b.csv"] and names.index("AJIO ORDER REPORT OCT-26.xlsx") < names.index("AJIO ORDER REPORT NOV-26.xlsx")
     assert names.index("AJIO RETURN REPORT OCT-26.xlsx") < names.index("older") < names.index("new")
+    # the morning's order reports too, after the month's own: an invoice can ship after that one was saved
+    assert names.count("new") == 2 and names.index("AJIO ORDER REPORT NOV-26.xlsx") < names.index("new")
     assert sorted(sjit.got) == [f"2026-{d}_x_STN_Movement.zip" for d in ("12-01", "12-03", "12-05")] and f.sjit_made == date(2026, 12, 5)
     assert f.folder == "NOV-26" and f.by_hand == ["a.csv", "b.csv"]
     assert f.gaps == {"FLIPKART": ["FLIPKART SALES REPORT NOV-26"], "AJIO": ["AJIO returns created 01 Nov to 01 Nov"]}      # October's return report is there

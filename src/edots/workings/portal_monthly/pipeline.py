@@ -162,6 +162,7 @@ def flipkart_report(report: str, first: date, last: date, dest: Path) -> Path:
         end = flipkart_orders_end(path)
         if end and end < last:
             flipkart_orders_in_parts(fk, first, last, dest, path)
+        flipkart_orders_with_daily(first, last, dest, path)
     return path
 
 
@@ -208,6 +209,33 @@ def flipkart_orders_in_parts(fk, first: date, last: date, dest: Path, path: Path
     merged = merge_order_parts(book["Orders"], frames, first, last)
     log.info("Flipkart Orders %s..%s: month file %d lines, in parts %d", first, last, book["Orders"].height, merged.height)
     book["Orders"] = merged
+    write_sheets(path, [(s, df.columns, df.rows()) for s, df in book.items()], bold_header=True)
+
+
+def flipkart_orders_with_daily(first: date, last: date, dest: Path, path: Path) -> None:
+    """The lines of the month that the 9 AM batch's newest Orders file (60 days) holds, put into the month's file: its line wins, being
+    newer. The month's own file can miss orders in the middle of a day it does have (25 Dec 2026: Oct-26 made again on 16 Nov had 69
+    orders of 26 to 31 Oct too few, Nov-26 31). Without the batch's file the month's stays as it came."""
+    import polars as pl
+
+    from ..core import daily_reports
+    from ..core.tables import read_excel_text, sheet_names
+    from ..core.xlsx import write_sheets
+    try:
+        saved = daily_reports.latest("FLIPKART", "orders", dest)
+        daily = read_excel_text(saved.path, "Orders") if saved else None
+    except Exception as exc:  # noqa: BLE001 - the month's own file still counts
+        log.warning("Flipkart Orders: the daily report not read (%s)", exc)
+        return
+    if daily is None:
+        return
+    book = {s: read_excel_text(path, s) for s in sheet_names(path)}
+    month = book["Orders"]
+    newer = daily.filter(_order_day(pl.col("order_date")).is_between(first, last))
+    book["Orders"] = pl.concat([month.join(newer, on="order_item_id", how="anti", maintain_order="left"), newer], how="diagonal_relaxed").sort(
+        "order_date", maintain_order=True)
+    log.info("Flipkart Orders %s..%s: month file %d lines, the daily report holds %d of the month, together %d", first, last, month.height,
+             newer.height, book["Orders"].height)
     write_sheets(path, [(s, df.columns, df.rows()) for s, df in book.items()], bold_header=True)
 
 

@@ -227,11 +227,10 @@ class AjioClient:
         return r.content
 
 
-    # ------------------------------------------------------------ announcements and score
-    def _result(self, path: str, what: str, headers: dict | None = None, **params):
+    # ------------------------------------------------------------ announcements
+    def _result(self, path: str, what: str, **params):
         """`result` of a read-only call of the portal's own pages."""
-        r = self._req("GET", path, params=params, headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO",
-                                                           **(headers or {})})
+        r = self._req("GET", path, params=params, headers={"Accept": "application/json, text/plain, */*", "X-Tenant": "AJIO"})
         if r.status_code != 200:
             raise AjioError(f"AJIO {what}: HTTP {r.status_code} {r.text[:200]}")
         body = http.json_of(r)
@@ -239,30 +238,33 @@ class AjioClient:
             raise AjioError(f"AJIO {what}: the answer has no result")
         return body["result"]
 
+    def profile(self) -> dict:
+        """The seller's AJIO profile: id, defaultMargins (category), vendorBusinessDetails (businessModel)."""
+        sellers = self._result("/malekith/nickfury/v1/sellers/profiles", "seller profile").get("sellers") or []
+        if not sellers:
+            raise AjioError("AJIO seller profile: the answer has no seller")
+        return next((s for s in sellers if str((s.get("additionalInfo") or {}).get("tenant") or "").upper() == "AJIO"), sellers[0])
+
     def announcements(self, size: int = 12, pages: int = 10) -> list[dict]:
         """The seller's "AJIO Announcement" page, newest first, `size` x `pages` at the most: id, subject, shortDesc (HTML),
         fromDate. AJIO addresses them by the categories in the seller's profile, so those are read first."""
         from ..core.shapes import AjioStory, check_rows
-        sellers = self._result("/malekith/nickfury/v1/sellers/profiles", "seller profile").get("sellers") or []
-        mine = next((s for s in sellers if str((s.get("additionalInfo") or {}).get("tenant") or "").upper() == "AJIO"),
-                    sellers[0] if sellers else {})
+        mine = self.profile()
+        models = {m for b in (mine.get("vendorBusinessDetails") or [])[:1] for m in b.get("businessModel") or []}
+        user = "B2B_AND_B2C" if {"B2B", "B2C"} <= models else "B2B" if models == {"B2B"} else "B2C"
         names = dict.fromkeys(c for m in mine.get("defaultMargins") or [] for c in m.get("category") or [])
         if not names:
             raise AjioError("AJIO seller profile: no categories, so its announcements cannot be asked for")
         out: dict[str, dict] = {}
         for page in range(pages):
-            got = check_rows(self._result("/malekith/mantis/newsfeed/v1/story", "announcements", page=page, size=size, user="B2C",
+            got = check_rows(self._result("/malekith/mantis/newsfeed/v1/story", "announcements", page=page, size=size, user=user,
                                           category=",".join(names)), AjioStory, "AJIO announcement")
             fresh = {str(x["id"]): x for x in got if str(x["id"]) not in out}
             out.update(fresh)
             if len(got) < size or not fresh:
                 break
+        log.info("AJIO announcements for %s, %d categories: %d", user, len(names), len(out))
         return list(out.values())
-
-    def seller_score(self, pob: str, back: int = 1) -> dict:
-        """Dashboard > My Score of a store, for the cycle (26th to 25th) that ended `back` months ago: totalScore, and what it
-        is made of (rtsBreachPercent, pickUpBreachPercent, cancelPercent, returnPercent, aql, totalSellerOrders ...)."""
-        return self._result(f"/malekith/vision/v1/dashboard/sellerRating/{pob}/count", "seller score", {"businessModel": "B2C"}, phase=back)
 
     # ------------------------------------------------------------ listings
     def listings(self, status: str = "ACTIVE", size: int = 100) -> list[dict]:

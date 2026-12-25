@@ -3,7 +3,7 @@
 Penalties   (money.py) AJIO from its ledger up to today; Myntra from its payouts, this month up to today; Flipkart
             from the saved monthly payment report, and this month's fines from Seller Hub's own list
 Notices     what AJIO, Flipkart and Myntra (each account) announced
-Standing    AJIO: each store's score; Myntra: orders fulfilled, returns, cancellations, stars; Flipkart: seller tier, breaches, cancellations;
+Standing    Myntra: orders fulfilled, returns, cancellations, stars; Flipkart: seller tier, breaches, cancellations;
             each beside its value a week ago. Myntra styles whose star rating fell
 
 All of it is kept in AGENT WORK/PENALTIES AND NOTICES/PENALTIES AND NOTICES.xlsx, which is also what the next run
@@ -161,22 +161,13 @@ class Run:
         self.new_notices += [] if first else fresh
         log.info("%s %s: %d notices read, %d new", portal, account, len(rows), len(fresh))
 
-    def ajio_portal(self) -> None:
-        from ..portals.ajio import pob_ids, store_name
-        aj = clients.ajio()
-
-        def score():
-            pobs = pob_ids()
-            got = {pob: st.ajio_measures(aj.seller_score(pob)) for pob in pobs}
-            for pob, measures in got.items():
-                self.measures("AJIO", (store_name(pob) or pob) if len(pobs) > 1 else "", measures)
-            if not any(got.values()):
-                self.notes.append("AJIO: no store had orders in the last score cycle")
-        self.attempt("AJIO announcements", lambda: self.announced("AJIO", "", st.ajio_announcements(aj.announcements(), self.today)))
-        self.attempt("AJIO seller score", score)
+    def ajio_announcements(self) -> None:
+        self.announced("AJIO", "", st.ajio_announcements(clients.ajio().announcements(), self.today))
 
     def flipkart_portal(self) -> None:
         fk = clients.flipkart()
+        # the reading of 25 Dec 2026 still kept the "report is ready" ones
+        self.book["NOTICES"] = [r for r in self.book["NOTICES"] if not (r["PORTAL"] == "FLIPKART" and st.REPORT_READY.search(r["TITLE"]))]
 
         def fines():
             """The months whose payment report is not there yet; it takes their place when it comes."""
@@ -271,9 +262,10 @@ def open_notices(rows: list[dict], today: date) -> list[dict]:
         day = r["DATE"] or r["FIRST SEEN"]
         if (r["EXPIRES"] and r["EXPIRES"] < today) or day < today - timedelta(days=60):
             continue
-        x = out.setdefault((r["PORTAL"], r["TITLE"], day), {"portal": r["PORTAL"], "accounts": [], "date": day, "title": r["TITLE"],
+        x = out.setdefault((r["PORTAL"], r["TITLE"], r["TEXT"], day), {"portal": r["PORTAL"], "accounts": [], "date": day, "title": r["TITLE"],
                            "text": r["TEXT"], "priority": r["PRIORITY"], "expires": r["EXPIRES"], "seen": r["FIRST SEEN"]})
-        x["accounts"].append(r["ACCOUNT"])
+        if r["ACCOUNT"] not in x["accounts"]:
+            x["accounts"].append(r["ACCOUNT"])
         x["seen"] = min(x["seen"], r["FIRST SEEN"])
     return sorted(out.values(), key=lambda r: r["date"], reverse=True)
 
@@ -347,7 +339,7 @@ def run(args) -> int:
         r.attempt("AJIO charges", r.ajio)
         r.attempt("Flipkart fines", lambda: r.closed_months("FLIPKART", "", lambda p: (money.flipkart(p), "")))
         r.attempt("Flipkart Seller Hub", r.flipkart_portal)
-        r.attempt("AJIO Seller Central", r.ajio_portal)
+        r.attempt("AJIO announcements", r.ajio_announcements)
         for account in mp.ACCOUNTS:
             r.attempt(f"Myntra {account}", lambda account=account: r.myntra(account))
         r.book["STANDING"] = [x for x in r.book["STANDING"] if x["DAY"] >= today - timedelta(days=KEEP_DAYS)]

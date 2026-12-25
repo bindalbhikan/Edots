@@ -9,6 +9,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 NOTICE_COLS = ["DATE", "PORTAL", "ACCOUNT", "ID", "TITLE", "TEXT", "PRIORITY", "EXPIRES", "FIRST SEEN"]
 STANDING_COLS = ["DAY", "PORTAL", "ACCOUNT", "MEASURE", "VALUE", "BETTER"]
 RATING_COLS = ["ACCOUNT", "STYLE ID", "RATING", "RATINGS", "DAY", "RATING BEFORE", "DAY BEFORE"]
+REPORT_READY = re.compile(r"\bis generated\s*$", re.I)
 TIERS = ["wood", "bronze", "silver", "gold", "diamond", "platinum"]      # Flipkart's, lowest first
 DROP, FEW, BASE_DAYS = 0.2, 10, 30     # a style's rating fell: by this much, with this many ratings, against a month ago
 
@@ -56,22 +57,11 @@ def ajio_announcements(rows: list[dict], today: date) -> list[dict]:
 
 
 def flipkart_notifications(rows: list[dict], today: date) -> list[dict]:
-    """Flipkart's notifications (portals/flipkart.py) -> NOTICES rows; it calls its urgent ones priority 0."""
+    """Flipkart's notifications (portals/flipkart.py) -> NOTICES rows; it calls its urgent ones priority 0. "Orders is
+    generated" only says that a report we asked for is ready: left out."""
+    rows = [r for r in rows if not REPORT_READY.search(r["requestJson"].get("title") or "")]
     return [_notice("FLIPKART", r["notificationDetailId"], r["startDate"], r["requestJson"].get("title"),
                     r["requestJson"].get("notificationFragment"), "HIGH" if str(r.get("priority")) == "0" else "", today) for r in rows]
-
-
-def ajio_measures(score: dict) -> list[tuple[str, object, str]]:
-    """My Score of a store -> measures; a store without orders in the cycle has none."""
-    if not score.get("totalSellerOrders"):
-        return []
-    out = [(name, score.get(key), better) for name, key, better in
-           (("Score", "totalScore", "high"), ("Not ready to ship in time %", "rtsBreachPercent", "low"), ("Not picked up in time %", "pickUpBreachPercent", "low"),
-            ("Cancelled quantity %", "cancelPercent", "low"), ("Customer returns %", "returnPercent", "low"))]
-    out = [x for x in out if x[1] not in (None, "")]
-    if not out:
-        raise ValueError("AJIO's seller score came in another shape")
-    return out
 
 
 def merge(old: list[dict], new: list[dict]) -> tuple[list[dict], list[dict]]:

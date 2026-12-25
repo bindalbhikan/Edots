@@ -247,6 +247,7 @@ def telegram_report(book: SaleWorkbook, day: date, notes: list[str]) -> str:
         "",
         f"<b>📅 {day:%d %b}</b>",
         _sale_table(rows),
+        "<i>Cncl: cancelled pieces the ERP booked back for the day, not the portals' own count</i>",
         "",
         f"<b>🗓 {day:%B} 1-{day.day}</b>",
         _sale_table(mrows, partial),

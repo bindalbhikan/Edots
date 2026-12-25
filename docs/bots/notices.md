@@ -10,7 +10,7 @@ nothing on a portal and raises no claim.
 |---|---|---|---|
 | Penalties | SRM ledger, up to today | saved monthly payment report; this month's fines (not the charges on orders) from Seller Hub's own list | saved monthly payment reports; this month from its payouts so far |
 | Announcements | yes ("AJIO Announcement", by the categories in the seller's profile) | yes (the notification centre, priority 0 and 1) | yes |
-| Tier and rating | "My Score" of each store, of the last 26th to 25th cycle that has ended | seller tier and what it is made of | orders fulfilled, returns, cancellations; quarterly stars if the portal gives them; star rating per style |
+| Tier and rating | none: AJIO gives its seller score only to JIT sellers | seller tier and what it is made of | orders fulfilled, returns, cancellations; quarterly stars if the portal gives them; star rating per style |
 
 **Rules** (`money.py`, `standing.py`)
 
@@ -19,8 +19,9 @@ nothing on a portal and raises no claim.
   transfers are not penalties.
 * Flipkart: the Fines sheet, and the product cancellation fee of the orders.
 * Flipkart's fines not settled yet are shown only when Seller Hub's list agrees with the payment reports: every fine of the last
-  88 days that was paid has to be in it with the same amount. Else the run says so and shows none. They stand on their own day;
+  88 days that was settled (taken or given back) has to be in it with the same amount. Else the run says so and shows none. They stand on their own day;
   the month's payment report takes their place.
+* Flipkart's "... is generated" notifications (a report we asked for is ready) are left out.
 * A portal's announcements are not called new at its first reading.
 * Myntra: non-order deductions other than SPF and FM reimbursements. `SplitNOD...` lines carry no reason: they are
   "Unexplained deduction", listed apart and outside the penalty totals.
@@ -43,5 +44,7 @@ month's file that fails is now named and the other months are still read.
 
 **AJIO and Flipkart notices** (25 Dec 2026): the calls come from the endpoint maps the owner gave and the portals' own page scripts.
 Only the reading calls are used; the ones that mark a notification as read or edit a story are never called.
+
+AJIO's announcement page was empty for our categories that day; the call itself works.
 
 **Open**: Meesho has notices and penalties too, but eDots has no Meesho login (it is reached only through OMSGuru).

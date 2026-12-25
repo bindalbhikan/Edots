@@ -27,7 +27,7 @@ from ..return_recon import recon as returns
 from ..return_recon import sources as return_sources
 from ..return_recon.pipeline import FILE as RECON
 from ..return_recon.pipeline import FOLDER as RECON_FOLDER
-from .rows import LOOK
+from .rows import LOOK, WAITING
 
 log = logging.getLogger("bindal.orders_master")
 
@@ -49,7 +49,7 @@ class Ours:
     register: returns.Register | None = None
     first_grn: date | None = None
     tickets: pl.DataFrame | None = None                 # TICKET MASTER: ORDER, TICKET, TICKET STATUS, RAISED
-    looked: dict[tuple[str, str], bool] = field(default_factory=dict)   # the return reconciliation's open rows: (order, SKU) -> received
+    looked: dict[tuple[str, str], dict[str, bool]] = field(default_factory=dict)  # the return reconciliation's open rows: (order, SKU) -> AWB -> received
 
 
 MASTER_SCHEMA = {"KEY": pl.Utf8, "BACK": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "OPENS": pl.Date, "LAST": pl.Date,
@@ -137,7 +137,20 @@ def ajio(first: date, today: date, dest: Path, notes: list[str], master: pl.Data
         stale = True
         log.exception("AJIO: the days after the saved months not read")
         notes.append(f"AJIO: only the saved months, orders to {last_saved(files, 'ORDER')} ({why(exc)})")
-    return Lines(report.build_ajio(by_place(use), master, {}, start, all_returns=True).raw, stale=stale)
+    return Lines(picked_up(report.build_ajio(by_place(use), master, {}, start, all_returns=True).raw, dest, notes), stale=stale)
+
+
+def picked_up(raw: pl.DataFrame, dest: Path, notes: list[str]) -> pl.DataFrame:
+    """AJIO's lines with the pickup day of the courier's own scans (AJIO TAT master) where AJIO's order report has none."""
+    from ..order_recon.sources import ajio_pickups
+    try:
+        days = ajio_pickups(dest)
+    except Exception as exc:  # noqa: BLE001 - AJIO's own pickup times still count
+        log.exception("AJIO TAT master not read")
+        notes.append(f"AJIO TAT master not read ({why(exc)}): a picked up parcel AJIO gives no pickup time for may be called {WAITING}")
+        return raw
+    scanned = pl.col("FWD AWB").replace_strict(days, default=None, return_dtype=pl.Date).cast(pl.Datetime("us"))
+    return raw.with_columns(pl.coalesce("PICKUP DATE", scanned).alias("PICKUP DATE"))
 
 
 LINES: dict[str, Callable[[date, date, Path, list[str], pl.DataFrame], Lines]] = {"MYNTRA": myntra, "FLIPKART": flipkart, "AJIO": ajio}
@@ -203,14 +216,15 @@ def register(dest: Path) -> tuple[returns.Register, date]:
     return return_sources.grn_register(path)
 
 
-def looked(portal: str, path: Path) -> dict[tuple[str, str], bool]:
-    """(order, SKU) of the portal's open returns the return reconciliation asked OMSGuru about (rows.LOOK)."""
+def looked(portal: str, path: Path) -> dict[tuple[str, str], dict[str, bool]]:
+    """(order, SKU) and return AWB of the portal's open returns the return reconciliation asked OMSGuru about (rows.LOOK)."""
     from ..core.tables import read_excel_text, sheet_names
     have, out = sheet_names(path), {}
     for sheet, received in LOOK.items():
         for d in read_excel_text(path, sheet).iter_rows(named=True) if sheet in have else ():
             if str(d.get("PORTAL") or "").upper().startswith(portal) and d.get("ORDER ID"):
-                out[returns.order_key(d["ORDER ID"]), str(d.get("SKU") or "").upper()] = received
+                key = returns.order_key(d["ORDER ID"]), str(d.get("SKU") or "").upper()
+                out.setdefault(key, {})[returns.clean_awb(d.get("RETURN AWB"))] = received
     return out
 
 

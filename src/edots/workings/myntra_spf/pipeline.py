@@ -351,7 +351,8 @@ def master_stats(path: Path, today: date, months: int = 6) -> dict:
     """Dashboard numbers of the master (SJIT / FBM rows only counted as not_worked), per account
     and in total: final status, where the
     received ones were found, claim status with order value, open returns by age, and returns
-    per month (last `months`). Same rules as the master's own formulas."""
+    per month (last `months`). Same rules as the master's own formulas. An account with no row in the master is
+    left out: nothing is known of its returns here, and 0 would say there are none."""
     from openpyxl import load_workbook
     from .engine import master_rows
     wb = load_workbook(path, read_only=True)
@@ -397,7 +398,8 @@ def master_stats(path: Path, today: date, months: int = 6) -> dict:
         for b in a["open_age"].values():
             b["value"] = round(b["value"])
         a["months"] = [{"month": k, **v} for k, v in sorted(a["months"].items())]
-        out[name] = a
+        if a["rows"] or a.get("not_worked"):
+            out[name] = a
     return out
 
 
@@ -803,7 +805,8 @@ def _run(args) -> int:
     except Exception:  # noqa: BLE001 - the master is out; the dashboard only misses details
         log.exception("Master numbers for the dashboard failed")
         accounts = {}
-    dashboard.publish("myntra_spf", {"day": today, "notes": notes, "accounts": accounts})
+    dashboard.publish("myntra_spf", {"day": today, "notes": notes, "accounts": accounts,
+                                     "left_out": [a for a in ACCOUNTS if accounts and a not in accounts]})
     return 0
 
 

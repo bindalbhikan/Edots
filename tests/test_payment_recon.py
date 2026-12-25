@@ -219,7 +219,9 @@ def test_ajio_tds_kept_on_the_g4_is_no_problem():
 def test_ajio_no_invoice_value_is_not_known_never_should_get_0():
     rec = recon.reconcile("AJIO", _ajio([{"CUST ORDER NO": "novalue", "INVOICE VALUE": 0.0, "INVOICE PAID": 400.0}]), TODAY)
     assert rec.lines["SHOULD GET"].to_list() == [None] and not rec.problems.height and rec.no_value == 1
-    assert recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")["SHOULD GET"].item() == 0
+    total = recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")
+    assert total["SHOULD GET"].item() is None and total["ORDERS"].item() == 1       # nothing known is empty, not 0
+    assert total["NOT DISPATCHED"].item() is None        # AJIO fills the shipment date with the label: not known here
 
 
 def test_ajio_delivered_line_with_its_money_taken_back_for_a_return_is_a_return():

@@ -131,6 +131,24 @@ def is_cancelled(row: dict) -> bool:
     return "CANCEL" in txt(row.get("3PL Delivery Status")).upper()
 
 
+NOT_HERE, ON_WAY, SETTLED, CALLED_OFF = "not_here", "on_way", "settled", "called_off"
+
+
+def where(row: dict) -> str:
+    """Where a return that the warehouse has not received stands. Only the first two are open.
+    NOT_HERE    AJIO says it was delivered to us (the RETURN DELIVERED sheet): the ones to claim
+    SETTLED     AJIO paid the sale and took nothing back (the master's "Payment Done"): the return never happened
+    CALLED_OFF  the return or its pickup was cancelled: no parcel comes
+    ON_WAY      every other one"""
+    if delivered_on(row):
+        return NOT_HERE
+    if amount(row.get("G4 PAYMENT")) and not amount(row.get("IC REVERSE")):
+        return SETTLED
+    if is_cancelled(row) or txt(row.get("COURIER PICKUP")) == "PICKUP CANCELLED":
+        return CALLED_OFF
+    return ON_WAY
+
+
 def decide(row: dict, today: date, rules: Rules, accepted: bool = False) -> tuple[str, str, int] | None:
     """(sub issue type, reason, age in days) when this row needs a ticket now. Only a return whose
     credit note is still pending; accepted=True: only one whose credit note AJIO accepted (the
