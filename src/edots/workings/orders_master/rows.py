@@ -323,25 +323,25 @@ def with_tickets(d: pl.DataFrame, portal: str, masters: pl.DataFrame | None, tic
 
 def with_claims(d: pl.DataFrame, portal: str, today: date) -> pl.DataFrame:
     """CLAIM FOR, its amount, last day and window, and what became of it. A payment claim is the reconciliation's; a return not received is
-    claimed within the SPF master's days (Myntra), or the claim days after the settlement that took the money back (Flipkart). AJIO
-    has no last day known to us."""
+    claimed within the SPF bot's days (Myntra, AJIO), or the claim days after the settlement that took the money back (Flipkart). AJIO
+    has no last day we know of for a payment claim, or for a return it delivered back."""
     lost = pl.col("OUR STATUS").str.ends_with(NOT_RECEIVED)
     money = pl.col("CLAIM AMOUNT").is_not_null()
     window = recon.claim_days(portal)
     settled = pl.when(pl.col("TAKEN BACK") < -recon.TOLERANCE).then(pl.col("PAY DATE") + pl.duration(days=window or 0)).cast(pl.Date)
-    last = pl.col("LAST") if portal == "MYNTRA" else settled if window else pl.lit(None, dtype=pl.Date)
+    last = pl.col("LAST") if portal in ("MYNTRA", "AJIO") else settled if window else pl.lit(None, dtype=pl.Date)
     day = pl.lit(today)
     d = d.with_columns(
         pl.when(lost).then("OUR STATUS").when(money).then(pl.col("PROBLEM").str.to_uppercase()).otherwise(pl.lit("")).alias("CLAIM FOR"),
         # a lost piece: what the portal took back for it, else nothing is known to be owed yet
         pl.when(lost).then(pl.when(pl.col("TAKEN BACK") < -recon.TOLERANCE).then(-pl.col("TAKEN BACK"))).when(money).then("CLAIM AMOUNT").alias("CLAIM AMOUNT"),
         pl.when(lost).then(last).when(money).then("LAST DATE").alias("CLAIM LAST DATE"),
-        pl.when(lost & (portal == "MYNTRA")).then("OPENS").alias("_OPENS"))
+        pl.when(lost & pl.lit(portal != "FLIPKART")).then("OPENS").alias("_OPENS"))
     state = pl.col("TICKET STATUS").replace_strict(TICKET_STATE, default=IN_REVIEW, return_dtype=pl.Utf8)
     wanted = pl.col("CLAIM FOR") != ""
     d = d.with_columns(
-        pl.when(~wanted | pl.lit(window is None)).then(pl.lit(""))
-          .when(pl.col("CLAIM LAST DATE").is_null()).then(pl.lit(NO_DATE))
+        pl.when(~wanted | (pl.lit(window is None) & pl.col("_OPENS").is_null())).then(pl.lit(""))
+          .when(pl.col("CLAIM LAST DATE").is_null() & pl.lit(window is not None)).then(pl.lit(NO_DATE))
           .when(pl.col("CLAIM LAST DATE") < day).then(pl.lit(OVER))
           .when(pl.col("_OPENS") > day).then(pl.lit(SOON)).otherwise(pl.lit(OPEN)).alias("CLAIM WINDOW"))
     paid = pl.col("CLAIM MONEY") > recon.TOLERANCE
@@ -406,7 +406,7 @@ def _money(name: str, where: pl.Expr | None = None) -> pl.Expr:
 
 
 def to_claim() -> pl.Expr:
-    """A claim not raised whose window is open; AJIO's has none we know of."""
+    """A claim not raised whose window is open; AJIO's payment claims have none we know of."""
     return (pl.col("CLAIM STATUS") == NOT_RAISED) & pl.col("CLAIM WINDOW").is_in([OPEN, ""])
 
 
@@ -428,9 +428,9 @@ def particulars(portal: str) -> list[tuple[str, str, pl.Expr]]:
     lost = pl.col("CLAIM FOR").str.ends_with(NOT_RECEIVED)      # the payment claims are the ones of the daily claim list
     for name, of in (("PAYMENT", to_claim() & ~lost), (NOT_RECEIVED, to_claim() & lost)):
         out += [("CLAIMS", f"TO CLAIM NOW: {name} (PIECES)", _pieces(of)), ("CLAIMS", f"TO CLAIM NOW: {name} (KNOWN AMOUNT)", _money("CLAIM AMOUNT", of))]
-    if recon.claim_days(portal) is not None:
-        out += [("CLAIMS", f"NOT RAISED: {x} (PIECES)", _pieces((claim == NOT_RAISED) & (pl.col("CLAIM WINDOW") == x))) for x in (SOON, NO_DATE)]
-        out += [("CLAIMS", "TOO LATE TO CLAIM (PIECES)", _pieces(claim == TOO_LATE)), ("CLAIMS", "TOO LATE TO CLAIM (KNOWN AMOUNT)", _money("CLAIM AMOUNT", claim == TOO_LATE))]
+    dated = recon.claim_days(portal) is not None
+    out += [("CLAIMS", f"NOT RAISED: {x} (PIECES)", _pieces((claim == NOT_RAISED) & (pl.col("CLAIM WINDOW") == x))) for x in ((SOON, NO_DATE) if dated else (SOON,))]
+    out += [("CLAIMS", "TOO LATE TO CLAIM (PIECES)", _pieces(claim == TOO_LATE)), ("CLAIMS", "TOO LATE TO CLAIM (KNOWN AMOUNT)", _money("CLAIM AMOUNT", claim == TOO_LATE))]
     out += [("CLAIMS", f"{REFUSED} (PIECES)", _pieces(claim == REFUSED))]
     if portal != "FLIPKART":                                # Flipkart's tickets are in no source of ours
         out += [("CLAIMS", "TICKETS RAISED", (pl.col("TICKET ID") != "").sum()),

@@ -160,11 +160,11 @@ def where(row: dict) -> str:
     return ON_WAY
 
 
-def never_handed_over(row: dict, today: date, days: int) -> bool:
-    """The customer asked for a return and never gave the piece: AJIO paid the sale, took nothing back, and `days` after the request
-    has neither a status nor a challan for the return. Nothing comes back and nothing is to claim."""
+def never_handed_over(row: dict, today: date) -> bool:
+    """The customer asked for a return and never gave the piece: AJIO paid the sale, took nothing back, and has neither a status nor a
+    challan for the return when the days to claim it are over (until then it is claimed: AJIO mostly takes the money back later)."""
     made = as_date(row.get("Return Created Date"))
-    return bool(made and (today - made).days > days and where(row) == SETTLED and not is_received(row) and not ticket_raised(row)
+    return bool(made and (today - made).days > Rules().transit_max and where(row) == SETTLED and not is_received(row) and not ticket_raised(row)
                 and not txt(row.get("Return Status")) and not txt(row.get("Delivery Challan No")))
 
 
