@@ -13,7 +13,7 @@ fails, since every return would look missing.
 
 | Portal | Delivered back, from | Reaches back to |
 |---|---|---|
-| Flipkart | Returns report: the 9 AM batch's 45 days and the months in PORTAL REPORTS; `completed`, not FBF | the last 3 months and this one |
+| Flipkart | Returns report: the 9 AM batch's 90 days and the months in PORTAL REPORTS; `completed`, not FBF | the last 3 months and this one |
 | Myntra MAIN, DBCC, FMCC | `MYNTRA SPF MASTER.xlsx`, what it already found included; SJIT and FBM go to Myntra's warehouses and are left out | the master |
 | Myntra EXIM | the Returns and Return Delivery jobs the 9 AM batch made on the portal | those jobs |
 | AJIO | `AJIO MASTER.xlsx`, sheet RETURN DELIVERED | the master |

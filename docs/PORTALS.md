@@ -142,7 +142,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 ## Flipkart Seller Hub — `portals/flipkart.py`
 
 * Orders report: `delivery_tracking_id` is the AWB behind a `DTr:` prefix, `order_item_id` has `OI:`; `dispatched_date` is the pickup and
-  is empty for an order cancelled before it (24 Dec 2026).
+  is empty for an order cancelled before it (24 Dec 2026). It is the number to track: when Ekart hands the parcel to another courier (55 of 836 on
+  their way, 25 Dec 2026) it is that courier's, while OMSGuru keeps Ekart's `FMPP..`, whose page ends at "Pickup From Seller".
+* `order_item_id` is the same in the Orders and the Returns report: the exact join. The order's status can stay DELIVERED or READY_TO_SHIP while its return is
+  `init`, and the pieces of one parcel can come back on numbers of their own (25 Dec 2026).
 * API discovery, 7 Nov 2026: [Seller Hub reverse-engineering notes](knowledge/flipkart-seller.md),
   [GraphQL operation inventory](knowledge/flipkart-graphql.md), and
   [official OAuth API reference](knowledge/flipkart-seller-api.md). Official report endpoints use
@@ -333,6 +336,9 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * Which courier an AWB is of (`registry.py`, checked against the couriers 25 Dec 2026): `FMP..` / `MY..` Ekart; 11 digits Blue Dart; `SF..`
   Shadowfax; `1950` + 11 digits, `284` + 11 and `5965` + 9 Delhivery; other 13-14 digits XpressBees, then Delhivery. Amazon's `37...` (12 digits,
   Cocoblu) is known to none of them.
+* The last scan of a return that did come back (about 1,100 checked, 25 Dec 2026): Ekart "Picked Up" (returns) or "Marked RTO" (RTOs) for most of them, 11 to 14
+  days before it is with us; Shadowfax "Shipment has been received."; Blue Dart "Returned To Origin At Shipper's Request", up to 20 days before. XpressBees and
+  Delhivery scan the delivery back too. So silence on a return is no proof with the first three.
 * A courier's scans are fresher than what a portal or OMSGuru shows: "is this parcel moving" is asked here (`order_recon/couriers.py`).
 
 ## Google Drive — `core/drive.py`

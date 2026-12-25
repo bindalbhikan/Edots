@@ -10,8 +10,8 @@ Three parts, side by side:
   older order month the Myntra SPF master still lacks. Its own Telegram message.
 * Flipkart: the Orders report of the days the portal sale (5:30 PM) writes, asked for once, waited for and saved
   in AGENT WORK/FLIPKART/DAILY REPORTS (`core/daily_reports.py`). Flipkart allows about 20 report requests a
-  day: this is one, and the Returns report of the last 45 days for the return reconciliation (9 PM) the second; a
-  second try of the batch asks for nothing again once a file is saved.
+  day: this is one, and the Returns reports of the last 90 days, 45 days a file, for the order and the return
+  reconciliation (11:30 AM, 9 PM) two more; a second try of the batch asks for nothing again once a file is saved.
 * AJIO: the returns (RTV) and credit note reports of the AJIO SPF master's windows and the order reports of the
   portal sale's days, saved in AGENT WORK/AJIO/DAILY REPORTS for AJIO SPF (10 AM) and the portal sale.
 
@@ -58,22 +58,38 @@ def flipkart_orders(today: date) -> str:
     return f"Flipkart Orders {first:%d %b} to {last:%d %b} saved ({saved})"
 
 
-RETURN_DAYS = 45        # the return analysis asks for as many; older returns are in PORTAL REPORTS
+RETURN_DAYS = 45        # a file; the return analysis asks for as many. Two of them: a return approved 60 days ago can still be open
 
 
 def flipkart_returns(today: date) -> str:
-    """The Flipkart Returns report of the last RETURN_DAYS days, saved for the return reconciliation (9 PM)."""
-    first, last = today - timedelta(days=RETURN_DAYS), today - timedelta(days=1)
-    words = f"Flipkart Returns {first:%d %b} to {last:%d %b}"
-    if daily_reports.have("FLIPKART", "returns", first, last):
+    """The Flipkart Returns reports of the last RETURN_DAYS days and of the RETURN_DAYS before them, saved for the return reconciliation
+    (9 PM) and the order reconciliation (11:30 AM). Without the older one a return that came back late stayed "open" as its month's file had it. The
+    older one failing leaves the newer one saved, and is raised."""
+    windows = [(today - timedelta(days=RETURN_DAYS * n), today - timedelta(days=RETURN_DAYS * (n - 1) + 1)) for n in (1, 2)]
+    words = f"Flipkart Returns {windows[1][0]:%d %b} to {windows[0][1]:%d %b}"
+    todo = [w for w in windows if not daily_reports.have("FLIPKART", "returns", *w)]
+    if not todo:
         return f"{words} already saved"
     from ..core import clients
-    name, data = clients.flipkart().report("Returns", first, last, int(num("FLIPKART_REPORT_WAIT_MINUTES", 45)))
+    client, wait = clients.flipkart(), int(num("FLIPKART_REPORT_WAIT_MINUTES", 45))
+    parts, lost = [], None
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / Path(name).name
-        path.write_bytes(data)
-        saved = daily_reports.save("FLIPKART", "returns", first, last, path)
-    return f"{words} saved ({saved})"
+        for first, last in todo:
+            try:
+                name, data = client.report("Returns", first, last, wait)
+            except Exception as exc:
+                if not parts:
+                    raise
+                log.exception("Flipkart Returns %s to %s", first, last)
+                lost = f"the returns of {first:%d %b} to {last:%d %b} not saved: {str(exc)[:150]}"
+                continue
+            path = Path(tmp) / f"{first}_{Path(name).name}"
+            path.write_bytes(data)
+            parts.append((first, last, path))
+        saved = daily_reports.save_set("FLIPKART", "returns", parts)
+    if lost:
+        raise RuntimeError(lost)
+    return f"{words} saved ({', '.join(saved)})"
 
 
 def flipkart_reports(today: date) -> str:

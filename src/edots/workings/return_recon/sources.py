@@ -3,7 +3,7 @@ and the SPF masters did that already.
 
     grn_register      every piece the warehouse booked in: the ERP's GRN lines with OMSGuru's order and return AWB, from
                       ERP TO OMSGURU RETURN.xlsx (8 PM)
-    flipkart          the Returns report: the 9 AM batch's 60 days and the months saved in PORTAL REPORTS
+    flipkart          the Returns report: the 9 AM batch's 90 days and the months saved in PORTAL REPORTS
     ajio, myntra      the SPF masters' delivered sheets, with what they already found and their tickets
     myntra_exim       the account the SPF master does not have: its returns + return delivery jobs of the 9 AM batch
     other_channels    every other OMSGuru channel (Meesho, Nykaa, Amazon, Snapdeal ...): no portal report, so OMSGuru's open
@@ -172,6 +172,15 @@ def ajio(path: Path) -> list[Return]:
     return out
 
 
+def master_rows(path: Path, sheet: str):
+    """The return lines of a sheet of MYNTRA SPF MASTER.xlsx, as dicts (its headers are below a band of totals)."""
+    rows = read_excel_text(path, sheet, header=None).iter_rows()
+    head = next((list(r) for _, r in zip(range(10), rows) if "order_line_id" in r), None)
+    if head is None:
+        raise RuntimeError(f"{path.name}: no header row on sheet {sheet}")
+    yield from (d for values in rows if (d := dict(zip(head, values))).get("order_line_id"))
+
+
 def myntra(path: Path) -> list[Return]:
     """The account sheets of MYNTRA SPF MASTER.xlsx (they hold only what Myntra marks delivered). SJIT and FBM orders go to
     Myntra's own warehouses and are left out, as in the master."""
@@ -181,14 +190,8 @@ def myntra(path: Path) -> list[Return]:
     for account in ACCOUNTS:
         if account not in have:
             continue
-        raw = read_excel_text(path, account, header=None)
-        rows = raw.iter_rows()
-        head = next((list(r) for _, r in zip(range(10), rows) if "order_line_id" in r), None)
-        if head is None:
-            raise RuntimeError(f"{path.name}: no header row on sheet {account}")
-        for values in rows:
-            d = dict(zip(head, values))
-            if not d.get("order_line_id") or not_worked(d):
+        for d in master_rows(path, account):
+            if not_worked(d):
                 continue
             state = final_status(d)
             out.append(Return(

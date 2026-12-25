@@ -166,7 +166,9 @@ export interface OrderRecon {
   late?: number | null; not_judged?: number | null;
   steps: { step: string; n: number; todo: string }[];
   channels: { channel: string; parcels: number; n: number[] }[];
-  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; courier?: string | null; scan?: string | null; new: boolean }[];
+  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; courier?: string | null; scan?: string | null;
+    /** Only where this order needs something else than its step says. */
+    todo?: string | null; new: boolean }[];
   notes: string[]; published_at?: string;
 }
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }

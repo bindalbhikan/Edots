@@ -32,16 +32,16 @@ ON_PAGE = 300                                                # rows sent to the 
 
 
 def flipkart_files(today: date, work: Path) -> list[Path]:
-    """The Returns reports, oldest first: the months saved in PORTAL REPORTS, then the 9 AM batch's file, which must be there."""
+    """The Returns reports, oldest first: the months saved in PORTAL REPORTS, then the 9 AM batch's files (90 days), which must be there."""
     from ..core import daily_reports, portal_reports
-    saved = daily_reports.latest("FLIPKART", "returns", work)
-    if saved is None or saved.last < today - timedelta(days=2):
-        raise RuntimeError("the 9 AM batch saved no Returns report" + (f" after {saved.last:%d %b}" if saved else ""))
+    saved = daily_reports.read("FLIPKART", "returns", today - timedelta(days=90), today - timedelta(days=1), work)
+    if saved.through is None or saved.through < today - timedelta(days=2):
+        raise RuntimeError("the 9 AM batch saved no Returns report" + (f" after {saved.through:%d %b}" if saved.through else ""))
     files = []
     for back in (3, 2, 1, 0):
         month = months_back(today, back)
         files += portal_reports.load("FLIPKART", month, "return", work)
-    return [*files, saved.path]
+    return [*files, *[f.path for f in reversed(saved.files)]]
 
 
 def months_back(day: date, n: int) -> date:

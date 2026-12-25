@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import tempfile
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -18,6 +19,8 @@ log = logging.getLogger("bindal.order_recon")
 
 STALE_DAYS = 3              # a report whose data ends longer ago says nothing about where a parcel is today
 MYNTRA_DAYS = 30            # the 9 AM batch's orders report; an older one would show statuses of weeks ago
+OLD_RETURNS = 10            # a Returns report saved longer ago says "init" of returns that are back by now
+OLDER_DAYS = 120            # an order from before the list stays on it this long while its return is open (claims close at 90 to 120)
 
 
 def _text(c: str) -> pl.Expr:
@@ -30,27 +33,34 @@ def _day(c: str) -> pl.Expr:
     return pl.when(d > date(2000, 1, 1)).then(d)
 
 
-def flipkart_returns(files: list[Path]) -> pl.DataFrame:
-    """The Returns reports' lines (oldest file first, a later one wins) by order and SKU: whether the return is delivered back to us, and
-    the AWB it travels on. One that was cancelled has gone=False: the piece stays with the customer."""
-    from ..business_report.flipkart import pclean
+def flipkart_returns(files: list[Path], today: date) -> pl.DataFrame:
+    """The Returns reports' items (oldest file first, a later one wins): whether the return is delivered back to us, the day it was
+    approved and the AWB it travels on. One that was cancelled has gone=False: the piece stays with the customer. A report's age is the
+    newest return completed in it: one of OLD_RETURNS days ago cannot say that a return is not back yet (p_back null)."""
     from ..core.tables import read_excel_text
-    from ..return_recon.recon import clean_awb, order_key
-    d = pl.concat([read_excel_text(f, "Returns") for f in files], how="diagonal_relaxed").unique(["return_id", "order_item_id"], keep="last", maintain_order=True)
+    from ..return_recon.recon import clean_awb
+    frames = []
+    for f in files:
+        d = read_excel_text(f, "Returns")
+        day = _text("return_completion_date")
+        made = d.select(pl.coalesce(pany_date(day).dt.date(), day.str.to_date("%d/%m/%Y", strict=False)).max()).item()
+        frames.append(d.with_columns(pl.lit(made is not None and (today - made).days <= OLD_RETURNS).alias("_new")))
+    d = pl.concat(frames, how="diagonal_relaxed").unique(["return_id", "order_item_id"], keep="last", maintain_order=True)
     status = _text("return_status").str.to_lowercase()
-    return (d.select(_text("order_item_id").map_elements(order_key, return_dtype=pl.Utf8).alias("_order"),
-                     pclean(pl.col("sku")).alias("SKU"), (status != "cancelled").alias("gone"), (status == "completed").alias("p_back"),
+    live = pl.col("gone")
+    return (d.select(_text("order_item_id").alias("_item"), (status != "cancelled").alias("gone"),
+                     pl.when(status == "completed").then(True).when(pl.col("_new")).then(False).alias("p_back"),
+                     _day("return_approval_date").alias("_approved"),
                      pl.col("reverse_logistics_tracking_id").map_elements(clean_awb, return_dtype=pl.Utf8).alias("p_return_awb"))
              # a cancelled return and the one asked for after it: the later one is what happened
-             .group_by(["_order", "SKU"], maintain_order=True).agg(pl.col("gone").any(), pl.col("p_back").any(),
-                                                                   pl.col("p_return_awb").filter(pl.col("gone") & (pl.col("p_return_awb") != "")).last()))
+             .group_by("_item", maintain_order=True).agg(live.any(), pl.col("p_back").filter(live).last(), pl.col("_approved").filter(live).last(),
+                                                         pl.col("p_return_awb").filter(live & (pl.col("p_return_awb") != "")).last()))
 
 
 def flipkart_lines(orders: pl.DataFrame, returns: pl.DataFrame | None = None) -> pl.DataFrame:
-    """The Orders report's lines the seller packs (FBF is Flipkart's own warehouse), each with its return (`flipkart_returns`). The SKU
-    is written `\"\"\"SKU:...\"\"\"` in this report and `SKU:...` in the other."""
+    """The Orders report's lines the seller packs (FBF is Flipkart's own warehouse), each with its return (`flipkart_returns`), by the
+    item id both reports write. A return in the Returns report counts whatever status the order has: it stays on DELIVERED for days."""
     from ..business_report.flipkart import pclean
-    from ..return_recon.recon import order_key
     kind = _text("fulfilment_type").str.replace_all(r"[\s_]", "").str.to_uppercase()
     status = _text("order_item_status").str.to_uppercase()
     d = orders.filter(kind != "FBF").select(
@@ -61,13 +71,14 @@ def flipkart_lines(orders: pl.DataFrame, returns: pl.DataFrame | None = None) ->
         status.alias("PORTAL STATUS"), status.is_in(["CANCELLED", "REJECTED"]).alias("p_cancelled"),
         _day("dispatched_date").alias("p_picked"), pl.lit(False).alias("p_moving"), (status == "DELIVERED").alias("p_delivered"),
         status.is_in(["RETURNED", "RETURN_REQUESTED"]).alias("p_returned"), _day("order_return_approval_date").alias("p_return_day"),
-        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"),
-        _text("order_id").map_elements(order_key, return_dtype=pl.Utf8).alias("_order"), pclean(pl.col("sku")).alias("_sku"))
+        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"), _text("order_item_id").alias("_item"))
     if returns is None:
-        returns = pl.DataFrame(schema={"_order": pl.Utf8, "SKU": pl.Utf8, "gone": pl.Boolean, "p_back": pl.Boolean, "p_return_awb": pl.Utf8})
-    d = d.join(returns.rename({"SKU": "_sku"}), on=["_order", "_sku"], how="left", maintain_order="left")
+        returns = pl.DataFrame(schema={"_item": pl.Utf8, "gone": pl.Boolean, "p_back": pl.Boolean, "_approved": pl.Date, "p_return_awb": pl.Utf8})
+    d = d.join(returns, on="_item", how="left", maintain_order="left")
     kept = ~pl.col("gone").fill_null(True)          # the return was cancelled: the customer keeps the piece
-    return d.with_columns((pl.col("p_returned") & ~kept).alias("p_returned"), (pl.col("p_delivered") | (pl.col("p_returned") & kept)).alias("p_delivered")) \
+    return d.with_columns(((pl.col("p_returned") & ~kept) | pl.col("gone").fill_null(False)).alias("p_returned"),
+                          (pl.col("p_delivered") | (pl.col("p_returned") & kept)).alias("p_delivered"),
+                          pl.coalesce("p_return_day", "_approved").alias("p_return_day")) \
             .select(list(PORTAL_SCHEMA)).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
 
 
@@ -148,7 +159,7 @@ def flipkart(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFr
     orders = one_line_per_item(read_excel_text(saved.path, "Orders"))
     try:
         from ..return_recon.pipeline import flipkart_files
-        returns = flipkart_returns(flipkart_files(last + timedelta(days=1), dest))
+        returns = flipkart_returns(flipkart_files(last + timedelta(days=1), dest), last + timedelta(days=1))
     except Exception as exc:  # noqa: BLE001 - the orders still count
         log.warning("Flipkart returns not read: %s", exc)
         notes.append(f"Flipkart returns report not read: its returns are not judged ({str(exc)[:80]})")
@@ -247,27 +258,122 @@ def portals(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFra
     return pl.concat(frames)
 
 
-def myntra_home(today: date, dest: Path, notes: list[str]) -> dict[str, set[str] | None]:
-    """The AWBs (the way out and the way back) of the parcels Myntra calls delivered back to us, by account group, as return-recon reads
-    them: its orders report is 30 days old at most, and Ekart's last scan of a return is at its own hub. None: not read."""
-    from ..return_recon import pipeline as rr, sources as rs
+@dataclass
+class Returns:
+    """What the portals' return registers know. home: account group ("MYNTRA", "MYNTRA EXIM", "AJIO") -> the AWBs of the returns nobody has
+    to look for (delivered back, booked in, paid as a claim, called off), None: not read. claims: AWB -> the SPF ticket raised for it.
+    older: the open returns of orders from before the list (PORTAL_SCHEMA)."""
+    home: dict[str, set[str] | None] = field(default_factory=dict)
+    claims: dict[str, str] = field(default_factory=dict)
+    older: pl.DataFrame = field(default_factory=lambda: pl.DataFrame(schema=PORTAL_SCHEMA))
 
-    def master() -> list:
-        file = rr.spf_master("MYNTRA SPF MASTER.xlsx")
-        path = file.download(dest / "MYNTRA SPF MASTER.xlsx")
-        rs.fresh("MYNTRA SPF MASTER.xlsx", file.meta.get("modifiedTime"), datetime.now())
-        return rs.myntra(path)
-    out: dict[str, set[str] | None] = {}
-    for name, read in (("MYNTRA", master), ("MYNTRA EXIM", lambda: rs.myntra_exim(today))):
+
+def _open_return(**more) -> dict:
+    return {**dict.fromkeys(PORTAL_SCHEMA), "AWB": "", "SKU": "", "QTY": 1.0, "ACCOUNT": "", "p_cancelled": False, "p_moving": False,
+            "p_delivered": False, "p_returned": True, "p_back": False, **more}
+
+
+def myntra_transit(path: Path) -> tuple[set[str], list[tuple[dict, str]]]:
+    """(the AWBs of the settled returns, [(open return, its ticket)]) of the SPF master's RETURN IN TRANSIT sheet: every return Myntra does
+    not call delivered back. Settled: booked in, paid or accepted as a claim, or handed over by the courier's POD."""
+    from ..core.tables import clean_id
+    from ..myntra_spf.pipeline import final_status, not_worked
+    from ..return_recon import sources as rs
+    done, still = set(), []
+    for d in rs.master_rows(path, "RETURN IN TRANSIT"):
+        if not_worked(d):
+            continue
+        out, back = (clean_id(d.get(c)).upper() for c in ("forward_tracking_number", "return_tracking_number"))
+        if final_status(d) in ("Return Received", "SPF Paid", "SPF Accepted") or str(d.get("RETURN POD") or "").strip().upper() == "YES":
+            done |= {out, back}
+            continue
+        still.append((_open_return(**{
+            "PORTAL": "MYNTRA", "ACCOUNT": str(d.get("ACCOUNT") or ""), "ORDER": str(d.get("seller_order_id") or "").strip(),
+            "PORTAL ORDER ID": str(d.get("STORE ORDER ID") or "").strip(), "AWB": out, "PORTAL STATUS": str(d.get("status") or "").strip(),
+            "p_return_day": rs.to_date(d.get("return_created_date")) or rs.to_date(d.get("order_rto_date")), "p_return_awb": back or None}),
+            clean_id(d.get("TICKET ID"))))
+    return done, still
+
+
+def ajio_transit(path: Path) -> tuple[set[str], list[tuple[dict, str]]]:
+    """The same of the AJIO SPF master's sheet; settled there also: paid with nothing taken back, or called off (`claims.where`)."""
+    from ..ajio_spf import claims
+    from ..core.tables import clean_id, read_excel_text
+    done, still = set(), []
+    for d in read_excel_text(path, "RETURN IN TRANSIT").iter_rows(named=True):
+        out, back = clean_id(d["FWD AWB"]).upper(), clean_id(d["Return AWB No"]).upper()
+        if claims.is_received(d) or claims.where(d) != claims.ON_WAY:
+            done.add(back)
+            continue
+        ticket = claims.txt(d["TICKET ID"]) if claims.has_ticket(d) else ""
+        day = pl.DataFrame({"d": [d["FWD PO Date"], d["Return Created Date"]]}, schema={"d": pl.Utf8}).select(pany_date(pl.col("d")).dt.date()).to_series()
+        still.append((_open_return(**{
+            "PORTAL": "AJIO", "ORDER": clean_id(d["FWD Seller Order ID"]), "PORTAL ORDER ID": claims.txt(d["Cust Order No"]), "AWB": out,
+            "SKU": claims.txt(d["SELLER SKU"]), "DAY": day[0], "PORTAL STATUS": claims.txt(d["Return Status"]), "p_return_day": day[1],
+            "p_return_awb": back or None, "p_return_courier": claims.txt(d["Return Carrier Name"]) or None}), ticket))
+    return done, still
+
+
+def flipkart_older(first: date, today: date, dest: Path) -> pl.DataFrame:
+    """The open returns of Flipkart's orders of the months before the list, from the order reports in PORTAL REPORTS."""
+    from ..business_report.flipkart import one_line_per_item
+    from ..core import portal_reports
+    from ..core.tables import read_excel_text
+    from ..return_recon.pipeline import flipkart_files, months_back
+    frames, month = [], date(first.year, first.month, 1)
+    while month >= months_back(today - timedelta(days=OLDER_DAYS), 0):
+        frames += [read_excel_text(f, "Orders") for f in portal_reports.load("FLIPKART", month, "sale", dest)]
+        month = months_back(month, 1)
+    if not frames:
+        raise RuntimeError("no order report of the months before")
+    lines = flipkart_lines(one_line_per_item(_concat(frames)), flipkart_returns(flipkart_files(today, dest), today))
+    return lines.filter(pl.col("p_returned") & ~pl.col("p_back"))
+
+
+def returns_known(first: date, today: date, dest: Path, notes: list[str]) -> Returns:
+    """The return registers of every portal; one that fails is named and the others still count."""
+    from ..return_recon import pipeline as rr, sources as rs
+    got, older = Returns(), []
+
+    def master(name: str) -> Path:
+        file = rr.spf_master(name)
+        path = file.download(dest / name)
+        rs.fresh(name, file.meta.get("modifiedTime"), datetime.now())
+        return path
+
+    def keep(group: str, done: set[str], still: list[tuple[dict, str]]) -> None:
+        waiting = {a for r, _ in still for a in (r["AWB"], r["p_return_awb"]) if a}         # one piece of a parcel can be back, the other not
+        got.home[group] = done - waiting - {""}
+        got.claims.update({a: t for r, t in still if t for a in (r["AWB"], r["p_return_awb"]) if a})
+        older.extend(r for r, _ in still)
+
+    def myntra_master() -> None:
+        path = master("MYNTRA SPF MASTER.xlsx")
+        done, still = myntra_transit(path)
+        keep("MYNTRA", done | {a.upper() for r in rs.myntra(path) for a in (r.forward_awb, r.return_awb) if a}, still)
+
+    def exim() -> None:
+        keep("MYNTRA EXIM", {a.upper() for r in rs.myntra_exim(today) for a in (r.forward_awb, r.return_awb) if a}, [])
+
+    def flipkart_months() -> None:
+        older.extend(flipkart_older(first, today, dest).to_dicts())
+    for name, read, lost in (("Myntra", myntra_master, "its delivered returns were not read, so its returns are not judged"),
+                             ("Myntra Exim", exim, "its delivered returns were not read, so its returns are not judged"),
+                             ("AJIO SPF master", lambda: keep("AJIO", *ajio_transit(master("AJIO MASTER.xlsx"))), "older orders' open returns are not listed"),
+                             ("Flipkart older orders", flipkart_months, "their open returns are not listed")):
         try:
-            got = read()
-            out[name] = {a.upper() for r in got for a in (r.forward_awb, r.return_awb) if a}
-            log.info("%s: %d returns delivered back", name, len(got))
-        except Exception as exc:  # noqa: BLE001 - the other account's returns still count
+            read()
+        except Exception as exc:  # noqa: BLE001 - the other registers still count
             log.exception("%s returns not read", name)
-            notes.append(f"{name.title()}: its delivered returns were not read, so its returns are not judged ({str(exc)[:80]})")
-            out[name] = None
-    return out
+            notes.append(f"{name}: {lost} ({str(exc)[:80]})")
+            if name.startswith("Myntra"):
+                got.home[name.upper()] = None
+    since = today - timedelta(days=OLDER_DAYS)
+    d = pl.DataFrame(older, schema=PORTAL_SCHEMA)
+    got.older = d.filter(pl.coalesce("DAY", "p_return_day").is_between(since, first - timedelta(days=1)) | (pl.col("DAY").is_null() & (pl.col("p_return_day") >= since)))
+    log.info("Returns known to be settled or back: %s; %d open returns of older orders; %d claims", {k: len(v) for k, v in got.home.items() if v is not None},
+             got.older.height, len(got.claims))
+    return got
 
 
 def erp_data(first: date) -> tuple[dict[str, date], set[str], set[str]]:
@@ -318,3 +424,19 @@ def return_awbs(client, rows: pl.DataFrame) -> dict[tuple[str, str], tuple[str, 
     found = {key: page for key, page in zip(asked, got) if page[0]}
     log.info("OMSGuru order pages: %d of %d returns have an AWB of their own", len(found), len(asked))
     return found
+
+
+def received(client, rows: pl.DataFrame) -> dict[str, tuple[bool | None, str]]:
+    """{ID: (whether OMSGuru booked the return in, its status there)} of the returns about to be listed: in when every piece of the parcel is;
+    None: a page was not read. An order OMSGuru does not find is not in it."""
+    from ..portals.omsguru_returns import ReturnLookup
+    asked = [{"id": r["ID"], "return_awb": (r["TRACKED"] or "").split(", ")[0], "forward_awb": r["AWB"], "order_id": r["ORDER"], "sku": sku}
+             for r in rows.iter_rows(named=True) for sku in (r["SKU"] or "").split(", ")]
+    if not asked:
+        return {}
+    found, failed = ReturnLookup(client).lookup_many(asked)
+    out: dict[str, tuple[bool | None, str]] = {}
+    for a, got in found:
+        here = got["received_row"] is not None
+        out[a["id"]] = (here and out.get(a["id"], (True, ""))[0], got["status"] or "")
+    return {**out, **{a["id"]: (None, "") for a in failed}}
