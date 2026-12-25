@@ -25,6 +25,9 @@ from ..core.drive import agent_folder, spf_master
 from ..payment_recon.report import AJIO_MASTER, SPF_MASTER, ajio_master_rows, ajio_result, line_id, myntra_master_rows
 from ..return_recon import recon as returns
 from ..return_recon import sources as return_sources
+from ..return_recon.pipeline import FILE as RECON
+from ..return_recon.pipeline import FOLDER as RECON_FOLDER
+from .rows import LOOK
 
 log = logging.getLogger("bindal.orders_master")
 
@@ -46,6 +49,7 @@ class Ours:
     register: returns.Register | None = None
     first_grn: date | None = None
     tickets: pl.DataFrame | None = None                 # TICKET MASTER: ORDER, TICKET, TICKET STATUS, RAISED
+    looked: dict[tuple[str, str], bool] = field(default_factory=dict)   # the return reconciliation's open rows: (order, SKU) -> received
 
 
 MASTER_SCHEMA = {"KEY": pl.Utf8, "BACK": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "OPENS": pl.Date, "LAST": pl.Date,
@@ -122,8 +126,10 @@ def ajio_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> l
 
 
 def ajio(first: date, today: date, dest: Path, notes: list[str], master: pl.DataFrame) -> Lines:
+    from ..portal_monthly.pipeline import ajio_ledger_again
     start = max(first, report.START["AJIO"])
     files = report.portal_files("AJIO", start, add_months(live.month_start(today), -1))
+    notes += ajio_ledger_again(files, dest)             # what was paid since the months were saved
     use, stale = list(files), False
     try:
         use += ajio_live(files, today, dest, notes)
@@ -197,6 +203,17 @@ def register(dest: Path) -> tuple[returns.Register, date]:
     return return_sources.grn_register(path)
 
 
+def looked(portal: str, path: Path) -> dict[tuple[str, str], bool]:
+    """(order, SKU) of the portal's open returns the return reconciliation asked OMSGuru about (rows.LOOK)."""
+    from ..core.tables import read_excel_text, sheet_names
+    have, out = sheet_names(path), {}
+    for sheet, received in LOOK.items():
+        for d in read_excel_text(path, sheet).iter_rows(named=True) if sheet in have else ():
+            if str(d.get("PORTAL") or "").upper().startswith(portal) and d.get("ORDER ID"):
+                out[returns.order_key(d["ORDER ID"]), str(d.get("SKU") or "").upper()] = received
+    return out
+
+
 def ours(portal: str, dest: Path, notes: list[str]) -> Ours:
     """Each source by itself: one that cannot be read is named, and nothing is called not received or without a ticket by it."""
     from ..ticket_followup.pipeline import MASTER as TICKETS
@@ -206,6 +223,13 @@ def ours(portal: str, dest: Path, notes: list[str]) -> Ours:
     except Exception as exc:  # noqa: BLE001
         log.exception("The GRN lines were not read")
         notes.append(f"The warehouse's GRN lines were not read ({why(exc)}): pieces received are known from the portal masters only")
+    try:
+        folder = agent_folder(RECON_FOLDER)
+        path = folder.download(RECON, dest / RECON) if folder else None
+        out.looked = looked(portal, path) if path else {}
+    except Exception as exc:  # noqa: BLE001
+        log.exception("%s not read", RECON)
+        notes.append(f"{RECON} not read ({why(exc)}): returns OMSGuru received that have no GRN are called not received")
     masters = {"MYNTRA": ((SPF_MASTER, SJIT_MASTER), myntra_masters), "AJIO": ((AJIO_MASTER,), ajio_masters)}.get(portal)
     if masters:
         try:

@@ -64,8 +64,8 @@ def rules(portal: str) -> list[tuple[str, str]]:
     window = rows.recon.claim_days(portal)
     out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet."),
            ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: delivered back "
-                          f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and still not booked in. Not known: older than the GRN lines we have, and no "
-                          "other source says. Piece back with us: booked in, though the portal still calls the order delivered or on its way."),
+                          f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and no booked piece can be it. Not known: a piece of its SKU was booked in with no "
+                          "order id or AWB in those days, or too many pieces of those days were, or it is older than the GRN lines we have. Piece back with us: booked in, though the portal still calls the order delivered or on its way."),
            ("PROFIT / LOSS", "Net received from the portal, less the product cost of a piece that is gone (delivered, not received or not picked up). A piece that is "
                              "back costs nothing. Empty: the money is not final yet (pending), or the style has no cost in the MasterSheet. A return of which nobody knows whether it is back counts no cost."),
            ("NET RECEIVED", "What the portal paid for the order after its fees and taxes, and after what it took back. The single fees, dates and ids of an order are in the "
@@ -97,7 +97,7 @@ def make(portal: str, years: list[int], today: date, work: Path, notes: list[str
     lines = sources.LINES[portal](date(years[0], 4, 1), today, dest, notes, master)
     ours = sources.ours(portal, dest, notes)
     d = rows.build(portal, lines.raw, today, masters=ours.masters, register=ours.register, first_grn=ours.first_grn, tickets=ours.tickets,
-                   costs=costs[0], behind=lines.behind, stale=lines.stale)
+                   costs=costs[0], behind=lines.behind, stale=lines.stale, looked=ours.looked)
     out = {}
     for year in years:
         mine = d.filter(pl.col("ORDER MONTH").is_between(date(year, 4, 1), date(year + 1, 3, 1)))

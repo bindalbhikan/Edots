@@ -3,6 +3,12 @@ the pieces the warehouse booked in (the ERP's GRN lines).
 
 A GRN piece answers one return only: an AWB with two returned pieces and one piece booked leaves one missing. A return finds its
 piece by its return AWB, its forward AWB (an RTO comes back on it), then its order with the same SKU.
+
+Some pieces are booked in with no order id and no AWB (12,542 of 40,567 GRN lines of Aug to Dec 2026; 9 of 10 in the first weeks of
+August, 1 of 20 in December). Whose piece such a one was nobody can say, so a return it could be is TO CHECK, not NOT RECEIVED: only a
+return that no booked piece can be is called not received. What it could be: the same SKU in the courier's batch of the day the return
+came back. Checked on Flipkart's returns of Nov 2026: 94 of 100 booked returns are in the batch of their own day, and 58 of 100 returns
+with no booking of their own have such a piece, against 8 of 100 of those that have one (chance).
 """
 from __future__ import annotations
 
@@ -17,11 +23,13 @@ MISSING = "NOT RECEIVED"                    # delivered per the portal, in no re
 SHORT = "FEWER PIECES BOOKED"               # its AWB / order was booked in, with fewer pieces than came back
 LOST = "LOST PER PORTAL"                    # the portal itself says it was lost on the way back
 OMS_ONLY = "IN OMSGURU, NOT IN ERP"         # someone received it in OMSGuru, the ERP has no GRN: to book, not to claim
-CHECK = "TO CHECK"                          # not known: no delivery date, or OMSGuru could not be asked
+CHECK = "TO CHECK"                          # not known: no delivery date, OMSGuru could not be asked, or a piece without an id could be it
 WAITING = "WAITING FOR GRN"                 # delivered in the last GRACE days: the GRN follows
 RECEIVED = "RECEIVED"
 CLAIMABLE = (MISSING, SHORT, LOST)          # what counts as missing
 AGES = ((7, "0-7"), (30, "8-30"), (60, "31-60"), (10**6, "over 60"))
+AROUND = (-1, 7)                            # the days from its delivery back a return's piece is booked in (99 of 100 within 3)
+UNSURE_SHARE = 0.25                         # of the pieces booked in those days, with no id: more, and the register proves nothing
 
 
 @dataclass
@@ -60,21 +68,46 @@ class Piece:
     sku: str
     day: date | None
     used: bool = False
+    batch: date | None = None               # the day the courier brought it, by the ERP's remark ("FL AJIO MEESHO RTN 19-12-2026")
 
 
 @dataclass
 class Register:
-    """The pieces the warehouse booked in, by AWB and by order."""
+    """The pieces the warehouse booked in, by AWB and by order; the ones booked with neither, by SKU."""
     by_awb: dict[str, list[Piece]] = field(default_factory=lambda: defaultdict(list))
     by_order: dict[str, list[Piece]] = field(default_factory=lambda: defaultdict(list))
+    no_id: dict[str, list[Piece]] = field(default_factory=lambda: defaultdict(list))
+    booked: dict[date, list[int]] = field(default_factory=lambda: defaultdict(lambda: [0, 0]))   # day: pieces, of them with no id
 
-    def add(self, awbs, order: str, sku: str, qty: int, day: date | None) -> None:
+    def add(self, awbs, order: str, sku: str, qty: int, day: date | None, item: str = "", batch: date | None = None) -> None:
+        """item: the ERP's item id, which holds the order id also where the ORDER ID cell is empty (a return OMSGuru did not find)."""
+        ids, orders = {clean_awb(a) for a in awbs} - {""}, {order_key(order), order_of_item(item)} - {""}
         for _ in range(qty):
-            piece = Piece(sku.upper(), day)
-            for awb in {clean_awb(a) for a in awbs} - {""}:
+            piece = Piece(sku.upper(), day, batch=batch)
+            for awb in ids:
                 self.by_awb[awb].append(piece)
-            if order_key(order):
-                self.by_order[order_key(order)].append(piece)
+            for o in orders:
+                self.by_order[o].append(piece)
+            if not ids and not orders:
+                self.no_id[piece.sku].append(piece)
+        if day:
+            self.booked[day][0] += qty
+            self.booked[day][1] += 0 if ids or orders else qty
+
+    def unsure(self, day: date) -> bool:
+        """Whether so many of the pieces booked in around that day have no id that a return of it cannot be called missing."""
+        near = [n for d, n in self.booked.items() if AROUND[0] <= (d - day).days <= AROUND[1]]
+        return sum(n[1] for n in near) > UNSURE_SHARE * max(1, sum(n[0] for n in near))
+
+    def could_be(self, skus, day: date | None) -> Piece | None:
+        """A piece booked with no id, of the return's SKU, that the courier brought on the day the portal delivered it back. It then
+        answers that return only."""
+        for sku in filter(None, (s.upper() for s in skus)) if day else ():
+            for p in [*self.no_id.get(sku, ()), *self.no_id.get(sku.partition("-")[2], ())]:
+                if not p.used and (p.batch == day if p.batch else p.day is not None and 0 <= (p.day - day).days <= grace_days()):
+                    p.used = True
+                    return p
+        return None
 
 
 def grace_days() -> int:
@@ -94,6 +127,17 @@ def order_key(value) -> str:
     text = str(value or "").strip().upper()
     m = re.fullmatch(r"(?:OD|OI:?)(\d{16})\d*", text)
     return f"OD{m.group(1)}" if m else text
+
+
+def order_of_item(item) -> str:
+    """The order id in the ERP's item id, "" when it has none: BIN-OD439375308289759100-1 (Flipkart), NAN-FN0298705075-1 (AJIO: the
+    customer's order), 1335846-7248313-6189603-1 (Myntra: the 21 digits of the store order id), 308612377975921664_1 (Meesho),
+    406-0924338-7461132-2 (Amazon)."""
+    text = str(item or "").strip().upper()
+    if m := re.fullmatch(r"(\d{7})-(\d{7})-(\d{7})-\d+(@\d+)?", text):
+        return "".join(m.groups()[:3])
+    m = re.fullmatch(r"(?:(?:BIN|NAN)-|EX-)?(OD\d{16,}|[EF][XN]\d{8,}|\d{3}-\d{7}-\d{7}|\d{15,})(@\d+)?[-_]\d+(@\d+)?", text)
+    return order_key(m.group(1)) if m else ""
 
 
 def same_sku(portal_sku: str, ours: str) -> bool:
@@ -135,6 +179,22 @@ def match(returns: list[Return], reg: Register, today: date, grace: int) -> None
             r.status = WAITING
         else:
             r.status = SHORT if known or r.since else MISSING
+
+
+def without_id(returns: list[Return], reg: Register) -> int:
+    """After OMSGuru was asked: the returns a piece booked with no order id and no AWB could be. One OMSGuru received is that piece, so
+    there is nothing left to book; one still called missing is TO CHECK, with that piece's day in its note. One with a ticket stays as it
+    is: its claim is at the portal. Returns how many pieces are to check for it."""
+    n = 0
+    ask = [r for r in returns if r.status == OMS_ONLY or r.status in (MISSING, SHORT) and not r.ticket]
+    for r in sorted(ask, key=lambda r: (r.status != OMS_ONLY, r.delivered or date.max)):
+        piece = reg.could_be([r.sku], r.delivered)
+        if piece and r.status == OMS_ONLY:
+            r.status, r.missing, r.booked = RECEIVED, 0, piece.day
+        elif piece:
+            r.status, r.note = CHECK, f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
+            n += r.missing
+    return n
 
 
 def days(r: Return, today: date) -> int | None:
