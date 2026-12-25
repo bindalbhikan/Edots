@@ -42,6 +42,22 @@ def test_a_return_is_found_by_its_return_awb_its_forward_awb_or_its_order_with_t
     assert matched([ret()], ((), OD, "KS-1-L", 1, OLD)) == [(recon.MISSING, 1)]          # another size of the order
 
 
+def test_a_replacements_piece_is_not_the_piece_it_replaced():
+    """Flipkart's replacement is a second line of the same order and SKU: each comes back with its own AWB."""
+    first, second = ret(return_id="R1", return_awb="A1"), ret(return_id="R2", return_awb="A2", delivered=D(2026, 12, 10))
+    assert matched([first, second], (("A2",), OD, "KS-1-M", 1, D(2026, 12, 11))) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+    # booked with the order id and no AWB we know: the one that came back nearest before it
+    pieces = [((), OD, "KS-1-M", 1, day) for day in (D(2026, 12, 2), D(2026, 12, 11))]
+    assert matched([ret(return_id="R1"), ret(return_id="R2", delivered=D(2026, 12, 10))], pieces[1]) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+    assert matched([ret(return_id="R2", delivered=D(2026, 12, 10)), ret(return_id="R1")], pieces[0]) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+    assert matched([ret(return_id="R1"), ret(return_id="R2", delivered=D(2026, 12, 10))], *pieces) == [(recon.RECEIVED, 0)] * 2
+
+
+def test_an_awb_with_two_items_gives_each_line_its_own_sku_first():
+    two = [ret(return_id="R1", sku="FSH-KS-1-L"), ret(return_id="R2")]
+    assert matched(two, (("AWB1",), "", "KS-1-M", 1, OLD)) == [(recon.SHORT, 1), (recon.RECEIVED, 0)]
+
+
 def test_status_of_a_return_with_no_grn():
     assert matched([ret()]) == [(recon.MISSING, 1)]
     assert matched([ret(delivered=TODAY - timedelta(days=3))]) == [(recon.WAITING, 1)]

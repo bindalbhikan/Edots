@@ -39,6 +39,11 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
+  IN TRANSIT is two things, both also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, WITH COURIER has left. Not left is, for Myntra, status
+  Packed; for Flipkart, no dispatch day; for AJIO, a status before Shipped and no pickup time in its order report or in the AJIO TAT master (its shipment
+  date is the day the label was made). A booked piece belongs to the line whose AWB it came back on; only without one does the order id with the SKU decide.
+  Flipkart's replacement is a second line of the same order and SKU, and until 25 Dec 2026 its piece could stand on the line it replaced (checked
+  on the returns of Aug to Dec 2026: none is left).
 * **NET RECEIVED of AJIO** is what AJIO cleared; an invoice posted and not paid yet stands in the SUMMARY's INVOICED BY AJIO, NOT PAID YET, and its order is
   NOT DUE YET and PENDING (`docs/bots/business-report.md`).
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
@@ -61,6 +66,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 | PORTAL REPORTS from April on | the orders, returns and settlements of the saved months, read by the business report's own builders |
 | `claims_due/sources.py` | Myntra's and Flipkart's days after them: the 9 AM batch and the portals' own settlements |
 | The 9 AM batch and the SRM ledger | the same for AJIO |
+| `AJIO_TAT_MASTER.xlsx` | the courier's pickup scan where AJIO's order report has no pickup time |
 | `ERP TO OMSGURU RETURN.xlsx`, the SPF masters, `TICKET MASTER.xlsx`, MasterSheet | received pieces, tickets, costs |
 
 ## Never shown wrong

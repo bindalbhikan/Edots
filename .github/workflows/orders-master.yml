@@ -49,6 +49,9 @@ jobs:
       # the AJIO ledger (SRM statement of accounts) of the days after the saved payment reports
       SRM_USERNAME: ${{ secrets.SRM_USERNAME }}
       SRM_PASSWORD: ${{ secrets.SRM_PASSWORD }}
+      # the AJIO TAT master: the courier's own pickup scans
+      TAT_DRIVE_FILE_ID: ${{ secrets.TAT_DRIVE_FILE_ID }}
+      TAT_DRIVE_FOLDER_ID: ${{ secrets.TAT_DRIVE_FOLDER_ID }}
       CLAIMS_DUE_WAIT_MINUTES: ${{ vars.CLAIMS_DUE_WAIT_MINUTES }}
       RETURN_RECON_GRACE_DAYS: ${{ vars.RETURN_RECON_GRACE_DAYS }}
       RETURNS_WAIT_MINUTES: ${{ vars.RETURNS_WAIT_MINUTES }}

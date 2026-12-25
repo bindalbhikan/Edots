@@ -19,7 +19,9 @@ fails, since every return would look missing.
 | AJIO | `AJIO MASTER.xlsx`, sheet RETURN DELIVERED | the master |
 | Every other OMSGuru channel (Meesho, Nykaa, Amazon, Snapdeal ...) | no portal report: OMSGuru's open returns (Return Init, Cancel Init) of the last `RETURN_RECON_ORDER_DAYS` (90) days of orders whose courier says they are back. One with no return AWB, or whose courier does not know it, is counted in a note, not guessed | 90 days |
 
-**Matching** (`recon.py`): by return AWB, then forward AWB (an RTO comes back on it), then the order with the same SKU. One booked piece answers
+**Matching** (`recon.assign`, the orders master's too): by return AWB, then forward AWB (an RTO comes back on it); once every return has the pieces of its own AWBs, by the order with
+the same SKU, to the return that came back nearest before the booking (25 Dec 2026: Flipkart's replacement is a second line of the same order and SKU, and
+its piece could be taken by the line it replaced). One booked piece answers
 one return. A Flipkart order and its items share the first 16 digits. The order id is read from the sheet's ITEM ID too (`order_of_item`, 25 Dec 2026):
 Flipkart's, Meesho's and Amazon's lines often have it only there, and until then the orders master called 236 booked Flipkart returns of Oct to Dec 2026 not received.
 
