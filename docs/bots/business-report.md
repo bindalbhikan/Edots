@@ -201,7 +201,7 @@ never stops the report.
 * **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`
   (the older one goes to the trash). Two sheets, each **a heading row and the data under it, nothing else** (owner, 12 Dec
   2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED,
-  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
+  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET; AJIO's NOT DISPATCHED is empty: AJIO fills the shipment date when the label is made, `orders-master` and `ajio-tat` know the pickup) and **PROBLEM LIST** (ORDER DATE,
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, ESTIMATED, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
 * **Claim file** (24 Dec 2026): `<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx` in the same folder, sheet **CLAIM**:
   only the lines to ask the portal for (not paid, short paid, taken back, charged too much) with LINE ID and CLAIM AMOUNT, the largest

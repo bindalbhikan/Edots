@@ -16,7 +16,7 @@ SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
                    (Flipkart: its marketplace fee, which holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS)
   RTO              the same
   Cancelled        0: nothing paid, nothing charged
-  In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order
+  In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order (AJIO: not known here)
 
 Money is due DUE_DAYS after the order date, counted to the latest payment date in the portal's payment data (not to
 today: payment reports that have not come yet would show every newer line as not paid); newer lines are NOT DUE YET
@@ -221,7 +221,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             pl.min_horizontal(posted.fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
             _day(raw, "RETURN CREATED DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
-            ((status == TRANSIT) & _col(raw, "SHIPMENT DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
+            # not known here: AJIO fills the shipment date when the label is made, and the pickup scans are the orders master's
+            pl.lit(None, dtype=pl.Boolean).alias("NOT DISPATCHED"),
             pl.when(oms.str.contains("RECEIVED") | (back_of == "Return Received")).then(True)
               .when(back_of.is_in(["", "Claim Raised"])).then(False).otherwise(None).alias("BACK"),
             (back_of == "Claim Raised").fill_null(False).alias("COVERED"),
@@ -431,7 +432,7 @@ def summary(rec: Recon) -> pl.DataFrame:
         q.filter(st == DELIVERED).sum().alias("DELIVERED"),
         q.filter(st.is_in([RETURN, RTO])).sum().alias("RETURN + RTO"),
         q.filter(st == CANCELLED).sum().alias("CANCELLED"),
-        q.filter(pl.col("NOT DISPATCHED")).sum().alias("NOT DISPATCHED"),
+        some(q.filter(pl.col("NOT DISPATCHED")).sum(), pl.col("NOT DISPATCHED").is_not_null()).alias("NOT DISPATCHED"),
         some(pl.col("SHOULD GET").filter(known).sum().round(2), known).alias("SHOULD GET"),
         some(pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2), known).alias("RECEIVED"),
         some(pl.col("DIFFERENCE").filter(known).sum().round(2), known).alias("DIFFERENCE"),
@@ -445,7 +446,7 @@ def summary(rec: Recon) -> pl.DataFrame:
     by = by.with_columns(pl.col("ORDER MONTH").cast(pl.Utf8).alias("ORDER MONTH"))
     if not by.height:
         return pl.DataFrame(schema={c: pl.Utf8 if c == "ORDER MONTH" else pl.Float64 for c in SUMMARY_COLS})
-    total = by.select(pl.lit("TOTAL").alias("ORDER MONTH"), *[pl.col(c).sum() for c in SUMMARY_COLS[1:]])
+    total = by.select(pl.lit("TOTAL").alias("ORDER MONTH"), *[pl.when(pl.col(c).is_not_null().any()).then(pl.col(c).sum()).alias(c) for c in SUMMARY_COLS[1:]])
     return pl.concat([by.select(SUMMARY_COLS), total.select(SUMMARY_COLS)], how="vertical_relaxed")
 
 
