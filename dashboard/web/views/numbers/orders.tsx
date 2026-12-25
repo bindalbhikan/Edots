@@ -1,4 +1,4 @@
-// The orders stuck between two steps on their way from the portal to the money (the working order-recon).
+// The orders stuck between two steps on their way from the portal to the customer (the working order-recon): the courier's scans decide.
 import { useState } from 'react';
 import { day, num, percent, plural, rate, when } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
@@ -18,7 +18,7 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
   return (
     <>
       <Facts label="Stuck orders in short" across={3} of={[
-        { label: 'Stuck orders', value: num(recon.stuck), note: `Orders since ${day(recon.from)}: ${plural(recon.parcels, 'parcel')} followed` },
+        { label: 'Stuck orders', value: num(recon.stuck), note: `Orders since ${day(recon.from)}: ${plural(recon.parcels, 'parcel')} followed. ${recon.late ? `${num(recon.late)} more are late but still moving` : 'A parcel the courier still moves is not stuck'}${recon.not_judged ? `; ${num(recon.not_judged)} could not be checked` : ''}` },
         { label: 'New today', value: num(recon.new), note: recon.new === null ? 'Not known' : 'Not on the list before' },
         { label: 'Most are stuck at', value: worst?.n ? worst.step : '—', note: worst?.n ? plural(worst.n, 'order') : 'Nothing is stuck' },
       ]} />
@@ -41,17 +41,17 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
           <select className="input input-small" aria-label="Stuck at" value={step} onChange={(e) => setStep(e.target.value)}><option value={ALL}>Every step</option>{used.map((i) => <option key={i} value={i}>{steps[i].step}</option>)}</select>
           {channels.length > 1 ? <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel} value={c.channel}>{calm(c.channel)}</option>)}</select> : null}
           <SearchBox label="Find an order, AWB or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <Table label="Stuck orders"><thead><tr><th>Order</th><th>AWB</th><th>SKU</th><th>Channel</th><th>Stuck at</th><th>Status</th><th className="n">Since</th><th className="n">Days</th></tr></thead>
-          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{calm(o.channel)}</td><td>{steps[o.step].step}</td><td>{o.status || '—'}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
+        <Table label="Stuck orders"><thead><tr><th>Order</th><th>AWB</th><th>SKU</th><th>Channel</th><th>Stuck at</th><th>Last word on it</th><th className="n">Since</th><th className="n">Days</th></tr></thead>
+          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{calm(o.channel)}</td><td>{steps[o.step].step}</td><td>{o.status || '—'}{o.courier ? <small className="under"> {o.courier}{o.scan ? `, last scan ${day(o.scan)}` : ', no scan yet'}</small> : null}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
       </Block>
       {recon.notes.length ? <Notes of={recon.notes} /> : null}
     </>
   );
 }
 
-/** How the orders of Myntra left: in time, late by us, or late by the courier (the working myntra-tat). */
+/** How the orders of Myntra left: in time, packed late by us, or picked up on a later day (the working myntra-tat). */
 export const MyntraCouriers = ({ t }: { t: MyntraTat }) => (
-  <Group title="Did they leave in time?" sub={`Orders of ${day(t.from)} to ${day(t.to)}`} end={<Fresh at={t.published_at} />}>
+  <Group title="Did they leave in time?" sub={`Orders of ${day(t.from)} to ${day(t.to)}. In time: packed by Myntra's cut-off and picked up on that day`} end={<Fresh at={t.published_at} />}>
     <Facts label="Myntra orders that left in time, in short" across={3} of={[
       { label: 'Left late', value: percent(rate(t.late, t.orders)), note: `${num(t.late)} of ${plural(t.orders, 'order')}` },
       { label: 'Packed late by us', value: num(t.ours) },
@@ -64,14 +64,16 @@ export const MyntraCouriers = ({ t }: { t: MyntraTat }) => (
     </Block> : null}
   </Group>
 );
-/** The same for Flipkart (the working flipkart-tat): it knows the parcels that still wait, not who was late. */
+/** The same for Flipkart (the working flipkart-tat), with the parcels that still wait. */
 export const FlipkartPickups = ({ t }: { t: FlipkartTat }) => (
-  <Group title="Did they leave in time?" sub={`As of ${when(t.at)}`} end={<Fresh at={t.published_at || t.at} />}>
+  <Group title="Did they leave in time?" sub={t.from && t.to ? `Orders due from ${day(t.from)} to ${day(t.to)}` : `As of ${when(t.at)}`} end={<Fresh at={t.published_at || t.at} />}>
     <Facts label="Flipkart orders that left in time, in short" of={[
-      { label: 'Left in time', value: percent(t.tat_pct), note: `Of ${plural(t.orders, 'order')}` },
+      // an older count held Ekart's first scan to 4 PM sharp, over every order since October: not shown as if it said this
+      t.from ? { label: 'Left on their due day', value: percent(t.tat_pct), note: `${num(t.left)} of ${plural(t.orders - (t.no_time ?? 0), 'order')}${t.no_time ? `. For ${num(t.no_time)} more the courier gave no time` : ''}` }
+        : { label: 'Left on their due day', value: '—', note: 'Known from the next run' },
+      ...(t.from ? [{ label: 'Left on a later day', value: num((t.ours ?? 0) + (t.courier ?? 0)), note: `${num(t.ours)} packed late by us, ${num(t.courier)} picked up late` }] : []),
       { label: 'Past their pickup time', value: num(t.waiting), note: 'Ask the courier for the pickup' },
-      { label: 'Not processed', value: num(t.not_processed), note: 'Pack them first' },
-      { label: 'Could not be looked up', value: num(t.failed) },
+      { label: 'Not processed', value: num(t.not_processed), note: t.failed ? `Pack them first. ${num(t.failed)} could not be looked up` : 'Pack them first' },
     ]} />
   </Group>
 );

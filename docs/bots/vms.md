@@ -13,6 +13,9 @@
 * **VMS scans are read to the last page** (`hasNext`): VMS sends `totalPages` 0 since Nov 2026 and only the newest 500 scans were
   read, so older packed orders showed as NO VMS. `/vms FROM TO` back-fills both parts (ERP vs VMS from FROM to today); November and
   December 2026 were written again on 3 Dec.
+* **The last 7 days are counted anew by every run** (25 Dec 2026, `VMS_RECOUNT_DAYS`): a day's videos may come into VMS days later. Before,
+  a day was counted on its own day and the next only, so 19 Dec stood at 5 of 316. The Telegram message still shows the last two days. The
+  dashboard gets every order without a video of these days and their count (`no_vms_count`), and calls a day with no video at all "none in VMS yet".
 * **No blank days** (owner, 8 Dec 2026): each run also counts again every day of this month and the last one, up to
   the last SLA date, that has a blank ORDER COUNT or VMS COUNT cell (a missed run, or a channel added mid-month such as
   EXIM): only the blank cells are written (`VmsWorkbook.blank_days`, `write_day(only_blank=True)`), so a day with no

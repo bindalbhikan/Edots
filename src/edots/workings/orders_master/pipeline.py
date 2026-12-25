@@ -62,7 +62,7 @@ def years_of(text: str, today: date) -> list[int]:
 def rules(portal: str) -> list[tuple[str, str]]:
     """What the words of the sheets mean, for the NOTES sheet."""
     window = rows.recon.claim_days(portal)
-    out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet."),
+    out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet; OUR STATUS says whether it is still with us (to dispatch) or with the courier."),
            ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: delivered back "
                           f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and no booked piece can be it. Not known: a piece of its SKU was booked in with no "
                           "order id or AWB in those days, or too many pieces of those days were, or it is older than the GRN lines we have. Piece back with us: booked in, though the portal still calls the order delivered or on its way."),

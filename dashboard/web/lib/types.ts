@@ -83,7 +83,8 @@ export interface Sale { day: string; days: { date: string; gross: Record<string,
 export interface SaleToday { at: string; gross: Record<string, number | null>; published_at?: string }
 export interface Vms {
   day: string; codes: string[]; days: { date: string; codes: Record<string, Pair> }[];
-  no_vms?: { awb: string; code: string; date: string }[]; label_errors?: number | string; published_at?: string;
+  // the orders without a video from the day `from` on: the newest of them, and how many there are
+  no_vms?: { awb: string; code: string; date: string }[]; no_vms_count?: number; from?: string; label_errors?: number | string; published_at?: string;
 }
 export interface GithubName {
   name: string; secret: boolean; about: string; also?: string; choices?: { value: string; label: string }[]; usual?: string; used: string[];
@@ -102,13 +103,17 @@ export interface VmsErp {
 export interface Pickup { awb: string; courier: string; ready: string | null; over: boolean }
 export interface AjioTat {
   // on_time / late: packed in time or not; ours: of the not correct ones, those we packed late (else the pickup was late)
-  days: { date: string; orders: number; correct: number; not_correct: number; pending: number; on_time?: number; late?: number; ours?: number }[];
+  // correct: in time by AJIO's 12:00 / 12:30; same_day: picked up on the due day, whatever the hour
+  days: { date: string; orders: number; correct: number; not_correct: number; pending: number; on_time?: number; late?: number; ours?: number; same_day?: number; no_time?: number }[];
   couriers: { courier: string; orders: number; done: number; pend: number; due: number; proc: number }[];
   pickup_pending: Pickup[]; lookup_errors?: number | string; published_at?: string;
 }
 export interface AjioSpf {
+  // stand: the returns not received, by where they stand. Open are the first two: delivered by AJIO but not with us, and on their way;
+  // settled = AJIO paid the sale and took nothing back, called_off = the return or its pickup was cancelled
   date: string; dry?: boolean; open: number; open_with_ticket: number; returns: number; received: number;
-  open_by_age: { age: string; count: number; value: number }[]; pickup?: Record<string, number>;
+  stand?: Record<'not_here' | 'on_way' | 'settled' | 'called_off', { count: number; value: number; with_ticket: number }>;
+  open_by_age: { age: string; count: number; value: number; not_here?: number }[]; pickup?: Record<string, number>;
   raised: { return_order: string; type: string; amount: number; result: string; reason: string }[]; replies: unknown[];
   soon?: { dispute?: number; transit?: number }; errors?: string[]; published_at?: string;
 }
@@ -117,7 +122,7 @@ export interface MyntraAccount {
   rows: number; not_worked?: number; final: Record<string, number>; received_by: Record<string, number>; claims: Record<string, Claim>;
   open_age: Record<string, { count: number; value: number }>; months: { month: string; returns: number; open: number; received: number }[];
 }
-export interface MyntraSpf { day?: string; accounts: Record<string, MyntraAccount>; notes?: string[]; published_at?: string }
+export interface MyntraSpf { day?: string; accounts: Record<string, MyntraAccount>; left_out?: string[]; notes?: string[]; published_at?: string }
 export interface Split { name: string; sold: number; returned: number; rate: number }
 export interface ReturnDetail {
   sold: number; returned: number; rate: number; reasons?: { name: string; qty: number; share: number }[]; brands?: Split[];
@@ -146,15 +151,22 @@ export interface Stock {
   styles: { style: string; per_day: number; sizes: { size: string; stock: number }[] }[];
 }
 export interface MyntraTat { from: string; to: string; orders: number; late: number; ours: number; couriers: { courier: string; orders: number; late: number; ours: number }[]; notes?: string[]; published_at?: string }
-export interface FlipkartTat { at: string; orders: number; tat_pct: number; waiting: number; not_processed: number; failed: number; published_at?: string }
+// the orders due from `from` to `to`: left on their due day, the courier gave no time, or late by us or by the courier. A payload without `from` is an older one, of all orders since October
+export interface FlipkartTat {
+  at: string; from?: string; to?: string; orders: number; left?: number; no_time?: number; ours?: number; courier?: number;
+  tat_pct: number | null; waiting: number; not_processed: number; failed: number; published_at?: string;
+}
 /** null: counted over all channels only, so not known for one portal. */
 export interface Listings { at: string; listings: number; not_listed: number; over: number | null; capped: number | null; failed: number | null; failed_tab: number | null; unmanaged: number | null; days: number; channels: { channel: string; not_listed: number }[]; published_at?: string }
 export interface Labels { at: string; since: string; printed: number; cancelled: number; not_rts: number; no_label: number; published_at?: string }
 // step: its place in `steps`; new: null when there was no list before to compare with
 export interface OrderRecon {
-  at: string; from: string; parcels: number; stuck: number; new: number | null; steps: { step: string; n: number; todo: string }[];
+  at: string; from: string; parcels: number; stuck: number; new: number | null;
+  /** late: past the usual time, but the courier scanned it in the last days, so not stuck. Both only for all channels together. */
+  late?: number | null; not_judged?: number | null;
+  steps: { step: string; n: number; todo: string }[];
   channels: { channel: string; parcels: number; n: number[] }[];
-  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; new: boolean }[];
+  orders: { step: number; channel: string; order: string; awb: string | null; sku: string; since: string | null; days: number | null; status: string | null; courier?: string | null; scan?: string | null; new: boolean }[];
   notes: string[]; published_at?: string;
 }
 export interface DeadStock { date: string; days: number; dead: number; dead_units: number; slow: number; slow_units: number; published_at?: string }
@@ -179,7 +191,8 @@ export interface Recon {
   window?: number | null; late?: Owed; undated?: Owed;
   missing: Owed & { days: { account: string; day: string; count: number; amount: number }[] };
   problems: (Owed & { name: string; todo: string })[];
-  months: { month: string; should: number; received: number; claim: number; late?: number; missing: number; not_due: number; orders: number }[];
+  // null: no order of the month is due yet, or none has a known figure
+  months: { month: string; should: number | null; received: number | null; claim: number | null; late?: number | null; missing: number | null; not_due: number; orders: number }[];
   orders: { account: string; order: string; sku: string | null; date: string; problem: string; amount: number; estimated: boolean; last?: string | null }[];
   left_out: number; left_out_months: string; file?: string; published_at?: string;
 }

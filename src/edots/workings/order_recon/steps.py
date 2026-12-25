@@ -1,17 +1,23 @@
 """Order reconciliation: where each parcel stands on its way, and which ones are stuck between two steps.
 
-The way: portal -> OMSGuru -> ERP packing -> packing video -> courier pickup -> delivery or return -> payment.
+The way: portal -> OMSGuru -> ERP packing -> packing video -> courier pickup -> delivery or return.
 Every parcel (channel, order id, AWB) gets exactly one STATE: a step it is stuck at, or Finished, Cancelled, On time (its next
-step is not late yet) or Not judged (a source that would tell is missing: never guessed). The channel table adds up to its parcels.
+step is not late yet), Late, still moving (the courier scanned it in the last days) or Not judged (a source that would tell is missing:
+never guessed). The channel table adds up to its parcels.
 
-  1 Portal to OMSGuru         on the portal's order report (not cancelled, ordered before today), not in OMSGuru
+`judge` reads our own and the portals' records. They run behind, so what looks stuck there is only a question for the courier:
+couriers.settle has the last word on every parcel with an AWB (owner, 25 Dec 2026: orders in transit were listed as stuck).
+
+  1 Portal to OMSGuru         on the portal's order report (not cancelled, not sent, ordered before today), not in OMSGuru
   2 OMSGuru to ERP packing    no ERP label print: New / Pending / Processing / Packed past its SLA (no SLA: PACK_DAYS after
                               the order), or Ready to ship PACK_DAYS after the order
   3 ERP packing to video      Myntra: label printed before today, no scan in VMS, not picked up yet
-  4 Packing to pickup         packed over PICKUP_DAYS ago, not picked up
-  5 Pickup to delivery        picked up over TRANSIT_DAYS ago, neither delivered nor returned
-  6 Return to warehouse       return or RTO started over RETURN_DAYS ago, not in the ERP's GRN nor received in OMSGuru
-  7 Delivery to payment       "Not paid" in the portal's PAYMENT RECON workbook, the same rows, so the numbers agree
+  4 Packing to pickup         packed over PICKUP_DAYS ago, no courier scan
+  5 Pickup to delivery        on its way, no courier scan for couriers.STILL_DAYS
+  6 Return to warehouse       return or RTO started over RETURN_DAYS ago, on its way, no courier scan for couriers.STILL_DAYS
+
+A return the portal or the courier calls delivered back, but the warehouse did not book in, is return-recon's (Returns > Not received).
+An order not paid is no parcel on its way: it is on the Payments page (business-report) and, while it can be claimed, in claims-due.
 
 The day limits come from real parcels of Oct to Dec 2026 (98 in 100 are quicker): pickup 2 days after packing, delivery 8 to 9
 days after pickup, a return back in the warehouse 17 to 19 days after it started.
@@ -22,18 +28,20 @@ from datetime import date, datetime
 
 import polars as pl
 
+from ..return_recon.recon import order_key
+
 STEPS = ["Portal to OMSGuru", "OMSGuru to ERP packing", "ERP packing to video", "Packing to pickup", "Pickup to delivery",
-         "Return to warehouse", "Delivery to payment"]
-NOT_IN_OMS, NOT_PACKED, NO_VIDEO, NOT_PICKED, NOT_DELIVERED, NOT_BACK, NOT_PAID = STEPS
-FINISHED, CANCELLED, ON_TIME, NOT_JUDGED = "Finished", "Cancelled", "On time", "Not judged"
+         "Return to warehouse"]
+NOT_IN_OMS, NOT_PACKED, NO_VIDEO, NOT_PICKED, NOT_DELIVERED, NOT_BACK = STEPS
+FINISHED, CANCELLED, ON_TIME, LATE, NOT_JUDGED = "Finished", "Cancelled", "On time", "Late, still moving", "Not judged"
+STATES = [FINISHED, CANCELLED, ON_TIME, LATE, NOT_JUDGED]
 TODO = {
     NOT_IN_OMS: "Bring the order into OMSGuru, then pack it",
     NOT_PACKED: "Pack it today, or cancel it",
     NO_VIDEO: "Find the parcel and scan it in VMS before it leaves",
     NOT_PICKED: "Ask the courier for the pickup",
-    NOT_DELIVERED: "Ask the courier where it is; raise a lost claim",
-    NOT_BACK: "Look for it in the warehouse; raise a claim if it never came",
-    NOT_PAID: "Check the payment on the portal",
+    NOT_DELIVERED: "Ask the courier where it is; if it is lost, raise a claim",
+    NOT_BACK: "Ask the courier where the return is; if it is lost, raise a claim",
 }
 PACK_DAYS, PICKUP_DAYS, TRANSIT_DAYS, RETURN_DAYS = 2, 2, 10, 21
 NO_DATE_EXTRA = 14          # more days when only an earlier date is known (the order's or the label's, not the step's own)
@@ -53,9 +61,12 @@ KNOWN = OPEN + READY + MOVING + DELIVERED + RETURN_OPEN + RECEIVED + CANCEL
 PORTAL_SCHEMA = {"PORTAL": pl.Utf8, "ACCOUNT": pl.Utf8, "ORDER": pl.Utf8, "PORTAL ORDER ID": pl.Utf8, "AWB": pl.Utf8,
                  "SKU": pl.Utf8, "QTY": pl.Float64, "DAY": pl.Date, "PORTAL STATUS": pl.Utf8, "p_cancelled": pl.Boolean,
                  "p_picked": pl.Date, "p_moving": pl.Boolean, "p_delivered": pl.Boolean, "p_returned": pl.Boolean,
-                 "p_return_day": pl.Date}
-ROW_COLUMNS = ["STUCK AT", "CHANNEL", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU", "QTY", "VALUE", "ORDER DATE",
-               "STUCK SINCE", "DAYS", "OMSGURU STATUS", "PORTAL STATUS", "WHAT TO DO", "FIRST LISTED"]
+                 "p_return_day": pl.Date, "COURIER": pl.Utf8, "p_return_awb": pl.Utf8, "p_return_courier": pl.Utf8, "p_back": pl.Boolean}
+# p_back: the portal calls the return delivered back to us; COURIER / p_return_courier: only where the portal names it
+FROM_PORTAL = ["PORTAL ORDER ID", "PORTAL STATUS", "p_cancelled", "p_picked", "p_moving", "p_delivered", "p_returned", "p_return_day",
+               "COURIER", "p_return_awb", "p_return_courier", "p_back"]
+ROW_COLUMNS = ["STUCK AT", "CHANNEL", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU", "QTY", "VALUE", "ORDER DATE", "STUCK SINCE", "DAYS",
+               "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS", "WHAT TO DO", "FIRST LISTED"]
 
 
 def portal_of(channel: str) -> str:
@@ -93,13 +104,17 @@ def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
         pl.col("PORTAL ORDER ID").first(), pl.col("SKU").unique(maintain_order=True).str.join(", "), pl.col("QTY").sum(),
         pl.col("DAY").min(), pl.col("PORTAL STATUS").unique(maintain_order=True).str.join(", "), pl.col("p_cancelled").all(),
         pl.col("p_picked").min(), pl.col("p_moving").any(), pl.col("p_delivered").any(), pl.col("p_returned").any(),
-        pl.col("p_return_day").min())
+        pl.col("p_return_day").min(), pl.col("COURIER").drop_nulls().first(), pl.col("p_return_awb").drop_nulls().first(),
+        pl.col("p_return_courier").drop_nulls().first(),
+        # back only when every returned piece is; null: the portal's return report does not have the return
+        pl.when(pl.col("p_returned").any() & ~(pl.col("p_returned") & pl.col("p_back").is_null()).any())
+          .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back"))
 
 
 def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
     """(every OMSGuru parcel with its portal parcel's columns, `has_portal`; the portal parcels whose order OMSGuru lacks).
     By portal and AWB; then by order id where the order is one parcel on the portal and is still without a match."""
-    take = ["PORTAL ORDER ID", "PORTAL STATUS", "p_cancelled", "p_picked", "p_moving", "p_delivered", "p_returned", "p_return_day"]
+    take = FROM_PORTAL
     by_awb = (portal.filter(pl.col("AWB") != "").unique(["PORTAL", "AWB"], keep="first", maintain_order=True)
                     .select("PORTAL", "AWB", *take, pl.lit(True).alias("has_portal")))
     alone = (portal.filter(pl.len().over(["PORTAL", "ORDER"]) == 1)
@@ -124,16 +139,19 @@ def matched_share(portal: pl.DataFrame, lost: pl.DataFrame, today: date) -> dict
 
 
 def with_erp(x: pl.DataFrame, labels: dict[str, date] | None, back: set[str] | None, scans: set[str] | None,
-             alias: dict[str, str]) -> pl.DataFrame:
-    """The parcels with their ERP label day, GRN and video. alias: the AWB OMSGuru shows -> the number the ERP and VMS know it by
+             alias: dict[str, str], orders: set[str] | None = None) -> pl.DataFrame:
+    """The parcels with their ERP label day, GRN and video. orders: the orders booked back in the GRN, which tell of an order that is one
+    parcel with one piece. alias: the AWB OMSGuru shows -> the number the ERP and VMS know it by
     (Myntra parcels carried by another courier). None: that source was not read."""
     x = x.with_columns(pl.col("AWB").replace_strict(alias, default=pl.col("AWB"), return_dtype=pl.Utf8).alias("KEY"))
     # a Myntra parcel with only the other courier's number cannot be looked up in the ERP or VMS
     usable = (pl.col("KEY") != "") & ((pl.col("PORTAL") != "MYNTRA") | pl.col("KEY").str.contains(r"^MY[A-Z]{2}\d{6,}$"))
     lab = pl.DataFrame({"KEY": list(labels or {}), "LABEL": list((labels or {}).values())}, schema={"KEY": pl.Utf8, "LABEL": pl.Date})
     inside = lambda s: (pl.col("KEY").is_in(list(s)) | pl.col("AWB").is_in(list(s))) & (pl.col("AWB") != "")  # noqa: E731
+    key = lambda c: pl.col(c).fill_null("").map_elements(order_key, return_dtype=pl.Utf8).is_in(list(orders or ()))  # noqa: E731
+    booked = (key("ORDER") | key("PORTAL ORDER ID")) & (pl.col("QTY") == 1) & (pl.len().over(["CHANNEL", "ORDER"]) == 1)
     return (x.join(lab, on="KEY", how="left", maintain_order="left")
-             .with_columns(usable.alias("usable"), inside(back or set()).alias("grn"), inside(scans or set()).alias("video")))
+             .with_columns(usable.alias("usable"), (inside(back or set()) | booked).alias("grn"), inside(scans or set()).alias("video")))
 
 
 def erp_channels(x: pl.DataFrame) -> dict[str, tuple[int, int]]:
@@ -151,14 +169,15 @@ def followed_channels(x: pl.DataFrame, today: date) -> dict[str, tuple[int, int]
 
 def judge(x: pl.DataFrame, now: datetime, *, erp_ok: set[str], followed: set[str], grn_read: bool,
           scans_from: date | None) -> pl.DataFrame:
-    """STATE, SINCE and DAYS of every OMSGuru parcel. erp_ok: the channels packed in the ERP; followed: the channels without a
+    """STATE, SINCE and DAYS of every OMSGuru parcel, by our own and the portals' records; LEG: "back" (a return or RTO), "out" (sent) or
+    "" (still here); ID: its number, for couriers.py. erp_ok: the channels packed in the ERP; followed: the channels without a
     portal report whose deliveries OMSGuru follows; scans_from: the first day of the VMS scans read (None: not read)."""
     today = pl.lit(now.date())
     ago = lambda c: (today - c).dt.total_days()  # noqa: E731
     col, day = pl.col, pl.col("DAY")
     no = lambda c: pl.col(c).fill_null(False)  # noqa: E731
     # booked in by the warehouse: it came back, whatever the portal still shows (AJIO leaves an RTO on "Shipped")
-    back = col("o_received") | col("grn")
+    back = col("o_received") | col("grn") | no("p_back")
     delivered = no("p_delivered") | col("o_delivered")
     # cancelled on the portal and never picked up: OMSGuru calls many of these "Return Init", yet nothing left the warehouse
     never_left = no("p_cancelled") & col("p_picked").is_null() & ~col("o_moving") & ~col("o_delivered") & ~back
@@ -193,51 +212,47 @@ def judge(x: pl.DataFrame, now: datetime, *, erp_ok: set[str], followed: set[str
                .when(video_due).then(pl.lit(NO_VIDEO))
                .when(ago(packed) > PICKUP_DAYS).then(pl.lit(NOT_PICKED))
                .otherwise(pl.lit(ON_TIME)))
-    x = x.with_columns(state.alias("STATE"))
+    leg = pl.when(returned & ~never_left).then(pl.lit("back")).when(moving).then(pl.lit("out")).otherwise(pl.lit(""))
+    x = x.with_columns(state.alias("STATE"), leg.alias("LEG"), pl.int_range(pl.len()).cast(pl.Utf8).alias("ID"))
     since = (pl.when(col("STATE") == NOT_BACK).then(pl.coalesce(col("p_return_day"), col("p_picked"), day))
                .when(col("STATE") == NOT_DELIVERED).then(pl.coalesce(col("p_picked"), packed))
                .when(col("STATE").is_in([NOT_PICKED, NO_VIDEO])).then(packed).otherwise(day))
     return x.with_columns(since.alias("SINCE")).with_columns(ago(col("SINCE")).alias("DAYS"))
 
 
+def returns_told(judged: pl.DataFrame, unread: set[str]) -> pl.DataFrame:
+    """A return is called stuck only where the portal can say "delivered back" and does not: Flipkart's and AJIO's return report has it, and
+    Myntra's delivered returns were read (unread: "MYNTRA", "MYNTRA EXIM"). Else it is not judged. A channel with no portal, and a parcel that
+    turned round while the portal still has it on its way out (LEG "out"): the courier's word."""
+    exim = pl.col("CHANNEL").str.to_uppercase().str.starts_with("MYNTRA EXIM")
+    blind = ((pl.col("PORTAL").is_in(["FLIPKART", "AJIO"]) & (pl.col("LEG") == "back") & pl.col("p_back").is_null())
+             | ((pl.col("PORTAL") == "MYNTRA") & pl.when(exim).then(pl.lit("MYNTRA EXIM" in unread)).otherwise(pl.lit("MYNTRA" in unread))))
+    return judged.with_columns(pl.when((pl.col("STATE") == NOT_BACK) & blind).then(pl.lit(NOT_JUDGED)).otherwise(pl.col("STATE")).alias("STATE"))
+
+
 def lost_rows(lost: pl.DataFrame, today: date, left_out: set[tuple[str, str]]) -> pl.DataFrame:
-    """The portal's parcels OMSGuru lacks, as list rows; accounts whose ids do not fit OMSGuru's are left out."""
-    d = lost.filter(~pl.col("p_cancelled") & (pl.col("DAY") < today))
+    """The portal's parcels OMSGuru lacks and that were not sent yet, as list rows; accounts whose ids do not fit OMSGuru's are left out."""
+    sent = pl.col("p_moving") | pl.col("p_delivered") | pl.col("p_returned") | pl.col("p_picked").is_not_null()
+    d = lost.filter(~pl.col("p_cancelled") & ~sent & (pl.col("DAY") < today))
     for p, a in left_out:
         d = d.filter(~((pl.col("PORTAL") == p) & (pl.col("ACCOUNT") == a)))
     name = pl.concat_str([pl.col("PORTAL").str.to_titlecase(), pl.col("ACCOUNT")], separator=" ").str.strip_chars()
     return _rows(d.with_columns(name.alias("CHANNEL"), pl.lit(NOT_IN_OMS).alias("STATE"), pl.lit(None, dtype=pl.Float64).alias("VALUE"),
-                                pl.lit(None, dtype=pl.Utf8).alias("OMSGURU STATUS"), pl.col("DAY").alias("SINCE"),
+                                pl.lit(None, dtype=pl.Utf8).alias("OMSGURU STATUS"), pl.lit(None, dtype=pl.Utf8).alias("CARRIED BY"),
+                                pl.lit(None, dtype=pl.Utf8).alias("COURIER SAYS"), pl.lit(None, dtype=pl.Date).alias("LAST SCAN"),
+                                pl.col("DAY").alias("SINCE"),
                                 (pl.lit(today) - pl.col("DAY")).dt.total_days().alias("DAYS")))
 
 
 def _rows(d: pl.DataFrame) -> pl.DataFrame:
     return d.select(pl.col("STATE").alias("STUCK AT"), "CHANNEL", pl.col("ORDER").alias("ORDER ID"), "PORTAL ORDER ID", "AWB", "SKU",
                     pl.col("QTY").cast(pl.Float64), pl.col("VALUE").cast(pl.Float64), pl.col("DAY").alias("ORDER DATE"),
-                    pl.col("SINCE").alias("STUCK SINCE"), pl.col("DAYS").cast(pl.Int64), "OMSGURU STATUS", "PORTAL STATUS")
+                    pl.col("SINCE").alias("STUCK SINCE"), pl.col("DAYS").cast(pl.Int64), "CARRIED BY", "COURIER SAYS", "LAST SCAN",
+                    "OMSGURU STATUS", "PORTAL STATUS")
 
 
 def stuck_rows(judged: pl.DataFrame) -> pl.DataFrame:
     return _rows(judged.filter(pl.col("STATE").is_in(STEPS)))
-
-
-def unpaid_rows(portal: str, problems: pl.DataFrame, today: date) -> pl.DataFrame:
-    """The "Not paid" lines of a portal's PAYMENT RECON problem list, as list rows."""
-    from ..core.tables import pany_date, pnum
-    need = {"ORDER DATE", "ORDER ID", "SKU", "SALE VALUE", "PROBLEM", "STATUS"}
-    if missing := need - set(problems.columns):
-        raise ValueError(f"PROBLEM LIST has no column {', '.join(sorted(missing))}")
-    day = pany_date(pl.col("ORDER DATE")).dt.date()
-    account = pl.col("ACCOUNT") if "ACCOUNT" in problems.columns else pl.lit("")
-    # "Not paid", also with its kind behind it ("Not paid, payout missing")
-    d = problems.filter(pl.col("PROBLEM").str.strip_chars().str.starts_with("Not paid"))
-    return _rows(d.select(pl.lit(NOT_PAID).alias("STATE"),
-                          pl.concat_str([pl.lit(portal.title()), account.fill_null("")], separator=" ").str.strip_chars().alias("CHANNEL"),
-                          pl.lit(None, dtype=pl.Utf8).alias("ORDER"), pl.col("ORDER ID").alias("PORTAL ORDER ID"),
-                          pl.lit(None, dtype=pl.Utf8).alias("AWB"), "SKU", pl.lit(None, dtype=pl.Float64).alias("QTY"),
-                          pnum(pl.col("SALE VALUE")).alias("VALUE"), day.alias("DAY"), day.alias("SINCE"),
-                          (pl.lit(today) - day).dt.total_days().alias("DAYS"), pl.lit(None, dtype=pl.Utf8).alias("OMSGURU STATUS"),
-                          pl.col("STATUS").alias("PORTAL STATUS")))
 
 
 ID = ["STUCK AT", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU"]
@@ -261,9 +276,9 @@ def finish(parts: list[pl.DataFrame], before: pl.DataFrame | None, today: date) 
 
 
 def channel_table(judged: pl.DataFrame, rows: pl.DataFrame) -> pl.DataFrame:
-    """One row per channel and a TOTAL. PARCELS (OMSGuru's) = the parcels stuck at steps 2 to 6 + FINISHED + CANCELLED + ON TIME
-    + NOT JUDGED; steps 1 and 7 come from other lists (the portal's report, the payment recon) and stand beside it."""
-    states = [FINISHED, CANCELLED, ON_TIME, NOT_JUDGED]
+    """One row per channel and a TOTAL. PARCELS (OMSGuru's) = the parcels stuck at steps 2 to 6 + one column for each of STATES;
+    step 1 comes from the portal's report and stands beside it."""
+    states = STATES
     a = judged.group_by("CHANNEL").agg(pl.len().alias("PARCELS"), *[(pl.col("STATE") == s).sum().alias(s.upper()) for s in states])
     b = rows.group_by("CHANNEL").agg(*[(pl.col("STUCK AT") == s).sum().alias(s.upper()) for s in STEPS])
     t = a.join(b, on="CHANNEL", how="full", coalesce=True).fill_null(0).sort("PARCELS", "CHANNEL", descending=[True, False])

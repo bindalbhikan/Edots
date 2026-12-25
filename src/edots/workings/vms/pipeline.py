@@ -3,6 +3,9 @@
 For each SLA date:
   ORDER COUNT = Myntra orders of that channel whose SLA date is that day and that have an AWB
   VMS COUNT   = those orders whose Myntra AWB has a scan in VMS
+
+The videos of a day may come into VMS days later, so each run counts the last RECOUNT_DAYS (7) SLA dates anew. Until 25 Dec 2026 a day
+was counted on its own day and the next only, and kept what was there then: 19 Dec stood at 5 of 316 for good.
 """
 from __future__ import annotations
 
@@ -26,6 +29,8 @@ from .workbook import VmsWorkbook, erp_sheet_name, sheet_month
 from ..core import clients
 
 BOOK_NAME = "MYNTRA ORDER ID WISE VMS.xlsx"
+RECOUNT_DAYS = 7            # SLA dates before today counted anew by every run (VMS_RECOUNT_DAYS)
+NO_VMS_ROWS = 1500          # orders without a video the dashboard lists
 log = logging.getLogger("bindal.vms")
 
 
@@ -57,7 +62,7 @@ def report_dates(args) -> list[date]:
         start = datetime.strptime(args.from_date, "%Y-%m-%d").date()
         end = datetime.strptime(args.to_date, "%Y-%m-%d").date() if args.to_date else today
     else:
-        start, end = today - timedelta(days=args.days), today
+        start, end = today - timedelta(days=max(args.days, num("VMS_RECOUNT_DAYS", RECOUNT_DAYS))), today
     return [start + timedelta(days=i) for i in range((end - start).days + 1)]
 
 
@@ -201,39 +206,7 @@ def run_erp(book, chans: dict[str, str], first: date | None = None) -> tuple[dic
         return None, str(exc)
 
 
-def probe() -> int:
-    """Temporary: what VMS itself holds for the days without a scan."""
-    from collections import Counter
-
-    from edots.core import http
-    from .vms import BASE, VmsClient
-    v = VmsClient(env("VMS_USERNAME"), env("VMS_PASSWORD"))
-    v.login()
-    for active in (True, False, None):
-        for d in ("2026-12-18", "2026-12-19", "2026-12-21", "2026-12-23", "2026-12-24", "2026-12-25"):
-            rows, page = [], 0
-            while True:
-                r = v.s.post(f"{BASE}/api/awb/scans", timeout=60, json={"page": page, "pageSize": 500, "active": active, "orgId": None, "sellerId": None,
-                    "feedId": None, "fromDate": d, "fromTime": "00:00:00", "toDate": d, "toTime": "23:59:59", "awb": None, "scanType": None})
-                got = http.json_of(r).get("list") or [] if http.ok(r) else []
-                rows += got
-                page += 1
-                if not got or not http.json_of(r).get("hasNext"):
-                    break
-            kinds = Counter(str({k: x.get(k) for k in x if k in ("scanType", "active", "status", "feedName", "videoStatus")}) for x in rows)
-            log.info("PROBE active=%s %s: HTTP %s, %d scans, %s", active, d, r.status_code, len(rows), dict(kinds.most_common(8)))
-            if rows and active is True and d == "2026-12-18":
-                log.info("PROBE keys: %s", {k: type(x).__name__ for k, x in rows[0].items()})
-                log.info("PROBE times: %s", {k: str(x)[:25] for k, x in rows[0].items() if any(w in k.lower() for w in ("time", "date", "creat"))})
-    return 0
-
-
 def run(args) -> int:
-    try:
-        return probe()
-    except Exception as exc:  # noqa: BLE001
-        log.info("PROBE failed: %s", exc)
-        return 0
     if args.snapshot:
         return run_snapshot(args)
     return _run(args)
@@ -323,8 +296,8 @@ def _run(args) -> int:
             "day": last, "codes": codes,
             "days": saved.month_days(prev.year, prev.month) + saved.month_days(last.year, last.month),
             "no_vms": [{"date": t, "code": c, "awb": a} for t, c, a in
-                       zip(missing["SLA Date"], missing["Code"], missing["Myntra AWB"])][-400:],
-            "label_errors": len(errors),
+                       zip(missing["SLA Date"], missing["Code"], missing["Myntra AWB"])][-NO_VMS_ROWS:],
+            "no_vms_count": missing.height, "from": dates[0], "label_errors": len(errors),
         })
     if erp is not None:
         dashboard.publish("vms_erp", {**erp, "missing": erp["missing"][-600:], "missing_count": len(erp["missing"])})
@@ -336,7 +309,7 @@ def _run(args) -> int:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="run.py vms", description="Myntra VMS report")
     p.add_argument("--days", type=int, default=num("VMS_REPORT_DAYS", 1),
-                   help="SLA dates to refresh: today plus this many previous days (default 1)")
+                   help="SLA dates to refresh: today plus this many previous days (at least the last 7)")
     p.add_argument("--from", dest="from_date", help="first SLA date to refresh, YYYY-MM-DD (back-fill)")
     p.add_argument("--to", dest="to_date", help="last SLA date to refresh, YYYY-MM-DD (default today)")
     p.add_argument("--only-no-vms", action="store_true",

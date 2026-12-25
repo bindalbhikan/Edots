@@ -100,7 +100,17 @@ def grn_register(path: Path) -> tuple[Register, date]:
 
 # ------------------------------------------------------------------ Flipkart
 
-def flipkart(files: list[Path], values: dict[tuple[str, str], float] | None = None) -> tuple[list[Return], set]:
+def our_skus(dest: Path) -> dict[str, str]:
+    """A listing's SKU on a portal -> our own (MasterSheet), which the ERP books pieces by: a design listed again under a new name
+    keeps its first one there."""
+    from ..core import master_sheet
+    text = lambda c: pl.col(c).cast(pl.Utf8).str.strip_chars().str.to_uppercase()  # noqa: E731
+    df = master_sheet.load(dest).select(a=text("Channel Listing SKU Code"), b=text("FINAL SKU"))
+    return dict(df.filter((pl.col("a") != "") & (pl.col("b") != "")).unique("a", keep="first", maintain_order=True).iter_rows())
+
+
+def flipkart(files: list[Path], values: dict[tuple[str, str], float] | None = None,
+             ours: dict[str, str] | None = None) -> tuple[list[Return], set]:
     """(returns Flipkart completed to our own warehouse, the keys of every line read). files: oldest first, a later file's line
     wins. FBF returns go to Flipkart's warehouse and are left out; a cancelled return never left the customer."""
     frames = [read_excel_text(f, "Returns") for f in files]
@@ -112,7 +122,7 @@ def flipkart(files: list[Path], values: dict[tuple[str, str], float] | None = No
         item = str(d["order_item_id"] or "").strip()
         sku = re.sub(r"^SKU:", "", str(d["sku"] or "").strip())
         order = order_key(item) + "00"                         # every order id of the ERP's and OMSGuru's sheets ends in 00
-        r = Return(FLIPKART, order=order, item=item, return_id=str(d["return_id"] or "").strip(), sku=sku,
+        r = Return(FLIPKART, order=order, item=item, return_id=str(d["return_id"] or "").strip(), sku=sku, ours=(ours or {}).get(sku.upper(), ""),
                    qty=int(number(d["quantity"]) or 1), return_awb=clean_awb(d["reverse_logistics_tracking_id"]),
                    kind="RTO" if d["return_type"] == "courier_return" else "Customer return",
                    delivered=to_date(d["return_completion_date"], "%d/%m/%Y", "%Y-%m-%d"), source="Flipkart Returns report",
@@ -120,7 +130,8 @@ def flipkart(files: list[Path], values: dict[tuple[str, str], float] | None = No
         seen.add(r.key)
         if d["fulfilment_type"] == "FBF" or str(d["return_status"]).lower() != "completed":
             continue
-        r.value = (values or {}).get((order_key(order), sku_tail(sku)))
+        # OMSGURU REPORT names the piece by our own SKU
+        r.value = next((v for s in (r.ours, sku_tail(sku)) if s and (v := (values or {}).get((order_key(order), s))) is not None), None)
         out.append(r)
     return out, seen
 
@@ -261,14 +272,27 @@ def other_channel_ids(names: dict[str, str]) -> dict[str, str]:
     return {cid: channel_line(name) for cid, name in names.items() if cid and name and portal_of(block_for(name)) not in own}
 
 
+def order_page(client, awb: str, order: str) -> tuple[str, str]:
+    """(the return AWB, the courier) of an order's page in OMSGuru; "" when OMSGuru does not know the order or its page was not read."""
+    from ..erp_oms_return.accept import read_order
+    from ..portals.omsguru_returns import parse_order_page
+    try:
+        ids = (client.search(awb) if awb else None) or client.search(order, "order")
+        if not ids:
+            return "", ""
+        html, _, back = read_order(client, ids[0])
+        return clean_awb(back), parse_order_page(html)[1]["carrier"]
+    except Exception as exc:  # noqa: BLE001 - one order never stops the rest; it is counted as not known
+        log.warning("order page not read: %s", type(exc).__name__)
+        return "", ""
+
+
 def other_channels(client, today: date, window: int, notes: list[str]) -> list[Return]:
     """OMSGuru's open returns of those channels, ordered in the last `window` days, whose courier says they are back."""
     from edots.portals.omsguru_orders import channel_names, order_lines_range
 
     from ..awb_tracker.registry import project_registry
     from ..awb_tracker.runner import Job, track_all
-    from ..erp_oms_return.accept import read_order
-    from ..portals.omsguru_returns import parse_order_page
     houses = list(client.warehouses())
     if houses:
         client.set_warehouse(houses[0])                 # the channel list needs a warehouse chosen
@@ -279,20 +303,8 @@ def other_channels(client, today: date, window: int, notes: list[str]) -> list[R
              if x["status"].strip().lower() in OPEN_RETURNS]
     log.info("%d open returns on %d other channels", len(lines), len(names))
 
-    def look(line):
-        """(line, return AWB, courier) from the order's page; no AWB when OMSGuru does not know the order."""
-        try:
-            ids = client.search(line["awb"]) or client.search(line["order"], "order")
-            if not ids:
-                return line, "", ""
-            html, _, awb = read_order(client, ids[0])
-            return line, clean_awb(awb), parse_order_page(html)[1]["carrier"]
-        except Exception as exc:  # noqa: BLE001 - one order never stops the rest; it is counted as not known
-            log.warning("order page not read: %s", type(exc).__name__)
-            return line, "", ""
-
     with ThreadPoolExecutor(max_workers=4) as pool:
-        found = list(pool.map(look, lines))
+        found = list(pool.map(lambda line: (line, *order_page(client, line["awb"], line["order"])), lines))
     jobs = {}
     for line, awb, courier in found:
         awb = awb or (line["awb"] if line["status"].strip().lower() == "cancel init" else "")

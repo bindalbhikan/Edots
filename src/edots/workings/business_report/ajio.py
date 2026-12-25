@@ -54,7 +54,7 @@ TO_COME = "Invoiced, Not Paid Yet"               # PAYMENT STATUS of an invoice 
 NOT_MOVED = {"po created", "ready to ship"}     # order report statuses before Shipped
 
 
-from ..core.tables import pnum  # noqa: E402 - one number reader (docs/CENTRALISE.md)
+from ..core.tables import pclean_id, pnum  # noqa: E402 - one number reader (docs/CENTRALISE.md)
 
 def read(files: list[Path]) -> "pl.DataFrame":
     """Every file's first sheet as one Polars text table (`_file` = the file's name)."""
@@ -307,7 +307,8 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
                       .rename({"_desc": "Description"}).with_columns(_source=pl.lit("Monthly file")))
         o = pl.concat([o, extra], how="diagonal_relaxed")
     for c in ["Brand", "Description", "FWD Carrier", "FWD Shipment Date", "SLA Status", "Fulfillment Type", "Listing MRP",
-              "Selling Price", "Invoice Value", "Order Qty", "JioCode", "Seller Style Code", "Seller Invoice No", "FWD Seller Order NO"]:
+              "Selling Price", "Invoice Value", "Order Qty", "JioCode", "Seller Style Code", "Seller Invoice No", "FWD Seller Order NO",
+              "FWD AWB", "Pickup Timestamp"]:
         if c not in o.columns:
             o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     o = o.with_row_index("_row")
@@ -376,6 +377,7 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         pl.col("r.created").dt.truncate("1d").dt.truncate("1mo").alias("RETURN MONTH"),
         pl.col("r.Credit Note Number").alias("CREDIT NOTE NUMBER"), pl.col("FWD Carrier").alias("COURIER"),
         padate(pl.col("FWD Shipment Date")).dt.truncate("1d").alias("SHIPMENT DATE"), pl.col("SLA Status").alias("SLA STATUS"),
+        pclean_id(_text("FWD AWB")).str.to_uppercase().alias("FWD AWB"), padate(pl.col("Pickup Timestamp")).dt.truncate("1d").alias("PICKUP DATE"),
         "key", "_row",
     )
     # payments by invoice number: G4 posted, received once cleared (REFERENCE), IC reversed (through the DOCNO of the G4)
@@ -426,10 +428,20 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
             "SELLER SKU", "MY SKU", "FINAL SKU", "FINAL MY SKU", "DESIGN-NO", "BRAND", "CATEGORY", "DESCRIPTION", "QTY", "MRP",
             "SELLING PRICE", "SALE VALUE", "INVOICE VALUE", "FULFILLMENT TYPE", "PORTAL ORDER STATUS", "SOURCE", "STALE SHIPPED",
             "FINAL STATUS", "RETURN TYPE", "REASON", "RETURN ORDER NUMBER", "RETURN STATUS", "RETURN CREATED DATE", "RETURN MONTH",
-            "CREDIT NOTE NUMBER", "COURIER", "SHIPMENT DATE", "SLA STATUS", "INVOICE PAID", "PAYMENT DATE", "CREDIT NOTE DEBIT",
-            "NET SETTLEMENT", "INVOICE TO COME", "CREDIT NOTE TO COME", "PAYMENT STATUS"]
+            "CREDIT NOTE NUMBER", "COURIER", "SHIPMENT DATE", "FWD AWB", "PICKUP DATE", "SLA STATUS", "INVOICE PAID", "PAYMENT DATE",
+            "CREDIT NOTE DEBIT", "NET SETTLEMENT", "INVOICE TO COME", "CREDIT NOTE TO COME", "PAYMENT STATUS"]
     d = d.sort(["ORDER DATE", "CUST ORDER NO", "_row"], nulls_last=True).select(cols)
     return d
+
+
+def not_picked_up(raw: "pl.DataFrame") -> "pl.Expr":
+    """The lines of the order report still with us: its status is before Shipped and no courier picked the parcel up. The shipment date
+    says nothing (AJIO fills it when the label is made), and the status alone neither: it can stay at PO created after the pickup."""
+    pl = _pl()
+    if "PICKUP DATE" not in raw.columns:
+        return pl.lit(False)
+    return (_text("PORTAL ORDER STATUS").str.to_lowercase().is_in(sorted(NOT_MOVED)) & pl.col("PICKUP DATE").is_null()
+            & (pl.col("SOURCE") == "Order report")).fill_null(False)
 
 
 def unmatched_ledger(raw: "pl.DataFrame", ledger_) -> "pl.DataFrame":

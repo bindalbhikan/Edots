@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import threading
+from datetime import datetime, timedelta
 
 from ..base import BaseCourier
 from ..models import NOT_FOUND, TrackEvent, TrackResult, classify, to_iso
@@ -23,6 +24,19 @@ API = ("https://ekartlogistics.com/ekartlogistics-web-routes-api/"
        "ekartlogistics-web-proxy/trackings/v2")
 SITE = "https://ekartlogistics.com"
 CSRF_RE = re.compile(r'<meta\s+name="csrf-token"\s+content="([^"]+)"')
+# Ekart writes a parcel's first leg with its label: "Shipment Created", then "Dispatched to <hub>" within the hour, while the parcel is
+# still with the seller (every one of 1,092 parcels, Dec 2026; "Pickup From Seller" came hours or days later). It is no scan.
+LABEL_LEG = timedelta(hours=1)
+
+
+def real_scans(events: list[TrackEvent]) -> list[TrackEvent]:
+    """The events without the first leg Ekart writes with the label."""
+    made = min((e.timestamp for e in events if e.status.lower().startswith("shipment created") and e.timestamp), default="")
+    if not made:
+        return events
+    until = (datetime.fromisoformat(made) + LABEL_LEG).isoformat(timespec="seconds")
+    picked = min((e.timestamp for e in events if e.status.lower().startswith("pickup") and e.timestamp), default="9")
+    return [e for e in events if not (e.status.lower().startswith("dispatched to") and made <= e.timestamp <= min(until, picked))]
 
 
 class Ekart(BaseCourier):
@@ -96,8 +110,12 @@ class Ekart(BaseCourier):
                 location=scan.get("city") or "",
             ))
 
-        if res.events:
-            res.status_raw = max(res.events, key=lambda e: e.timestamp or "").status
+        if not res.events:
+            # Ekart answers any number, also another courier's, with an empty record
+            res.ok, res.status, res.error = False, NOT_FOUND, "no scans (another courier's number?)"
+            return res
+        res.events = real_scans(res.events)
+        res.status_raw = max(res.events, key=lambda e: e.timestamp or "").status
         res.status = classify(res.status_raw)
         return res
 

@@ -31,7 +31,8 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   (owner, 17 Nov 2026: "return, RTO, cancelled status from the return sheet"): a line the return sheet calls RTO is RTO
   even when the order report says cancelled (Myntra sets a returned RTO order to F: 21,965 Myntra lines Apr-25..Oct-26
   had been counted Cancelled, e.g. all about you RTO 3,209 -> 10,143, Cancelled 16,722 -> 9,788; SUB STATUS
-  "RTO (order report: cancelled)"); Cancelled = the order report's cancel with no return sheet line. Checked on
+  "RTO (order report: cancelled)"); Cancelled = the order report's cancel with no return sheet line, also when Myntra's status is C but the line has a
+  cancelled day and no delivered day (389 lines of Apr to Jun 2026, none ever paid, were Delivered until 25 Dec 2026). Checked on
   Apr-25..Oct-26 by a separate VLOOKUP of every line in the return sheets: Myntra the same on every line; Flipkart and
   AJIO the same but for lines returned in part (two rows of one item). Flipkart's OMSGuru-only lines (no order item
   id, so nothing to look up) are never RTO / returned: OMSGuru's RTO -> Cancelled, its return -> Delivered (23 units).
@@ -114,6 +115,12 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   ledger's own row in the cash table; the monthly-file figures fill only the months it does not reach. Against the files'
   own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
   Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
+* **AJIO: an invoice posted is not an invoice paid** (25 Dec 2026). AJIO posts a G4 when it takes the invoice and pays it about 40 days later:
+  only then the line has a CLEARINGDOCUMENTDATE. INVOICE PAID, CREDIT NOTE DEBIT, NET SETTLEMENT and PAYMENT DATE are filled only when every G4 of
+  the invoice is cleared; the rest stands in INVOICE TO COME / CREDIT NOTE TO COME, on the PAYMENT sheet as "Invoiced, Not Paid Yet" and in the
+  INPUT LOG. Until then a posted invoice counted as money received.
+  A saved ledger does not learn of a later clearing: `portal_monthly.ajio_ledger_again` reads the statement of every month that still has an open G4
+  from SRM again (needs `SRM_USERNAME` / `SRM_PASSWORD`), and keeps the saved file when the new one lacks a line of it.
 * **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
   the G4 of its INVOICE REFERENCE NUMBER. A G4 is shared among its invoice's lines by invoice value, or by sale value when
   a line of the invoice has no invoice value (0 in the order report), so that line still gets its part and the others do
@@ -188,14 +195,15 @@ left three Oct-26 units Delivered (909 returns instead of 912). Positive quantit
 ## Payment reconciliation (12 Dec 2026)
 
 Made with every portal's business report (`business_report.pipeline.payment_recon`, rules in
-`workings/payment_recon/recon.py`), from the report's own order lines (RAW DATA), so a line's status and its payments are
-the report's. Not on `--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and
+`workings/payment_recon/recon.py`), from the report's own files. One thing differs from its RAW DATA (25 Dec 2026, `every_return`): a return
+counts whenever it came, also after the next month's 14th and from the 9 AM batch's newest return report, as in `claims-due` and
+`orders-master`; else a delivery that came back later is a false claim (10 of AJIO's 105). Not on `--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and
 never stops the report.
 
 * **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`
   (the older one goes to the trash). Two sheets, each **a heading row and the data under it, nothing else** (owner, 12 Dec
   2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED,
-  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET) and **PROBLEM LIST** (ORDER DATE,
+  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET; AJIO's NOT DISPATCHED is empty: AJIO fills the shipment date when the label is made, `orders-master` and `ajio-tat` know the pickup) and **PROBLEM LIST** (ORDER DATE,
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, ESTIMATED, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
 * **Claim file** (24 Dec 2026): `<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx` in the same folder, sheet **CLAIM**:
   only the lines to ask the portal for (not paid, short paid, taken back, charged too much) with LINE ID and CLAIM AMOUNT, the largest
@@ -212,7 +220,7 @@ never stops the report.
   (Myntra: what the customer paid, RAW DATA's CUSTOMER PAID from the payment file's customer_paid_amt (the final amount
   when not known), less commission, forward logistics, TCS + TDS and OTHER FWD CHARGES (the payment file's
   fwdAdditionalCharges: royalty, marketing; 21 Dec 2026, MAIN account): Myntra settles on it, and the gap to the final amount
-  (coupons, offers) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
+  (mostly the delivery charge the customer paid, which Myntra does not settle) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
   refund or reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS
   its G4 keeps). Customer Return / RTO = 0 less what the portal keeps on the line (Myntra: forward + return logistics only, below;
   Flipkart: its marketplace fee, which already holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS; AJIO: the
@@ -223,6 +231,9 @@ never stops the report.
   took back by a reverse settlement / refund was returned after that window: a Customer Return in the recon, not
   "Payment taken back". AJIO: a return whose AJIO MASTER line already has a TICKET ID has its claim raised, never
   "Raise SPF claim" again; a cancelled line of an invoice gets no part of its G4.
+* **Not an unpaid delivery** (25 Dec 2026): a Flipkart line with no payment that its order report calls RETURNED is a return in the recon (an RTO
+  without a delivery day), also when the returns reports lack it: those of Feb-26 and Mar-26 are PARTIAL, and 250 of the 308 "Not paid" orders
+  were such returns. An item only the Sales Report has, with no payment, is not known (left out and counted), as it may have come back too.
 * **AJIO, checked on the real Apr-25 to Nov-26 report (13 Dec 2026)**: a line Delivered by the RTV report whose money AJIO
   took back by credit note while OMSGuru shows a return (OMS status with RETURN) or a return was created is taken as a
   Customer Return (RTO when OMSGuru says cancelled): the money back is right, no payment ticket. A delivered line with no
@@ -241,6 +252,10 @@ never stops the report.
   the bank first; these lines are kept out of the claim file. Needs the delivery day, so Myntra and Flipkart only.
 * **Received too much**: Return money not taken back yet (a return whose sale was paid and nothing deducted) and Received more than due (over
   Rs 50; not when an SPF claim paid it). Nothing to claim; the portal may still deduct it.
+* **A month with nothing due is empty, never 0** (25 Dec 2026): SHOULD GET, RECEIVED, TO CLAIM and the rest of an order month none of whose
+  orders is due yet are empty in the SUMMARY and a dash on the dashboard, beside the number of orders not due.
+* **Debited, item not received** shows on the dashboard the sale money taken back (25 Dec 2026); before, it was the paise the return itself was short by.
+  It is no line of the claim file: the SPF bots claim it.
 * **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
   Debited, item not received (money taken back, the item known not back, no SPF claim paid, return over 45 days old: Myntra
   from the MYNTRA SPF MASTER's FINAL RETURN STATUS; AJIO from AJIO MASTER (SPF CLAIMS) by the AJIO SPF bot's own rules,

@@ -91,7 +91,7 @@ def test_a_return_nobody_can_say_was_not_received_is_not_known():
     raw = myntra([{"STORE ORDER ID": k, **RETURNED} for k in ("maybe", "lost", "asked", "omsguru", "claimed")])
     reg = with_one_unknown_piece()
     d = build(raw, register=reg, masters=masters(("claimed", "", "7", "OPEN")),
-              looked={("ASKED", "BRAND-KS-1-M"): False, ("OMSGURU", "BRAND-KS-1-M"): True})
+              looked={("ASKED", "BRAND-KS-1-M"): {"": False}, ("OMSGURU", "BRAND-KS-1-M"): {"": True}})
     states = {k: r["OUR STATUS"] for k, r in d.items()}
     assert states["claimed"] == "RETURN NOT RECEIVED" and states["asked"] == "RETURN NOT KNOWN"
     # OMSGuru's is that piece; without its word one of the others could be
@@ -108,7 +108,13 @@ def test_the_return_reconciliations_open_rows_are_read_by_order_and_sku(tmp_path
     path = write_sheets(tmp_path / "r.xlsx", [("NOT RECEIVED", head, [["Flipkart", "OD100000000000000100", "FSH-A-M"]]),
                                               ("BOOK IN ERP", head, [["Flipkart", "OD100000000000000200", "fsh-b-m"], ["AJIO", "FN1", "C"]]),
                                               ("TO CHECK", head, [["Flipkart", "OD100000000000000300", "FSH-D-M"]])])
-    assert sources.looked("FLIPKART", path) == {("OD1000000000000002", "FSH-B-M"): True, ("OD1000000000000003", "FSH-D-M"): False}
+    assert sources.looked("FLIPKART", path) == {("OD1000000000000002", "FSH-B-M"): {"": True}, ("OD1000000000000003", "FSH-D-M"): {"": False}}
+
+
+def test_the_word_on_a_replacement_is_not_the_word_on_the_piece_it_replaced():
+    said = {("O1", "S"): {"AWB2": True}, ("O2", "S"): {"": False}, ("O3", "S"): {"OTHER": True}}
+    lines = [("O1", "S", "AWB1"), ("O1", "S", "AWB2"), ("O2", "S", "AWB3"), ("O3", "S", "AWB4"), ("O4", "S", "")]
+    assert rows.words(said, lines) == [None, True, False, True, None]
 
 
 def test_the_warehouse_has_three_days_from_the_day_the_portal_delivered_a_piece_back():
@@ -197,6 +203,23 @@ def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_so
     assert d["K"]["CLAIM FOR"] == "" and d["K"]["PROFIT / LOSS"] == 199.5
 
 
+def test_an_ajio_order_no_courier_picked_up_is_still_to_dispatch(monkeypatch, tmp_path):
+    new = {"FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "PO created", "SOURCE": "Order report", "INVOICE PAID": None, "NET SETTLEMENT": None}
+    raw = ajio([{"CUST ORDER NO": "HERE", **new, "FWD AWB": "1", "PICKUP DATE": None},
+                {"CUST ORDER NO": "PICKED", **new, "FWD AWB": "2", "PICKUP DATE": at(5, 12)},       # AJIO's status lags behind the courier
+                {"CUST ORDER NO": "SCANNED", **new, "FWD AWB": "3", "PICKUP DATE": None},           # only the courier's own scan has it
+                {"CUST ORDER NO": "SHIPPED", **new, "FWD AWB": "4", "PICKUP DATE": None, "PORTAL ORDER STATUS": "Shipped"}])
+    monkeypatch.setattr("edots.workings.order_recon.sources.ajio_pickups", lambda dest: {"3": date(2026, 12, 6)})
+    d = rows.build("AJIO", sources.picked_up(raw, tmp_path, []), TODAY, register=booked(), first_grn=FIRST_GRN, costs=COSTS)
+    assert dict(d.select("ORDER", "OUR STATUS").iter_rows()) == {
+        "HERE": "TO DISPATCH", "PICKED": "WITH COURIER", "SCANNED": "WITH COURIER", "SHIPPED": "WITH COURIER"}
+    s = {r[1]: r[-1] for r in rows.summary("AJIO", d).rows()}
+    assert (s["IN TRANSIT"], s["TO DISPATCH"], s["WITH COURIER"]) == (4, 1, 3)
+    notes: list[str] = []
+    monkeypatch.setattr("edots.workings.order_recon.sources.ajio_pickups", lambda dest: 1 / 0)
+    assert sources.picked_up(raw, tmp_path, notes) is raw and "AJIO TAT master not read" in notes[0]
+
+
 def test_ajio_an_invoice_it_has_not_paid_is_no_money_received():
     open_ = {"INVOICE PAID": None, "NET SETTLEMENT": None, "PAYMENT DATE": None, "INVOICE TO COME": 499.5, "PAYMENT STATUS": "Invoiced, Not Paid Yet"}
     raw = ajio([{"CUST ORDER NO": "P", "PAYMENT DATE": at(20, 10)}, {"CUST ORDER NO": "N", "ORDER DATE": at(20, 9), **open_}])
@@ -228,6 +251,13 @@ def test_a_flipkart_return_is_found_by_the_awb_it_came_back_on():
     assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {
         "11": "RETURN RECEIVED", "12": "RETURN NOT RECEIVED", "13": "RETURN ON THE WAY"}
     assert not {"TICKET ID", "TICKET STATUS"} & set(rows.orders("FLIPKART", d).columns)        # no source of ours has them
+    # a replacement is a second line of the same order and SKU: the piece booked on its AWB is not the first line's, still on its way
+    reg = Register()
+    reg.add(("FMPR2",), "OD1", "KS-1-M", 1, date(2026, 9, 25))
+    first = {"RETURN STATUS": "init", "RETURN BACK ON": None, "RETURN DATE": at(20, 12)}
+    d = rows.build("FLIPKART", raw.head(2).with_columns(pl.when(pl.col("ORDER ITEM ID") == "11").then(pl.lit(v)).otherwise(c).alias(c) for c, v in first.items()),
+                   TODAY, register=reg, first_grn=FIRST_GRN, costs=COSTS)
+    assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {"11": "RETURN ON THE WAY", "12": "RETURN RECEIVED"}
 
 
 def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both(tmp_path):

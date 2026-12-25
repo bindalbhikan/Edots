@@ -27,15 +27,14 @@ const STUCK: [string, string, number][] = [
   ['Portal to OMSGuru', 'Bring the order into OMSGuru, then pack it', 2], ['OMSGuru to ERP packing', 'Pack it today, or cancel it', 7],
   ['ERP packing to video', 'Find the parcel and scan it in VMS before it leaves', 5], ['Packing to pickup', 'Ask the courier for the pickup', 9],
   ['Pickup to delivery', 'Ask the courier where it is; raise a lost claim', 14], ['Return to warehouse', 'Look for it in the warehouse; raise a claim if it never came', 31],
-  ['Delivery to payment', 'Check the payment on the portal', 22],
 ];
 const orderRecon = () => {
   const channels = ['Myntra MAIN', 'Flipkart', 'Ajio', 'Meesho', 'Amazon', 'Amazon SC', 'COCOBLU', 'Nykaa'], date = (back: number) => new Date(Date.now() + 5.5 * 3_600_000 - back * 86_400_000).toISOString().slice(0, 10);
-  const orders = STUCK.flatMap(([, , n], step) => Array.from({ length: n }, (_, i) => ({ step, channel: step === 2 ? channels[0] : channels[step === 6 ? (i + step) % 3 : i % 5 ? (i + step) % 4 : 4 + ((i / 5 + step) % 4)], order: `DEMO-${step + 1}${String(i + 1).padStart(4, '0')}`,
-    awb: step === 6 ? null : `DEMOAWB${step + 1}${String(i + 1).padStart(4, '0')}`, sku: `KURTA-${i + 1}-M`, since: date(70 - step * 6 - i), days: 70 - step * 6 - i, status: step === 5 ? 'RETURNED' : 'Ready to ship', new: i > n - 3 })));
-  return { at: new Date().toISOString(), from: date(60), parcels: 8120, stuck: orders.length, new: orders.filter((o) => o.new).length, steps: STUCK.map(([step, todo, n]) => ({ step, todo, n })),
+  const orders = STUCK.flatMap(([, , n], step) => Array.from({ length: n }, (_, i) => ({ step, channel: step === 2 ? channels[0] : channels[i % 5 ? (i + step) % 4 : 4 + ((i / 5 + step) % 4)], order: `DEMO-${step + 1}${String(i + 1).padStart(4, '0')}`,
+    awb: `DEMOAWB${step + 1}${String(i + 1).padStart(4, '0')}`, sku: `KURTA-${i + 1}-M`, since: date(70 - step * 6 - i), days: 70 - step * 6 - i, status: step === 5 ? 'RETURNED' : step === 3 ? 'Shipment Created' : step > 2 ? 'In transit' : 'Ready to ship', courier: step > 2 ? ['Ekart', 'Delhivery', 'BlueDart'][i % 3] : null, scan: step > 2 ? date(6 + i) : null, new: i > n - 3 })));
+  return { at: new Date().toISOString(), from: date(60), parcels: 8120, stuck: orders.length, late: 34, not_judged: 118, new: orders.filter((o) => o.new).length, steps: STUCK.map(([step, todo, n]) => ({ step, todo, n })),
     channels: channels.map((channel, k) => ({ channel, parcels: [3700, 2400, 1100, 420, 260, 90, 110, 40][k], n: STUCK.map((_, s) => orders.filter((o) => o.step === s && o.channel === channel).length) })), orders,
-    notes: ['Meesho: no portal report and OMSGuru does not follow the delivery, so checked only up to packing', 'Not paid is as in the payment recon files of Myntra 20 Dec, Flipkart 20 Dec; not checked for a claim yet'], published_at: new Date().toISOString() };
+    notes: ['Meesho: no portal report and OMSGuru does not follow the delivery, so checked only up to packing', 'COCOBLU: its courier has no tracking we can read, so its parcels are not judged'], published_at: new Date().toISOString() };
 };
 // made-up payouts: one of Myntra never came, one entry of the bank is in no report, and Meesho has no payment report
 const bankMatch = (): BankMatch => {
@@ -172,7 +171,7 @@ export function numbers(now = Date.now()): Numbers {
     months: rows ? months.map((month, i) => ({ month, returns: part(0.1) + i * 40, received: Math.max(0, part(0.1) + i * 40 - i * i * 9 - 4), open: i * i * 8 })) : [] }; };
   const tat = daysBack(45).map((d, i) => {
     const orders = whole(i, 54, 168), ours = i < 24 ? Math.round(orders * pick(i + 3, 0.2, 0.7)) : 0, open = i === 44 ? Math.round(orders * 0.6) : i === 43 ? 9 : 0, rest = orders - ours - open, correct = Math.min(rest, whole(i + 7, 0, 5)), noTime = Math.min(rest - correct, whole(i + 9, 0, 6));
-    return { date: d, orders, on_time: orders - ours - (i === 44 ? open : 0), late: ours, not_processed: i === 44 ? open : 0, picked: orders - open, pickup_overdue: i > 41 ? 4 : 0, correct, not_correct: rest - correct - noTime + ours, pending: open, ours };
+    return { date: d, orders, on_time: orders - ours - (i === 44 ? open : 0), late: ours, not_processed: i === 44 ? open : 0, picked: orders - open, pickup_overdue: i > 41 ? 4 : 0, correct, not_correct: rest - correct - noTime + ours, pending: open, ours, same_day: correct + Math.round((rest - correct - noTime) * 0.94), no_time: noTime };
   });
   const recon = (portal: string, seed: number): Recon => {
     const orders = row(seed === 3 ? 7 : 180, (i) => ({ account: seed === 1 ? codes[i % 3] : '', order: `TEST-ORDER-${seed}${10_000 + i}`, sku: `KS-${1200 + i}-RED-M`, date: day(60 + i * 2), problem: i % 5 ? 'Not paid' : i % 2 ? 'Short paid' : 'Charged more than return fee', amount: Math.round(90_000 / (i + 90)), estimated: Boolean(i % 5), last: seed === 3 || i % 4 === 0 ? null : day(4 - (i % 7)) })), amount = orders.reduce((a, o) => a + o.amount, 0);
@@ -201,7 +200,7 @@ export function numbers(now = Date.now()): Numbers {
       due: [{ channel: 'FLIPKART', over: 4, today: 21 }, { channel: 'Myntra MAIN', over: 0, today: 12 }, { channel: 'Amazon SC', over: 2, today: 1 }], notes: [] },
     stock: { date: day(0), days: 14, cover: 3, out: 23, low: 17, lost: 31.4, styles_count: 44, published_at: iso(today + 10.6 * HOUR), styles: row(12, (i) => ({ style: `COORD-AE-${i + 1}-N${10 + i}`, per_day: Math.round(90 / (i + 2)) / 10, sizes: [{ size: 'M', stock: 0 }, { size: 'L', stock: i % 3 }, ...(i % 2 ? [{ size: 'XL', stock: 4 }] : [])] })) },
     myntra_tat: { from: day(8), to: day(2), orders: 1312, late: 118, ours: 37, couriers: [{ courier: 'ML', orders: 902, late: 61, ours: 20 }] },
-    flipkart_tat: { at: iso(now - 20 * HOUR), orders: 8120, tat_pct: 91.3, waiting: 27, not_processed: 6, failed: 0 },
+    flipkart_tat: { at: iso(now - 20 * HOUR), from: day(7), to: day(1), orders: 1420, left: 1391, no_time: 9, ours: 4, courier: 16, tat_pct: 98.6, waiting: 27, not_processed: 6, failed: 0 },
     listings: { at: iso(now - 26 * HOUR), listings: 41230, not_listed: 312, over: 4, capped: 11, failed: 90, failed_tab: 12, unmanaged: 5021, days: 7, channels: [{ channel: 'MEESHO', not_listed: 201 }] },
     labels: { at: iso(now - 20 * HOUR), since: day(2), printed: 610, cancelled: 3, not_rts: 8, no_label: 1 },
     deadstock: { date: day(20), days: 90, dead: 184, dead_units: 2210, slow: 96, slow_units: 5120 },
@@ -224,7 +223,9 @@ export function numbers(now = Date.now()): Numbers {
       missing: row(209, (i) => ({ awb: awb(900 + i), code: codes[i % 5 > 2 ? 0 : i % 3], date: day(i % 2), packed_by: i === 40 ? '' : packers[i % 7 > 4 ? 0 : i % 3], skus: i % 11 ? `KS-${1200 + i}-RED-M` : `KS-${1200 + i}-RED-M, KT-${800 + i}-BLU-XL` })) },
     ajio_tat: { published_at: published, lookup_errors: 0, days: tat, couriers: [['Courier A', 1430, 1407, 2, 0, 21], ['Courier B', 388, 371, 4, 1, 12], ['Courier C', 96, 92, 1, 0, 3], ['Courier D', 8, 8, 0, 0, 0]].map(([courier, orders, done, pend, due, proc]) => ({ courier: String(courier), orders: Number(orders), done: Number(done), pend: Number(pend), due: Number(due), proc: Number(proc) })),
       pickup_pending: row(7, (i) => ({ awb: awb(4000 + i), courier: `Courier ${'ABC'[i % 3]}`, ready: i % 6 ? day(1 + (i % 4)) : null, over: i < 6 })) },
-    ajio_spf: { date: day(0), dry: true, open: 779, open_with_ticket: 223, returns: 7303, received: 6524, open_by_age: [{ age: '0-30', count: 419, value: 153_834 }, { age: '31-60', count: 28, value: 11_020 }, { age: '61-90', count: 66, value: 27_440 }, { age: '90+', count: 196, value: 88_310 }], pickup: { tracked: 493, 'PICKED UP': 443, 'NOT PICKED UP': 34, 'PICKUP CANCELLED': 147, 'PICKUP FAILED': 29, 'NO TRACKING': 21 },
+    ajio_spf: { date: day(0), dry: true, open: 512, open_with_ticket: 151, returns: 7303, received: 6524,
+      stand: { not_here: { count: 161, value: 72_410, with_ticket: 151 }, on_way: { count: 351, value: 129_800, with_ticket: 0 }, settled: { count: 201, value: 77_120, with_ticket: 98 }, called_off: { count: 66, value: 20_340, with_ticket: 0 } },
+      open_by_age: [{ age: '0-30', count: 340, value: 126_834, not_here: 2 }, { age: '31-60', count: 14, value: 5_020, not_here: 6 }, { age: '61-90', count: 39, value: 16_440, not_here: 34 }, { age: '90+', count: 119, value: 53_916, not_here: 119 }], pickup: { 'PICKED UP': 443, 'NOT PICKED UP': 34, 'PICKUP CANCELLED': 5, 'PICKUP FAILED': 9, 'NO TRACKING': 21 },
       raised: row(7, (i) => ({ return_order: `TESTR${1001 + i}`, type: i % 3 ? 'NOT DELIVERED RETURNS' : 'DELIVERY DISPUTE RETURNS', amount: 899 + i * 120, result: i === 6 ? 'skipped' : 'dry-run', reason: i % 3 ? 'In transit for 41 days, the courier shows no movement' : 'Shown as delivered, not received at the warehouse' })), replies: [], soon: { dispute: 0, transit: 5 },
       errors: ['Drive master: <HttpError 500 when requesting https://example.test/upload returned "Internal Error">', 'SRM statement: ReadTimeout after 60 s, the last saved one is 3 days old and was not used for this run', 'Courier pickup check: 21 numbers without an answer'], published_at: published },
     myntra_spf: { day: day(0), accounts: { MAIN: account(31_856, true), DBCC: account(18_787, false), FMCC: account(3_752, false), EXIM: account(0, false) }, published_at: published,
@@ -256,6 +257,8 @@ export function numbers(now = Date.now()): Numbers {
       ],
       notices: [
         { portal: 'MYNTRA', accounts: ['MAIN', 'DBCC'], date: day(1), title: 'Example: packing rules change next month', text: 'A made-up announcement for the page.', priority: 'HIGH', expires: null, seen: day(1), new: true },
+        { portal: 'FLIPKART', accounts: [''], date: day(2), title: 'Example: pickup slots change', text: 'A made-up notification for the page.', priority: 'HIGH', expires: null, seen: day(2), new: true },
+        { portal: 'AJIO', accounts: [''], date: day(6), title: 'Example: new label size', text: 'A made-up announcement for the page.', priority: '', expires: null, seen: day(6), new: false },
         { portal: 'MYNTRA', accounts: ['MAIN'], date: day(20), title: 'Example: holiday pickups', text: '', priority: '', expires: null, seen: day(20), new: false },
       ],
       standing: [

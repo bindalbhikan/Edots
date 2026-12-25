@@ -47,6 +47,14 @@ def test_rto_from_the_return_sheet_even_when_the_order_says_cancelled():
     assert got["3"][0] == "Customer Return" and got["4"][0] == "Delivered"
 
 
+def test_a_cancelled_order_that_myntra_calls_complete_is_cancelled():
+    """25 Dec 2026: Myntra's order reports of Apr to Jun 2026 give status C to orders with a cancelled day and no delivered day, none ever
+    paid: 389 of them were Delivered here, and "Not paid" in the payment reconciliation."""
+    o = pl.DataFrame({"order status": ["C", "C", "C", "F", "SH"], "cancelled on": ["2026-05-04 10:00:00", None, "2026-05-04", "2026-05-04", None],
+                      "delivered on": [None, "2026-05-09 11:00:00", "2026-05-03", None, None]}, schema_overrides={"delivered on": pl.Utf8})
+    assert o.select(m._status().alias("s"))["s"].to_list() == ["F", "C", "C", "F", "SH"]
+
+
 def test_payment_files_with_total_convenience_commission_give_the_logistics_fee():
     """Myntra's newer payment files (Nov-26) name the logistics fee total_convenience_commission and have no
     Logistics_Commission: Settled_Amount = customer_paid_amt - Commission - TCS - TDS - that fee."""

@@ -31,9 +31,9 @@ from datetime import date
 import polars as pl
 import polars.selectors as cs
 
-from ..business_report import pnl
+from ..business_report import ajio, pnl
 from ..payment_recon import recon
-from ..return_recon.recon import Register, Return, clean_awb, grace_days, order_key, take
+from ..return_recon.recon import Register, Return, assign, clean_awb, grace_days, order_key
 
 CANCELLED, RTO, DELIVERED, RETURN, TRANSIT = "CANCELLED BEFORE DISPATCH", "RTO", "DELIVERED", "CUSTOMER RETURN", "IN TRANSIT"
 SCENARIOS = (CANCELLED, RTO, DELIVERED, RETURN, TRANSIT)
@@ -143,34 +143,48 @@ def judged(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | N
 # ------------------------------------------------------------------ the pieces the warehouse booked in
 
 def booked(lines: pl.DataFrame, register: Register | None) -> pl.DataFrame:
-    """_ROW -> BOOKED, the GRN day of the line's piece. A piece answers one line: the returned and cancelled lines take theirs first,
-    what is left may answer a line the portal calls delivered or on its way. lines: _ROW, _S (scenario), _O (order), _P / _F (the
-    portal's and our own SKU), _Q, _A / _R (AWBs)."""
-    out: list[tuple[int, date | None]] = []
+    """_ROW -> BOOKED, the GRN day of the line's piece. A piece answers one line, the one of its AWB; without it the returned lines of
+    its order and SKU come first, then the cancelled, then the ones the portal calls delivered or on their way. lines: _ROW, _S
+    (scenario), _O (order), _P / _F (the portal's and our own SKU), _Q, _A / _R (AWBs), _CAME (the day the portal delivered it back)."""
+    rows: list[int] = []
+    returns: list[Return] = []
     if register is not None:
         known = lines.filter(pl.col("_O").map_elements(lambda o: order_key(o) in register.by_order, return_dtype=pl.Boolean)
                              | pl.col("_A").is_in(list(register.by_awb)) | pl.col("_R").is_in(list(register.by_awb)))
-        for first in (True, False):
-            for r in known.filter(pl.col("_S").is_in([RTO, RETURN, CANCELLED]) == first).iter_rows(named=True):
-                one = Return("", order=r["_O"], sku=r["_P"], qty=int(r["_Q"]), forward_awb=r["_A"], return_awb=r["_R"])
-                got = take(one, register)[0]
-                if not got and r["_F"] and r["_F"] != r["_P"]:              # the ERP books the size and design by our own SKU
-                    one.sku = r["_F"]
-                    got = take(one, register)[0]
-                if got:
-                    out.append((r["_ROW"], one.booked))
+        for r in known.iter_rows(named=True):
+            rows.append(r["_ROW"])
+            returns.append(Return("", order=r["_O"], sku=r["_P"], ours=r["_F"], qty=int(r["_Q"]), forward_awb=r["_A"], return_awb=r["_R"],
+                                  kind=r["_S"], delivered=r["_CAME"]))
+    first = {RTO: 0, RETURN: 0, CANCELLED: 1}
+    got = assign(returns, register, lambda r: first.get(r.kind, 2)) if register is not None else []
+    out = [(row, r.booked) for row, r, (n, _) in zip(rows, returns, got, strict=True) if n]
     return pl.DataFrame(out, schema={"_ROW": pl.UInt32, "BOOKED": pl.Date}, orient="row").with_columns(pl.lit(True).alias("GRN"))
 
 
+def words(looked: dict[tuple[str, str], dict[str, bool]], lines: list[tuple[str, str, str]]) -> list[bool | None]:
+    """The word on each line (order, SKU, return AWB): the one of its own AWB. A word whose AWB is another line's of the same order and
+    SKU (a replacement) is that line's only; any other holds for the order and SKU."""
+    awbs: dict[tuple[str, str], set[str]] = {}
+    for order, sku, awb in lines:
+        if (order, sku) in looked:
+            awbs.setdefault((order, sku), set()).add(awb)
+    out = []
+    for order, sku, awb in lines:
+        said = looked.get((order, sku), {})
+        out.append(said[awb] if awb and awb in said else next((v for a, v in said.items() if not a or a not in awbs[order, sku]), None))
+    return out
+
+
 def doubtful(d: pl.DataFrame, register: Register | None) -> pl.DataFrame:
-    """_ROW of the returns not booked in that a piece with no order id and no AWB could be, the oldest first: nobody knows of them. The
-    ones OMSGuru received take their pieces first. One with a ticket is left out: its claim is at the portal."""
+    """_ROW of the returns not booked in that a piece with no order id and no AWB, or one of the order under another SKU, could be, the
+    oldest first: nobody knows of them. The ones OMSGuru received take their pieces first. One with a ticket is left out: its claim is
+    at the portal."""
     if register is None:
         return pl.DataFrame(schema={"_ROW": pl.UInt32})
     day = pl.coalesce("_CAME", "EVENT DATE")
     lines = (d.filter(pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("GRN").is_null() & ~pl.col("_HOUSE") & day.is_not_null() & ~pl.col("_TICKET"))
-              .select("_ROW", "_P", "_F", day.alias("DAY"), "HOME").sort(["HOME", "DAY", "_ROW"], descending=[True, False, False]))
-    found = [(row, home) for row, sku, ours, on, home in lines.iter_rows() if register.could_be([sku, ours], on)]
+              .select("_ROW", "_P", "_F", "_O", day.alias("DAY"), "HOME").sort(["HOME", "DAY", "_ROW"], descending=[True, False, False]))
+    found = [(row, home) for row, sku, ours, order, on, home in lines.iter_rows() if register.could_be([sku, ours], on, order)]
     return pl.DataFrame([(row,) for row, home in found if not home], schema={"_ROW": pl.UInt32}, orient="row")
 
 
@@ -178,15 +192,18 @@ def doubtful(d: pl.DataFrame, register: Register | None) -> pl.DataFrame:
 
 def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame | None = None, register: Register | None = None,
           first_grn: date | None = None, tickets: pl.DataFrame | None = None, costs: dict[str, float] | None = None,
-          behind: list[str] | None = None, stale: bool = False, looked: dict[tuple[str, str], bool] | None = None) -> pl.DataFrame:
+          behind: list[str] | None = None, stale: bool = False, looked: dict[tuple[str, str], dict[str, bool]] | None = None) -> pl.DataFrame:
     """The full frame of a portal's order lines. behind: the accounts whose data ends at their saved months; stale: all of it does. looked:
-    the return reconciliation's word on an open return by (order, SKU): True = OMSGuru has it, False = to check."""
+    the return reconciliation's word on an open return by (order, SKU), then its return AWB: True = OMSGuru has it, False = to check."""
     at = LAYOUTS[portal]
     raw = raw.with_row_index("_ROW")
     back = dict(masters.select("KEY", "BACK").iter_rows()) if masters is not None else None
     d = judged(portal, raw, today, back, behind or [])
     key = _text(raw, "ORDER LINE ID") if portal == "MYNTRA" else _text(raw, "CUST ORDER NO") + "|" + _text(raw, "SELLER SKU")
     fwd, rev = at.awbs or ("", "")
+    if portal == "AJIO":                    # its shipment date is the day the label was made, so the payment reconciliation cannot tell
+        d = d.join(raw.select("_ROW", ajio.not_picked_up(raw).alias("_HERE")), on="_ROW", how="left", maintain_order="left").with_columns(
+            ((pl.col("STATUS") == recon.TRANSIT) & pl.col("_HERE")).alias("NOT DISPATCHED")).drop("_HERE")
     more = raw.select(
         "_ROW", key.alias("KEY"), _text(raw, at.order).alias("ORDER"), _text(raw, at.grn).alias("_O"), _text(raw, at.ticket).alias("_T"),
         _text(raw, at.sku).alias("_P"), _text(raw, "FINAL SKU").alias("_F"), _text(raw, "FINAL MY SKU").alias("OUR SKU"),
@@ -209,7 +226,7 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
     d = d.with_columns(pl.when((pl.col("STATUS") == recon.CANCELLED) & picked).then(pl.lit(RTO))
                          .otherwise(pl.col("STATUS").replace_strict(OF_STATUS, default=TRANSIT)).alias("SCENARIO"))
     d = d.with_columns(pl.coalesce("EVENT DATE", pl.when(pl.col("SCENARIO").is_in([RTO, CANCELLED])).then("_CANCELLED")).alias("EVENT DATE"))
-    grn = booked(d.select("_ROW", pl.col("SCENARIO").alias("_S"), "_O", "_P", "_F", pl.col("QTY").alias("_Q"),
+    grn = booked(d.select("_ROW", pl.col("SCENARIO").alias("_S"), "_O", "_P", "_F", pl.col("QTY").alias("_Q"), "_CAME",
                           *(pl.col(c).map_elements(clean_awb, return_dtype=pl.Utf8).alias(c) for c in ("_A", "_R"))), register)
     # OMSGuru's word (in BACK) counts for a return only: it also calls orders received back that the portal paid as delivered and
     # the warehouse never booked in
@@ -217,7 +234,7 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
         (pl.col("GRN").fill_null(False) | (pl.col("_WORD") == "Return Received")
          | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("BACK").fill_null(False))).alias("HOME"))
     if looked:
-        said = [looked.get((order_key(o), s.upper())) for o, s in d.select("_O", "_P").iter_rows()]
+        said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("_O", "_P", "_R").iter_rows()])
         d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Boolean)).with_columns(
             pl.col("HOME") | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").fill_null(False)))
     else:
@@ -396,7 +413,7 @@ def particulars(portal: str) -> list[tuple[str, str, pl.Expr]]:
     out = [("ORDERS", "TOTAL ORDERS", pl.col("QTY").sum()), *(("ORDERS", x, _pieces(s == x)) for x in SCENARIOS)]
     out += [("OUR STATUS", x, _pieces(ours == x)) for x in
             ("CANCEL " + RECEIVED, *(f"{kind} {x}" for kind in ("RTO", "RETURN") for x in (RECEIVED, NOT_RECEIVED, ON_THE_WAY, NOT_PICKED, AT_PORTAL, UNKNOWN)),
-             BACK_TOO)]
+             BACK_TOO, WAITING, OUT)]
     out += [("PAYMENT", f"DELIVERED: {x}", _pieces((s == DELIVERED) & (pay == x))) for x in
             (PAID, UNPAID, SHORT, TAKEN, NOT_DUE, BY_FILE, UNKNOWN)]
     out += [("PAYMENT", f"RETURNED: {x}", _pieces(s.is_in([RTO, RETURN]) & (pay == x))) for x in (EXTRA_CHARGE, STILL_PAID)]
@@ -420,7 +437,8 @@ def particulars(portal: str) -> list[tuple[str, str, pl.Expr]]:
     out += [("PROFIT / LOSS", f"PIECES: {x}", _pieces(result == x)) for x in (PROFIT, LOSS, NIL, PENDING, NO_COST, UNKNOWN)]
     final = result.is_in([PROFIT, LOSS, NIL])
     out += [("PROFIT / LOSS", "NET RECEIVED, FINAL ORDERS", _money("NET", final)), ("PROFIT / LOSS", "PRODUCT COST, FINAL ORDERS", _money("PRODUCT COST", final)),
-            ("PROFIT / LOSS", "TOTAL PROFIT", _money("PROFIT / LOSS", result == PROFIT)), ("PROFIT / LOSS", "TOTAL LOSS", _money("PROFIT / LOSS", result == LOSS)),
+            ("PROFIT / LOSS", "TOTAL PROFIT", _money("PROFIT / LOSS", final & (pl.col("PROFIT / LOSS") > 0))),    # with the paise of NIL: the two add up to the net
+            ("PROFIT / LOSS", "TOTAL LOSS", _money("PROFIT / LOSS", final & (pl.col("PROFIT / LOSS") < 0))),
             ("PROFIT / LOSS", "NET PROFIT / LOSS", _money("PROFIT / LOSS", final))]
     return out
 

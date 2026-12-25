@@ -65,6 +65,9 @@ def test_myntra_returns_rto_cancelled_and_not_dispatched():
     assert problems(rec) == {"over": "Charged more than return fee", "lost": "Debited, item not received",
                              "rto": "Charged more than RTO fee", "stuck": "Not dispatched in 7 days"}
     assert rec.lines.filter(pl.col("ORDER ID") == "fair")["SHOULD GET"].item() == -100.0
+    # the item never came: what is lost is the sale money Myntra took back, not the paise the return is short by; the SPF bot claims it
+    assert {p["name"]: p["amount"] for p in dash.summary(rec, TODAY)["problems"]}["Debited, item not received"] == 900.0
+    assert rec.lines.filter(pl.col("ORDER ID") == "lost")["CLAIM AMOUNT"].item() is None
     # without the SPF master no line is called not received
     assert "lost" not in problems(recon.reconcile("MYNTRA", raw, TODAY))
 
@@ -199,6 +202,23 @@ def _ajio(rows):
     return pl.DataFrame([{**base, **r} for r in rows], infer_schema_length=None)
 
 
+def test_flipkart_returned_per_its_order_report_is_no_unpaid_delivery():
+    """25 Dec 2026: 250 orders of Feb and Mar 2026 were called Not paid. Flipkart's order report has them RETURNED, its returns reports of
+    those months are not whole. An item only the Sales Report has may have come back too: not known, never a claim."""
+    line = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SKU": "S", "QTY": 1, "SALE VALUE": 500.0, "FINAL STATUS": "Delivered",
+            "DELIVERED DATE": datetime(2026, 9, 10), "PORTAL ORDER STATUS": "RETURNED", "SOURCE": "Orders report", "NET SETTLEMENT": None,
+            "PAYMENT STATUS": "Payment Pending"}
+    raw = pl.DataFrame([{**line, **r} for r in (
+        {"ORDER ID": "back"}, {"ORDER ID": "never there", "DELIVERED DATE": None}, {"ORDER ID": "sales report", "PORTAL ORDER STATUS": "DELIVERED",
+         "SOURCE": "Sales report"}, {"ORDER ID": "unpaid", "PORTAL ORDER STATUS": "DELIVERED"},
+        {"ORDER ID": "paid", "PORTAL ORDER STATUS": "DELIVERED", "NET SETTLEMENT": 400.0, "SETTLED SALE": 500.0, "PAYMENT DATE": PAID,
+         "PAYMENT STATUS": "Settled"})], infer_schema_length=None)
+    rec = recon.reconcile("FLIPKART", raw, TODAY)
+    got = {r["ORDER ID"]: (r["STATUS"], r["PROBLEM"]) for r in rec.lines.to_dicts()}
+    assert got["back"] == ("Customer Return", None) and got["never there"] == ("RTO", None) and got["paid"] == ("Delivered", None)
+    assert got["unpaid"] == ("Delivered", "Not paid") and "sales report" not in got and rec.left_out == 1
+
+
 def test_ajio_tds_kept_on_the_g4_is_no_problem():
     # AJIO's G4 pays the invoice less 0.1 % TDS and its IC takes back the full value: neither is short paid
     raw = _ajio([{"CUST ORDER NO": "sold"},
@@ -216,7 +236,9 @@ def test_ajio_tds_kept_on_the_g4_is_no_problem():
 def test_ajio_no_invoice_value_is_not_known_never_should_get_0():
     rec = recon.reconcile("AJIO", _ajio([{"CUST ORDER NO": "novalue", "INVOICE VALUE": 0.0, "INVOICE PAID": 400.0}]), TODAY)
     assert rec.lines["SHOULD GET"].to_list() == [None] and not rec.problems.height and rec.no_value == 1
-    assert recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")["SHOULD GET"].item() == 0
+    total = recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")
+    assert total["SHOULD GET"].item() is None and total["ORDERS"].item() == 1       # nothing known is empty, not 0
+    assert total["NOT DISPATCHED"].item() is None        # AJIO fills the shipment date with the label: not known here
 
 
 def test_ajio_delivered_line_with_its_money_taken_back_for_a_return_is_a_return():
@@ -332,3 +354,28 @@ def test_the_summary_is_the_sum_of_its_lines_and_the_worker_keeps_the_dashboard_
                                              "NET SETTLEMENT": 700.0}]), TODAY)
     shown = dash.summary(rec, TODAY)
     assert shown["claim"]["amount"] == sum(m["claim"] for m in shown["months"]) == sum(o["amount"] for o in shown["orders"]) == 100.0
+
+
+def test_the_recon_counts_a_return_whenever_it_came(monkeypatch, tmp_path):
+    """25 Dec 2026: 10 of AJIO's 105 payment claims were orders that came back after the sale report's window (the next month's 14th)."""
+    from types import SimpleNamespace
+
+    from edots.workings.business_report import pipeline as bp
+    from edots.workings.core import daily_reports
+    seen = {}
+
+    def build(files, _master, _cats, _first, *, all_returns=False):
+        seen.update(names=[f["name"] for f in files], every=all_returns)
+        return SimpleNamespace(portal="AJIO", input_log=None, raw=pl.DataFrame({"ORDER MONTH": [datetime(2026, 9, 1), datetime(2026, 10, 1), None],
+                                                                               "QTY": [1, 1, 1]}))
+
+    monkeypatch.setattr(bp, "build_ajio", build)
+    monkeypatch.setattr(daily_reports, "latest", lambda portal, kind, dest: SimpleNamespace(path=tmp_path / f"{portal} {kind}.xlsx"))
+    files = [{"name": "month.xlsx"}]
+    again = bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
+    assert seen == {"names": ["month.xlsx", "AJIO returns.xlsx"], "every": True} and len(files) == 1
+    assert again.raw["ORDER MONTH"].to_list() == [datetime(2026, 10, 1)]            # the report's own months only
+
+    monkeypatch.setattr(daily_reports, "latest", lambda *_a: 1 / 0)                 # Drive does not answer: the saved months' returns
+    bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
+    assert seen["names"] == ["month.xlsx"]

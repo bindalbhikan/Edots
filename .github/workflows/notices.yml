@@ -37,6 +37,9 @@ jobs:
       SRM_PASSWORD: ${{ secrets.SRM_PASSWORD }}
       FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
       FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
+      # AJIO Seller Central: announcements
+      AJIO_USERNAME: ${{ secrets.AJIO_USERNAME }}
+      AJIO_PASSWORD: ${{ secrets.AJIO_PASSWORD }}
       # the Myntra logins live on the worker, read and renewed through these; the dashboard's numbers go there too
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}

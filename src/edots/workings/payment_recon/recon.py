@@ -16,7 +16,7 @@ SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
                    (Flipkart: its marketplace fee, which holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS)
   RTO              the same
   Cancelled        0: nothing paid, nothing charged
-  In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order
+  In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order (AJIO: not known here)
 
 Money is due DUE_DAYS after the order date, counted to the latest payment date in the portal's payment data (not to
 today: payment reports that have not come yet would show every newer line as not paid); newer lines are NOT DUE YET
@@ -80,6 +80,7 @@ NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
 DELIVERED, RETURN, RTO, CANCELLED, TRANSIT = "Delivered", "Customer Return", "RTO", "Cancelled", "In Transit"
 NOT_PAID, PAYOUT_MISSING = "Not paid", "Not paid, payout missing"
 NOT_BACK_YET, EXTRA = "Return money not taken back yet", "Received more than due"
+LOST = "Debited, item not received"
 TODO = {
     NOT_PAID: "Ask portal for payment",
     PAYOUT_MISSING: "Check the payout in the portal first",
@@ -89,7 +90,7 @@ TODO = {
     "Short paid": "Raise payment ticket",
     "Charged more than return fee": "Raise payment ticket",
     "Charged more than RTO fee": "Raise payment ticket",
-    "Debited, item not received": "Raise SPF claim",
+    LOST: "Raise SPF claim",
     "Charged on cancelled order": "Raise payment ticket",
 }
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
@@ -220,7 +221,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             pl.min_horizontal(posted.fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
             _day(raw, "RETURN CREATED DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
-            ((status == TRANSIT) & _col(raw, "SHIPMENT DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
+            # not known here: AJIO fills the shipment date when the label is made, and the pickup scans are the orders master's
+            pl.lit(None, dtype=pl.Boolean).alias("NOT DISPATCHED"),
             pl.when(oms.str.contains("RECEIVED") | (back_of == "Return Received")).then(True)
               .when(back_of.is_in(["", "Claim Raised"])).then(False).otherwise(None).alias("BACK"),
             (back_of == "Claim Raised").fill_null(False).alias("COVERED"),
@@ -232,9 +234,15 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
     if portal != "AJIO":
         # a Delivered line (the report's month-end / window status) whose money the portal took back by a reverse /
         # refund line was returned after that window: a return here, not a payment to chase
-        out = raw.select(*common, *cols, known.alias("KNOWN"))
+        # Flipkart, no payment, no line in the returns reports (Feb and Mar 2026 have only part of theirs): what its own order report calls
+        # returned is no unpaid delivery, an RTO when it has no delivery day; an item only the Sales Report has may have come back too, not known
+        said = _col(raw, "PORTAL ORDER STATUS", pl.Utf8).is_in(["RETURNED", "RETURN_REQUESTED"]).fill_null(False)
+        unpaid = (status == DELIVERED) & _col(raw, "NET SETTLEMENT").is_null() & pl.lit(portal == "FLIPKART")
+        elsewhere = (_col(raw, "SOURCE", pl.Utf8) != "Orders report").fill_null(False)
+        out = raw.select(*common, *cols, (known & ~(unpaid & elsewhere)).alias("KNOWN"), (unpaid & said).alias("_BACK"))
         late = (pl.col("STATUS") == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)
-        return out.with_columns(pl.when(late).then(pl.lit(RETURN)).otherwise(pl.col("STATUS")).alias("STATUS"))
+        return out.with_columns(pl.when(pl.col("_BACK") & pl.col("DELIVERED DATE").is_null()).then(pl.lit(RTO)).when(late | pl.col("_BACK"))
+                                  .then(pl.lit(RETURN)).otherwise(pl.col("STATUS")).alias("STATUS")).drop("_BACK")
     # Delivered by the RTV report, yet AJIO took the money back by credit note and OMSGuru / the return report show
     # the item came back or a return was raised: a return the RTV report missed, not a payment to chase
     sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()).fill_null(False)
@@ -374,7 +382,7 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
           .when((status == RETURN) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than return fee"))
           .when((status == RTO) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than RTO fee"))
           .when(ret & (pl.col("TAKEN BACK") < -TOLERANCE) & (pl.col("BACK") == False) & ~pl.col("COVERED")  # noqa: E712
-                & old_event.fill_null(False)).then(pl.lit("Debited, item not received"))
+                & old_event.fill_null(False)).then(pl.lit(LOST))
           .when((status == CANCELLED) & (got < -TOLERANCE)).then(pl.lit("Charged on cancelled order"))
           .when(ret & (pl.col("TAKEN BACK") >= -TOLERANCE) & (got > TOLERANCE) & ~pl.col("COVERED")).then(pl.lit(NOT_BACK_YET))
           .when((got > pl.col("SHOULD GET") + EXTRA_FROM) & ~pl.col("COVERED")).then(pl.lit(EXTRA))
@@ -430,7 +438,7 @@ def summary(rec: Recon) -> pl.DataFrame:
         q.filter(st == DELIVERED).sum().alias("DELIVERED"),
         q.filter(st.is_in([RETURN, RTO])).sum().alias("RETURN + RTO"),
         q.filter(st == CANCELLED).sum().alias("CANCELLED"),
-        q.filter(pl.col("NOT DISPATCHED")).sum().alias("NOT DISPATCHED"),
+        some(q.filter(pl.col("NOT DISPATCHED")).sum(), pl.col("NOT DISPATCHED").is_not_null()).alias("NOT DISPATCHED"),
         some(pl.col("SHOULD GET").filter(known).sum().round(2), known).alias("SHOULD GET"),
         some(pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2), known).alias("RECEIVED"),
         some(pl.col("DIFFERENCE").filter(known).sum().round(2), known).alias("DIFFERENCE"),
@@ -444,7 +452,7 @@ def summary(rec: Recon) -> pl.DataFrame:
     by = by.with_columns(pl.col("ORDER MONTH").cast(pl.Utf8).alias("ORDER MONTH"))
     if not by.height:
         return pl.DataFrame(schema={c: pl.Utf8 if c == "ORDER MONTH" else pl.Float64 for c in SUMMARY_COLS})
-    total = by.select(pl.lit("TOTAL").alias("ORDER MONTH"), *[pl.col(c).sum() for c in SUMMARY_COLS[1:]])
+    total = by.select(pl.lit("TOTAL").alias("ORDER MONTH"), *[pl.when(pl.col(c).is_not_null().any()).then(pl.col(c).sum()).alias(c) for c in SUMMARY_COLS[1:]])
     return pl.concat([by.select(SUMMARY_COLS), total.select(SUMMARY_COLS)], how="vertical_relaxed")
 
 

@@ -299,8 +299,40 @@ class FlipkartClient:
         """The counts behind the tier (metrics_data: seller_cancellation_units, dbd_breach_units ...)."""
         return self._read("/napi/metrics/darwin/v3/tiering-metrics", "tier metrics")
 
-    def _read(self, path: str, what: str) -> dict:
-        r = self.s.get(f"{BASE}{path}", headers=self._json_headers(), timeout=self.timeout)
+    def notifications(self, size: int = 10, pages: int = 20) -> list[dict]:
+        """Seller Hub's notification centre, newest first, `size` x `pages` at the most: notificationDetailId, startDate,
+        domain, priority, requestJson {title, notificationFragment}. Reading them does not mark them as read."""
+        from ..core.shapes import FlipkartNotification, check_rows
+        out: dict[str, dict] = {}
+        after = None
+        for _ in range(pages):
+            ask = [("mode", "WEB_DASHBOARD"), ("pageSize", size), ("priority", 0), ("priority", 1)] + ([("after", after)] if after else [])
+            d = self._read("/napi/get-notifications", "notifications", ask)
+            if "notifications" not in d:
+                raise FlipkartError("Flipkart notifications: the answer has no list")
+            got = check_rows(d["notifications"] or [], FlipkartNotification, "Flipkart notification", key="notificationDetailId")
+            fresh = {str(x["notificationDetailId"]): x for x in got if str(x["notificationDetailId"]) not in out}
+            out.update(fresh)
+            after = d.get("searchMetadataAfter")
+            if not fresh or not after:
+                break
+        return list(out.values())
+
+    def fines(self, start: date, end: date) -> list[dict]:
+        """The fines on Seller Hub's metrics pages (late dispatch, cancellations) by their transaction day:
+        transactionId, transactionDate, penalty."""
+        from ..core.shapes import FlipkartFine, check_rows
+        out = []
+        for kind in ("DBD_BREACH", "CANCELLATION"):
+            d = self._read(f"/napi/metrics/yoda/spp-penalty/previous-penalties/{self.seller_id}", f"fines ({kind})",
+                           {"start_date": start.isoformat(), "end_date": end.isoformat(), "charge_type": kind})
+            if "penalties" not in d:
+                raise FlipkartError(f"Flipkart fines ({kind}): the answer has no list")
+            out += [{**x, "kind": kind} for x in check_rows(d["penalties"] or [], FlipkartFine, "Flipkart fine", key="transactionId")]
+        return out
+
+    def _read(self, path: str, what: str, params=None) -> dict:
+        r = self.s.get(f"{BASE}{path}", params=params, headers=self._json_headers(), timeout=self.timeout)
         if r.status_code != 200:
             raise FlipkartError(f"Flipkart {what}: HTTP {r.status_code}")
         return http.json_of(r)

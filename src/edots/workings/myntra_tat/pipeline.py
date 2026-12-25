@@ -1,10 +1,15 @@
-"""Myntra courier scorecard (6:30 PM): pickups of the Myntra accounts against the dispatch SLA.
+"""Myntra courier scorecard (6:30 PM): what we packed and what the courier picked up, against Myntra's pack-by time.
 
 Pickup = the Seller_Orders_Report's "fmpu date" (first-mile pickup) of each account (MAIN, DBCC,
 FMCC; reports already on the partner portal are reused - the Myntra SPF run asks for them every
-morning). Deadline = OMSGuru's SLA Date of the same order, matched on the tracking number (OMSGuru's
-AWB for Myntra). Orders of the last MYNTRA_TAT_DAYS (7) complete days (the SLA passed), cancelled
-left out. Late on our side = packed after the SLA. Telegram only, nothing written.
+morning). Deadline = Myntra's pack-by time (packByTime of the Seller API, the same as OMSGuru's SLA Date): 12 noon, two to four days
+after the order. It is OUR deadline to pack; the courier comes after it, about 3 PM of the same day (17 to 23 Dec 2026). So:
+
+  late on our side       packed after the pack-by time
+  late by the courier    packed in time, and picked up on a day after the pack-by day, or not picked up when that day is over
+
+Until 25 Dec 2026 a pickup after noon counted as late, which called 97 of 100 orders late that left on their day. Orders of the last
+MYNTRA_TAT_DAYS (7) complete days, cancelled left out, and those Myntra's own warehouse sends (FBM, SJIT: no pickup from us).
 """
 from __future__ import annotations
 
@@ -61,7 +66,7 @@ def report_frame(files: list[tuple[str, bytes]], account: str) -> "pl.DataFrame"
 
 def score(rep: "pl.DataFrame", sla: dict[str, datetime], first: date, last: date, now: datetime,
           api_sla: dict[str, datetime] | None = None) -> "pl.DataFrame":
-    """The orders of first..last with an SLA, each with on_time / late / ours (packed late). The SLA is Myntra's
+    """The orders of first..last with an SLA, each with on_time / late / ours (packed late, the module docstring). The SLA is Myntra's
     own pack-by time from the Seller API (`api_sla`, by seller order id) and OMSGuru's SLA (by AWB) when the API
     has none for the order (owner, 23 Nov 2026: the API is the main source, OMSGuru the backup)."""
     api_sla = api_sla or {}
@@ -70,11 +75,13 @@ def score(rep: "pl.DataFrame", sla: dict[str, datetime], first: date, last: date
     df = df.with_columns(pl.Series("sla", [api_sla.get(s) or sla.get(a) for s, a in zip(sos, df["awb"].to_list())],
                                    dtype=pl.Datetime("us")))
     df = df.filter(pl.col("sla").is_not_null()).unique(["account", "awb"], keep="first", maintain_order=True)
-    on_time = pl.col("pickup").is_not_null() & (pl.col("pickup") <= pl.col("sla"))
-    df = df.with_columns(on_time.fill_null(False).alias("on_time"))
-    df = df.with_columns((~pl.col("on_time") & (pl.col("pickup").is_not_null() | (pl.col("sla") < now))).alias("late"))
-    return df.with_columns((pl.col("late") & (pl.col("packed").is_null() | (pl.col("packed") > pl.col("sla"))).fill_null(False))
-                           .alias("ours"))
+    if "po" in df.columns:
+        df = df.filter(pl.col("pickup").is_not_null() | (pl.col("po") == "PPMP"))
+    now_ = pl.lit(now, dtype=pl.Datetime("us"))
+    df = df.with_columns((pl.coalesce("packed", "pickup", now_) > pl.col("sla")).alias("ours"),
+                         (pl.coalesce("pickup", now_).dt.date() > pl.col("sla").dt.date()).alias("_after"))
+    df = df.with_columns((pl.col("ours") | pl.col("_after")).alias("late"))
+    return df.with_columns((~pl.col("late") & pl.col("pickup").is_not_null()).alias("on_time")).drop("_after")
 
 
 def myntra_sla(client, rep: "pl.DataFrame", first: date, last: date, notes: list[str]) -> dict[str, datetime]:
@@ -106,7 +113,7 @@ def myntra_sla(client, rep: "pl.DataFrame", first: date, last: date, notes: list
 
 def message(df: "pl.DataFrame", first: date, last: date, matched: int, total: int) -> str:
     lines = [f"🛍 <b>Myntra Courier Pickup · {first:%d %b} - {last:%d %b}</b>",
-             "<i>pickup (fmpu) against the OMSGuru SLA, by account and courier</i>"]
+             "<i>packed by Myntra's pack-by time and picked up that day, by account and courier</i>"]
     table = [f"{'Acct':<5}{'Courier':<8}{'Ord':>5}{'Late':>5}{'OnT%':>5}"]   # 28 wide: a phone
     groups = (df.group_by(["account", "courier"])
                 .agg(pl.len().alias("n"), pl.col("on_time").sum().alias("on"), pl.col("late").sum().alias("late"))
@@ -123,9 +130,9 @@ def message(df: "pl.DataFrame", first: date, last: date, matched: int, total: in
     late = df.filter(pl.col("late"))
     ours = int(late["ours"].sum())
     lines += ["<pre>" + telegram.esc("\n".join(table)) + "</pre>",
-              f"Late: <b>{late.height}</b> · our side (packed after the SLA) {ours} · "
-              f"courier side {late.height - ours}",
-              f"<i>{matched} of {total} report orders with an SLA (Myntra's pack-by time, else OMSGuru's)</i>"]
+              f"Late: <b>{late.height}</b> · our side (packed after the pack-by time) {ours} · "
+              f"courier side (picked up on a later day) {late.height - ours}",
+              f"<i>{matched} of {total} report orders have a pack-by time and a pickup from us</i>"]
     return "\n".join(lines)
 
 

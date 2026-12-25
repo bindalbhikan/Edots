@@ -2,8 +2,8 @@
 with cancels, the orders due today, what failed since last evening, and a few lines on it from the agent's free model.
 On Telegram and on the dashboard's first page (key `brief`).
 
-Every OMSGuru channel on its own line (the Myntra accounts apart), plus Flipkart FBF (Seller Hub)
-and Myntra SJIT (partner portal report), as in the sale report. Nothing is written to a sheet.
+Every OMSGuru channel on its own line (the Myntra accounts apart), plus Flipkart FBF (Seller Hub),
+Myntra SJIT (partner portal report) and Slikk (its brand dashboard), as in the sale report. Nothing is written to a sheet.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from ..core import clients
 log = logging.getLogger("bindal.morning")
 
 ORDER = ["Myntra MAIN", "Myntra PPMP", "Myntra DBCC", "Myntra FMCC", "SJIT", "Ajio", "Flipkart", "FBF",
-         "Amazon", "Amazon SC", "COCOBLU", "Meesho", "Nykaa"]
+         "Amazon", "Amazon SC", "COCOBLU", "Meesho", "Nykaa", "SLIKK"]
 
 COMMENT = """You are the e-commerce manager of Bindal Exports (women's apparel on Myntra, AJIO,
 Flipkart, Amazon, Meesho, Nykaa). Below is yesterday's sale in units per channel against the same
@@ -165,6 +165,13 @@ def run(args) -> int:
     except Exception as exc:  # noqa: BLE001
         log.warning("SJIT skipped: %s", exc)
         notes.append(f"SJIT not read ({str(exc)[:60]})")
+    try:
+        from ..portals import slikk                 # the saved login only: the sale report makes a new one when it ends
+        units = slikk.units_by_day([before, day])
+        gross["SLIKK"] = {before: units[before], day: units[day]}
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Slikk skipped: %s", exc)
+        notes.append(f"Slikk not read ({str(exc)[:60]})")
 
     now, due, failed = datetime.now(), None, None
     if not args.day:                                # an older day's report has no "today"

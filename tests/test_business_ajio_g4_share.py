@@ -36,6 +36,15 @@ def test_po_created_with_a_shipment_date_is_shipped_once_the_file_is_old():
     assert dict(zip(raw["SELLER SKU"], raw["FINAL STATUS"])) == {"A": "Delivered", "B": "In Transit", "C": "Delivered"}
 
 
+def test_an_order_is_still_with_us_by_its_status_and_the_pickup_not_by_the_shipment_date():
+    new = [_order(sku, status, "400", "500", day="Tue Dec 22 10:00:00 IST 2026", shipped="Tue Dec 22 11:00:00 IST 2026")
+           for sku, status in (("A", "PO created"), ("B", "PO created"), ("C", "Shipped"))]
+    orders = pl.DataFrame([{**o, "FWD AWB": f"{i}.0", "Pickup Timestamp": "Wed Dec 23 10:00:00 IST 2026" if i == 2 else None} for i, o in enumerate(new, 1)])
+    raw = ajio.raw_data(orders, None, None, MASTER)
+    assert raw["FWD AWB"].to_list() == ["1", "2", "3"]
+    assert dict(raw.select("SELLER SKU", ajio.not_picked_up(raw).alias("x")).iter_rows()) == {"A": True, "B": False, "C": False}
+
+
 def test_a_cancelled_line_of_the_invoice_gets_no_part_of_the_g4():
     orders = pl.DataFrame([_order("A", "Delivered", "400", "500"), _order("B", "Cancelled", "0", "500", shipped=None)])
     ledger = pl.DataFrame([{"DT": "G4", "REFERENCE": "INV1", "DOCNO": "D1", "AMOUNT": "-399.6", "DOCDATE": "15.09.2026",

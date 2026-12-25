@@ -53,7 +53,7 @@ daily run asks Myntra for nothing, a day it does not hold is named; a `FROM TO` 
   show it as `-` (dashboard: null, shown —), leave it out of the Total (`Total*`, the channels named under the table); a
   known 0 shows 0. The month-to-date table sums the known days (`month_sum`), marks a channel with a day not known `*` and
   names those days. A failed FBF on `/sale today` is `-`, not OMSGuru's 0.
-* **Cancel of the OMS blocks from the ERP** (owner, 9 Dec 2026, `sale/erp_cancel.py`): the ERP's GR GRN Report (58),
+* **Cancel of the OMS blocks from the ERP** (owner, 9 Dec 2026, `sale/erp_cancel.py`) (it is not the portals' own count of cancelled orders; the Telegram text says so under the table): the ERP's GR GRN Report (58),
   rows with Stock Type `Cancel`, pieces per day and block. The day is the date written in **Trans. Remarks**
   (`CANCLE 06-12-2026 NEW BARCODE`), never the Voucher Date (a cancel is booked 0-16 days later). Block from Order
   Portal Name (MYNTRA, FLIPKART, AJIO, MEESHO, NYKAA, AMAZON, SNAPDEAL; a Myntra account with its own columns takes its

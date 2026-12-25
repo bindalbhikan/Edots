@@ -19,8 +19,20 @@ fails, since every return would look missing.
 | AJIO | `AJIO MASTER.xlsx`, sheet RETURN DELIVERED | the master |
 | Every other OMSGuru channel (Meesho, Nykaa, Amazon, Snapdeal ...) | no portal report: OMSGuru's open returns (Return Init, Cancel Init) of the last `RETURN_RECON_ORDER_DAYS` (90) days of orders whose courier says they are back. One with no return AWB, or whose courier does not know it, is counted in a note, not guessed | 90 days |
 
-**Matching** (`recon.py`): by return AWB, then forward AWB (an RTO comes back on it), then the order with the same SKU. One booked piece answers
-one return. A Flipkart order and its items share the first 16 digits.
+**Matching** (`recon.assign`, the orders master's too): by return AWB, then forward AWB (an RTO comes back on it); once every return has the pieces of its own AWBs, by the order with
+the same SKU, to the return that came back nearest before the booking (25 Dec 2026: Flipkart's replacement is a second line of the same order and SKU, and
+its piece could be taken by the line it replaced). One booked piece answers
+one return. A Flipkart order and its items share the first 16 digits. The order id is read from the sheet's ITEM ID too (`order_of_item`, 25 Dec 2026):
+Flipkart's, Meesho's and Amazon's lines often have it only there, and until then the orders master called 236 booked Flipkart returns of Oct to Dec 2026 not received.
+
+**Our own SKU** (25 Dec 2026, `sources.our_skus`): the ERP books a piece by MasterSheet's MASTER SKU, and a design listed again under a new
+name keeps its first one there. Each return carries both SKUs, and the sale value is looked up by ours. A piece booked in for the order
+under another SKU, which no other return took, makes the return TO CHECK (a wrong size or design typed in), not missing. On the Flipkart
+returns of Oct to Dec 2026 the missing ones went from 309 to 184 before OMSGuru was asked.
+
+**Pieces booked with no id at all** (no order, item or AWB): one can be any return of its SKU that came with that day's courier batch (each batch has its
+day in the remark). They are compared last, after OMSGuru was asked (`without_id`): a return OMSGuru received is that piece; one still missing, with no
+ticket, is TO CHECK with the piece's day in the note, never a claim.
 
 | Status | Meaning | Sheet |
 |---|---|---|
@@ -28,7 +40,7 @@ one return. A Flipkart order and its items share the first 16 digits.
 | FEWER PIECES BOOKED | its AWB or order was booked in with fewer pieces than came back | NOT RECEIVED |
 | LOST PER PORTAL | the portal itself calls it lost | NOT RECEIVED |
 | IN OMSGURU, NOT IN ERP | received in OMSGuru, no GRN: book it, do not claim it | BOOK IN ERP |
-| TO CHECK | no delivery date, or OMSGuru could not be asked | TO CHECK |
+| TO CHECK | no delivery date, OMSGuru could not be asked, a piece of the SKU was booked in that day with no id, or one of the order under another SKU | TO CHECK |
 | WAITING FOR GRN | delivered in the last `RETURN_RECON_GRACE_DAYS` (3) days | WAITING |
 
 **Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the four sheets above), one Telegram message with the list

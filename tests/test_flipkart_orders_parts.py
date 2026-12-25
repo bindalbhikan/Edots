@@ -37,5 +37,22 @@ class Parts(unittest.TestCase):
         self.assertEqual(merged.height, 2)
 
 
+def test_the_daily_reports_lines_fill_and_renew_the_months_file(tmp_path, monkeypatch):
+    from edots.workings.core import daily_reports
+    from edots.workings.core.tables import read_excel_text
+    from edots.workings.core.xlsx import write_sheets
+    head = ["order_item_id", "order_date", "order_item_status"]
+    month, daily = tmp_path / "m.xlsx", tmp_path / "d.xlsx"
+    write_sheets(month, [("Help", ["h"], [["x"]]), ("Orders", head, [["a", "2026-10-05 10:00:00", "DELIVERED"], ["b", "2026-10-30 10:00:00", "APPROVED"]])])
+    write_sheets(daily, [("Orders", head, [["b", "2026-10-30 10:00:00", "DELIVERED"], ["c", "2026-10-27 09:00:00", "RETURNED"], ["d", "2026-11-01 00:10:00", "DELIVERED"]])])
+    monkeypatch.setattr(daily_reports, "latest", lambda *_a: daily_reports.Saved(daily, FIRST, LAST))
+    p.flipkart_orders_with_daily(FIRST, LAST, tmp_path, month)
+    assert read_excel_text(month, "Orders").rows() == [("a", "2026-10-05 10:00:00", "DELIVERED"), ("c", "2026-10-27 09:00:00", "RETURNED"),
+                                                       ("b", "2026-10-30 10:00:00", "DELIVERED")]
+    monkeypatch.setattr(daily_reports, "latest", lambda *_a: 1 / 0)           # Drive does not answer: the month's own file stays
+    p.flipkart_orders_with_daily(FIRST, LAST, tmp_path, month)
+    assert read_excel_text(month, "Orders").height == 3
+
+
 if __name__ == "__main__":
     unittest.main()

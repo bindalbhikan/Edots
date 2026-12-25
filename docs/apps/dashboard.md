@@ -62,7 +62,7 @@ capitals (owner, 24 Dec 2026). Menu, tabs, their words and their one line: `web/
 | **Changes** | say what should be different; eDots builds it, tests it and shows it here. Below |
 | **Settings** | your look; **this phone** (only in the app, `edots-app.md`); this dashboard's address (with a Copy button) and password; what may start **without asking**; model and its order; keys; GitHub keys; memory; people; roles; phones; connections; activity (who did what) |
 
-A figure that is not known is a dash, and a total without it carries a star; never 0. Two months are compared only over the days
+A figure that is not known, or of a month with nothing due yet, is a dash, and a total without it carries a star; never 0. Two months are compared only over the days
 and channels known in both. What a working knows only for all portals together (today's cancelled orders, a list it cut) is not
 known for one portal. The addresses of before (`/numbers/...`) lead to the new pages (`MOVED` in `web/lib/pages.ts`).
 

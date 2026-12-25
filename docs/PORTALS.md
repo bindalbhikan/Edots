@@ -127,6 +127,11 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   (batchType `SID`, brandId + brand), status in `GET /malekith/schmidt/v1/batch?batchType=SID`, file `GET /malekith/lockjaw/v1/resources/{resourceId}`.
   Seconds, at times 13 minutes; a second one for the same brand within 30 minutes: HTTP 422. It has both stores' stock.
 * SPF tickets (list, detail, comment, create) — used by the AJIO SPF bot.
+* Announcements (`notices`, 25 Dec 2026): `GET /malekith/mantis/newsfeed/v1/story?page&size&user&category=<comma list>`, pages from 0; the
+  categories are `defaultMargins[].category` of `GET /malekith/nickfury/v1/sellers/profiles` (`result.sellers[]`), `user` is `B2B_AND_B2C`, `B2B` or `B2C` by its `vendorBusinessDetails[0].businessModel`. Full text: `.../message/{id}`.
+  `story/update` and POST / DELETE on `story` change them: never called.
+* Seller score ("My Score", Dashboard > Performance): only for JIT sellers. The portal takes that page out of a dropship seller's menu, and its
+  call (`GET /malekith/vision/v1/dashboard/sellerRating/{pob}/count?phase=1`) answers HTTP 400 for our stores (25 Dec 2026): not used.
 * **A write is never sent twice** (12 Dec 2026): a ticket, comment or attachment POST / PUT is tried again only when
   it never reached AJIO (connect error / connect timeout, `http.resend_on`). After a 5xx or a read timeout AJIO may
   have made it, so `AjioUnsure` is raised and the portal is read instead: `create_spf` looks for a ticket of that
@@ -201,6 +206,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   * Penalties (`notices`): the monthly settled transactions file has a **Fines** sheet and a product cancellation fee per order;
     minus = taken, plus = given back (checked against the file's own summary, Oct and Nov 2026). Seller tier: `GET
     /napi/darwin/finalTier`, `GET /napi/metrics/darwin/v3/tiering-metrics`.
+  * Notifications (`notices`, 25 Dec 2026): `GET /napi/get-notifications?mode=WEB_DASHBOARD&pageSize&priority=0&priority=1`, next page
+    `after=<searchMetadataAfter>`. `mark-all-notifications`, `notifications/update` and `notifications/action` change them: never called.
+  * Fines not settled yet: `GET /napi/metrics/yoda/spp-penalty/previous-penalties/{sellerId}?start_date&end_date&charge_type` (`DBD_BREACH`,
+    `CANCELLATION`) gives `penalties[]`: transactionId (the Transaction ID of the Fines sheet), transactionDate, penalty.
 
 ## Reliance SRM — `portals/srm.py`
 
@@ -315,6 +324,12 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 
 * BlueDart, Delhivery, Ekart, Shadowfax, Valmo, XpressBees. A courier with no record of an AWB
   is "not found", not an error (Delhivery forgets after ~2–3 months).
+* Ekart answers another courier's AWB with an empty record (also "not found"). It writes "Dispatched to ..." within the hour of
+  the label ("Shipment Created"), before any pickup: no scan of the parcel (24-25 Dec 2026, 40 of 40 new Myntra parcels).
+* Which courier an AWB is of (`registry.py`, checked against the couriers 25 Dec 2026): `FMP..` / `MY..` Ekart; 11 digits Blue Dart; `SF..`
+  Shadowfax; `1950` + 11 digits, `284` + 11 and `5965` + 9 Delhivery; other 13-14 digits XpressBees, then Delhivery. Amazon's `37...` (12 digits,
+  Cocoblu) is known to none of them.
+* A courier's scans are fresher than what a portal or OMSGuru shows: "is this parcel moving" is asked here (`order_recon/couriers.py`).
 
 ## Google Drive — `core/drive.py`
 

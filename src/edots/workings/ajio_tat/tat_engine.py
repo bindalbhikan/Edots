@@ -59,6 +59,7 @@ NEXT_DAY_PICKUP = "Next Day Pickup"
 NEXT_DAY_AFTER = time(12, 0)
 OPEN_PICKUP = ("Pending Pickup", NEXT_DAY_PICKUP)
 CANCEL_ITEM_STATUSES = re.compile(r"cancel", re.I)
+CANCEL_UNPACKED_STATUSES = re.compile(r"cancel|return init", re.I)     # never packed, and OMSGuru says Return Init: cancelled before dispatch
 # OMSGuru item statuses that mean the courier took the parcel. Old orders (a rebuild from months
 # back) have no courier history left and OMSGuru logs no pickup event, so these say "picked".
 PICKED_ITEM_STATUSES = re.compile(r"in transit|delivered|return|rto|rtv", re.I)
@@ -321,7 +322,10 @@ def apply_status(df: pl.DataFrame, as_of: datetime) -> pl.DataFrame:
                  .when(rts.is_null()).then(on_time(pick <= due)).otherwise(on_time(rts <= due)))
     item, courier = pl.col("OMS Item Status").cast(pl.Utf8).fill_null(""), pl.col("Courier Status").cast(pl.Utf8)
     ready = ready_time()
-    pickup = (pl.when(pick.is_not_null()).then(on_time(pick <= dl))
+    gone = (rts.is_null() & pick.is_null() & item.str.contains(_ci(CANCEL_UNPACKED_STATUSES))
+            & (courier.fill_null("None").is_in(sorted(NOT_PICKED_COURIER_STATUSES)) | (courier == "CANCELLED").fill_null(False)))
+    process = pl.when(gone).then(pl.lit("Cancelled")).otherwise(process)
+    pickup = (pl.when(pick.is_not_null()).then(on_time(pick <= dl)).when(gone).then(pl.lit("Cancelled"))
                 .when(item.str.contains(_ci(CANCEL_ITEM_STATUSES)) | (courier == "CANCELLED").fill_null(False)).then(pl.lit("Cancelled"))
                 .when(~courier.fill_null("None").is_in(sorted(NOT_PICKED_COURIER_STATUSES)) | item.str.contains(_ci(PICKED_ITEM_STATUSES)))
                 .then(pl.lit("Picked (Time N/A)"))
@@ -357,7 +361,7 @@ def apply_erp_labels(df: pl.DataFrame, labels: dict) -> tuple[pl.DataFrame, int]
 # ----------------------------------------------------------------- summaries
 
 TAT_RESULTS = ["CORRECT", "NOT CORRECT", "CHECK", "PENDING", "CANCELLED"]
-PROCESS_RESULTS = ["On Time", "Late", "Not Processed"]
+PROCESS_RESULTS = ["On Time", "Late", "Not Processed", "Cancelled"]
 PICKUP_RESULTS = ["On Time", "Late", "Pending Pickup", NEXT_DAY_PICKUP, "Picked (Time N/A)", "Cancelled"]
 
 
