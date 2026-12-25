@@ -132,7 +132,7 @@ def order_key(value) -> str:
 def order_of_item(item) -> str:
     """The order id in the ERP's item id, "" when it has none: BIN-OD100000000000000100-1 (Flipkart), NAN-FN0123456789-1 (AJIO: the
     customer's order), 1000001-1000002-1000003-1 (Myntra: the 21 digits of the store order id), 100000000000000001_1 (Meesho),
-    406-0924338-7461132-2 (Amazon)."""
+    406-1000000-1000001-2 (Amazon)."""
     text = str(item or "").strip().upper()
     if m := re.fullmatch(r"(\d{7})-(\d{7})-(\d{7})-\d+(@\d+)?", text):
         return "".join(m.groups()[:3])
