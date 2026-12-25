@@ -163,14 +163,15 @@ def booked(lines: pl.DataFrame, register: Register | None) -> pl.DataFrame:
 
 
 def doubtful(d: pl.DataFrame, register: Register | None) -> pl.DataFrame:
-    """_ROW of the returns not booked in that a piece with no order id and no AWB could be, the oldest first: nobody knows of them. The
-    ones OMSGuru received take their pieces first. One with a ticket is left out: its claim is at the portal."""
+    """_ROW of the returns not booked in that a piece with no order id and no AWB, or one of the order under another SKU, could be, the
+    oldest first: nobody knows of them. The ones OMSGuru received take their pieces first. One with a ticket is left out: its claim is
+    at the portal."""
     if register is None:
         return pl.DataFrame(schema={"_ROW": pl.UInt32})
     day = pl.coalesce("_CAME", "EVENT DATE")
     lines = (d.filter(pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("GRN").is_null() & ~pl.col("_HOUSE") & day.is_not_null() & ~pl.col("_TICKET"))
-              .select("_ROW", "_P", "_F", day.alias("DAY"), "HOME").sort(["HOME", "DAY", "_ROW"], descending=[True, False, False]))
-    found = [(row, home) for row, sku, ours, on, home in lines.iter_rows() if register.could_be([sku, ours], on)]
+              .select("_ROW", "_P", "_F", "_O", day.alias("DAY"), "HOME").sort(["HOME", "DAY", "_ROW"], descending=[True, False, False]))
+    found = [(row, home) for row, sku, ours, order, on, home in lines.iter_rows() if register.could_be([sku, ours], on, order)]
     return pl.DataFrame([(row,) for row, home in found if not home], schema={"_ROW": pl.UInt32}, orient="row")
 
 

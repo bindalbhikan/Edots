@@ -20,7 +20,7 @@ others, as the owner keeps them; the summary always shows sale, return and net.
 | Portal | File | From |
 |---|---|---|
 | Flipkart | Sales Report (its Sales Report and Cash Back Report sheets) | PORTAL REPORTS |
-| AJIO | order reports of the month and the two before it; return (RTV) reports, monthly and the daily one of the morning; the SRM ledger | PORTAL REPORTS, AJIO/DAILY REPORTS |
+| AJIO | order reports of the month and the two before it, and the daily ones of the morning (an invoice of the last days of a month ships after the month's report is saved: 7 of Nov-26, found 25 Dec 2026); return (RTV) reports, monthly and the daily one of the morning; the SRM ledger | PORTAL REPORTS, AJIO/DAILY REPORTS |
 | Myntra | GSTR Packed, RTO and RT of each account | by hand |
 | Myntra | payment reports (for the TDS) | PORTAL REPORTS |
 | Meesho | `tcs_sales`, `tcs_sales_return` (the zip as it is) | by hand |

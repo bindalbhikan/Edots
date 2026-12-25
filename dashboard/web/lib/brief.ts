@@ -107,7 +107,8 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
     add('gone', id ? 'not-received' : 'returns/not-received', 'Returned pieces not received', num(missing) + (n.return_recon.failed.length ? '*' : ''), `${num(missing - claimed)} with no claim yet`);
   }
   if (n.ajio_spf && id) {
-    add('ajio-spf', 'claims', 'Returns still open', num(n.ajio_spf.open), `${rupees(n.ajio_spf.open_by_age.reduce((a, b) => a + b.value, 0))} invoice value, ${num(n.ajio_spf.open_with_ticket)} with a ticket`, { top: true });
+    const lost = n.ajio_spf.stand?.not_here, way = n.ajio_spf.stand?.on_way;
+    add('ajio-spf', 'claims', 'Returns delivered, not with us', num(lost?.count), lost ? `${rupees(lost.value)} invoice value, ${num(lost.with_ticket)} with a ticket. ${num(way?.count)} more are on their way` : 'Not known until the next run', { top: true });
   }
   const accounts = Object.values(n.myntra_spf?.accounts || {});
   if (accounts.length && id) {

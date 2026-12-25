@@ -95,6 +95,9 @@ def from_drive(month: date, last: date, today: date, work: Path) -> Files:
             # an order invoiced on the 1st was placed the month before; the month before that matters only for AJIO's late ones
             if not whole and n <= 1 and kind in ("sale", "sales"):
                 out.gaps.setdefault(portal, []).append(f"{portal} {pr.KINDS[kind]} {pr.label(m).upper()}")
+    # an invoice of the month's last days can ship after the month's report was saved: the 9 AM batch's newer lines win
+    orders = daily_reports.read("AJIO", "orders", month - timedelta(days=31), min(last, today), work / "ajio_daily_orders")
+    out.paths += [f.path for f in sorted(orders.files, key=lambda f: f.last)]
     first = month - timedelta(days=RETURNS_BACK)
     daily = daily_reports.read("AJIO", "returns", first, min(last, today), work / "ajio_daily")
     out.paths += [f.path for f in sorted(daily.files, key=lambda f: f.last)]

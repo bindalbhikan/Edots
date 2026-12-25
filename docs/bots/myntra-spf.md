@@ -187,6 +187,9 @@ the old master's sheets are read once (`engine._data_book`).
   dashboard leave them out. A row with a blank `model` from a warehouse that is not one of ours
   (ours = the warehouses with PPMP orders: 46148, 24504, 50829, 56765) is marked `FBM` (Myntra
   warehouses 28 / 36 / 81 serve both SJIT and FBM, so the warehouse alone cannot tell).
+* **EXIM is not in the master** (`engine.SHEETS` = MAIN, DBCC, FMCC): the dashboard's claims page names it as left out
+  (`left_out`) instead of showing its returns as 0 (25 Dec 2026). Its returns are checked by `return-recon` only. Taking it in
+  means a new sheet in the owner's master and claims raised for a fourth account: the owner's word is needed.
 * 18 Oct: 47,502 to 52,772 rows; GRN 2,011 received; OMSGuru 5,969 checked, 447 received.
   Without SJIT / FBM: MAIN 915 open (was 5,340), 69 eligible (was 435); OMSGuru checks 1,553.
 

@@ -35,6 +35,10 @@ that month) is not saved and is listed as "no data".
 
 * Flipkart's report centre takes **20 new requests a day** (the refusal is HTTP 500 around a 429). The back-fill of 1 Nov 2026 used them up, so that day's run could not ask for Oct-26: a quota refusal is named on Telegram and not retried. A month has about 3 requests here (4 with the archive), so a long back-fill goes over several days.
 * A Flipkart request is reused for a closed month only if asked at least 2 days after its last day. An Orders file whose last order date is before the month's end is asked for again in ranges of up to 11 days (about 3 more requests) and merged, each line once, when that holds more lines; if it still stops short it is saved as `PARTIAL` and said so on Telegram (Oct-26 asked on 31 Oct and again at 10:31 PM on 1 Nov gave byte-identical files without 31 Oct). The Sales Report has no such check: 31 Oct orders are invoiced later, so its order dates end early and its invoice dates reach the month's end.
+* **Flipkart Orders of a month, filled from the daily file** (25 Dec 2026): a month's Orders file can still lack lines
+  that a later download has (69 of Oct-26, 31 of Nov-26: late orders of its last days). When the month's file is saved,
+  the lines of the same month in the 9 AM batch's 60-day Orders file (`MORNING BATCH`) are added to it, or take the
+  place of its older ones, each order item once. If that file cannot be read, the month's own file stays as it is.
 * Flipkart's report centre list of every report together answers HTTP 500 since 1 Nov 2026: reports are
   looked up group by group and by name (`FlipkartClient.report_requests`). Old Orders / Returns / Settled
   Transactions months come back empty or refused; 2025 lives only in `Sales Report Archived`.

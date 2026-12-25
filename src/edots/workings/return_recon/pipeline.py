@@ -191,6 +191,13 @@ def run(args) -> int:
     sources.fresh(erp.FILE, root.children()[erp.FILE].get("modifiedTime"), now)
     register, first = sources.grn_register(sheet)
 
+    ours: dict[str, str] = {}
+    try:
+        ours = sources.our_skus(work)
+    except Exception as exc:  # noqa: BLE001 - the pieces with an AWB or the portal's own SKU still match
+        log.exception("MasterSheet not read")
+        notes.append(f"MasterSheet not read ({str(exc)[:80]}): pieces booked in under our own SKU are not found, so more can be shown as missing")
+
     client = None
     try:
         client = clients.omsguru()
@@ -201,7 +208,7 @@ def run(args) -> int:
     def flipkart() -> list[Return]:
         from ..core import portal_reports
         values = [p for back in (4, 3, 2, 1) for p in portal_reports.load("FLIPKART", months_back(today, back), "omsguru", work)]
-        got, keys = sources.flipkart(flipkart_files(today, work), sources.flipkart_values(values))
+        got, keys = sources.flipkart(flipkart_files(today, work), sources.flipkart_values(values), ours)
         seen.update(keys)
         old = [r for r in got if r.delivered and r.delivered < first]
         if old:
@@ -242,6 +249,8 @@ def run(args) -> int:
     kept = carried(old, returns, seen, masters)
 
     everything = returns + kept
+    for r in everything:
+        r.ours = r.ours or ours.get(r.sku.upper(), "")
     recon.match(everything, register, today, recon.grace_days())
     ask_omsguru(client, everything)
     try:
@@ -249,11 +258,13 @@ def run(args) -> int:
     except Exception as exc:  # noqa: BLE001 - the list still stands, without Myntra's SKUs
         log.exception("Myntra's SKUs not read")
         notes.append(f"Myntra's returns have no SKU today ({str(exc)[:80]}): pieces booked in without an id were not compared with them")
+    for r in everything:
+        r.ours = r.ours or ours.get(r.sku.upper(), "")          # Myntra's SKUs were filled just now
     doubt = recon.without_id(everything, register)
     bare = sum(n[1] for day, n in register.booked.items() if day > today - timedelta(days=30))
     if doubt or bare:
-        notes.append(f"{bare} pieces were booked in with no order id or AWB in the last 30 days. {doubt} returns could be one of the pieces "
-                     "booked in like that: they are on the sheet TO CHECK and not called missing")
+        notes.append(f"{bare} pieces were booked in with no order id or AWB in the last 30 days. {doubt} returns could be a piece booked in "
+                     "like that, or booked for the order under another SKU: they are on the sheet TO CHECK and not called missing")
     open_ = [r for r in everything if r.status != recon.RECEIVED]
     # a portal left out has no figures today: its kept rows are in the lists only
     read_today = {r.portal for r in returns}

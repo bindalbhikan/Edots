@@ -590,11 +590,13 @@ describe('the numbers add up on the page itself', () => {
     expect(screen.getByText('98.6%')).toBeTruthy();
     expect(screen.getByText(/1,391 of 1,411 orders\. For 9 more the courier gave no time/)).toBeTruthy();
   });
-  test('AJIO SPF: the open returns without an age have a line of their own', async () => {
+  test('AJIO SPF: the ages add up to the open returns, and every return stands somewhere', async () => {
     open('/ajio/claims');
     const ages = await block(/^Open returns, by age/), all = [...ages.querySelectorAll('tbody tr')].map((r) => Number(r.querySelectorAll('td')[2].textContent!.replace(/,/g, '')));
     expect(all.reduce((a, b) => a + b, 0)).toBe(numbers().ajio_spf!.open);
-    expect(within(ages).getByText('Cancelled, or no date')).toBeTruthy();
+    const { stand, returns, received } = numbers().ajio_spf!;       // every return is received, open, settled or called off
+    expect(received + Object.values(stand!).reduce((t, g) => t + g.count, 0)).toBe(returns);
+    expect(screen.getByText('No parcel to come')).toBeTruthy();
   });
   test('Returns: the accounts of a portal, then the portal, and everything together at the end', async () => {
     open('/returns');
@@ -610,6 +612,21 @@ describe('the numbers add up on the page itself', () => {
     expect(within(await block(/^Deductions without a reason$/)).getByText('₹2,400')).toBeTruthy();
     expect(screen.getByText(/Not read in the last run: Myntra EXIM/)).toBeTruthy();
     expect(within(await block(/^How we are rated$/)).getByText('silver, worse')).toBeTruthy();
+  });
+  test('Not received: a portal that was not read is not known, never 0', async () => {
+    const { ReturnReconPage } = await import('../web/views/numbers/return-recon.tsx');
+    render(<ReturnReconPage recon={{ ...numbers().return_recon!, portals: [], missing: [], failed: ['Flipkart'], notes: [] }} />);
+    const facts = screen.getByText('Pieces not received').parentElement!;
+    expect(facts.textContent).toMatch(/—/);
+    expect(facts.textContent).not.toMatch(/\d/);
+    expect(screen.queryByText('Nothing is missing.')).toBeNull();
+    expect(screen.queryByText('Every return was booked in.')).toBeNull();
+  });
+  test('Myntra claims: an account that is not in the master is named, not shown as 0', async () => {
+    open('/myntra/claims');
+    const table = await block(/^Accounts$/);
+    expect([...table.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['MAIN', 'DBCC', 'FMCC']);
+    expect(screen.getByText(/Without EXIM: not in the SPF master/)).toBeTruthy();
   });
   test('Stuck orders: the steps add up to the total, and a step shows only its own orders', async () => {
     open('/orders');
@@ -865,7 +882,7 @@ describe('portal by portal', () => {
     open();
     const mine = within(await screen.findByRole('region', { name: 'AJIO' }));
     expect(mine.getByRole('link', { name: 'Open AJIO' }).getAttribute('href')).toBe('/ajio');
-    expect(mine.getByText('Returns still open')).toBeTruthy();
+    expect(mine.getByText('Returns delivered, not with us')).toBeTruthy();
     expect(mine.queryByText('Spent on ads this month')).toBeNull();
   });
 });

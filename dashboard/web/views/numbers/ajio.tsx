@@ -57,7 +57,7 @@ const PICKUP: [string, string][] = [['PICKED UP', 'Picked up'], ['NOT PICKED UP'
 const RESULT: Record<string, string> = { created: 'Raised', 'dry-run': 'Trial only', skipped: 'Skipped' };
 const kind = (t: string) => (/DISPUTE/.test(t) ? 'Delivery dispute' : /NOT DELIVERED/.test(t) ? 'Not delivered' : t);
 export function AjioSpfPage({ spf }: { spf: AjioSpf }) {
-  const raised = spf.raised.filter((r) => ['created', 'dry-run'].includes(r.result)).length, aged = spf.open_by_age.reduce((a, b) => a + b.count, 0), value = spf.open_by_age.reduce((a, b) => a + b.value, 0), rest = spf.open - aged;
+  const raised = spf.raised.filter((r) => ['created', 'dry-run'].includes(r.result)).length, s = spf.stand, none = s ? s.settled.count + s.called_off.count : null;
   const untold = spf.pickup ? spf.open - PICKUP.reduce((a, [k]) => a + (spf.pickup![k] || 0), 0) : 0;
   const [tickets, more] = useMore(spf.raised, 8);
   const facts: [string, string][] = [[spf.dry ? 'Tickets it would raise' : 'Tickets raised', num(raised)], [spf.dry ? 'Replies drafted' : 'Replies sent', num(spf.replies.length)], ['Disputes that fall due soon', num(spf.soon?.dispute)], ['Long-transit claims that fall due soon', num(spf.soon?.transit)]];
@@ -65,14 +65,14 @@ export function AjioSpfPage({ spf }: { spf: AjioSpf }) {
     <>
       {spf.errors?.length ? <Note tone="bad"><p><strong>Raising tickets and replies was paused in the last run</strong>, because {spf.errors.length === 1 ? 'one of its sources' : `${num(spf.errors.length)} of its steps`} did not work.</p><details><summary>What the working said</summary>{spf.errors.map((e) => <p key={e}>{e}</p>)}</details></Note> : null}
       <Facts label="AJIO returns in short" of={[
-        { label: 'Returns still open', value: num(spf.open), note: `Of ${num(spf.returns)} returns` },
-        { label: 'Their invoice value', value: rupees(value), note: rest > 0 ? `Of the ${num(aged)} with an age` : 'Of all open returns' },
-        { label: 'Open, with a ticket', value: num(spf.open_with_ticket), note: `${percent(rate(spf.open_with_ticket, spf.open))} of the open ones` },
+        { label: 'Delivered per AJIO, not with us', value: num(s?.not_here.count), note: s ? `${rupees(s.not_here.value)} invoice value, ${num(s.not_here.with_ticket)} with a ticket` : 'Not known until the next run' },
+        { label: 'On their way to us', value: num(s?.on_way.count), note: s ? `${rupees(s.on_way.value)} invoice value` : 'Not known until the next run' },
+        { label: 'No parcel to come', value: num(none), note: s ? `${num(s.settled.count)} paid by AJIO and never taken back, ${num(s.called_off.count)} cancelled` : 'Not known until the next run' },
         { label: 'Received back', value: num(spf.received), note: `${percent(rate(spf.received, spf.returns))} of all returns` },
       ]} />
       <Row>
-        <Block w={6} title="Open returns, by age" sub="Days since the return was made, with its invoice value">
-          <BarTable first="Age" count="Returns" more="Value" rows={[...spf.open_by_age.map((a, i) => ({ name: `${a.age} days`, n: a.count, color: AGES[i % 4], also: rupees(a.value) })), ...(rest > 0 ? [{ name: 'Cancelled, or no date', n: rest, color: 'var(--rest)', also: '—' }] : [])]} />
+        <Block w={6} title="Open returns, by age" sub="Days since the return was made. On their way, or delivered per AJIO and not with us">
+          <BarTable first="Age" count="Returns" more="Delivered, not with us" rows={spf.open_by_age.map((a, i) => ({ name: /\d/.test(a.age) ? `${a.age} days` : a.age, n: a.count, color: AGES[i % 4], also: num(a.not_here) }))} />
         </Block>
         <Block w={6} title="Pickup of the open returns" sub="From the courier's own tracking"><BarTable first="Status" count="Returns" rows={[...PICKUP.map(([k, name]) => ({ name, n: spf.pickup?.[k] })), ...(untold > 0 ? [{ name: 'No status yet', n: untold, color: 'var(--rest)' }] : [])]} /></Block>
       </Row>

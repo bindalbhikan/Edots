@@ -109,8 +109,11 @@ export interface AjioTat {
   pickup_pending: Pickup[]; lookup_errors?: number | string; published_at?: string;
 }
 export interface AjioSpf {
+  // stand: the returns not received, by where they stand. Open are the first two: delivered by AJIO but not with us, and on their way;
+  // settled = AJIO paid the sale and took nothing back, called_off = the return or its pickup was cancelled
   date: string; dry?: boolean; open: number; open_with_ticket: number; returns: number; received: number;
-  open_by_age: { age: string; count: number; value: number }[]; pickup?: Record<string, number>;
+  stand?: Record<'not_here' | 'on_way' | 'settled' | 'called_off', { count: number; value: number; with_ticket: number }>;
+  open_by_age: { age: string; count: number; value: number; not_here?: number }[]; pickup?: Record<string, number>;
   raised: { return_order: string; type: string; amount: number; result: string; reason: string }[]; replies: unknown[];
   soon?: { dispute?: number; transit?: number }; errors?: string[]; published_at?: string;
 }
@@ -119,7 +122,7 @@ export interface MyntraAccount {
   rows: number; not_worked?: number; final: Record<string, number>; received_by: Record<string, number>; claims: Record<string, Claim>;
   open_age: Record<string, { count: number; value: number }>; months: { month: string; returns: number; open: number; received: number }[];
 }
-export interface MyntraSpf { day?: string; accounts: Record<string, MyntraAccount>; notes?: string[]; published_at?: string }
+export interface MyntraSpf { day?: string; accounts: Record<string, MyntraAccount>; left_out?: string[]; notes?: string[]; published_at?: string }
 export interface Split { name: string; sold: number; returned: number; rate: number }
 export interface ReturnDetail {
   sold: number; returned: number; rate: number; reasons?: { name: string; qty: number; share: number }[]; brands?: Split[];

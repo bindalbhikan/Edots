@@ -216,3 +216,32 @@ def test_the_register_needs_its_columns(tmp_path):
     assert first == D(2026, 11, 2) and len(reg.by_awb["B1"]) == 2 and tables.sheet_names(path) == [SHEET]
     with pytest.raises(RuntimeError, match="columns missing"):
         sources.grn_register(write_sheets(tmp_path / "bad.xlsx", [(SHEET, head[:5], [["2026-11-02", "F1", "B1", OD, "KS-1-M"]])]))
+
+
+def test_a_piece_is_found_by_our_own_sku_and_one_booked_under_another_is_a_question():
+    """The ERP books by MasterSheet's MASTER SKU: a design listed again as KS-9 is KS-1 there."""
+    def seen(one, *pieces):
+        reg = Register()
+        for ids, sku, day in pieces:
+            reg.add((), ids, sku, 1, day)
+        recon.match([one], reg, TODAY, 3)
+        recon.without_id([one], reg)
+        return one.status
+    came = OLD + timedelta(days=1)
+    again = dict(sku="FSH-KS-9-M", return_awb="AWB9")
+    assert seen(ret(**again), (OD, "KS-1-M", came)) == recon.CHECK                         # another SKU of the order: is it this one?
+    assert seen(ret(**again, ours="KS-1-M"), (OD, "KS-1-M", came)) == recon.RECEIVED
+    assert seen(ret(**again, ours="KS-1-M"), ("", "KS-1-M", came)) == recon.CHECK          # booked with no id
+    assert seen(ret(**again), (OD, "KS-1-M", OLD - timedelta(days=5))) == recon.MISSING    # it came before this return did
+    one, other = ret(**again), ret(return_id="R2", return_awb="AWB8", sku="FSH-KS-1-M")
+    reg = Register()
+    reg.add((), OD, "KS-1-M", 1, came)
+    recon.match([one, other], reg, TODAY, 3)
+    recon.without_id([one, other], reg)
+    assert (one.status, other.status) == (recon.MISSING, recon.RECEIVED)                   # the order's piece is the other return's
+
+
+def test_flipkart_reads_our_sku_and_the_value_by_it(monkeypatch):
+    monkeypatch.setattr(sources, "read_excel_text", lambda f, sheet: pl.DataFrame([FK]))
+    [r], _ = sources.flipkart(["f"], {("OD1000000000000001", "KS-7-M"): 500.0}, {"FSH-KS-1-M": "KS-7-M"})
+    assert (r.ours, r.value) == ("KS-7-M", 500.0)

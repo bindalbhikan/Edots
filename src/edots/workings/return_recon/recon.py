@@ -39,7 +39,8 @@ class Return:
     order: str = ""
     item: str = ""
     return_id: str = ""
-    sku: str = ""
+    sku: str = ""                           # as the portal writes it
+    ours: str = ""                          # the SKU the warehouse books it by (MasterSheet's MASTER SKU), where it is known
     qty: int = 1
     return_awb: str = ""
     forward_awb: str = ""
@@ -99,9 +100,14 @@ class Register:
         near = [n for d, n in self.booked.items() if AROUND[0] <= (d - day).days <= AROUND[1]]
         return sum(n[1] for n in near) > UNSURE_SHARE * max(1, sum(n[0] for n in near))
 
-    def could_be(self, skus, day: date | None) -> Piece | None:
-        """A piece booked with no id, of the return's SKU, that the courier brought on the day the portal delivered it back. It then
-        answers that return only."""
+    def could_be(self, skus, day: date | None, order: str = "") -> Piece | None:
+        """A piece that may be the return's though nothing proves it: one booked in for its order under another SKU, that no return of
+        the order took (a wrong size or design typed in), or one booked with no id, of the return's SKU, that the courier brought on
+        the day the portal delivered it back. It then answers that return only."""
+        for p in self.by_order.get(order_key(order), ()) if order and day else ():
+            if not p.used and p.day is not None and (p.day - day).days >= AROUND[0]:
+                p.used = True
+                return p
         for sku in filter(None, (s.upper() for s in skus)) if day else ():
             for p in [*self.no_id.get(sku, ()), *self.no_id.get(sku.partition("-")[2], ())]:
                 if not p.used and (p.batch == day if p.batch else p.day is not None and 0 <= (p.day - day).days <= grace_days()):
@@ -149,10 +155,12 @@ def same_sku(portal_sku: str, ours: str) -> bool:
 def take(r: Return, reg: Register) -> tuple[int, bool]:
     """(the pieces of the return found and used up, whether its AWB was booked in at all)."""
     on_awb = [p for a in (r.return_awb, r.forward_awb) if a for p in reg.by_awb.get(a, ())]
-    on_order = [p for p in reg.by_order.get(order_key(r.order), ()) if same_sku(r.sku, p.sku)] if r.order else []
+    def same(p: Piece) -> bool:
+        return same_sku(r.sku, p.sku) or same_sku(r.ours, p.sku)
+    on_order = [p for p in reg.by_order.get(order_key(r.order), ()) if same(p)] if r.order else []
     got = 0
     # the same SKU on the AWB first, then anything on the AWB (a wrong item is still a parcel that came), then the order
-    for p in [*(p for p in on_awb if same_sku(r.sku, p.sku)), *on_awb, *on_order]:
+    for p in [*(p for p in on_awb if same(p)), *on_awb, *on_order]:
         if got >= r.qty:
             break
         if not p.used and not (r.since and (p.day is None or p.day <= r.since)):
@@ -182,17 +190,19 @@ def match(returns: list[Return], reg: Register, today: date, grace: int) -> None
 
 
 def without_id(returns: list[Return], reg: Register) -> int:
-    """After OMSGuru was asked: the returns a piece booked with no order id and no AWB could be. One OMSGuru received is that piece, so
-    there is nothing left to book; one still called missing is TO CHECK, with that piece's day in its note. One with a ticket stays as it
-    is: its claim is at the portal. Returns how many pieces are to check for it."""
+    """After OMSGuru was asked: the returns a piece booked with no order id and no AWB, or for the order under another SKU, could be
+    (Register.could_be). One OMSGuru received is that piece, so there is nothing left to book; one still called missing is TO CHECK, with
+    that piece in its note. One with a ticket stays as it is: its claim is at the portal. Returns how many pieces are to check for it."""
     n = 0
     ask = [r for r in returns if r.status == OMS_ONLY or r.status in (MISSING, SHORT) and not r.ticket]
     for r in sorted(ask, key=lambda r: (r.status != OMS_ONLY, r.delivered or date.max)):
-        piece = reg.could_be([r.sku], r.delivered)
+        piece = reg.could_be([r.sku, r.ours], r.delivered, r.order)
         if piece and r.status == OMS_ONLY:
             r.status, r.missing, r.booked = RECEIVED, 0, piece.day
         elif piece:
-            r.status, r.note = CHECK, f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
+            r.status, r.note = CHECK, (f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
+                                       if same_sku(r.sku, piece.sku) or same_sku(r.ours, piece.sku) else
+                                       f"This order's piece was booked in on {piece.day:%d-%m-%Y} as {piece.sku}: is it this one?")
             n += r.missing
     return n
 
