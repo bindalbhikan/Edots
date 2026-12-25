@@ -102,7 +102,13 @@ def is_received(row: dict) -> bool:
 
 
 def has_ticket(row: dict) -> bool:
+    """The bot has nothing to raise here: a ticket is there, or the team wrote that AJIO took none."""
     return txt(row.get("TICKET ID")) not in ("", "#N/A", "NA", "-")
+
+
+def ticket_raised(row: dict) -> bool:
+    """A ticket AJIO really has: "Unable To Raise Ticket" is none."""
+    return has_ticket(row) and txt(row.get("TICKET ID")).casefold() != "unable to raise ticket"
 
 
 def delivered_on(row: dict) -> date | None:

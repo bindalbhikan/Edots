@@ -95,10 +95,12 @@ TODO = {
 }
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
 OWN_DAY, PEERS_DAY, ORDER_DAY = "Its own settlement", "The payout of its delivery day", "Its order date and the longest usual payout time"
+PUT_RIGHT = (NOT_PAID, PAYOUT_MISSING, NOT_BACK_YET, EXTRA, "Payment taken back", "Short paid", "Charged more than return fee",
+             "Charged more than RTO fee", "Charged on cancelled order")     # what a later settlement can put right (settled_since)
 CLAIM = ("Ask portal for payment", "Raise payment ticket")    # what the claim file holds; SPF claims go through the SPF bots
 
 
-SUMMARY_COLS = ["ORDER MONTH", "ORDERS", "DELIVERED", "RETURN + RTO", "CANCELLED", "NOT DISPATCHED", "SHOULD GET",
+SUMMARY_COLS = ["ORDER MONTH", "ORDERS", "DELIVERED", "RETURN + RTO", "CANCELLED", "IN TRANSIT", "NOT DISPATCHED", "SHOULD GET",
                 "RECEIVED", "DIFFERENCE", "TO CLAIM", "TOO LATE TO CLAIM", "PAYOUT MISSING", "RECEIVED EXTRA", "PROBLEM ORDERS", "NOT DUE YET"]
 
 
@@ -420,6 +422,32 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
                  paid_to if isinstance(paid_to, date) else None, no_estimate)
 
 
+def settled_since(rec: Recon, later: pl.DataFrame) -> int:
+    """Take off rec the problems the portal put right after its newest payment file; how many. later: ORDER ID, SKU, PAID ON, NET of the
+    order lines the orders master (which reads the settlements up to yesterday) finds right. A line of an order with two of a SKU
+    is left as it is: nobody knows which one was paid. Until 25 Dec 2026 an order paid in December stood as not paid till January's files."""
+    if rec.paid_to is None:
+        return 0
+    key = ["ORDER ID", "SKU"]
+    since = later.filter(pl.col("PAID ON") > rec.paid_to, pl.col("NET").is_not_null()).unique(key, keep="none")
+    x = rec.lines.join(since.select(*key, "PAID ON", "NET"), on=key, how="left", maintain_order="left")
+    net, should = pl.col("NET"), pl.col("SHOULD GET")
+    right = (net.is_not_null() & pl.col("PROBLEM").is_in(PUT_RIGHT) & (pl.len().over(key) == 1)
+             & ((pl.col("PROBLEM") != EXTRA) | (net <= should + EXTRA_FROM))).fill_null(False)
+    x = x.with_columns(right.alias("_RIGHT")).with_columns(
+        # nothing is short any more, so a sum we had estimated, or fees charged since, are what the portal's own settlement says
+        pl.when(pl.col("_RIGHT") & (pl.col("ESTIMATED") | should.is_null() | (net < should))).then(net).otherwise(should).alias("SHOULD GET"),
+        pl.when("_RIGHT").then(net).otherwise(pl.col("RECEIVED")).alias("RECEIVED"),
+        pl.when("_RIGHT").then("PAID ON").otherwise(pl.col("PAY DATE")).alias("PAY DATE"),
+        (pl.col("ESTIMATED") & ~pl.col("_RIGHT")).alias("ESTIMATED"),
+        *(pl.when(~pl.col("_RIGHT")).then(c).alias(c) for c in ("PROBLEM", "CLAIM AMOUNT", "LAST DATE", "LAST DATE FROM", "CLAIM WINDOW")))
+    x = x.with_columns(pl.when("_RIGHT").then((pl.col("RECEIVED") - pl.col("SHOULD GET")).round(2)).otherwise(pl.col("DIFFERENCE")).alias("DIFFERENCE"))
+    n = int(x["_RIGHT"].sum())
+    rec.lines = x.drop("_RIGHT", "PAID ON", "NET")
+    rec.no_estimate = rec.lines.filter(pl.col("PROBLEM").is_in([NOT_PAID, PAYOUT_MISSING]) & pl.col("SHOULD GET").is_null()).height
+    return n
+
+
 def last_date(window: int | None) -> pl.Expr:
     return (pl.col("_FROM") + pl.duration(days=window)).cast(pl.Date) if window is not None else pl.lit(None, dtype=pl.Date)
 
@@ -438,6 +466,7 @@ def summary(rec: Recon) -> pl.DataFrame:
         q.filter(st == DELIVERED).sum().alias("DELIVERED"),
         q.filter(st.is_in([RETURN, RTO])).sum().alias("RETURN + RTO"),
         q.filter(st == CANCELLED).sum().alias("CANCELLED"),
+        q.filter(~st.is_in([DELIVERED, RETURN, RTO, CANCELLED]).fill_null(False)).sum().alias("IN TRANSIT"),    # the rest: the four add up to ORDERS
         some(q.filter(pl.col("NOT DISPATCHED")).sum(), pl.col("NOT DISPATCHED").is_not_null()).alias("NOT DISPATCHED"),
         some(pl.col("SHOULD GET").filter(known).sum().round(2), known).alias("SHOULD GET"),
         some(pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2), known).alias("RECEIVED"),

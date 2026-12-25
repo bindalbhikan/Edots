@@ -46,6 +46,11 @@ sale (negative = released), KP payment received, ZK portal expenses. **G4 PAYMEN
 (CLEARINGDOCUMENTDATE, paid in a KP payout run): a G4 only posted is a sale not paid yet, and an older amount on the
 row is cleared. So FINAL RETURN STATUS "Payment Done" (G4 paid, no IC) means AJIO really paid: on 9 Dec 2026 it was
 163 returns, not 340 (177 had a G4 posted, unpaid). IC REVERSE counts as soon as it is posted.
+**A return's own part of the G4** (25 Dec 2026, `own_payment`): one G4 pays an invoice of several items, and the items the customer kept are not
+in the master, so 186 returns also carried their sale. More than the item's value (Credit Note Value, else FWD B2B Invoice Amt) is cut to it.
+**SUMMARY's claim columns** (25 Dec 2026): CLAIM DONE counts real tickets, not "Unable To Raise Ticket" (typed by the team; the bot still raises
+nothing there). SPF PAID AMT is the G4 of returns with a ticket that are Payment Done: the ledger has no claim payment of its own, so a claim AJIO
+paid is a sale it paid and took nothing back of. Before, it was every return's G4 less IC, two different months' money.
 
 `SPF_DRY_RUN=1` (default) lists instead of posting; only an explicit 0 posts. Any failed source turns
 the run into a dry run; per-run caps (`MAX_RAISE_PER_RUN`, `MAX_REPLIES_PER_RUN`); a failed "ticket

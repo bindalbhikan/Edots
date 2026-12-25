@@ -206,8 +206,8 @@ never stops the report.
 
 * **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`
   (the older one goes to the trash). Two sheets, each **a heading row and the data under it, nothing else** (owner, 12 Dec
-  2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED,
-  NOT DISPATCHED, SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET; AJIO's NOT DISPATCHED is empty: AJIO fills the shipment date when the label is made, `orders-master` and `ajio-tat` know the pickup) and **PROBLEM LIST** (ORDER DATE,
+  2026: no notes or comment rows): **SUMMARY** (per order month and TOTAL: ORDERS, DELIVERED, RETURN + RTO, CANCELLED, IN TRANSIT (these four add up to ORDERS,
+  25 Dec 2026), NOT DISPATCHED (some of IN TRANSIT), SHOULD GET, RECEIVED, DIFFERENCE, TO CLAIM, TOO LATE TO CLAIM, PAYOUT MISSING, RECEIVED EXTRA, PROBLEM ORDERS, NOT DUE YET; AJIO's NOT DISPATCHED is empty: AJIO fills the shipment date when the label is made, `orders-master` and `ajio-tat` know the pickup) and **PROBLEM LIST** (ORDER DATE,
   ACCOUNT (Myntra), ORDER ID, SKU, STATUS, SALE VALUE, SHOULD GET, ESTIMATED, RECEIVED, DIFFERENCE, PROBLEM, WHAT TO DO, DAYS).
 * **Claim file** (24 Dec 2026): `<PORTAL> PAYMENT CLAIM <FIRST MON-YY> TO <LAST MON-YY>.xlsx` in the same folder, sheet **CLAIM**:
   only the lines to ask the portal for (not paid, short paid, taken back, charged too much) with LINE ID and CLAIM AMOUNT, the largest
@@ -254,6 +254,10 @@ never stops the report.
 * **Not paid, payout missing**: when 10 or more of the lines delivered on one day, and 10 % of them, have no payment (per account), a whole payout
   is not in the payment reports (MAIN, 23 Jun 2025: the postpaid payout is there, the prepaid one is not). Look for it in the portal and
   the bank first; these lines are kept out of the claim file. Needs the delivery day, so Myntra and Flipkart only.
+* **Put right after the newest payment file** (25 Dec 2026, `recon.settled_since`): the payment files end with the last month, so an order paid in
+  December stood as not paid till January. The portal's saved ORDERS MASTER files read the settlements up to yesterday: a problem line it finds
+  PAID (a return: NOTHING DUE) on a later day is no problem any more, and RECEIVED is its amount. Nothing is asked of the portal again. An order
+  with two lines of one SKU is left as it is. Orders master not read: said on the Telegram line.
 * **Received too much**: Return money not taken back yet (a return whose sale was paid and nothing deducted) and Received more than due (over
   Rs 50; not when an SPF claim paid it). Nothing to claim; the portal may still deduct it.
 * **A month with nothing due is empty, never 0** (25 Dec 2026): SHOULD GET, RECEIVED, TO CLAIM and the rest of an order month none of whose

@@ -20,6 +20,8 @@ from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
+import polars as pl
+
 from ..core import dashboard, telegram
 from ..core.drive import API, agent_folder, spf_master
 from ..core.xlsx import ACCENT2_HEADER, write_sheets
@@ -151,12 +153,39 @@ def ajio_back(out_dir: Path) -> dict[str, str] | None:
         return None
 
 
+def paid_right(path: Path) -> pl.DataFrame:
+    """The order lines an ORDERS MASTER file finds right (paid as due, or a return whose money went back), for recon.settled_since."""
+    from ..orders_master import rows
+    d = pl.read_excel(path, sheet_name="ORDERS", columns=["ORDER ID", "SKU", "PAYMENT STATUS", "PAID ON", "NET RECEIVED"],
+                      schema_overrides={"ORDER ID": pl.Utf8, "SKU": pl.Utf8, "PAID ON": pl.Date, "NET RECEIVED": pl.Float64})
+    twice = pl.len().over("ORDER ID", "SKU") > 1
+    return (d.filter(~twice, pl.col("PAYMENT STATUS").is_in([rows.PAID, rows.NO_MONEY]))
+             .select("ORDER ID", "SKU", "PAID ON", pl.col("NET RECEIVED").alias("NET")))
+
+
+def orders_master(rep, out_dir: Path) -> pl.DataFrame | None:
+    """paid_right of the portal's saved ORDERS MASTER files of rep's years: the settlements after the newest payment file without asking the
+    portal again. None when there is none or it cannot be read (the reconciliation then says so)."""
+    from ..orders_master import pipeline, rows
+    try:
+        folder = agent_folder(rep.portal, pipeline.FOLDER, create=True)
+        years = sorted({rows.year_of(m) for m in rep.raw["ORDER MONTH"].drop_nulls().unique()})
+        found = [p for y in years if (p := folder.download(name := pipeline.file_name(rep.portal, y), out_dir / name))]
+        return pl.concat([paid_right(p) for p in found]) if found else None
+    except Exception:  # noqa: BLE001 - the recon goes on without it, and says so
+        log.exception("%s orders master not read: payments after the newest payment file are not known", rep.portal)
+        return None
+
+
 def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     """The portal's payment reconciliation from its business report (rep.raw, after finish()): written, uploaded
     unless --no-upload; one Telegram line."""
     today = today or date.today()
     back = {"MYNTRA": myntra_back, "AJIO": ajio_back}.get(rep.portal, lambda _: None)(out_dir)
     rec = recon.reconcile(rep.portal, rep.raw, today, back)
+    later = orders_master(rep, out_dir)
+    if later is not None:
+        log.info("%s: %s problem lines were put right after %s, by the orders master", rep.portal, recon.settled_since(rec, later), rec.paid_to)
     out = write(rec, out_dir / file_name(rep))
     claims = write_claims(rec, out_dir / file_name(rep, "CLAIM"))
     data = dash.summary(rec, today)
@@ -180,6 +209,8 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
         notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value)")
     if rec.no_estimate:
         notes.append(f"{rec.no_estimate:,} unpaid lines have no sale value: their amount is not known and not in the total")
+    if later is None and rec.paid_to:
+        notes.append(f"orders master not read: an order paid after {rec.paid_to:%d %b} still shows as not paid")
     if rep.portal in ("MYNTRA", "AJIO") and back is None:
         notes.append("SPF master not read: item-not-received check skipped")
     text += f" ⚠️ {telegram.esc('; '.join(notes))}" if notes else ""
