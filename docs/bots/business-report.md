@@ -195,8 +195,9 @@ left three Oct-26 units Delivered (909 returns instead of 912). Positive quantit
 ## Payment reconciliation (12 Dec 2026)
 
 Made with every portal's business report (`business_report.pipeline.payment_recon`, rules in
-`workings/payment_recon/recon.py`), from the report's own order lines (RAW DATA), so a line's status and its payments are
-the report's. Not on `--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and
+`workings/payment_recon/recon.py`), from the report's own files. One thing differs from its RAW DATA (25 Dec 2026, `every_return`): a return
+counts whenever it came, also after the next month's 14th and from the 9 AM batch's newest return report, as in `claims-due` and
+`orders-master`; else a delivery that came back later is a false claim (10 of AJIO's 105). Not on `--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and
 never stops the report.
 
 * **Output**: Drive `AGENT WORK/<PORTAL>/PAYMENT RECON/<PORTAL> PAYMENT RECON <FIRST MON-YY> TO <LAST MON-YY>.xlsx`

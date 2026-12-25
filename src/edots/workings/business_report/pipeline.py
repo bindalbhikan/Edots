@@ -16,7 +16,9 @@ from __future__ import annotations
 import argparse
 import logging
 import re
+from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 
 import polars as pl
@@ -802,7 +804,7 @@ def run(args) -> int:
                 cats = category_map(orders, master)     # before finish: a failed upload keeps the others' categories
                 done = finish(rep, out_dir, args)
                 lines.append(summary(rep, done))
-                lines.extend(payment_recon(rep, out_dir, args))
+                lines.extend(payment_recon(rep, out_dir, args, partial(every_return, rep, files, master, cats, first, out_dir)))
                 lines.extend(fee_check(rep, files, out_dir, args, orders))
                 lines += missing_line(rep)
             else:
@@ -820,7 +822,7 @@ def run(args) -> int:
             again = ajio_ledger_again(files, out_dir, keep=not args.no_upload) if portal == "AJIO" else []
             rep = build_flipkart(files, master, cats, start) if portal == "FLIPKART" else build_ajio(files, master, cats, start)
             lines.append(summary(rep, finish(rep, out_dir, args, start)))
-            lines.extend(payment_recon(rep, out_dir, args))
+            lines.extend(payment_recon(rep, out_dir, args, partial(every_return, rep, files, master, cats, start, out_dir)))
             lines.extend(fee_check(rep, files, out_dir, args))
             lines += missing_line(rep) + [f"⚠️ {telegram.esc(x)}" for x in again]
         except Exception as exc:  # noqa: BLE001
@@ -836,14 +838,38 @@ def run(args) -> int:
     return 0
 
 
-def payment_recon(rep, out_dir: Path, args) -> list[str]:
-    """The portal's payment reconciliation (workings/payment_recon), from the report's own order lines: its Telegram
-    line. Not on a facts-only run; a failure is named and never stops the report."""
+def every_return(rep, files: list[dict], master: pl.DataFrame, cats: dict, first: date, out_dir: Path):
+    """rep with its order lines read again for the payment reconciliation: a return counts whenever it came, not only up to the next
+    month's 14th (the sale report's window), as in claims-due and the orders master. A delivery that came back after the window is no payment
+    to chase. The 9 AM batch's newest return report (Flipkart, AJIO) brings the returns since the months were saved."""
+    from ..core import daily_reports
+    files, today = list(files), date.today()
+    if rep.portal != "MYNTRA":
+        try:
+            if saved := daily_reports.latest(rep.portal, "returns", out_dir):
+                files.append({"path": saved.path, "month": today.replace(day=1), "kind": "RETURN", "account": "", "partial": False,
+                              "name": saved.path.name, "saved": today})
+        except Exception as exc:  # noqa: BLE001 - the saved months' returns still count
+            log.warning("%s: the daily return report not read (%s)", rep.portal, exc)
+    if rep.portal == "MYNTRA":
+        again, _ = build_myntra(files, master, all_returns=True)
+    elif rep.portal == "FLIPKART":
+        again = build_flipkart(files, master, cats, first, include_earn_more=False, all_returns=True)
+    else:
+        again = build_ajio(files, master, cats, first, all_returns=True)
+    again.raw = again.raw.filter(from_month(mon(first)))
+    drop_undated(again)
+    return again
+
+
+def payment_recon(rep, out_dir: Path, args, every: Callable | None = None) -> list[str]:
+    """The portal's payment reconciliation (workings/payment_recon), from the report's own files (every: its order lines with every
+    return): its Telegram line. Not on a facts-only run; a failure is named and never stops the report."""
     if getattr(args, "facts_only", False):
         return []
     try:
         from ..payment_recon.report import make
-        return [make(rep, out_dir, args)]
+        return [make(every() if every else rep, out_dir, args)]
     except Exception as exc:  # noqa: BLE001
         log.exception("%s payment reconciliation failed", rep.portal)
         return [f"❌ <b>{rep.portal}</b> payment recon: {telegram.esc((str(exc).splitlines() or [type(exc).__name__])[0][:200])}"]

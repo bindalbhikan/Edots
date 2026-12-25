@@ -354,3 +354,28 @@ def test_the_summary_is_the_sum_of_its_lines_and_the_worker_keeps_the_dashboard_
                                              "NET SETTLEMENT": 700.0}]), TODAY)
     shown = dash.summary(rec, TODAY)
     assert shown["claim"]["amount"] == sum(m["claim"] for m in shown["months"]) == sum(o["amount"] for o in shown["orders"]) == 100.0
+
+
+def test_the_recon_counts_a_return_whenever_it_came(monkeypatch, tmp_path):
+    """25 Dec 2026: 10 of AJIO's 105 payment claims were orders that came back after the sale report's window (the next month's 14th)."""
+    from types import SimpleNamespace
+
+    from edots.workings.business_report import pipeline as bp
+    from edots.workings.core import daily_reports
+    seen = {}
+
+    def build(files, _master, _cats, _first, *, all_returns=False):
+        seen.update(names=[f["name"] for f in files], every=all_returns)
+        return SimpleNamespace(portal="AJIO", input_log=None, raw=pl.DataFrame({"ORDER MONTH": [datetime(2026, 9, 1), datetime(2026, 10, 1), None],
+                                                                               "QTY": [1, 1, 1]}))
+
+    monkeypatch.setattr(bp, "build_ajio", build)
+    monkeypatch.setattr(daily_reports, "latest", lambda portal, kind, dest: SimpleNamespace(path=tmp_path / f"{portal} {kind}.xlsx"))
+    files = [{"name": "month.xlsx"}]
+    again = bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
+    assert seen == {"names": ["month.xlsx", "AJIO returns.xlsx"], "every": True} and len(files) == 1
+    assert again.raw["ORDER MONTH"].to_list() == [datetime(2026, 10, 1)]            # the report's own months only
+
+    monkeypatch.setattr(daily_reports, "latest", lambda *_a: 1 / 0)                 # Drive does not answer: the saved months' returns
+    bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
+    assert seen["names"] == ["month.xlsx"]
