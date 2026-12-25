@@ -202,6 +202,23 @@ def _ajio(rows):
     return pl.DataFrame([{**base, **r} for r in rows], infer_schema_length=None)
 
 
+def test_flipkart_returned_per_its_order_report_is_no_unpaid_delivery():
+    """25 Dec 2026: 250 orders of Feb and Mar 2026 were called Not paid. Flipkart's order report has them RETURNED, its returns reports of
+    those months are not whole. An item only the Sales Report has may have come back too: not known, never a claim."""
+    line = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SKU": "S", "QTY": 1, "SALE VALUE": 500.0, "FINAL STATUS": "Delivered",
+            "DELIVERED DATE": datetime(2026, 9, 10), "PORTAL ORDER STATUS": "RETURNED", "SOURCE": "Orders report", "NET SETTLEMENT": None,
+            "PAYMENT STATUS": "Payment Pending"}
+    raw = pl.DataFrame([{**line, **r} for r in (
+        {"ORDER ID": "back"}, {"ORDER ID": "never there", "DELIVERED DATE": None}, {"ORDER ID": "sales report", "PORTAL ORDER STATUS": "DELIVERED",
+         "SOURCE": "Sales report"}, {"ORDER ID": "unpaid", "PORTAL ORDER STATUS": "DELIVERED"},
+        {"ORDER ID": "paid", "PORTAL ORDER STATUS": "DELIVERED", "NET SETTLEMENT": 400.0, "SETTLED SALE": 500.0, "PAYMENT DATE": PAID,
+         "PAYMENT STATUS": "Settled"})], infer_schema_length=None)
+    rec = recon.reconcile("FLIPKART", raw, TODAY)
+    got = {r["ORDER ID"]: (r["STATUS"], r["PROBLEM"]) for r in rec.lines.to_dicts()}
+    assert got["back"] == ("Customer Return", None) and got["never there"] == ("RTO", None) and got["paid"] == ("Delivered", None)
+    assert got["unpaid"] == ("Delivered", "Not paid") and "sales report" not in got and rec.left_out == 1
+
+
 def test_ajio_tds_kept_on_the_g4_is_no_problem():
     # AJIO's G4 pays the invoice less 0.1 % TDS and its IC takes back the full value: neither is short paid
     raw = _ajio([{"CUST ORDER NO": "sold"},

@@ -234,9 +234,15 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
     if portal != "AJIO":
         # a Delivered line (the report's month-end / window status) whose money the portal took back by a reverse /
         # refund line was returned after that window: a return here, not a payment to chase
-        out = raw.select(*common, *cols, known.alias("KNOWN"))
+        # Flipkart, no payment, no line in the returns reports (Feb and Mar 2026 have only part of theirs): what its own order report calls
+        # returned is no unpaid delivery, an RTO when it has no delivery day; an item only the Sales Report has may have come back too, not known
+        said = _col(raw, "PORTAL ORDER STATUS", pl.Utf8).is_in(["RETURNED", "RETURN_REQUESTED"]).fill_null(False)
+        unpaid = (status == DELIVERED) & _col(raw, "NET SETTLEMENT").is_null() & pl.lit(portal == "FLIPKART")
+        elsewhere = (_col(raw, "SOURCE", pl.Utf8) != "Orders report").fill_null(False)
+        out = raw.select(*common, *cols, (known & ~(unpaid & elsewhere)).alias("KNOWN"), (unpaid & said).alias("_BACK"))
         late = (pl.col("STATUS") == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)
-        return out.with_columns(pl.when(late).then(pl.lit(RETURN)).otherwise(pl.col("STATUS")).alias("STATUS"))
+        return out.with_columns(pl.when(pl.col("_BACK") & pl.col("DELIVERED DATE").is_null()).then(pl.lit(RTO)).when(late | pl.col("_BACK"))
+                                  .then(pl.lit(RETURN)).otherwise(pl.col("STATUS")).alias("STATUS")).drop("_BACK")
     # Delivered by the RTV report, yet AJIO took the money back by credit note and OMSGuru / the return report show
     # the item came back or a return was raised: a return the RTV report missed, not a payment to chase
     sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()).fill_null(False)

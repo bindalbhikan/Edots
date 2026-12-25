@@ -31,7 +31,8 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   (owner, 17 Nov 2026: "return, RTO, cancelled status from the return sheet"): a line the return sheet calls RTO is RTO
   even when the order report says cancelled (Myntra sets a returned RTO order to F: 21,965 Myntra lines Apr-25..Oct-26
   had been counted Cancelled, e.g. all about you RTO 3,209 -> 10,143, Cancelled 16,722 -> 9,788; SUB STATUS
-  "RTO (order report: cancelled)"); Cancelled = the order report's cancel with no return sheet line. Checked on
+  "RTO (order report: cancelled)"); Cancelled = the order report's cancel with no return sheet line, also when Myntra's status is C but the line has a
+  cancelled day and no delivered day (389 lines of Apr to Jun 2026, none ever paid, were Delivered until 25 Dec 2026). Checked on
   Apr-25..Oct-26 by a separate VLOOKUP of every line in the return sheets: Myntra the same on every line; Flipkart and
   AJIO the same but for lines returned in part (two rows of one item). Flipkart's OMSGuru-only lines (no order item
   id, so nothing to look up) are never RTO / returned: OMSGuru's RTO -> Cancelled, its return -> Delivered (23 units).
@@ -229,6 +230,9 @@ never stops the report.
   took back by a reverse settlement / refund was returned after that window: a Customer Return in the recon, not
   "Payment taken back". AJIO: a return whose AJIO MASTER line already has a TICKET ID has its claim raised, never
   "Raise SPF claim" again; a cancelled line of an invoice gets no part of its G4.
+* **Not an unpaid delivery** (25 Dec 2026): a Flipkart line with no payment that its order report calls RETURNED is a return in the recon (an RTO
+  without a delivery day), also when the returns reports lack it: those of Feb-26 and Mar-26 are PARTIAL, and 250 of the 308 "Not paid" orders
+  were such returns. An item only the Sales Report has, with no payment, is not known (left out and counted), as it may have come back too.
 * **AJIO, checked on the real Apr-25 to Nov-26 report (13 Dec 2026)**: a line Delivered by the RTV report whose money AJIO
   took back by credit note while OMSGuru shows a return (OMS status with RETURN) or a return was created is taken as a
   Customer Return (RTO when OMSGuru says cancelled): the money back is right, no payment ticket. A delivered line with no

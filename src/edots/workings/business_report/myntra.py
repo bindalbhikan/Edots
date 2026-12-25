@@ -12,7 +12,8 @@ FINAL STATUS per order line (CONTEXT.md):
   RTO             = an RTO line in the returns report (in the window), even when the order report says F
                     (SUB STATUS "RTO (order report: cancelled)": Myntra marks a returned RTO order cancelled)
   Cancelled       = portal status F and no returns line (SUB STATUS "Cancelled before dispatch")
-  Delivered       = portal status C and no return line
+  Delivered       = portal status C and no return line. C with a cancelled day and no delivered day is Cancelled: Myntra's reports of
+                    Apr to Jun 2026 call some cancelled orders C (389 lines, none of them ever paid; found 25 Dec 2026)
   In Transit      = SH / PK / WP
 Sale value = final amount. NET SETTLEMENT = forward + reverse + NOD of the order line. Returns: the
 newest line of an order line wins (later months' reports carry the late returns of earlier orders).
@@ -46,6 +47,13 @@ def pdt(e: "pl.Expr") -> "pl.Expr":
                     s.str.to_datetime("%Y-%m-%d %H:%M:%S", strict=False),
                     s.str.to_date("%Y-%m-%d", strict=False).cast(pl.Datetime("us")))
     return pl.when(d > pl.datetime(2000, 1, 1)).then(d).otherwise(None)
+
+
+def _status() -> "pl.Expr":
+    """The order report's status of the line, F (cancelled) where it says C (complete) of one that was cancelled and never delivered."""
+    import polars as pl
+    called_off = pdt(pl.col("cancelled on")).is_not_null() & pdt(pl.col("delivered on")).is_null()
+    return pl.when((pl.col("order status") == "C") & called_off).then(pl.lit("F")).otherwise(pl.col("order status"))
 
 
 def round2(e: "pl.Expr") -> "pl.Expr":
@@ -182,7 +190,7 @@ def raw_data_pl(o, r, m, p, *, all_returns: bool = False) -> "pl.DataFrame":
         merged_brand(pl.col("brand")).alias("_brand"), pl.col("article type").alias("_cat"), pl.col("size").alias("_size"),
         pl.col("po_type").alias("_po"), pnum(pl.col("total mrp")).alias("_mrp"), pnum(pl.col("discount")).alias("_disc"),
         pnum(pl.col("final amount")).alias("_final"), pnum(pl.col("seller price")).alias("_seller"),
-        pl.col("order status").alias("_st"), pl.col("cancellation reason").alias("_canc"),
+        _status().alias("_st"), pl.col("cancellation reason").alias("_canc"),
         pdt(pl.col("delivered on")).dt.truncate("1d").alias("_delivered"),
         pdt(pl.col("cancelled on")).dt.truncate("1d").alias("_cancelled"),
         pdt(pl.col("rto creation date")).alias("_orto"), pdt(pl.col("fmpu date")).dt.truncate("1d").alias("_picked"),
