@@ -95,7 +95,6 @@ def myntra_sla(client, rep: "pl.DataFrame", first: date, last: date, notes: list
             log.warning("Myntra TAT: %s Seller API failed, OMSGuru's SLA used: %s", account, exc)
             notes.append(f"{account}: Seller API failed, OMSGuru's SLA used ({str(exc)[:60]})")
             continue
-        PROBE.extend({**x, "account": account} for x in got)
         for x in got:
             if x["packByTime"]:
                 out.setdefault(str(x["sellerOrderId"]), x["packByTime"])
@@ -103,38 +102,6 @@ def myntra_sla(client, rep: "pl.DataFrame", first: date, last: date, notes: list
         if missing:
             notes.append(f"{account}: {missing} of {len(sos)} PPMP orders not read from the Seller API (OMSGuru's SLA used)")
     return out
-
-
-PROBE: list[dict] = []
-
-
-def probe(rep, sla, client, now):
-    """Temporary: how Myntra's pack-by and ship-by times relate to packing and pickup (counts and hours only)."""
-    p = pl.DataFrame([{k: x.get(k) for k in ("account", "sellerOrderId", "status_code", "createdOn", "packedOn", "packByTime", "shipByTime")} for x in PROBE],
-                     infer_schema_length=None).unique(["account", "sellerOrderId"])
-    d = p.join(rep.select("account", pl.col("so").alias("sellerOrderId"), "created", "packed", "pickup", "awb").unique(["account", "sellerOrderId"]),
-               on=["account", "sellerOrderId"], how="left")
-    d = d.with_columns(pl.Series("oms", [sla.get(a or "") for a in d["awb"].to_list()], dtype=pl.Datetime("us")))
-    h = lambda a, b: ((pl.col(a) - pl.col(b)).dt.total_minutes() / 60)  # noqa: E731
-    with pl.Config(tbl_cols=40, tbl_rows=60, tbl_width_chars=250):
-        log.info("PROBE\n%s", d.group_by("account", pl.col("createdOn").dt.date().alias("day")).agg(
-            pl.len(), h("packByTime", "createdOn").median().round(1).alias("packBy h"), h("shipByTime", "createdOn").median().round(1).alias("shipBy h"),
-            h("packed", "createdOn").median().round(1).alias("packed h"), h("pickup", "createdOn").median().round(1).alias("pickup h"),
-            pl.col("shipByTime").is_null().sum().alias("no shipBy"), pl.col("pickup").is_null().sum().alias("no pickup"),
-            (pl.col("pickup") <= pl.col("packByTime")).sum().alias("pick<=packBy"), (pl.col("pickup") <= pl.col("shipByTime")).sum().alias("pick<=shipBy"),
-            (pl.col("packed") <= pl.col("packByTime")).sum().alias("packed<=packBy"), (pl.col("oms") == pl.col("packByTime")).sum().alias("oms=packBy"),
-            (pl.col("oms") == pl.col("shipByTime")).sum().alias("oms=shipBy"), pl.col("oms").is_not_null().sum().alias("oms known")).sort("account", "day"))
-        log.info("PROBE hours\n%s", d.group_by(pl.col("packByTime").dt.strftime("%H:%M").alias("packBy"), pl.col("shipByTime").dt.strftime("%H:%M").alias("shipBy")).len().sort("len", descending=True).head(25))
-        log.info("PROBE gap shipBy-packBy h\n%s", d.group_by(h("shipByTime", "packByTime").round(0).alias("gap")).len().sort("len", descending=True).head(15))
-        log.info("PROBE rep po\n%s", rep.group_by("account", "po", pl.col("pickup").is_null().alias("no pickup"), pl.col("cancelled").is_not_null().alias("cancelled")).len().sort("len", descending=True).head(20))
-    from ..portals.myntra_api import MyntraApi, channels
-    for account in channels():
-        try:
-            w = MyntraApi.for_account(account, client).open_lines(now.date() - timedelta(days=7), now.date() + timedelta(days=1), statuses=("WP", "PK"))
-            f = pl.DataFrame([{k: x.get(k) for k in ("status_code", "createdOn", "packByTime", "shipByTime")} for x in w], infer_schema_length=None)
-            log.info("PROBE open %s\n%s", account, f.group_by("status_code", pl.col("packByTime").dt.strftime("%d %H:%M").alias("packBy"), pl.col("shipByTime").dt.strftime("%d %H:%M").alias("shipBy")).len().sort("packBy").head(40) if w else "none")
-        except Exception as exc:  # noqa: BLE001
-            log.info("PROBE open %s failed: %s", account, exc)
 
 
 def message(df: "pl.DataFrame", first: date, last: date, matched: int, total: int) -> str:
@@ -198,7 +165,6 @@ def run(args) -> int:
     api_sla = myntra_sla(client, rep, first, last, notes)
     total = rep.filter(pl.col("created").dt.date().is_between(first, last) & pl.col("cancelled").is_null()).height
     df = score(rep, sla, first, last, now, api_sla)
-    probe(rep, sla, client, now)
     text = message(df, first, last, df.height, total) + ("\n\n⚠️ " + "\n⚠️ ".join(telegram.esc(n) for n in notes) if notes else "")
     log.info("Myntra TAT: %d orders scored of %d, %d late", df.height, total, int(df["late"].sum()))
     if args.no_telegram:
