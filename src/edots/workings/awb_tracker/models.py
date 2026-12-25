@@ -93,7 +93,7 @@ _STATUS_RULES: list[tuple[str, str]] = [
     # Reverse pickups: attempted but not collected. Kept below the "cancel"
     # rule so "Pickup Cancelled" stays CANCELLED.
     (r"pick ?up (unsuccessful|failed|not done|not attempted|rejected)|"
-     r"unsuccessful pick ?up|notpicked|not picked|qc ?fail|failed the qua",
+     r"unsuccessful pick ?up|notpicked|not picked|unpicked|qc ?fail|failed the qua",
      PICKUP_FAILED),
     (r"undelivered|not delivered|delivery (failed|attempt)|failed attempt|"
      r"unsuccessful delivery|customer (not available|unavailable|rejected)|"
@@ -107,10 +107,10 @@ _STATUS_RULES: list[tuple[str, str]] = [
     (r"(?<!un)deliver(ed|y done)|shipment delivered|\bdlvd\b", DELIVERED),
     # "returnReceived" is glued; bare "received" is deliberately NOT matched
     # here so "Data Received" still falls through to PENDING.
-    (r"in ?transit|dispatched|received at|returnreceived|return received|"
+    (r"in ?transit|dispatched|received at|returnreceived|return received|returnexpected|"
      r"reached|left |bagged|connected|shipped|forwarded|arrived|departed|"
      r"inscan|in scan|misroute|detained|held (at|by)", IN_TRANSIT),
-    (r"picked ?up|pick ?up done|pick ?done|pickup from|collected", PICKED_UP),
+    (r"picked ?up|picked ?complete|pick ?up done|pick ?done|pickup from|collected", PICKED_UP),
     (r"pending|manifest|data received|shipment created|order (confirmed|placed|received)|"
      r"ready for pickup|pick ?up requested|awaiting|reschedul|reattempt|"
      r"soft ?data", PENDING),

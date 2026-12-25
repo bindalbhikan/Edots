@@ -4,13 +4,14 @@
 
 The orders of the last ORDER_RECON_DAYS (60) days: OMSGuru's order list (every channel), the order and return reports the 9 AM batch
 saved (Myntra every account, AJIO, Flipkart), the ERP's label prints and GRN and the VMS scans. Whatever looks stuck in them, and every
-parcel on its way for 5 days, is then looked up at its courier, whose scans decide (couriers.py). Rules and day limits: steps.py.
+parcel on its way for 5 days, is then looked up at its courier, whose scans decide (couriers.py). Orders from before those days are
+followed too while a portal still has their return open (sources.returns_known). Rules and day limits: steps.py.
 It only reads: no portal is asked for a report, nothing is changed anywhere.
 
 A source that fails, is old, or does not fit is left out and named; the parcels it would have told about are counted as
 "Not judged", never as fine and never as stuck.
 
-Output: AGENT WORK/ORDER RECON/ORDER RECON.xlsx (the same file every day: SUMMARY, STUCK ORDERS, NOTES), a short Telegram
+Output: AGENT WORK/ORDER RECON/ORDER RECON.xlsx (the same file every day: SUMMARY, STUCK ORDERS, NOT JUDGED, NOTES), a short Telegram
 message with the Excel, and the dashboard's Stuck orders page.
 """
 from __future__ import annotations
@@ -39,7 +40,7 @@ log = logging.getLogger("bindal.order_recon")
 
 FOLDER = "ORDER RECON"
 FILE = "ORDER RECON.xlsx"
-SUMMARY, STUCK, NOTES = "SUMMARY", "STUCK ORDERS", "NOTES"
+SUMMARY, STUCK, UNKNOWN, NOTES = "SUMMARY", "STUCK ORDERS", "NOT JUDGED", "NOTES"
 SCAN_DAYS = 15              # days of VMS scans read; an older label with no scan is not judged on video
 DASH_ROWS = 300             # orders per step on the dashboard (the oldest); the Excel holds every one
 SHORT = dict(zip(steps.STEPS, ["Not in OMSGuru", "Not packed", "No video", "Not picked up", "Stopped on way", "Return stopped"]))
@@ -57,12 +58,13 @@ def attempt(name: str, consequence: str, notes: list[str], read):
 
 def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, notes: list[str], *,
           labels: dict[str, date] | None, grn: set[str] | None, scans: set[str] | None, scans_from: date | None,
-          alias: dict[str, str], ask, orders: set[str] | None = None,
-          home: dict[str, set[str] | None] | None = None) -> tuple[pl.DataFrame, list[pl.DataFrame]]:
-    """(every OMSGuru parcel with its STATE, the list rows); a source that does not fit is named and left out. ask: the parcels
-    to look up -> {ID: couriers.Word}, or None when no courier could be asked. grn / orders: the AWBs / the orders booked back in.
-    home: account group -> the AWBs Myntra calls delivered back, None where that was not read."""
-    today = now.date()
+          alias: dict[str, str], ask, orders: set[str] | None = None, known: sources.Returns | None = None,
+          received=None) -> tuple[pl.DataFrame, list[pl.DataFrame]]:
+    """(every parcel with its STATE, the list rows); a source that does not fit is named and left out. ask: the parcels to look up ->
+    {ID: [couriers.Word]}, or None when no courier could be asked. grn / orders: the AWBs / the orders booked back in. known: the
+    portals' return registers. received: the returns about to be listed -> {ID: OMSGuru's status}, True = received, None = not answered."""
+    today, known = now.date(), known or sources.Returns()
+    home = known.home
     parcels = steps.portal_parcels(portal)
     _, lost = steps.match(oms, parcels)
     left_out = set()
@@ -74,7 +76,9 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
         parcels = parcels.filter(~((pl.col("PORTAL") == p) & (pl.col("ACCOUNT") == a)))
     x, lost = steps.match(oms, parcels)
     # OMSGuru is read a day earlier than the portals, so that a line at midnight of the first day has its partner
-    x = steps.with_erp(x.filter(pl.col("DAY") >= first), labels, (grn or set()).union(*[s for s in (home or {}).values() if s]), scans, alias, orders)
+    x = x.filter(pl.col("DAY") >= first)
+    x = pl.concat([x, steps.older_parcels(steps.portal_parcels(known.older), x)])
+    x = steps.with_erp(x, labels, (grn or set()).union(*[s for s in home.values() if s]), scans, alias, orders)
     erp_ok = set()
     if labels is not None:
         for c, (n, k) in sorted(steps.erp_channels(x).items()):
@@ -96,8 +100,9 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
         notes.append(f"OMSGuru status not known, not judged: {', '.join(unknown)[:200]}")
     looked = judged
     words = ask(couriers.to_ask(judged, today)) or {}
-    judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in (home or {}).items() if v is None})
-    moves = Counter((c, a, w.kind, b) for (i, c, a), b in zip(looked.select("ID", "CHANNEL", "STATE").iter_rows(), judged["STATE"]) if (w := words.get(i)))
+    judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in home.items() if v is None})
+    judged = steps.with_receipts(judged, received(judged.filter(pl.col("STATE") == steps.NOT_BACK)) if received else {}, known.claims)
+    moves = Counter((c, a, k, b) for c, a, k, b in zip(looked["CHANNEL"], looked["STATE"], judged["KIND"], judged["STATE"]) if k)
     for (channel, was, kind, now_), n in sorted(moves.items(), key=lambda t: -t[1]):
         log.info("Courier's word: %4d x %s: %s, %s -> %s", n, channel, was, kind, now_)
     dark = judged.filter(pl.col("STATE") == steps.NOT_JUDGED).group_by("CHANNEL").len().sort("len", "CHANNEL", descending=[True, False])
@@ -117,9 +122,9 @@ def previous(path: Path | None) -> pl.DataFrame | None:
     return d.select(*steps.ID, pany_date(pl.col("FIRST LISTED")).dt.date().alias("FIRST LISTED"))
 
 
-def write(path: Path, table: pl.DataFrame, rows: pl.DataFrame, notes: list[str]) -> Path:
+def write(path: Path, table: pl.DataFrame, rows: pl.DataFrame, unknown: pl.DataFrame, notes: list[str]) -> Path:
     return write_sheets(path, {SUMMARY: (table.columns, table.iter_rows()), STUCK: (rows.columns, rows.iter_rows()),
-                               NOTES: (["NOTE"], [[n] for n in notes])},
+                               UNKNOWN: (unknown.columns, unknown.iter_rows()), NOTES: (["NOTE"], [[n] for n in notes])},
                         header_format=ACCENT2_HEADER, freeze=True, autofilter=True, auto_width=True, max_width=45)
 
 
@@ -150,6 +155,7 @@ def dashboard_data(rows: pl.DataFrame, table: pl.DataFrame, fresh: int | None, f
             "orders": [{"step": steps.STEPS.index(r["STUCK AT"]), "channel": r["CHANNEL"], "order": r["ORDER ID"] or r["PORTAL ORDER ID"],
                         "awb": r["AWB"], "sku": r["SKU"], "since": r["STUCK SINCE"], "days": r["DAYS"],
                         "status": r["COURIER SAYS"] or r["PORTAL STATUS"] or r["OMSGURU STATUS"], "courier": r["CARRIED BY"], "scan": r["LAST SCAN"],
+                        "todo": r["WHAT TO DO"] if r["WHAT TO DO"] != steps.TODO[r["STUCK AT"]] else None,
                         "new": fresh is not None and r["FIRST LISTED"] == now.date()}
                        for r in top.iter_rows(named=True)],
             "notes": notes}
@@ -171,7 +177,7 @@ def run(args) -> int:
     portal = sources.portals(first, today - timedelta(days=1), work, notes)
     erp = attempt("ERP", "packing, video and returns to the warehouse are not checked", notes,
                   lambda: sources.erp_data(first - timedelta(days=1)))
-    home = sources.myntra_home(today, work, notes)
+    known = sources.returns_known(first, today, work, notes)
     scans_from = today - timedelta(days=SCAN_DAYS)
     scans = attempt("VMS", "packing videos are not checked", notes, lambda: sources.vms_scans(scans_from, today))
     alias = attempt("VMS workbook", "Myntra parcels with another courier's number are not checked in the ERP or VMS", notes,
@@ -182,20 +188,24 @@ def run(args) -> int:
         return attempt("Couriers' tracking", "no parcel is called stuck on its way today", notes,
                        lambda: couriers.ask(looked, own, project_registry(), notes))
     judged, parts = build(oms, portal, now, first, notes, labels=erp[0] if erp else None, grn=erp[1] if erp else None,
-                          scans=scans, scans_from=scans_from, alias=alias or {}, ask=ask, orders=erp[2] if erp else None, home=home)
+                          scans=scans, scans_from=scans_from, alias=alias or {}, ask=ask, orders=erp[2] if erp else None, known=known,
+                          received=lambda listed: sources.received(client, listed))
 
     folder = agent_folder(FOLDER, create=not args.no_upload)
     before = attempt("Yesterday's list", "every order counts as listed today", notes,
                      lambda: previous(folder.download(FILE, work / "before.xlsx") if folder else None))
     rows = steps.finish(parts, before, today)
     # new today: only against a list of an earlier day (on the very first day everything would look new)
-    known = before is not None and before.filter(pl.col("FIRST LISTED") < today).height > 0
-    fresh = rows.filter(pl.col("FIRST LISTED") == today).height if known else None
+    compared = before is not None and before.filter(pl.col("FIRST LISTED") < today).height > 0
+    fresh = rows.filter(pl.col("FIRST LISTED") == today).height if compared else None
     table = steps.channel_table(judged, rows)
-    path = write(output_dir("order_recon") / FILE, table, rows, notes)
+    unknown = steps.not_judged_rows(judged)
+    path = write(output_dir("order_recon") / FILE, table, rows, unknown, notes)
     log.info("Order reconciliation: %d parcels, %d stuck, %s new; %s", judged.height, rows.height, fresh, dict(Counter(rows["STUCK AT"])))
     for r in rows.head(200).iter_rows(named=True):
-        log.debug("Stuck: %s", " | ".join(str(r[c]) for c in ("STUCK AT", "CHANNEL", "ORDER ID", "AWB", "STUCK SINCE", "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS")))
+        log.debug("Stuck: %s", " | ".join(str(r[c]) for c in ("STUCK AT", "CHANNEL", "ORDER ID", "AWB", "STUCK SINCE", "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS", "WHAT TO DO")))
+    for r in unknown.head(300).iter_rows(named=True):
+        log.debug("Not judged: %s", " | ".join(str(r[c]) for c in ("CHANNEL", "ORDER ID", "AWB", "ORDER DATE", "WHY", "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS")))
     if not args.no_upload and folder:
         folder.put(path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     text = message(rows, table, fresh, first, now, notes, saved=not args.no_upload)

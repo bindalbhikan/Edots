@@ -14,7 +14,8 @@ couriers.settle has the last word on every parcel with an AWB (owner, 25 Dec 202
   3 ERP packing to video      Myntra: label printed before today, no scan in VMS, not picked up yet
   4 Packing to pickup         packed over PICKUP_DAYS ago, no courier scan
   5 Pickup to delivery        on its way, no courier scan for couriers.STILL_DAYS
-  6 Return to warehouse       return or RTO started over RETURN_DAYS ago, on its way, no courier scan for couriers.STILL_DAYS
+  6 Return to warehouse       return or RTO started over RETURN_DAYS ago that the portal itself does not call delivered back, no courier
+                              scan for couriers.QUIET_BACK days; also of an order older than the list, as long as its return is open
 
 A return the portal or the courier calls delivered back, but the warehouse did not book in, is return-recon's (Returns > Not received).
 An order not paid is no parcel on its way: it is on the Payments page (business-report) and, while it can be claimed, in claims-due.
@@ -44,6 +45,7 @@ TODO = {
     NOT_BACK: "Ask the courier where the return is; if it is lost, raise a claim",
 }
 PACK_DAYS, PICKUP_DAYS, TRANSIT_DAYS, RETURN_DAYS = 2, 2, 10, 21
+CALLED_BACK = "Called back before the pickup: put the piece back in stock and check on the portal that the order is cancelled"
 NO_DATE_EXTRA = 14          # more days when only an earlier date is known (the order's or the label's, not the step's own)
 MATCHED = 0.90              # under this share of a portal account's orders found in OMSGuru, the ids do not fit: not judged
 LABELLED = 0.70             # under this share of a channel's moved parcels with an ERP label: packed outside the ERP, not judged
@@ -62,8 +64,9 @@ PORTAL_SCHEMA = {"PORTAL": pl.Utf8, "ACCOUNT": pl.Utf8, "ORDER": pl.Utf8, "PORTA
                  "SKU": pl.Utf8, "QTY": pl.Float64, "DAY": pl.Date, "PORTAL STATUS": pl.Utf8, "p_cancelled": pl.Boolean,
                  "p_picked": pl.Date, "p_moving": pl.Boolean, "p_delivered": pl.Boolean, "p_returned": pl.Boolean,
                  "p_return_day": pl.Date, "COURIER": pl.Utf8, "p_return_awb": pl.Utf8, "p_return_courier": pl.Utf8, "p_back": pl.Boolean}
-# p_back: the portal calls the return delivered back to us; COURIER / p_return_courier: only where the portal names it
-FROM_PORTAL = ["PORTAL ORDER ID", "PORTAL STATUS", "p_cancelled", "p_picked", "p_moving", "p_delivered", "p_returned", "p_return_day",
+# p_back: the portal calls the return delivered back to us, null = it does not say; COURIER / p_return_courier: only where the portal names it;
+# p_return_awb: several as "A, B" when the pieces of a parcel come back apart; p_awb: the portal's own number of the parcel (portal_parcels)
+FROM_PORTAL = ["ACCOUNT", "p_awb", "PORTAL ORDER ID", "PORTAL STATUS", "p_cancelled", "p_picked", "p_moving", "p_delivered", "p_returned", "p_return_day",
                "COURIER", "p_return_awb", "p_return_courier", "p_back"]
 ROW_COLUMNS = ["STUCK AT", "CHANNEL", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU", "QTY", "VALUE", "ORDER DATE", "STUCK SINCE", "DAYS",
                "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS", "WHAT TO DO", "FIRST LISTED"]
@@ -104,11 +107,12 @@ def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
         pl.col("PORTAL ORDER ID").first(), pl.col("SKU").unique(maintain_order=True).str.join(", "), pl.col("QTY").sum(),
         pl.col("DAY").min(), pl.col("PORTAL STATUS").unique(maintain_order=True).str.join(", "), pl.col("p_cancelled").all(),
         pl.col("p_picked").min(), pl.col("p_moving").any(), pl.col("p_delivered").any(), pl.col("p_returned").any(),
-        pl.col("p_return_day").min(), pl.col("COURIER").drop_nulls().first(), pl.col("p_return_awb").drop_nulls().first(),
+        pl.col("p_return_day").min(), pl.col("COURIER").drop_nulls().first(),
+        pl.col("p_return_awb").filter(~pl.col("p_back").fill_null(False)).drop_nulls().unique(maintain_order=True).str.join(", ").replace("", None),
         pl.col("p_return_courier").drop_nulls().first(),
         # back only when every returned piece is; null: the portal's return report does not have the return
         pl.when(pl.col("p_returned").any() & ~(pl.col("p_returned") & pl.col("p_back").is_null()).any())
-          .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back"))
+          .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back")).with_columns(pl.col("AWB").alias("p_awb"))
 
 
 def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -130,6 +134,18 @@ def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.Dat
     return x, lost
 
 
+def older_parcels(older: pl.DataFrame, x: pl.DataFrame) -> pl.DataFrame:
+    """The open returns of orders from before the list (portal_parcels) as rows of x, `match`'s frame: OMSGuru is not asked for orders that
+    old, so its columns say nothing. The channel is the one the portal account's other orders have in OMSGuru."""
+    names = {(p, a): c for p, a, c in x.filter(pl.col("has_portal")).group_by("PORTAL", "ACCOUNT").agg(pl.col("CHANNEL").mode().sort().first()).iter_rows()}
+    here = older.join(x.select("PORTAL", "ORDER"), on=["PORTAL", "ORDER"], how="anti").join(x.select("PORTAL", "AWB"), on=["PORTAL", "AWB"], how="anti")
+    name = pl.struct("PORTAL", "ACCOUNT").map_elements(lambda r: names.get((r["PORTAL"], r["ACCOUNT"])) or f"{r['PORTAL'].title()} {r['ACCOUNT']}".strip(),
+                                                       return_dtype=pl.Utf8)
+    flags = [pl.lit(c == "o_known").alias(c) for c in x.columns if c.startswith("o_")]
+    here = here.with_columns(name.alias("CHANNEL"), pl.lit(True).alias("has_portal"), *flags)
+    return here.with_columns(pl.lit(None, dtype=t).alias(c) for c, t in x.schema.items() if c not in here.columns).select(x.columns).cast(dict(x.schema))
+
+
 def matched_share(portal: pl.DataFrame, lost: pl.DataFrame, today: date) -> dict[tuple[str, str], tuple[int, int]]:
     """(portal, account) -> (its orders before today that are not cancelled, those OMSGuru lacks)."""
     due = ~pl.col("p_cancelled") & (pl.col("DAY") < today)
@@ -148,10 +164,13 @@ def with_erp(x: pl.DataFrame, labels: dict[str, date] | None, back: set[str] | N
     usable = (pl.col("KEY") != "") & ((pl.col("PORTAL") != "MYNTRA") | pl.col("KEY").str.contains(r"^MY[A-Z]{2}\d{6,}$"))
     lab = pl.DataFrame({"KEY": list(labels or {}), "LABEL": list((labels or {}).values())}, schema={"KEY": pl.Utf8, "LABEL": pl.Date})
     inside = lambda s: (pl.col("KEY").is_in(list(s)) | pl.col("AWB").is_in(list(s))) & (pl.col("AWB") != "")  # noqa: E731
+    # every piece's own return number is booked in
+    own = pl.col("p_return_awb").str.split(", ")
+    returned = (own.list.len() > 0) & own.list.eval(pl.element().is_in(list(back or ()))).list.all()
     key = lambda c: pl.col(c).fill_null("").map_elements(order_key, return_dtype=pl.Utf8).is_in(list(orders or ()))  # noqa: E731
     booked = (key("ORDER") | key("PORTAL ORDER ID")) & (pl.col("QTY") == 1) & (pl.len().over(["CHANNEL", "ORDER"]) == 1)
     return (x.join(lab, on="KEY", how="left", maintain_order="left")
-             .with_columns(usable.alias("usable"), (inside(back or set()) | booked).alias("grn"), inside(scans or set()).alias("video")))
+             .with_columns(usable.alias("usable"), (inside(back or set()) | returned.fill_null(False) | booked).alias("grn"), inside(scans or set()).alias("video")))
 
 
 def erp_channels(x: pl.DataFrame) -> dict[str, tuple[int, int]]:
@@ -220,14 +239,36 @@ def judge(x: pl.DataFrame, now: datetime, *, erp_ok: set[str], followed: set[str
     return x.with_columns(since.alias("SINCE")).with_columns(ago(col("SINCE")).alias("DAYS"))
 
 
+SHOWS_BACK = ["XPRESSBEES", "DELHIVERY"]        # the couriers that scan a return until it is delivered back
+
+
 def returns_told(judged: pl.DataFrame, unread: set[str]) -> pl.DataFrame:
     """A return is called stuck only where the portal can say "delivered back" and does not: Flipkart's and AJIO's return report has it, and
-    Myntra's delivered returns were read (unread: "MYNTRA", "MYNTRA EXIM"). Else it is not judged. A channel with no portal, and a parcel that
-    turned round while the portal still has it on its way out (LEG "out"): the courier's word."""
+    Myntra's delivered returns were read (unread: "MYNTRA", "MYNTRA EXIM"). Else it is not judged: Ekart, Blue Dart and Shadowfax scan most
+    returns no more on their way back, so their silence proves nothing. So a channel with no portal report has a stuck return only when the
+    courier calls it lost, and a parcel that turned round while the portal still has it on its way out (LEG "out") only by a courier that
+    shows the way back (SHOWS_BACK)."""
     exim = pl.col("CHANNEL").str.to_uppercase().str.starts_with("MYNTRA EXIM")
-    blind = ((pl.col("PORTAL").is_in(["FLIPKART", "AJIO"]) & (pl.col("LEG") == "back") & pl.col("p_back").is_null())
-             | ((pl.col("PORTAL") == "MYNTRA") & pl.when(exim).then(pl.lit("MYNTRA EXIM" in unread)).otherwise(pl.lit("MYNTRA" in unread))))
+    shown = (pl.col("LEG") == "out") & pl.col("CARRIED BY").str.to_uppercase().is_in(SHOWS_BACK)
+    blind = (pl.when(pl.col("PORTAL") == "MYNTRA").then(pl.when(exim).then(pl.lit("MYNTRA EXIM" in unread)).otherwise(pl.lit("MYNTRA" in unread)))
+               .when(pl.col("PORTAL") == "").then(pl.col("KIND").fill_null("") != "lost")
+               .otherwise(pl.col("p_back").is_null() & ~shown.fill_null(False)))
     return judged.with_columns(pl.when((pl.col("STATE") == NOT_BACK) & blind).then(pl.lit(NOT_JUDGED)).otherwise(pl.col("STATE")).alias("STATE"))
+
+
+def with_receipts(judged: pl.DataFrame, received: dict[str, tuple[bool | None, str]], claims: dict[str, str]) -> pl.DataFrame:
+    """The returns about to be listed after OMSGuru's order pages were asked: {ID: (received, its status)}. Received there: finished; no
+    answer (None): not judged. claims: AWB -> the SPF ticket already raised, which is what to follow up then."""
+    ids = lambda want: [i for i, (got, _) in received.items() if got is want]  # noqa: E731
+    listed = pl.col("STATE") == NOT_BACK
+    ticket = pl.coalesce(pl.col("TRACKED").replace_strict(claims, default=None, return_dtype=pl.Utf8),
+                         pl.col("AWB").replace_strict(claims, default=None, return_dtype=pl.Utf8))
+    status = pl.col("ID").replace_strict({i: s for i, (_, s) in received.items() if s}, default=None, return_dtype=pl.Utf8)
+    return judged.with_columns(
+        pl.when(listed & pl.col("ID").is_in(ids(True))).then(pl.lit(FINISHED)).when(listed & pl.col("ID").is_in(ids(None))).then(pl.lit(NOT_JUDGED))
+          .otherwise(pl.col("STATE")).alias("STATE"),
+        pl.coalesce("OMSGURU STATUS", status).alias("OMSGURU STATUS"),
+        pl.when(listed & ticket.is_not_null()).then(pl.format("Claim raised, ticket {}: follow it up", ticket)).otherwise(pl.col("TODO")).alias("TODO"))
 
 
 def lost_rows(lost: pl.DataFrame, today: date, left_out: set[tuple[str, str]]) -> pl.DataFrame:
@@ -240,29 +281,46 @@ def lost_rows(lost: pl.DataFrame, today: date, left_out: set[tuple[str, str]]) -
     return _rows(d.with_columns(name.alias("CHANNEL"), pl.lit(NOT_IN_OMS).alias("STATE"), pl.lit(None, dtype=pl.Float64).alias("VALUE"),
                                 pl.lit(None, dtype=pl.Utf8).alias("OMSGURU STATUS"), pl.lit(None, dtype=pl.Utf8).alias("CARRIED BY"),
                                 pl.lit(None, dtype=pl.Utf8).alias("COURIER SAYS"), pl.lit(None, dtype=pl.Date).alias("LAST SCAN"),
+                                pl.lit(None, dtype=pl.Utf8).alias("TRACKED"), pl.lit(None, dtype=pl.Utf8).alias("TODO"),
                                 pl.col("DAY").alias("SINCE"),
                                 (pl.lit(today) - pl.col("DAY")).dt.total_days().alias("DAYS")))
 
 
 def _rows(d: pl.DataFrame) -> pl.DataFrame:
-    return d.select(pl.col("STATE").alias("STUCK AT"), "CHANNEL", pl.col("ORDER").alias("ORDER ID"), "PORTAL ORDER ID", "AWB", "SKU",
+    """AWB: the number the courier knows the parcel by (the return's own, or the courier's it was handed to), else OMSGuru's."""
+    return d.select(pl.col("STATE").alias("STUCK AT"), "CHANNEL", pl.col("ORDER").alias("ORDER ID"), "PORTAL ORDER ID",
+                    pl.coalesce("TRACKED", "AWB").alias("AWB"), "SKU",
                     pl.col("QTY").cast(pl.Float64), pl.col("VALUE").cast(pl.Float64), pl.col("DAY").alias("ORDER DATE"),
                     pl.col("SINCE").alias("STUCK SINCE"), pl.col("DAYS").cast(pl.Int64), "CARRIED BY", "COURIER SAYS", "LAST SCAN",
-                    "OMSGURU STATUS", "PORTAL STATUS")
+                    "OMSGURU STATUS", "PORTAL STATUS", "TODO")
 
 
 def stuck_rows(judged: pl.DataFrame) -> pl.DataFrame:
     return _rows(judged.filter(pl.col("STATE").is_in(STEPS)))
 
 
-ID = ["STUCK AT", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU"]
+def not_judged_rows(judged: pl.DataFrame) -> pl.DataFrame:
+    """The parcels nobody can tell about, each with the reason: they can be checked by hand."""
+    kind, back = pl.col("KIND"), pl.col("LEG") == "back"
+    why = (pl.when(~pl.col("o_known")).then(pl.lit("OMSGuru's status is not known to us"))
+             .when(kind.is_null() & (pl.col("AWB") == "")).then(pl.lit("It has no AWB"))
+             .when(kind.is_null() | (kind == "not known")).then(pl.lit("No courier we can ask gave an answer for this number"))
+             .when(kind == "never seen").then(pl.lit("The courier has no record of this number"))
+             .when(back & (kind == "delivered")).then(pl.lit("Delivered to the customer; the return's own number is not known"))
+             .when(back | (kind == "coming back")).then(pl.lit("It is coming back, and no fresh portal report says whether it has arrived"))
+             .otherwise(pl.lit("Handed to another courier, whose number is not known or gave no answer")))
+    d = judged.filter(pl.col("STATE") == NOT_JUDGED).with_columns(why.alias("WHY"))
+    return _rows(d).drop("STUCK AT", "STUCK SINCE", "DAYS", "TODO").with_columns(d["WHY"]).sort("CHANNEL", "WHY", "ORDER DATE", maintain_order=True)
+
+
+ID = ["STUCK AT", "ORDER ID", "PORTAL ORDER ID", "SKU"]       # no AWB: which number a courier knows it by can change
 
 
 def finish(parts: list[pl.DataFrame], before: pl.DataFrame | None, today: date) -> pl.DataFrame:
     """The list: every stuck order, step by step, the longest stuck first, with what to do and the day it was first listed
     (kept from yesterday's list, `before`: ID columns and FIRST LISTED)."""
     rows = pl.concat(parts, how="vertical_relaxed")
-    rows = rows.with_columns(pl.col("STUCK AT").replace_strict(TODO, return_dtype=pl.Utf8).alias("WHAT TO DO"))
+    rows = rows.with_columns(pl.coalesce("TODO", pl.col("STUCK AT").replace_strict(TODO, return_dtype=pl.Utf8)).alias("WHAT TO DO"))
     key = pl.concat_str([pl.col(c).fill_null("") for c in ID], separator="|").alias("_key")
     if before is not None and before.height:
         old = before.select(key, pl.col("FIRST LISTED")).group_by("_key").agg(pl.col("FIRST LISTED").min())

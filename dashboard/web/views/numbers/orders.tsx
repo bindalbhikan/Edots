@@ -18,7 +18,7 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
   return (
     <>
       <Facts label="Stuck orders in short" across={3} of={[
-        { label: 'Stuck orders', value: num(recon.stuck), note: `Orders since ${day(recon.from)}: ${plural(recon.parcels, 'parcel')} followed. ${recon.late ? `${num(recon.late)} more are late but still moving` : 'A parcel the courier still moves is not stuck'}${recon.not_judged ? `; ${num(recon.not_judged)} could not be checked` : ''}` },
+        { label: 'Stuck orders', value: num(recon.stuck), note: `Orders since ${day(recon.from)}: ${plural(recon.parcels, 'parcel')} followed. ${recon.late ? `${num(recon.late)} more are late but still moving` : 'A parcel the courier still moves is not stuck'}${recon.not_judged ? `; ${num(recon.not_judged)} could not be checked (named in the Excel)` : ''}` },
         { label: 'New today', value: num(recon.new), note: recon.new === null ? 'Not known' : 'Not on the list before' },
         { label: 'Most are stuck at', value: worst?.n ? worst.step : '—', note: worst?.n ? plural(worst.n, 'order') : 'Nothing is stuck' },
       ]} />
@@ -42,7 +42,7 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
           {channels.length > 1 ? <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel} value={c.channel}>{calm(c.channel)}</option>)}</select> : null}
           <SearchBox label="Find an order, AWB or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <Table label="Stuck orders"><thead><tr><th>Order</th><th>AWB</th><th>SKU</th><th>Channel</th><th>Stuck at</th><th>Last word on it</th><th className="n">Since</th><th className="n">Days</th></tr></thead>
-          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{calm(o.channel)}</td><td>{steps[o.step].step}</td><td>{o.status || '—'}{o.courier ? <small className="under"> {o.courier}{o.scan ? `, last scan ${day(o.scan)}` : ', no scan yet'}</small> : null}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
+          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td>{o.awb || '—'}</td><td>{o.sku}</td><td>{calm(o.channel)}</td><td>{steps[o.step].step}{o.todo ? <small className="under"> {o.todo}</small> : null}</td><td>{o.status || '—'}{o.courier ? <small className="under"> {o.courier}{o.scan ? `, last scan ${day(o.scan)}` : ', no scan yet'}</small> : null}</td><td className="n">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
       </Block>
       {recon.notes.length ? <Notes of={recon.notes} /> : null}
     </>
