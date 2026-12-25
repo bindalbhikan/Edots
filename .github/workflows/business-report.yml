@@ -60,6 +60,9 @@ jobs:
       PAYMENT_CLAIM_DAYS_FLIPKART: ${{ vars.PAYMENT_CLAIM_DAYS_FLIPKART }}
       FLIPKART_EMAIL: ${{ secrets.FLIPKART_EMAIL }}
       FLIPKART_PASSWORD: ${{ secrets.FLIPKART_PASSWORD }}
+      # the AJIO ledger (SRM statement of accounts): a saved month with invoices not cleared yet is read again
+      SRM_USERNAME: ${{ secrets.SRM_USERNAME }}
+      SRM_PASSWORD: ${{ secrets.SRM_PASSWORD }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       # the payment reconciliation's figures for the dashboard's Payments page

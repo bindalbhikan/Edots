@@ -16,10 +16,12 @@ export function AjioTatPage({ tat }: { tat: AjioTat }) {
   const list = waiting.filter((p) => (late === 'all' || (late === 'late') === p.over) && (courier === ALL || p.courier === courier)), [shown, more] = useMore(list, 24);
   const sum = (k: 'orders' | 'done' | 'pend' | 'due' | 'proc') => tat.couriers.reduce((a, c) => a + c[k], 0), cols = ['orders', 'done', 'pend', 'due', 'proc'] as const;
   const days = tat.days.slice(-31), split = days.length > 0 && days.every((d) => d.ours != null), last = days.at(-1), month = last ? tat.days.filter((d) => sameMonth(d.date, last.date)) : [], name = last ? monthName(last.date) : 'This month';
-  const add = (k: 'on_time' | 'late' | 'correct' | 'not_correct') => month.reduce((a, d) => a + (d[k] ?? 0), 0), packed = add('on_time') + add('late');
+  const add = (k: 'on_time' | 'late' | 'correct' | 'not_correct' | 'same_day') => month.reduce((a, d) => a + (d[k] ?? 0), 0), packed = add('on_time') + add('late');
   // who made it late is known only since the working counts it; until then it is one colour, without a guess
-  const lateBy: Series[] = split ? [{ key: 'courier', name: 'Courier picked up late', color: 'var(--warn)' }, { key: 'ours', name: 'Packed late by us', color: 'var(--crit)' }] : [{ key: 'not_correct', name: 'Too late, by us or the courier', color: 'var(--crit)' }];
-  const series: Series[] = [{ key: 'correct', name: 'In time', color: 'var(--good)' }, ...lateBy, { key: 'open', name: 'Not known yet', color: 'var(--rest)' }];
+  // AJIO's time is 12:00 or 12:30 and the couriers come after it: a pickup later that day is told apart from one on a later day
+  const sameDay = days.length > 0 && days.every((d) => d.same_day != null), after = (d: AjioTat['days'][number]) => Math.max(0, Math.min(d.not_correct, (d.same_day ?? 0) - d.correct));
+  const lateBy: Series[] = sameDay ? [{ key: 'after', name: 'Later that day', color: 'var(--warn)' }, { key: 'next', name: 'Not on that day', color: 'var(--crit)' }] : split ? [{ key: 'courier', name: 'Courier picked up late', color: 'var(--warn)' }, { key: 'ours', name: 'Packed late by us', color: 'var(--crit)' }] : [{ key: 'not_correct', name: 'Too late, by us or the courier', color: 'var(--crit)' }];
+  const series: Series[] = [{ key: 'correct', name: sameDay ? "By AJIO's 12:00 or 12:30" : 'In time', color: 'var(--good)' }, ...lateBy, { key: 'open', name: 'Not known yet', color: 'var(--rest)' }];
   // picked up, but the courier gave no time: such a parcel is neither in time nor late, and the columns still add up to the orders
   const noTime = (d: AjioTat['days'][number]) => Math.max(0, d.orders - d.correct - d.not_correct - d.pending);
   return (
@@ -27,12 +29,13 @@ export function AjioTatPage({ tat }: { tat: AjioTat }) {
       <Facts label="AJIO pickups in short" of={[
         { label: 'Pickups past their time', value: num(over), note: `${num(waiting.length - over)} more are waiting, still in time` },
         { label: `Packed in time in ${name}`, value: percent(rate(add('on_time'), packed)), note: `${num(add('on_time'))} of ${num(packed)} packed orders` },
-        { label: `Packed and picked up in time`, value: percent(rate(add('correct'), add('correct') + add('not_correct'))), note: `${num(add('correct'))} of ${num(add('correct') + add('not_correct'))} orders of ${name}` },
+        sameDay ? { label: 'Picked up on the due day', value: percent(rate(add('same_day'), add('correct') + add('not_correct'))), note: `${num(add('same_day'))} of ${num(add('correct') + add('not_correct'))}. By AJIO's 12:00 or 12:30: ${num(add('correct'))}` }
+          : { label: `Packed and picked up in time`, value: percent(rate(add('correct'), add('correct') + add('not_correct'))), note: `${num(add('correct'))} of ${num(add('correct') + add('not_correct'))} orders of ${name}` },
         { label: `Picked up in ${name}`, value: num(sum('done')), note: `Of ${num(sum('orders'))} orders` },
       ]} />
       <Row>
-        <Figure w={7} title="Handed over in time?" sub="By order date, the last 31 days, without cancelled orders" chart={BarChart} first="Order date" total="Orders" label="Orders handed over in time, by order date" height={280} series={series}
-          rows={days.map((d) => ({ key: d.date, label: String(Number(d.date.slice(8))), title: day(d.date), values: { correct: d.correct, not_correct: d.not_correct, ours: d.ours, courier: d.not_correct - (d.ours ?? 0), open: d.pending + noTime(d) },
+        <Figure w={7} title={sameDay ? 'Picked up on the due day?' : 'Handed over in time?'} sub="By order date, the last 31 days, without cancelled orders" chart={BarChart} first="Order date" total="Orders" label="Orders handed over in time, by order date" height={280} series={series}
+          rows={days.map((d) => ({ key: d.date, label: String(Number(d.date.slice(8))), title: day(d.date), values: { correct: d.correct, not_correct: d.not_correct, ours: d.ours, courier: d.not_correct - (d.ours ?? 0), after: after(d), next: d.not_correct - after(d), open: d.pending + noTime(d) },
             note: d.pending || noTime(d) ? `Not known yet: ${[d.pending ? `${num(d.pending)} still open` : '', noTime(d) ? `${num(noTime(d))} picked up, the courier gave no time` : ''].filter(Boolean).join(', ')}` : undefined }))} />
         <Block w={5} title={`Couriers in ${name}`} sub="Late: packed, its time is over, not picked up">
           <Table><thead><tr><th>Courier</th><th className="n">Orders</th><th className="n">Picked</th><th className="n">Late</th><th className="n">In time</th><th className="n">To pack</th></tr></thead>

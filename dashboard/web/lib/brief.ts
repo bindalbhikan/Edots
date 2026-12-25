@@ -90,7 +90,7 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
     const worst = [...n.order_recon.steps].sort((a, b) => b.n - a.n)[0];
     add('stuck', 'orders', 'Stuck orders', num(n.order_recon.stuck), worst?.n ? `Most at: ${worst.step}, ${num(worst.n)}` : `Of ${num(n.order_recon.parcels)} parcels`, { top: true });
   }
-  if (n.flipkart_tat && id) add('flipkart', 'orders', 'Parcels past their pickup time', num(n.flipkart_tat.waiting), `${percent(n.flipkart_tat.tat_pct)} of the orders left in time. ${num(n.flipkart_tat.not_processed)} not processed`, { top: true });
+  if (n.flipkart_tat && id) add('flipkart', 'orders', 'Parcels past their pickup time', num(n.flipkart_tat.waiting), `${n.flipkart_tat.from && n.flipkart_tat.tat_pct !== null ? `${percent(n.flipkart_tat.tat_pct)} left on their due day in the last 7 days. ` : ''}${num(n.flipkart_tat.not_processed)} not processed`, { top: true });
   const scan = n.vms?.days?.at(-1);
   if (n.vms && scan && id) {
     const [orders, seen] = vmsTotals(scan.codes), month = n.vms.days.filter((d) => sameMonth(d.date, n.vms!.day)).map((d) => vmsTotals(d.codes));

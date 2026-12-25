@@ -12,14 +12,14 @@ export function FeeCheck({ f, name }: { f: Fees; name: string }) {
   return (
     <Group title={`Fees ${name} charged`} sub={f.judged ? "Against the calculator's rate on the order's day" : null} end={<Fresh at={f.published_at} monthly />}>
       {f.judged ? <Facts across={3} label={`${name} fees in short`} of={[
-        { label: 'Charged more than the rate', value: rupees(f.over.amount), note: f.over.count ? plural(f.over.count, 'order') : 'No order was charged more' },
-        { label: 'Orders checked', value: num(f.checked), note: 'A rate was saved for their day' },
+        { label: 'Charged more than the rate', value: rupees(f.over.amount), note: !f.over.count ? (f.checked ? 'No order was charged more' : 'No order could be checked') : `${plural(f.over.count, 'order')}${f.checked ? '' : ', above the rate the bill itself states'}` },
+        { label: 'Orders checked', value: f.checked ? num(f.checked) : '—', note: f.checked ? 'A rate was saved for their day' : 'No paid order is from a day with a saved rate yet' },
         { label: 'Not checked', value: num(f.no_rate), note: f.no_rate ? 'No rate was saved for their day' : 'Every order was checked' },
       ]} /> : null}
       <Row>
         <Block w={f.judged ? 6 : 12} title="By order month" sub={f.judged ? span : `${span}. No calculator has ${name}'s rate, so this is only what it kept of the selling price`} end={f.judged ? null : file}>
           <Table label={`${name} fees by order month`}><thead><tr><th>Month</th><th className="n">Orders</th><th className="n">{f.judged ? 'Commission' : 'Kept'}</th>{f.judged ? <><th className="n">Other fees, per order</th><th className="n">Charged more</th></> : null}</tr></thead>
-            <tbody>{f.months.length ? f.months.map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{num(m.orders)}</td><td className="n">{percent(m.commission_pct)}</td>{f.judged ? <><td className="n">{rupees(m.fees_order)}</td><td className="n">{m.checked ? num(m.over) : '—'}</td></> : null}</tr>) : <None of={f.judged ? 5 : 3}>No month yet.</None>}</tbody></Table>
+            <tbody>{f.months.length ? f.months.map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{num(m.orders)}</td><td className="n">{percent(m.commission_pct)}</td>{f.judged ? <><td className="n">{rupees(m.fees_order)}</td><td className="n">{m.checked || m.over ? num(m.over) : '—'}</td></> : null}</tr>) : <None of={f.judged ? 5 : 3}>No month yet.</None>}</tbody></Table>
         </Block>
         {f.judged ? <Block w={6} title="Not on the rate card" sub="Taken by the portal, but in no calculator. Returned orders are left out">
           <Table className="wraps" label="Fees not on the rate card"><thead><tr><th>Fee</th><th className="n">Orders</th><th className="n">Amount</th><th>Order days</th></tr></thead>

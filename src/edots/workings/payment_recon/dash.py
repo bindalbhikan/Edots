@@ -19,7 +19,8 @@ def _total(x: pl.DataFrame, amount: str) -> dict:
 
 
 def summary(rec: recon.Recon, today: date) -> dict:
-    p = rec.problems.with_columns(pl.col("DIFFERENCE").abs().alias("_GAP"))
+    # nothing is short on a return whose item never came: what is lost is the sale money taken back
+    p = rec.problems.with_columns(pl.when(pl.col("PROBLEM") == recon.LOST).then(-pl.col("TAKEN BACK")).otherwise(pl.col("DIFFERENCE").abs()).alias("_GAP"))
     claims, late, missing = rec.claims, rec.too_late, p.filter(pl.col("PROBLEM") == recon.PAYOUT_MISSING)
     ask = p.filter(pl.col("WHAT TO DO").is_in(recon.CLAIM) & pl.col("CLAIM WINDOW").ne_missing(recon.OVER))
     unknown = ask.filter(pl.col("CLAIM AMOUNT").is_null()).height

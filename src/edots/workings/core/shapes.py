@@ -56,6 +56,33 @@ class MyntraAnnouncement(_Row):
     expiryDate: int | str | None = None
 
 
+class AjioStory(_Row):
+    """/malekith/mantis/newsfeed/v1/story result; the fields the portal's announcement page shows (25 Dec 2026)."""
+    id: int | str
+    subject: str
+    fromDate: int | str
+    shortDesc: str | None = None
+
+
+class _FlipkartText(_Row):
+    title: str | None = None
+    notificationFragment: str | None = None
+
+
+class FlipkartNotification(_Row):
+    """/napi/get-notifications; the fields the portal's notification card shows (25 Dec 2026)."""
+    notificationDetailId: int | str
+    startDate: int | str
+    requestJson: _FlipkartText
+
+
+class FlipkartFine(_Row):
+    """/napi/metrics/yoda/spp-penalty/previous-penalties; the columns of the portal's table of fines (25 Dec 2026)."""
+    transactionId: int | str
+    transactionDate: int | str
+    penalty: float
+
+
 class MyntraInvoice(_Row):
     """/api/partners/report/invoicing/getInvoice/ results (Reports > Invoicer): Myntra's invoices, credit and debit
     notes to the seller; MAIN's 44 documents of Nov 2026 fitted on 11 Dec 2026."""

@@ -127,6 +127,11 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   (batchType `SID`, brandId + brand), status in `GET /malekith/schmidt/v1/batch?batchType=SID`, file `GET /malekith/lockjaw/v1/resources/{resourceId}`.
   Seconds, at times 13 minutes; a second one for the same brand within 30 minutes: HTTP 422. It has both stores' stock.
 * SPF tickets (list, detail, comment, create) — used by the AJIO SPF bot.
+* Announcements (`notices`, 25 Dec 2026): `GET /malekith/mantis/newsfeed/v1/story?page&size&user=B2C&category=<comma list>`, pages from 0; the
+  categories are `defaultMargins[].category` of `GET /malekith/nickfury/v1/sellers/profiles` (`result.sellers[]`). Full text: `.../message/{id}`.
+  `story/update` and POST / DELETE on `story` change them: never called.
+* Seller score (`notices`): `GET /malekith/vision/v1/dashboard/sellerRating/{pob}/count?phase=1`, header `businessModel: B2C`; phase = how many
+  months ago the 26th to 25th cycle ended. `totalScore`, `rtsBreachPercent`, `pickUpBreachPercent`, `cancelPercent`, `returnPercent`, `totalSellerOrders`.
 * **A write is never sent twice** (12 Dec 2026): a ticket, comment or attachment POST / PUT is tried again only when
   it never reached AJIO (connect error / connect timeout, `http.resend_on`). After a 5xx or a read timeout AJIO may
   have made it, so `AjioUnsure` is raised and the portal is read instead: `create_spf` looks for a ticket of that
@@ -201,6 +206,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   * Penalties (`notices`): the monthly settled transactions file has a **Fines** sheet and a product cancellation fee per order;
     minus = taken, plus = given back (checked against the file's own summary, Oct and Nov 2026). Seller tier: `GET
     /napi/darwin/finalTier`, `GET /napi/metrics/darwin/v3/tiering-metrics`.
+  * Notifications (`notices`, 25 Dec 2026): `GET /napi/get-notifications?mode=WEB_DASHBOARD&pageSize&priority=0&priority=1`, next page
+    `after=<searchMetadataAfter>`. `mark-all-notifications`, `notifications/update` and `notifications/action` change them: never called.
+  * Fines not settled yet: `GET /napi/metrics/yoda/spp-penalty/previous-penalties/{sellerId}?start_date&end_date&charge_type` (`DBD_BREACH`,
+    `CANCELLATION`) gives `penalties[]`: transactionId (the Transaction ID of the Fines sheet), transactionDate, penalty.
 
 ## Reliance SRM — `portals/srm.py`
 

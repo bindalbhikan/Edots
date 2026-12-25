@@ -26,6 +26,7 @@ from ..core import telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import API, DriveFolder, agent_folder
+from ..portal_monthly.pipeline import ajio_ledger_again
 from . import ajio, flipkart, myntra, oms, facts, pnl
 from .workbook import LOG_COLS, add_months, build, complete_unknown, drop_undated, num, present, unknown_months  # noqa: F401 - LOG_COLS: the INPUT LOG columns
 
@@ -659,11 +660,13 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date,
     lg.append(["OMSGuru", "-", f"channels Ajio and Ajio Api: status on {_count(raw, pl.col('OMS STATUS').ne_missing('')):,} lines, final status changed on {changed:,}", lines.height, "-", None, None,
                "a return, RTO or cancellation it shows replaces Delivered or In Transit; a line the RTV report settled is not changed"])
     lg.append(["Orders used", "-", "one row per order line (Cust Order No + Seller SKU)", raw.height, "Order date",
-               raw["ORDER DATE"].min(), raw["ORDER DATE"].max(), "sale value = Selling Price x qty; net settlement = SRM ledger G4 received + IC reversed"])
+               raw["ORDER DATE"].min(), raw["ORDER DATE"].max(), "sale value = Selling Price x qty; net settlement = SRM ledger G4 cleared (paid) + IC reversed"])
     if p.height:
         led = ajio.ledger(p)
-        left = {dt: float(led.filter(pl.col("DT") == dt)["amt"].sum()) - float(raw.select(num(pl.col(col)).sum()).item())
-                for dt, col in (("G4", "INVOICE PAID"), ("IC", "CREDIT NOTE DEBIT"))}
+        whole = raw.select((pl.sum_horizontal("INVOICE PAID", "INVOICE TO COME") - pl.col("CREDIT NOTE TO COME").fill_null(0)).alias("_G4"),
+                           pl.sum_horizontal("CREDIT NOTE DEBIT", "CREDIT NOTE TO COME").alias("_IC"))
+        left = {dt: float(led.filter(pl.col("DT") == dt)["amt"].sum()) - float(whole.select(num(pl.col(col)).sum()).item())
+                for dt, col in (("G4", "_G4"), ("IC", "_IC"))}
         off = ajio.unmatched_ledger(raw, p)
         blank = _count(off, pl.col("REFERENCE").is_null() & (pl.col("DT") == "G4"))
         if any(abs(v) >= 1 for v in left.values()) or off.height:
@@ -671,6 +674,11 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date,
                        + (f", {blank:,} G4 with no invoice number (REFERENCE)" if blank else ""), off.height, "Ledger date",
                        off["paid"].min(), off["paid"].max(),
                        "in the ledger, but its invoice is on no order line in these reports: left out of NET SETTLEMENT"])
+    to_come = raw.filter(pl.col("PAYMENT STATUS") == ajio.TO_COME)
+    if to_come.height:
+        lg.append([ajio.TO_COME, "-", f"{to_come.height:,} order lines, {float(to_come['INVOICE TO COME'].sum()):,.0f} to come, "
+                   f"{month_names(set(to_come['ORDER MONTH'].drop_nulls().to_list()))}", to_come.height, "Ledger date", None, None,
+                   "AJIO posted the invoice (G4) and has not cleared it: no money received yet, so it is not in Net Received"])
     from_file = raw.filter(pl.col("SOURCE") == "Monthly file")
     # before the ledger: an order month that starts before the ledger's first G4 (28 Feb 2026) and has (almost) no line
     # paid in it. A later month with no G4 is not paid yet (Payment Pending), or not known when its PAYMENT report is missing.
@@ -809,11 +817,12 @@ def run(args) -> int:
         try:
             start = max(first, START.get(portal, first))
             files = portal_files(portal, start, last, work)
+            again = ajio_ledger_again(files, out_dir, keep=not args.no_upload) if portal == "AJIO" else []
             rep = build_flipkart(files, master, cats, start) if portal == "FLIPKART" else build_ajio(files, master, cats, start)
             lines.append(summary(rep, finish(rep, out_dir, args, start)))
             lines.extend(payment_recon(rep, out_dir, args))
             lines.extend(fee_check(rep, files, out_dir, args))
-            lines += missing_line(rep)
+            lines += missing_line(rep) + [f"⚠️ {telegram.esc(x)}" for x in again]
         except Exception as exc:  # noqa: BLE001
             log.exception("%s business report failed", portal)
             failed.append(portal)

@@ -26,6 +26,8 @@ log = logging.getLogger("bindal.return_recon")
 
 FLIPKART, AJIO, EXIM = "Flipkart", "AJIO", "Myntra EXIM"
 STALE_HOURS = 48                    # a master or register not written for two days is not today's truth
+# GRN lines with no id that are no customer's return: stock back from a portal's own warehouse, and pieces altered or washed
+NOT_A_RETURN = re.compile(r"\b(SJIT|FBF|ALTER|WASHING)\b")
 
 
 class Stale(RuntimeError):
@@ -67,6 +69,15 @@ def fresh(name: str, modified: str | None, now: datetime) -> None:
 
 # ------------------------------------------------------------------ what the warehouse booked in
 
+def batch_day(remark: str) -> date | None:
+    """The day in the ERP's remark, when the courier brought the batch: "FL AJIO MEESHO RTN 19-12-2026", "MYNTRA TLPL RTN - 21-07-26"."""
+    m = re.search(r"(\d{1,2})-(\d{1,2})-(20)?(\d\d)\b", remark)
+    try:
+        return date(2000 + int(m.group(4)), int(m.group(2)), int(m.group(1))) if m else None
+    except ValueError:
+        return None
+
+
 def grn_register(path: Path) -> tuple[Register, date]:
     """(the pieces booked in, the first GRN day): a return delivered before that day cannot be checked against it."""
     from ..erp_oms_return.pipeline import SHEET
@@ -78,7 +89,10 @@ def grn_register(path: Path) -> tuple[Register, date]:
     for d in df.iter_rows(named=True):
         day = to_date(d["GRN DATE"])
         first = min(first or day, day) if day else first
-        reg.add((d["FWD AWB"], d["RT AWB"]), d["ORDER ID"] or "", d["SKU"] or "", int(number(d["QTY"]) or 1), day)
+        remark, item = str(d.get("ERP REMARK") or "").upper(), d.get("ITEM ID") or ""
+        if not any((d["FWD AWB"], d["RT AWB"], d["ORDER ID"], item)) and NOT_A_RETURN.search(remark):
+            continue
+        reg.add((d["FWD AWB"], d["RT AWB"]), d["ORDER ID"] or "", d["SKU"] or "", int(number(d["QTY"]) or 1), day, item, batch_day(remark))
     if first is None:
         raise RuntimeError(f"{path.name} has no GRN line")
     return reg, first

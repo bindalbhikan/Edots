@@ -14,8 +14,11 @@
   SJIT / FBM orders (not in the API), an order the API did not answer, an account whose API failed (named).
   Checked on 23 Nov 2026: 1,259 orders scored and 58 late both ways, every SLA equal; the API read took 79 s.
 * Orders created in the last `MYNTRA_TAT_DAYS` (7) complete days (up to the day before yesterday),
-  cancelled left out. Late = picked after the SLA or still not picked past it; our side = packed
-  after the SLA. Per account and courier code: orders, late, on-time %.
+  cancelled left out, and the orders Myntra's own warehouse sends (FBM, SJIT: no pickup from us). Per account and courier code: orders, late, on-time %.
+* What is late (25 Dec 2026): the pack-by time is our deadline to pack, 12 noon two to four days after the order; the courier comes after it,
+  about 3 PM of the same day. Late on our side = packed after it. Late by the courier = packed in time and picked up on a day after the
+  pack-by day, or not picked up when that day is over. Before, a pickup after noon counted as late: 97 of 100 orders that left on their day.
+  Myntra's `shipByTime` is the time of the order, no deadline.
 * The portal answers 500 now and then: the session check is tried twice; an account that cannot
   be read is noted and the others still count.
 * Flipkart has no pickup time source yet: Ekart's tracking gives only the current status, and

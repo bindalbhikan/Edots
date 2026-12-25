@@ -19,7 +19,7 @@ export function VmsPage({ vms, erp }: { vms: Vms | null; erp: VmsErp | null }) {
   const facts: Fact[] = [
     ...(vms && one && month ? [{ label: `Orders of ${day(last!.date)} with a video`, value: percent(part(one)), note: `${num(one[1])} of ${num(one[0])} orders` },
       { label: `Orders of ${monthName(vms.day)} with a video`, value: percent(part(month)), note: `${num(month[1])} of ${num(month[0])} orders` },
-      { label: 'Orders without a video', value: num(vms.no_vms?.length), note: 'On the SLA dates of the last run' }] : []),
+      { label: 'Orders without a video', value: num(vms.no_vms_count ?? vms.no_vms?.length), note: vms.from ? `SLA dates ${day(vms.from)} to ${day(vms.day)}` : 'On the SLA dates of the last run' }] : []),
     ...(erp && packed ? [{ label: 'Parcels packed without a video', value: num(gone), note: `Of ${num(packed[0])}, ${day(erp.from)} and ${day(erp.to)}` }] : []),
   ];
   return (
@@ -36,7 +36,7 @@ function Portal({ vms }: { vms: Vms }) {
   const month = vms.days.filter((d) => sameMonth(d.date, vms.day)), [days, moreDays] = useMore([...month].reverse(), 9), of = (p?: Pair) => (p ? part(p) : null);
   // an account whose line would need a fifth colour joins the table only; its numbers are all there
   const drawn = vms.codes.slice(0, COLORS.length), series = drawn.map((c, i) => ({ key: c, name: c, color: COLORS[i] })), rest = vms.codes.slice(drawn.length);
-  const missing = vms.no_vms || [], list = missing.filter((r) => (code === ALL || r.code === code) && r.awb.toLowerCase().includes(search.trim().toLowerCase())), [shown, more] = useMore(list, 24);
+  const missing = vms.no_vms || [], total = vms.no_vms_count ?? missing.length, list = missing.filter((r) => (code === ALL || r.code === code) && r.awb.toLowerCase().includes(search.trim().toLowerCase())), [shown, more] = useMore(list, 24);
   return (
     <>
       <Row>
@@ -47,7 +47,7 @@ function Portal({ vms }: { vms: Vms }) {
             <tbody>{days.map((d) => { const all = vmsTotals(d.codes); return <tr key={d.date}><td className="line">{day(d.date)}</td>{vms.codes.map((c) => <td key={c} className="n">{percent(of(d.codes[c]))}</td>)}<td className="n"><strong>{percent(part(all))}</strong></td><td className="n">{num(all[0] - all[1])}</td></tr>; })}</tbody></Table>{moreDays}
         </Block>
       </Row>
-      <Block title={`${plural(missing.length, 'order')} without a video`} sub={vms.label_errors ? `${plural(Number(vms.label_errors), 'label')} could not be read in the last run` : 'On the SLA dates of the last run'} end={<CopyList of={list.map((r) => r.awb)} />}>
+      <Block title={`${plural(total, 'order')} without a video`} sub={[vms.from ? `SLA dates ${day(vms.from)} to ${day(vms.day)}` : 'On the SLA dates of the last run', total > missing.length ? `the newest ${num(missing.length)} are here` : '', vms.label_errors ? `${plural(Number(vms.label_errors), 'label')} could not be read` : ''].filter(Boolean).join(', ')} end={<CopyList of={list.map((r) => r.awb)} />}>
         <div className="filters"><Picks label="Account" of={[ALL, ...vms.codes].map((c) => ({ value: c, label: c }))} picked={code} pick={setCode} /><SearchBox label="Find an AWB" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         {list.length ? <ul className="awbs" aria-label="Orders without a video">{shown.map((r) => <li key={`${r.awb}${r.date}`}><span>{r.awb}</span><span className="quiet">{r.code}</span><time className="quiet">{day(r.date)}</time></li>)}</ul> : <p className="quiet">{missing.length ? 'None of them matches.' : 'Every order has its video.'}</p>}{more}
       </Block>

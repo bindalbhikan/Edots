@@ -8,9 +8,9 @@ nothing on a portal and raises no claim.
 
 | | AJIO | Flipkart | Myntra (each active account) |
 |---|---|---|---|
-| Penalties | SRM ledger, up to today | saved monthly payment report, up to the end of last month | saved monthly payment reports; this month from its payouts so far |
-| Announcements | not read: no call known, needs a browser capture | not read: only a count call is known | yes |
-| Tier and rating | not read | seller tier and what it is made of | orders fulfilled, returns, cancellations; quarterly stars if the portal gives them; star rating per style |
+| Penalties | SRM ledger, up to today | saved monthly payment report; this month's fines (not the charges on orders) from Seller Hub's own list | saved monthly payment reports; this month from its payouts so far |
+| Announcements | yes ("AJIO Announcement", by the categories in the seller's profile) | yes (the notification centre, priority 0 and 1) | yes |
+| Tier and rating | "My Score" of each store, of the last 26th to 25th cycle that has ended | seller tier and what it is made of | orders fulfilled, returns, cancellations; quarterly stars if the portal gives them; star rating per style |
 
 **Rules** (`money.py`, `standing.py`)
 
@@ -18,6 +18,10 @@ nothing on a portal and raises no claim.
 * AJIO: ledger lines of type ZK whose text starts with "OrderCancel Chg" or "Minimum ASP". Marketing (TOT) and balance
   transfers are not penalties.
 * Flipkart: the Fines sheet, and the product cancellation fee of the orders.
+* Flipkart's fines not settled yet are shown only when Seller Hub's list agrees with the payment reports: every fine of the last
+  88 days that was paid has to be in it with the same amount. Else the run says so and shows none. They stand on their own day;
+  the month's payment report takes their place.
+* A portal's announcements are not called new at its first reading.
 * Myntra: non-order deductions other than SPF and FM reimbursements. `SplitNOD...` lines carry no reason: they are
   "Unexplained deduction", listed apart and outside the penalty totals.
 * A tier, or a figure, is compared with its value a week before (or the oldest there is until then). A style is listed when its
@@ -37,4 +41,7 @@ faults, fixed the same day: a Myntra month without non-order lines has no NOD_Co
 account's later months; and the style ratings were asked sorted by styleId, which Myntra refuses, with minutes of retries. One
 month's file that fails is now named and the other months are still read.
 
-**Open**: AJIO notices and ratings need a capture.
+**AJIO and Flipkart notices** (25 Dec 2026): the calls come from the endpoint maps the owner gave and the portals' own page scripts.
+Only the reading calls are used; the ones that mark a notification as read or edit a story are never called.
+
+**Open**: Meesho has notices and penalties too, but eDots has no Meesho login (it is reached only through OMSGuru).

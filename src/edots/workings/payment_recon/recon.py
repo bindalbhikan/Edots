@@ -5,8 +5,10 @@ SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
   Delivered        the sale less the portal's own fees on that line
                    (Myntra: what the customer paid (customer_paid_amt; the final amount when not known) less
                    commission, logistics, TCS + TDS and the other forward charges (royalty, marketing:
-                   fwdAdditionalCharges), the coupon gap counted in `coupon`; Flipkart: the settlement before any
-                   refund or reverse shipping; AJIO: the invoice value less 0.1 % TDS, paid by G4)
+                   fwdAdditionalCharges), the final amount above that (mostly the delivery charge the customer paid) counted in `coupon`;
+                   Flipkart: the settlement before any
+                   refund or reverse shipping; AJIO: the invoice value less 0.1 % TDS, paid by a G4 once it is cleared; an
+                   invoice posted and not cleared is no payment yet: TO COME)
   Customer Return  0 less what the portal keeps on that line (the money paid on the sale is taken back; AJIO: the 0.1 %
                    TDS kept on the G4, as the IC takes back the full invoice value)
                    (Myntra: the forward + return logistics fee only: its reverse settlement gives commission, TCS, TDS and
@@ -78,6 +80,7 @@ NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
 DELIVERED, RETURN, RTO, CANCELLED, TRANSIT = "Delivered", "Customer Return", "RTO", "Cancelled", "In Transit"
 NOT_PAID, PAYOUT_MISSING = "Not paid", "Not paid, payout missing"
 NOT_BACK_YET, EXTRA = "Return money not taken back yet", "Received more than due"
+LOST = "Debited, item not received"
 TODO = {
     NOT_PAID: "Ask portal for payment",
     PAYOUT_MISSING: "Check the payout in the portal first",
@@ -87,7 +90,7 @@ TODO = {
     "Short paid": "Raise payment ticket",
     "Charged more than return fee": "Raise payment ticket",
     "Charged more than RTO fee": "Raise payment ticket",
-    "Debited, item not received": "Raise SPF claim",
+    LOST: "Raise SPF claim",
     "Charged on cancelled order": "Raise payment ticket",
 }
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
@@ -191,9 +194,11 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
             pl.lit(False).alias("COVERED"),
             pl.lit(None, dtype=pl.Float64).alias("COUPON"),
+            pl.lit(None, dtype=pl.Float64).alias("TO COME"),
         ]
     elif portal == "AJIO":
         invoice_paid, credit = _col(raw, "INVOICE PAID"), _col(raw, "CREDIT NOTE DEBIT")
+        posted = pl.coalesce(credit, _col(raw, "CREDIT NOTE TO COME"))      # a credit note counts once it is posted, paid invoice or not
         value = pl.when(_col(raw, "INVOICE VALUE") > 0).then(_col(raw, "INVOICE VALUE"))
         oms = oms_of(raw)
         # the AJIO SPF master's return result of the line (key "Cust Order No|Seller SKU", as ajio.py joins returns)
@@ -209,11 +214,11 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             # an invoice value of 0 is a line the order report gave no value: not known, never "should get 0"
             (value * (1 - AJIO_TDS)).alias("SHOULD DELIVERED"),
             (value * AJIO_TDS).fill_null(0).alias("RETURN FEES"),   # the TDS kept on the G4 is not given back
-            # the SRM ledger itself: G4 received + IC reversed
+            # the SRM ledger itself: G4 cleared + IC reversed
             pl.when(invoice_paid.is_not_null() | credit.is_not_null())
               .then(invoice_paid.fill_null(0) + credit.fill_null(0)).alias("RECEIVED"),
             invoice_paid.is_not_null().alias("SALE PAID"),
-            pl.min_horizontal(credit.fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
+            pl.min_horizontal(posted.fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
             _day(raw, "RETURN CREATED DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "SHIPMENT DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
@@ -221,6 +226,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
               .when(back_of.is_in(["", "Claim Raised"])).then(False).otherwise(None).alias("BACK"),
             (back_of == "Claim Raised").fill_null(False).alias("COVERED"),
             pl.lit(None, dtype=pl.Float64).alias("COUPON"),
+            _col(raw, "INVOICE TO COME").alias("TO COME"),
         ]
     else:
         raise ValueError(f"no payment reconciliation for {portal}")
@@ -251,7 +257,7 @@ class Recon:
     left_out: int = 0                   # lines whose payment is not known
     left_out_months: list = field(default_factory=list)
     no_value: int = 0                   # due delivered lines with payment known but no value to check it against
-    coupon: float = 0.0                 # Myntra: final amount less what customers paid on due delivered lines
+    coupon: float = 0.0                 # Myntra: final amount less customer_paid_amt on due delivered lines, mostly the delivery charge
     paid_to: date | None = None         # the latest payment in the portal's payment data
     no_estimate: int = 0                # due delivered lines with no payment and no sale value to estimate from
 
@@ -369,7 +375,7 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
           .when((status == RETURN) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than return fee"))
           .when((status == RTO) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than RTO fee"))
           .when(ret & (pl.col("TAKEN BACK") < -TOLERANCE) & (pl.col("BACK") == False) & ~pl.col("COVERED")  # noqa: E712
-                & old_event.fill_null(False)).then(pl.lit("Debited, item not received"))
+                & old_event.fill_null(False)).then(pl.lit(LOST))
           .when((status == CANCELLED) & (got < -TOLERANCE)).then(pl.lit("Charged on cancelled order"))
           .when(ret & (pl.col("TAKEN BACK") >= -TOLERANCE) & (got > TOLERANCE) & ~pl.col("COVERED")).then(pl.lit(NOT_BACK_YET))
           .when((got > pl.col("SHOULD GET") + EXTRA_FROM) & ~pl.col("COVERED")).then(pl.lit(EXTRA))
@@ -412,25 +418,27 @@ def last_date(window: int | None) -> pl.Expr:
 
 
 def summary(rec: Recon) -> pl.DataFrame:
-    """One row per order month, then TOTAL: units by status, money of the due lines, problem lines, units not due."""
+    """One row per order month, then TOTAL: units by status, money of the due lines (empty in a month with none due), problem lines, units
+    not due."""
     x = rec.lines
     q = pl.col("QTY")
     st = pl.col("STATUS")
     due = pl.col("DUE")
     known = due & pl.col("SHOULD GET").is_not_null()
+    some = lambda e, of: pl.when(of.any()).then(e)  # noqa: E731 - a month with no order due has nothing to say: empty, not 0
     by = (x.filter(pl.col("ORDER MONTH").is_not_null()).group_by("ORDER MONTH").agg(
         q.sum().alias("ORDERS"),
         q.filter(st == DELIVERED).sum().alias("DELIVERED"),
         q.filter(st.is_in([RETURN, RTO])).sum().alias("RETURN + RTO"),
         q.filter(st == CANCELLED).sum().alias("CANCELLED"),
         q.filter(pl.col("NOT DISPATCHED")).sum().alias("NOT DISPATCHED"),
-        pl.col("SHOULD GET").filter(known).sum().round(2).alias("SHOULD GET"),
-        pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2).alias("RECEIVED"),
-        pl.col("DIFFERENCE").filter(known).sum().round(2).alias("DIFFERENCE"),
-        pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW").ne_missing(OVER)).sum().round(2).alias("TO CLAIM"),
-        pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW") == OVER).sum().round(2).alias("TOO LATE TO CLAIM"),
-        (-pl.col("DIFFERENCE")).filter(pl.col("PROBLEM") == PAYOUT_MISSING).sum().round(2).alias("PAYOUT MISSING"),
-        pl.col("DIFFERENCE").filter(known & (pl.col("DIFFERENCE") > 0)).sum().round(2).alias("RECEIVED EXTRA"),
+        some(pl.col("SHOULD GET").filter(known).sum().round(2), known).alias("SHOULD GET"),
+        some(pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2), known).alias("RECEIVED"),
+        some(pl.col("DIFFERENCE").filter(known).sum().round(2), known).alias("DIFFERENCE"),
+        some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW").ne_missing(OVER)).sum().round(2), due).alias("TO CLAIM"),
+        some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW") == OVER).sum().round(2), due).alias("TOO LATE TO CLAIM"),
+        some((-pl.col("DIFFERENCE")).filter(pl.col("PROBLEM") == PAYOUT_MISSING).sum().round(2), due).alias("PAYOUT MISSING"),
+        some(pl.col("DIFFERENCE").filter(known & (pl.col("DIFFERENCE") > 0)).sum().round(2), known).alias("RECEIVED EXTRA"),
         pl.col("PROBLEM").is_not_null().sum().alias("PROBLEM ORDERS"),
         q.filter(~due).sum().alias("NOT DUE YET"),
     ).sort("ORDER MONTH"))

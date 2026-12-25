@@ -48,7 +48,7 @@ one-time requests only).
 |---|---|
 | `GET /napi/darwin/finalTier` | the seller tier, when it changes next, and the breach / cancellation / revenue / units values against each tier's benchmark — used by `notices` for a tier drop |
 | `GET /napi/metrics/darwin/v3/tiering-metrics` | the metrics behind the tier (customer experience, sales, service quality), evaluation dates; used by `notices` |
-| `GET /napi/get-notifications-count?mode&notificationStatus&priority[]` | count of seller notifications by priority — new ones = W8 "notice" alert |
+| `GET /napi/get-notifications-count?mode&notificationStatus&priority[]` | count of seller notifications by priority; `notices` reads the list itself (`get-notifications`, `docs/PORTALS.md`) |
 
 ## Account
 

@@ -77,6 +77,26 @@ def ask_omsguru(client, returns: list[Return]) -> None:
             r.status, r.note = CHECK, "OMSGuru lookup failed"
 
 
+def fill_skus(returns: list[Return], today: date, work: Path) -> None:
+    """The SKU of Myntra's returns, which the SPF master does not have: from the return reports saved in PORTAL REPORTS. One of a month
+    not saved yet stays without."""
+    from ..core import portal_reports
+    from ..core.tables import clean_id, pcol, read_text_csv
+    bare = [r for r in returns if r.portal.startswith("Myntra") and not r.sku]
+    if not bare:
+        return
+    first = min((r.delivered for r in bare if r.delivered), default=today)
+    skus: dict[str, str] = {}
+    for back in range(min(12, (today.year - first.year) * 12 + today.month - first.month + 2) + 1):
+        for file in portal_reports.load("MYNTRA", months_back(today, back), "return", work):
+            df = read_text_csv(file)
+            for line, sku in df.select(pcol(df, "order_line_id").alias("a"), pcol(df, "seller_sku_code").alias("b")).iter_rows():
+                skus.setdefault(clean_id(line), str(sku or "").strip())
+    for r in bare:
+        r.sku = skus.get(r.item, "")
+    log.info("Myntra: the SKU of %d of %d returns found in the saved return reports", sum(bool(r.sku) for r in bare), len(bare))
+
+
 def last_open(path: Path | None) -> list[Return]:
     """The open returns of the last workbook."""
     from ..core.tables import read_excel_text, sheet_names
@@ -116,7 +136,7 @@ def message(rows: list[dict], open_: list[Return], notes: list[str], today: date
     if gone:
         out.append(f"{sum(r.missing for r in gone)} pieces missing, {money(rows)}. "
                    f"Search the warehouse first; nothing was claimed by this run.")
-    for status, words in ((OMS_ONLY, "received in OMSGuru, no GRN in the ERP: book them"), (CHECK, "could not be checked"),
+    for status, words in ((OMS_ONLY, "received in OMSGuru, no GRN in the ERP: book them"), (CHECK, "to check: a piece booked in without an id may be it, or not known"),
                           (WAITING, "delivered in the last days, GRN awaited")):
         n = sum(r.missing for r in open_ if r.status == status)
         if n:
@@ -224,6 +244,16 @@ def run(args) -> int:
     everything = returns + kept
     recon.match(everything, register, today, recon.grace_days())
     ask_omsguru(client, everything)
+    try:
+        fill_skus([r for r in everything if r.status in (MISSING, SHORT)], today, work)
+    except Exception as exc:  # noqa: BLE001 - the list still stands, without Myntra's SKUs
+        log.exception("Myntra's SKUs not read")
+        notes.append(f"Myntra's returns have no SKU today ({str(exc)[:80]}): pieces booked in without an id were not compared with them")
+    doubt = recon.without_id(everything, register)
+    bare = sum(n[1] for day, n in register.booked.items() if day > today - timedelta(days=30))
+    if doubt or bare:
+        notes.append(f"{bare} pieces were booked in with no order id or AWB in the last 30 days. {doubt} returns could be one of the pieces "
+                     "booked in like that: they are on the sheet TO CHECK and not called missing")
     open_ = [r for r in everything if r.status != recon.RECEIVED]
     # a portal left out has no figures today: its kept rows are in the lists only
     read_today = {r.portal for r in returns}

@@ -2,6 +2,10 @@
 
 Updated: 25 Dec 2026.
 
+- Every number counted again (25 Dec, owner: "calculate all numbers again, they are wrong"): recounted from the raw portal files. Right: Myntra's October
+  statuses and net, Flipkart's payments of October and November, the bank match, the videos. Put right: AJIO's paid (posted is not cleared), not received (the
+  GRN sheet's ITEM ID was not read), in time of Myntra / Flipkart / AJIO, packing videos (7 days counted again), the brief without Slikk, 0 for months with
+  nothing due, the amount of a debited return whose item never came, orders never packed and cancelled. Open: see the thread's list; stuck orders and an auditor have threads of their own.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
   known apart from Amazon (one block in the sale sheet), Snapdeal is not in the daily sale at all. Seen with sample data only. Open: the owner's word on it.
@@ -36,7 +40,8 @@ Updated: 25 Dec 2026.
   channels on the first live run.
 - Penalties and notices (24 Dec, owner; plan section 9 item 7): new working `notices` (11 AM daily, `docs/bots/notices.md`) and Money >
   Penalties. First live run 25 Dec: all calls answered; FMCC's Sep-Nov
-  months and the slow style ratings are fixed, the next run is the proof. Open: AJIO notices and ratings (capture).
+  months and the slow style ratings are fixed, proven by the next run. 25 Dec: AJIO announcements and score, Flipkart notifications and open fines added.
+  Open: Meesho (no login).
 - Reorder list (24 Dec, owner): new working `reorder`, Monday 11 AM (`docs/bots/reorder.md`). Tested on made-up data only. Open: the first live
   run, the owner's lead and cover days (15 / 30 are starting values), `IN PRODUCTION.xlsx`.
 - Payment reconciliation (24 Dec, owner): plan.md section 9 item 1 built for Myntra, Flipkart, AJIO: Myntra's return cost corrected, unpaid

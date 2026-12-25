@@ -19,6 +19,7 @@ columns), the total and yesterday's cancels.
   morning never asks Myntra itself: it waits up to 35 minutes (`SJIT_WAIT_MINUTES`) for the 30-day order
   report the 9 AM `reports` batch asks for (`ask=False`, since 16 Nov 2026); since 15 Dec 2026 (owner) nothing is
   asked for even when none comes or it holds yesterday only in part: SJIT's missing day is named, never 0.
+* Slikk from its brand dashboard, as in the sale report (since 25 Dec 2026: without it the brief's total was below the sale report's). Only the login the sale report saved is used; when it has ended, Slikk is named as not read.
 * 2-3 lines on the numbers in English from the agent's free model (Workers AI, `edots.core.llm`);
   left out when the model is not available.
 * **Sudden drops** (plan E5): a channel that sold `DROP_MIN_UNITS` (20)+ units on last week's

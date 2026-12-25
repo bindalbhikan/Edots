@@ -578,11 +578,17 @@ describe('the numbers add up on the page itself', () => {
   const block = async (name: RegExp) => (await screen.findByRole('heading', { name })).closest('section')!;
   test('AJIO TAT: every column of the chart is the orders of its day, with the parcels nobody timed', async () => {
     open('/ajio/pickups');
-    const chart = await block(/^Handed over in time/);
+    const chart = await block(/^Picked up on the due day/);
     await press('Show table', within(chart));
     const rows = [...chart.querySelectorAll('tbody tr')].map(figures);
     expect(rows.length).toBeGreaterThan(5);
     for (const row of rows) expect(row.slice(0, -1).reduce((a, b) => a + b, 0)).toBe(row.at(-1));
+  });
+  test('Flipkart: how many left on their due day is of the last 7 days, and an older count is a dash', async () => {
+    open('/flipkart/orders');
+    await screen.findByText('Left on their due day');
+    expect(screen.getByText('98.6%')).toBeTruthy();
+    expect(screen.getByText(/1,391 of 1,411 orders\. For 9 more the courier gave no time/)).toBeTruthy();
   });
   test('AJIO SPF: the open returns without an age have a line of their own', async () => {
     open('/ajio/claims');
