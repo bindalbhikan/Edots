@@ -25,10 +25,12 @@ OUR STATUS, PAYMENT STATUS, PAID ON, SALE VALUE, NET RECEIVED, PRODUCT COST, PRO
 TICKET STATUS (not Flipkart), CLAIM STATUS, CLAIM RECEIVED (not AJIO): 20 for Myntra, 17 for Flipkart and AJIO each. The portal's own status, the other dates, the reason, the UTR
 and the single fees are in the business report's RAW DATA. `rows.build()` still works them all out, for SUMMARY and the checks; `rows.orders()` picks the sheet's.
 
-* **SCENARIO**: the business report's final status with three differences, as this sheet follows an order to its end. A return counts whenever it
+* **SCENARIO**: the business report's final status with four differences, as this sheet follows an order to its end. A return counts whenever it
   came (the monthly report stops at the next month's 14th); a sale whose money the portal took back is a return; and a piece that went out and came back
   undelivered is an RTO, also when Myntra calls it cancelled after pickup, or when a portal still calls it on its way though the warehouse
-  has it (only by the portal's word of today, not by an older saved report). AJIO gives a shipment date to orders that never left, so there a
+  has it (only by the portal's word of today, not by an older saved report). A Myntra order packed and then cancelled that no courier took (no pickup, hub
+  scan, shipped or RTO day) is CANCELLED BEFORE DISPATCH: Myntra's returns report, and so the business report, has it as an RTO, but the owner's RTO is one that
+  came back after the pickup (audit, 25 Dec 2026: the courier has no pickup of any of the 24 asked). AJIO gives a shipment date to orders that never left, so there a
   cancelled order stays cancelled.
 * **OUR STATUS**: RECEIVED by the warehouse's GRN lines (`ERP TO OMSGURU RETURN.xlsx`: the order, or for Myntra and Flipkart the AWB the piece came
   back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when a source that would know says so: the SPF master, or the GRN lines for a

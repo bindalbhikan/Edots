@@ -66,14 +66,18 @@ def test_every_order_is_one_of_the_owners_scenarios_and_says_what_is_back_with_u
         {"STORE ORDER ID": "sjit", **RETURNED, "PO TYPE": "SJIT"},
         {"STORE ORDER ID": "packed", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None, "PICKED UP DATE": None},
         {"STORE ORDER ID": "packed-gone", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None},
-        {"STORE ORDER ID": "moving", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None}]),
+        {"STORE ORDER ID": "moving", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None},
+        # packed, then cancelled, and no courier took it: Myntra's returns report calls it an RTO, the owner a cancelled order
+        {"STORE ORDER ID": "never-left", **UNPAID, "FINAL STATUS": "RTO", "PORTAL ORDER STATUS": "Cancelled", "DELIVERED DATE": None,
+         "PICKED UP DATE": None, "NEVER LEFT": True}]),
         register=booked("after-pickup", "back"))
     assert {k: (r["SCENARIO"], r["OUR STATUS"]) for k, r in d.items()} == {
         "kept": ("DELIVERED", "DELIVERED"), "cancelled": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED"),
         "after-pickup": ("RTO", "RTO RECEIVED"), "rto-lost": ("RTO", "RTO NOT RECEIVED"), "back": ("CUSTOMER RETURN", "RETURN RECEIVED"),
         "lost": ("CUSTOMER RETURN", "RETURN NOT RECEIVED"), "coming": ("CUSTOMER RETURN", "RETURN ON THE WAY"),
         "old": ("CUSTOMER RETURN", "RETURN NOT KNOWN"), "sjit": ("CUSTOMER RETURN", "RETURN AT PORTAL WAREHOUSE"),
-        "packed": ("IN TRANSIT", "TO DISPATCH"), "packed-gone": ("IN TRANSIT", "WITH COURIER"), "moving": ("IN TRANSIT", "WITH COURIER")}
+        "packed": ("IN TRANSIT", "TO DISPATCH"), "packed-gone": ("IN TRANSIT", "WITH COURIER"), "moving": ("IN TRANSIT", "WITH COURIER"),
+        "never-left": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED")}
     assert d["back"]["BOOKED"] == date(2026, 9, 25) and d["lost"]["BOOKED"] is None
 
 
