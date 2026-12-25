@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import argparse
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -28,6 +28,7 @@ FILE = "RETURN RECONCILIATION.xlsx"
 MASTER = "SPF master"                                        # a source that asked OMSGuru itself and holds every return
 KEPT = "NOT RECEIVED"                                        # its sheet names, also read back by the next run
 SHEETS = {KEPT: (MISSING, SHORT, LOST), "BOOK IN ERP": (OMS_ONLY,), "TO CHECK": (CHECK,), "WAITING": (WAITING,)}
+FOUND = "NO ORDER ID IN ERP"                                  # received; the orders master reads it (sources.looked), the next run does not
 ON_PAGE = 300                                                # rows sent to the dashboard; the workbook has all
 
 
@@ -150,7 +151,7 @@ def message(rows: list[dict], open_: list[Return], notes: list[str], today: date
     return out
 
 
-def workbook(path: Path, rows: list[dict], open_: list[Return], notes: list[str], today: date) -> Path:
+def workbook(path: Path, rows: list[dict], open_: list[Return], notes: list[str], today: date, found: Iterable[Return] = ()) -> Path:
     from ..core.xlsx import ACCENT2_HEADER, write_sheets
     ages = [name for _, name in recon.AGES]
     heads = ["PORTAL", "DELIVERED BACK", "RECEIVED", "NOT RECEIVED", "CLAIMED", "VALUE", "VALUE KNOWN FOR", *[f"{a} DAYS" for a in ages],
@@ -162,6 +163,7 @@ def workbook(path: Path, rows: list[dict], open_: list[Return], notes: list[str]
     for name, statuses in SHEETS.items():
         mine = sorted((r for r in open_ if r.status in statuses), key=lambda r: (r.portal, r.delivered or date.max))
         sheets.append((name, list(recon.COLUMNS), [recon.row(r, today) for r in mine]))
+    sheets.append((FOUND, list(recon.COLUMNS), [recon.row(r, today) for r in sorted(found, key=lambda r: (r.portal, r.delivered or date.max))]))
     return write_sheets(path, sheets, header_format=ACCENT2_HEADER, freeze=True, auto_width=True, max_width=40, autofilter=True)
 
 
@@ -274,7 +276,7 @@ def run(args) -> int:
     if any(r.portal not in read_today for r in open_):
         notes.append("Rows of a portal left out today are the last run's, checked again against the ERP")
 
-    path = workbook(out / FILE, rows, open_, notes, today)
+    path = workbook(out / FILE, rows, open_, notes, today, [r for r in everything if r.no_id and r.status == recon.RECEIVED])
     if not args.no_upload and folder:
         folder.put(path, XLSX)
     shown = [r for r in open_ if r.portal in read_today]

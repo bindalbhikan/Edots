@@ -58,6 +58,7 @@ class Return:
     status: str = ""
     missing: int = 0
     note: str = ""
+    no_id: bool = False                     # received in OMSGuru, and a piece booked with no id (or another SKU) is its GRN (without_id)
     since: date | None = None               # only a piece booked in after this day answers it (from_row)
     booked: date | None = None              # the GRN day of the piece that answered it (assign)
 
@@ -237,7 +238,7 @@ def without_id(returns: list[Return], reg: Register) -> int:
     for r in sorted(ask, key=lambda r: (r.status != OMS_ONLY, r.delivered or date.max)):
         piece = reg.could_be([r.sku, r.ours], r.delivered, r.order)
         if piece and r.status == OMS_ONLY:
-            r.status, r.missing, r.booked = RECEIVED, 0, piece.day
+            r.status, r.missing, r.booked, r.no_id = RECEIVED, 0, piece.day, True
         elif piece:
             r.status, r.note = CHECK, (f"A piece of this SKU was booked in on {piece.day:%d-%m-%Y} with no order id or AWB: is it this one?"
                                        if r.is_sku(piece.sku) else

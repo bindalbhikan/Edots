@@ -58,7 +58,7 @@ TICKET_STATE = {"PAYMENT_COMPLETED": CLAIM_PAID, "ACCEPT": ACCEPTED, "INVOICE_IN
                 "REJECT": REJECTED, "REJECTED": REJECTED, "RESOLVED": CLOSED, "CLOSED": CLOSED, "COMPLETED": CLOSED, "AUTO_CLOSED": CLOSED,
                 "WITHDRAWN": CLOSED, "CANCELLED": CLOSED, "CANCELED": CLOSED}
 
-LOOK = {"BOOK IN ERP": True, "TO CHECK": False}     # the return reconciliation's sheets: received in OMSGuru, or not known
+LOOK = {"BOOK IN ERP": True, "NO ORDER ID IN ERP": True, "TO CHECK": False}     # the return reconciliation's sheets: received, or not known
 
 BACK_DAYS = recon.RETURN_BACK_DAYS      # a return not back this long after it was made is not received
 GRN_DAYS = 15                           # the same, once the portal says it was delivered back to us but not which day

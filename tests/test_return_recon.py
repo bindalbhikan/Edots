@@ -285,3 +285,17 @@ def test_a_return_its_master_received_but_the_erp_never_booked_is_to_book_in():
     assert rows[1].status == recon.RECEIVED
     assert sources.nothing_to_book("Cancel Init (Received) pickup not done", "") and sources.nothing_to_book("Return Received ERP", "")
     assert not sources.nothing_to_book("Return Received POD", "Return Received")
+
+
+def test_a_return_omsguru_received_whose_piece_has_no_order_id_is_received_and_told_to_the_orders_master(tmp_path):
+    one, lost = ret(ours="KS-1-M"), ret(return_id="R2", return_awb="AWB8", sku="FSH-ZZ-1-M")
+    reg = Register()
+    reg.add((), "", "KS-1-M", 1, OLD)
+    recon.match([one, lost], reg, TODAY, 3)
+    one.status = recon.OMS_ONLY                                 # what ask_omsguru found
+    recon.without_id([one, lost], reg)
+    assert (one.status, one.no_id, lost.status, lost.no_id) == (recon.RECEIVED, True, recon.MISSING, False)
+    path = pipeline.workbook(tmp_path / pipeline.FILE, recon.summary([one, lost], TODAY), [lost], [], TODAY, [one])
+    from edots.workings.orders_master.sources import looked
+    assert list(looked("FLIPKART", path).values()) == [{"AWB1": True}]
+    assert [r.key for r in pipeline.last_open(path)] == [lost.key]          # the next run takes only the open ones back

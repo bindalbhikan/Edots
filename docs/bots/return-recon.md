@@ -48,7 +48,10 @@ which was not true. A return its master calls received is now looked for in the 
 counted: one paid by the portal or never picked up, one whose master says the ERP has it, one that came back before the sheet's first day
 (1 Aug 2026), in the last 3 days, or in days when over a quarter of the pieces were booked with no id. It is never a claim.
 
-**Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the four sheets above), one Telegram message with the list
+**NO ORDER ID IN ERP** (25 Dec 2026), a fifth sheet: returns OMSGuru received whose GRN has no order id, or another SKU. They are received and count
+so; the sheet tells the orders master, which calls a return with no GRN of its own not received (43 of Flipkart's 90 were these).
+
+**Result**: Drive `AGENT WORK/RETURN RECON/RETURN RECONCILIATION.xlsx` (SUMMARY and the five sheets above), one Telegram message with the list
 as Excel, and the dashboard's Returns > Not received, and each portal's own (key `return_recon`: the figures per portal and the latest 300 rows). VALUE is the sale value where
 known (Flipkart: the saved OMSGURU REPORT months); not known is empty, never 0, and the total says for how many pieces it is known.
 
