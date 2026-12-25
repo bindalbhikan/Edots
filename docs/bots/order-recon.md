@@ -46,7 +46,7 @@ days with Flipkart's courier (666 parcels) and 3.5 with Blue Dart (298); XpressB
 | ERP report 62 (label prints) and GRN | packing; returns back in the warehouse, by AWB, or by the order id in the GRN's item id when the order is one parcel with one piece |
 | VMS scans, 15 days; the VMS workbook's hidden Myntra numbers | packing video |
 | The couriers' own tracking (`awb_tracker/`): every parcel that looks stuck or cannot be judged, and every one on its way for 5 days or more | where the parcel is |
-| Flipkart's and AJIO's return reports; OMSGuru's order page | the return's own AWB |
+| Flipkart's and AJIO's return reports; for Myntra `MYNTRA SPF MASTER.xlsx` and EXIM's return delivery report | which returns the portal calls delivered back to us, and the return's own AWB (else OMSGuru's order page) |
 
 OMSGuru and the portals are joined on the AWB, else on the order id when the order is one parcel on the portal.
 
@@ -55,6 +55,11 @@ OMSGuru and the portals are joined on the AWB, else on the order id when the ord
 * A parcel that looks stuck but whose courier does not answer, or does not know the AWB, is NOT JUDGED, never stuck. A courier that did not
   answer is named in the notes. Cocoblu's own courier (12 digits, 37...) has no tracking we can read, and OMSGuru does not follow it either.
 * Ekart writes "Dispatched to ..." together with the label: that is no pickup (`awb_tracker/couriers/ekart.py`).
+* A return is stuck only where the portal's own return report has it and does not call it delivered back. The courier alone cannot tell: Ekart's and
+  Shadowfax's last scan of a return is at their own hub, days before it is handed to us (25 Dec 2026: of the 45 Flipkart returns
+  Ekart showed silent, the last 45 days' report alone calls 32 completed). With no line in that report, or the report not read, it is NOT JUDGED.
+* AJIO's courier column stays on "Return Intransit" for most returns it calls delivered: Return Status and Return Delivered Date count too, the SPF
+  bot's rule (`ajio_spf/claims.py`).
 * A source that fails, or whose data ends more than 3 days ago, is left out and named in the notes. Parcels it would have told about are
   NOT JUDGED on the SUMMARY sheet, neither stuck nor fine.
 * A portal account with under 90% of its orders found in OMSGuru is left out and named (the ids do not fit).

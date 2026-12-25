@@ -57,9 +57,11 @@ def attempt(name: str, consequence: str, notes: list[str], read):
 
 def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, notes: list[str], *,
           labels: dict[str, date] | None, grn: set[str] | None, scans: set[str] | None, scans_from: date | None,
-          alias: dict[str, str], ask, orders: set[str] | None = None) -> tuple[pl.DataFrame, list[pl.DataFrame]]:
+          alias: dict[str, str], ask, orders: set[str] | None = None,
+          home: dict[str, set[str] | None] | None = None) -> tuple[pl.DataFrame, list[pl.DataFrame]]:
     """(every OMSGuru parcel with its STATE, the list rows); a source that does not fit is named and left out. ask: the parcels
-    to look up -> {ID: couriers.Word}, or None when no courier could be asked. grn / orders: the AWBs / the orders booked back in."""
+    to look up -> {ID: couriers.Word}, or None when no courier could be asked. grn / orders: the AWBs / the orders booked back in.
+    home: account group -> the AWBs Myntra calls delivered back, None where that was not read."""
     today = now.date()
     parcels = steps.portal_parcels(portal)
     _, lost = steps.match(oms, parcels)
@@ -72,7 +74,7 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
         parcels = parcels.filter(~((pl.col("PORTAL") == p) & (pl.col("ACCOUNT") == a)))
     x, lost = steps.match(oms, parcels)
     # OMSGuru is read a day earlier than the portals, so that a line at midnight of the first day has its partner
-    x = steps.with_erp(x.filter(pl.col("DAY") >= first), labels, grn, scans, alias, orders)
+    x = steps.with_erp(x.filter(pl.col("DAY") >= first), labels, (grn or set()).union(*[s for s in (home or {}).values() if s]), scans, alias, orders)
     erp_ok = set()
     if labels is not None:
         for c, (n, k) in sorted(steps.erp_channels(x).items()):
@@ -94,7 +96,7 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
         notes.append(f"OMSGuru status not known, not judged: {', '.join(unknown)[:200]}")
     looked = judged
     words = ask(couriers.to_ask(judged, today)) or {}
-    judged = couriers.settle(judged, words, today, grn is not None)
+    judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in (home or {}).items() if v is None})
     moves = Counter((c, a, w.kind, b) for (i, c, a), b in zip(looked.select("ID", "CHANNEL", "STATE").iter_rows(), judged["STATE"]) if (w := words.get(i)))
     for (channel, was, kind, now_), n in sorted(moves.items(), key=lambda t: -t[1]):
         log.info("Courier's word: %4d x %s: %s, %s -> %s", n, channel, was, kind, now_)
@@ -169,6 +171,7 @@ def run(args) -> int:
     portal = sources.portals(first, today - timedelta(days=1), work, notes)
     erp = attempt("ERP", "packing, video and returns to the warehouse are not checked", notes,
                   lambda: sources.erp_data(first - timedelta(days=1)))
+    home = sources.myntra_home(today, work, notes)
     scans_from = today - timedelta(days=SCAN_DAYS)
     scans = attempt("VMS", "packing videos are not checked", notes, lambda: sources.vms_scans(scans_from, today))
     alias = attempt("VMS workbook", "Myntra parcels with another courier's number are not checked in the ERP or VMS", notes,
@@ -179,7 +182,7 @@ def run(args) -> int:
         return attempt("Couriers' tracking", "no parcel is called stuck on its way today", notes,
                        lambda: couriers.ask(looked, own, project_registry(), notes))
     judged, parts = build(oms, portal, now, first, notes, labels=erp[0] if erp else None, grn=erp[1] if erp else None,
-                          scans=scans, scans_from=scans_from, alias=alias or {}, ask=ask, orders=erp[2] if erp else None)
+                          scans=scans, scans_from=scans_from, alias=alias or {}, ask=ask, orders=erp[2] if erp else None, home=home)
 
     folder = agent_folder(FOLDER, create=not args.no_upload)
     before = attempt("Yesterday's list", "every order counts as listed today", notes,

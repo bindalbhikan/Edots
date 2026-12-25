@@ -106,8 +106,9 @@ def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
         pl.col("p_picked").min(), pl.col("p_moving").any(), pl.col("p_delivered").any(), pl.col("p_returned").any(),
         pl.col("p_return_day").min(), pl.col("COURIER").drop_nulls().first(), pl.col("p_return_awb").drop_nulls().first(),
         pl.col("p_return_courier").drop_nulls().first(),
-        # back only when every returned piece is
-        (pl.col("p_back").fill_null(False) | ~pl.col("p_returned")).all().and_(pl.col("p_returned").any()).alias("p_back"))
+        # back only when every returned piece is; null: the portal's return report does not have the return
+        pl.when(pl.col("p_returned").any() & ~(pl.col("p_returned") & pl.col("p_back").is_null()).any())
+          .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back"))
 
 
 def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -217,6 +218,16 @@ def judge(x: pl.DataFrame, now: datetime, *, erp_ok: set[str], followed: set[str
                .when(col("STATE") == NOT_DELIVERED).then(pl.coalesce(col("p_picked"), packed))
                .when(col("STATE").is_in([NOT_PICKED, NO_VIDEO])).then(packed).otherwise(day))
     return x.with_columns(since.alias("SINCE")).with_columns(ago(col("SINCE")).alias("DAYS"))
+
+
+def returns_told(judged: pl.DataFrame, unread: set[str]) -> pl.DataFrame:
+    """A return is called stuck only where the portal can say "delivered back" and does not: Flipkart's and AJIO's return report has it, and
+    Myntra's delivered returns were read (unread: "MYNTRA", "MYNTRA EXIM"). Else it is not judged. A channel with no portal, and a parcel that
+    turned round while the portal still has it on its way out (LEG "out"): the courier's word."""
+    exim = pl.col("CHANNEL").str.to_uppercase().str.starts_with("MYNTRA EXIM")
+    blind = ((pl.col("PORTAL").is_in(["FLIPKART", "AJIO"]) & (pl.col("LEG") == "back") & pl.col("p_back").is_null())
+             | ((pl.col("PORTAL") == "MYNTRA") & pl.when(exim).then(pl.lit("MYNTRA EXIM" in unread)).otherwise(pl.lit("MYNTRA" in unread))))
+    return judged.with_columns(pl.when((pl.col("STATE") == NOT_BACK) & blind).then(pl.lit(NOT_JUDGED)).otherwise(pl.col("STATE")).alias("STATE"))
 
 
 def lost_rows(lost: pl.DataFrame, today: date, left_out: set[tuple[str, str]]) -> pl.DataFrame:

@@ -42,7 +42,7 @@ def silent(kind=couriers.MOVING, days=6, **more):
     return Word(kind, ago(30), ago(days), courier="EKART", text="Received at Hub", **more)
 
 
-def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=()):
+def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=(), home=None):
     """words: what the courier says of each AWB; one word for all of them; None: no courier knows any."""
     def ask(rows):
         if asked is not None:
@@ -52,11 +52,11 @@ def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=N
     judged, parts = pipeline.build(
         steps.oms_parcels(lines, {}), pl.DataFrame(list(portal), schema=steps.PORTAL_SCHEMA), NOW, ago(60), notes if notes is not None else [],
         labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {}, ask=ask,
-        orders=set(orders))
+        orders=set(orders), home=home)
     return dict(judged.select("ORDER", "STATE").iter_rows()), steps.finish(parts, None, TODAY)
 
 
-BACK22 = {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(22)}
+BACK22 = {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(22), "p_back": False}
 
 
 @pytest.mark.parametrize("status, more, grn, word, state", [
@@ -85,8 +85,8 @@ BACK22 = {"p_picked": ago(30), "p_returned": True, "p_return_day": ago(22)}
     ("Shipped", {"p_picked": ago(30)}, (), silent(couriers.TURNED, 25, turned=ago(25)), steps.NOT_BACK),
     ("Shipped", {"p_picked": ago(30)}, (), silent(couriers.TURNED, 15, turned=ago(15)), steps.ON_TIME),
     ("CANCELLED", {"p_cancelled": True}, (), None, steps.CANCELLED),
-    # cancelled after the courier took it: it has to come back
-    ("F", {"p_cancelled": True, "p_picked": ago(39)}, (), silent(), steps.NOT_BACK),
+    # the portal's return report does not have it: whether it is back is not known
+    ("RETURNED", {**BACK22, "p_back": None}, (), silent(), steps.NOT_JUDGED),
     ("APPROVED", {}, (), NEVER, steps.NOT_PICKED),
     ("APPROVED", {}, (), Word(couriers.WAITING, ago(1), ago(1)), steps.ON_TIME),
     ("APPROVED", {}, (), Word(couriers.WAITING, ago(4), TODAY, coming=True), steps.ON_TIME),
@@ -227,6 +227,51 @@ def test_no_video_is_listed_unless_vms_itself_is_incomplete():
     assert steps.NO_VIDEO not in judge(lines, portal, labels=labels, scans=None)[0].values()
 
 
+def test_a_myntra_return_is_stuck_only_when_myntra_does_not_call_it_delivered_back():
+    """Ekart's last scan of a Myntra return is at its own hub, days before Myntra hands it to us."""
+    lines = [line(o, "Return Init", 40, f"MYSP000000000{i}", channel=c) for i, (o, c) in enumerate((
+        ("HOME", "Myntra MAIN"), ("OPEN", "Myntra MAIN"), ("CANCELLED", "Myntra MAIN"), ("EXIM", "Myntra EXIM")))]
+    # Myntra's orders report shows F for a parcel cancelled after the courier took it: it has to come back
+    portal = [seen("CANCELLED", "F", 40, "MYSP0000000002", "MYNTRA", "MAIN", p_cancelled=True, p_picked=ago(39)),
+              *[seen(o, "C", 40, f"MYSP000000000{i}", "MYNTRA", a, **{**BACK22, "p_back": None}) for i, o, a in ((0, "HOME", "MAIN"), (1, "OPEN", "MAIN"), (3, "EXIM", "EXIM"))]]
+    got, _ = judge(lines, portal, words=silent(), home={"MYNTRA": {"MYSP0000000000"}, "MYNTRA EXIM": None})
+    assert got == {"HOME": steps.FINISHED, "OPEN": steps.NOT_BACK, "CANCELLED": steps.NOT_BACK, "EXIM": steps.NOT_JUDGED}
+    got, _ = judge(lines, portal, words=silent(), home={"MYNTRA": None, "MYNTRA EXIM": set()})
+    assert got == {"HOME": steps.NOT_JUDGED, "OPEN": steps.NOT_JUDGED, "CANCELLED": steps.NOT_JUDGED, "EXIM": steps.NOT_BACK}
+
+
+def test_ajio_calls_a_return_delivered_in_its_own_columns_while_the_couriers_column_lags():
+    when = "Tue Dec 01 10:00:00 IST 2026"
+    n = 5
+    orders = pl.DataFrame({"FWD Seller Order NO": [f"5{i}" for i in range(n)], "Cust Order No": [f"FN{i}" for i in range(n)], "FWD AWB": [f"8{i}" for i in range(n)],
+                           "Seller SKU": ["S"] * n, "Order Qty": ["1"] * n, "Cust Order Date": [when] * n, "Pickup Timestamp": [when] * n, "Status": ["Delivered"] * n})
+    rtv = pl.DataFrame({"Cust Order No": [f"FN{i}" for i in range(n)], "Seller SKU": ["S"] * n, "Return Created Date": [when] * n, "Return AWB No": [f"R{i}" for i in range(n)],
+                        "Return Status": ["RETURN_DELIVERED", "RETURN_PROCESSED", "RETURN_CREATED", None, "RETURN_PROCESSED"],
+                        "3PL Delivery Status": ["Return Intransit", None, None, "Return Intransit", "Shipment Pickup Cancelled"],
+                        "Return Delivered Date": [when, None, None, None, when]})
+    assert sources.ajio_lines(orders, rtv)["p_back"].to_list() == [True, True, False, False, True]
+
+
+def test_the_returns_myntra_calls_delivered_are_read_group_by_group(monkeypatch, tmp_path):
+    from edots.workings.return_recon import pipeline as rr, sources as rs
+    from edots.workings.return_recon.recon import Return
+
+    class File:
+        meta = {"modifiedTime": f"{datetime.now().astimezone().astimezone().isoformat()}"}
+
+        def download(self, path):
+            return path
+    monkeypatch.setattr(rr, "spf_master", lambda name: File())
+    monkeypatch.setattr(rs, "myntra", lambda path: [Return("Myntra MAIN", order="1", forward_awb="MYSP1", return_awb="mysr1"), Return("Myntra DBCC", order="2", forward_awb="MYSP2")])
+
+    def down(today):
+        raise RuntimeError("no Returns report")
+    monkeypatch.setattr(rs, "myntra_exim", down)
+    notes = []
+    assert sources.myntra_home(TODAY, tmp_path, notes) == {"MYNTRA": {"MYSP1", "MYSR1", "MYSP2"}, "MYNTRA EXIM": None}
+    assert len(notes) == 1 and notes[0].startswith("Myntra Exim: its delivered returns were not read")
+
+
 def test_a_return_booked_in_by_its_order_id_alone_is_back():
     """The GRN line has no AWB, only an item id with the order in it (the ERP's Flipkart and AJIO lines)."""
     orders = {order_of_item("BIN-OD100000000000000100-1"), order_of_item("NAN-FN0123456789-1")}
@@ -297,7 +342,7 @@ def test_flipkarts_returns_report_says_what_is_back_and_what_was_called_off(monk
                            "return_status": ["completed", "cancelled", "init"], "reverse_logistics_tracking_id": ["RTr:R1", "RTr:R2", "RTr:R3"]})
     monkeypatch.setattr("edots.workings.core.tables.read_excel_text", lambda path, sheet: report)
     orders = pl.DataFrame({"fulfilment_type": ["NON_FBF"] * 3, "order_id": [f"OD{n}00000000000000000" for n in (111, 222, 333)], "delivery_tracking_id": ["A", "B", "C"],
-                           "sku": ["S"] * 3, "quantity": ["1"] * 3, "order_date": ["2026-12-01 10:00:00"] * 3, "order_item_status": ["RETURNED"] * 3,
+                           "sku": ['"""SKU:S"""'] * 3, "quantity": ["1"] * 3, "order_date": ["2026-12-01 10:00:00"] * 3, "order_item_status": ["RETURNED"] * 3,
                            "dispatched_date": ["2026-12-02 10:00:00"] * 3, "order_return_approval_date": ["2026-12-09 10:00:00"] * 3})
     got = sources.flipkart_lines(orders, sources.flipkart_returns(["one file"]))
     assert got.select("p_returned", "p_delivered", "p_back", "p_return_awb").rows() == [
@@ -339,6 +384,7 @@ def test_the_whole_run(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "order_lines", lambda client, days: (lines, {}))
     monkeypatch.setattr(pipeline, "agent_folder", lambda *a, **k: folder)
     monkeypatch.setattr(pipeline, "output_dir", lambda bot: tmp_path / "out")
+    monkeypatch.setattr(sources, "myntra_home", lambda *a: {"MYNTRA": None, "MYNTRA EXIM": None})
     for name in ("myntra", "ajio", "flipkart", "erp_data", "vms_scans", "myntra_numbers"):
         monkeypatch.setattr(sources, name, fail)
     monkeypatch.setattr(couriers, "track_all", fail)
