@@ -32,11 +32,15 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   cancelled order stays cancelled.
 * **OUR STATUS**: RECEIVED by the warehouse's GRN lines (`ERP TO OMSGURU RETURN.xlsx`: the order, or for Myntra and Flipkart the AWB the piece came
   back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when a source that would know says so: the SPF master, or the GRN lines for a
-  piece that came back since their first day (August 2026). It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
+  piece that came back since their first day (August 2026). The lines carry the portal's order id in ITEM ID when they have no other (checked
+  25 Dec 2026: right on every Flipkart and Meesho line that has both). A piece booked with no id at all could be any return of its SKU of that day's courier
+  batch: a return it could be is NOT KNOWN, no claim (`return_recon.recon`, the same rule there); one with a ticket keeps NOT RECEIVED. It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
   SPF masters): over `RETURN_RECON_GRACE_DAYS` (3) days ago, as in `return-recon`, so both say the same. No such day known: 45 days after the
   return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
+* **NET RECEIVED of AJIO** is what AJIO cleared; an invoice posted and not paid yet stands in the SUMMARY's INVOICED BY AJIO, NOT PAID YET, and its order is
+  NOT DUE YET and PENDING (`docs/bots/business-report.md`).
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
 * **PRODUCT COST, PROFIT / LOSS**: net received less the MasterSheet's cost (of today) of a piece that is gone: delivered, not received, not picked up. A
   piece that is back costs nothing. An order whose money is not final is PENDING, one without a cost COST NOT KNOWN; neither is in the totals

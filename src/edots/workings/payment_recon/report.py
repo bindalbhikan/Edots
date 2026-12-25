@@ -175,7 +175,7 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     if rec.left_out:
         notes.append(f"{rec.left_out:,} lines left out, payment not known ({recon.month_text(rec.left_out_months)})")
     if rec.coupon > TOLERANCE_NOTE:
-        notes.append(f"₹{rec.coupon:,.0f} of coupons / offers (final amount less what customers paid): not short")
+        notes.append(f"₹{rec.coupon:,.0f} of the final amount is mostly the delivery charge customers paid, which Myntra does not settle: not short")
     if rec.no_value:
         notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value)")
     if rec.no_estimate:

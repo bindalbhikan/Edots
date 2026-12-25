@@ -49,9 +49,9 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
   );
 }
 
-/** How the orders of Myntra left: in time, late by us, or late by the courier (the working myntra-tat). */
+/** How the orders of Myntra left: in time, packed late by us, or picked up on a later day (the working myntra-tat). */
 export const MyntraCouriers = ({ t }: { t: MyntraTat }) => (
-  <Group title="Did they leave in time?" sub={`Orders of ${day(t.from)} to ${day(t.to)}`} end={<Fresh at={t.published_at} />}>
+  <Group title="Did they leave in time?" sub={`Orders of ${day(t.from)} to ${day(t.to)}. In time: packed by Myntra's cut-off and picked up on that day`} end={<Fresh at={t.published_at} />}>
     <Facts label="Myntra orders that left in time, in short" across={3} of={[
       { label: 'Left late', value: percent(rate(t.late, t.orders)), note: `${num(t.late)} of ${plural(t.orders, 'order')}` },
       { label: 'Packed late by us', value: num(t.ours) },
@@ -64,14 +64,16 @@ export const MyntraCouriers = ({ t }: { t: MyntraTat }) => (
     </Block> : null}
   </Group>
 );
-/** The same for Flipkart (the working flipkart-tat): it knows the parcels that still wait, not who was late. */
+/** The same for Flipkart (the working flipkart-tat), with the parcels that still wait. */
 export const FlipkartPickups = ({ t }: { t: FlipkartTat }) => (
-  <Group title="Did they leave in time?" sub={`As of ${when(t.at)}`} end={<Fresh at={t.published_at || t.at} />}>
+  <Group title="Did they leave in time?" sub={t.from && t.to ? `Orders due from ${day(t.from)} to ${day(t.to)}` : `As of ${when(t.at)}`} end={<Fresh at={t.published_at || t.at} />}>
     <Facts label="Flipkart orders that left in time, in short" of={[
-      { label: 'Left in time', value: percent(t.tat_pct), note: `Of ${plural(t.orders, 'order')}` },
+      // an older count held Ekart's first scan to 4 PM sharp, over every order since October: not shown as if it said this
+      t.from ? { label: 'Left on their due day', value: percent(t.tat_pct), note: `${num(t.left)} of ${plural(t.orders - (t.no_time ?? 0), 'order')}${t.no_time ? `. For ${num(t.no_time)} more the courier gave no time` : ''}` }
+        : { label: 'Left on their due day', value: '—', note: 'Known from the next run' },
+      ...(t.from ? [{ label: 'Left on a later day', value: num((t.ours ?? 0) + (t.courier ?? 0)), note: `${num(t.ours)} packed late by us, ${num(t.courier)} picked up late` }] : []),
       { label: 'Past their pickup time', value: num(t.waiting), note: 'Ask the courier for the pickup' },
-      { label: 'Not processed', value: num(t.not_processed), note: 'Pack them first' },
-      { label: 'Could not be looked up', value: num(t.failed) },
+      { label: 'Not processed', value: num(t.not_processed), note: t.failed ? `Pack them first. ${num(t.failed)} could not be looked up` : 'Pack them first' },
     ]} />
   </Group>
 );

@@ -15,6 +15,8 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
   if (n.ajio_spf?.errors?.length) add('bad', 'ajio-paused', 'AJIO claims are paused', `The last run raised no ticket, because ${n.ajio_spf.errors.length === 1 ? 'one of its sources' : `${num(n.ajio_spf.errors.length)} of its sources`} could not be read.`, '/ajio/claims');
 
   const scan = n.vms?.days?.at(-1), [orders, seen] = scan ? vmsTotals(scan.codes) : [0, 0];
+  const none = (n.vms?.days || []).slice(-8, -1).filter((d) => { const [o, v] = vmsTotals(d.codes); return o >= 20 && v / o < 0.05; });
+  if (none.length) add('bad', 'vms-days', `No packing videos on ${list(none.map((d) => day(d.date)))}`, `VMS has none, or nearly none, of the ${num(none.reduce((a, d) => a + vmsTotals(d.codes)[0], 0))} Myntra orders packed for ${none.length === 1 ? 'that day' : 'those days'}. Ask the warehouse if they were recorded.`, '/myntra/videos');
   if (scan && orders >= 20 && !seen) add('bad', 'vms', `No packing video on ${day(scan.date)}`, `Not one of ${num(orders)} Myntra orders was scanned. Without a video a wrong return is hard to dispute.`, '/myntra/videos');
   else if (scan && orders >= 20 && share(seen, orders) < 80) add('look', 'vms', `${num(orders - seen)} orders without a packing video`, `Only ${percent(share(seen, orders))} of the Myntra orders of ${day(scan.date)} have one.`, '/myntra/videos');
 

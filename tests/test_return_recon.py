@@ -50,6 +50,43 @@ def test_status_of_a_return_with_no_grn():
     assert matched([ret(received=True)]) == [(recon.RECEIVED, 0)]
 
 
+def test_the_erps_item_id_holds_the_order_where_its_order_cell_is_empty():
+    ids = {"BIN-OD100000000000000100-1": "OD1000000000000001", "BIN-OD100000000000000100@2-1": "OD1000000000000001", "NAN-FN0123456789-1": "FN0123456789",
+           "1000001-1000002-1000003-2": "100000110000021000003", "100000000000000001_1": "100000000000000001", "Ex-100000000000000001_2": "100000000000000001",
+           "406-1000000-1000001-2": "406-1000000-1000001", "DSBYTOPS100000001": "", "": "", None: ""}
+    assert {k: recon.order_of_item(k) for k in ids} == ids
+    reg = Register()
+    reg.add(("SF1",), "", "KS-1-M", 1, OLD, "BIN-OD100000000000000100-1")           # OMSGuru did not find it: no ORDER ID, the courier's own AWB
+    one = ret()
+    recon.match([one], reg, TODAY, 3)
+    assert (one.status, one.booked) == (recon.RECEIVED, OLD) and not reg.no_id
+
+
+def test_a_piece_booked_with_no_id_makes_one_return_of_its_batch_a_question_not_a_loss():
+    def seen(*returns, batch=OLD):
+        reg = Register()
+        reg.add((), "", "KS-1-M", 1, OLD + timedelta(days=2), batch=batch)
+        recon.match(list(returns), reg, TODAY, 3)
+        for r in returns:
+            r.status = recon.OMS_ONLY if r.kind == "omsguru" else r.status
+        n = recon.without_id(list(returns), reg)
+        return n, [(r.status, r.missing) for r in returns]
+    assert seen(ret(), ret(return_id="R2")) == (1, [(recon.CHECK, 1), (recon.MISSING, 1)])          # it answers one return only
+    assert seen(ret(sku="FSH-KS-1-L")) == seen(ret(), batch=OLD - timedelta(days=9)) == (0, [(recon.MISSING, 1)])
+    assert seen(ret(), batch=None) == (1, [(recon.CHECK, 1)])                                        # no batch day: booked within the days a GRN takes
+    assert seen(ret(ticket="77")) == (0, [(recon.MISSING, 1)])                                       # its claim is at the portal
+    # what OMSGuru received is that piece: nothing is left to book in the ERP, nor for another return
+    assert seen(ret(), ret(return_id="R2", kind="omsguru")) == (0, [(recon.MISSING, 1), (recon.RECEIVED, 0)])
+
+
+def test_the_grn_lines_prove_nothing_in_days_when_many_pieces_were_booked_with_no_id():
+    reg = Register()
+    for day, bare in ((OLD, 2), (TODAY, 1)):
+        reg.add((), "", "KS-1-M", bare, day)
+        reg.add(("A",), "", "KS-1-M", 5, day)
+    assert reg.unsure(OLD) and not reg.unsure(TODAY)
+
+
 def test_a_value_that_is_not_known_is_not_zero_and_covers_the_missing_pieces_only():
     rows = [ret(qty=2, value=1000.0), ret(return_id="R2", return_awb="AWB2", sku="FSH-KS-2-M", value=None, ticket="77")]
     matched(rows, (("AWB1",), "", "KS-1-M", 1, OLD))
@@ -163,6 +200,12 @@ def test_the_message_names_a_portal_left_out_and_never_gives_it_a_zero():
     matched(rows)
     text = "\n".join(p for p in pipeline.message(recon.summary(rows, TODAY), rows, ["AJIO left out today: old file"], TODAY) if isinstance(p, str))
     assert "AJIO left out today" in text and "AJIO  " not in text and "1 pieces missing, sale value not known" in text
+
+
+def test_the_batch_day_is_read_from_the_erps_remark():
+    days = {"FL AJIO MEESHO RTN 19-12-2026": D(2026, 12, 19), "MYNTRA TLPL RTN - 21-07-26": D(2026, 7, 21), "CANCLE 16-10-2026 NEW BARCODE": D(2026, 10, 16),
+            "RTO 41-12-2026": None, "WRONG RTN": None}
+    assert {k: sources.batch_day(k) for k in days} == days
 
 
 def test_the_register_needs_its_columns(tmp_path):

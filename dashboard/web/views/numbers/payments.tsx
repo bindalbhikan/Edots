@@ -33,7 +33,7 @@ export function MoneyPage({ of, fees, due }: { of: Recon[]; fees: Fees[]; due: C
       </Block>
       {fees.length ? <Block title="Fees they charged" sub="On paid orders, against the rate your calculator had on the order's day">
         <Table label="Fees by portal"><thead><tr><th>Portal</th><th className="n">Orders checked</th><th className="n">Charged more</th><th className="n">Amount</th></tr></thead>
-          <tbody>{fees.map((f) => <tr key={f.portal}><td><Link href={at(f.portal)}><strong>{NAMES[f.portal] || f.portal}</strong></Link>{f.judged ? null : <span className="quiet">, no rate in any calculator</span>}</td><td className="n">{f.judged ? num(f.checked) : '—'}</td><td className="n">{f.judged ? num(f.over.count) : '—'}</td><td className="n">{f.judged ? rupees(f.over.amount) : '—'}</td></tr>)}</tbody></Table>
+          <tbody>{fees.map((f) => <tr key={f.portal}><td><Link href={at(f.portal)}><strong>{NAMES[f.portal] || f.portal}</strong></Link>{f.judged ? null : <span className="quiet">, no rate in any calculator</span>}</td><td className="n">{f.judged && f.checked ? num(f.checked) : '—'}</td><td className="n">{f.judged ? num(f.over.count) : '—'}</td><td className="n">{f.judged ? rupees(f.over.amount) : '—'}</td></tr>)}</tbody></Table>
       </Block> : null}
     </>
   );
@@ -108,9 +108,9 @@ function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
           <Table className="wraps" label="What was found"><thead><tr><th>Finding</th><th className="n">Orders</th><th className="n">Amount</th><th>What to do</th></tr></thead>
             <tbody>{r.problems.length ? r.problems.map((p) => <tr key={p.name}><td>{p.name}</td><td className="n">{num(p.count)}</td><td className="n">{money(p)}</td><td className="quiet">{p.todo}</td></tr>) : <None of={4}>Nothing was found.</None>}</tbody></Table>
         </Block>
-        <Block w={6} title="By order month" sub="Only orders whose payment is due">
-          <Table label="By order month"><thead><tr><th>Month</th><th className="n">Should get</th><th className="n">Received</th><th className="n">To claim</th>{r.window ? <th className="n">Too late</th> : null}</tr></thead>
-            <tbody>{r.months.length ? r.months.map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{rupees(m.should)}</td><td className="n">{rupees(m.received)}</td><td className="n">{rupees(m.claim)}</td>{r.window ? <td className="n">{rupees(m.late)}</td> : null}</tr>) : <None of={r.window ? 5 : 4}>No month yet.</None>}</tbody></Table>
+        <Block w={6} title="By order month" sub="Only orders whose payment is due. A dash: none of the month is due or known yet">
+          <Table label="By order month"><thead><tr><th>Month</th><th className="n">Should get</th><th className="n">Received</th><th className="n">To claim</th>{r.window ? <th className="n">Too late</th> : null}<th className="n">Orders not due</th></tr></thead>
+            <tbody>{r.months.length ? r.months.map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{rupees(m.should)}</td><td className="n">{rupees(m.received)}</td><td className="n">{rupees(m.claim)}</td>{r.window ? <td className="n">{rupees(m.late)}</td> : null}<td className="n">{num(m.not_due)}</td></tr>) : <None of={r.window ? 6 : 5}>No month yet.</None>}</tbody></Table>
         </Block>
       </Row>
       <Block title={daily ? 'Orders to claim, last date not known' : 'Orders to claim'} sub={daily ? 'From the monthly reconciliation' : r.claim.count > r.orders.length ? `The ${num(r.orders.length)} with the largest known amounts. The claim file has every order with a known amount.` : r.window ? 'The nearest last date first' : 'The largest amount first'}

@@ -114,6 +114,12 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   ledger's own row in the cash table; the monthly-file figures fill only the months it does not reach. Against the files'
   own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
   Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
+* **AJIO: an invoice posted is not an invoice paid** (25 Dec 2026). AJIO posts a G4 when it takes the invoice and pays it about 40 days later:
+  only then the line has a CLEARINGDOCUMENTDATE. INVOICE PAID, CREDIT NOTE DEBIT, NET SETTLEMENT and PAYMENT DATE are filled only when every G4 of
+  the invoice is cleared; the rest stands in INVOICE TO COME / CREDIT NOTE TO COME, on the PAYMENT sheet as "Invoiced, Not Paid Yet" and in the
+  INPUT LOG. Until then a posted invoice counted as money received.
+  A saved ledger does not learn of a later clearing: `portal_monthly.ajio_ledger_again` reads the statement of every month that still has an open G4
+  from SRM again (needs `SRM_USERNAME` / `SRM_PASSWORD`), and keeps the saved file when the new one lacks a line of it.
 * **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
   the G4 of its INVOICE REFERENCE NUMBER. A G4 is shared among its invoice's lines by invoice value, or by sale value when
   a line of the invoice has no invoice value (0 in the order report), so that line still gets its part and the others do
@@ -212,7 +218,7 @@ never stops the report.
   (Myntra: what the customer paid, RAW DATA's CUSTOMER PAID from the payment file's customer_paid_amt (the final amount
   when not known), less commission, forward logistics, TCS + TDS and OTHER FWD CHARGES (the payment file's
   fwdAdditionalCharges: royalty, marketing; 21 Dec 2026, MAIN account): Myntra settles on it, and the gap to the final amount
-  (coupons, offers) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
+  (mostly the delivery charge the customer paid, which Myntra does not settle) is no short payment, its total is on the Telegram line; Flipkart: the item's settlement before any
   refund or reverse shipping, as Flipkart's SALE VALUE is no settlement base; AJIO: the invoice value less the 0.1 % TDS
   its G4 keeps). Customer Return / RTO = 0 less what the portal keeps on the line (Myntra: forward + return logistics only, below;
   Flipkart: its marketplace fee, which already holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS; AJIO: the
@@ -241,6 +247,10 @@ never stops the report.
   the bank first; these lines are kept out of the claim file. Needs the delivery day, so Myntra and Flipkart only.
 * **Received too much**: Return money not taken back yet (a return whose sale was paid and nothing deducted) and Received more than due (over
   Rs 50; not when an SPF claim paid it). Nothing to claim; the portal may still deduct it.
+* **A month with nothing due is empty, never 0** (25 Dec 2026): SHOULD GET, RECEIVED, TO CLAIM and the rest of an order month none of whose
+  orders is due yet are empty in the SUMMARY and a dash on the dashboard, beside the number of orders not due.
+* **Debited, item not received** shows on the dashboard the sale money taken back (25 Dec 2026); before, it was the paise the return itself was short by.
+  It is no line of the claim file: the SPF bots claim it.
 * **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
   Debited, item not received (money taken back, the item known not back, no SPF claim paid, return over 45 days old: Myntra
   from the MYNTRA SPF MASTER's FINAL RETURN STATUS; AJIO from AJIO MASTER (SPF CLAIMS) by the AJIO SPF bot's own rules,

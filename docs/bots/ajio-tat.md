@@ -51,7 +51,10 @@
   Over / Due, order time, RTS, deadline) is in the attached `AJIO_pickup_pending_*.xlsx`.
 * Dashboard (`ajio_tat`): the last 45 order days without cancelled orders, the month by courier, and every parcel that waits.
   Each day counts `correct`, `not_correct`, `pending` and, of the not correct ones, `ours` (packed late by us, the scorecard's
-  rule); the rest is the courier's late pickup. What is left up to `orders` was picked up without a known time.
+  rule); the rest is the courier's late pickup. What is left up to `orders` was picked up without a known time (`no_time`). `same_day` (25 Dec 2026): picked
+  up on the due day at any hour. AJIO's time is 12:00 / 12:30 and the couriers come after it, so the page shows both.
+* **Never packed and cancelled** (OMSGuru Return Init / cancelled, no ready to ship, no pickup): Process and Pickup Status are Cancelled (25 Dec 2026); before,
+  such an order stayed Not Processed for good.
 * **Pickup tickets** (on by default, `AJIO_PICKUP_TICKETS`): ONE AJIO "pickup not done" ticket per
   courier (since 27 Oct 2026; 23-26 Oct it was one per order, 317 tickets), every order of that
   courier's pickup pending list (Over and Due alike; `TICKET_ONLY_OVER=1` goes back to orders

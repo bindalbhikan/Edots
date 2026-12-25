@@ -32,6 +32,7 @@ export function ReturnReconPage({ recon }: { recon: ReturnRecon }) {
         <Table className="wraps" label="Returns by portal"><thead><tr><th>Portal</th><th className="n">Delivered back</th><th className="n">Received</th><th className="n">Not received</th><th className="n">Value</th><th className="n">No claim yet</th><th className="n">Book in ERP</th><th className="n">To check</th><th className="n">Just arrived</th></tr></thead>
           <tbody>{portals.map((p) => <tr key={p.portal}><td>{calm(p.portal)}</td><td className="n">{num(p.delivered)}</td><td className="n">{num(p.received)}</td><td className="n"><strong>{num(p.missing)}</strong></td><td className="n">{rupees(p.value)}{some(p) ? '*' : ''}</td><td className="n">{num(p.missing - p.claimed)}</td><td className="n">{num(p.oms_only)}</td><td className="n">{num(p.check)}</td><td className="n">{num(p.waiting)}</td></tr>)}
             {recon.failed.map((name) => <tr key={name}><td>{calm(name)}, not read today</td>{Array.from({ length: 8 }, (_, i) => <td key={i} className="n">—</td>)}</tr>)}</tbody></Table>
+        {portals.some((p) => p.check) ? <p className="under">To check: not proven missing. The warehouse booked pieces without an order number that could be these, or a source is missing. Look in the warehouse before a claim.</p> : null}
         {portals.some(some) ? <p className="under">* The sale value of some pieces is not known. It is missing here.</p> : null}
       </Block>
       <Row>

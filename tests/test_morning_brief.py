@@ -24,6 +24,8 @@ def day(monkeypatch):
     monkeypatch.setattr(m, "oms_counts", lambda days: ({"Ajio": {yesterday: 10, before: 40}}, {"Ajio": {yesterday: 1, before: 0}}))
     for name in ("fbf_source", "sjit_source"):
         monkeypatch.setattr(m, name, lambda *a, **k: (_ for _ in ()).throw(RuntimeError("off")))
+    from edots.workings.portals import slikk
+    monkeypatch.setattr(slikk, "units_by_day", lambda days: dict(zip(days, (4, 30))))
     monkeypatch.setattr(m, "still_failed", lambda since: ["Sale"])
     monkeypatch.setattr(m, "comment", lambda t: "Look at Ajio.")
     monkeypatch.setattr(m.whatsapp, "send", lambda t: None)
@@ -37,6 +39,7 @@ def test_unread_is_named_and_never_zero(day, monkeypatch):
     assert m.run(Namespace(day=None, no_comment=False, no_telegram=False)) == 0
     assert day["brief"]["due"] is None and day["brief"]["failed"] == ["Sale"]
     assert day["brief"]["drops"] == ["Ajio: down 75% (40 → 10)"]
+    assert {r["channel"]: (r["before"], r["sold"]) for r in day["brief"]["rows"]}["SLIKK"] == (4, 30)     # as in the sale report
     assert "Due today, not ready" not in day["text"] and "Orders due today not read" in day["text"]
 
 

@@ -219,19 +219,24 @@ def fetch_oms(start: datetime, end: datetime, skip_channel_orders: set[str], ext
     log.info("Listing AJIO orders %s -> %s (channels %s)", start, end, channels)
     o, hist, errors = client.fetch_window(start, end, channels, warehouse_ids(), skip_channel_orders)
     if extra:
-        terms, ids = seller_orders(list(extra)), []
-        for wh in warehouse_ids() or list(client.warehouses()) or [None]:
-            if wh:
-                client.set_warehouse(wh)
-            for t in terms:
-                ids += [i for i in client.search(t, "order") if i not in ids]
-        log.info("--orders: %d numbers, %d OMSGuru orders found", len(extra), len(ids))
-        o2, h2, e2 = client.fetch_orders(ids)
-        o, hist, errors = pl.concat([o, o2], how="vertical_relaxed"), pl.concat([hist, h2], how="vertical_relaxed"), errors + e2
+        o, hist, errors = more_orders(client, seller_orders(list(extra)), o, hist, errors)
     log.info("%d AJIO order lines fetched", o.height)
     hist = hist.with_columns(pl.col("Timestamp").cast(pl.Utf8).str.strip_chars()
                              .str.to_datetime("%B %d, %Y %I:%M:%S %p", strict=False, time_unit="us").alias("ts"))
     return o, hist, errors
+
+
+def more_orders(client, numbers: list[str], o: pl.DataFrame, hist: pl.DataFrame, errors: list[str]) -> tuple:
+    """fetch_window's (orders, history, errors) with these order numbers read too, whatever their date."""
+    ids: list[str] = []
+    for wh in warehouse_ids() or list(client.warehouses()) or [None]:
+        if wh:
+            client.set_warehouse(wh)
+        for t in numbers:
+            ids += [i for i in client.search(t, "order") if i not in ids]
+    log.info("%d order numbers from before the window, %d OMSGuru orders found", len(numbers), len(ids))
+    o2, h2, e2 = client.fetch_orders(ids)
+    return pl.concat([o, o2], how="vertical_relaxed"), pl.concat([hist, h2], how="vertical_relaxed"), errors + e2
 
 
 def oms_window(args) -> tuple[datetime, datetime]:
@@ -281,15 +286,16 @@ def awbs_to_track(o: pl.DataFrame, old_status: pl.DataFrame) -> pl.DataFrame:
                  .unique("AWB", keep="first", maintain_order=True))
 
 
-def open_before(old_status: pl.DataFrame, start: datetime) -> list[str]:
+def open_before(old_status: pl.DataFrame, start: datetime, unpacked: bool = False) -> list[str]:
     """The master's orders still waiting for pickup, ordered in the last TRACK_DAYS (15) days but before the OMSGuru
     window: read from OMSGuru again each run (owner, 25 Nov 2026), so an order cancelled after it was packed (Cancel
-    Init, Cancelled Return Received) leaves pickup pending instead of getting pickup tickets. At most
-    TAT_OPEN_RECHECK_CAP (300), oldest left out first."""
+    Init, Cancelled Return Received) leaves pickup pending instead of getting pickup tickets. unpacked: those not processed
+    yet as well, which would stay Not Processed for good. At most TAT_OPEN_RECHECK_CAP (300), oldest left out first."""
     if not old_status.height or "Pickup Status" not in old_status.columns:
         return []
     since = _today() - timedelta(days=num("TRACK_DAYS", 15))
-    ids = (old_status.filter(awaiting_pickup() & (pl.col("Order Time") >= since).fill_null(False)
+    still = awaiting_pickup() | (pl.lit(unpacked) & ((pl.col("Process Status") == "Not Processed") & (pl.col("Pickup Status") != "Cancelled")).fill_null(False))
+    ids = (old_status.filter(still & (pl.col("Order Time") >= since).fill_null(False)
                              & (pl.col("Order Time") < start).fill_null(False) & pl.col("Order ID").is_not_null())
                      .sort("Order Time", descending=True)["Order ID"].cast(pl.Utf8).str.strip_chars().to_list())
     ids = [i for i in dict.fromkeys(ids) if i and i.lower() not in ("nan", "none")][:int(num("TAT_OPEN_RECHECK_CAP", 300))]
@@ -836,7 +842,8 @@ def courier_scorecard(df: pl.DataFrame, now: datetime | None = None) -> str:
 def dashboard_data(df: pl.DataFrame) -> dict:
     """Day-wise TAT for the last 45 order days, the month's courier table, and every AWB
     still waiting for pickup. `ours`: the NOT CORRECT ones packed late by us, the rest is the courier's pickup
-    (the same rule as courier_scorecard)."""
+    (the same rule as courier_scorecard). `same_day`: picked up on the due day, though most of them after AJIO's 12:00 / 12:30
+    (`correct` holds the pickup to that time); `no_time`: picked up, and the courier gave no time."""
     now = datetime.now()
     today = _today()
     live = (df.filter((pl.col("Pickup Status") != "Cancelled").fill_null(True))
@@ -850,6 +857,8 @@ def dashboard_data(df: pl.DataFrame) -> dict:
                   count("Process Status", "Not Processed").alias("not_processed"), picked.sum().alias("picked"),
                   over.sum().alias("pickup_overdue"), count("TAT Result", "CORRECT").alias("correct"),
                   count("TAT Result", "NOT CORRECT").alias("not_correct"), count("TAT Result", "PENDING").alias("pending"),
+                  (pl.col("Pickup Time").dt.truncate("1d") <= pl.col("Dispatch Deadline").dt.truncate("1d")).fill_null(False).sum().alias("same_day"),
+                  count("Pickup Status", "Picked (Time N/A)").alias("no_time"),
                   ((pl.col("TAT Result") == "NOT CORRECT").fill_null(False) & (pl.col("Process Status") != "On Time").fill_null(True)).sum().alias("ours"))
              .sort("_day"))
     days = [{"date": r["_day"].date(), **{k: int(v) for k, v in r.items() if k != "_day"}} for r in g.iter_rows(named=True)]

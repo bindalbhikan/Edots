@@ -172,7 +172,7 @@ export function numbers(now = Date.now()): Numbers {
     months: rows ? months.map((month, i) => ({ month, returns: part(0.1) + i * 40, received: Math.max(0, part(0.1) + i * 40 - i * i * 9 - 4), open: i * i * 8 })) : [] }; };
   const tat = daysBack(45).map((d, i) => {
     const orders = whole(i, 54, 168), ours = i < 24 ? Math.round(orders * pick(i + 3, 0.2, 0.7)) : 0, open = i === 44 ? Math.round(orders * 0.6) : i === 43 ? 9 : 0, rest = orders - ours - open, correct = Math.min(rest, whole(i + 7, 0, 5)), noTime = Math.min(rest - correct, whole(i + 9, 0, 6));
-    return { date: d, orders, on_time: orders - ours - (i === 44 ? open : 0), late: ours, not_processed: i === 44 ? open : 0, picked: orders - open, pickup_overdue: i > 41 ? 4 : 0, correct, not_correct: rest - correct - noTime + ours, pending: open, ours };
+    return { date: d, orders, on_time: orders - ours - (i === 44 ? open : 0), late: ours, not_processed: i === 44 ? open : 0, picked: orders - open, pickup_overdue: i > 41 ? 4 : 0, correct, not_correct: rest - correct - noTime + ours, pending: open, ours, same_day: correct + Math.round((rest - correct - noTime) * 0.94), no_time: noTime };
   });
   const recon = (portal: string, seed: number): Recon => {
     const orders = row(seed === 3 ? 7 : 180, (i) => ({ account: seed === 1 ? codes[i % 3] : '', order: `TEST-ORDER-${seed}${10_000 + i}`, sku: `KS-${1200 + i}-RED-M`, date: day(60 + i * 2), problem: i % 5 ? 'Not paid' : i % 2 ? 'Short paid' : 'Charged more than return fee', amount: Math.round(90_000 / (i + 90)), estimated: Boolean(i % 5), last: seed === 3 || i % 4 === 0 ? null : day(4 - (i % 7)) })), amount = orders.reduce((a, o) => a + o.amount, 0);
@@ -201,7 +201,7 @@ export function numbers(now = Date.now()): Numbers {
       due: [{ channel: 'FLIPKART', over: 4, today: 21 }, { channel: 'Myntra MAIN', over: 0, today: 12 }, { channel: 'Amazon SC', over: 2, today: 1 }], notes: [] },
     stock: { date: day(0), days: 14, cover: 3, out: 23, low: 17, lost: 31.4, styles_count: 44, published_at: iso(today + 10.6 * HOUR), styles: row(12, (i) => ({ style: `COORD-AE-${i + 1}-N${10 + i}`, per_day: Math.round(90 / (i + 2)) / 10, sizes: [{ size: 'M', stock: 0 }, { size: 'L', stock: i % 3 }, ...(i % 2 ? [{ size: 'XL', stock: 4 }] : [])] })) },
     myntra_tat: { from: day(8), to: day(2), orders: 1312, late: 118, ours: 37, couriers: [{ courier: 'ML', orders: 902, late: 61, ours: 20 }] },
-    flipkart_tat: { at: iso(now - 20 * HOUR), orders: 8120, tat_pct: 91.3, waiting: 27, not_processed: 6, failed: 0 },
+    flipkart_tat: { at: iso(now - 20 * HOUR), from: day(7), to: day(1), orders: 1420, left: 1391, no_time: 9, ours: 4, courier: 16, tat_pct: 98.6, waiting: 27, not_processed: 6, failed: 0 },
     listings: { at: iso(now - 26 * HOUR), listings: 41230, not_listed: 312, over: 4, capped: 11, failed: 90, failed_tab: 12, unmanaged: 5021, days: 7, channels: [{ channel: 'MEESHO', not_listed: 201 }] },
     labels: { at: iso(now - 20 * HOUR), since: day(2), printed: 610, cancelled: 3, not_rts: 8, no_label: 1 },
     deadstock: { date: day(20), days: 90, dead: 184, dead_units: 2210, slow: 96, slow_units: 5120 },
