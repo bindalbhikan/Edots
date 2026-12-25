@@ -44,7 +44,7 @@ uploaded with the master. While that file is not on Drive yet, the master's old 
 **SRM ledger types** (owner, 9 Dec 2026): AB contra (ledger adjustment), G4 sale, IC return, KG GST held against a
 sale (negative = released), KP payment received, ZK portal expenses. **G4 PAYMENT counts only cleared G4 lines**
 (CLEARINGDOCUMENTDATE, paid in a KP payout run): a G4 only posted is a sale not paid yet, and an older amount on the
-row is cleared. So FINAL RETURN STATUS "Payment Done" (G4 paid, no IC) means AJIO really paid: on 9 Dec 2026 it was
+row is cleared; a clearing date still to come (AJIO's next payout) is not paid yet (`paid_out`). So FINAL RETURN STATUS "Payment Done" (G4 paid, no IC) means AJIO really paid: on 9 Dec 2026 it was
 163 returns, not 340 (177 had a G4 posted, unpaid). IC REVERSE counts as soon as it is posted.
 **A return's own part of the G4** (25 Dec 2026, `own_payment`): one G4 pays an invoice of several items, and the items the customer kept are not
 in the master, so 186 returns also carried their sale. More than the item's value (Credit Note Value, else FWD B2B Invoice Amt) is cut to it.

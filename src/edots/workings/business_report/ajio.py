@@ -39,7 +39,7 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from datetime import datetime
+from datetime import date, datetime
 
 from .workbook import Report
 
@@ -268,14 +268,16 @@ def credit_notes(rtv: "pl.DataFrame") -> "pl.DataFrame":
                  .group_by("key").agg(note=pnum(pl.col("Credit Note Value")).fill_null(0).clip(lower_bound=0).sum()))
 
 
-def ledger(ledger_) -> "pl.DataFrame":
+def ledger(ledger_, today: "date | None" = None) -> "pl.DataFrame":
     """ledger_lines() in Polars: the ledger's lines once each; amt: money to us is positive; paid: the clearing date, whichever copy
-    of the line has it (an older file does not know yet that the line was cleared)."""
+    of the line has it (an older file does not know yet that the line was cleared). AJIO clears invoices for its next payout days
+    ahead (25 Dec 2026: 222 lines dated 28 Dec): a clearing date after today is no payment yet."""
     pl = _pl()
     lg, key = _frame(ledger_), ["DT", "REFERENCE", "DOCNO", "AMOUNT"]
     return (lg.with_columns(amt=-pnum(pl.col("AMOUNT")).fill_null(0),
                             paid=pl.col("CLEARINGDOCUMENTDATE").str.strip_chars().str.to_datetime("%d.%m.%Y", strict=False, time_unit="us"))
-              .with_columns(paid=pl.col("paid").max().over(key)).unique(key, keep="first", maintain_order=True))
+              .with_columns(paid=pl.col("paid").max().over(key)).unique(key, keep="first", maintain_order=True)
+              .with_columns(paid=pl.when(pl.col("paid").dt.date() <= (today or date.today())).then("paid")))
 
 
 def reports_reach(orders, rtv) -> "datetime | None":
@@ -347,7 +349,12 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     went = (st0 == "shipped") | (st0.is_in(sorted(NOT_MOVED)) & padate(pl.col("FWD Shipment Date")).is_not_null())
     stale = (((pl.lit(as_of) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) if as_of is not None
              else pl.lit(False)) & went.fill_null(False)
-    st = pl.when(stale).then(pl.lit("delivered")).otherwise(st0)
+    # a piece cancelled out of a parcel whose other pieces went out carries the parcel's status: its own Cancelled Qty decides
+    # (Oct and Nov 2026: 26 lines, each with no invoice value and no pickup)
+    if "Cancelled Qty" not in x.columns:
+        x = x.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Cancelled Qty"))
+    gone = (pnum(pl.col("Cancelled Qty")) >= pnum(pl.col("Order Qty")).fill_null(1)) & (pnum(pl.col("Cancelled Qty")) > 0)
+    st = pl.when(gone.fill_null(False)).then(pl.lit("cancelled")).when(stale).then(pl.lit("delivered")).otherwise(st0)
     rtype, rqty = pl.col("r.Return Type"), pl.col("r.qty").fill_null(0)
     final = (pl.when(rtype == "RTO").then(pl.lit("RTO"))
                .when(rtype.is_in(sorted(CUSTOMER)) & (rqty > 0)).then(pl.lit("Customer Return"))
