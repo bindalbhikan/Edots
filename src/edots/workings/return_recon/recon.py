@@ -135,7 +135,7 @@ def clean_awb(value) -> str:
 
 
 def order_key(value) -> str:
-    """An order id as both sides write it. Flipkart's order (OD438873348484860100) and its items (OI:438873348484860103) share
+    """An order id as both sides write it. Flipkart's order (OD100000000000000100) and its items (OI:100000000000000103) share
     the first 16 digits: checked on every return of Nov-26 that has both."""
     text = str(value or "").strip().upper()
     m = re.fullmatch(r"(?:OD|OI:?)(\d{16})\d*", text)

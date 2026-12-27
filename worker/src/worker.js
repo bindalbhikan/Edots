@@ -682,7 +682,7 @@ function helpText() {
     "❓ <b>Help</b>",
     "",
     `Tap <b>${KEYBOARD_MENU}</b> below, type a command, or write to <b>eDots</b> in plain words, e.g.`,
-    "<i>how many orders yesterday? · where is order FN2511505146? · check the Myntra logins</i>",
+    "<i>how many orders yesterday? · where is order FN0123456789? · check the Myntra logins</i>",
     "Anything eDots would run, it asks first with Approve / Reject.",
     "",
     ...blocks.flatMap((b) => [b, ""]),

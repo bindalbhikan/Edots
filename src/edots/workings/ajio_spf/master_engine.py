@@ -267,7 +267,7 @@ GRN_RECEIVED = "Return Received ERP"
 GRN_TRACKING_HEADERS = ("FWD AWB", "Return AWB No")
 GRN_ORDER_HEADER = "Cust Order No"
 
-# The GRN wraps the order id as "NAN-FN0172809725-1". Older exports carry it
+# The GRN wraps the order id as "NAN-FN0123456789-1". Older exports carry it
 # in "Portal", newer ones in "Order Item Id".
 GRN_ORDER_PREFIX = "NAN-"
 GRN_ORDER_COLUMNS = ("Order Item Id", "Portal")
@@ -1595,7 +1595,7 @@ def ingest_input(headers, rows):
 
 
 def grn_order_id(value):
-    """The bare order id inside a GRN reference like "NAN-FN0172809725-1"."""
+    """The bare order id inside a GRN reference like "NAN-FN0123456789-1"."""
     if not value.startswith(GRN_ORDER_PREFIX):
         return value
     trimmed = value[len(GRN_ORDER_PREFIX):]
