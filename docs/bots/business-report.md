@@ -293,8 +293,9 @@ never stops the report.
   skipped and named). Cancelled: Charged on
   cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP, Flipkart and AJIO no dispatch / shipment
   date). ₹1 tolerance.
-* **In Transit with money** (26 Dec 2026): In Transit is the status on the day the month's order report was saved. Myntra and Flipkart pay a sale only once
-  it is delivered, so here such a line with its sale paid is Delivered, and with the money taken back too a Customer Return (Flipkart: RTO). The
+* **In Transit with money** (26 Dec 2026): In Transit is the status on the day the month's order report was saved. Myntra pays a sale only once
+  it is delivered, so here such a line with its sale paid is Delivered, and with the money taken back too a Customer Return. Flipkart also paid parcels its courier was bringing
+  back (27 Dec 2026), so its payment alone is no delivery; paid and taken back is an RTO. The
   monthly report's own tables keep In Transit.
 * **A Flipkart sale paid again**: now and then Flipkart takes a sale back and pays it again (one piece, Sale Amount twice, Refund once). The sale is kept, so nothing counts as
   taken back (`PAID AGAIN`); if the piece did come back, it is Return money not taken back yet.

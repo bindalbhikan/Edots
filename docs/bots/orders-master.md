@@ -43,13 +43,18 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   a return AJIO has neither a status nor a challan for when its claim days (90 from the request) are over, its sale paid and nothing taken back
   (`ajio_spf.claims.never_handed_over`), whatever the team wrote for its ticket: nothing comes back and nothing is to claim. Until then it is claimed, as AJIO mostly takes the money back later. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
-  IN TRANSIT is two things, both also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, WITH COURIER has left. Not left is, for Myntra, status
+  IN TRANSIT is three things, all also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, AT PORTAL WAREHOUSE is the same for an SJIT, FBM or FBF order, which the
+  portal sends from its own warehouse (27 Dec 2026), WITH COURIER has left. Not left is, for Myntra, status
   Packed and no pickup day; for Flipkart, no dispatch day; for AJIO, a status before Shipped and no pickup time in its order report or in the AJIO TAT master (its shipment
   date is the day the label was made). A booked piece belongs to the line whose AWB it came back on; only without one does the order id with the SKU decide.
-  LOST WITH COURIER (26 Dec 2026): it went out over 45 days (AJIO 60) before the last payment read, and the portal has neither paid its sale nor called it delivered,
-  cancelled or returned. A month's order report is saved early in the next month, so an order of its last days kept its In Transit for good; now its money
-  tells: sale paid = DELIVERED, paid and taken back = CUSTOMER RETURN (Flipkart: RTO), none of it after those days = lost, or cancelled when it never went out. Claim money alone
-  is no delivery. A lost one's product cost is a loss; its claim's last date is not known to us.
+  A month's order report is saved early in the next month, so an order of its last days kept its In Transit for good (26 Dec 2026). Now two others tell. Its money: Myntra's
+  sale paid = DELIVERED, a sale paid and taken back = CUSTOMER RETURN (Flipkart: RTO); claim money alone is no delivery, nor is Flipkart's payment, as it also paid parcels
+  that were on their way back. Then the courier (27 Dec 2026, `sources.by_couriers`, as in `order-recon`): every order out over 20 days that is still on its way is asked about. Delivered =
+  DELIVERED, turned round or brought back = RTO, no scan and no pickup day = TO DISPATCH (NOT DISPATCHED once it is late), scanned lately = WITH COURIER.
+  LOST WITH COURIER: the courier says so, or it went out over 45 days (AJIO 60) before the last payment read, was not scanned in as many days, and the portal has not
+  called it delivered, cancelled or returned (its status RTO = RTO). Couriers forget old parcels: the NOTES sheet names the lost ones the courier has no record of, to be looked at on the
+  portal before a claim. A lost one's product cost is a loss and its claim's last date is not known to us; one whose sale stays paid is PAID and no claim. A courier that does not answer is named, and
+  the portal's files alone decide.
   Flipkart's replacement is a second line of the same order and SKU, and until 25 Dec 2026 its piece could stand on the line it replaced (checked
   on the returns of Aug to Dec 2026: none is left).
 * **NET RECEIVED of AJIO** is what AJIO cleared; an invoice posted and not paid yet stands in the SUMMARY's INVOICED BY AJIO, NOT PAID YET, and its order is
@@ -78,6 +83,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 | `claims_due/sources.py` | Myntra's and Flipkart's days after them: the 9 AM batch and the portals' own settlements |
 | The 9 AM batch and the SRM ledger | the same for AJIO. Of Flipkart and AJIO the batch's returns (90 days) and orders (60 days) also bring the saved months up to date: a month saved early misses returns and credit notes AJIO gave later, and returns Flipkart cancelled since |
 | `AJIO_TAT_MASTER.xlsx` | the courier's pickup scan where AJIO's order report has no pickup time |
+| the couriers' tracking (`awb_tracker`) | where an order out over 20 days and not finished is |
 | `ERP TO OMSGURU RETURN.xlsx`, the SPF masters, `TICKET MASTER.xlsx`, MasterSheet | received pieces, tickets, costs |
 
 ## Never shown wrong

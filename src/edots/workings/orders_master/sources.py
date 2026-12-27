@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -26,11 +27,12 @@ from ..return_recon import recon as returns
 from ..return_recon import sources as return_sources
 from ..return_recon.pipeline import FILE as RECON
 from ..return_recon.pipeline import FOLDER as RECON_FOLDER
-from .rows import LOOK, WAITING
+from .rows import LAYOUTS, LOOK, WAITING
 
 log = logging.getLogger("bindal.orders_master")
 
 SJIT_MASTER = "MYNTRA SJIT SPF MASTER.xlsx"
+ASK_DAYS = 20               # an order out this long and not finished is asked about at its courier: nearly every other one is delivered or back by then
 MYNTRA_WINDOW = {"delivered": 7, "from": 60, "to": 120}     # days a lost return can be claimed in (myntra_spf.pipeline.claim_status)
 
 
@@ -145,6 +147,45 @@ def picked_up(raw: pl.DataFrame, dest: Path, notes: list[str]) -> pl.DataFrame:
         return raw
     scanned = pl.col("FWD AWB").replace_strict(days, default=None, return_dtype=pl.Date).cast(pl.Datetime("us"))
     return raw.with_columns(pl.coalesce("PICKUP DATE", scanned).alias("PICKUP DATE"))
+
+
+def by_couriers(portal: str, raw: pl.DataFrame, today: date, notes: list[str], registry=None) -> pl.DataFrame:
+    """raw with the couriers' own word on the orders out over ASK_DAYS days that a portal still calls on their way (order_recon/couriers.py):
+    delivered is Delivered, coming or brought back is an RTO. LAST SCAN: the newest scan of one still moving; NOT SENT: the courier was never given
+    it, by the portal's days too; COURIER SAYS: the kind of its word, empty for one not asked about."""
+    from ..awb_tracker import project_registry
+    from ..order_recon import couriers as c
+    left = {"AJIO": "PICKUP DATE"}.get(portal, LAYOUTS[portal].sent[1])      # AJIO's shipment date is only the day of the label
+    day = lambda name: pl.col(name).cast(pl.Datetime("us"), strict=False).dt.date()  # noqa: E731
+    raw = raw.with_row_index("_I")
+    awb = pl.col("FWD AWB").cast(pl.Utf8).str.strip_chars().str.to_uppercase().fill_null("")
+    rows = raw.filter((pl.col("FINAL STATUS") == "In Transit") & (awb != "")
+                      & (pl.coalesce(day(left), day("ORDER DATE")) <= today - timedelta(days=ASK_DAYS))).select(
+        pl.col("_I").cast(pl.Utf8).alias("ID"), awb.alias("AWB"), pl.col("COURIER").cast(pl.Utf8), day(left).is_not_null().alias("_sent"),
+        pl.lit("out").alias("LEG"), pl.lit("").alias("p_awb"))
+    found = []
+    if rows.height:
+        try:
+            words = c.ask(rows, {}, registry or project_registry(), notes)
+        except Exception as exc:  # noqa: BLE001 - the portal's own files still tell
+            log.exception("%s: the couriers were not asked", portal)
+            notes.append(f"{portal}: the couriers could not be asked about {rows.height} orders long on their way ({why(exc)})")
+            words = {}
+        for key, sent in rows.select("ID", "_sent").iter_rows():
+            if not (w := words.get(key, [None])[0]):
+                continue
+            back = w.kind in (c.TURNED, c.BACK) or (w.called and sent)
+            found.append((int(key), "Delivered" if w.kind == c.DELIVERED else "RTO" if back else None, w.turned or w.last,
+                          w.last if w.kind == c.MOVING else None, w.kind == c.WAITING and not sent, w.kind))
+        log.info("%s: %d orders long on their way, the couriers' word: %s", portal, rows.height, dict(Counter(f[-1] for f in found)))
+    said = pl.DataFrame(found, orient="row", schema={"_I": pl.UInt32, "_status": pl.Utf8, "_day": pl.Date, "LAST SCAN": pl.Date, "NOT SENT": pl.Boolean,
+                                                     "COURIER SAYS": pl.Utf8})
+    came = {"MYNTRA": "RTO DATE", "FLIPKART": "RETURN DATE", "AJIO": "RETURN CREATED DATE"}[portal]
+    days = [(name, status) for name, status in (("DELIVERED DATE", "Delivered"), (came, "RTO")) if name in raw.columns]     # AJIO gives no delivery day
+    on = lambda name, status: pl.coalesce(pl.col(name).cast(pl.Datetime("us")),  # noqa: E731
+                                          pl.when(pl.col("_status") == status).then(pl.col("_day").cast(pl.Datetime("us")))).alias(name)
+    return raw.join(said, on="_I", how="left", maintain_order="left").with_columns(
+        pl.coalesce("_status", "FINAL STATUS").alias("FINAL STATUS"), *(on(*x) for x in days)).drop("_I", "_status", "_day")
 
 
 LINES: dict[str, Callable[[date, date, Path, list[str], pl.DataFrame], Lines]] = {"MYNTRA": myntra, "FLIPKART": flipkart, "AJIO": ajio}

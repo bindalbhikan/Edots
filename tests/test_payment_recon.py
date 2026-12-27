@@ -477,5 +477,6 @@ def test_an_order_called_on_its_way_whose_sale_is_paid_follows_its_money():
         infer_schema_length=None)
     lines = {r["ORDER ID"]: r for r in recon.reconcile("FLIPKART", raw, TODAY).lines.to_dicts()}
     assert {k: (r["STATUS"], r["TAKEN BACK"], r["PROBLEM"]) for k, r in lines.items()} == {
-        "sold": ("Delivered", 0.0, None), "back": ("RTO", -500.0, None), "paid again": ("Delivered", 0.0, None),
+        # Flipkart also pays parcels it is bringing back: no proof of a delivery
+        "sold": ("In Transit", 0.0, None), "back": ("RTO", -500.0, None), "paid again": ("In Transit", 0.0, None),
         "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET)}

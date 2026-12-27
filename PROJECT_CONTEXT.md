@@ -43,7 +43,8 @@ Updated: 25 Dec 2026.
   handed over by the customer is no lost piece and no claim. AJIO's newest 90 days of returns are read for the saved months too (October's file, saved
   early, missed returns and credit notes). Audit of 26 Dec: an old In Transit line follows its money (`payment_recon.recon.money`) or is LOST WITH COURIER; a Flipkart return is as
   the newest file has it (`flipkart.windowed_returns`, 90 days of the batch read); Flipkart's new orders stay when only its settlements fail; a lost return AJIO also charged twice shows
-  that claim once its ticket is closed. Checked on the audit's orders in the real files; the live files are not made anew with it yet. Open: the owner's word on the
+  that claim once its ticket is closed. 27 Dec: the couriers are asked about every order out over 20 days (`orders_master.sources.by_couriers`), as Flipkart also paid
+  parcels on their way back; their word comes before the portal's old status. Checked on the audit's orders in the real files; the live files are not made anew with it yet. Open: the owner's word on the
   column list of all master sheets (nothing more is removed before it); Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file

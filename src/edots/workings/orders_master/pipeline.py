@@ -63,11 +63,11 @@ def years_of(text: str, today: date) -> list[int]:
 def rules(portal: str) -> list[tuple[str, str]]:
     """What the words of the sheets mean, for the NOTES sheet."""
     window, bot = rows.recon.claim_days(portal), Rules()
-    out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet; OUR STATUS says whether it is still with us (to dispatch) or with the courier."),
+    out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet; OUR STATUS says whether it is still with us (to dispatch), in the portal's own warehouse (SJIT, FBM, FBF) or with the courier."),
            ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: delivered back "
                           f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and no booked piece can be it. Not known: a piece of its SKU was booked in with no "
                           "order id or AWB in those days, or too many pieces of those days were, or it is older than the GRN lines we have. Piece back with us: booked in, though the portal still calls the order delivered or on its way. "
-                          f"Lost with courier: it went out over {rows.lost_days(portal)} days before the last payment read, and the portal has neither paid it nor called it delivered, cancelled or returned."),
+                          f"Lost with courier: it went out over {rows.lost_days(portal)} days before the last payment read, and the portal has not called it delivered, cancelled or returned. The courier is asked first: one it delivered, brought back or still moves is not called lost."),
            ("PROFIT / LOSS", "Net received from the portal, less the product cost of a piece that is gone (delivered, not received, lost with the courier or not picked up). A piece that is "
                              "back costs nothing. Empty: the money is not final yet (pending), or the style has no cost in the MasterSheet. A return of which nobody knows whether it is back counts no cost."),
            ("NET RECEIVED", "What the portal paid for the order after its fees and taxes, and after what it took back. The single fees, dates and ids of an order are in the "
@@ -99,7 +99,7 @@ def make(portal: str, years: list[int], today: date, work: Path, notes: list[str
     dest.mkdir(parents=True, exist_ok=True)
     lines = sources.LINES[portal](date(years[0], 4, 1), today, dest, notes, master)
     ours = sources.ours(portal, today, dest, notes)
-    d = rows.build(portal, lines.raw, today, masters=ours.masters, register=ours.register, first_grn=ours.first_grn, tickets=ours.tickets,
+    d = rows.build(portal, sources.by_couriers(portal, lines.raw, today, notes), today, masters=ours.masters, register=ours.register, first_grn=ours.first_grn, tickets=ours.tickets,
                    costs=costs[0], behind=lines.behind, stale=lines.stale, looked=ours.looked)
     out = {}
     for year in years:
@@ -111,6 +111,9 @@ def make(portal: str, years: list[int], today: date, work: Path, notes: list[str
         about = [("MADE ON", f"{today:%d %b %Y}"), ("ORDERS", f"{mine['ORDER DATE'].min():%d %b %Y} to {mine['ORDER DATE'].max():%d %b %Y}"),
                  ("PAYMENTS", f"Read to {d['PAY DATE'].max():%d %b %Y}" if d["PAY DATE"].max() else "None read"),
                  *(("LEFT OUT", n) for n in notes), *rules(portal), ("COSTS READ", costs[1])]
+        if silent := rows.unseen(mine):
+            about.append(("LOST, NOT CONFIRMED", f"The courier has no record (any more) of {len(silent)} orders called lost, so only the portal's silence says it. "
+                                                 f"Look at them on the portal before a claim: {', '.join(silent[:30])}"))
         path = workbook.write(output_dir("orders_master") / file_name(portal, year), summary, rows.orders(portal, mine), about)
         f = figures(summary)
         log.info("%s %s: %d lines, %d orders, net profit %.0f, %.1f MB", portal, rows.year_name(year), mine.height, f["TOTAL ORDERS"],

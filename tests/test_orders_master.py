@@ -32,7 +32,7 @@ def myntra(lines: list[dict]) -> pl.DataFrame:
             "DELIVERED DATE": at(7, 9), "RETURN CREATED DATE": None, "RTO DATE": None, "CANCELLED DATE": None, "RETURN PORTAL STATUS": None,
             "FWD SETTLED AMT": 800.0, "FWD PAYMENT DATE": at(20, 9), "FWD UTR": "UTR1", "COMMISSION": -150.0, "FWD LOGISTICS": -40.0,
             "TCS + TDS": -10.0, "REVERSE SETTLED AMT": None, "REVERSE PAYMENT DATE": None, "RETURN LOGISTICS FEE": None, "SPF / NOD AMT": None,
-            "NET SETTLEMENT": 800.0, "PAYMENT STATUS": "Settled", "FWD AWB": "", "RETURN AWB": ""}
+            "NET SETTLEMENT": 800.0, "PAYMENT STATUS": "Settled", "COURIER": None, "FWD AWB": "", "RETURN AWB": ""}
     return pl.DataFrame([{**base, "ORDER LINE ID": r["STORE ORDER ID"], "SELLER ORDER ID": r["STORE ORDER ID"].upper(),
                           "ORDER RELEASE ID": r["STORE ORDER ID"], **r} for r in lines], infer_schema_length=None)
 
@@ -65,6 +65,8 @@ def test_every_order_is_one_of_the_owners_scenarios_and_says_what_is_back_with_u
         {"STORE ORDER ID": "old", **RETURNED, "RETURN CREATED DATE": at(20, 7)},             # before the first GRN line: nobody knows
         {"STORE ORDER ID": "sjit", **RETURNED, "PO TYPE": "SJIT"},
         {"STORE ORDER ID": "packed", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None, "PICKED UP DATE": None},
+        {"STORE ORDER ID": "packed-there", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None, "PICKED UP DATE": None,
+         "PO TYPE": "FBM"},                                                                 # in Myntra's own warehouse, none of ours to look for
         {"STORE ORDER ID": "packed-gone", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None},
         {"STORE ORDER ID": "moving", **UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None},
         # packed, then cancelled, and no courier took it: Myntra's returns report calls it an RTO, the owner a cancelled order
@@ -76,7 +78,7 @@ def test_every_order_is_one_of_the_owners_scenarios_and_says_what_is_back_with_u
         "after-pickup": ("RTO", "RTO RECEIVED"), "rto-lost": ("RTO", "RTO NOT RECEIVED"), "back": ("CUSTOMER RETURN", "RETURN RECEIVED"),
         "lost": ("CUSTOMER RETURN", "RETURN NOT RECEIVED"), "coming": ("CUSTOMER RETURN", "RETURN ON THE WAY"),
         "old": ("CUSTOMER RETURN", "RETURN NOT KNOWN"), "sjit": ("CUSTOMER RETURN", "RETURN AT PORTAL WAREHOUSE"),
-        "packed": ("IN TRANSIT", "TO DISPATCH"), "packed-gone": ("IN TRANSIT", "WITH COURIER"), "moving": ("IN TRANSIT", "WITH COURIER"),
+        "packed": ("IN TRANSIT", "TO DISPATCH"), "packed-there": ("IN TRANSIT", "AT PORTAL WAREHOUSE"), "packed-gone": ("IN TRANSIT", "WITH COURIER"), "moving": ("IN TRANSIT", "WITH COURIER"),
         "never-left": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED")}
     assert d["back"]["BOOKED"] == date(2026, 9, 25) and d["lost"]["BOOKED"] is None
 
@@ -162,6 +164,64 @@ def test_an_old_order_on_its_way_is_lost_with_the_courier_once_its_sale_would_ha
         "lost"]["OUR STATUS"] == "WITH COURIER"
     s = {r[1]: r[-1] for r in rows.summary("MYNTRA", rows.build("MYNTRA", raw, TODAY, register=booked(), first_grn=FIRST_GRN, costs=COSTS)).rows()}
     assert s["LOST WITH COURIER"] == 3 and s["NOT RAISED: LAST DATE NOT KNOWN (PIECES)"] == 2 and s["TO CLAIM NOW: PAYMENT (PIECES)"] == 0
+
+
+def test_the_couriers_word_on_an_old_order_comes_before_the_portals_status(monkeypatch):
+    """27 Dec 2026: five parcels Flipkart had paid were on their way back by Ekart's scans, and one Myntra called shipped was never given to Delhivery."""
+    from edots.workings.order_recon import couriers as c
+    seen = {"DONE": c.Word(c.DELIVERED, last=date(2026, 9, 12)), "BACK": c.Word(c.TURNED, last=date(2026, 9, 25), turned=date(2026, 9, 20)),
+            "CALLED": c.Word(c.WAITING, last=date(2026, 9, 25), called=True), "NEVER": c.Word(c.WAITING, last=date(2026, 9, 9)),
+            "MOVES": c.Word(c.MOVING, last=date(2026, 12, 23)), "QUIET": c.Word(c.MOVING, last=date(2026, 9, 8)), "SILENT": c.Word(),
+            "RTO": c.Word(c.MOVING, last=date(2026, 12, 14)), "GONE": c.Word(c.LOST, last=date(2026, 12, 1))}
+    asked = []
+
+    def ask(rows_, returns, registry, notes):
+        asked.extend(rows_["AWB"].to_list())
+        return {i: [seen[a]] for i, a in rows_.select("ID", "AWB").iter_rows()}
+    monkeypatch.setattr(c, "ask", ask)
+    way = {**UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None, "COURIER": "X"}
+    raw = myntra([{"STORE ORDER ID": k.lower(), **way, "FWD AWB": k, **{"NEVER": {"PICKED UP DATE": None}, "RTO": {"PORTAL ORDER STATUS": "RTO"}, "GONE": {"PICKED UP DATE": at(25, 11)}}.get(k, {})} for k in seen]
+                 + [{"STORE ORDER ID": "read", "FWD PAYMENT DATE": at(20, 12), "COURIER": "X", "FWD AWB": "PAID"},
+                    {"STORE ORDER ID": "new", **way, "FWD AWB": "NEW", "PICKED UP DATE": at(10, 12), "ORDER DATE": at(9, 12), "ORDER MONTH": at(1, 12)}])
+    notes: list[str] = []
+    told = sources.by_couriers("MYNTRA", raw, TODAY, notes, registry=object())
+    assert sorted(asked) == sorted(seen) and notes == [] and told.columns[:raw.width] == raw.columns and told["STORE ORDER ID"].equals(raw["STORE ORDER ID"])
+    d = build(told)
+    assert {k: (r["SCENARIO"], r["OUR STATUS"]) for k, r in d.items()} == {
+        "done": ("DELIVERED", "DELIVERED"), "back": ("RTO", "RTO NOT RECEIVED"), "called": ("RTO", "RTO NOT RECEIVED"),
+        "never": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED"), "moves": ("IN TRANSIT", "WITH COURIER"), "quiet": ("IN TRANSIT", "LOST WITH COURIER"),
+        "silent": ("IN TRANSIT", "LOST WITH COURIER"), "rto": ("RTO", "RTO NOT KNOWN"), "gone": ("IN TRANSIT", "LOST WITH COURIER"), "read": ("DELIVERED", "DELIVERED"), "new": ("IN TRANSIT", "WITH COURIER")}
+    assert (d["back"]["EVENT DATE"], d["called"]["EVENT DATE"], d["done"]["DELIVERED DATE"]) == (date(2026, 9, 20), date(2026, 9, 25), date(2026, 9, 12))
+    assert rows.unseen(rows.build("MYNTRA", told, TODAY, first_grn=FIRST_GRN, costs=COSTS, register=booked())) == ["silent"]
+    monkeypatch.setattr(c, "ask", lambda *a: 1 / 0)                         # no courier can be asked: named, the portal's files still tell
+    told = sources.by_couriers("MYNTRA", raw, TODAY, notes, registry=object())
+    assert "the couriers could not be asked about 9 orders" in notes[0] and build(told)["done"]["OUR STATUS"] == "LOST WITH COURIER"
+
+
+def test_the_couriers_word_on_an_ajio_order_goes_by_its_pickup_not_its_label(monkeypatch):
+    """AJIO's report has no delivery day, and its shipment date is only the day the label was made."""
+    from edots.workings.order_recon import couriers as c
+    seen = {"BACK": c.Word(c.BACK, last=date(2026, 9, 25)), "LABEL": c.Word(c.WAITING, last=date(2026, 9, 5)), "DONE": c.Word(c.DELIVERED, last=date(2026, 9, 9))}
+    monkeypatch.setattr(c, "ask", lambda rows_, *_: {i: [seen[a]] for i, a in rows_.select("ID", "AWB").iter_rows()})
+    way = {"SOURCE": "Orders report", "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "PO created", "INVOICE PAID": None, "NET SETTLEMENT": None, "PAYMENT DATE": None, "PAYMENT STATUS": "Unpaid"}
+    raw = ajio([{"CUST ORDER NO": k, **way, "COURIER": "X", "FWD AWB": k, "PICKUP DATE": None if k == "LABEL" else at(5, 9)} for k in seen])
+    told = sources.by_couriers("AJIO", raw, TODAY, [], registry=object())
+    assert dict(told.select("CUST ORDER NO", "NOT SENT").iter_rows()) == {"BACK": False, "LABEL": True, "DONE": False}
+    assert dict(told.select("CUST ORDER NO", "RETURN CREATED DATE").iter_rows()) == {"BACK": at(25, 9), "LABEL": None, "DONE": None}
+    d = build(told, "AJIO")
+    assert {k: r["OUR STATUS"] for k, r in d.items()} == {"BACK": "RTO NOT RECEIVED", "LABEL": "NOT DISPATCHED", "DONE": "DELIVERED"}
+
+
+def test_a_lost_parcel_flipkart_paid_all_the_same_is_no_claim():
+    line = {"ORDER DATE": at(3, 7), "ORDER MONTH": at(1, 7), "SKU": "B-KS-1-M", "FINAL SKU": "KS-1-M", "FINAL MY SKU": "KS-1", "BRAND": "B", "QTY": 1,
+            "SALE VALUE": 900.0, "FULFILMENT TYPE": "NON_FBF", "PORTAL ORDER STATUS": "READY_TO_SHIP", "FINAL STATUS": "In Transit", "RETURN STATUS": None,
+            "RETURN DATE": None, "DELIVERED DATE": None, "DISPATCHED DATE": at(4, 7), "CANCELLED DATE": None, "PAYMENT DATE": at(20, 12), "NEFT ID": "N",
+            "MARKETPLACE FEE": -60.0, "REFUND": 0.0, "SETTLED SALE": 900.0, "PROTECTION FUND": None, "NET SETTLEMENT": 700.0, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**line, "ORDER ID": "PAID"}, {**line, "ORDER ID": "NOT", "NET SETTLEMENT": None, "SETTLED SALE": None, "PAYMENT DATE": None,
+                                                      "PAYMENT STATUS": "Not Applicable"}], infer_schema_length=None)
+    d = build(raw, "FLIPKART")
+    seen = {k: tuple(r[c] for c in ("OUR STATUS", "PAYMENT STATUS", "CLAIM FOR", "CLAIM STATUS", "PROFIT / LOSS")) for k, r in d.items()}
+    assert seen == {"PAID": ("LOST WITH COURIER", "PAID", "", "", 400.0), "NOT": ("LOST WITH COURIER", "NOTHING DUE", "LOST WITH COURIER", "NOT RAISED", -300.0)}
 
 
 def test_paid_unpaid_and_the_profit_against_the_cost():

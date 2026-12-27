@@ -261,7 +261,7 @@ def _get(df: "pl.DataFrame", name: str) -> "pl.Expr":
 
 NO_ORDER_FIELDS = ["fsn", "product_title", "fulfilment_type", "return_reason", "return_sub_reason", "return_id",
                    "order_cancellation_date", "dispatched_date", "order_delivery_date", "dispatch_sla_breached",
-                   "pickup_logistics_partner", "delivery_logistics_partner"]
+                   "pickup_logistics_partner", "delivery_logistics_partner", "delivery_tracking_id"]
 
 
 def monthly_items(monthly) -> "pl.DataFrame":
@@ -449,7 +449,8 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
         pl.when(pl.col("s.NET SETTLEMENT").is_not_null()).then(pl.lit("Settled"))
           .when(pl.col("_final").is_in(["Delivered", "Customer Return"])).then(pl.lit("Payment Pending"))
           .otherwise(pl.lit("Not Applicable")).alias("PAYMENT STATUS"),
-        # not in the workbook: "Lost" on the way back, and the AWB it comes back on
+        # not in the workbook: the AWB it went out on, "Lost" on the way back, and the AWB it comes back on
+        pl.col("delivery_tracking_id").cast(pl.Utf8).str.replace(r"^[^:]*:", "").str.to_uppercase().alias("FWD AWB"),      # "DTr:FMP..."
         pl.col("r.return_completion_type").alias("RETURN COMPLETION"), pl.col("r.reverse_logistics_tracking_id").alias("RETURN AWB"),
         # nor the day it was delivered back to us; the date of a return still on its way is only the promised one
         pl.when(pl.col("r.return_status").str.to_lowercase() == "completed").then(pl.coalesce(
