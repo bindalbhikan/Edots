@@ -86,6 +86,7 @@ def word(r: TrackResult | None, *, certain: bool, own_return: bool = False) -> W
     turned_round = status == m.RTO or status.startswith("RETURN_") or bool(TURNED_ROUND.search(says)) or m.RTO in scans
     # its history starts before a pickup that never came, or holds nothing but the call back
     never_left = not scans & AFTER_PICKUP and (bool(scans & BEFORE_PICKUP) or (turned_round and r.partner in WHOLE and bool(scans)))
+    called = never_left and turned_round and not own_return
     if status == m.LOST:
         kind = LOST
     elif status == m.RETURN_DELIVERED or (own_return and status == m.DELIVERED) or BACK_AT_ORIGIN.search(says):
@@ -100,8 +101,8 @@ def word(r: TrackResult | None, *, certain: bool, own_return: bool = False) -> W
         kind = MOVING if last and (scans & AFTER_PICKUP or status in AFTER_PICKUP) else UNKNOWN
     turned = [d for e in r.events if TURNED_ROUND.search(f"{e.status} {e.remark}") and (d := _day(e.timestamp))]
     text = re.sub(r"\s+", " ", r.status_raw if len(r.status_raw) > 12 or not r.status_detail else f"{r.status_raw}: {r.status_detail}").strip()
-    return Word(kind, days[0] if days else last, last, (min(turned) if turned else last) if kind == TURNED else None,
-                status == m.OUT_FOR_PICKUP, r.partner, text[:80], called=never_left and turned_round and not own_return, awb=r.awb)
+    return Word(kind, days[0] if days else last, last, (min(turned) if turned else last) if kind == TURNED or called else None,
+                status == m.OUT_FOR_PICKUP, r.partner, text[:80], called=called, awb=r.awb)
 
 
 def latest(words: list[Word]) -> Word:
@@ -195,8 +196,8 @@ def _verdict(row: dict, w: Word, today: date, grn_read: bool) -> tuple[str, date
         return NOT_BACK, row["p_return_day"] or since
     if w.kind == UNKNOWN or (w.kind == ABSENT and state not in (NOT_PACKED, NO_VIDEO, NOT_PICKED)):
         return own_words
-    if w.called and row["p_picked"]:
-        return NOT_JUDGED, since                                        # the portal shows a pickup, the courier none
+    if w.called and row["p_picked"] and (w.turned is None or row["p_picked"] < w.turned):
+        return NOT_JUDGED, since                    # the portal shows a pickup before the call back, the courier none; one from that day on is the call itself
     if w.kind in (WAITING, ABSENT):
         if row["LEG"] == "back":
             # the customer still has it, or the pickup was called off: nothing of ours is on its way

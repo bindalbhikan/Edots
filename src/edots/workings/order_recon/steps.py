@@ -64,11 +64,13 @@ KNOWN = OPEN + READY + MOVING + DELIVERED + RETURN_OPEN + RECEIVED + CANCEL
 PORTAL_SCHEMA = {"PORTAL": pl.Utf8, "ACCOUNT": pl.Utf8, "ORDER": pl.Utf8, "PORTAL ORDER ID": pl.Utf8, "AWB": pl.Utf8,
                  "SKU": pl.Utf8, "QTY": pl.Float64, "DAY": pl.Date, "PORTAL STATUS": pl.Utf8, "p_cancelled": pl.Boolean,
                  "p_picked": pl.Date, "p_moving": pl.Boolean, "p_delivered": pl.Boolean, "p_returned": pl.Boolean,
-                 "p_return_day": pl.Date, "COURIER": pl.Utf8, "p_return_awb": pl.Utf8, "p_return_courier": pl.Utf8, "p_back": pl.Boolean}
+                 "p_return_day": pl.Date, "COURIER": pl.Utf8, "p_return_awb": pl.Utf8, "p_return_courier": pl.Utf8, "p_back": pl.Boolean,
+                 "p_order_qty": pl.Float64}
 # p_back: the portal calls the return delivered back to us, null = it does not say; COURIER / p_return_courier: only where the portal names it;
-# p_return_awb: several as "A, B" when the pieces of a parcel come back apart; p_awb: the portal's own number of the parcel (portal_parcels)
+# p_return_awb: several as "A, B" when the pieces of a parcel come back apart; p_awb: the portal's own number of the parcel (portal_parcels);
+# p_order_qty: the pieces of the whole order, where these lines are only a part of it; p_qty: the pieces of the parcel; p_open: those coming back and not here yet
 FROM_PORTAL = ["ACCOUNT", "p_awb", "PORTAL ORDER ID", "PORTAL STATUS", "p_cancelled", "p_picked", "p_moving", "p_delivered", "p_returned", "p_return_day",
-               "COURIER", "p_return_awb", "p_return_courier", "p_back"]
+               "COURIER", "p_return_awb", "p_return_courier", "p_back", "p_order_qty", "p_qty", "p_open"]
 ROW_COLUMNS = ["STUCK AT", "CHANNEL", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU", "QTY", "VALUE", "ORDER DATE", "STUCK SINCE", "DAYS",
                "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS", "WHAT TO DO", "FIRST LISTED"]
 
@@ -104,6 +106,7 @@ def oms_parcels(lines: list[dict], names: dict[str, str]) -> pl.DataFrame:
 
 def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
     """The portals' order lines (PORTAL_SCHEMA) as parcels."""
+    coming = (pl.col("p_returned") | (pl.col("p_cancelled") & pl.col("p_picked").is_not_null())) & ~pl.col("p_back").fill_null(False)
     return lines.group_by(["PORTAL", "ACCOUNT", "ORDER", "AWB"], maintain_order=True).agg(
         pl.col("PORTAL ORDER ID").first(), pl.col("SKU").unique(maintain_order=True).str.join(", "), pl.col("QTY").sum(),
         pl.col("DAY").min(), pl.col("PORTAL STATUS").unique(maintain_order=True).str.join(", "), pl.col("p_cancelled").all(),
@@ -113,7 +116,9 @@ def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
         pl.col("p_return_courier").drop_nulls().first(),
         # back only when every returned piece is; null: the portal's return report does not have the return
         pl.when(pl.col("p_returned").any() & ~(pl.col("p_returned") & pl.col("p_back").is_null()).any())
-          .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back")).with_columns(pl.col("AWB").alias("p_awb"))
+          .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back"),
+        pl.col("p_order_qty").max(), pl.struct(awb="p_return_awb", sku="SKU", qty="QTY").filter(coming).alias("p_open")) \
+        .with_columns(pl.col("AWB").alias("p_awb"), pl.col("QTY").alias("p_qty"))
 
 
 def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -169,7 +174,7 @@ def with_erp(x: pl.DataFrame, labels: dict[str, date] | None, back: set[str] | N
     own = pl.col("p_return_awb").str.split(", ")
     returned = (own.list.len() > 0) & own.list.eval(pl.element().is_in(list(back or ()))).list.all()
     key = lambda c: pl.col(c).fill_null("").map_elements(order_key, return_dtype=pl.Utf8).is_in(list(orders or ()))  # noqa: E731
-    booked = (key("ORDER") | key("PORTAL ORDER ID")) & (pl.col("QTY") == 1) & (pl.len().over(["CHANNEL", "ORDER"]) == 1)
+    booked = (key("ORDER") | key("PORTAL ORDER ID")) & (pl.coalesce("p_order_qty", "QTY") == 1) & (pl.len().over(["CHANNEL", "ORDER"]) == 1)
     return (x.join(lab, on="KEY", how="left", maintain_order="left")
              .with_columns(usable.alias("usable"), (inside(back or set()) | returned.fill_null(False) | booked).alias("grn"), inside(scans or set()).alias("video")))
 
@@ -260,6 +265,31 @@ def returns_told(judged: pl.DataFrame, unread: set[str], open_: set[str] | None 
     return judged.with_columns(pl.when((pl.col("STATE") == NOT_BACK) & blind).then(pl.lit(NOT_JUDGED)).otherwise(pl.col("STATE")).alias("STATE"))
 
 
+def with_register(x: pl.DataFrame, ids: dict[str, tuple[str, str]]) -> pl.DataFrame:
+    """The portal's order id and status of the orders its order report no longer holds (Myntra's: 30 days), from its return register.
+    ids: AWB, out or back -> (order id, status)."""
+    if not ids:
+        return x
+    awbs = [pl.col("AWB"), pl.col("KEY"), *([pl.col("TRACKED").str.split(", ").list.first()] if "TRACKED" in x.columns else [])]
+    found = lambda i: pl.coalesce(a.replace_strict({k: v[i] for k, v in ids.items() if v[i]}, default=None, return_dtype=pl.Utf8) for a in awbs)  # noqa: E731
+    return x.with_columns(pl.coalesce(c, found(i)).alias(c) for i, c in enumerate(("PORTAL ORDER ID", "PORTAL STATUS")))
+
+
+def missing_pieces(judged: pl.DataFrame) -> pl.DataFrame:
+    """SKU and QTY of a return that is stuck or not judged: the pieces that are still missing (those of the number that is stuck), not the whole parcel, whose
+    other pieces the customer kept or are back. VALUE is the parcel's, so a part of it has none."""
+    out = []
+    for r in judged.filter(pl.col("STATE").is_in([NOT_BACK, NOT_JUDGED]) & (pl.col("p_open").list.len() > 0)).iter_rows(named=True):
+        stuck = (r["TRACKED"] or "").split(", ")
+        mine = [p for p in r["p_open"] if p["awb"] and p["awb"] in stuck] or r["p_open"]
+        if (n := sum(p["qty"] or 0 for p in mine)) < r["p_qty"]:
+            out.append((r["ID"], ", ".join(dict.fromkeys(p["sku"] for p in mine if p["sku"])) or r["SKU"], n))
+    part = pl.DataFrame(out, orient="row", schema={"ID": pl.Utf8, "_sku": pl.Utf8, "_qty": pl.Float64})
+    return (judged.join(part, on="ID", how="left", maintain_order="left")
+                  .with_columns(pl.when(pl.col("_qty").is_null()).then(pl.col("VALUE")).alias("VALUE"), pl.coalesce("_sku", "SKU").alias("SKU"),
+                                pl.coalesce("_qty", "QTY").alias("QTY")).drop("_sku", "_qty"))
+
+
 def with_receipts(judged: pl.DataFrame, received: dict[str, tuple[bool | None, str]], claims: dict[str, str]) -> pl.DataFrame:
     """The returns about to be listed after OMSGuru's order pages were asked: {ID: (received, its status)}. Received there: finished; no
     answer (None): not judged. claims: AWB -> the SPF ticket already raised, which is what to follow up then."""
@@ -317,7 +347,9 @@ def not_judged_rows(judged: pl.DataFrame) -> pl.DataFrame:
     return _rows(d).drop("STUCK AT", "STUCK SINCE", "DAYS", "TODO").with_columns(d["WHY"]).sort("CHANNEL", "WHY", "ORDER DATE", maintain_order=True)
 
 
-ID = ["STUCK AT", "ORDER ID", "PORTAL ORDER ID", "SKU"]       # no AWB: which number a courier knows it by can change
+# what makes a row the same as yesterday's: either is enough, as the number a courier knows it by can change, and so can the pieces still missing
+SAME = [["STUCK AT", "ORDER ID", "SKU"], ["STUCK AT", "ORDER ID", "AWB"]]
+ID = ["STUCK AT", "ORDER ID", "SKU", "AWB"]
 
 
 def finish(parts: list[pl.DataFrame], before: pl.DataFrame | None, today: date) -> pl.DataFrame:
@@ -325,12 +357,12 @@ def finish(parts: list[pl.DataFrame], before: pl.DataFrame | None, today: date) 
     (kept from yesterday's list, `before`: ID columns and FIRST LISTED)."""
     rows = pl.concat(parts, how="vertical_relaxed")
     rows = rows.with_columns(pl.coalesce("TODO", pl.col("STUCK AT").replace_strict(TODO, return_dtype=pl.Utf8)).alias("WHAT TO DO"))
-    key = pl.concat_str([pl.col(c).fill_null("") for c in ID], separator="|").alias("_key")
-    if before is not None and before.height:
-        old = before.select(key, pl.col("FIRST LISTED")).group_by("_key").agg(pl.col("FIRST LISTED").min())
-        rows = rows.with_columns(key).join(old, on="_key", how="left", maintain_order="left").drop("_key")
-    else:
-        rows = rows.with_columns(pl.lit(None, dtype=pl.Date).alias("FIRST LISTED"))
+    rows = rows.with_columns(pl.lit(None, dtype=pl.Date).alias("FIRST LISTED"))
+    for same in SAME if before is not None and before.height else []:
+        key = pl.concat_str([pl.col(c).fill_null("") for c in same], separator="|").alias("_key")
+        old = before.select(key, pl.col("FIRST LISTED").alias("_first")).group_by("_key").agg(pl.col("_first").min())
+        rows = (rows.with_columns(key).join(old, on="_key", how="left", maintain_order="left")
+                    .with_columns(pl.min_horizontal("FIRST LISTED", "_first").alias("FIRST LISTED")).drop("_key", "_first"))
     order = pl.col("STUCK AT").replace_strict({s: i for i, s in enumerate(STEPS)}, return_dtype=pl.Int64)
     return (rows.with_columns(pl.col("FIRST LISTED").fill_null(today), order.alias("_o"))
                 .sort(["_o", "DAYS", "CHANNEL"], descending=[False, True, False], nulls_last=True, maintain_order=True)

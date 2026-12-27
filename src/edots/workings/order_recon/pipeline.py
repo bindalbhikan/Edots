@@ -79,6 +79,7 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
     x = x.filter(pl.col("DAY") >= first)
     x = pl.concat([x, steps.older_parcels(steps.portal_parcels(known.older), x)])
     x = steps.with_erp(x, labels, (grn or set()).union(*[s for s in home.values() if s]), scans, alias, orders)
+    x = steps.with_register(x, known.ids)
     erp_ok = set()
     if labels is not None:
         for c, (n, k) in sorted(steps.erp_channels(x).items()):
@@ -101,6 +102,7 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
     looked = judged
     words = ask(couriers.to_ask(judged, today)) or {}
     judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in home.items() if v is None}, known.open)
+    judged = steps.missing_pieces(steps.with_register(judged, known.ids))
     judged = steps.with_receipts(judged, received(judged.filter(pl.col("STATE") == steps.NOT_BACK)) if received else {}, known.claims)
     moves = Counter((c, a, k, b) for c, a, k, b in zip(looked["CHANNEL"], looked["STATE"], judged["KIND"], judged["STATE"]) if k)
     for (channel, was, kind, now_), n in sorted(moves.items(), key=lambda t: -t[1]):

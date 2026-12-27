@@ -71,7 +71,7 @@ def flipkart_lines(orders: pl.DataFrame, returns: pl.DataFrame | None = None) ->
         status.alias("PORTAL STATUS"), status.is_in(["CANCELLED", "REJECTED"]).alias("p_cancelled"),
         _day("dispatched_date").alias("p_picked"), pl.lit(False).alias("p_moving"), (status == "DELIVERED").alias("p_delivered"),
         status.is_in(["RETURNED", "RETURN_REQUESTED"]).alias("p_returned"), _day("order_return_approval_date").alias("p_return_day"),
-        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"), _text("order_item_id").alias("_item"))
+        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"), pl.lit(None).alias("p_order_qty"), _text("order_item_id").alias("_item"))
     if returns is None:
         returns = pl.DataFrame(schema={"_item": pl.Utf8, "gone": pl.Boolean, "p_back": pl.Boolean, "_approved": pl.Date, "p_return_awb": pl.Utf8})
     d = d.join(returns, on="_item", how="left", maintain_order="left")
@@ -87,6 +87,7 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
     check is no return: the customer keeps the piece. Delivered back: the SPF bot's rule (`claims.delivered_on`), since the courier's
     column stays on "Return Intransit" for most returns AJIO calls delivered and dates."""
     from ..ajio_spf.claims import DELIVERED_STATUSES
+    from ..business_report.ajio import without_called_off
     status = _text("Status")
     d = orders.select(
         pl.lit("AJIO").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), pclean_id(_text("FWD Seller Order NO")).alias("ORDER"),
@@ -95,8 +96,10 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
         pajio_date(pl.col("Cust Order Date")).dt.date().alias("DAY"), status.alias("PORTAL STATUS"),
         (status.str.to_lowercase() == "cancelled").alias("p_cancelled"),
         pajio_date(pl.col("Pickup Timestamp")).dt.date().alias("p_picked"), pl.lit(False).alias("p_moving"),
-        (status.str.to_lowercase() == "delivered").alias("p_delivered"), pcol(orders, "FWD Carrier").alias("COURIER"))
+        (status.str.to_lowercase() == "delivered").alias("p_delivered"), pcol(orders, "FWD Carrier").alias("COURIER"),
+        pl.lit(None).alias("p_order_qty"))
     keys = ["PORTAL ORDER ID", "SKU"]
+    rtv = None if rtv is None else without_called_off(rtv)
     if rtv is None or not rtv.height:
         back = pl.DataFrame(schema={"PORTAL ORDER ID": pl.Utf8, "SKU": pl.Utf8, "p_return_day": pl.Date, "p_return_awb": pl.Utf8,
                                     "p_return_courier": pl.Utf8, "p_back": pl.Boolean})
@@ -106,7 +109,10 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
         awb = pclean_id(pcol(rtv, "Return AWB No").fill_null("")).str.to_uppercase()
         home = ((state == "return delivered") | pcol(rtv, "Return Status").fill_null("").str.strip_chars().str.to_uppercase().is_in(list(DELIVERED_STATUSES))
                 | (pcol(rtv, "Return Delivered Date").fill_null("").str.strip_chars() != ""))
-        back = (rtv.filter(home | ~state.str.contains("cancel|qc failed"))
+        # Return QTY 0 with neither a status nor a challan: called off, no parcel exists (the SPF bot's claims.no_piece)
+        blank = lambda c: pcol(rtv, c).fill_null("") == ""  # noqa: E731
+        off = (pnum(pcol(rtv, "Return QTY")) == 0).fill_null(False) & blank("Return Status") & blank("Delivery Challan No")
+        back = (rtv.filter(home | ~(state.str.contains("cancel|qc failed") | off))
                    .select(_text(cols["cust order no"]).alias("PORTAL ORDER ID"), _text(cols["seller sku"]).alias("SKU"),
                            pajio_date(pl.col(cols["return created date"])).dt.date().alias("p_return_day"),
                            pl.when(awb != "").then(awb).alias("p_return_awb"), pcol(rtv, "Return Carrier Name").alias("p_return_courier"),
@@ -132,6 +138,7 @@ def myntra_lines(orders: pl.DataFrame, account: str) -> pl.DataFrame:
         ((status == "RTO") | rto.is_not_null() | (_day("return creation date").is_not_null() & (status != "F"))).alias("p_returned"),
         pl.coalesce(rto, _day("return creation date")).alias("p_return_day"), pl.lit(None).alias("COURIER"),
         pl.lit(None).alias("p_return_awb"), pl.lit(None).alias("p_return_courier"), pl.lit(None).alias("p_back"),
+        pl.lit(None).alias("p_order_qty"),
     ).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
 
 
@@ -262,11 +269,12 @@ def portals(first: date, last: date, dest: Path, notes: list[str]) -> pl.DataFra
 class Returns:
     """What the portals' return registers know. home: account group ("MYNTRA", "MYNTRA EXIM", "AJIO") -> the AWBs of the returns nobody has
     to look for (delivered back, booked in, paid as a claim, called off), None: not read. open: the AWBs of the returns Myntra's register
-    holds and calls open, None: not read. claims: AWB -> the SPF ticket raised for it.
+    holds and calls open, None: not read. claims: AWB -> the SPF ticket raised for it. ids: AWB -> (Myntra's order id, its status) there.
     older: the open returns of orders from before the list (PORTAL_SCHEMA)."""
     home: dict[str, set[str] | None] = field(default_factory=dict)
     open: set[str] | None = None
     claims: dict[str, str] = field(default_factory=dict)
+    ids: dict[str, tuple[str, str]] = field(default_factory=dict)
     older: pl.DataFrame = field(default_factory=lambda: pl.DataFrame(schema=PORTAL_SCHEMA))
 
 
@@ -329,8 +337,8 @@ def flipkart_older(first: date, today: date, dest: Path) -> pl.DataFrame:
     if not frames:
         raise RuntimeError("no order report of the months before")
     lines = flipkart_lines(one_line_per_item(_concat(frames)), flipkart_returns(flipkart_files(today, dest), today))
-    # the whole order's pieces: of an order with a replacement one can be booked in, and the GRN's order id does not say which
-    return lines.with_columns(pl.col("QTY").sum().over("ORDER")).filter(pl.col("p_returned") & ~pl.col("p_back"))
+    # of an order with a replacement one piece can be booked in, and the GRN's order id does not say which
+    return lines.with_columns(pl.col("QTY").sum().over("ORDER").alias("p_order_qty")).filter(pl.col("p_returned") & ~pl.col("p_back"))
 
 
 def returns_known(first: date, today: date, dest: Path, notes: list[str]) -> Returns:
@@ -354,6 +362,7 @@ def returns_known(first: date, today: date, dest: Path, notes: list[str]) -> Ret
         path = master("MYNTRA SPF MASTER.xlsx")
         done, still = myntra_transit(path)
         got.open = {a for r, _ in still for a in (r["AWB"], r["p_return_awb"]) if a}
+        got.ids = {a: (r["PORTAL ORDER ID"], r["PORTAL STATUS"]) for r, _ in still for a in (r["AWB"], r["p_return_awb"]) if a}
         keep("MYNTRA", done | {a.upper() for r in rs.myntra(path) for a in (r.forward_awb, r.return_awb) if a}, still)
 
     def exim() -> None:

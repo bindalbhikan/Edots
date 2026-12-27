@@ -86,10 +86,15 @@ Delhivery, Shadowfax or XpressBees: Ekart's own page then ends at "Pickup From S
   older than 15 days on.
 * A parcel booked in under the number it went out on counts as back whole. When only one of its pieces came back, the other is not on this list (one parcel in
   90 days of Flipkart returns, 25 Dec 2026).
-* Myntra orders older than 30 days have no fresh report: only what the GRN, or OMSGuru's delivered / cancelled, shows is judged.
+* Myntra orders older than 30 days have no fresh report: only what the GRN, or OMSGuru's delivered / cancelled, shows is judged. Their PORTAL ORDER ID and
+  PORTAL STATUS come from the SPF master's RETURN IN TRANSIT.
+* SKU and QTY of a return are those of the pieces that are stuck, not of the whole parcel or order. VALUE is the parcel's, so a part of a parcel has none.
+* A courier's call back ("Shipper Instructed To Rto", "ShipmentRtoConfirmed") is no pickup. The AJIO TAT master can hold its time as the pickup time: a pickup dated on the
+  day of the call back or later is that call itself, and the parcel never left us. A pickup dated before it, with no pickup scan at the courier: NOT JUDGED.
+* An AJIO return with Return QTY 0 and neither a status nor a challan was called off: no parcel exists.
 * SUMMARY: PARCELS = steps 2 to 6 + FINISHED + CANCELLED + ON TIME + LATE, STILL MOVING + NOT JUDGED. Step 1 comes from the portal's report and stands beside it.
 
-FIRST LISTED is kept from the last file, so "new today" counts orders not listed before. If the file is deleted, every order starts anew.
+FIRST LISTED is kept from the last file (the same step and order, with the same SKU or the same AWB), so "new today" counts orders not listed before. If the file is deleted, every order starts anew.
 
 CARRIED BY, COURIER SAYS and LAST SCAN stand beside every order, so each line can be checked against the courier's page. The run's log names every
 parcel whose place the courier changed.

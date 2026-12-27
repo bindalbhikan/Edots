@@ -42,7 +42,7 @@ def silent(kind=couriers.MOVING, days=6, courier="EKART", **more):
     return Word(kind, ago(30), ago(days), courier=courier, text="Received at Hub", **more)
 
 
-def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=(), home=None, older=(), claims=None, received=None, opened=None):
+def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=None, words=None, asked=None, orders=(), home=None, older=(), claims=None, received=None, opened=None, ids=None):
     """words: what the courier says of each AWB; one word for all of them; None: no courier knows any."""
     def ask(rows):
         if asked is not None:
@@ -53,7 +53,7 @@ def judge(lines, portal=(), labels=None, grn=(), scans=None, notes=None, alias=N
         steps.oms_parcels(lines, {}), pl.DataFrame(list(portal), schema=steps.PORTAL_SCHEMA), NOW, ago(60), notes if notes is not None else [],
         labels=labels, grn=None if grn is None else set(grn), scans=scans, scans_from=ago(15), alias=alias or {}, ask=ask,
         orders=set(orders), received=received,
-        known=sources.Returns(home or {}, opened, claims or {}, pl.DataFrame(list(older), schema=steps.PORTAL_SCHEMA)))
+        known=sources.Returns(home or {}, opened, claims or {}, ids or {}, pl.DataFrame(list(older), schema=steps.PORTAL_SCHEMA)))
     return dict(judged.select("ORDER", "STATE").iter_rows()), steps.finish(parts, None, TODAY)
 
 
@@ -166,7 +166,7 @@ def test_ekart_writes_the_first_leg_with_the_label_and_an_empty_record_for_any_n
 
 def test_the_couriers_by_the_shape_of_the_number():
     reg = CourierRegistry({})
-    assert [reg.resolve_name("", a).name for a in ("FMPC6817987790", "28449718174132", "5965877681352", "13694900000000")] == [
+    assert [reg.resolve_name("", a).name for a in ("FMPC0000000001", "28440000000001", "5965000000001", "13694900000000")] == [
         "EKART", "DELHIVERY", "DELHIVERY", "XPRESSBEES"]
     assert reg.alternatives("13372437313325", exclude="XPRESSBEES") == ["DELHIVERY"]
 
@@ -257,6 +257,11 @@ def test_ajio_calls_a_return_delivered_in_its_own_columns_while_the_couriers_col
                         "3PL Delivery Status": ["Return Intransit", None, None, "Return Intransit", "Shipment Pickup Cancelled"],
                         "Return Delivered Date": [when, None, None, None, when]})
     assert sources.ajio_lines(orders, rtv)["p_back"].to_list() == [True, True, False, False, True]
+    # Return QTY 0 with neither a status nor a challan: called off, no parcel exists; an older copy of the same line can still say 1
+    old = rtv.rename({"Seller SKU": "SELLER SKU"}).with_columns(pl.Series("RETURN ORDER NUMBER", [f"RO{i}" for i in range(n)]), pl.lit("1").alias("Return QTY"), pl.lit(None, dtype=pl.Utf8).alias("Delivery Challan No"))
+    new = old.with_columns(pl.Series("Return QTY", ["0"] * n), pl.Series("Delivery Challan No", [None, None, None, None, "52"]), pl.lit(None, dtype=pl.Utf8).alias("3PL Delivery Status"))
+    got = sources.ajio_lines(orders, pl.concat([old, new]))
+    assert got["p_returned"].to_list() == [True, True, True, False, True]
 
 
 MASTER = {"order_line_id": "1", "model": "PPMP", "type": "Return", "status": "Return Created", "return_created_date": f"{ago(70)}", "TICKET ID": "", "ACCOUNT": "MAIN"}
@@ -362,14 +367,42 @@ def test_a_parcel_handed_to_another_courier_is_followed_on_its_new_number(monkey
 
 
 def test_pieces_that_come_back_apart_are_followed_one_by_one(monkeypatch):
-    """OD339196309199332100: two pieces of one parcel returned on two numbers."""
+    """Two pieces of one parcel returned on two numbers."""
     old, new = ("2026-11-27T10:00:00", "Picked Up"), ("2026-12-23T10:00:00", "Picked Up")
     courier_of(monkeypatch, {"R1": track("UNKNOWN", new, awb="R1"), "R2": track("UNKNOWN", old, awb="R2"), "R3": track("UNKNOWN", old, awb="R3")})
     more = {"p_picked": ago(38), "p_returned": True, "p_return_day": ago(28)}
     portal = [seen("O1", "RETURN_REQUESTED", 40, "F1", p_return_awb=a, p_back=b, SKU=a, **more) for a, b in (("R1", False), ("R2", False), ("R3", False), ("R4", True))]
     judged, parts = pipeline.build(steps.oms_parcels([line("O1", "Return Init", 40, "F1", qty=4)], {}), pl.DataFrame([{k: v for k, v in p.items()} for p in portal], schema=steps.PORTAL_SCHEMA),
                                    NOW, ago(60), [], labels=None, grn=set(), scans=None, scans_from=None, alias={}, ask=lambda rows: couriers.ask(rows, {}, CourierRegistry({}), []))
-    assert steps.finish(parts, None, TODAY).select("STUCK AT", "AWB").rows() == [(steps.NOT_BACK, "R2, R3")]
+    # only the two pieces that are stuck, not the parcel's four; its value cannot be split
+    assert steps.finish(parts, None, TODAY).select("STUCK AT", "AWB", "SKU", "QTY", "VALUE").rows() == [(steps.NOT_BACK, "R2, R3", "R2, R3", 2.0, None)]
+
+
+def test_a_stuck_return_shows_only_the_pieces_that_come_back():
+    """The customer kept one of two pieces: OMSGuru is asked about the other one only, else its "not received" would never end."""
+    portal = [seen("O1", "DELIVERED", 40, "F1", SKU="KEPT", p_delivered=True), seen("O1", "RETURNED", 40, "F1", SKU="BACK", **BACK22),
+              seen("O2", "RETURNED", 40, "F2", **BACK22)]
+    lines = [line("O1", "Return Init", 40, "F1", sku="KEPT"), line("O1", "Return Init", 40, "F1", sku="BACK"), line("O2", "Return Init", 40, "F2", qty=2)]
+    asked = []
+
+    def received(rows):
+        asked.extend(rows["SKU"])
+        return {}
+    _, rows = judge(lines, portal, words=silent(days=20), received=received)
+    assert asked == ["BACK", "KURTA-1-M"]
+    # O2: OMSGuru counts a set as two, the portal as one piece: nothing is missing from the parcel, so its own figures stand
+    assert rows.select("ORDER ID", "SKU", "QTY", "VALUE").rows() == [("O1", "BACK", 1.0, None), ("O2", "KURTA-1-M", 2.0, 500.0)]
+
+
+def test_a_myntra_order_older_than_its_report_gets_its_id_from_the_return_register():
+    """27 Dec 2026: five lines had no PORTAL ORDER ID; Myntra's order report holds 30 days, the SPF master the open returns."""
+    lines = [line(o, "Return Init", 45, a, channel="Myntra MAIN") for o, a in (("A", "MYSP1"), ("B", "MYSP2"), ("C", "MYSP3"))]
+    portal = [seen("NEW", "C", 10, "MYSP9", "MYNTRA", p_delivered=True)]
+    got, rows = judge([*lines, line("NEW", "Delivered", 10, "MYSP9", channel="Myntra MAIN")], portal, home={"MYNTRA": set()}, opened={"MYSP1", "MYSP2", "MYSP3"},
+                      ids={"MYSP1": ("1001", "RTO Created"), "MYSP2": ("1002", "RTO Lost")},
+                      words={"MYSP1": silent(couriers.TURNED, 40, turned=ago(40)), "MYSP2": Word(couriers.UNKNOWN), "MYSP3": silent(couriers.TURNED, 40, turned=ago(40))})
+    assert got == {"A": steps.NOT_BACK, "B": steps.NOT_BACK, "C": steps.NOT_BACK, "NEW": steps.FINISHED}
+    assert sorted(rows.select("ORDER ID", "PORTAL ORDER ID", "PORTAL STATUS").rows()) == [("A", "1001", "RTO Created"), ("B", "1002", "RTO Lost"), ("C", None, None)]
 
 
 def test_called_back_before_the_pickup_never_left():
@@ -384,6 +417,11 @@ def test_called_back_before_the_pickup_never_left():
     got, rows = judge(lines, [{**p, "p_picked": None} if p["ORDER"] == "RTO" else p for p in portal], words={"A1": w, "A2": out, "A3": out})
     assert got == {"RTO": steps.CANCELLED, "SENT": steps.NOT_PICKED, "PICKED": steps.NOT_JUDGED}
     assert rows.select("ORDER ID", "WHAT TO DO").rows() == [("SENT", steps.CALLED_BACK)]
+    # AJIO's TAT master took the call back itself for the pickup, on the same day; the parcel never left us
+    assert out.turned == TODAY
+    got, rows = judge([line("SAME", "Return Init", 40, "A2", channel="AJIO API")], [seen("SAME", "Shipped", 40, "A2", "AJIO", p_picked=TODAY, p_returned=True, p_return_day=ago(24))],
+                      words={"A2": out})
+    assert got == {"SAME": steps.CANCELLED} and not rows.height
 
 
 def test_a_return_with_no_portal_report_is_never_called_stuck():
@@ -410,7 +448,7 @@ def test_a_return_the_portal_calls_lost_is_listed_though_no_courier_knows_it():
     assert rows.select("STUCK SINCE", "WHAT TO DO").rows() == [(ago(30), steps.PORTAL_LOST)]
 
 
-@pytest.mark.parametrize("awb", ["MYSP1465289997", "MYSR1271015916", "MYER1077298537"])
+@pytest.mark.parametrize("awb", ["MYSP1000000001", "MYSR1000000001", "MYER1000000001"])
 def test_myntras_own_numbers_are_ekarts_whatever_omsguru_calls_the_courier(awb):
     assert CourierRegistry({}).resolve_name("Ek_E2E", awb).name == "EKART" and CourierRegistry({}).alternatives(awb) == ["EKART"]
 
@@ -428,8 +466,8 @@ def test_a_return_pickup_that_failed_is_no_pickup():
 
 
 def test_an_older_order_with_a_replacement_is_not_settled_by_its_order_id(monkeypatch, tmp_path):
-    """OD438893318341690100: the replacement came back and is booked in under the order id; the first piece is still out."""
-    orders = pl.DataFrame({"fulfilment_type": ["NON_FBF"] * 2, "order_id": ["OD438893318341690100"] * 2, "order_item_id": ["OI:1", "OI:2"], "delivery_tracking_id": ["DTr:FMPP1", "DTr:FMPP2"],
+    """The replacement came back and is booked in under the order id; the first piece is still out."""
+    orders = pl.DataFrame({"fulfilment_type": ["NON_FBF"] * 2, "order_id": ["OD100000000000000100"] * 2, "order_item_id": ["OI:1", "OI:2"], "delivery_tracking_id": ["DTr:FMPP1", "DTr:FMPP2"],
                            "sku": ["S"] * 2, "quantity": ["1"] * 2, "order_date": [f"{ago(70)} 10:00:00"] * 2, "order_item_status": ["RETURN_REQUESTED", "RETURNED"],
                            "dispatched_date": [f"{ago(69)} 10:00:00"] * 2, "order_return_approval_date": [f"{ago(50)} 10:00:00"] * 2})
     returns = pl.DataFrame({"return_id": ["1", "2"], "order_item_id": ["OI:1", "OI:2"], "return_status": ["init", "completed"], "return_completion_date": [None, "20/12/2026"],
@@ -438,9 +476,9 @@ def test_an_older_order_with_a_replacement_is_not_settled_by_its_order_id(monkey
     monkeypatch.setattr("edots.workings.core.portal_reports.load", lambda portal, month, kind, dest: ["f"] if month == date(ago(70).year, ago(70).month, 1) else [])
     monkeypatch.setattr("edots.workings.return_recon.pipeline.flipkart_files", lambda today, dest: ["r"])
     older = sources.flipkart_older(ago(60), TODAY, tmp_path)
-    assert older.select("ORDER", "AWB", "p_return_awb").rows() == [("OD438893318341690100", "FMPP1", "FMPR1")]
-    got, rows = judge([line("NEW", "Delivered", 10, "N1")], [seen("NEW", "DELIVERED", 10, "N1", p_delivered=True)], older=older.to_dicts(), orders=("OD438893318341690100",), words=silent(days=40))
-    assert got["OD438893318341690100"] == steps.NOT_BACK
+    assert older.select("ORDER", "AWB", "p_return_awb", "QTY", "p_order_qty").rows() == [("OD100000000000000100", "FMPP1", "FMPR1", 1.0, 2.0)]
+    got, rows = judge([line("NEW", "Delivered", 10, "N1")], [seen("NEW", "DELIVERED", 10, "N1", p_delivered=True)], older=older.to_dicts(), orders=("OD100000000000000100",), words=silent(days=40))
+    assert got["OD100000000000000100"] == steps.NOT_BACK and rows["QTY"].to_list() == [1.0]
 
 
 def test_a_return_booked_in_by_its_order_id_alone_is_back():
@@ -535,6 +573,10 @@ def test_first_listed_is_kept():
     part = first.drop("WHAT TO DO", "FIRST LISTED").with_columns(pl.lit(None, dtype=pl.Utf8).alias("TODO"))
     again = steps.finish([part], first.select(*steps.ID).with_columns(pl.lit(ago(3)).alias("FIRST LISTED")), TODAY)
     assert again.select("STUCK AT", "ORDER ID", "FIRST LISTED").rows() == [(steps.NOT_PICKED, "P1", ago(3))]
+    # the number the courier knows it by, or the pieces still missing, can change: the row stays the one of yesterday
+    for change in ({"AWB": "OTHER"}, {"SKU": "OTHER", "PORTAL ORDER ID": "OTHER"}):
+        before = first.with_columns(pl.lit(v).alias(c) for c, v in change.items()).select(*steps.ID).with_columns(pl.lit(ago(3)).alias("FIRST LISTED"))
+        assert steps.finish([part], before, TODAY)["FIRST LISTED"].to_list() == [ago(3)]
 
 
 class Folder:

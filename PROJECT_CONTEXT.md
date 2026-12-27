@@ -8,6 +8,8 @@ Updated: 25 Dec 2026.
   Second round the same day, after the auditor found 10 of its 28 wrong: a parcel Flipkart handed to another courier is followed on its new number, a return is
   stuck only by the portal's fresh report and after the courier's usual silence, OMSGuru is asked before a return is listed, open returns of orders up to
   120 days old are on the list, and every parcel not judged is named with its reason (sheet NOT JUDGED).
+  27 Dec: the auditor passed the list of 26 Dec (54 orders); then put right: quantity of the stuck pieces only, Myntra's order id for orders older than its
+  report, and a courier's call back that the AJIO TAT master holds as a pickup is no pickup.
 - Every number counted again (25 Dec, owner: "calculate all numbers again, they are wrong"): recounted from the raw portal files. Right: Myntra's October
   statuses and net, Flipkart's payments of October and November, the bank match, the videos. Put right: AJIO's paid (posted is not cleared), not received (the
   GRN sheet's ITEM ID was not read), in time of Myntra / Flipkart / AJIO, packing videos (7 days counted again), the brief without Slikk, 0 for months with
