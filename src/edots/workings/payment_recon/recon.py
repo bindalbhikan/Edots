@@ -48,6 +48,9 @@ PROBLEM per order line (the first that fits):
 
 Myntra / Flipkart: a Delivered line (the report's month-end / return-window status) whose money the portal took back
 by a reverse settlement / refund was returned after that window: a Customer Return here, not "Payment taken back".
+Their status can be as old as the month's saved file, so an In Transit line follows its money: a portal pays a sale only once it is delivered.
+Its sale paid = Delivered; paid and taken back = Customer Return (Flipkart: RTO, as its reports show no delivery). Claim money alone says neither.
+Flipkart now and then takes a sale back and pays it again: the sale is kept then, so nothing is taken back (PAID AGAIN).
 AJIO: a return whose line in the AJIO SPF master already has a ticket has its claim raised: never "Raise SPF claim".
 AJIO: a line Delivered by the RTV report whose money AJIO took back by credit note while OMSGuru or the return report
 shows a return (OMS status with RETURN, or a return created date) is taken as a return here (RTO when OMSGuru says
@@ -190,7 +193,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         ]
     elif portal == "FLIPKART":
         received = _col(raw, "NET SETTLEMENT")
-        refund = pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0))
+        again = _col(raw, "PAID AGAIN", pl.Boolean).fill_null(False)
+        refund = pl.when(again).then(0.0).otherwise(pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0)))
         reverse = _abs0(raw, "REVERSE SHIPPING FEE")
         fund = _col(raw, "PROTECTION FUND").fill_null(0).clip(0)
         oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
@@ -260,10 +264,15 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         said = _col(raw, "PORTAL ORDER STATUS", pl.Utf8).is_in(["RETURNED", "RETURN_REQUESTED"]).fill_null(False)
         unpaid = (status == DELIVERED) & _col(raw, "NET SETTLEMENT").is_null() & pl.lit(portal == "FLIPKART")
         elsewhere = (_col(raw, "SOURCE", pl.Utf8) != "Orders report").fill_null(False)
-        out = raw.select(*common, *cols, (known & ~(unpaid & elsewhere)).alias("KNOWN"), (unpaid & said).alias("_BACK"))
-        late = (pl.col("STATUS") == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)
-        return out.with_columns(pl.when(pl.col("_BACK") & pl.col("DELIVERED DATE").is_null()).then(pl.lit(RTO)).when(late | pl.col("_BACK"))
-                                  .then(pl.lit(RETURN)).otherwise(pl.col("STATUS")).alias("STATUS")).drop("_BACK")
+        sale = _col(raw, "FWD SETTLED AMT" if portal == "MYNTRA" else "SETTLED SALE") > TOLERANCE
+        out = raw.select(*common, *cols, (known & ~(unpaid & elsewhere)).alias("KNOWN"), (unpaid & said).alias("_BACK"),
+                         ((status == TRANSIT) & sale).fill_null(False).alias("_SOLD"))
+        sold, undone = pl.col("_SOLD"), pl.col("TAKEN BACK") < -TOLERANCE
+        late = ((pl.col("STATUS") == DELIVERED) | sold) & undone
+        rto = (pl.col("_BACK") & pl.col("DELIVERED DATE").is_null()) | (sold & undone & pl.lit(portal == "FLIPKART"))
+        return out.with_columns(pl.when(rto).then(pl.lit(RTO)).when(late | pl.col("_BACK")).then(pl.lit(RETURN))
+                                  .when(sold).then(pl.lit(DELIVERED)).otherwise(pl.col("STATUS")).alias("STATUS"),
+                                pl.col("NOT DISPATCHED") & ~sold).drop("_BACK", "_SOLD")
     # Delivered by the RTV report, yet AJIO took the money back by credit note and OMSGuru / the return report show
     # the item came back or a return was raised: a return the RTV report missed, not a payment to chase
     sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()).fill_null(False)

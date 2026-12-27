@@ -46,6 +46,10 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   IN TRANSIT is two things, both also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, WITH COURIER has left. Not left is, for Myntra, status
   Packed and no pickup day; for Flipkart, no dispatch day; for AJIO, a status before Shipped and no pickup time in its order report or in the AJIO TAT master (its shipment
   date is the day the label was made). A booked piece belongs to the line whose AWB it came back on; only without one does the order id with the SKU decide.
+  LOST WITH COURIER (26 Dec 2026): it went out over 45 days (AJIO 60) before the last payment read, and the portal has neither paid its sale nor called it delivered,
+  cancelled or returned. A month's order report is saved early in the next month, so an order of its last days kept its In Transit for good; now its money
+  tells: sale paid = DELIVERED, paid and taken back = CUSTOMER RETURN (Flipkart: RTO), none of it after those days = lost, or cancelled when it never went out. Claim money alone
+  is no delivery. A lost one's product cost is a loss; its claim's last date is not known to us.
   Flipkart's replacement is a second line of the same order and SKU, and until 25 Dec 2026 its piece could stand on the line it replaced (checked
   on the returns of Aug to Dec 2026: none is left).
 * **NET RECEIVED of AJIO** is what AJIO cleared; an invoice posted and not paid yet stands in the SUMMARY's INVOICED BY AJIO, NOT PAID YET, and its order is
@@ -61,7 +65,8 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   took the money back; AJIO's lost return the SPF bot's days (from 6 after it was delivered back, else 60 to 90 after it was made); its payment claims have no last date we know of. SUMMARY's TO CLAIM NOW counts only what is not raised and still open, in two parts: PAYMENT (not
   paid, short paid, charged too much: the same claims as the daily `claims-due` list) and NOT RECEIVED (pieces the portal took the money back for that the
   warehouse never got; not in that list). The SPF bots raise Myntra's and AJIO's lost returns; Flipkart's are raised by hand. A lost piece also
-  charged too much counts once, as not received.
+  charged too much (AJIO took the same return's money twice) has two claims on one line: it shows the lost piece's, without the extra charge, until that ticket is closed,
+  rejected or paid, or its window is over; then the charge is TO CLAIM NOW, and the old ticket stays beside it.
   `return-recon` lists only what the portal says it delivered back, so a piece lost on its way back (no delivery day) is NOT RECEIVED here and not there; that is
   no mismatch.
 
@@ -71,7 +76,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 |---|---|
 | PORTAL REPORTS from April on | the orders, returns and settlements of the saved months, read by the business report's own builders |
 | `claims_due/sources.py` | Myntra's and Flipkart's days after them: the 9 AM batch and the portals' own settlements |
-| The 9 AM batch and the SRM ledger | the same for AJIO; the batch's returns (90 days) and orders (60 days) also bring the saved months up to date: a month saved early misses returns and credit notes AJIO gave later |
+| The 9 AM batch and the SRM ledger | the same for AJIO. Of Flipkart and AJIO the batch's returns (90 days) and orders (60 days) also bring the saved months up to date: a month saved early misses returns and credit notes AJIO gave later, and returns Flipkart cancelled since |
 | `AJIO_TAT_MASTER.xlsx` | the courier's pickup scan where AJIO's order report has no pickup time |
 | `ERP TO OMSGURU RETURN.xlsx`, the SPF masters, `TICKET MASTER.xlsx`, MasterSheet | received pieces, tickets, costs |
 
@@ -79,6 +84,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 
 * A portal that cannot be made is named, its last file stays, and the run ends failed so the watcher sees it. No cost at all: nothing is made.
 * The days after the saved months cannot be read (a Myntra account by itself): the lines end there, named in NOTES, on Telegram and on the dashboard.
+* Only Flipkart's newest settlements cannot be read (its report centre failed on 26 Dec 2026): its new orders and returns are there, the payment of what is still open is NOT KNOWN.
 * No GRN lines or no SPF master: named; no piece is called not received by a source that was not read.
 
 **Not in it yet**: Flipkart's ticket ids (no file of ours has them; the claim money paid is shown), and Flipkart's sale value before the settlement. AJIO's

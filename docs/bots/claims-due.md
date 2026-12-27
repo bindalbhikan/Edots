@@ -34,7 +34,7 @@ Returns the warehouse never received are not here either: `return-recon` lists t
 | PORTAL REPORTS of the last 4 months (Drive) | orders, returns and settlements of the months already saved |
 | Myntra's payment history, per account, from the first month not saved yet to today | the new settlements (nothing is asked for, it is a list) |
 | Flipkart's Settled Transactions, the same days up to yesterday | the new settlements: one request a day of Flipkart's 20 (two on the 1st and 2nd) |
-| The 9 AM batch's order and return reports | what was delivered or returned since |
+| The 9 AM batch's order and return reports | what was delivered or returned since; of Flipkart all 90 days of returns it holds, as a return of a saved month may be cancelled since |
 
 A return counts here whenever it came, not only up to the next month's 14th as in the monthly report: an order returned later would look unpaid.
 

@@ -24,7 +24,8 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
 * **Return and RTO from the return sheet only** (owner, 16 Nov 2026: the order report's return / RTO status is not
   kept up to date): an order line is Customer Return / RTO only by a return sheet line dated from its order month's
   1st to the next month's 14th (Myntra `raw_data_pl`, Flipkart `windowed_returns`, AJIO `windowed_rtv`; the units
-  returned the same lines). A later return does not count for that month. Cancelled stays the order report's (a
+  returned the same lines). A later return does not count for that month. A Flipkart return in more than one file is as the
+  newest has it (26 Dec 2026): eight of September and October were open in their month's file and cancelled by the customer since. Cancelled stays the order report's (a
   return sheet has no cancellation). No status from the order report's RETURNED / RTO, no type guessed from its
   return reason (Flipkart's Return Type Pending is gone: such an item was Delivered), and OMSGuru never makes a
   line returned or RTO (it still tells a cancellation and a delivery). **The return sheet comes first, every portal**
@@ -292,6 +293,11 @@ never stops the report.
   skipped and named). Cancelled: Charged on
   cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP, Flipkart and AJIO no dispatch / shipment
   date). ₹1 tolerance.
+* **In Transit with money** (26 Dec 2026): In Transit is the status on the day the month's order report was saved. Myntra and Flipkart pay a sale only once
+  it is delivered, so here such a line with its sale paid is Delivered, and with the money taken back too a Customer Return (Flipkart: RTO). The
+  monthly report's own tables keep In Transit.
+* **A Flipkart sale paid again**: now and then Flipkart takes a sale back and pays it again (one piece, Sale Amount twice, Refund once). The sale is kept, so nothing counts as
+  taken back (`PAID AGAIN`); if the piece did come back, it is Return money not taken back yet.
 * **Due**: a line is due `PAYMENT_DUE_DAYS_<PORTAL>` days after its order date (default Myntra 30, Flipkart 30, AJIO 60),
   counted to the latest payment date in the portal's payment data, not to today, so a payment report not yet fetched never
   shows lines as not paid; newer lines are NOT DUE YET.

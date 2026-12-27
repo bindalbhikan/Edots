@@ -20,7 +20,6 @@ import polars as pl
 from ..business_report import pipeline as report
 from ..business_report.workbook import add_months
 from ..claims_due import sources as live
-from ..core import daily_reports
 from ..core.drive import agent_folder, spf_master
 from ..payment_recon.report import AJIO_MASTER, SPF_MASTER, ajio_master_rows, ajio_result, line_id, myntra_master_rows
 from ..return_recon import recon as returns
@@ -93,29 +92,22 @@ def flipkart(first: date, today: date, dest: Path, notes: list[str], master: pl.
     files = report.portal_files("FLIPKART", start, add_months(live.month_start(today), -1))
     use, stale = list(files), False
     try:
-        use += live.flipkart_live(files, today, dest, notes)
+        use += live.batch("FLIPKART", files, today, dest, notes)
     except Exception as exc:  # noqa: BLE001 - the saved months still count
         stale = True
         log.exception("Flipkart: the days after the saved months not read")
         notes.append(f"Flipkart: only the saved months, orders to {last_saved(files, 'ORDER')} ({why(exc)})")
+    failed: dict[date, Exception] = {}
+    if not stale:                                       # a month not read: the builder calls its payment, and the older open ones, not known
+        use += live.flipkart_settled(files, today, dest, failed)
+        notes += [f"Flipkart: no settlements of {a:%b %Y} ({why(exc)}): not known for the orders waiting for them" for a, exc in failed.items()]
     return Lines(report.build_flipkart(by_place(use), master, {}, start, include_earn_more=False, all_returns=True).raw, stale=stale)
 
 
 def ajio_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:
-    """AJIO's files for the days after the saved months: the 9 AM batch's order and return reports, the SRM ledger's payments. All days the
-    batch holds are read, not only the open month's: a month saved early misses returns and credit notes AJIO gave later (OCT-26: 354 notes
-    and the returns of 8 to 13 October), and the newer copy of a line counts."""
+    """AJIO's files for the days after the saved months: the 9 AM batch's order and return reports, the SRM ledger's payments."""
     from ..portal_monthly.pipeline import ajio_payments
-    this, out = live.month_start(today), []
-    for kind, name in (("orders", "ORDER"), ("returns", "RETURN")):
-        saved = [f["month"] for f in files if f["kind"] == name and not f["partial"]]
-        start = add_months(max(saved), 1) if saved else this
-        got = daily_reports.read("AJIO", kind, min(start, today - timedelta(days=daily_reports.BATCH_DAYS)), today, dest / kind)
-        if got.through is None or got.through < today - timedelta(days=1 + live.STALE_DAYS):
-            raise RuntimeError(f"no fresh {name.lower()} report of the 9 AM batch")
-        if early := [d for d in got.missing if start <= d < got.through]:
-            notes.append(f"AJIO {kind}: no saved report for {daily_reports.missing_text(early)}")
-        out += [live.entry(f.path, this, name, "", today) for f in reversed(got.files) if f.path.stat().st_size]   # oldest first
+    out = live.batch("AJIO", files, today, dest, notes)
     for a, b in live.open_periods(files, "", today, today):
         folder = dest / f"ledger_{a:%Y-%m}"
         folder.mkdir(parents=True, exist_ok=True)

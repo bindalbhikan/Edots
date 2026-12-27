@@ -66,8 +66,9 @@ def rules(portal: str) -> list[tuple[str, str]]:
     out = [("SCENARIO", "Cancelled before dispatch, RTO (came back undelivered, or was cancelled after pickup), delivered, customer return. In transit: not finished yet; OUR STATUS says whether it is still with us (to dispatch) or with the courier."),
            ("OUR STATUS", f"Received: the warehouse booked the piece in (GRN), or the portal master says so. Not received: delivered back "
                           f"by the portal over {grace_days()} days ago, or made over {rows.BACK_DAYS} days ago, and no booked piece can be it. Not known: a piece of its SKU was booked in with no "
-                          "order id or AWB in those days, or too many pieces of those days were, or it is older than the GRN lines we have. Piece back with us: booked in, though the portal still calls the order delivered or on its way."),
-           ("PROFIT / LOSS", "Net received from the portal, less the product cost of a piece that is gone (delivered, not received or not picked up). A piece that is "
+                          "order id or AWB in those days, or too many pieces of those days were, or it is older than the GRN lines we have. Piece back with us: booked in, though the portal still calls the order delivered or on its way. "
+                          f"Lost with courier: it went out over {rows.lost_days(portal)} days before the last payment read, and the portal has neither paid it nor called it delivered, cancelled or returned."),
+           ("PROFIT / LOSS", "Net received from the portal, less the product cost of a piece that is gone (delivered, not received, lost with the courier or not picked up). A piece that is "
                              "back costs nothing. Empty: the money is not final yet (pending), or the style has no cost in the MasterSheet. A return of which nobody knows whether it is back counts no cost."),
            ("NET RECEIVED", "What the portal paid for the order after its fees and taxes, and after what it took back. The single fees, dates and ids of an order are in the "
                             "business report's RAW DATA."),
@@ -142,7 +143,7 @@ def message(made: dict[str, dict[int, pl.DataFrame]], links: dict[tuple[str, int
     for portal, years in made.items():
         for year, summary in years.items():
             f = figures(summary)
-            lost = (f.get("RTO NOT RECEIVED") or 0) + (f.get("RETURN NOT RECEIVED") or 0)
+            lost = (f.get("RTO NOT RECEIVED") or 0) + (f.get("RETURN NOT RECEIVED") or 0) + (f.get(rows.LOST) or 0)
             net = f["NET PROFIT / LOSS"]
             head = f"{NAMES[portal]} {rows.year_name(year)}"
             link = links.get((portal, year))

@@ -450,7 +450,32 @@ def test_a_problem_the_portal_put_right_after_its_newest_payment_file_is_none(tm
 
 
 def test_every_order_is_in_one_column_of_the_summary():
-    raw = myntra([{"STORE ORDER ID": o, "ORDER LINE ID": o, "FINAL STATUS": s} for o, s in
+    raw = myntra([{"STORE ORDER ID": o, "ORDER LINE ID": o, "FINAL STATUS": s, **({"FWD SETTLED AMT": None} if s == "In Transit" else {})} for o, s in
                   (("1", "Delivered"), ("2", "Customer Return"), ("3", "RTO"), ("4", "Cancelled"), ("5", "In Transit"))])
     s = recon.summary(recon.reconcile("MYNTRA", raw, TODAY)).row(0, named=True)
     assert s["IN TRANSIT"] == 1 and s["ORDERS"] == s["DELIVERED"] + s["RETURN + RTO"] + s["CANCELLED"] + s["IN TRANSIT"] == 5
+
+
+def test_an_order_called_on_its_way_whose_sale_is_paid_follows_its_money():
+    """26 Dec 2026: orders of the last days of a month kept the In Transit of its report, saved some days later, though they were paid since."""
+    way = {"FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "DELIVERED DATE": None}
+    none = {"FWD SETTLED AMT": None, "NET SETTLEMENT": None, "FWD PAYMENT DATE": None}
+    raw = myntra([{"STORE ORDER ID": "sold", "ORDER LINE ID": "1", **way},
+                  {"STORE ORDER ID": "back", "ORDER LINE ID": "2", **way, "REVERSE SETTLED AMT": -840.0, "NET SETTLEMENT": -40.0},
+                  {"STORE ORDER ID": "claim", "ORDER LINE ID": "3", **way, **none, "SPF / NOD AMT": 125.0, "NET SETTLEMENT": 125.0, "PORTAL ORDER STATUS": "SH"},
+                  {"STORE ORDER ID": "open", "ORDER LINE ID": "4", **way, **none}])
+    lines = {r["ORDER ID"]: r for r in recon.reconcile("MYNTRA", raw, TODAY).lines.to_dicts()}
+    assert {k: r["STATUS"] for k, r in lines.items()} == {"sold": "Delivered", "back": "Customer Return", "claim": "In Transit", "open": "In Transit"}
+    assert lines["sold"]["PROBLEM"] is None and lines["open"]["PROBLEM"] == "Not dispatched in 7 days"
+
+    line = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SKU": "S", "QTY": 1, "SALE VALUE": 500.0, "SOURCE": "Orders report", "MARKETPLACE FEE": -40.0,
+            "DELIVERED DATE": None, "DISPATCHED DATE": OLD, "PORTAL ORDER STATUS": "UNDELIVERED", "FINAL STATUS": "In Transit", "SETTLED SALE": 500.0,
+            "REFUND": 0.0, "NET SETTLEMENT": 450.0, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled", "PAID AGAIN": False}
+    raw = pl.DataFrame([{**line, "ORDER ID": k, **more} for k, more in {
+        "sold": {}, "back": {"REFUND": -500.0, "NET SETTLEMENT": -47.2}, "paid again": {"REFUND": -500.0, "PAID AGAIN": True},
+        "return paid again": {"REFUND": -500.0, "PAID AGAIN": True, "FINAL STATUS": "Customer Return", "RETURN DATE": datetime(2026, 9, 20)}}.items()],
+        infer_schema_length=None)
+    lines = {r["ORDER ID"]: r for r in recon.reconcile("FLIPKART", raw, TODAY).lines.to_dicts()}
+    assert {k: (r["STATUS"], r["TAKEN BACK"], r["PROBLEM"]) for k, r in lines.items()} == {
+        "sold": ("Delivered", 0.0, None), "back": ("RTO", -500.0, None), "paid again": ("Delivered", 0.0, None),
+        "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET)}

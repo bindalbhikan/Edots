@@ -317,7 +317,7 @@ def sales_items(sales) -> "pl.DataFrame":
 
 def settlement(st) -> "pl.DataFrame":
     """Per order item (`oi`): SALE VALUE (its largest Sale Amount), the sums of the money columns, the last
-    payment date and NEFT id."""
+    payment date and NEFT id. SOLD: every Sale Amount added up, a sale paid again after its refund twice."""
     pl = _pl()
     s = _frame(st)
     if not s.height:
@@ -327,7 +327,7 @@ def settlement(st) -> "pl.DataFrame":
                         _pay=pdt(pl.col("Payment Date")))
           .unique(["NEFT ID", "oi", "NET SETTLEMENT", "SALE AMOUNT", "_pay"], keep="first", maintain_order=True))
     return s.group_by("oi", maintain_order=True).agg(
-        *[pl.col(c).sum() for c in SETTLE_COLS.values()],
+        *[pl.col(c).sum() for c in SETTLE_COLS.values()], pl.col("SALE AMOUNT").sum().alias("SOLD"),
         pl.col("SALE AMOUNT").max().alias("SALE VALUE"), pl.col("_pay").max().alias("PAYMENT DATE"),
         pl.col("NEFT ID").drop_nulls().last().alias("NEFT ID"),
     ).with_columns(pl.when(pl.col("SALE VALUE") > 0).then(pl.col("SALE VALUE")).alias("SALE VALUE"))
@@ -337,6 +337,7 @@ def windowed_returns(returns, month_of_item: "pl.DataFrame", all_returns: bool =
     """The returns report lines (cancelled returns out) dated from their item's order month's 1st to the next month's
     14th (owner, 16 Nov 2026: a month's returns and RTO come from the returns report only, and only within that
     window). month_of_item: `oi` -> `_om` (order month); a line of an item with no order month is left out.
+    A return in several files counts as the last of them has it: one still open in its month's file may be cancelled since.
     The lines keep their columns plus `oi` and `_d` (the return date). all_returns: no last day (myntra.raw_data_pl)."""
     pl = _pl()
     r = _frame(returns)
@@ -345,6 +346,7 @@ def windowed_returns(returns, month_of_item: "pl.DataFrame", all_returns: bool =
     asked = pdt(pl.col("return_approval_date"))
     r = r.with_columns(oi=poi(pl.col("order_item_id")),
                        _d=pl.coalesce(asked, pdt(pl.col("return_requested_date"))) if "return_requested_date" in r.columns else asked)
+    r = r.unique(["oi", "return_id"], keep="last", maintain_order=True) if "return_id" in r.columns else r
     r = r.filter(pl.col("return_status").fill_null("nan").str.to_lowercase() != "cancelled")   # the item stayed sold
     # a line with no return type (return id only "RI:", 26 in Apr-25..Oct-26) is no return: it sat at the same second as the
     # item's real RTO line and took its place now and then (17 Nov 2026)
@@ -395,8 +397,8 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
            .select(pl.col("Channel Listing SKU Code").alias("_sku"),
                    *[pl.col(c).alias(f"m.{c}") for c in ["MY SKU", "FINAL SKU", "FINAL MY SKU", "DESIGN-NO", "Brand"]]))
     s = settlement(settled)
-    s = (s.select("oi", *[pl.col(c).alias(f"s.{c}") for c in SETTLE_OUT]) if s.height else
-         pl.DataFrame({"oi": []}, schema={"oi": pl.Utf8}).with_columns(*[pl.lit(None).alias(f"s.{c}") for c in SETTLE_OUT]))
+    s = (s.select("oi", *[pl.col(c).alias(f"s.{c}") for c in [*SETTLE_OUT, "SOLD"]]) if s.height else
+         pl.DataFrame({"oi": []}, schema={"oi": pl.Utf8}).with_columns(*[pl.lit(None).alias(f"s.{c}") for c in [*SETTLE_OUT, "SOLD"]]))
     tv = (tax.select(pl.col("order_item_id").alias("oi"), pl.col("_value").alias("t.value")) if tax.height else
           pl.DataFrame({"oi": [], "t.value": []}, schema={"oi": pl.Utf8, "t.value": pl.Float64}))
 
@@ -455,6 +457,9 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
             pdt(pl.col("r.return_completion_date")).dt.date())).alias("RETURN BACK ON"),
         # nor this: the Sale Amount of the settlement alone, empty while Flipkart has only taken the money back (payment_recon)
         pl.col("s.SALE VALUE").alias("SETTLED SALE"),
+        # nor this: one piece whose sale Flipkart paid again after it took the money back, so that the sale is kept
+        ((_num(pl.col("quantity")) == 1) & (pl.col("s.REFUND") < 0) & ((pl.col("s.SOLD") + 2 * pl.col("s.REFUND")).abs() <= 1))
+        .fill_null(False).alias("PAID AGAIN"),
         "_row",
     ).sort(["ORDER DATE", "ORDER ITEM ID", "_row"], nulls_last=True).drop("_row")
     return d

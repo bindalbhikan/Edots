@@ -114,27 +114,50 @@ def myntra(today: date, dest: Path, notes: list[str], failed: dict[str, str]) ->
     return rep.raw
 
 
-def flipkart_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:
-    """Flipkart's files for the days after the saved months. No order or return report of the batch: an error, as for Myntra."""
-    from ..return_analysis.sources import flipkart_client
-    yesterday, this = today - timedelta(days=1), month_start(today)
-    live = []
+def batch(portal: str, files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:
+    """The order and return reports of the 9 AM batch of Flipkart or AJIO. All days the batch holds are read, not only the ones after the
+    saved months: a month saved early misses what the portal did later (returns and credit notes AJIO gave since, a return Flipkart
+    cancelled since), and the newer copy of a line counts. None fresh: an error, as a returned order would look unpaid."""
+    this, yesterday, out = month_start(today), today - timedelta(days=1), []
+    name_of = {"FLIPKART": "Flipkart"}.get(portal, portal)
     for kind, name in (("orders", "ORDER"), ("returns", "RETURN")):
-        saved = daily_reports.latest("FLIPKART", kind, dest)
-        if saved is None or saved.last < yesterday - timedelta(days=STALE_DAYS):
+        saved = [f["month"] for f in files if f["kind"] == name and not f["partial"]]
+        start = add_months(max(saved), 1) if saved else this
+        got = daily_reports.read(portal, kind, min(start, today - timedelta(days=daily_reports.BATCH_DAYS)), today, dest / kind)
+        if got.through is None or got.through < yesterday - timedelta(days=STALE_DAYS):
             raise RuntimeError(f"no fresh {name.lower()} report of the 9 AM batch")
-        if saved.last < yesterday:
-            notes.append(f"Flipkart {kind}: the saved report ends on {saved.last:%d %b}")
-        live.append(entry(saved.path, this, name, "", today))
-    client = None
-    for a, b in open_periods(files, "", today, yesterday):
-        client = client or flipkart_client()
-        # one request a day of Flipkart's 20: the month so far, each settlement in one file only
-        _, data = client.report("Settled Transactions", a, b, int(num("RETURNS_WAIT_MINUTES", 45)), made_from=today)
+        if got.through < yesterday:
+            notes.append(f"{name_of} {kind}: the saved report ends on {got.through:%d %b}")
+        if early := [d for d in got.missing if start <= d < got.through]:
+            notes.append(f"{name_of} {kind}: no saved report for {daily_reports.missing_text(early)}")
+        out += [entry(f.path, this, name, "", today) for f in reversed(got.files) if f.path.stat().st_size]       # oldest first
+    return out
+
+
+def flipkart_settled(files: list[dict], today: date, dest: Path, failed: dict[date, Exception] | None = None) -> list[dict]:
+    """Flipkart's settlements of the months after the saved ones, from its report centre: one of its 20 requests a day for each. With
+    `failed`, a month that cannot be read is put there and the others are still read; without it, it is an error."""
+    from ..return_analysis.sources import flipkart_client
+    client, out = None, []
+    for a, b in open_periods(files, "", today, today - timedelta(days=1)):
+        try:
+            client = client or flipkart_client()
+            _, data = client.report("Settled Transactions", a, b, int(num("RETURNS_WAIT_MINUTES", 45)), made_from=today)
+        except Exception as exc:  # noqa: BLE001 - the caller names it
+            if failed is None:
+                raise
+            log.exception("Flipkart settlements of %s not read", a)
+            failed[a] = exc
+            continue
         path = dest / f"flipkart_settled_{a:%Y-%m}.xlsx"
         path.write_bytes(data)
-        live.append(entry(path, a, "PAYMENT", "", today))
-    return live
+        out.append(entry(path, a, "PAYMENT", "", today))
+    return out
+
+
+def flipkart_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:
+    """Flipkart's files for the days after the saved months: the batch's reports and the month so far of its settlements."""
+    return batch("FLIPKART", files, today, dest, notes) + flipkart_settled(files, today, dest)
 
 
 def flipkart(today: date, dest: Path, notes: list[str]) -> pl.DataFrame:

@@ -18,6 +18,23 @@ def test_flipkart_window():
     assert flipkart.windowed_returns(returns, month, all_returns=True)["oi"].to_list() == ["1", "2", "3"]
 
 
+def test_a_flipkart_return_is_as_the_newest_file_has_it():
+    """26 Dec 2026: returns still open in their month's file, cancelled by the customer since, were called not received."""
+    returns = pl.DataFrame({"order_item_id": ["OI:1", "OI:2", "OI:1", "OI:2", "OI:3"], "return_id": ["R1", "R2", "R1", "R2", "R3"],
+                            "return_approval_date": ["2026-10-20"] * 5, "return_status": ["init", "init", "cancelled", "completed", "init"]})
+    month = pl.DataFrame({"oi": ["1", "2", "3"], "_om": [datetime(2026, 10, 1)] * 3})
+    got = flipkart.windowed_returns(returns, month)
+    assert got.select("oi", "return_status").rows() == [("2", "completed"), ("3", "init")]
+
+
+def test_a_flipkart_sale_paid_again_after_its_refund():
+    sheet = lambda *rows: pl.DataFrame([{"Order item ID": f"OI:{i}", "NEFT ID": n, "Payment Date": day, "Sale Amount (Rs.)": sale, "Refund (Rs.)": back,  # noqa: E731
+                                         "Bank Settlement Value (Rs.)": net} for i, n, day, sale, back, net in rows])
+    got = flipkart.settlement(sheet(("1", "N1", "2026-10-20", "560", "0", "450"), ("1", "N2", "2026-10-27", "560", "-560", "0"),
+                                    ("2", "N1", "2026-10-20", "560", "-560", "-50")))
+    assert got.select("oi", "SOLD", "SALE VALUE", "REFUND").rows() == [("1", 1120.0, 560.0, -560.0), ("2", 560.0, 560.0, -560.0)]
+
+
 def test_ajio_window():
     rtv = pl.DataFrame({"Cust Order No": ["A", "B", "C"], "SELLER SKU": ["s", "s", "s"],
                         "Return Created Date": ["Wed Sep 30 23:21:44 IST 2026", "Sat Nov 14 10:00:00 IST 2026",

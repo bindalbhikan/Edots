@@ -141,6 +141,29 @@ def test_an_order_on_its_way_whose_piece_is_booked_in_is_an_rto_only_by_todays_w
     assert seen(stale=True) == seen(behind=["MAIN"]) == ("IN TRANSIT", "PIECE BACK WITH US")
 
 
+def test_an_old_order_on_its_way_is_lost_with_the_courier_once_its_sale_would_have_been_paid():
+    way = {**UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None}
+    last = {"STORE ORDER ID": "read", "FWD PAYMENT DATE": at(20, 12)}                                        # payments read to 20 Dec
+    raw = myntra([last, {"STORE ORDER ID": "lost", **way}, {"STORE ORDER ID": "asked", **way},
+                  {"STORE ORDER ID": "claim", **way, "SPF / NOD AMT": 125.0, "NET SETTLEMENT": 125.0},
+                  {"STORE ORDER ID": "new", **way, "PICKED UP DATE": at(6), "ORDER DATE": at(5), "ORDER MONTH": at(1)},     # 44 days
+                  {"STORE ORDER ID": "never", **way, "PORTAL ORDER STATUS": "Packed", "PICKED UP DATE": None},
+                  {"STORE ORDER ID": "rto", **way, "PORTAL ORDER STATUS": "RTO"}])
+    tickets = pl.DataFrame([("asked", "77", "ACCEPT", None)], schema=sources.TICKET_SCHEMA, orient="row")
+    d = build(raw, tickets=tickets)
+    seen = lambda k: tuple(d[k][c] for c in ("SCENARIO", "OUR STATUS", "PAYMENT STATUS", "CLAIM FOR", "CLAIM STATUS", "PROFIT / LOSS", "RESULT"))  # noqa: E731
+    assert seen("lost") == ("IN TRANSIT", "LOST WITH COURIER", "NOTHING DUE", "LOST WITH COURIER", "NOT RAISED", -300.0, "LOSS")
+    assert d["lost"]["CLAIM WINDOW"] == rows.NO_DATE and d["lost"]["CLAIM AMOUNT"] is None
+    assert (d["asked"]["TICKET ID"], d["asked"]["CLAIM STATUS"]) == ("77", rows.ACCEPTED)
+    assert seen("claim")[4:] == ("PAID", -175.0, "LOSS") and seen("new")[1:3] == ("WITH COURIER", "NOT DUE YET") and seen("new")[-1] == "PENDING"
+    assert seen("never")[:3] == ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED", "NOTHING DUE") and seen("rto")[:2] == ("RTO", "RTO NOT KNOWN")
+    # payments read to September only: nobody can say yet
+    assert build(raw.filter(pl.col("STORE ORDER ID") != "read").vstack(myntra([{**last, "FWD PAYMENT DATE": at(20, 9)}]).select(raw.columns).cast(raw.schema)))[
+        "lost"]["OUR STATUS"] == "WITH COURIER"
+    s = {r[1]: r[-1] for r in rows.summary("MYNTRA", rows.build("MYNTRA", raw, TODAY, register=booked(), first_grn=FIRST_GRN, costs=COSTS)).rows()}
+    assert s["LOST WITH COURIER"] == 3 and s["NOT RAISED: LAST DATE NOT KNOWN (PIECES)"] == 2 and s["TO CLAIM NOW: PAYMENT (PIECES)"] == 0
+
+
 def test_paid_unpaid_and_the_profit_against_the_cost():
     d = build(myntra([
         {"STORE ORDER ID": "paid", "FWD PAYMENT DATE": at(20, 12)},         # what is due is counted to the latest payment
@@ -214,6 +237,19 @@ def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_so
     assert d["K"]["CLAIM FOR"] == "" and d["K"]["PROFIT / LOSS"] == 199.5
 
 
+def test_a_lost_return_also_charged_twice_has_its_payment_claim_once_the_ticket_is_closed():
+    twice = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(20, 9), "CREDIT NOTE DEBIT": -1000.0, "NET SETTLEMENT": -500.5,
+             "PAYMENT DATE": at(20)}
+    m = masters(("SHUT|B-KS-1-M", "Claim Raised", "1", "RESOLVED"), ("OPEN|B-KS-1-M", "Claim Raised", "2", "IN_PROGRESS"))
+    raw = ajio([{"CUST ORDER NO": k, **twice} for k in ("SHUT", "OPEN")])
+    d = build(raw, "AJIO", masters=m)
+    seen = {k: tuple(r[c] for c in ("OUR STATUS", "PAYMENT STATUS", "CLAIM FOR", "CLAIM AMOUNT", "CLAIM STATUS", "TICKET ID")) for k, r in d.items()}
+    assert seen["SHUT"] == ("RETURN NOT RECEIVED", "CHARGED EXTRA", "CHARGED MORE THAN RETURN FEE", 500.0, "NOT RAISED", "1")
+    assert seen["OPEN"] == ("RETURN NOT RECEIVED", "CHARGED EXTRA", "RETURN NOT RECEIVED", 500.0, "WAITING FOR PORTAL", "2")
+    s = {r[1]: r[-1] for r in rows.summary("AJIO", rows.build("AJIO", raw, TODAY, masters=m, register=booked(), first_grn=FIRST_GRN, costs=COSTS)).rows()}
+    assert (s["TO CLAIM NOW: PAYMENT (PIECES)"], s["TICKETS RAISED"], s["TICKETS: CLOSED"], s["TICKETS: WAITING FOR PORTAL"]) == (1, 2, 1, 1)
+
+
 def test_an_ajio_order_no_courier_picked_up_is_still_to_dispatch(monkeypatch, tmp_path):
     new = {"FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "PO created", "SOURCE": "Order report", "INVOICE PAID": None, "NET SETTLEMENT": None}
     raw = ajio([{"CUST ORDER NO": "HERE", **new, "FWD AWB": "1", "PICKUP DATE": None},
@@ -242,9 +278,9 @@ def test_ajios_returns_of_the_batch_are_read_for_the_saved_months_too(monkeypatc
         for a, b in ((date(2026, 11, 24), date(2026, 12, 23)), (date(2026, 9, 25), date(2026, 11, 23))):      # newest first
             path = dest / f"{a}.xlsx"
             path.write_text("x")
-            saved.append(sources.daily_reports.Saved(path, a, b))
-        return sources.daily_reports.Read(saved, [date(2026, 9, 24), date(2026, 12, 2)])
-    monkeypatch.setattr(sources.daily_reports, "read", read)
+            saved.append(sources.live.daily_reports.Saved(path, a, b))
+        return sources.live.daily_reports.Read(saved, [date(2026, 9, 24), date(2026, 12, 2)])
+    monkeypatch.setattr(sources.live.daily_reports, "read", read)
     monkeypatch.setattr(sources.live, "open_periods", lambda *a: [])
     files = [{"month": date(2026, 11, 1), "kind": k, "account": "", "partial": False} for k in ("ORDER", "RETURN")]
     notes: list[str] = []
@@ -448,8 +484,29 @@ def test_live_days_that_cannot_be_read_leave_the_saved_months_and_are_named(monk
 
     def broken(*_):
         raise RuntimeError("no fresh return report of the 9 AM batch")
-    monkeypatch.setattr(sources.live, "flipkart_live", broken)
+    monkeypatch.setattr(sources.live, "batch", broken)
     notes: list[str] = []
     out = sources.flipkart(date(2026, 4, 1), TODAY, tmp_path, notes, None)
     assert out.stale and used["all_returns"] is True and len(used["files"]) == 1
     assert notes == ["Flipkart: only the saved months, orders to Nov 2026 (no fresh return report of the 9 AM batch)"]
+
+
+def test_flipkarts_new_orders_are_there_though_its_settlements_cannot_be_read(monkeypatch, tmp_path):
+    """26 Dec 2026: the report centre failed for December's settlements, and December's orders were left out with them."""
+    saved = [{"month": date(2026, 11, 1), "kind": k, "account": "", "partial": False} for k in ("ORDER", "RETURN", "PAYMENT")]
+    monkeypatch.setattr(sources.report, "portal_files", lambda *a, **k: list(saved))
+    used = {}
+    monkeypatch.setattr(sources.report, "build_flipkart", lambda files, *a, **k: used.update(files=files) or SimpleNamespace(raw=pl.DataFrame({"x": [1]})))
+    new = {"month": date(2026, 12, 1), "kind": "ORDER", "account": "", "partial": False}
+    monkeypatch.setattr(sources.live, "batch", lambda *a: [new])
+
+    class Portal:
+        def report(self, *a, **k):
+            raise RuntimeError("HTTP 500")
+    monkeypatch.setattr("edots.workings.return_analysis.sources.flipkart_client", Portal)
+    notes: list[str] = []
+    out = sources.flipkart(date(2026, 4, 1), TODAY, tmp_path, notes, None)
+    assert not out.stale and new in used["files"] and len(used["files"]) == 4
+    assert notes == ["Flipkart: no settlements of Dec 2026 (HTTP 500): not known for the orders waiting for them"]
+    with pytest.raises(RuntimeError, match="HTTP 500"):                     # the claims list judges no line without them
+        sources.live.flipkart_live(saved, TODAY, tmp_path, [])
