@@ -256,7 +256,17 @@ never stops the report.
   less commission, TCS, TDS and the other forward charges, plus the return logistics fee, to the paisa. So a return gives those fees
   back and costs only both logistics fees. Until then the recon kept them as a cost of the return, and so Myntra seemed to have
   paid far more than due on every return. With the right cost, a return on which Myntra kept part of the commission shows up as
-  Charged more than return fee. Myntra also adds up to Rs 27 to some sales with no column that explains it: RECEIVED EXTRA.
+  Charged more than return fee.
+* **Myntra's zone rebate** (27 Dec 2026, `recon.zone_rebate`): on orders from Myntra's own warehouse (PO TYPE FBM) the settlement is exactly Rs 22 or
+  Rs 27 above what the listed fees leave when the customer lives near that warehouse (same zone / same state, read from the orders' states), and a return
+  keeps it. The payment file has no column for it. It is due to us, so it is in SHOULD GET. Checked on 8 payment files of 2026 (63,000 lines): an FBM line is
+  over by 0, 22 or 27, a line from our own warehouse by 0. With it the MAIN orders of Aug-26 and Sep-26 agree with Myntra's settlements
+  within Rs 1,300 on Rs 40 lakh, and that is named order by order.
+* **A claim the portal paid is money due** (27 Dec 2026): Myntra's SPF in its NOD lines and Flipkart's Protection Fund are in SHOULD GET, so a lost return
+  they paid for is no longer "Received more than due". A Protection Fund of 40 % of the sale value or more (`recon.CLAIM_SHARE`; it pays 50 to 80 %) is a
+  paid claim and settles the return, here and in the return reconciliation; less is a fee given back. AJIO's ledger shows no claim payment.
+* **RECEIVED EXTRA** is the sum of the problem list's orders of that kind (Received more than due, Return money not taken back yet). Until 27 Dec 2026 it
+  added up every line above 0: Myntra's Rs 2.41 lakh were zone rebates and SPF claims Myntra had paid, only Rs 8,321 were listed.
 * **Unpaid orders have an amount** (24 Dec 2026): a due Delivered line with no payment line gets SHOULD GET = its sale value times what the
   paid Delivered lines of the same account and order month got per rupee of sale value (else the account's, else the portal's),
   ESTIMATED = Yes. Tried on paid lines hidden from it: the total was within 1 % in three order months, one order within a few percent.

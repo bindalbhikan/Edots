@@ -95,6 +95,20 @@ def test_flipkart_should_is_the_settlement_before_money_taken_back():
     assert rec.lines.filter(pl.col("ORDER ID") == "late")["STATUS"].item() == "Customer Return"
 
 
+def test_a_claim_flipkart_paid_is_right_money_and_settles_the_return():
+    # its Protection Fund pays 50 to 80 % of the sale for an item lost or damaged, and gives small fees back
+    base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SKU": "S", "QTY": 1, "SALE VALUE": 600.0, "OMS STATUS": "",
+            "FINAL STATUS": "RTO", "DISPATCHED DATE": "2026-09-06", "RETURN DATE": datetime(2026, 9, 20), "MARKETPLACE FEE": 0.0,
+            "REFUND": -600.0, "PROTECTION FUND": None, "TCS": 0.0, "TDS": 0.0, "NET SETTLEMENT": 0.0, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**base, "ORDER ID": "lost", "PROTECTION FUND": 380.0, "NET SETTLEMENT": 380.0},
+                        {**base, "ORDER ID": "fee", "PROTECTION FUND": 58.0, "NET SETTLEMENT": 58.0},
+                        {**base, "ORDER ID": "extra", "NET SETTLEMENT": 380.0}], infer_schema_length=None)
+    rec = recon.reconcile("FLIPKART", raw, TODAY)
+    got = {r["ORDER ID"]: (r["SHOULD GET"], r["COVERED"]) for r in rec.lines.to_dicts()}
+    assert got == {"lost": (380.0, True), "fee": (58.0, False), "extra": (0.0, False)}
+    assert "lost" not in problems(rec) and "fee" not in problems(rec) and "extra" in problems(rec)
+
+
 def test_ajio_uses_the_ledger_and_leaves_out_monthly_file_payments():
     base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 700.0,
             "INVOICE VALUE": 700.0, "OMS STATUS": "", "FINAL STATUS": "Delivered", "SHIPMENT DATE": "2026-09-06",
@@ -342,6 +356,34 @@ def test_money_paid_too_much_is_named_and_never_claimed():
     rec = recon.reconcile("MYNTRA", raw, TODAY)
     assert problems(rec) == {"extra": "Received more than due", "kept": "Return money not taken back yet"}
     assert not rec.claims.height
+
+
+def test_myntra_zone_rebate_of_its_own_warehouse_is_due_not_extra():
+    # Myntra MAIN, Aug to Nov-26: an FBM order is settled Rs 22 or 27 above what the listed fees leave, and a return keeps it
+    fbm = {"PO TYPE": "FBM"}
+    ret = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": datetime(2026, 9, 20), "RETURN LOGISTICS FEE": -60.0}
+    raw = myntra([
+        {**fbm, "STORE ORDER ID": "state", "ORDER LINE ID": "1", "FWD SETTLED AMT": 827.0, "NET SETTLEMENT": 827.0},
+        {**fbm, "STORE ORDER ID": "zone", "ORDER LINE ID": "2", "FWD SETTLED AMT": 822.0, "NET SETTLEMENT": 822.0},
+        {**fbm, "STORE ORDER ID": "far", "ORDER LINE ID": "3"},
+        {**fbm, **ret, "STORE ORDER ID": "back", "ORDER LINE ID": "4", "FWD SETTLED AMT": 827.0, "REVERSE SETTLED AMT": -900.0, "NET SETTLEMENT": -73.0},
+        {**fbm, **ret, "STORE ORDER ID": "over", "ORDER LINE ID": "5", "FWD SETTLED AMT": 822.0, "REVERSE SETTLED AMT": -915.0, "NET SETTLEMENT": -93.0},
+        {**fbm, "STORE ORDER ID": "other", "ORDER LINE ID": "6", "FWD SETTLED AMT": 810.0, "NET SETTLEMENT": 810.0},
+        {"PO TYPE": "PPMP", "STORE ORDER ID": "ours", "ORDER LINE ID": "7", "FWD SETTLED AMT": 827.0, "NET SETTLEMENT": 827.0}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    should = dict(zip(rec.lines["ORDER ID"].to_list(), rec.lines["SHOULD GET"].to_list()))
+    assert should == {"state": 827.0, "zone": 822.0, "far": 800.0, "back": -73.0, "over": -78.0, "other": 800.0, "ours": 800.0}
+    assert problems(rec) == {"over": "Charged more than return fee"}        # until 27 Dec 2026 the rebate hid the Rs 15
+
+
+def test_received_extra_is_the_sum_of_the_orders_listed_for_it():
+    raw = myntra([{"STORE ORDER ID": "extra", "ORDER LINE ID": "1", "FWD SETTLED AMT": 900.0, "NET SETTLEMENT": 900.0},
+                  {"STORE ORDER ID": "small", "ORDER LINE ID": "2", "FWD SETTLED AMT": 800.02, "NET SETTLEMENT": 800.02},
+                  {"STORE ORDER ID": "spf", "ORDER LINE ID": "4", "FINAL STATUS": "Customer Return", "REVERSE SETTLED AMT": -840.0,
+                   "SPF / NOD AMT": 700.0, "NET SETTLEMENT": 660.0}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert recon.summary(rec)["RECEIVED EXTRA"].to_list() == [100.0, 100.0]
+    assert rec.problems["DIFFERENCE"].to_list() == [100.0]
 
 
 def test_the_summary_is_the_sum_of_its_lines_and_the_worker_keeps_the_dashboard_keys():

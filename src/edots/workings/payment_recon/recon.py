@@ -6,16 +6,19 @@ SHOULD GET per order line, by its FINAL STATUS (owner, 12 Dec 2026):
                    (Myntra: what the customer paid (customer_paid_amt; the final amount when not known) less
                    commission, logistics, TCS + TDS and the other forward charges (royalty, marketing:
                    fwdAdditionalCharges), the final amount above that (mostly the delivery charge the customer paid) counted in `coupon`;
+                   on an order from Myntra's own warehouse (FBM) plus the zone rebate it pays: `zone_rebate`;
                    Flipkart: the settlement before any
                    refund or reverse shipping; AJIO: the invoice value less 0.1 % TDS, paid by a G4 once it is cleared; an
                    invoice posted and not cleared is no payment yet: TO COME)
   Customer Return  0 less what the portal keeps on that line (the money paid on the sale is taken back; AJIO: the 0.1 %
                    TDS kept on the G4, as the IC takes back the full invoice value)
-                   (Myntra: the forward + return logistics fee only: its reverse settlement gives commission, TCS, TDS and
+                   (Myntra: the forward + return logistics fee only (less the zone rebate, which it does not take back): its reverse settlement gives commission, TCS, TDS and
                    the other forward charges back, checked to the paisa on every reverse line of 7 payment files)
                    (Flipkart: its marketplace fee, which holds the reverse shipping fee, plus 18 % GST on it, TCS, TDS)
   RTO              the same
   Cancelled        0: nothing paid, nothing charged
+  any of these     plus the claim the portal paid on the line (Myntra: SPF in its NOD lines; Flipkart: its Protection Fund): right money, never
+                   "received more than due"
   In Transit       nothing due; listed once it is not dispatched NOT_DISPATCHED_DAYS after the order (AJIO: not known here)
 
 Money is due DUE_DAYS after the order date, counted to the latest payment date in the portal's payment data (not to
@@ -68,7 +71,9 @@ TOLERANCE = 1.0                        # rupees: a paisa rounding is no problem
 NOT_DISPATCHED_DAYS = 7
 RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited item not back is a problem
 DUE_DAYS = {"MYNTRA": 30, "FLIPKART": 30, "AJIO": 60}
-EXTRA_FROM = 50.0                      # rupees: Myntra adds up to Rs 27 to some sales with no reason in its file
+EXTRA_FROM = 50.0                      # rupees: less than this too much is not listed as a problem
+CLAIM_SHARE = 0.40                     # Flipkart's Protection Fund pays 50 to 80 % of the sale value for a lost or damaged item, else a small fee back
+ZONE_REBATE = (22.0, 27.0)             # rupees Myntra adds to an FBM order sent within the zone / the state (zone_rebate)
 MISSING_LINES, MISSING_SHARE = 10, 0.10    # unpaid lines of one account and delivery day that mean a missing payout
 CLAIM_DAYS = {"MYNTRA": 7, "FLIPKART": 7}  # days after the settlement in which the portal takes a claim (owner, 24 Dec 2026)
 PAYOUT_LINES, PAYOUT_SHARE = 5, 0.80   # delivered lines of a day that tell its payout: that share of them is paid
@@ -126,12 +131,21 @@ def _day(raw: pl.DataFrame, name: str) -> pl.Expr:
     return _col(raw, name, pl.Datetime("us")).dt.date() if name in raw.columns else pl.lit(None, dtype=pl.Date)
 
 
+def zone_rebate(raw: pl.DataFrame, over: pl.Expr) -> pl.Expr:
+    """Myntra: what it adds to the settlement of an order from its own warehouse (PO TYPE FBM) that stays near that warehouse: Rs 27 in the
+    same state, Rs 22 in the same zone, nothing further away (our reading of the orders' states). Its payment file has no column for it, so it
+    is told by the settlement itself: over (settled less what the listed fees leave) is one of the two amounts. Checked on 63,000 lines of 8 payment files of 2026:
+    an FBM line is over by exactly 0, 22 or 27, a line from our own warehouse (PPMP) by 0. Any other amount is no rebate."""
+    near = pl.any_horizontal(*((over - r).abs() <= TOLERANCE for r in ZONE_REBATE))
+    return pl.when((_col(raw, "PO TYPE", pl.Utf8) == "FBM") & near).then(over).otherwise(0.0)
+
+
 def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) -> pl.DataFrame:
     """One row per RAW DATA line in the same columns for every portal:
     ACCOUNT, ORDER DATE, ORDER MONTH, DELIVERED DATE, ORDER ID, LINE ID, SKU, STATUS, QTY, SALE VALUE, SHOULD DELIVERED (what a delivered line
     should get, null when not known), RETURN FEES, RECEIVED (null: no payment line), SALE PAID (the sale itself is in it), TAKEN BACK (refund / reverse /
     credit note, 0 or minus), EVENT DATE (return / RTO), PAY DATE, NOT DISPATCHED, BACK (item back: True / False / null not known),
-    COVERED (an SPF claim paid it), KNOWN (payment known), and _ROW when raw has it (the orders master finds the line again by it)."""
+    COVERED (an SPF claim paid it), CLAIM PAID (the claim money in RECEIVED, 0 when none), KNOWN (payment known), and _ROW when raw has it (the orders master finds the line again by it)."""
     status = pl.col("FINAL STATUS").cast(pl.Utf8)
     pstatus = _col(raw, "PAYMENT STATUS", pl.Utf8)
     known = ~pstatus.is_in(list(NOT_KNOWN)).fill_null(False)
@@ -150,6 +164,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         # Myntra settles on what the customer paid (customer_paid_amt), less than the order's final amount when a
         # coupon or offer came off it; that gap is no short payment (counted in `coupon`)
         base = pl.coalesce(_col(raw, "CUSTOMER PAID"), _col(raw, "SALE PRICE (FINAL AMOUNT)"))
+        rebate = zone_rebate(raw, paid - (base - fees))
         back_of = (pl.col("ORDER LINE ID").cast(pl.Utf8).replace_strict(back, default=None, return_dtype=pl.Utf8)
                    if back is not None else pl.lit(None, dtype=pl.Utf8))
         nod = _col(raw, "SPF / NOD AMT").fill_null(0)
@@ -159,9 +174,9 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _col(raw, "STORE ORDER ID", pl.Utf8).alias("ORDER ID"),
             _col(raw, "SELLER SKU CODE", pl.Utf8).alias("SKU"),
             _col(raw, "SALE PRICE (FINAL AMOUNT)").alias("SALE VALUE"),
-            pl.when(paid.is_not_null()).then(base - fees).alias("SHOULD DELIVERED"),
+            pl.when(paid.is_not_null()).then(base - fees + rebate + nod.clip(0)).alias("SHOULD DELIVERED"),
             (_col(raw, "SALE PRICE (FINAL AMOUNT)") - _col(raw, "CUSTOMER PAID")).alias("COUPON"),
-            _abs0(raw, "FWD LOGISTICS", "RETURN LOGISTICS FEE").alias("RETURN FEES"),
+            (_abs0(raw, "FWD LOGISTICS", "RETURN LOGISTICS FEE") - rebate).alias("RETURN FEES"),
             _col(raw, "NET SETTLEMENT").alias("RECEIVED"),
             paid.is_not_null().alias("SALE PAID"),
             pl.min_horizontal(_col(raw, "REVERSE SETTLED AMT").fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
@@ -171,18 +186,20 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             pl.when(back_of == "Return Received").then(True)
               .when(back_of.is_in(["", "Payment Received"])).then(False).otherwise(None).alias("BACK"),
             ((nod > 0) | back_of.is_in(["SPF Paid", "SPF Accepted"])).fill_null(False).alias("COVERED"),
+            nod.clip(0).alias("CLAIM PAID"),
         ]
     elif portal == "FLIPKART":
         received = _col(raw, "NET SETTLEMENT")
         refund = pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0))
         reverse = _abs0(raw, "REVERSE SHIPPING FEE")
+        fund = _col(raw, "PROTECTION FUND").fill_null(0).clip(0)
         oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
         cols = [
             pl.lit(None, dtype=pl.Utf8).alias("ACCOUNT"),
             _col(raw, "ORDER ID", pl.Utf8).alias("ORDER ID"),
             _col(raw, "SKU", pl.Utf8).alias("SKU"),
             _col(raw, "SALE VALUE").alias("SALE VALUE"),
-            # Flipkart's sale amount less its fees: the item's settlement before any money taken back
+            # Flipkart's sale amount less its fees: the item's settlement before any money taken back (a claim paid is in it)
             pl.when(received.is_not_null()).then(received - refund + reverse).alias("SHOULD DELIVERED"),
             # the marketplace fee already holds the reverse shipping fee; GST on it is charged on top (its Taxes)
             (_abs0(raw, "MARKETPLACE FEE") * (1 + GST_ON_FEES) + _abs0(raw, "TCS", "TDS")).alias("RETURN FEES"),
@@ -194,7 +211,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "DISPATCHED DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
             pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
-            pl.lit(False).alias("COVERED"),
+            ((fund > 0) & (fund >= CLAIM_SHARE * _col(raw, "SALE VALUE"))).fill_null(False).alias("COVERED"),
+            fund.alias("CLAIM PAID"),
             pl.lit(None, dtype=pl.Float64).alias("COUPON"),
             pl.lit(None, dtype=pl.Float64).alias("TO COME"),
         ]
@@ -228,6 +246,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             pl.when(oms.str.contains("RECEIVED") | (back_of == "Return Received")).then(True)
               .when(back_of.is_in(["", "Claim Raised"])).then(False).otherwise(None).alias("BACK"),
             (back_of == "Claim Raised").fill_null(False).alias("COVERED"),
+            pl.lit(0.0).alias("CLAIM PAID"),                       # AJIO's ledger shows no claim payment
             pl.lit(None, dtype=pl.Float64).alias("COUPON"),
             _col(raw, "INVOICE TO COME").alias("TO COME"),
         ]
@@ -370,8 +389,8 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
     early = ((settled | missed).fill_null(False) & ~due.fill_null(False)) if window is not None and as_of else pl.lit(False)
     ret = status.is_in([RETURN, RTO])
     should = (pl.when(status == DELIVERED).then(pl.col("SHOULD DELIVERED"))
-                .when(ret).then(-pl.col("RETURN FEES"))
-                .when(status == CANCELLED).then(pl.lit(0.0)))
+                .when(ret).then(pl.col("CLAIM PAID") - pl.col("RETURN FEES"))
+                .when(status == CANCELLED).then(pl.col("CLAIM PAID")))
     got = recv.fill_null(0)
     old_event = pl.col("EVENT DATE") <= pl.lit(today).dt.offset_by(f"-{RETURN_BACK_DAYS}d")
     problem = (
@@ -454,7 +473,8 @@ def last_date(window: int | None) -> pl.Expr:
 
 def summary(rec: Recon) -> pl.DataFrame:
     """One row per order month, then TOTAL: units by status, money of the due lines (empty in a month with none due), problem lines, units
-    not due."""
+    not due. RECEIVED EXTRA is the problem list's own orders of that kind: until 27 Dec 2026 it added up every line above 0, so SPF claims
+    paid and Myntra's zone rebates stood as money received too much."""
     x = rec.lines
     q = pl.col("QTY")
     st = pl.col("STATUS")
@@ -474,7 +494,7 @@ def summary(rec: Recon) -> pl.DataFrame:
         some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW").ne_missing(OVER)).sum().round(2), due).alias("TO CLAIM"),
         some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW") == OVER).sum().round(2), due).alias("TOO LATE TO CLAIM"),
         some((-pl.col("DIFFERENCE")).filter(pl.col("PROBLEM") == PAYOUT_MISSING).sum().round(2), due).alias("PAYOUT MISSING"),
-        some(pl.col("DIFFERENCE").filter(known & (pl.col("DIFFERENCE") > 0)).sum().round(2), known).alias("RECEIVED EXTRA"),
+        some(pl.col("DIFFERENCE").filter(pl.col("PROBLEM").is_in([NOT_BACK_YET, EXTRA])).sum().round(2), known).alias("RECEIVED EXTRA"),
         pl.col("PROBLEM").is_not_null().sum().alias("PROBLEM ORDERS"),
         q.filter(~due).sum().alias("NOT DUE YET"),
     ).sort("ORDER MONTH"))
