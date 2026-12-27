@@ -48,6 +48,10 @@ which was not true. A return its master calls received is now looked for in the 
 counted: one paid by the portal or never picked up, one whose master says the ERP has it, one that came back before the sheet's first day
 (1 Aug 2026), in the last 3 days, or in days when over a quarter of the pieces were booked with no id. It is never a claim.
 
+**A claim Flipkart has paid** (27 Dec 2026, `recon.claims_paid`): a return still missing after OMSGuru was asked whose claim Flipkart paid (CLAIM RECEIVED of its
+ORDERS MASTER, 40 % of the sale value or more) is settled, as one Myntra paid is. It leaves the list, and a note gives the number and the money. On 26 Dec
+these were 6 of 61, all LOST PER PORTAL. One payment settles one return. When the master cannot be read they stay on the list and a note says so.
+
 **NO ORDER ID IN ERP** (25 Dec 2026), a fifth sheet: returns OMSGuru received whose GRN has no order id, or another SKU. They are received and count
 so; the sheet tells the orders master, which calls a return with no GRN of its own not received (43 of Flipkart's 90 were these).
 

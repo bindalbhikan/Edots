@@ -299,3 +299,19 @@ def test_a_return_omsguru_received_whose_piece_has_no_order_id_is_received_and_t
     from edots.workings.orders_master.sources import looked
     assert list(looked("FLIPKART", path).values()) == [{"AWB1": True}]
     assert [r.key for r in pipeline.last_open(path)] == [lost.key]          # the next run takes only the open ones back
+
+
+def test_a_flipkart_return_whose_claim_is_paid_is_settled(tmp_path):
+    master = write_sheets(tmp_path / "FLIPKART ORDERS MASTER.xlsx", [("ORDERS", ["ORDER ID", "SKU", "SALE VALUE", "CLAIM RECEIVED"], [
+        [OD, "FSH-KS-1-M", 500, 300], ["OD200000000000000100", "FSH-KS-1-M", 500, 28], ["OD300000000000000100", "FSH-KS-1-M", 500, None]])])
+    paid = sources.flipkart_claims([master])
+    assert paid == {("OD1000000000000001", "FSH-KS-1-M"): [300.0]}          # 28 of 500 is a fee given back, not a claim
+
+    lost, again = ret(return_id="R1", lost=True), ret(return_id="R2")            # a replacement: the same order and SKU, one claim paid
+    fee, other = ret(return_id="R3", order="OD200000000000000100"), ret(return_id="R4", sku="FSH-KS-1-L")
+    came = ret(return_id="R5", return_awb="AWB5", order="OD500000000000000100")
+    rows = [again, lost, fee, other, came]
+    matched(rows, (("AWB5",), "", "KS-1-M", 1, OLD))
+    assert recon.claims_paid(rows, paid) == [300.0]
+    assert [(r.status, r.missing) for r in rows] == [(recon.MISSING, 1), (recon.RECEIVED, 0), (recon.MISSING, 1), (recon.MISSING, 1), (recon.RECEIVED, 0)]
+    assert lost.settled and "300.00" in lost.note and not came.settled and paid[("OD1000000000000001", "FSH-KS-1-M")] == [300.0]

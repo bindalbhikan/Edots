@@ -229,6 +229,18 @@ def match(returns: list[Return], reg: Register, today: date, grace: int, first: 
             r.status = SHORT if known or r.since else MISSING
 
 
+def claims_paid(returns: list[Return], paid: dict[tuple[str, str], list[float]]) -> list[float]:
+    """After OMSGuru was asked: a return still called missing or to check whose claim the portal has paid (paid: order, SKU -> amounts) is
+    settled, as one Myntra paid is: nothing to look for and nothing to claim. One payment settles one return. Returns the amounts."""
+    left, used = {k: list(v) for k, v in paid.items()}, []
+    for r in sorted((r for r in returns if r.status in (*CLAIMABLE, CHECK)), key=lambda r: (not r.lost, r.delivered or date.max)):
+        key = next((k for k, v in left.items() if v and k[0] == order_key(r.order) and r.is_sku(k[1])), None) if r.order else None
+        if key:
+            used.append(left[key].pop())
+            r.status, r.missing, r.settled, r.note = RECEIVED, 0, True, f"The portal paid its claim: {used[-1]:,.2f}"
+    return used
+
+
 def without_id(returns: list[Return], reg: Register) -> int:
     """After OMSGuru was asked: the returns a piece booked with no order id and no AWB, or for the order under another SKU, could be
     (Register.could_be). One OMSGuru received is that piece, so there is nothing left to book; one still called missing is TO CHECK, with

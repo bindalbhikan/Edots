@@ -152,6 +152,19 @@ def flipkart_values(files: list[Path]) -> dict[tuple[str, str], float]:
     return out
 
 
+def flipkart_claims(files: list[Path]) -> dict[tuple[str, str], list[float]]:
+    """(order, SKU) -> the claims Flipkart has paid for it: CLAIM RECEIVED of its ORDERS MASTER files (the settlements' Protection Fund).
+    Less than CLAIM_SHARE of the sale value is a fee given back, no claim (the payment reconciliation's rule)."""
+    from ..payment_recon.recon import CLAIM_SHARE
+    out: dict[tuple[str, str], list[float]] = {}
+    for f in files:
+        for d in read_excel_text(f, "ORDERS").iter_rows(named=True):
+            got, value = number(d["CLAIM RECEIVED"]), number(d["SALE VALUE"])
+            if got and value and got >= CLAIM_SHARE * value:
+                out.setdefault((order_key(d["ORDER ID"]), str(d["SKU"] or "").upper()), []).append(got)
+    return out
+
+
 # ------------------------------------------------------------------ AJIO and Myntra: the SPF masters
 
 def nothing_to_book(status: str, by_hand: str) -> bool:

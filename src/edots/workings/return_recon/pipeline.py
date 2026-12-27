@@ -80,6 +80,22 @@ def ask_omsguru(client, returns: list[Return]) -> None:
             r.status, r.note = CHECK, "OMSGuru lookup failed"
 
 
+def flipkart_paid(returns: list[Return], today: date, work: Path, notes: list[str]) -> None:
+    """Flipkart's returns whose claim it has paid already, by its ORDERS MASTER of this financial year and the one before (1 PM): settled."""
+    from ..orders_master import pipeline as orders, rows
+    mine = [r for r in returns if r.portal == sources.FLIPKART]
+    if not mine:
+        return
+    folder, year = agent_folder("FLIPKART", orders.FOLDER), rows.year_of(today)
+    names = [orders.file_name("FLIPKART", y) for y in (year - 1, year)]
+    files = [p for name in names if folder and (p := folder.download(name, work / name))]
+    if not files:
+        raise RuntimeError("Flipkart's ORDERS MASTER not found")
+    paid = recon.claims_paid(mine, sources.flipkart_claims(files))
+    if paid:
+        notes.append(f"Flipkart: {len(paid)} returns that never came are not listed, Flipkart paid their claim (₹{sum(paid):,.2f})")
+
+
 def fill_skus(returns: list[Return], today: date, work: Path) -> None:
     """The SKU of Myntra's returns, which the SPF master does not have: from the return reports saved in PORTAL REPORTS. One of a month
     not saved yet stays without."""
@@ -257,6 +273,11 @@ def run(args) -> int:
         r.ours = r.ours or ours.get(r.sku.upper(), "")
     recon.match(everything, register, today, recon.grace_days(), first)
     ask_omsguru(client, everything)
+    try:
+        flipkart_paid(everything, today, work, notes)
+    except Exception as exc:  # noqa: BLE001 - the list still stands, with the returns whose claim is paid on it
+        log.exception("Flipkart's paid claims not read")
+        notes.append(f"Flipkart's paid claims not read ({str(exc)[:80]}): a return whose claim it paid is still listed")
     try:
         fill_skus([r for r in everything if r.status in (MISSING, SHORT, OMS_ONLY)], today, work)
     except Exception as exc:  # noqa: BLE001 - the list still stands, without Myntra's SKUs
