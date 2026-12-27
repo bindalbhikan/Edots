@@ -24,7 +24,7 @@ from ..core import clients, dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import ROOT, csv_list, env, num, output_dir
 from ..portals.omsguru import OmsGuruClient
-from .tat_engine import (NOT_PICKED_COURIER_STATUSES, OPEN_PICKUP, apply_status, apply_tracking,
+from .tat_engine import (NOT_PICKED_COURIER_STATUSES, OPEN_PICKUP, apply_status, apply_tracking, called_back,
                          dispatch_deadlines, needs_oms_refresh, build_report, merge_master,
                          normalize_master, pickup_times, prepare_tracking, summarize, write_excel)
 from ..core.tables import pclean_id, read_excel_text
@@ -269,9 +269,10 @@ def track(pairs: pl.DataFrame):
     return prepare_tracking(summary, events), len(results), failed
 
 
-def awbs_to_track(o: pl.DataFrame, old_status: pl.DataFrame) -> pl.DataFrame:
+def awbs_to_track(o: pl.DataFrame, old_status: pl.DataFrame, asked: list[str] = ()) -> pl.DataFrame:
     """AWBs whose pickup is still open: orders just read from OMS, plus master orders
-    still 'Pending Pickup' from the last TRACK_DAYS days. Picked / cancelled ones are skipped."""
+    still 'Pending Pickup' from the last TRACK_DAYS days. Picked / cancelled ones are skipped, but for
+    those asked for by hand (--orders): a wrong pickup in the master is put right by asking the courier again."""
     fresh = o.select(pl.col("AWB / Shipment Tracker").cast(pl.Utf8).fill_null("nan").str.extract(r"^\s*([A-Za-z0-9]+)", 1).alias("AWB"),
                      pl.col("Shipping Company").cast(pl.Utf8).alias("Courier"),
                      pl.col("Item Status").cast(pl.Utf8).fill_null("nan").alias("Status")) if o.height else \
@@ -280,8 +281,11 @@ def awbs_to_track(o: pl.DataFrame, old_status: pl.DataFrame) -> pl.DataFrame:
     since = _today() - timedelta(days=num("TRACK_DAYS", 15))
     is_open = pl.col("Pickup Status").is_in(list(OPEN_PICKUP)).fill_null(False)
     pend = old_status.filter(is_open & (pl.col("Order Time") >= since).fill_null(False)).select("AWB", "Courier")
-    picked = set(old_status.filter(~is_open)["AWB"].cast(pl.Utf8).fill_null("nan").to_list())
-    pairs = pl.concat([fresh.select("AWB", "Courier"), pend.cast({"AWB": pl.Utf8, "Courier": pl.Utf8})], how="vertical")
+    by_hand = (pl.any_horizontal(pl.col(c).cast(pl.Utf8).str.strip_chars().is_in(list(asked)) for c in ("Order ID", "Cust Order No", "Invoice No", "AWB"))
+               .fill_null(False) if asked else pl.lit(False))
+    again = old_status.filter(by_hand).select("AWB", "Courier")
+    picked = set(old_status.filter(~is_open & ~by_hand)["AWB"].cast(pl.Utf8).fill_null("nan").to_list())
+    pairs = pl.concat([fresh.select("AWB", "Courier"), *[x.cast({"AWB": pl.Utf8, "Courier": pl.Utf8}) for x in (pend, again)]], how="vertical")
     return (pairs.filter(pl.col("AWB").is_not_null() & (pl.col("AWB").str.len_chars() > 3) & ~pl.col("AWB").is_in(sorted(picked)))
                  .unique("AWB", keep="first", maintain_order=True))
 
@@ -531,13 +535,16 @@ def due_followup(ticket: dict, seller_id: str, now, hours: int) -> bool:
 def courier_pickup_check(pairs: pl.DataFrame) -> dict[str, str]:
     """AWB -> "picked" / "not picked" / "not checked", from the courier's site right now. Picked: a
     pickup (or later) scan, or a status past pickup. NOT_FOUND (the courier has no such AWB yet) and
-    CANCELLED with no pickup scan (a cancelled order the courier never collected) are not picked; any
-    other tracking failure is not checked."""
+    CANCELLED with no pickup scan (a cancelled order the courier never collected) are not picked; "called back":
+    AJIO ordered it back before any pickup (called_back), nothing to ask a pickup for; any other tracking failure
+    is not checked."""
     out = {}
     for r in track_results(pairs):
         summ, ev = prepare_tracking([r.summary_row()], r.event_rows())
         pk = pickup_times(ev)
-        if (pk["Pickup Time"].is_not_null().any()
+        if called_back(ev).height:
+            out[str(r.awb)] = "called back"
+        elif (pk["Pickup Time"].is_not_null().any()
                 or str(r.status) not in NOT_PICKED_COURIER_STATUSES | {"CANCELLED"}):
             out[str(r.awb)] = "picked"
         elif not r.ok and r.status != "NOT_FOUND":
@@ -937,7 +944,7 @@ def run(args) -> int:
     o, hist, errors = fetch_oms(start, end, complete, extra)
 
     # 3) courier tracking, only where pickup is not confirmed yet
-    pairs = awbs_to_track(o, old_status)
+    pairs = awbs_to_track(o, old_status, csv_list_of(args.orders))
     (summ, ev), n_awbs, track_errors = track(pairs)
     errors += track_errors
     if not o.height:

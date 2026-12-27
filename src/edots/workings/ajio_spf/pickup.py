@@ -67,8 +67,10 @@ AJIO_RULES = (
     (re.compile(r"cancel", re.I), CANCELLED),
     (re.compile(r"picked|intransit|in transit|delivered|delayed", re.I), PICKED),
 )
-# Scans that happen before the courier has the parcel in hand.
-PRE_PICKUP = re.compile(r"out ?(for|to) ?p|pick ?up (attempt|fail|sched|cancel|reschedul)|"
+# Scans that happen before the courier has the parcel in hand. "Shipper Instructed To Rto The Shipment" is AJIO's order to Blue Dart, no
+# movement: it also closes a pickup that never happened (27 Dec 2026: 2 tickets were reopened on such a "pickup").
+CALL_BACK = re.compile(r"shipper instructed", re.I)
+PRE_PICKUP = re.compile(r"out ?(for|to) ?p|pick ?up (attempt|fail|sched|cancel|reschedul)|shipper instructed|"
                         r"data received|manifest|soft ?data|booked|not picked|cancel", re.I)
 CONFIG = ROOT / "tracking_config.json"
 # Forward leg over for good: the courier never changes these.
@@ -86,6 +88,11 @@ def _by_text(rules, *texts) -> str:
     return ""
 
 
+def never_moved(result) -> bool:
+    """The courier shows scans, and every one of them comes before a pickup."""
+    return bool(result.events) and all(PRE_PICKUP.search(f"{ev.status} {ev.remark}") for ev in result.events)
+
+
 def verdict(result, ajio_status: str = "") -> str:
     if result is not None and result.ok and result.status not in (m.NOT_FOUND, m.UNKNOWN):
         if result.status == m.PICKUP_FAILED:
@@ -95,7 +102,7 @@ def verdict(result, ajio_status: str = "") -> str:
         if result.status in WAITING:
             return NOT_PICKED
         if result.status in MOVED:
-            return PICKED
+            return NOT_PICKED if never_moved(result) else PICKED
     if result is not None and result.ok:
         found = _by_text(TEXT_RULES, result.status_raw, result.status_detail)
         if found:
@@ -120,7 +127,8 @@ def as_date(value: str):
 
 def settled(row: dict) -> bool:
     return (claims.txt(row.get("COURIER PICKUP")) == CANCELLED
-            or (claims.txt(row.get("COURIER PICKUP")) == PICKED and bool(FINAL.search(claims.txt(row.get("COURIER STATUS"))))))
+            or (claims.txt(row.get("COURIER PICKUP")) == PICKED and bool(FINAL.search(status := claims.txt(row.get("COURIER STATUS"))))
+                and not CALL_BACK.search(status)))          # an order to bring it back settles nothing: looked at again
 
 
 def fwd_final(row: dict) -> bool:

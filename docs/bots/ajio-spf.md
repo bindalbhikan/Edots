@@ -74,4 +74,9 @@ return still gets COURIER PICKUP from AJIO's 3PL Delivery Status, as a fresh "no
 this tracks about 560 AWBs a day instead of 1,210, with the same COURIER PICKUP on every row. The log names the AWBs
 left out by reason and the seconds each courier took (`track_all(timings=)`).
 
+**An order to bring a parcel back is no pickup** (27 Dec 2026): Blue Dart's "Shipper Instructed To Rto The Shipment" is AJIO's order, no movement. A return whose
+scans all come before a pickup (`pickup.never_moved`) is NOT PICKED UP with no PICKUP DATE, though the courier calls it RTO, so it gets no ticket and no
+follow-up. Until then such a scan was taken as the pickup: 5 of the 352 open returns marked picked up on 26 Dec, two tickets of one order among them. A row
+saved as picked up with that status is asked at the courier again. Tickets already there are not closed or withdrawn by the bot.
+
 **No ticket on a guess**: nothing is posted to AJIO on a run where a source failed, and that includes the courier pickup check and an SPF ticket whose details could not be read (its return would look ticket-free; named on Telegram). A few failed OMSGuru lookups do not stop the run: those return orders get no ticket that run (result `skipped (OMSGuru lookup failed)` in the actions file).

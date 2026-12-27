@@ -121,3 +121,31 @@ def test_track_all_reports_time_per_courier():
     out = track_all([Job("A", "FAKE"), Job("B", "FAKE")], _Registry(), workers=2, progress=False, timings=timings)
     assert [r.awb for r in out] == ["A", "B"]
     assert timings["FAKE"]["awbs"] == 2 and timings["FAKE"]["failed"] == 1 and timings["FAKE"]["seconds"] >= 0
+
+
+def _blue_dart(*scans):
+    res = m.TrackResult(awb="B1", partner="BLUEDART", ok=True, status_raw=scans[-1][1])
+    res.events = [m.TrackEvent(timestamp=when, status=text) for when, text in scans]
+    return res.finalize()
+
+
+def test_an_order_to_bring_a_parcel_back_is_no_pickup():
+    """Blue Dart, 27 Dec 2026: an employee went for the parcel, then AJIO ordered it back. It never left the customer."""
+    tried = ("2026-10-03T09:44:00", "Pickup Employee Is Out To P/U Shipment")
+    ordered = ("2026-10-13T13:06:00", "Shipper Instructed To Rto The Shipment")
+    never = _blue_dart(tried, ordered)
+    assert pickup.verdict(never) == pickup.NOT_PICKED and pickup.pickup_date(never) is None
+
+    picked = _blue_dart(tried, ("2026-10-04T18:00:00", "Shipment Picked Up"), ordered)      # picked up first: it is on its way back
+    assert pickup.verdict(picked) == pickup.PICKED and pickup.pickup_date(picked) == date(2026, 10, 4)
+
+    # a row written as picked up before this rule is asked again, one that is really back is not
+    assert not pickup.settled(row("RT1", TODAY, "B1", pickup_="PICKED UP", status=ordered[1]))
+    assert pickup.settled(row("RT1", TODAY, "B1", pickup_="PICKED UP", status="RTO Delivered"))
+
+
+def test_no_ticket_for_a_return_the_courier_never_took():
+    created = TODAY - timedelta(days=70)
+    r = row("RT1", created, "B1", pickup_=pickup.PICKED, status="Shipper Instructed To Rto The Shipment")
+    assert claims.decide(r, TODAY, claims.Rules())
+    assert claims.decide({**r, "COURIER PICKUP": pickup.NOT_PICKED}, TODAY, claims.Rules()) is None

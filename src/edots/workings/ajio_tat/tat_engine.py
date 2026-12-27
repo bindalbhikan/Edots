@@ -44,9 +44,13 @@ PICKUP_STATUSES = {
 PRE_PICKUP = re.compile(
     r"data received|manifest|pickup employee|out for pick|pickup has been|"
     r"pickup re-scheduled|auto pickup|p/u|pending|registered|order cancelled|pickup scheduled|"
-    r"shipment created|outforpickup|notpicked|rtoconfirmed|marked rto",   # Ekart (Flipkart): still with us; RTO before any movement = never picked
+    r"shipment created|outforpickup|notpicked|rtoconfirmed|marked rto|"   # Ekart (Flipkart): still with us; RTO before any movement = never picked
+    r"shipper instructed",                                                # CALL_BACK: an order, no movement
     re.I,
 )
+# Blue Dart's "Shipper Instructed To Rto The Shipment": AJIO's order to bring the parcel back. Given before any pickup, the parcel never left
+# (27 Dec 2026: four such parcels stood in the master as picked up late, at the time of that order).
+CALL_BACK = r"shipper instructed"
 # Courier scans that mean a pickup was booked / an agent is on the way (pickup attempt).
 PICKUP_ATTEMPT = r"pickup employee|out for pick|pickup has been|auto pickup|pickup scheduled|outforpickup"
 # Ekart's pickup scan carries the hub after it ("PickupReceived - Motavarachahub_STV_PL")
@@ -174,6 +178,13 @@ def pickup_times(ev: pl.DataFrame) -> pl.DataFrame:
         pl.when(has_x).then("a_before").otherwise("a_any").alias("Pickup Attempt Time"))
 
 
+def called_back(ev: pl.DataFrame) -> pl.DataFrame:
+    """AWB -> Called Back: when the parcels were ordered back (CALL_BACK) that the courier had never picked up."""
+    status = pl.col("STATUS").cast(pl.Utf8).fill_null("nan")
+    calls = ev.filter(status.str.contains(_ci(CALL_BACK))).group_by("AWB").agg(pl.col("ts").min().alias("Called Back"))
+    return calls.join(pickup_times(ev).filter(pl.col("Pickup Time").is_null()), on="AWB", how="semi")
+
+
 def _first(c: str) -> pl.Expr:
     """pandas' groupby first: the first value that is not empty."""
     return pl.col(c).drop_nulls().first()
@@ -282,7 +293,8 @@ def merge_master(old: pl.DataFrame, new: pl.DataFrame):
 
 def apply_tracking(m: pl.DataFrame, summ: pl.DataFrame, ev: pl.DataFrame) -> pl.DataFrame:
     """Fill pickup scans / courier status from this run's tracking into master rows,
-    including orders whose OMS page was not re-read. Known pickup times are never changed."""
+    including orders whose OMS page was not re-read. Known pickup times are never changed, but for one that is the
+    order to bring back a parcel never picked up (called_back): it goes, and the order is cancelled, not picked."""
     if not m.height or not summ.height:
         return m
     awb = pl.col("AWB").cast(pl.Utf8).fill_null("nan")
@@ -290,10 +302,15 @@ def apply_tracking(m: pl.DataFrame, summ: pl.DataFrame, ev: pl.DataFrame) -> pl.
         pl.col("AWB").alias("_a"), pl.col("Pickup Time").alias("_pt"), pl.col("Pickup Attempt Time").alias("_pa"))
     st = summ.unique("AWB", keep="first", maintain_order=True).select(pl.col("AWB").alias("_a"), pl.col("STATUS").cast(pl.Utf8).alias("_st"))
     known = pl.col("_st").is_not_null() & ~pl.col("_st").is_in(["UNKNOWN", "NOT_FOUND", "", "nan"])
+    back = called_back(ev).select(pl.col("AWB").alias("_a"), pl.col("Called Back").alias("_cb"))
+    false_pick = (pl.col("Pickup Time") >= pl.col("_cb")).fill_null(False)
     return (m.with_columns(awb.alias("_a")).join(pk, on="_a", how="left", maintain_order="left").join(st, on="_a", how="left", maintain_order="left")
+             .join(back, on="_a", how="left", maintain_order="left")
+             .with_columns(pl.when(~false_pick).then(pl.col("Pickup Time")).alias("Pickup Time"),
+                           pl.when(pl.col("_cb").is_not_null()).then(pl.lit("CANCELLED")).otherwise(pl.col("_st")).alias("_st"))
              .with_columns(pl.coalesce("Pickup Time", "_pt").alias("Pickup Time"), pl.coalesce("Pickup Attempt Time", "_pa").alias("Pickup Attempt Time"),
                            pl.when(known).then(pl.col("_st")).otherwise(pl.col("Courier Status")).alias("Courier Status"))
-             .drop("_a", "_pt", "_pa", "_st"))
+             .drop("_a", "_pt", "_pa", "_st", "_cb"))
 
 
 def needs_oms_refresh() -> pl.Expr:

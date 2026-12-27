@@ -25,6 +25,10 @@
   too (invoiced, cancelled that day before ready to ship: no RTS time): never in pickup pending, the Telegram message,
   its Excel or the pickup form. A courier site saying CANCELLED with no pickup scan counts as not picked. It gets the courier pickup ticket once (when it has none and the
   courier's site says not picked), never a follow-up, and that ticket is not reported on Telegram (only logged).
+* **Called back before any pickup** (`called_back`, 27 Dec 2026): Blue Dart's "Shipper Instructed To Rto The Shipment" is AJIO's order to bring the parcel
+  back, no movement. With no pickup scan before it the parcel never left us: Courier Status CANCELLED, Pickup Status Cancelled, no pickup time, no pickup
+  ticket and no follow-up ("courier: called back"). Until then that scan was the pickup time, and the parcel read picked up Late. A time already in the
+  master goes when the parcel is tracked again; one before the order to bring it back (AJIO's own Pickup Timestamp) stands.
 * **ERP label print**: `Label Printed` / `ERP Label Time` / `ERP Label By` from ERP report 62
   (portal AJIO; its "Order ID" is the AWB), read from the window start (a week at least); the first
   print counts. 18 Oct: 3,104 of 3,286 orders matched.
@@ -37,7 +41,8 @@
   equals the courier pickup scan. An order OMSGuru shows In Transit / Delivered / returned with no
   pickup time at all is Picked (Time N/A) -> CHECK.
 * **`--orders`** (workflow input `orders`): add hand-picked orders whatever their date - FN / EX
-  numbers (via the AJIO report, last 180 days), seller order numbers, invoices or AWBs.
+  numbers (via the AJIO report, last 180 days), seller order numbers, invoices or AWBs. An order already in the master as picked up is asked at
+  its courier again, which puts a wrong pickup right.
 * The saved master is tested as a zip before upload (a local run from G: once uploaded a damaged
   file).
 * Telegram: TAT table, then the **courier scorecard**, then pickups pending. The scorecard: per
