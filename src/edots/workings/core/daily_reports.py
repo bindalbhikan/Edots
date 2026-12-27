@@ -25,6 +25,7 @@ from .drive import DriveFolder, agent_folder
 log = logging.getLogger("bindal.daily_reports")
 
 FOLDER = "DAILY REPORTS"
+BATCH_DAYS = 90                 # the days of returns the batch holds of a portal (AJIO, Flipkart)
 # kind -> the words in the file name; a kind can be one file or several windows (AJIO's returns: 30 days a file)
 KINDS = {"orders": "ORDER REPORT", "returns": "RETURN REPORT", "credit notes": "CREDIT NOTE REPORT"}
 

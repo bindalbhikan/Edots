@@ -16,7 +16,9 @@ Updated: 25 Dec 2026.
   books by our own SKU, so both SKUs are compared), AJIO invoices shipped after the GST file's report was saved, Flipkart months filled from the daily Orders file,
   Myntra EXIM named as not in the SPF master, a portal that was not read is a dash on Not received. Third set: OMSGuru's order page is read by its elements
   ("Tag Loop" had been read as the SKU, so pieces received in OMSGuru were called not received by return-recon and AJIO SPF); an item Flipkart's Orders
-  report writes twice is one item, its return counts; the units beside a growth are the ones it compares. Open: the live runs of these, looked at once more.
+  report writes twice is one item, its return counts; the units beside a growth are the ones it compares. Fourth set (27 Dec): AJIO's money is put on the
+  piece it is for (an IC by its return's challan, a G4 by each line's own invoice value): 102 payment claims became the 5 that are owed. Open: Myntra's
+  "received extra" (Rs 2.41 lakh in the summary, 8,321 in the list), the live runs of these, looked at once more.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
   known apart from Amazon (one block in the sale sheet), Snapdeal is not in the daily sale at all. Seen with sample data only. Open: the owner's word on it.

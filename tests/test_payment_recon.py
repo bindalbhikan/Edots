@@ -370,13 +370,13 @@ def test_the_recon_counts_a_return_whenever_it_came(monkeypatch, tmp_path):
                                                                                "QTY": [1, 1, 1]}))
 
     monkeypatch.setattr(bp, "build_ajio", build)
-    monkeypatch.setattr(daily_reports, "latest", lambda portal, kind, dest: SimpleNamespace(path=tmp_path / f"{portal} {kind}.xlsx"))
+    monkeypatch.setattr(daily_reports, "read", lambda portal, kind, *_a: SimpleNamespace(files=[SimpleNamespace(path=tmp_path / f"{portal} {kind}.xlsx")]))
     files = [{"name": "month.xlsx"}]
     again = bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
     assert seen == {"names": ["month.xlsx", "AJIO returns.xlsx"], "every": True} and len(files) == 1
     assert again.raw["ORDER MONTH"].to_list() == [datetime(2026, 10, 1)]            # the report's own months only
 
-    monkeypatch.setattr(daily_reports, "latest", lambda *_a: 1 / 0)                 # Drive does not answer: the saved months' returns
+    monkeypatch.setattr(daily_reports, "read", lambda *_a: 1 / 0)                   # Drive does not answer: the saved months' returns
     bp.every_return(SimpleNamespace(portal="AJIO"), files, pl.DataFrame(), {}, datetime(2026, 10, 1).date(), tmp_path)
     assert seen["names"] == ["month.xlsx"]
 

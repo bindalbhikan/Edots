@@ -99,6 +99,8 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
 * **Flipkart and AJIO count by quantity, not by order** (owner's rule, 4 Nov 2026): every count sums QTY. A line of which only some
   units came back or were cancelled is two rows of the same id (`split_part`): those units with their status, the rest as they
   were, money shared by quantity, the totals unchanged. Counted in the INPUT LOG. Myntra's report is one unit per line.
+  AJIO's invoice money is not shared so: its invoice holds only the units that went out (nothing on the cancelled ones) and a credit
+  note is only for the units that came back.
   AJIO splits the cancelled units first, then the returned ones: the rest of a returned line keeps its return for the second
   split (QTY 2, 1 cancelled, 1 returned = 1 Cancelled + 1 Customer Return); a cancelled or kept part of a returned line has
   no return details.
@@ -126,9 +128,14 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   A saved ledger does not learn of a later clearing: `portal_monthly.ajio_ledger_again` reads the statement of every month that still has an open G4
   from SRM again (needs `SRM_USERNAME` / `SRM_PASSWORD`), and keeps the saved file when the new one lacks a line of it.
 * **AJIO ledger to order lines** (`ajio.raw_data`): a G4 matches the order lines of its REFERENCE (Seller Invoice No), an IC
-  the G4 of its INVOICE REFERENCE NUMBER. A G4 is shared among its invoice's lines by invoice value, or by sale value when
-  a line of the invoice has no invoice value (0 in the order report), so that line still gets its part and the others do
-  not get it twice. A cancelled line gets nothing; a piece cancelled out of a parcel whose other pieces went out carries the parcel's
+  the G4 of its INVOICE REFERENCE NUMBER. A G4 is the Invoice Value of the lines AJIO invoiced less 0.1 % TDS, so each of them gets its own
+  (all 14,159 lines of Mar to Nov 2026, to the rupee). What is over goes to the lines with no value in the order report (0: the row was not moved
+  on), by the invoice amount their return names or by sale value; when nothing is over, AJIO never invoiced them and they get nothing.
+  **An IC goes to the piece that came back** (`ajio.debits`): its PONO is the Delivery Challan No of the return (4,871 of 4,876 IC),
+  several pieces of one challan by their credit note value (their FWD B2B Invoice Amt when the note is not written yet). An IC of a challan no return has is
+  money taken back a second time and stays on the invoice's returned lines. Until 25 Dec 2026 an IC without credit notes was spread over all pieces of the
+  invoice: delivered ones looked taken back or short paid, and 97 of the 102 AJIO payment claims were false; 5 orders of July 2026 are truly owed.
+  A cancelled line gets nothing; a piece cancelled out of a parcel whose other pieces went out carries the parcel's
   status in the order report, so its Cancelled Qty decides (26 lines in Oct and Nov 2026). A blank number matches nothing (never a blank on the other side): such ledger lines,
   and any whose invoice is on no order line here, are left out of NET SETTLEMENT and named in the INPUT LOG ("Ledger not on
   these orders", `ajio.unmatched_ledger`). OMSGuru lines likewise match on a real order id only (`oms.match`), its cancelled
@@ -158,7 +165,7 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
 * An order line whose order date is blank or not read is in no month: it is left out of the report and the agent's facts
   and named in the INPUT LOG ("Order date not read", lines and units; `workbook.drop_undated`), never dropped silently.
 * AJIO: a status is as old as its file, so a line Shipped (or left at PO created / Ready to ship though it has a shipment
-  date: the order report does not always move a multi-item order's rows on) over 60 days before the latest day the order
+  date and an invoice or a pickup: the order report does not always move a multi-item order's rows on) over 60 days before the latest day the order
   and return reports reach, with no return since, counts as Delivered (named in the INPUT LOG). Dated by the reports, not the run date: the
   same files give the same report on any day (`ajio.reports_reach`).
 * The same layout for every portal (`business_report/workbook.py`): RAW DATA, MONTH WISE (SALE,
@@ -172,7 +179,7 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   Returns + Settled Transactions; Return Type Pending when the return line is missing),
   `ajio.py` (order report + RTV + SRM ledger: G4 = received, by REFERENCE = Seller Invoice No, shared
   over the invoice's lines by invoice value; IC = reversed, by INVOICE REFERENCE NUMBER = the DOCNO of
-  that invoice's G4, shared by the credit note value of its returned lines; Net Payout = G4 + IC, other
+  that invoice's G4, on the line of its return by PONO = Delivery Challan No; Net Payout = G4 + IC, other
   ledger types shown apart; money not reaching an order line is named in the INPUT LOG). Category of Flipkart and AJIO = the article
   type Myntra lists the same design under; when Myntra's order reports cannot be read, the portal's own product
   description, named in their INPUT LOG ("Category") and on Telegram (`no_category_map`).
@@ -196,13 +203,14 @@ an older end month no longer misses its tail just because a whole report has rep
 The old Oct-26 outputs had six extra Myntra returns from order-report flags absent in the return
 sheets (one also after 14 Nov), and Flipkart mixed invoice-month and order-month units. AJIO's
 `SELF_SHIP_WITHOUT_SHIPPING_CHARGE` is now a customer return like `SELF_SHIP`: the old exact-type list
-left three Oct-26 units Delivered (909 returns instead of 912). Positive quantity and the window apply.
+left three Oct-26 units Delivered (909 returns instead of 912). Positive quantity and the window apply; since 27 Dec 2026 a return with
+quantity 0 counts too when AJIO gave a credit note for it (6 lines of May and Aug 2026: delivered back and debited).
 
 ## Payment reconciliation (12 Dec 2026)
 
 Made with every portal's business report (`business_report.pipeline.payment_recon`, rules in
 `workings/payment_recon/recon.py`), from the report's own files. One thing differs from its RAW DATA (25 Dec 2026, `every_return`): a return
-counts whenever it came, also after the next month's 14th and from the 9 AM batch's newest return report, as in `claims-due` and
+counts whenever it came, also after the next month's 14th and from every return report of the 9 AM batch (90 days, `newest_returns`), as in `claims-due` and
 `orders-master`; else a delivery that came back later is a false claim (10 of AJIO's 105). Not on `--facts-only`; `--no-upload` builds it without Drive. A failure is a ❌ Telegram line of its own and
 never stops the report.
 

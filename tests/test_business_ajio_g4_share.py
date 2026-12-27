@@ -74,3 +74,65 @@ def test_an_invoice_cleared_for_a_day_to_come_is_not_paid_yet():
     lines = pl.DataFrame([row], schema={c: pl.Utf8 for c in LEDGER_COLS})
     assert ajio.ledger(lines, date(2026, 12, 25))["paid"].to_list() == [None]
     assert ajio.ledger(lines, date(2026, 12, 28))["paid"].to_list() == [datetime(2026, 12, 28)]
+
+
+def _ledger(*lines: tuple) -> pl.DataFrame:
+    """(DT, REFERENCE, DOCNO, AMOUNT, INVOICE REFERENCE NUMBER, PONO), all cleared."""
+    return pl.DataFrame([{"DT": dt, "REFERENCE": ref, "DOCNO": doc, "AMOUNT": amount, "DOCDATE": "15.09.2026", "CLEARINGDOCUMENTDATE": "20.09.2026",
+                          "INVOICE REFERENCE NUMBER": of, "PONO": po} for dt, ref, doc, amount, of, po in lines],
+                        schema={c: pl.Utf8 for c in [*LEDGER_COLS, "PONO"]})
+
+
+def _return(sku: str, challan: str, note: str | None, value: str, qty: str = "1", no: str = "RT1", kind: str = "RVP") -> dict:
+    return {"RETURN ORDER NUMBER": no, "SELLER SKU": sku, "Cust Order No": "O1", "Return Created Date": "Mon Aug 10 10:00:00 IST 2026",
+            "Return Type": kind, "Return QTY": qty, "Return Status": "RETURN_DELIVERED", "Cust Return Reason": "Size", "Credit Note Number": None,
+            "Credit Note Value": note, "FWD B2B Invoice Amt": value, "Delivery Challan No": challan}
+
+
+def _by_sku(raw: pl.DataFrame, column: str) -> dict:
+    return {k: round(v, 2) if v is not None else None for k, v in zip(raw["SELLER SKU"], raw[column])}
+
+
+def test_a_credit_note_goes_to_the_piece_that_came_back_not_to_its_neighbours():
+    """Oct 2026: the return report was saved before AJIO wrote the credit note; the IC was spread over all pieces and delivered ones
+    looked taken back (97 of 102 AJIO payment claims were false)."""
+    orders = pl.DataFrame([_order(sku, "Delivered", value, "500") for sku, value in (("A", "100"), ("B", "200"), ("C", "300"))])
+    ledger = _ledger(("G4", "INV1", "D1", "-599.43", None, None), ("IC", None, "D2", "300", "D1", "CH1"))
+    for note in (None, "200"):                                       # B's note missing, and there
+        returns = pl.DataFrame([_return("A", "CH1", "100", "100"), _return("B", "CH1", note, "200")], infer_schema_length=None)
+        raw = ajio.raw_data(orders, returns.with_columns(pl.col("Credit Note Value").cast(pl.Utf8)), ledger, MASTER)
+        assert _by_sku(raw, "CREDIT NOTE DEBIT") == {"A": -100.0, "B": -200.0, "C": None}
+        assert _by_sku(raw, "INVOICE PAID") == {"A": 99.91, "B": 199.81, "C": 299.71}
+
+
+def test_money_taken_back_twice_stays_on_the_returned_piece():
+    """The second IC names a challan no return report has."""
+    orders = pl.DataFrame([_order("A", "Delivered", "100", "500"), _order("B", "Delivered", "200", "500")])
+    ledger = _ledger(("G4", "INV1", "D1", "-299.7", None, None), ("IC", None, "D2", "100", "D1", "CH1"), ("IC", None, "D3", "100", "D1", "CH9"))
+    raw = ajio.raw_data(orders, pl.DataFrame([_return("A", "CH1", "100", "100")]), ledger, MASTER)
+    assert _by_sku(raw, "CREDIT NOTE DEBIT") == {"A": -200.0, "B": None}
+
+
+def test_a_piece_ajio_never_invoiced_gets_no_part_and_one_without_a_value_gets_what_is_over():
+    orders = pl.DataFrame([_order("A", "Shipped", "346.41", "620"), _order("B", "PO created", "0", "940")])
+    raw = ajio.raw_data(orders, None, _ledger(("G4", "INV1", "D1", "-346.08", None, None)), MASTER)
+    assert _by_sku(raw, "INVOICE PAID") == {"A": 346.08, "B": 0.0}
+    # two lines without a value that came back: their return says what AJIO invoiced for each, not the selling price
+    orders = pl.DataFrame([_order("A", "PO created", "0", "660"), _order("B", "PO created", "0", "680")])
+    returns = pl.DataFrame([_return(sku, "CH1", value, value, kind="RTO") for sku, value in (("A", "522.53"), ("B", "444.17"))])
+    raw = ajio.raw_data(orders, returns, _ledger(("G4", "INV1", "D1", "-965.73", None, None), ("IC", None, "D2", "966.70", "D1", "CH1")), MASTER)
+    assert _by_sku(raw, "NET SETTLEMENT") == {"A": -0.52, "B": -0.45}
+
+
+def test_an_order_never_invoiced_nor_picked_up_did_not_go_out():
+    orders = pl.DataFrame([{**_order("A", "PO created", "0", "500"), "Seller Invoice No": None}, _order("B", "PO created", "0", "500"),
+                           _order("C", "Delivered", "400", "500", day="Sun Nov 15 10:00:00 IST 2026")])
+    raw = ajio.raw_data(orders, None, None, MASTER)
+    assert dict(zip(raw["SELLER SKU"], raw["FINAL STATUS"])) == {"A": "In Transit", "B": "Delivered", "C": "Delivered"}
+
+
+def test_a_return_with_quantity_0_and_a_credit_note_came_back():
+    orders = pl.DataFrame([_order("A", "Delivered", "400", "500"), _order("B", "Delivered", "400", "500")])
+    returns = pl.DataFrame([_return("A", "CH1", "400", "400", qty="0"), _return("B", "CH2", None, "400", qty="0", no="RT2")])
+    raw = ajio.raw_data(orders, returns, None, MASTER)
+    assert dict(zip(raw["SELLER SKU"], raw["FINAL STATUS"])) == {"A": "Customer Return", "B": "Delivered"}

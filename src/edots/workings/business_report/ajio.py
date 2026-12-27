@@ -20,15 +20,15 @@ reports kept in PORTAL REPORTS.
   OMSGURU REPORT  business_report/oms.py: the status of each line, and the lines of days no order report or monthly file reaches
                   (SOURCE = OMSGuru: order id, SKU, qty, status, its value as INVOICE VALUE, no selling price)
 
-FINAL STATUS: Customer Return / RTO from the RTV line (return qty > 0), Cancelled (status Cancelled),
-Delivered (status Delivered, no return; or Shipped, or PO created / Ready to ship with a shipment date, over
+FINAL STATUS: Customer Return / RTO from the RTV line (return qty > 0 or a credit note), Cancelled (status Cancelled),
+Delivered (status Delivered, no return; or Shipped, or PO created / Ready to ship with a shipment date and an invoice or a pickup, over
 SHIPPED_DAYS before the latest day the order and return reports reach, with no return: a report's status is as old as
 its file; not the run date, so the same files give the same report), In Transit (Shipped lately and the rest).
 SALE VALUE = Selling Price x qty; NET SETTLEMENT = the cleared G4 (INVOICE PAID) less IC reversed (sign turned so money
 to us is positive), both matched by invoice number. An invoice not cleared yet is no money received: its G4 less its IC is
-INVOICE TO COME, its IC CREDIT NOTE TO COME, and its NET SETTLEMENT is empty. An invoice can hold several order lines: G4 is shared
-by invoice value (by sale value when a line of the invoice has no invoice value), IC by the credit note value of the
-invoice's returned lines, so no rupee counts twice.
+INVOICE TO COME, its IC CREDIT NOTE TO COME, and its NET SETTLEMENT is empty. An invoice can hold several order lines: each gets the
+G4 of its own Invoice Value (what is over goes to the lines the order report gives no value), and an IC goes to the order line of
+its return, by the delivery challan (debits()), so no rupee counts twice and no delivered piece carries another one's return.
 BRAND from the order report; CATEGORY = the article type Myntra lists the same design under (MasterSheet
 channel AJIO for the design), else the order's Description.
 """
@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING
 
 from datetime import date, datetime
 
+from ..payment_recon.recon import AJIO_TDS
 from .workbook import Report
 
 if TYPE_CHECKING:
@@ -270,14 +271,33 @@ def windowed_rtv(rtv, month_of_key: "pl.DataFrame", all_returns: bool = False) -
              .drop("_om"))
 
 
-def credit_notes(rtv: "pl.DataFrame") -> "pl.DataFrame":
-    """Order line `key` -> `note`: the credit note value of its return lines (which line of an invoice an IC is for)."""
+def debits(ic: "pl.DataFrame", rtv) -> "pl.DataFrame":
+    """The IC lines (`_inv` the invoice, `amt`, PONO) on the order line that came back: `_inv`, `key` -> `own`. An IC's PONO is the
+    return's Delivery Challan No (4,871 of 4,876 IC of Mar to Nov 2026; the other five are money taken back a second time). A challan of
+    several lines is shared by their Credit Note Value; the FWD B2B Invoice Amt of a returned piece stands in where the notes do not add
+    up to the IC (a return report saved before AJIO wrote the note). Every return counts here, whatever the sale report's window."""
     pl = _pl()
-    if not rtv.height:
-        return pl.DataFrame({"key": [], "note": []}, schema={"key": pl.Utf8, "note": pl.Float64})
-    lines = rtv.unique(["RETURN ORDER NUMBER", "SELLER SKU"], keep="last", maintain_order=True)
-    return (lines.filter(pl.col("key").is_not_null())
-                 .group_by("key").agg(note=pnum(pl.col("Credit Note Value")).fill_null(0).clip(lower_bound=0).sum()))
+    r, line = _frame(rtv), ["RETURN ORDER NUMBER", "SELLER SKU"]
+    if not r.height or "Delivery Challan No" not in r.columns or "PONO" not in ic.columns:
+        return pl.DataFrame(schema={"_inv": pl.Utf8, "key": pl.Utf8, "own": pl.Float64})
+    amount = lambda c: (pnum(pl.col(c)).fill_null(0).clip(lower_bound=0) if c in r.columns else pl.lit(0.0))  # noqa: E731
+    of = (r.with_columns(_ch=pclean_id(_text("Delivery Challan No")), key=_key("Cust Order No", "SELLER SKU"))
+           .filter(pl.col("_ch").is_not_null() & pl.col("key").is_not_null()).unique([*line, "_ch"], keep="last", maintain_order=True)
+           .with_columns(_note=amount("Credit Note Value"),
+                         _fwd=pl.when(pnum(pl.col("Return QTY")) > 0).then(amount("FWD B2B Invoice Amt")).otherwise(0.0))
+           .group_by("_ch", "key", maintain_order=True).agg(pl.col("_note").sum(), pl.col("_fwd").max()))
+    x = (ic.with_columns(_ch=pclean_id(_text("PONO"))).with_row_index("_ic").join(of, on="_ch", how="inner", maintain_order="left")
+           .with_columns(_short=pl.col("_note").sum().over("_ic") < -pl.col("amt") - 1)
+           .with_columns(_w=pl.when((pl.col("_note") > 0) | ~pl.col("_short")).then("_note").otherwise("_fwd"))
+           .with_columns(_all=pl.col("_w").sum().over("_ic"), _lines=pl.len().over("_ic")))
+    part = pl.when(pl.col("_all") > 0).then(pl.col("_w") / pl.col("_all")).otherwise(1 / pl.col("_lines"))
+    return x.group_by("_inv", "key", maintain_order=True).agg(own=(pl.col("amt") * part).sum())
+
+
+def returned_value(rtv) -> "pl.DataFrame":
+    """Order line `key` -> `_fwd`: what AJIO invoiced for a piece that came back (FWD B2B Invoice Amt)."""
+    pl = _pl()
+    return forward_values(rtv).filter(pl.col("key").is_not_null()).group_by("key").agg(_fwd=pl.col("fwd").max())
 
 
 def ledger(ledger_, today: "date | None" = None) -> "pl.DataFrame":
@@ -330,16 +350,17 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     r_all = windowed_rtv(rtv, o.select("key", _om=padate(pl.col("Cust Order Date")).dt.truncate("1mo")), all_returns)
     if r_all.height:
         # one return per order line: an RTO first, then one with qty, then the latest
-        r = (r_all.with_columns(qty=pnum(pl.col("Return QTY")).fill_null(0), is_rto=pl.col("Return Type") == "RTO")
+        r = (r_all.with_columns(qty=pnum(pl.col("Return QTY")).fill_null(0), is_rto=pl.col("Return Type") == "RTO",
+                                note=pnum(pl.col("Credit Note Value")).fill_null(0) if "Credit Note Value" in r_all.columns else pl.lit(0.0))
                   .sort(["key", "is_rto", "qty", "created"], descending=[False, True, True, True], nulls_last=True, maintain_order=True)
                   .unique("key", keep="first", maintain_order=True)
-                  .select("key", *[pl.col(c).alias(f"r.{c}") for c in ["Return Type", "qty", "created", "Cust Return Reason",
+                  .select("key", *[pl.col(c).alias(f"r.{c}") for c in ["Return Type", "qty", "note", "created", "Cust Return Reason",
                                                                          "RETURN ORDER NUMBER", "Return Status", "Credit Note Number"]]))
     else:
         r = pl.DataFrame({"key": []}, schema={"key": pl.Utf8}).with_columns(
             *[pl.lit(None, dtype=pl.Utf8).alias(f"r.{c}") for c in ["Return Type", "Cust Return Reason", "RETURN ORDER NUMBER",
                                                                     "Return Status", "Credit Note Number"]],
-            pl.lit(None, dtype=pl.Float64).alias("r.qty"), pl.lit(None, dtype=pl.Datetime("us")).alias("r.created"))
+            pl.lit(None, dtype=pl.Float64).alias("r.qty"), pl.lit(None, dtype=pl.Float64).alias("r.note"), pl.lit(None, dtype=pl.Datetime("us")).alias("r.created"))
 
     am = (_frame(master).filter(pl.col("Channel Name").str.to_uppercase().str.starts_with("AJIO"))
           .unique("Channel Listing SKU Code", keep="first", maintain_order=True)
@@ -357,8 +378,10 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     # return reports reach, with no RTV line since, was delivered. Dated by the reports, not the run date: the same files
     # give the same statuses whenever the report is built.
     # The same holds for a line the order report left at PO created / Ready to ship though AJIO's shipment date shows it went
-    # out (the order report row of a multi-item order is not always moved on): shipped, then delivered.
-    went = (st0 == "shipped") | (st0.is_in(sorted(NOT_MOVED)) & padate(pl.col("FWD Shipment Date")).is_not_null())
+    # out (the order report row of a multi-item order is not always moved on): shipped, then delivered. That date is the label's, so an
+    # order AJIO never invoiced and no courier picked up did not go out.
+    left = _text("Seller Invoice No").is_not_null() | padate(pl.col("Pickup Timestamp")).is_not_null()
+    went = (st0 == "shipped") | (st0.is_in(sorted(NOT_MOVED)) & padate(pl.col("FWD Shipment Date")).is_not_null() & left)
     stale = (((pl.lit(as_of) - day).dt.total_days() > SHIPPED_DAYS).fill_null(False) if as_of is not None
              else pl.lit(False)) & went.fill_null(False)
     # a piece cancelled out of a parcel whose other pieces went out carries the parcel's status: its own Cancelled Qty decides
@@ -367,7 +390,8 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         x = x.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Cancelled Qty"))
     gone = (pnum(pl.col("Cancelled Qty")) >= pnum(pl.col("Order Qty")).fill_null(1)) & (pnum(pl.col("Cancelled Qty")) > 0)
     st = pl.when(gone.fill_null(False)).then(pl.lit("cancelled")).when(stale).then(pl.lit("delivered")).otherwise(st0)
-    rtype, rqty = pl.col("r.Return Type"), pl.col("r.qty").fill_null(0)
+    # a return AJIO gave a credit note for did come back, also where its Return QTY is 0 (6 lines of Mar to Nov 2026)
+    rtype, rqty = pl.col("r.Return Type"), pl.max_horizontal(pl.col("r.qty").fill_null(0), pl.col("r.note").fill_null(0))
     final = (pl.when(rtype == "RTO").then(pl.lit("RTO"))
                .when(rtype.is_in(sorted(CUSTOMER)) & (rqty > 0)).then(pl.lit("Customer Return"))
                .when(st == "cancelled").then(pl.lit("Cancelled"))
@@ -409,28 +433,38 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
                       .with_columns(g_paid=pl.when(~pl.col("g_open")).then("g_paid")).rename({"REFERENCE": "_inv"}))
         invoice_of = received.unique("DOCNO", keep="first", maintain_order=True).select(
             pl.col("DOCNO").alias("INVOICE REFERENCE NUMBER"), pl.col("REFERENCE").alias("_inv"))
-        reversed_ = (ic.join(invoice_of, on="INVOICE REFERENCE NUMBER", how="inner")
-                       .group_by("_inv").agg(rev=pl.col("amt").sum()))
-        notes = credit_notes(r_all)
-        d = (d.with_columns(_inv=_text("SELLER INVOICE NO"),
-                            _val=pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0),
-                            _sale=pl.col("SALE VALUE").fill_null(0).clip(lower_bound=0))
+        ic = ic.join(invoice_of, on="INVOICE REFERENCE NUMBER", how="inner")
+        d = (d.with_columns(_inv=_text("SELLER INVOICE NO"), _val=pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0),
+                            _sale=pl.col("SALE VALUE").fill_null(0).clip(lower_bound=0),
+                            _live=(pl.col("FINAL STATUS") != "Cancelled").fill_null(True))
               .join(g4, on="_inv", how="left", maintain_order="left")
-              .join(reversed_, on="_inv", how="left", maintain_order="left")
-              .join(notes, on="key", how="left", maintain_order="left")
-              .with_columns(_total=pl.col("_val").sum().over("_inv"), _n=pl.len().over("_inv"),
-                            _note=pl.col("note").fill_null(0)))
-        # by invoice value; when a line of the invoice has none (0 in the order report), by sale value, so a line with no
-        # invoice value still gets its part of the G4 and the other lines do not get it twice
-        # a cancelled line was never paid: it gets no part and does not make the invoice "without value"
-        live = (pl.col("FINAL STATUS") != "Cancelled").fill_null(True)
-        whole = ((pl.col("_val") > 0) | ~live).all().over("_inv")
-        base = pl.when(~live).then(0.0).when(whole).then(pl.col("_val")).otherwise(pl.col("_sale"))
-        d = d.with_columns(_base=base).with_columns(_total=pl.col("_base").sum().over("_inv"))
-        share = pl.when(pl.col("_total") > 0).then(pl.col("_base") / pl.col("_total")).otherwise(1 / pl.col("_n"))
-        d = d.with_columns(_share=share, _noted=pl.col("_note").sum().over("_inv"))
-        debit = pl.col("rev") * pl.when(pl.col("_noted") > 0).then(pl.col("_note") / pl.col("_noted")).otherwise(pl.col("_share"))
-        d = d.with_columns(_g4=pl.col("g_amt") * pl.col("_share"), _ic=pl.when(debit != 0).then(debit), _open=pl.col("g_open").fill_null(False))
+              .join(ic.group_by("_inv").agg(rev=pl.col("amt").sum()), on="_inv", how="left", maintain_order="left")
+              .join(debits(ic, rtv), on=["_inv", "key"], how="left", maintain_order="left")
+              .join(returned_value(rtv), on="key", how="left", maintain_order="left"))
+        # AJIO's invoice amount of a piece that came back stands in its return, also when the order report gives the line no value
+        d = d.with_columns(_val=pl.when((pl.col("_val") == 0) & (pl.col("QTY") == 1)).then(pl.col("_fwd").fill_null(0)).otherwise(pl.col("_val")))
+        # the G4 is the Invoice Value of the lines AJIO invoiced less its TDS, so those get their own. What is over belongs to the lines the
+        # order report gives no value (0: its row was not moved on), by sale value; nothing over: AJIO never invoiced them, no part.
+        # A cancelled line was never paid
+        some = lambda e: e.sum().over("_inv")  # noqa: E731
+        own = pl.when("_live").then(pl.col("_val") * (1 - AJIO_TDS)).otherwise(0.0)
+        bare = pl.when(pl.col("_live") & (pl.col("_val") == 0)).then(1.0).otherwise(0.0)
+        d = d.with_columns(_own=own, _bare=bare, _bare_sale=bare * pl.col("_sale"))
+        d = d.with_columns(_known=some(pl.col("_own")), _bares=some(pl.col("_bare")), _bare_sales=some(pl.col("_bare_sale")), _n=pl.len().over("_inv"))
+        over = pl.col("g_amt") - pl.col("_known")
+        split = (pl.col("_bares") > 0) & (over > pl.max_horizontal(pl.lit(1.0), pl.col("_known") * 0.005))
+        of_bare = pl.when(pl.col("_bare_sales") > 0).then(pl.col("_bare_sale") / pl.col("_bare_sales")).otherwise(pl.col("_bare") / pl.col("_bares"))
+        d = d.with_columns(_g4=pl.when(split).then(pl.col("_own") + over * of_bare)
+                           .when(pl.col("_known") > 0).then(pl.col("g_amt") * (pl.col("_own") / pl.col("_known"))).otherwise(pl.col("g_amt") / pl.col("_n")))
+        # an IC of a return no report has (money taken back a second time): on the invoice's returned lines, else on what it paid
+        back = pl.when(pl.col("FINAL STATUS").is_in(["Customer Return", "RTO"])).then(pl.col("_g4")).otherwise(0.0)
+        d = d.with_columns(_rest=pl.col("rev") - some(pl.col("own").fill_null(0)), _back=back)
+        d = d.with_columns(_backs=some(pl.col("_back")), _paid=some(pl.col("_g4")))
+        rest = pl.when(pl.col("_rest").abs() < 0.005).then(0.0).otherwise(
+            pl.col("_rest") * pl.when(pl.col("_backs") > 0).then(pl.col("_back") / pl.col("_backs"))
+                                .when(pl.col("_paid") > 0).then(pl.col("_g4") / pl.col("_paid")).otherwise(1 / pl.col("_n")))
+        debit = pl.col("own").fill_null(0) + rest
+        d = d.with_columns(_ic=pl.when(debit != 0).then(debit), _open=pl.col("g_open").fill_null(False))
         posted = pl.col("_g4") + pl.col("_ic").fill_null(0)
         d = d.with_columns(**{"INVOICE PAID": pl.when(~pl.col("_open")).then("_g4"), "PAYMENT DATE": pl.col("g_paid"),
                               "CREDIT NOTE DEBIT": pl.when(~pl.col("_open")).then("_ic"), "NET SETTLEMENT": pl.when(~pl.col("_open")).then(posted),

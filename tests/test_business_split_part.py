@@ -52,3 +52,28 @@ def test_rto_line_with_three_units():
 def test_return_split_alone_unchanged():
     raw, n = split_part(_line("Customer Return"), [1.0], pl.Series(["Customer Return"]), MONEY, ajio.RETURN_COLS, rest="Delivered")
     assert n == 1 and _by_status(raw) == {"Customer Return": 1.0, "Delivered": 1.0}
+
+
+def test_a_cancelled_unit_has_no_invoice_money_and_the_credit_note_is_the_returned_unit_s():
+    """AJIO, 3 units of 480: one cancelled, one returned, one kept; the invoice (836) holds the two that went out."""
+    line = _line("Customer Return", 3.0).with_columns(pl.lit(1440.0).alias("SALE VALUE"), pl.lit(836.0).alias("INVOICE VALUE"),
+                                                      pl.lit(835.2).alias("INVOICE PAID"), pl.lit(-418.0).alias("CREDIT NOTE DEBIT"),
+                                                      pl.lit(417.2).alias("NET SETTLEMENT"))
+    raw, _ = split_part(line, [1.0], "Cancelled", MONEY, ajio.RETURN_COLS, not_theirs=MONEY - {"SALE VALUE"})
+    part = [1.0 if s == "Customer Return" else 0.0 for s in raw["FINAL STATUS"]]
+    raw, _ = split_part(raw, part, raw["FINAL STATUS"], MONEY, ajio.RETURN_COLS, rest="Delivered", theirs={"CREDIT NOTE DEBIT": "NET SETTLEMENT"})
+    got = {r["FINAL STATUS"]: [r[c] if r[c] is None else round(r[c], 2) for c in ("SALE VALUE", "INVOICE VALUE", "CREDIT NOTE DEBIT", "NET SETTLEMENT")]
+           for r in raw.iter_rows(named=True)}
+    assert got == {"Cancelled": [480.0, 0.0, 0.0, 0.0], "Customer Return": [480.0, 418.0, -418.0, -0.4], "Delivered": [480.0, 418.0, None, 417.6]}
+
+
+def test_the_payment_recon_reads_every_file_of_the_batch_oldest_first(monkeypatch, tmp_path):
+    """AJIO's returns are four files; the newest alone holds one day."""
+    from datetime import date
+
+    from edots.workings.business_report import pipeline
+    from edots.workings.core import daily_reports
+    saved = [daily_reports.Saved(tmp_path / n, date(2026, 12, 1), date(2026, 12, 2)) for n in ("new.xlsx", "old.xlsx")]
+    monkeypatch.setattr(daily_reports, "read", lambda *a, **k: daily_reports.Read(saved, []))
+    got = pipeline.newest_returns("AJIO", [{"path": "month"}], tmp_path)
+    assert [f["path"] for f in got] == ["month", tmp_path / "old.xlsx", tmp_path / "new.xlsx"] and got[1]["kind"] == "RETURN"

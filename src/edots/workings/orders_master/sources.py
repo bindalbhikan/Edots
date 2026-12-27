@@ -32,7 +32,6 @@ from .rows import LOOK, WAITING
 log = logging.getLogger("bindal.orders_master")
 
 SJIT_MASTER = "MYNTRA SJIT SPF MASTER.xlsx"
-BATCH_DAYS = 90                                             # the days of AJIO's returns the 9 AM batch holds (60 of its orders)
 MYNTRA_WINDOW = {"delivered": 7, "from": 60, "to": 120}     # days a lost return can be claimed in (myntra_spf.pipeline.claim_status)
 
 
@@ -111,7 +110,7 @@ def ajio_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> l
     for kind, name in (("orders", "ORDER"), ("returns", "RETURN")):
         saved = [f["month"] for f in files if f["kind"] == name and not f["partial"]]
         start = add_months(max(saved), 1) if saved else this
-        got = daily_reports.read("AJIO", kind, min(start, today - timedelta(days=BATCH_DAYS)), today, dest / kind)
+        got = daily_reports.read("AJIO", kind, min(start, today - timedelta(days=daily_reports.BATCH_DAYS)), today, dest / kind)
         if got.through is None or got.through < today - timedelta(days=1 + live.STALE_DAYS):
             raise RuntimeError(f"no fresh {name.lower()} report of the 9 AM batch")
         if early := [d for d in got.missing if start <= d < got.through]:

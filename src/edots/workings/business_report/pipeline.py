@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
 from pathlib import Path
@@ -402,14 +402,17 @@ def _blank_return(c: str, dtype) -> pl.Expr:
 RETURNED = ("Customer Return", "RTO", "Return Type Pending")    # the statuses that carry a return's details
 
 
-def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[str], rest: str | None = None) -> tuple[pl.DataFrame, int]:
+def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[str], rest: str | None = None, *,
+               not_theirs: Iterable[str] = (), theirs: dict[str, str] | None = None) -> tuple[pl.DataFrame, int]:
     """Count by quantity: a line of which only some units were returned or cancelled becomes two rows of the same id, those
     units with `status` and the rest with `rest` (None: the line's own status). A part of a returned line that is not itself
     a return (the cancelled units, the units kept) has no return details. Money is shared by quantity; the totals of QTY and money stay as
     they were (raises otherwise). (raw, lines split)
     part, status: a Series (or a list / one value) per row of raw.
     The return split passes rest="Delivered" (the units not returned were kept); the cancel split keeps the line's own
-    status on the rest, so a line partly cancelled and partly returned keeps its return for the return split after it."""
+    status on the rest, so a line partly cancelled and partly returned keeps its return for the return split after it.
+    not_theirs: money no part of which is the split units' (an invoice does not hold the cancelled units). theirs: money that is all of the
+    split units, with the total holding it (a credit note is for the returned units only): {column: total}."""
     x = raw.with_columns(_part=pl.Series(list(part), dtype=pl.Float64).fill_null(0).fill_nan(0),
                          _status=pl.Series(list(status) if not isinstance(status, str) else [status] * raw.height, dtype=pl.Utf8),
                          _was=pl.col("FINAL STATUS"))
@@ -420,9 +423,23 @@ def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[st
     cols = [c for c in money if c in raw.columns]
     share = pl.col("_part") / pl.col("QTY")
     h = x.filter(hit)
-    done = h.with_columns(*[(num_or_null(c) * share).alias(c) for c in cols],
+    not_theirs, theirs = set(not_theirs), {c: t for c, t in (theirs or {}).items() if c in cols}
+    of = {t: c for c, t in theirs.items() if t in cols}
+
+    def money_of(c: str, units: pl.Expr, split: bool) -> pl.Expr:
+        whole, none = num_or_null(c), pl.when(pl.col(c).is_not_null()).then(0.0)
+        if c in not_theirs:
+            return none if split else whole
+        if c in theirs:
+            return whole if split else pl.lit(None, dtype=pl.Float64)
+        if c in of:
+            own = num_or_null(of[c]).fill_null(0)
+            return (whole - own) * units + (own if split else 0)
+        return whole * units
+
+    done = h.with_columns(*[money_of(c, share, True).alias(c) for c in cols],
                           pl.col("_part").alias("QTY"), pl.col("_status").alias("FINAL STATUS"))
-    left = h.with_columns(*[(num_or_null(c) * (1 - share)).alias(c) for c in cols], (pl.col("QTY") - pl.col("_part")).alias("QTY"),
+    left = h.with_columns(*[money_of(c, 1 - share, False).alias(c) for c in cols], (pl.col("QTY") - pl.col("_part")).alias("QTY"),
                           *([pl.lit(rest).alias("FINAL STATUS")] if rest is not None else []))
     # a part of a returned line that is not itself returned (the cancelled units, the units kept) loses the return's details
     lost = pl.col("_was").is_in(RETURNED).fill_null(False) & ~pl.col("FINAL STATUS").is_in(RETURNED).fill_null(False)
@@ -692,12 +709,14 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date,
     money = ajio.MONEY - {"MRP", "SELLING PRICE"}
     not_cancelled = (raw["FINAL STATUS"] != "Cancelled").fill_null(True)
     cancel = pl.select(pl.when(not_cancelled).then(ajio.cancelled_units(raw, o)).otherwise(0.0)).to_series()
-    raw, cancel_split = split_part(raw, cancel, "Cancelled", money, ajio.RETURN_COLS)
+    # the invoice holds only the units that went out, a credit note only the ones that came back
+    raw, cancel_split = split_part(raw, cancel, "Cancelled", money, ajio.RETURN_COLS, not_theirs=money - {"SALE VALUE"})
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
     returned = pl.select(pl.when(is_ret).then(ajio.returned_units(raw, r, all_returns)).otherwise(0.0)).to_series()
-    raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS, rest="Delivered")
+    raw, return_split = split_part(raw, returned, raw["FINAL STATUS"], money, ajio.RETURN_COLS, rest="Delivered",
+                                   theirs={"CREDIT NOTE DEBIT": "NET SETTLEMENT", "CREDIT NOTE TO COME": "INVOICE TO COME"})
     lg.append(["Counted by quantity", "-", f"{return_split:,} lines returned in part, {cancel_split:,} cancelled in part", return_split + cancel_split, "-", None, None,
-               "every count sums QTY; a line of which only some units came back or were cancelled is two rows of the same order line, money shared by quantity"])
+               "every count sums QTY; a line of which only some units came back or were cancelled is two rows of the same order line, money shared by quantity (no invoice money on cancelled units, the credit note on the returned ones)"])
     from_oms = raw.filter(pl.col("SOURCE") == "OMSGuru")
     seen = raw.filter(pl.col("ORDER MONTH").is_not_null()).group_by("ORDER MONTH").agg(v=present_expr("SALE VALUE").any())
     no_value = set(seen.filter(~pl.col("v"))["ORDER MONTH"].to_list())
@@ -841,16 +860,9 @@ def run(args) -> int:
 def every_return(rep, files: list[dict], master: pl.DataFrame, cats: dict, first: date, out_dir: Path):
     """rep with its order lines read again for the payment reconciliation: a return counts whenever it came, not only up to the next
     month's 14th (the sale report's window), as in claims-due and the orders master. A delivery that came back after the window is no payment
-    to chase. The 9 AM batch's newest return report (Flipkart, AJIO) brings the returns since the months were saved."""
-    from ..core import daily_reports
-    files, today = list(files), date.today()
+    to chase. The 9 AM batch's return reports (Flipkart, AJIO) bring the returns since the months were saved."""
     if rep.portal != "MYNTRA":
-        try:
-            if saved := daily_reports.latest(rep.portal, "returns", out_dir):
-                files.append({"path": saved.path, "month": today.replace(day=1), "kind": "RETURN", "account": "", "partial": False,
-                              "name": saved.path.name, "saved": today})
-        except Exception as exc:  # noqa: BLE001 - the saved months' returns still count
-            log.warning("%s: the daily return report not read (%s)", rep.portal, exc)
+        files = newest_returns(rep.portal, files, out_dir)
     if rep.portal == "MYNTRA":
         again, _ = build_myntra(files, master, all_returns=True)
     elif rep.portal == "FLIPKART":
@@ -860,6 +872,21 @@ def every_return(rep, files: list[dict], master: pl.DataFrame, cats: dict, first
     again.raw = again.raw.filter(from_month(mon(first)))
     drop_undated(again)
     return again
+
+
+def newest_returns(portal: str, files: list[dict], out_dir: Path) -> list[dict]:
+    """files with the return reports of the 9 AM batch after them, oldest first (the last copy of a return counts): every file of its 90 days,
+    since a month saved early lacks returns and credit notes the portal gave later (AJIO OCT-26, saved 16 Nov: 354 credit notes and
+    the returns of 8 to 13 October)."""
+    from ..core import daily_reports
+    today = date.today()
+    try:
+        got = daily_reports.read(portal, "returns", today - timedelta(days=daily_reports.BATCH_DAYS), today, out_dir)
+    except Exception as exc:  # noqa: BLE001 - the saved months' returns still count
+        log.warning("%s: the daily return reports not read (%s)", portal, exc)
+        return files
+    return files + [{"path": s.path, "month": today.replace(day=1), "kind": "RETURN", "account": "", "partial": False,
+                     "name": s.path.name, "saved": today} for s in reversed(got.files)]
 
 
 def payment_recon(rep, out_dir: Path, args, every: Callable | None = None) -> list[str]:
