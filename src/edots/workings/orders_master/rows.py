@@ -256,9 +256,11 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
     d = d.with_columns(pl.when((portal == "AJIO") & (pl.col("SCENARIO") == RTO) & (pl.col("_WORD") == "Not Picked Up") & ~pl.col("HOME") & ~kept_sale())
                          .then(pl.lit(CANCELLED)).otherwise("SCENARIO").alias("SCENARIO"))
     if looked:
-        # by the portal's own order id, as that report writes it (_O, the one of the GRN lines, is the seller's for Myntra and AJIO)
-        said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("ORDER", "_P", "_R").iter_rows()])
-        # the reconciliation's NOT RECEIVED is more than OMSGuru's word that it came (AJIO's FN3296807956, 29 Dec 2026)
+        # by the portal's own order id, as that report writes it, else by the seller's (_O, the one of the GRN lines): Myntra EXIM's rows
+        # carry that one (29 Dec 2026)
+        said = [own or sellers for own, sellers in zip(*(words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select(i, "_P", "_R").iter_rows()])
+                                                         for i in ("ORDER", "_O")), strict=True)]
+        # the reconciliation's NOT RECEIVED is more than OMSGuru's word that it came (29 Dec 2026)
         d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Utf8)).with_columns(
             (ours | (pl.col("HOME") & pl.col("_LOOKED").ne_missing(NOT_RECEIVED))
              | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").eq_missing(RECEIVED))).alias("HOME"))

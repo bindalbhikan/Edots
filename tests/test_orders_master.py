@@ -7,7 +7,7 @@ import pytest
 
 from edots.workings.core.xlsx import write_sheets
 from edots.workings.orders_master import pipeline, rows, sources
-from edots.workings.return_recon.recon import Register
+from edots.workings.return_recon.recon import Register, order_key
 
 TODAY = date(2026, 12, 24)
 FIRST_GRN = date(2026, 8, 1)
@@ -310,6 +310,14 @@ def test_ajio_the_return_reconciliations_not_received_is_more_than_omsgurus_word
     missing = {(k, "B-KS-1-M"): {"": rows.NOT_RECEIVED} for k in ("A", "C")}
     d = build(raw, "AJIO", looked=missing, register=booked("sc"))
     assert {k: r["OUR STATUS"] for k, r in d.items()} == {"A": "RETURN NOT RECEIVED", "B": "RETURN RECEIVED", "C": "RETURN RECEIVED"}      # C came since
+
+
+def test_myntra_the_return_reconciliations_word_is_found_by_either_order_id():
+    raw = myntra([{"STORE ORDER ID": k, "SELLER ORDER ID": f"{k}-sell-er", **RETURNED} for k in ("main", "exim", "none")])
+    # EXIM's rows carry the seller's order id, the other accounts' the store's
+    said = {(order_key("main"), "BRAND-KS-1-M"): {"": rows.RECEIVED}, (order_key("exim-sell-er"), "BRAND-KS-1-M"): {"": rows.RECEIVED}}
+    assert {k: r["OUR STATUS"] for k, r in build(raw, looked=said).items()} == {
+        "main": "RETURN RECEIVED", "exim": "RETURN RECEIVED", "none": "RETURN NOT RECEIVED"}
 
 
 def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_sold():
