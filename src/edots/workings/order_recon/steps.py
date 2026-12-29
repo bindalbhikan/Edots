@@ -125,26 +125,46 @@ def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
 
 def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
     """(every OMSGuru parcel with its portal parcel's columns, `has_portal`; the portal parcels whose order OMSGuru lacks).
-    By portal and AWB; then by order id: where the order is one parcel on the portal, and where one parcel of it is left on either side once
-    the others are matched (one is not packed yet, or OMSGuru shows another courier's number for it)."""
-    take = FROM_PORTAL
-    by_awb = (portal.filter(pl.col("AWB") != "").unique(["PORTAL", "AWB"], keep="first", maintain_order=True)
-                    .select("PORTAL", "AWB", *take, pl.lit(True).alias("has_portal")))
-    one = pl.len().over(["PORTAL", "ORDER"]) == 1
-    rest = oms.join(by_awb, on=["PORTAL", "AWB"], how="anti").filter(one)
-    left = portal.join(oms, on=["PORTAL", "AWB"], how="anti").vstack(portal.filter(pl.col("AWB") == "")).unique(["PORTAL", "ACCOUNT", "ORDER", "AWB"], maintain_order=True)
-    alone = (pl.concat([portal.filter(one), left.filter(one).join(rest, on=["PORTAL", "ORDER"], how="semi")])
-                   .unique(["PORTAL", "ORDER"], keep="first", maintain_order=True)
-                   .select("PORTAL", "ORDER", *[pl.col(c).alias(f"_{c}") for c in take], pl.lit(True).alias("_has")))
-    x = (oms.join(by_awb, on=["PORTAL", "AWB"], how="left", maintain_order="left")
-            .join(alone, on=["PORTAL", "ORDER"], how="left", maintain_order="left"))
-    first = pl.col("has_portal").fill_null(False)
-    x = x.with_columns(*[pl.when(first).then(pl.col(c)).otherwise(pl.col(f"_{c}")).alias(c) for c in take],
-                       (first | pl.col("_has").fill_null(False)).alias("has_portal")).drop("_has", *[f"_{c}" for c in take])
-    known = oms.select("PORTAL", "ORDER").unique()
-    awbs = oms.filter(pl.col("AWB") != "").select("PORTAL", "AWB").unique()
-    lost = portal.join(known, on=["PORTAL", "ORDER"], how="anti").join(awbs, on=["PORTAL", "AWB"], how="anti")
+    By portal and AWB; then by order id where the order is one parcel on the portal; then `_left_over`."""
+    order, number = ["PORTAL", "ORDER"], ["PORTAL", "AWB"]
+    awbs = oms.filter(pl.col("AWB") != "").select(number).unique()
+    by_awb = portal.filter(pl.col("AWB") != "").unique(number, keep="first", maintain_order=True)
+    alone = portal.filter(pl.len().over(order) == 1)
+    pairs = _left_over(oms.join(by_awb, on=number, how="anti"), portal.join(awbs, on=number, how="anti"))
+    x = oms.with_columns(pl.lit(False).alias("has_portal"), *[pl.lit(None, dtype=portal.schema[c]).alias(c) for c in FROM_PORTAL])
+    for table, on in ((by_awb, number), (alone, order), (pairs, [*order, "AWB"])):
+        x = x.join(table.select(*on, *[pl.col(c).alias(f"_{c}") for c in FROM_PORTAL], pl.lit(True).alias("_has")), on=on, how="left", maintain_order="left")
+        new = pl.col("_has").fill_null(False) & ~pl.col("has_portal")
+        x = x.with_columns(*[pl.when(new).then(pl.col(f"_{c}")).otherwise(pl.col(c)).alias(c) for c in FROM_PORTAL],
+                           (pl.col("has_portal") | new).alias("has_portal")).drop("_has", *[f"_{c}" for c in FROM_PORTAL])
+    lost = portal.join(oms.select(order).unique(), on=order, how="anti").join(awbs, on=number, how="anti")
     return x, lost
+
+
+def _left_over(ours: pl.DataFrame, theirs: pl.DataFrame) -> pl.DataFrame:
+    """The parcels of an order that no AWB joined, where both sides have as many of them: the two without a number (not packed yet) are
+    the same, and so is the last one left on each side (it was handed to a courier with a number of its own). theirs, with our AWB."""
+    order = ["PORTAL", "ORDER"]
+    n = lambda d: d.group_by(order).agg(pl.len().alias("n"))  # noqa: E731
+    same = n(ours).join(n(theirs), on=[*order, "n"], how="semi")
+    ours, theirs = (d.join(same, on=order, how="semi") for d in (ours.select(*order, "AWB"), theirs))
+    bare = pl.col("AWB") == ""
+    both = ours.filter(bare).join(theirs.filter(bare), on=order, how="semi").select(*order, pl.lit(True).alias("_both"))
+    rest = lambda d: d.join(both, on=order, how="left", maintain_order="left").filter(~(bare & pl.col("_both").fill_null(False))).drop("_both") \
+                      .filter(pl.len().over(order) == 1)  # noqa: E731
+    last = rest(theirs).drop("AWB").join(rest(ours), on=order, how="inner")
+    return pl.concat([theirs.filter(bare).join(both, on=order, how="semi"), last.select(theirs.columns)])
+
+
+def with_open_returns(x: pl.DataFrame, register: pl.DataFrame) -> pl.DataFrame:
+    """The returns Myntra's register holds as open (portal_parcels) on the parcels whose order report does not tell of them: it covers 30
+    days, and OMSGuru can still call such an order delivered. Its day and its own AWB are the register's."""
+    known = match(x.drop(*FROM_PORTAL, "has_portal"), register)[0]
+    here = known["has_portal"]
+    new = here & ~x["p_returned"].fill_null(False)
+    take = lambda c, where: pl.when(where).then(known[c]).otherwise(pl.col(c)).alias(c)  # noqa: E731
+    return x.with_columns(take("p_returned", new), take("p_back", new), take("p_return_day", here & x["p_return_day"].is_null()),
+                          take("p_return_awb", here & x["p_return_awb"].is_null()))
 
 
 def older_parcels(older: pl.DataFrame, x: pl.DataFrame) -> pl.DataFrame:

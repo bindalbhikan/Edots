@@ -536,6 +536,8 @@ def test_a_piece_the_portal_holds_is_not_to_be_packed():
     first = seen("O1", "RETURN_REQUESTED", 11, "A1", p_picked=ago(10), p_returned=True, p_return_day=ago(5), p_back=False)
     held = seen("O1", "APPROVAL_HOLD", 11, SKU="KURTA-1-L", p_hold=True)
     assert judge(lines, [first, held])[1].height == 0
+    # the first size went out with another courier than OMSGuru shows
+    assert judge(lines, [{**first, "AWB": "8230"}, held])[1].height == 0
     # released: it has to be packed; so has an order of which only one piece is held
     assert judge(lines, [first, {**held, "PORTAL STATUS": "APPROVED", "p_hold": False}])[1]["PORTAL STATUS", "STUCK AT"].rows() == [("APPROVED", steps.NOT_PACKED)]
     assert judge(lines[1:], [held, seen("O1", "APPROVED", 11)])[1]["STUCK AT"].to_list() == [steps.NOT_PACKED]
@@ -557,6 +559,19 @@ def test_the_one_parcel_left_of_an_order_is_the_same_on_both_sides():
     # two left on one side: nobody knows which is which
     x, _ = steps.match(oms, steps.portal_parcels(pl.DataFrame([*portal, {**back, "AWB": "8231"}], schema=steps.PORTAL_SCHEMA)))
     assert x["has_portal"].to_list() == [True, False]
+
+
+def test_an_open_return_only_myntras_register_knows():
+    """The order is over 30 days old, so Myntra's order report no longer has it, and OMSGuru never heard of the return."""
+    lines = [line("O1", "Delivered", 40, "MYSP1", channel="Myntra MAIN")]
+    back = seen("O1", "Ret Created", 40, "MYSP1", portal="MYNTRA", account="MAIN", p_returned=True, p_back=False, p_return_awb="MYSR1", p_return_day=ago(25))
+    asked: list = []
+    got, rows = judge(lines, words=silent(days=20), older=[{**back, "DAY": None}], opened={"MYSP1", "MYSR1"}, asked=asked)
+    assert got["O1"] == steps.NOT_BACK and rows["STUCK SINCE"].to_list() == [ago(25)] and asked == ["MYSP1"]
+    # the return began some days ago only, however old the order is
+    assert judge(lines, words=silent(days=20), older=[{**back, "DAY": None, "p_return_day": ago(9)}], opened={"MYSP1"})[0]["O1"] == steps.ON_TIME
+    # nothing in the register: delivered
+    assert judge(lines, words=silent(days=20), opened=set())[0]["O1"] == steps.FINISHED
 
 
 def test_the_log_names_an_open_return_that_is_not_listed(caplog):

@@ -77,7 +77,9 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
     x, lost = steps.match(oms, parcels)
     # OMSGuru is read a day earlier than the portals, so that a line at midnight of the first day has its partner
     x = x.filter(pl.col("DAY") >= first)
-    x = pl.concat([x, steps.older_parcels(steps.portal_parcels(known.older), x)])
+    older = steps.portal_parcels(known.older)
+    x = steps.with_open_returns(x, older.filter(pl.col("PORTAL") == "MYNTRA"))
+    x = pl.concat([x, steps.older_parcels(older, x)])
     x = steps.with_erp(x, labels, (grn or set()).union(*[s for s in home.values() if s]), scans, alias, orders)
     x = steps.with_register(x, known.ids)
     erp_ok = set()
