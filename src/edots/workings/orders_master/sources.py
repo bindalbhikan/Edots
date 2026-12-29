@@ -27,7 +27,7 @@ from ..return_recon import recon as returns
 from ..return_recon import sources as return_sources
 from ..return_recon.pipeline import FILE as RECON
 from ..return_recon.pipeline import FOLDER as RECON_FOLDER
-from .rows import LAYOUTS, LOOK, WAITING
+from .rows import LAYOUTS, LOOK, NOT_RECEIVED, WAITING
 
 log = logging.getLogger("bindal.orders_master")
 
@@ -50,7 +50,7 @@ class Ours:
     register: returns.Register | None = None
     first_grn: date | None = None
     tickets: pl.DataFrame | None = None                 # TICKET MASTER: ORDER, TICKET, TICKET STATUS, RAISED
-    looked: dict[tuple[str, str], dict[str, bool]] = field(default_factory=dict)  # the return reconciliation's open rows: (order, SKU) -> AWB -> received
+    looked: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict)  # the return reconciliation's open rows: (order, SKU) -> AWB -> received
 
 
 MASTER_SCHEMA = {"KEY": pl.Utf8, "BACK": pl.Utf8, "TICKET": pl.Utf8, "TICKET STATUS": pl.Utf8, "OPENS": pl.Date, "LAST": pl.Date,
@@ -256,15 +256,17 @@ def register(dest: Path) -> tuple[returns.Register, date]:
     return return_sources.grn_register(path)
 
 
-def looked(portal: str, path: Path) -> dict[tuple[str, str], dict[str, bool]]:
-    """(order, SKU) and return AWB of the portal's open returns the return reconciliation asked OMSGuru about (rows.LOOK)."""
+def looked(portal: str, path: Path) -> dict[tuple[str, str], dict[str, str]]:
+    """(order, SKU) and return AWB of the portal's open returns, with the return reconciliation's word on each (rows.LOOK). Its sheet NOT
+    RECEIVED also has returns received in part and lost on the way: those have no word here."""
     from ..core.tables import read_excel_text, sheet_names
     have, out = sheet_names(path), {}
-    for sheet, received in LOOK.items():
+    for sheet, word in LOOK.items():
         for d in read_excel_text(path, sheet).iter_rows(named=True) if sheet in have else ():
-            if str(d.get("PORTAL") or "").upper().startswith(portal) and d.get("ORDER ID"):
+            if str(d.get("PORTAL") or "").upper().startswith(portal) and d.get("ORDER ID") and (
+                    word != NOT_RECEIVED or d.get("STATUS") == NOT_RECEIVED):
                 key = returns.order_key(d["ORDER ID"]), str(d.get("SKU") or "").upper()
-                out.setdefault(key, {})[returns.clean_awb(d.get("RETURN AWB"))] = received
+                out.setdefault(key, {})[returns.clean_awb(d.get("RETURN AWB"))] = word
     return out
 
 

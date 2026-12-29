@@ -33,6 +33,9 @@ returns of Oct to Dec 2026 the missing ones went from 309 to 184 before OMSGuru 
 **Pieces booked with no id at all** (no order, item or AWB): one can be any return of its SKU that came with that day's courier batch (each batch has its
 day in the remark). They are compared last, after OMSGuru was asked (`without_id`): a return OMSGuru received is that piece; one still missing, with no
 ticket, is TO CHECK with the piece's day in the note, never a claim.
+Text the warehouse scanned from a label in place of an AWB ("(30 X 25 X 3) CM", "PREPAID: DO NOT COLLECT CASH"; 579 of 41,417 GRN lines on 29 Dec 2026) is no
+AWB: such a piece has no id. Stock back from a portal's own warehouse (SJIT, FBF in the remark) with no real id is no return. An ITEM ID that is a Flipkart FSN
+tells the piece is a return of Flipkart's: it can be one delivered back up to 3 days before its GRN, and is never another portal's.
 
 | Status | Meaning | Sheet |
 |---|---|---|

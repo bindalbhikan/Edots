@@ -59,6 +59,7 @@ const ordersMaster = (portal: string, size: number): OrdersMaster => {
     files: [{ year: '2026-27', file: 'https://drive.google.com/file/d/demo1/view' }, { year: '2025-26', file: 'https://drive.google.com/file/d/demo2/view' }],
     rows: [{ section: 'ORDERS', name: 'TOTAL ORDERS', money: false, values: all, total: all.reduce((a, b) => a + b, 0) }, ...parts,
       line('OUR STATUS', 'CANCEL RECEIVED', 0), line('OUR STATUS', 'RTO RECEIVED', 104), line('OUR STATUS', 'RTO NOT RECEIVED', 4), line('OUR STATUS', 'RETURN RECEIVED', 214), line('OUR STATUS', 'RETURN NOT RECEIVED', 9),
+      line('OUR STATUS', 'NOT RECEIVED: DELIVERED BACK, NOT IN THE ERP', 5), line('OUR STATUS', 'NOT RECEIVED: LOST ON THE WAY BACK', 8),
       line('PAYMENT', 'DELIVERED: PAID', 610), line('PAYMENT', 'DELIVERED: UNPAID', 3), line('AMOUNT', 'NET RECEIVED FROM PORTAL', 236_000, true), line('AMOUNT', 'UNPAID, SHOULD GET', 1_400, true),
       line('CLAIMS', 'TO CLAIM NOW: PAYMENT (PIECES)', 1), line('CLAIMS', 'TO CLAIM NOW: PAYMENT (KNOWN AMOUNT)', 200, true), line('CLAIMS', 'TO CLAIM NOW: NOT RECEIVED (PIECES)', 2), line('CLAIMS', 'TO CLAIM NOW: NOT RECEIVED (KNOWN AMOUNT)', 900, true),
       line('PROFIT / LOSS', 'TOTAL PROFIT', 48_000, true), line('PROFIT / LOSS', 'TOTAL LOSS', -21_000, true), line('PROFIT / LOSS', 'NET PROFIT / LOSS', 27_000, true)] };

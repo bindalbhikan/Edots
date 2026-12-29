@@ -46,6 +46,7 @@ OF_STATUS = {recon.CANCELLED: CANCELLED, recon.RTO: RTO, recon.DELIVERED: DELIVE
 
 RECEIVED, NOT_RECEIVED, ON_THE_WAY, NOT_PICKED, UNKNOWN, AT_PORTAL = (
     "RECEIVED", "NOT RECEIVED", "ON THE WAY", "NOT PICKED UP", "NOT KNOWN", "AT PORTAL WAREHOUSE")
+MISSING_HERE, MISSING_AWAY = "NOT RECEIVED: DELIVERED BACK, NOT IN THE ERP", "NOT RECEIVED: LOST ON THE WAY BACK"
 NOT_LEFT, BACK_TOO, WAITING, OUT, LOST = "NOT DISPATCHED", "PIECE BACK WITH US", "TO DISPATCH", "WITH COURIER", "LOST WITH COURIER"
 
 PAID, UNPAID, SHORT, TAKEN, NOT_DUE, NO_MONEY, EXTRA_CHARGE, STILL_PAID, BY_FILE = (
@@ -63,7 +64,9 @@ TICKET_STATE = {"PAYMENT_COMPLETED": CLAIM_PAID, "ACCEPT": ACCEPTED, "INVOICE_IN
                 "REJECT": REJECTED, "REJECTED": REJECTED, "RESOLVED": CLOSED, "CLOSED": CLOSED, "COMPLETED": CLOSED, "AUTO_CLOSED": CLOSED,
                 "WITHDRAWN": CLOSED, "CANCELLED": CLOSED, "CANCELED": CLOSED}
 
-LOOK = {"BOOK IN ERP": True, "NO ORDER ID IN ERP": True, "TO CHECK": False}     # the return reconciliation's sheets: received, or not known
+# the return reconciliation's sheets and their word on a return. It hands the pieces booked with no id out over the returns of every portal, so
+# the one it calls missing is missing (29 Dec 2026: 7 Flipkart returns were NOT KNOWN here, NOT RECEIVED there)
+LOOK = {"BOOK IN ERP": RECEIVED, "NO ORDER ID IN ERP": RECEIVED, "TO CHECK": UNKNOWN, "NOT RECEIVED": NOT_RECEIVED}
 
 BACK_DAYS = recon.RETURN_BACK_DAYS      # a return not back this long after it was made is not received
 GRN_DAYS = 15                           # the same, once the portal says it was delivered back to us but not which day
@@ -171,7 +174,7 @@ def booked(lines: pl.DataFrame, register: Register | None) -> pl.DataFrame:
     return pl.DataFrame(out, schema={"_ROW": pl.UInt32, "BOOKED": pl.Date}, orient="row").with_columns(pl.lit(True).alias("GRN"))
 
 
-def words(looked: dict[tuple[str, str], dict[str, bool]], lines: list[tuple[str, str, str]]) -> list[bool | None]:
+def words(looked: dict[tuple[str, str], dict[str, str]], lines: list[tuple[str, str, str]]) -> list[str | None]:
     """The word on each line (order, SKU, return AWB): the one of its own AWB. A word whose AWB is another line's of the same order and
     SKU (a replacement) is that line's only; any other holds for the order and SKU."""
     awbs: dict[tuple[str, str], set[str]] = {}
@@ -185,16 +188,17 @@ def words(looked: dict[tuple[str, str], dict[str, bool]], lines: list[tuple[str,
     return out
 
 
-def doubtful(d: pl.DataFrame, register: Register | None) -> pl.DataFrame:
+def doubtful(d: pl.DataFrame, register: Register | None, portal: str) -> pl.DataFrame:
     """_ROW of the returns not booked in that a piece with no order id and no AWB, or one of the order under another SKU, could be, the
     oldest first: nobody knows of them. The ones OMSGuru received take their pieces first. One with a ticket is left out: its claim is
-    at the portal."""
+    at the portal; so is one the return reconciliation calls missing."""
     if register is None:
         return pl.DataFrame(schema={"_ROW": pl.UInt32})
     day = pl.coalesce("_CAME", "EVENT DATE")
-    lines = (d.filter(pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("GRN").is_null() & ~pl.col("_HOUSE") & day.is_not_null() & ~pl.col("_TICKET"))
+    lines = (d.filter(pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("GRN").is_null() & ~pl.col("_HOUSE") & day.is_not_null() & ~pl.col("_TICKET")
+                       & pl.col("_LOOKED").ne_missing(NOT_RECEIVED))
               .select("_ROW", "_P", "_F", "_O", day.alias("DAY"), "HOME").sort(["HOME", "DAY", "_ROW"], descending=[True, False, False]))
-    found = [(row, home) for row, sku, ours, order, on, home in lines.iter_rows() if register.could_be([sku, ours], on, order)]
+    found = [(row, home) for row, sku, ours, order, on, home in lines.iter_rows() if register.could_be([sku, ours], on, order, "Flipkart" if portal == "FLIPKART" else portal)]
     return pl.DataFrame([(row,) for row, home in found if not home], schema={"_ROW": pl.UInt32}, orient="row")
 
 
@@ -202,7 +206,7 @@ def doubtful(d: pl.DataFrame, register: Register | None) -> pl.DataFrame:
 
 def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame | None = None, register: Register | None = None,
           first_grn: date | None = None, tickets: pl.DataFrame | None = None, costs: dict[str, float] | None = None,
-          behind: list[str] | None = None, stale: bool = False, looked: dict[tuple[str, str], dict[str, bool]] | None = None) -> pl.DataFrame:
+          behind: list[str] | None = None, stale: bool = False, looked: dict[tuple[str, str], dict[str, str]] | None = None) -> pl.DataFrame:
     """The full frame of a portal's order lines. behind: the accounts whose data ends at their saved months; stale: all of it does. looked:
     the return reconciliation's word on an open return by (order, SKU), then its return AWB: True = OMSGuru has it, False = to check."""
     at = LAYOUTS[portal]
@@ -253,10 +257,10 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
                          .then(pl.lit(CANCELLED)).otherwise("SCENARIO").alias("SCENARIO"))
     if looked:
         said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("_O", "_P", "_R").iter_rows()])
-        d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Boolean)).with_columns(
-            pl.col("HOME") | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").fill_null(False)))
+        d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Utf8)).with_columns(
+            pl.col("HOME") | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").eq_missing(RECEIVED)))
     else:
-        d = d.with_columns(pl.lit(None, dtype=pl.Boolean).alias("_LOOKED"))
+        d = d.with_columns(pl.lit(None, dtype=pl.Utf8).alias("_LOOKED"))
     # only by today's word of the portal: in older data such an order may have been delivered and returned since
     now = pl.lit(not stale) & (~pl.col("_ACCOUNT").is_in(behind or []) if behind else pl.lit(True))
     d = d.with_columns(pl.when((pl.col("SCENARIO") == TRANSIT) & pl.col("HOME") & now).then(pl.lit(RTO)).otherwise("SCENARIO").alias("SCENARIO"))
@@ -271,7 +275,7 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
           .otherwise("SCENARIO").alias("SCENARIO"))
     asked = masters.filter(pl.col("TICKET").fill_null("") != "")["KEY"].implode() if masters is not None else pl.lit([], dtype=pl.List(pl.Utf8))
     d = d.with_columns(pl.col("KEY").is_in(asked).fill_null(False).alias("_TICKET"))
-    d = d.join(doubtful(d, register).with_columns(pl.lit(True).alias("_DOUBT")), on="_ROW", how="left", maintain_order="left")
+    d = d.join(doubtful(d, register, portal).with_columns(pl.lit(True).alias("_DOUBT")), on="_ROW", how="left", maintain_order="left")
     d = d.with_columns(our_status(today, first_grn, register).alias("OUR STATUS")).with_columns(payment_status().alias("PAYMENT STATUS"))
     d = with_tickets(d, portal, masters, tickets)
     return with_profit(with_claims(d, portal, today))
@@ -287,7 +291,8 @@ def our_status(today: date, first_grn: date | None, register: Register | None) -
     if register is not None:
         unsure = day.map_elements(register.unsure, return_dtype=pl.Boolean, strategy="thread_local").fill_null(True)
         grn = (day >= pl.lit(first_grn, dtype=pl.Date)).fill_null(False) & ~unsure
-    known = ((pl.col("BACK") == False).fill_null(False) | grn) & ~pl.col("_DOUBT").fill_null(False) & pl.col("_LOOKED").fill_null(True)  # noqa: E712
+    known = (((pl.col("BACK") == False).fill_null(False) | grn) & ~pl.col("_DOUBT").fill_null(False) & pl.col("_LOOKED").ne_missing(UNKNOWN)  # noqa: E712
+             | pl.col("_LOOKED").eq_missing(NOT_RECEIVED))
     age = (pl.lit(today) - pl.coalesce(came, event)).dt.total_days()
     wait = pl.when(came.is_not_null()).then(grace_days()).when(pl.col("_SAID")).then(GRN_DAYS).otherwise(BACK_DAYS)
     moving = (age <= wait).fill_null(False) & ~pl.col("_LOST")
@@ -470,6 +475,10 @@ def particulars(portal: str) -> list[tuple[str, str, pl.Expr]]:
     out += [("OUR STATUS", x, _pieces(ours == x)) for x in
             ("CANCEL " + RECEIVED, *(f"{kind} {x}" for kind in ("RTO", "RETURN") for x in (RECEIVED, NOT_RECEIVED, ON_THE_WAY, NOT_PICKED, AT_PORTAL, UNKNOWN)),
              BACK_TOO, WAITING, AT_PORTAL, OUT, LOST)]
+    # the pieces not received once more, by where they stand: only the first ones are on the Not received page, by return_recon (owner's 186 and 118)
+    missing = s.is_in([RTO, RETURN]) & ours.str.ends_with(NOT_RECEIVED)
+    came = (pl.col("_CAME").is_not_null() | pl.col("_SAID").fill_null(False)) & ~pl.col("_LOST").fill_null(False)
+    out += [("OUR STATUS", MISSING_HERE, _pieces(missing & came)), ("OUR STATUS", MISSING_AWAY, _pieces(missing & ~came))]
     out += [("PAYMENT", f"DELIVERED: {x}", _pieces((s == DELIVERED) & (pay == x))) for x in
             (PAID, UNPAID, SHORT, TAKEN, NOT_DUE, BY_FILE, UNKNOWN)]
     out += [("PAYMENT", f"RETURNED: {x}", _pieces(s.is_in([RTO, RETURN]) & (pay == x))) for x in (EXTRA_CHARGE, STILL_PAID)]

@@ -20,7 +20,7 @@ from pathlib import Path
 import polars as pl
 
 from ..core.tables import clean_id, pclean_id, pcol, read_excel_text, read_text_csv
-from .recon import Register, Return, clean_awb, order_key
+from .recon import Register, Return, clean_awb, order_key, order_of_item
 
 log = logging.getLogger("bindal.return_recon")
 
@@ -90,7 +90,7 @@ def grn_register(path: Path) -> tuple[Register, date]:
         day = to_date(d["GRN DATE"])
         first = min(first or day, day) if day else first
         remark, item = str(d.get("ERP REMARK") or "").upper(), d.get("ITEM ID") or ""
-        if not any((d["FWD AWB"], d["RT AWB"], d["ORDER ID"], item)) and NOT_A_RETURN.search(remark):
+        if NOT_A_RETURN.search(remark) and not any((clean_awb(d["FWD AWB"]), clean_awb(d["RT AWB"]), order_key(d["ORDER ID"]), order_of_item(item))):
             continue
         reg.add((d["FWD AWB"], d["RT AWB"]), d["ORDER ID"] or "", d["SKU"] or "", int(number(d["QTY"]) or 1), day, item, batch_day(remark))
     if first is None:

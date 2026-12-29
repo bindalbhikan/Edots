@@ -95,6 +95,23 @@ def test_a_piece_booked_with_no_id_makes_one_return_of_its_batch_a_question_not_
     assert seen(ret(), ret(return_id="R2", kind="omsguru")) == (0, [(recon.MISSING, 1), (recon.RECEIVED, 0)])
 
 
+def test_text_scanned_from_a_label_is_no_awb_and_its_piece_makes_a_return_a_question(tmp_path):
+    """29 Dec 2026: "(30 X 25 X 3) CM" in the AWB cell hid a piece that was here, and its return stood as a claim to raise."""
+    from edots.workings.erp_oms_return.pipeline import SHEET
+    size, fsn = "(30 X 25 X 3) CM", "DREABC1D2E3FGH4J"
+    assert [recon.clean_awb(x) for x in (size, "91 CM", "PREPAID: DO NOT COLLECT CASH", "-", "nan", None, "0", "RTr:fmpp12", "SF-12/3")] == [""] * 7 + ["FMPP12", "SF-12/3"]
+    head = ["GRN DATE", "FWD AWB", "RT AWB", "ORDER ID", "ITEM ID", "SKU", "QTY", "ERP REMARK"]
+    path = write_sheets(tmp_path / "erp.xlsx", [(SHEET, head, [
+        [f"{OLD}", size, None, None, fsn, "KS-1-M", 1, "MYNTRA RTN 21-12-2026"],
+        [f"{OLD}", size, None, None, fsn, "KS-1-M", 1, "FBF RTO 10-12-2026"],               # stock back from Flipkart's warehouse: no return
+        [f"{OLD}", "86 CM", None, None, "AABBTOP123456789", "KS-2-M", 1, "SJIT RTO 28-11-2026"]])])
+    reg, _ = sources.grn_register(path)
+    assert not reg.by_awb and {k: len(v) for k, v in reg.no_id.items()} == {"KS-1-M": 1}
+    piece, back = reg.no_id["KS-1-M"][0], OLD - timedelta(days=2)
+    assert piece.flipkart and reg.could_be(["KS-1-M"], back, portal="AJIO") is None         # its label holds Flipkart's product number
+    assert reg.could_be(["KS-1-M"], back, portal="Flipkart") is piece                       # booked two days after, another batch day
+
+
 def test_the_grn_lines_prove_nothing_in_days_when_many_pieces_were_booked_with_no_id():
     reg = Register()
     for day, bare in ((OLD, 2), (TODAY, 1)):
@@ -309,7 +326,7 @@ def test_a_return_omsguru_received_whose_piece_has_no_order_id_is_received_and_t
     assert (one.status, one.no_id, lost.status, lost.no_id) == (recon.RECEIVED, True, recon.MISSING, False)
     path = pipeline.workbook(tmp_path / pipeline.FILE, recon.summary([one, lost], TODAY), [lost], [], TODAY, [one])
     from edots.workings.orders_master.sources import looked
-    assert list(looked("FLIPKART", path).values()) == [{"AWB1": True}]
+    assert list(looked("FLIPKART", path).values()) == [{"AWB1": "RECEIVED"}, {"AWB8": "NOT RECEIVED"}]
     assert [r.key for r in pipeline.last_open(path)] == [lost.key]          # the next run takes only the open ones back
 
 

@@ -99,7 +99,7 @@ def test_a_return_nobody_can_say_was_not_received_is_not_known():
     raw = myntra([{"STORE ORDER ID": k, **RETURNED} for k in ("maybe", "lost", "asked", "omsguru", "claimed")])
     reg = with_one_unknown_piece()
     d = build(raw, register=reg, masters=masters(("claimed", "", "7", "OPEN")),
-              looked={("ASKED", "BRAND-KS-1-M"): {"": False}, ("OMSGURU", "BRAND-KS-1-M"): {"": True}})
+              looked={("ASKED", "BRAND-KS-1-M"): {"": rows.UNKNOWN}, ("OMSGURU", "BRAND-KS-1-M"): {"": rows.RECEIVED}})
     states = {k: r["OUR STATUS"] for k, r in d.items()}
     assert states["claimed"] == "RETURN NOT RECEIVED" and states["asked"] == "RETURN NOT KNOWN"
     # OMSGuru's is that piece; without its word one of the others could be
@@ -107,18 +107,24 @@ def test_a_return_nobody_can_say_was_not_received_is_not_known():
     reg = with_one_unknown_piece()
     d = build(myntra([{"STORE ORDER ID": k, **RETURNED} for k in ("maybe", "lost")]), register=reg)
     assert [d[k]["OUR STATUS"] for k in ("maybe", "lost")] == ["RETURN NOT KNOWN", "RETURN NOT RECEIVED"]
+    # the return reconciliation gave that piece to another return: the one it calls missing is missing
+    d = build(myntra([{"STORE ORDER ID": k, **RETURNED} for k in ("maybe", "lost")]), register=with_one_unknown_piece(),
+              looked={("MAYBE", "BRAND-KS-1-M"): {"": rows.NOT_RECEIVED}})
+    assert [d[k]["OUR STATUS"] for k in ("maybe", "lost")] == ["RETURN NOT RECEIVED", "RETURN NOT KNOWN"]
     reg.add((), "", "KS-9-M", 5, date(2026, 9, 14))                                 # most pieces of those days have no id
     assert build(myntra([{"STORE ORDER ID": "a", **RETURNED}]), register=reg)["a"]["OUR STATUS"] == "RETURN NOT KNOWN"
 
 
 def test_the_return_reconciliations_open_rows_are_read_by_order_and_sku(tmp_path):
     head = ["PORTAL", "ORDER ID", "SKU"]
-    path = write_sheets(tmp_path / "r.xlsx", [("NOT RECEIVED", head, [["Flipkart", "OD100000000000000100", "FSH-A-M"]]),
+    path = write_sheets(tmp_path / "r.xlsx", [("NOT RECEIVED", [*head, "STATUS"], [["Flipkart", "OD100000000000000100", "FSH-A-M", "NOT RECEIVED"],
+                                                                                   ["Flipkart", "OD100000000000000500", "FSH-F-M", "SHORT"]]),
                                               ("BOOK IN ERP", head, [["Flipkart", "OD100000000000000200", "fsh-b-m"], ["AJIO", "FN1", "C"]]),
                                               ("TO CHECK", head, [["Flipkart", "OD100000000000000300", "FSH-D-M"]]),
                                               ("NO ORDER ID IN ERP", head, [["Flipkart", "OD100000000000000400", "FSH-E-M"]])])
-    assert sources.looked("FLIPKART", path) == {("OD1000000000000002", "FSH-B-M"): {"": True}, ("OD1000000000000003", "FSH-D-M"): {"": False},
-                                                ("OD1000000000000004", "FSH-E-M"): {"": True}}
+    assert sources.looked("FLIPKART", path) == {
+        ("OD1000000000000001", "FSH-A-M"): {"": "NOT RECEIVED"}, ("OD1000000000000002", "FSH-B-M"): {"": "RECEIVED"},
+        ("OD1000000000000003", "FSH-D-M"): {"": "NOT KNOWN"}, ("OD1000000000000004", "FSH-E-M"): {"": "RECEIVED"}}
 
 
 def test_the_word_on_a_replacement_is_not_the_word_on_the_piece_it_replaced():
@@ -134,6 +140,8 @@ def test_the_warehouse_has_three_days_from_the_day_the_portal_delivered_a_piece_
     m = masters(*((k, "", "", "", None, None, day) for k, day in came.items()))
     assert {k: r["OUR STATUS"] for k, r in build(raw, masters=m).items()} == {
         "just": "RETURN ON THE WAY", "late": "RETURN NOT RECEIVED", "no-day": "RETURN ON THE WAY", "since-grn": "RETURN NOT RECEIVED"}
+    s = pipeline.figures(rows.summary("MYNTRA", rows.build("MYNTRA", raw, TODAY, masters=m, register=booked(), first_grn=FIRST_GRN, costs=COSTS)))
+    assert s[rows.MISSING_HERE] == s["RETURN NOT RECEIVED"] == 2 and rows.MISSING_AWAY not in s
 
 
 def test_an_order_on_its_way_whose_piece_is_booked_in_is_an_rto_only_by_todays_word_of_the_portal():
@@ -282,6 +290,7 @@ def test_a_claim_has_its_window_its_ticket_and_what_became_of_it():
     assert (s["TO CLAIM NOW: NOT RECEIVED (PIECES)"], s["TO CLAIM NOW: NOT RECEIVED (KNOWN AMOUNT)"]) == (1, 860.0)
     assert (s["NOT RAISED: WINDOW NOT OPEN YET (PIECES)"], s["TOO LATE TO CLAIM (PIECES)"], s["COULD NOT BE RAISED (PIECES)"]) == (1, 1, 1)
     assert (s["TICKETS RAISED"], s["CLAIM MONEY RECEIVED"]) == (4, 500.0)
+    assert s[rows.MISSING_AWAY] == s["RETURN NOT RECEIVED"] + s["RTO NOT RECEIVED"] == 5 and rows.MISSING_HERE not in s     # no day it was delivered back
 
 
 def ajio(lines: list[dict]) -> pl.DataFrame:

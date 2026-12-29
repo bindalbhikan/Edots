@@ -164,13 +164,14 @@ def paid_right(path: Path) -> pl.DataFrame:
 
 
 def with_courier(path: Path) -> pl.DataFrame:
-    """Every order line of an ORDERS MASTER file and whether it is still out with the courier, or lost, with no claim paid or accepted, for
-    recon.still_out."""
+    """Every order line of an ORDERS MASTER file and whether it is still out with the courier, or lost, with a claim still to raise (none at the
+    portal, none it has answered, not too late), for recon.still_out."""
     from ..orders_master import rows
     d = pl.read_excel(path, sheet_name="ORDERS", columns=["ORDER ID", "SKU", "OUR STATUS", "CLAIM STATUS"],
                       schema_overrides=dict.fromkeys(("ORDER ID", "SKU", "OUR STATUS", "CLAIM STATUS"), pl.Utf8))
+    done = [rows.CLAIM_PAID, rows.ACCEPTED, rows.REJECTED, rows.IN_REVIEW, rows.CLOSED, rows.TOO_LATE, rows.REFUSED]
     return d.select("ORDER ID", "SKU", (pl.col("OUR STATUS").is_in([rows.OUT, rows.LOST])
-                                        & ~pl.col("CLAIM STATUS").fill_null("").is_in([rows.CLAIM_PAID, rows.ACCEPTED])).fill_null(False).alias("OUT"))
+                                        & ~pl.col("CLAIM STATUS").fill_null("").is_in(done)).fill_null(False).alias("OUT"))
 
 
 def orders_master(rep, out_dir: Path) -> tuple[pl.DataFrame, pl.DataFrame] | None:
