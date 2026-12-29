@@ -382,7 +382,7 @@ def no_payment_months(raw: pl.DataFrame, paid: str, below: float = 0.01) -> set:
     return set(share.filter(pl.col("has") < below)["ORDER MONTH"].to_list())
 
 
-def mark_no_payment(raw: pl.DataFrame, months: set, of: pl.Expr = pl.lit(True)) -> pl.DataFrame:
+def mark_no_payment(raw: pl.DataFrame, months: set, of: pl.Expr | bool = True) -> pl.DataFrame:
     """of: only these lines (an account's)."""
     hit = pl.col("ORDER MONTH").is_in(list(months)) & (pl.col("PAYMENT STATUS") == "Payment Pending") & of
     return raw.with_columns(pl.when(hit).then(pl.lit("No Payment Report")).otherwise(pl.col("PAYMENT STATUS")).alias("PAYMENT STATUS"))
