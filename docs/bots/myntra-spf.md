@@ -187,6 +187,9 @@ the old master's sheets are read once (`engine._data_book`).
   dashboard leave them out. A row with a blank `model` from a warehouse that is not one of ours
   (ours = the warehouses with PPMP orders: 46148, 24504, 50829, 56765) is marked `FBM` (Myntra
   warehouses 28 / 36 / 81 serve both SJIT and FBM, so the warehouse alone cannot tell).
+* **"To claim now" on the dashboard is only what is due and has no ticket** (`pipeline.claim_to_show`, 29 Dec 2026): the master's ELIGIBLE also holds
+  returns Myntra delivered in the last 3 days, which the warehouse may still book in, and those 60 to 62 days on their way. The bot raises both by
+  itself on their day (4th / 63rd), so the dashboard shows them apart as "Just back or nearly due" (`WAITING`). The master's own column is unchanged.
 * **EXIM is not in the master** (`engine.SHEETS` = MAIN, DBCC, FMCC): the dashboard's claims page names it as left out
   (`left_out`) instead of showing its returns as 0 (25 Dec 2026). Its returns are checked by `return-recon` only. Taking it in
   means a new sheet in the owner's master and claims raised for a fourth account: the owner's word is needed.

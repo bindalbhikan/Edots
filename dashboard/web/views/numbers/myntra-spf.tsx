@@ -10,7 +10,7 @@ import { BarTable, Notes } from './parts.tsx';
 
 const ALL = 'All';
 const FINAL: [string, string][] = [['Return Received', 'Return received'], ['Open', 'Open, no final status'], ['Payment Received', 'Payment received'], ['SPF Accepted', 'SPF accepted'], ['SPF Paid', 'SPF paid']];
-const CLAIMS: [string, string][] = [['ELIGIBLE', 'Can be claimed now'], ['UPCOMING CLAIM', 'Can be claimed soon'], ['CLAIM DONE', 'Claimed'], ['EXPIRED', 'Too late to claim'], ['NON ELIGIBLE', 'Not for a claim']];
+const CLAIMS: [string, string][] = [['ELIGIBLE', 'To claim now'], ['WAITING', 'Just back or nearly due'], ['UPCOMING CLAIM', 'Can be claimed soon'], ['CLAIM DONE', 'Claimed'], ['EXPIRED', 'Too late to claim'], ['NON ELIGIBLE', 'Not for a claim']];
 const FOUND: [string, string][] = [['ERP', 'ERP goods receipt'], ['OMSGuru', 'OMSGuru and earlier sheets'], ['Manual', 'Manual sheet']];
 // the order amount of some of them is not known: what is shown is the value of the others
 const some = (c?: Claim) => Boolean(c?.count && c.valued && c.valued < c.count);
@@ -18,7 +18,7 @@ const value = (c?: Claim) => `${worth(c)}${some(c) ? '*' : ''}`;
 
 export function MyntraSpfPage({ spf }: { spf: MyntraSpf }) {
   const names = Object.keys(spf.accounts).filter((k) => spf.accounts[k].rows || spf.accounts[k].not_worked), absent = [...new Set([...(spf.left_out || []), ...Object.keys(spf.accounts).filter((k) => !names.includes(k))])], [picked, setPicked] = useState(ALL), one = names.includes(picked) ? picked : ALL, a = one === ALL ? allAccounts(Object.values(spf.accounts)) : spf.accounts[one];
-  const now = a.claims.ELIGIBLE, soon = a.claims['UPCOMING CLAIM'], open = a.final.Open || 0, back = a.final['Return Received'] || 0, part = (n: number) => `${percent(rate(n, a.rows))} of ${num(a.rows)} returns`;
+  const now = a.claims.ELIGIBLE, wait = a.claims.WAITING, soon = a.claims['UPCOMING CLAIM'], open = a.final.Open || 0, back = a.final['Return Received'] || 0, part = (n: number) => `${percent(rate(n, a.rows))} of ${num(a.rows)} returns`;
   const known = (c?: Claim) => (!c?.count ? 'No order amount to add up' : worth(c) === '—' ? 'Their order value is not known yet' : `${worth(c)} order value${some(c) ? `, of ${num(c.valued)} of them` : ''}`);
   return (
     <>
@@ -38,6 +38,7 @@ export function MyntraSpfPage({ spf }: { spf: MyntraSpf }) {
           <Table><thead><tr><th>Status</th><th className="n">Returns</th><th className="n">Value</th></tr></thead>
             <tbody>{CLAIMS.map(([k, label]) => <tr key={k}><td>{k === 'ELIGIBLE' ? <strong>{label}</strong> : label}</td><td className="n">{num(a.claims[k]?.count || 0)}</td><td className="n">{value(a.claims[k])}</td></tr>)}</tbody></Table>
           {CLAIMS.some(([k]) => some(a.claims[k])) ? <p className="under">* Some order amounts are not known yet. Their value is missing here.</p> : null}
+          {wait?.count ? <p className="under">Just back or nearly due: Myntra delivered it in the last days and the warehouse may still book it in, or it is almost long enough on its way. The bot raises the claim by itself on the day it is due.</p> : null}
         </Block>
       </Row>
       <Row>
