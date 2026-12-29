@@ -93,6 +93,12 @@ def test_flipkart_raw_polars_small():
     assert by["1"]["PAYMENT STATUS"] == "Settled" and by["2"]["PAYMENT STATUS"] == "Not Applicable"
     assert by["1"]["COURIER"] == "E" and by["2"]["COURIER"] == "D" and by["1"]["PRODUCT TITLE"] == "T"
     assert flipkart.returned_units(raw, returns).to_list() == [0.0, 2.0, 0.0]
+    # a sale taken back by a Sale Amount below 0; and one paid again since, which adds up to its sale
+    assert by["1"]["SALE REVERSED"] is None and "SALE REVERSED" not in flipkart.RAW_COLS
+    for amounts, back in ((["500", "-500"], -500.0), (["500", "-500", "500"], None)):
+        paid = text({"Order item ID": ["1"] * len(amounts), "NEFT ID": ["N1", "N2", "N3"][:len(amounts)], "Payment Date": ["2026-10-10"] * len(amounts),
+                     "Sale Amount (Rs.)": amounts, "Bank Settlement Value (Rs.)": ["1"] * len(amounts)})
+        assert flipkart.raw_data(orders, returns, master, paid)["SALE REVERSED"].drop_nulls().to_list() == ([back] if back else [])
 
 
 def test_return_window_not_over_until_the_tail_reaches_the_14th():

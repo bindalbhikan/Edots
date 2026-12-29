@@ -503,13 +503,18 @@ def test_an_order_called_on_its_way_whose_sale_is_paid_follows_its_money():
             "REFUND": 0.0, "NET SETTLEMENT": 450.0, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled", "PAID AGAIN": False}
     raw = pl.DataFrame([{**line, "ORDER ID": k, **more} for k, more in {
         "sold": {}, "back": {"REFUND": -500.0, "NET SETTLEMENT": -47.2}, "paid again": {"REFUND": -500.0, "PAID AGAIN": True},
-        "return paid again": {"REFUND": -500.0, "PAID AGAIN": True, "FINAL STATUS": "Customer Return", "RETURN DATE": datetime(2026, 9, 20)}}.items()],
+        "return paid again": {"REFUND": -500.0, "PAID AGAIN": True, "FINAL STATUS": "Customer Return", "RETURN DATE": datetime(2026, 9, 20)},
+        # taken back by a Sale Amount below 0, with no refund; and a settlement of 0 with no sale in it, which is no payment
+        "reversed": {"SALE REVERSED": -500.0, "NET SETTLEMENT": -7.0},
+        "nothing yet": {"FINAL STATUS": "Delivered", "PORTAL ORDER STATUS": "DELIVERED", "SETTLED SALE": None, "SALE VALUE": None, "NET SETTLEMENT": 0.0}}.items()],
         infer_schema_length=None)
     lines = {r["ORDER ID"]: r for r in recon.reconcile("FLIPKART", raw, TODAY).lines.to_dicts()}
     assert {k: (r["STATUS"], r["TAKEN BACK"], r["PROBLEM"]) for k, r in lines.items()} == {
         # Flipkart also pays parcels it is bringing back: no proof of a delivery
         "sold": ("In Transit", 0.0, None), "back": ("RTO", -500.0, None), "paid again": ("In Transit", 0.0, None),
-        "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET)}
+        "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET), "reversed": ("RTO", -500.0, None),
+        "nothing yet": ("Delivered", 0.0, recon.NOT_PAID)}
+    assert lines["nothing yet"]["RECEIVED"] is None and lines["nothing yet"]["PAY DATE"] is None
 
 
 def test_a_return_the_customer_kept_the_piece_of_keeps_the_sale():

@@ -53,6 +53,8 @@ Their status can be as old as the month's saved file. Myntra pays a sale for "pa
 Delivered, and a Customer Return once the money was taken back; claim money alone says neither. Flipkart's payment is no such proof: it also
 paid parcels the courier was bringing back (26 Dec 2026: 5 of 8), so only a sale paid and taken back tells, an RTO.
 Flipkart now and then takes a sale back and pays it again: the sale is kept then, so nothing is taken back (PAID AGAIN).
+It also takes a sale back by a Sale Amount below 0, with no refund (SALE REVERSED). A Flipkart settlement of 0 with no sale in it is no payment of a
+delivered order: nothing is received yet.
 A return the customer kept the piece of (KEPT; AJIO: the SPF master's "Not Picked Up", Flipkart: never completed and the order still DELIVERED) with
 the sale paid and nothing taken back should get what the sale pays: it is right money, not "not taken back yet". It stays in RETURN + RTO, as in
 the business report (the returns report's word). Before 29 Dec 2026: 21 AJIO and 38 Flipkart orders, Rs 25,614, stood as received too much.
@@ -207,9 +209,12 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             nod.clip(0).alias("CLAIM PAID"),
         ]
     elif portal == "FLIPKART":
-        received = _col(raw, "NET SETTLEMENT")
+        nothing = (status.is_in([DELIVERED, TRANSIT]) & (_col(raw, "NET SETTLEMENT").abs() <= TOLERANCE)
+                   & ~(_col(raw, "SETTLED SALE") > 0).fill_null(False)).fill_null(False)
+        received = pl.when(~nothing).then(_col(raw, "NET SETTLEMENT"))
         again = _col(raw, "PAID AGAIN", pl.Boolean).fill_null(False)
-        refund = pl.when(again).then(0.0).otherwise(pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0)))
+        refund = pl.when(again).then(0.0).otherwise(pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0))
+                                                         + _col(raw, "SALE REVERSED").fill_null(0))
         reverse = _abs0(raw, "REVERSE SHIPPING FEE")
         fund = _col(raw, "PROTECTION FUND").fill_null(0).clip(0)
         oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
@@ -227,7 +232,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             (_col(raw, "SETTLED SALE") > 0).fill_null(False).alias("SALE PAID"),
             refund.alias("TAKEN BACK"),
             _day(raw, "RETURN DATE").alias("EVENT DATE"),
-            _day(raw, "PAYMENT DATE").alias("PAY DATE"),
+            pl.when(~nothing).then(_day(raw, "PAYMENT DATE")).alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "DISPATCHED DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
             pl.lit(None, dtype=pl.Date).alias("LEFT ON"),
             pl.lit(None, dtype=pl.Boolean).alias("PACKED"),
@@ -287,7 +292,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         # Flipkart, no payment, no line in the returns reports (Feb and Mar 2026 have only part of theirs): what its own order report calls
         # returned is no unpaid delivery, an RTO when it has no delivery day; an item only the Sales Report has may have come back too, not known
         said = _col(raw, "PORTAL ORDER STATUS", pl.Utf8).is_in(["RETURNED", "RETURN_REQUESTED"]).fill_null(False)
-        unpaid = (status == DELIVERED) & _col(raw, "NET SETTLEMENT").is_null() & pl.lit(portal == "FLIPKART")
+        unpaid = (status == DELIVERED) & received.is_null() if portal == "FLIPKART" else pl.lit(False)
         elsewhere = (_col(raw, "SOURCE", pl.Utf8) != "Orders report").fill_null(False)
         sale = _col(raw, "FWD SETTLED AMT" if portal == "MYNTRA" else "SETTLED SALE") > TOLERANCE
         out = raw.select(*common, *cols, (known & ~(unpaid & elsewhere)).alias("KNOWN"), (unpaid & said).alias("_BACK"),

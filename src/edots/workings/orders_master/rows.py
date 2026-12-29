@@ -247,6 +247,9 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
     d = d.join(grn, on="_ROW", how="left", maintain_order="left").with_columns(
         (pl.col("GRN").fill_null(False) | (pl.col("_WORD") == "Return Received")
          | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("BACK").fill_null(False))).alias("HOME"))
+    # an RTO of AJIO's the courier never took from us, by the SPF master's pickup scans: it never left, so it is no RTO and no loss
+    d = d.with_columns(pl.when((portal == "AJIO") & (pl.col("SCENARIO") == RTO) & (pl.col("_WORD") == "Not Picked Up") & ~pl.col("HOME"))
+                         .then(pl.lit(CANCELLED)).otherwise("SCENARIO").alias("SCENARIO"))
     if looked:
         said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("_O", "_P", "_R").iter_rows()])
         d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Boolean)).with_columns(

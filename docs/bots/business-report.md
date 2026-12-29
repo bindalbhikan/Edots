@@ -313,6 +313,9 @@ never stops the report.
   monthly report's own tables keep In Transit.
 * **A Flipkart sale paid again**: now and then Flipkart takes a sale back and pays it again (one piece, Sale Amount twice, Refund once). The sale is kept, so nothing counts as
   taken back (`PAID AGAIN`); if the piece did come back, it is Return money not taken back yet.
+* **A Flipkart sale reversed** (29 Dec 2026): Flipkart also takes a sale back by a Sale Amount below 0, its Refund staying 0. It counts as taken back (`SALE REVERSED`), unless
+  the sale was paid again since.
+* **A Flipkart settlement of 0** (29 Dec 2026): a delivered or moving order whose settlement has no sale and comes to 0 is not paid yet: NOT DUE YET, and Not paid once due.
 * **Due**: a line is due `PAYMENT_DUE_DAYS_<PORTAL>` days after its order date (default Myntra 30, Flipkart 30, AJIO 60),
   counted to the latest payment date in the portal's payment data, not to today, so a payment report not yet fetched never
   shows lines as not paid; newer lines are NOT DUE YET.
