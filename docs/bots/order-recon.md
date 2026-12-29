@@ -53,7 +53,7 @@ only after 15 days with Ekart and 21 with Shadowfax and Blue Dart (`couriers.QUI
 | ERP report 62 (label prints) and GRN | packing; returns back in the warehouse, by the parcel's or the return's own AWB, or by the order id in the GRN's item id when the order is one parcel with one piece |
 | VMS scans, 15 days; the VMS workbook's hidden Myntra numbers | packing video |
 | The couriers' own tracking (`awb_tracker/`): every parcel that looks stuck or cannot be judged, and every one on its way for 5 days or more | where the parcel is |
-| Flipkart's (last 90 days) and AJIO's return reports; for Myntra `MYNTRA SPF MASTER.xlsx` and EXIM's return delivery report | which returns the portal calls delivered back to us, and the return's own AWB (else OMSGuru's order page) |
+| Flipkart's (last 135 days) and AJIO's return reports; for Myntra `MYNTRA SPF MASTER.xlsx` and EXIM's return delivery report | which returns the portal calls delivered back to us, and the return's own AWB (else OMSGuru's order page) |
 | RETURN IN TRANSIT of the Myntra and AJIO SPF masters; Flipkart's order reports of the months before | open returns of orders older than the 60 days, up to 120; the SPF ticket already raised, which then stands under WHAT TO DO |
 | OMSGuru's return page, for the returns about to be listed | whether we booked it in: then it is finished; a page that did not answer: NOT JUDGED. Every SKU of the parcel must be in |
 

@@ -298,13 +298,13 @@ def test_flipkart_asks_for_both_reports_and_names_the_one_that_failed(monkeypatc
     assert done == [D(2026, 12, 15)]
 
 
-def test_the_flipkart_returns_of_90_days_are_asked_for_once_a_day(monkeypatch):
-    """25 Dec 2026: with 45 days only, a return that came back late stayed open for good. The older window failing leaves the newer
-    one saved, and the second try asks only for what is missing."""
+def test_the_flipkart_returns_of_135_days_are_asked_for_once_a_day(monkeypatch):
+    """25 Dec 2026: with 45 days only, a return that came back late stayed open for good; 29 Dec 2026: with 90, an open return left
+    the stuck orders on its 91st day. An older window failing leaves the others saved, and the second try asks only for what is missing."""
     import edots.workings.core.clients as clients
     folder = Folder([dr.file_name("FLIPKART", "returns", D(2026, 10, 30), D(2026, 12, 13)), dr.file_name("FLIPKART", "returns", D(2026, 9, 15), D(2026, 10, 29))])
     use(monkeypatch, folder)
-    new, older, today = (D(2026, 10, 31), D(2026, 12, 14)), (D(2026, 9, 16), D(2026, 10, 30)), D(2026, 12, 15)
+    new, older, oldest, today = (D(2026, 10, 31), D(2026, 12, 14)), (D(2026, 9, 16), D(2026, 10, 30)), (D(2026, 8, 2), D(2026, 9, 15)), D(2026, 12, 15)
 
     class Flipkart:
         asked, down = [], True
@@ -318,11 +318,11 @@ def test_the_flipkart_returns_of_90_days_are_asked_for_once_a_day(monkeypatch):
     monkeypatch.setattr(clients, "flipkart", lambda: fk)
     with pytest.raises(RuntimeError, match="returns of 16 Sep to 30 Oct not saved: quota used up"):
         batch.flipkart_returns(today)
-    assert fk.asked == [new, older] and set(folder.files) == {dr.file_name("FLIPKART", "returns", *new)}
+    assert fk.asked == [new, older, oldest] and set(folder.files) == {dr.file_name("FLIPKART", "returns", *w) for w in (new, oldest)}
     fk.asked.clear()
     fk.down = False
     assert "saved" in batch.flipkart_returns(today)
-    assert fk.asked == [older] and set(folder.files) == {dr.file_name("FLIPKART", "returns", *w) for w in (new, older)}
+    assert fk.asked == [older] and set(folder.files) == {dr.file_name("FLIPKART", "returns", *w) for w in (new, older, oldest)}
     fk.asked.clear()
     assert "already saved" in batch.flipkart_returns(today) and fk.asked == []
 
@@ -330,10 +330,12 @@ def test_the_flipkart_returns_of_90_days_are_asked_for_once_a_day(monkeypatch):
 def test_the_reconciliations_read_every_saved_returns_file_oldest_first(monkeypatch, tmp_path):
     from edots.workings.core import portal_reports
     from edots.workings.return_recon import pipeline as rr
-    new, older = (D(2026, 10, 31), D(2026, 12, 14)), (D(2026, 9, 16), D(2026, 10, 30))
-    use(monkeypatch, Folder([dr.file_name("FLIPKART", "returns", *w) for w in (new, older)]))
+    new, older, oldest = (D(2026, 10, 31), D(2026, 12, 14)), (D(2026, 9, 16), D(2026, 10, 30)), (D(2026, 8, 2), D(2026, 9, 15))
+    use(monkeypatch, Folder([dr.file_name("FLIPKART", "returns", *w) for w in (new, older, oldest)]))
     monkeypatch.setattr(portal_reports, "load", lambda portal, month, kind, work: [tmp_path / f"{month:%b}.xlsx"])
     names = [f.name for f in rr.flipkart_files(D(2026, 12, 15), tmp_path)]
     assert names == ["Sep.xlsx", "Oct.xlsx", "Nov.xlsx", "Dec.xlsx", *[dr.file_name("FLIPKART", "returns", *w) for w in (older, new)]]
+    # the order reconciliation follows an order for 120 days
+    assert [f.name for f in rr.flipkart_files(D(2026, 12, 15), tmp_path, 120)][4:] == [dr.file_name("FLIPKART", "returns", *w) for w in (oldest, older, new)]
     with pytest.raises(RuntimeError, match="no Returns report after 14 Dec"):
         rr.flipkart_files(D(2026, 12, 18), tmp_path)

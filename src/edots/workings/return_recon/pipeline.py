@@ -32,10 +32,10 @@ FOUND = "NO ORDER ID IN ERP"                                  # received; the or
 ON_PAGE = 300                                                # rows sent to the dashboard; the workbook has all
 
 
-def flipkart_files(today: date, work: Path) -> list[Path]:
-    """The Returns reports, oldest first: the months saved in PORTAL REPORTS, then the 9 AM batch's files (90 days), which must be there."""
+def flipkart_files(today: date, work: Path, days: int = 90) -> list[Path]:
+    """The Returns reports, oldest first: the months saved in PORTAL REPORTS, then the 9 AM batch's files of the last `days` days; the newest must be there."""
     from ..core import daily_reports, portal_reports
-    saved = daily_reports.read("FLIPKART", "returns", today - timedelta(days=90), today - timedelta(days=1), work)
+    saved = daily_reports.read("FLIPKART", "returns", today - timedelta(days=days), today - timedelta(days=1), work)
     if saved.through is None or saved.through < today - timedelta(days=2):
         raise RuntimeError("the 9 AM batch saved no Returns report" + (f" after {saved.through:%d %b}" if saved.through else ""))
     files = []

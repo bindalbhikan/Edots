@@ -16,6 +16,7 @@ import logging
 import re
 import shutil
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -85,10 +86,10 @@ def covers(portal: str, kind: str, first: date, last: date) -> bool:
     return all(first + timedelta(days=i) in held for i in range((last - first).days + 1))
 
 
-def save_set(portal: str, kind: str, parts: list[tuple[date, date, Path]]) -> list[str]:
+def save_set(portal: str, kind: str, parts: list[tuple[date, date, Path]], batch: Sequence[tuple[date, date]] = ()) -> list[str]:
     """Upload the windows of one batch as the portal's <kind> reports; every other file of that kind ending on or
-    before the newest day saved goes to the Drive trash (one ending later, from a later day's batch, stays). The
-    names saved."""
+    before the newest day saved goes to the Drive trash (one ending later, from a later day's batch, stays). batch:
+    every window of the batch, when an earlier try saved some of them already: those stay too. The names saved."""
     from .portal_reports import _trash
     if not parts:
         return []
@@ -103,8 +104,8 @@ def save_set(portal: str, kind: str, parts: list[tuple[date, date, Path]]) -> li
             folder.put(src, "application/octet-stream")
             names.append(name)
     newest = max(last for _, last, _ in parts)
-    for n, (meta, (_, until)) in old.items():
-        if n not in names and until <= newest:          # a newer file (a later day's batch) stays
+    for n, (meta, window) in old.items():
+        if n not in names and window not in batch and window[1] <= newest:          # a newer file (a later day's batch) stays
             _trash(folder, meta["id"], n)
     log.info("%s/%s: %s", portal.upper(), FOLDER, ", ".join(names))
     return names

@@ -336,7 +336,7 @@ def flipkart_older(first: date, today: date, dest: Path) -> pl.DataFrame:
         month = months_back(month, 1)
     if not frames:
         raise RuntimeError("no order report of the months before")
-    lines = flipkart_lines(one_line_per_item(_concat(frames)), flipkart_returns(flipkart_files(today, dest), today))
+    lines = flipkart_lines(one_line_per_item(_concat(frames)), flipkart_returns(flipkart_files(today, dest, OLDER_DAYS), today))
     # of an order with a replacement one piece can be booked in, and the GRN's order id does not say which
     return lines.with_columns(pl.col("QTY").sum().over("ORDER").alias("p_order_qty")).filter(pl.col("p_returned") & ~pl.col("p_back"))
 

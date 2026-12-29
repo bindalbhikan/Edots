@@ -474,7 +474,7 @@ def test_an_older_order_with_a_replacement_is_not_settled_by_its_order_id(monkey
                             "return_approval_date": [f"{ago(50)} 00:00:00.0"] * 2, "reverse_logistics_tracking_id": ["RTr:FMPR1", "RTr:FMPR2"]})
     monkeypatch.setattr("edots.workings.core.tables.read_excel_text", lambda path, sheet: {"Orders": orders, "Returns": returns}[sheet])
     monkeypatch.setattr("edots.workings.core.portal_reports.load", lambda portal, month, kind, dest: ["f"] if month == date(ago(70).year, ago(70).month, 1) else [])
-    monkeypatch.setattr("edots.workings.return_recon.pipeline.flipkart_files", lambda today, dest: ["r"])
+    monkeypatch.setattr("edots.workings.return_recon.pipeline.flipkart_files", lambda today, dest, days: ["r"])
     older = sources.flipkart_older(ago(60), TODAY, tmp_path)
     assert older.select("ORDER", "AWB", "p_return_awb", "QTY", "p_order_qty").rows() == [("OD100000000000000100", "FMPP1", "FMPR1", 1.0, 2.0)]
     got, rows = judge([line("NEW", "Delivered", 10, "N1")], [seen("NEW", "DELIVERED", 10, "N1", p_delivered=True)], older=older.to_dicts(), orders=("OD100000000000000100",), words=silent(days=40))
