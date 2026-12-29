@@ -111,6 +111,8 @@ def make(portal: str, years: list[int], today: date, work: Path, notes: list[str
         about = [("MADE ON", f"{today:%d %b %Y}"), ("ORDERS", f"{mine['ORDER DATE'].min():%d %b %Y} to {mine['ORDER DATE'].max():%d %b %Y}"),
                  ("PAYMENTS", f"Read to {d['PAY DATE'].max():%d %b %Y}" if d["PAY DATE"].max() else "None read"),
                  *(("LEFT OUT", n) for n in notes), *rules(portal), ("COSTS READ", costs[1])]
+        if unread := rows.unread(portal, mine):
+            about.append(("PAYMENT NOT KNOWN", unread))
         if silent := rows.unseen(mine):
             about.append(("LOST, NOT CONFIRMED", f"The courier has no record (any more) of {len(silent)} orders called lost, so only the portal's silence says it. "
                                                  f"Look at them on the portal before a claim: {', '.join(silent[:30])}"))

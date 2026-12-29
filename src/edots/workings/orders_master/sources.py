@@ -89,6 +89,13 @@ def myntra(first: date, today: date, dest: Path, notes: list[str], master: pl.Da
     return Lines(rep.raw, behind)
 
 
+def orders_before(portal: str, start: date) -> list[dict]:
+    """The Orders report of the month before start; the builder leaves its orders out. Flipkart's Sales Report dates an item it invoices again by that
+    day, up to 17 days after its order: 38 orders of March 2026 stood in April too, in the files of both years."""
+    before = add_months(start, -1)
+    return report.portal_files(portal, before, before, kinds={"ORDER"}) if before >= report.START[portal] else []
+
+
 def flipkart(first: date, today: date, dest: Path, notes: list[str], master: pl.DataFrame) -> Lines:
     start = max(first, report.START["FLIPKART"])
     files = report.portal_files("FLIPKART", start, add_months(live.month_start(today), -1))
@@ -103,7 +110,7 @@ def flipkart(first: date, today: date, dest: Path, notes: list[str], master: pl.
     if not stale:                                       # a month not read: the builder calls its payment, and the older open ones, not known
         use += live.flipkart_settled(files, today, dest, failed)
         notes += [f"Flipkart: no settlements of {a:%b %Y} ({why(exc)}): not known for the orders waiting for them" for a, exc in failed.items()]
-    return Lines(report.build_flipkart(by_place(use), master, {}, start, include_earn_more=False, all_returns=True).raw, stale=stale)
+    return Lines(report.build_flipkart(by_place(orders_before("FLIPKART", start) + use), master, {}, start, include_earn_more=False, all_returns=True).raw, stale=stale)
 
 
 def ajio_live(files: list[dict], today: date, dest: Path, notes: list[str]) -> list[dict]:

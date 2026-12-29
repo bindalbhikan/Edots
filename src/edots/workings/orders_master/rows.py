@@ -311,6 +311,18 @@ def unseen(d: pl.DataFrame) -> list[str]:
     return d.filter((pl.col("OUR STATUS") == LOST) & pl.col("COURIER SAYS").is_in(["", couriers.UNKNOWN, couriers.ABSENT]))["ORDER"].unique().sort().to_list()
 
 
+def unread(portal: str, d: pl.DataFrame) -> str:
+    """What NOTES says of the orders whose payment is not known ("" when there is none): how many, of which days, and a payout the owner said to leave."""
+    x = d.filter(pl.col("PAYMENT STATUS") == UNKNOWN)
+    if not x.height:
+        return ""
+    left = [f"{account}'s payout for the orders delivered {a:%d %b} to {b:%d %b %Y} is missing from its payment report, and the owner said to leave it."
+            for (p, account), (a, b) in recon.LEFT_BY_OWNER.items() if p == portal
+            and x.filter((pl.col("ACCOUNT") == account) & pl.col("DELIVERED DATE").cast(pl.Date).is_between(a, b)).height]
+    return " ".join([f"{x['QTY'].sum():,.0f} pieces ordered {x['ORDER DATE'].min():%d %b %Y} to {x['ORDER DATE'].max():%d %b %Y}: no file of ours says what was paid for them, "
+                     "so they have no profit or loss.", *left])
+
+
 def kept_sale() -> pl.Expr:
     """The portal paid the sale and has not taken it back."""
     return (pl.col("SALE PAID") & (pl.col("RECEIVED") > recon.TOLERANCE) & (pl.col("TAKEN BACK") >= -recon.TOLERANCE)).fill_null(False)

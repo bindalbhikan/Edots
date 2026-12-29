@@ -158,6 +158,10 @@ def test_an_order_of_the_payout_the_owner_said_to_leave_has_a_payment_not_known(
                       {"STORE ORDER ID": "next day", **UNPAID, "DELIVERED DATE": at(8, 9)}]))
     assert {o: r["PAYMENT STATUS"] for o, r in d.items()} == {"paid": "PAID", "left": rows.UNKNOWN, "next day": "UNPAID"}
     assert d["left"]["SCENARIO"] == "DELIVERED" and d["left"]["PROFIT / LOSS"] is None
+    d = rows.build("MYNTRA", myntra([{"STORE ORDER ID": "left", **UNPAID}, {"STORE ORDER ID": "paid"}]), TODAY, first_grn=FIRST_GRN, costs=COSTS, register=booked())
+    said = rows.unread("MYNTRA", d)                                            # NOTES names them
+    assert said.startswith("1 pieces ordered") and "MAIN's payout for the orders delivered 07 Sep to 07 Sep 2026 is missing" in said
+    assert rows.unread("MYNTRA", d.filter(pl.col("ORDER") == "paid")) == ""
 
 
 def test_an_old_order_on_its_way_is_lost_with_the_courier_once_its_sale_would_have_been_paid():
@@ -575,6 +579,7 @@ def test_a_portal_that_fails_is_named_and_the_others_are_made(monkeypatch, tmp_p
 
 def test_live_days_that_cannot_be_read_leave_the_saved_months_and_are_named(monkeypatch, tmp_path):
     monkeypatch.setattr(sources.report, "portal_files", lambda *a, **k: [{"month": date(2026, 11, 1), "kind": "ORDER", "account": "", "partial": False}])
+    monkeypatch.setattr(sources, "orders_before", lambda *_: [])
     used = {}
     monkeypatch.setattr(sources.report, "build_flipkart", lambda files, *a, **k: used.update(files=files, **k) or SimpleNamespace(raw=pl.DataFrame({"x": [1]})))
 
@@ -587,10 +592,28 @@ def test_live_days_that_cannot_be_read_leave_the_saved_months_and_are_named(monk
     assert notes == ["Flipkart: only the saved months, orders to Nov 2026 (no fresh return report of the 9 AM batch)"]
 
 
+def test_an_order_of_march_invoiced_again_in_april_is_no_order_of_april(monkeypatch, tmp_path):
+    """29 Dec 2026: Flipkart's Sales Report of April has 38 orders of March by their new invoice day; the daily run did not read March's Orders report."""
+    asked, used = [], {}
+
+    def files(_portal, first, last, kinds=None):
+        asked.append((first, last, kinds))
+        return [{"month": first, "kind": "ORDER", "account": "", "partial": False}]
+    monkeypatch.setattr(sources.report, "portal_files", files)
+    monkeypatch.setattr(sources.report, "build_flipkart", lambda files, _m, _c, first, **k: used.update(files=files, first=first) or SimpleNamespace(raw=pl.DataFrame({"x": [1]})))
+    monkeypatch.setattr(sources.live, "batch", lambda *a: [])
+    monkeypatch.setattr(sources.live, "flipkart_settled", lambda *a: [])
+    sources.flipkart(date(2026, 4, 1), TODAY, tmp_path, [], None)
+    assert (date(2026, 3, 1), date(2026, 3, 1), {"ORDER"}) in asked and used["first"] == date(2026, 4, 1)
+    assert [f["month"] for f in used["files"]] == [date(2026, 3, 1), date(2026, 4, 1)]
+    assert sources.orders_before("FLIPKART", sources.report.START["FLIPKART"]) == []        # no Orders report is that old
+
+
 def test_flipkarts_new_orders_are_there_though_its_settlements_cannot_be_read(monkeypatch, tmp_path):
     """26 Dec 2026: the report centre failed for December's settlements, and December's orders were left out with them."""
     saved = [{"month": date(2026, 11, 1), "kind": k, "account": "", "partial": False} for k in ("ORDER", "RETURN", "PAYMENT")]
     monkeypatch.setattr(sources.report, "portal_files", lambda *a, **k: list(saved))
+    monkeypatch.setattr(sources, "orders_before", lambda *_: [])
     used = {}
     monkeypatch.setattr(sources.report, "build_flipkart", lambda files, *a, **k: used.update(files=files) or SimpleNamespace(raw=pl.DataFrame({"x": [1]})))
     new = {"month": date(2026, 12, 1), "kind": "ORDER", "account": "", "partial": False}
