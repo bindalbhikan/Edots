@@ -37,7 +37,8 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   piece that came back since their first day (August 2026). The lines carry the portal's order id in ITEM ID when they have no other (checked
   25 Dec 2026: right on every Flipkart and Meesho line that has both). A piece booked with no id at all could be any return of its SKU of that day's courier
   batch: a return it could be is NOT KNOWN, no claim (`return_recon.recon`, the same rule there); one with a ticket keeps NOT RECEIVED, and so does one on
-  the return reconciliation's NOT RECEIVED sheet, as that gives each such piece to one return of all portals together (29 Dec 2026). It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
+  the return reconciliation's NOT RECEIVED sheet, as that gives each such piece to one return of all portals together (29 Dec 2026); there OMSGuru's word that it came does
+  not count either, only a GRN line or the SPF master. It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
   SPF masters): over `RETURN_RECON_GRACE_DAYS` (3) days ago, as in `return-recon`, so both say the same. No such day known: 45 days after the
   return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer; also

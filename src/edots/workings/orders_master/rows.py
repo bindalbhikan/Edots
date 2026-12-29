@@ -248,17 +248,20 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
                           *(pl.col(c).map_elements(clean_awb, return_dtype=pl.Utf8).alias(c) for c in ("_A", "_R"))), register)
     # OMSGuru's word (in BACK) counts for a return only: it also calls orders received back that the portal paid as delivered and
     # the warehouse never booked in
+    ours = pl.col("GRN").fill_null(False) | (pl.col("_WORD") == "Return Received").fill_null(False)
     d = d.join(grn, on="_ROW", how="left", maintain_order="left").with_columns(
-        (pl.col("GRN").fill_null(False) | (pl.col("_WORD") == "Return Received")
-         | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("BACK").fill_null(False))).alias("HOME"))
+        (ours | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("BACK").fill_null(False))).alias("HOME"))
     # an RTO of AJIO's the courier never took from us, by the SPF master's pickup scans: it never left, so it is no RTO and no loss. One AJIO
     # paid for is another matter: the piece may be with the customer
     d = d.with_columns(pl.when((portal == "AJIO") & (pl.col("SCENARIO") == RTO) & (pl.col("_WORD") == "Not Picked Up") & ~pl.col("HOME") & ~kept_sale())
                          .then(pl.lit(CANCELLED)).otherwise("SCENARIO").alias("SCENARIO"))
     if looked:
-        said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("_O", "_P", "_R").iter_rows()])
+        # by the portal's own order id, as that report writes it (_O, the one of the GRN lines, is the seller's for Myntra and AJIO)
+        said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("ORDER", "_P", "_R").iter_rows()])
+        # the reconciliation's NOT RECEIVED is more than OMSGuru's word that it came (AJIO's FN3296807956, 29 Dec 2026)
         d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Utf8)).with_columns(
-            pl.col("HOME") | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").eq_missing(RECEIVED)))
+            (ours | (pl.col("HOME") & pl.col("_LOOKED").ne_missing(NOT_RECEIVED))
+             | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("_LOOKED").eq_missing(RECEIVED))).alias("HOME"))
     else:
         d = d.with_columns(pl.lit(None, dtype=pl.Utf8).alias("_LOOKED"))
     # only by today's word of the portal: in older data such an order may have been delivered and returned since

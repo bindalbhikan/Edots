@@ -305,6 +305,13 @@ def ajio(lines: list[dict]) -> pl.DataFrame:
     return pl.DataFrame([{**base, "SELLER ORDER NO": f"S{r['CUST ORDER NO']}", **r} for r in lines], infer_schema_length=None)
 
 
+def test_ajio_the_return_reconciliations_not_received_is_more_than_omsgurus_word():
+    raw = ajio([{"CUST ORDER NO": k, "FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(12, 9), "OMS STATUS": "Return Received"} for k in ("A", "B", "C")])
+    missing = {(k, "B-KS-1-M"): {"": rows.NOT_RECEIVED} for k in ("A", "C")}
+    d = build(raw, "AJIO", looked=missing, register=booked("sc"))
+    assert {k: r["OUR STATUS"] for k, r in d.items()} == {"A": "RETURN NOT RECEIVED", "B": "RETURN RECEIVED", "C": "RETURN RECEIVED"}      # C came since
+
+
 def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_sold():
     ret = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": at(20, 9)}
     d = build(ajio([{"CUST ORDER NO": "C", "FINAL STATUS": "Cancelled", "INVOICE PAID": None, "NET SETTLEMENT": None},
