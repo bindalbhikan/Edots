@@ -99,6 +99,9 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 * A portal that cannot be made is named, its last file stays, and the run ends failed so the watcher sees it. No cost at all: nothing is made.
 * The days after the saved months cannot be read (a Myntra account by itself): the lines end there, named in NOTES, on Telegram and on the dashboard.
 * Only Flipkart's newest settlements cannot be read (its report centre failed on 26 Dec 2026): its new orders and returns are there, the payment of what is still open is NOT KNOWN.
+* **A file that has more stays** (29 Dec 2026): when a run cannot read a part that the file on Drive has (an account's or portal's days after the saved months, a month's
+  payments, the GRN lines, the SPF master, the return reconciliation), that file and the dashboard's numbers stay, Telegram names what was missing and the run ends as failed.
+  Only after 2 days (`pipeline.KEEP_DAYS`) does a file without that part take its place, with the gap under LEFT OUT (`pipeline.kept`).
 * No GRN lines or no SPF master: named; no piece is called not received by a source that was not read.
 
 **Not in it yet**: Flipkart's ticket ids (no file of ours has them; the claim money paid is shown), and Flipkart's sale value before the settlement. AJIO's

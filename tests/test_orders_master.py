@@ -592,6 +592,25 @@ def test_a_portal_that_fails_is_named_and_the_others_are_made(monkeypatch, tmp_p
     assert "Flipkart not read, its last file stays: no fresh order report" in sent[0] and "Myntra DBCC: only the saved months" in sent[0]
 
 
+def test_a_file_that_has_more_stays_when_an_account_cannot_be_read(tmp_path):
+    from edots.workings.orders_master import workbook
+    gone, name = "Myntra MAIN: only the saved months, orders to Nov 2026 (no fresh order report)", "MYNTRA ORDERS MASTER 2026-27.xlsx"
+    couriers = "MYNTRA: the couriers could not be asked about 4 orders long on their way (no answer)"
+
+    def drive(made, *left_out):
+        one = pl.DataFrame({"SECTION": ["ORDERS"], "PARTICULAR": ["TOTAL ORDERS"], "TOTAL": [1]})
+        path = workbook.write(tmp_path / "drive" / name, one, pl.DataFrame({"ORDER ID": ["a"]}), [("MADE ON", made), *(("LEFT OUT", x) for x in left_out)])
+        return SimpleNamespace(children=lambda: {name: {}}, download=lambda n, dest: path)
+
+    def kept(folder, *notes):
+        return pipeline.kept(folder, name, list(notes), TODAY, tmp_path)
+    assert kept(drive("23 Dec 2026"), gone, couriers) == [gone]
+    assert kept(drive("23 Dec 2026"), couriers) == [] == kept(drive("23 Dec 2026"))                # nothing of the orders is missing
+    assert kept(drive("23 Dec 2026", gone.replace("fresh order", "fresh return")), gone) == []     # that file misses it too
+    assert kept(drive("21 Dec 2026"), gone) == []                                                  # too old: the other accounts go on
+    assert kept(SimpleNamespace(children=dict), gone) == []                                        # no file yet
+
+
 def test_live_days_that_cannot_be_read_leave_the_saved_months_and_are_named(monkeypatch, tmp_path):
     monkeypatch.setattr(sources.report, "portal_files", lambda *a, **k: [{"month": date(2026, 11, 1), "kind": "ORDER", "account": "", "partial": False}])
     monkeypatch.setattr(sources, "orders_before", lambda *_: [])
