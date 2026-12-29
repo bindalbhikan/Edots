@@ -143,6 +143,15 @@ def test_an_order_on_its_way_whose_piece_is_booked_in_is_an_rto_only_by_todays_w
     assert seen(stale=True) == seen(behind=["MAIN"]) == ("IN TRANSIT", "PIECE BACK WITH US")
 
 
+def test_an_order_of_the_payout_the_owner_said_to_leave_has_a_payment_not_known(monkeypatch):
+    day = at(7, 9)
+    monkeypatch.setattr(rows.recon, "LEFT_BY_OWNER", {("MYNTRA", "MAIN"): (day.date(), day.date())})
+    d = build(myntra([{"STORE ORDER ID": "paid", "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "left", **UNPAID},
+                      {"STORE ORDER ID": "next day", **UNPAID, "DELIVERED DATE": at(8, 9)}]))
+    assert {o: r["PAYMENT STATUS"] for o, r in d.items()} == {"paid": "PAID", "left": rows.UNKNOWN, "next day": "UNPAID"}
+    assert d["left"]["SCENARIO"] == "DELIVERED" and d["left"]["PROFIT / LOSS"] is None
+
+
 def test_an_old_order_on_its_way_is_lost_with_the_courier_once_its_sale_would_have_been_paid():
     way = {**UNPAID, "FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "SH", "DELIVERED DATE": None}
     last = {"STORE ORDER ID": "read", "FWD PAYMENT DATE": at(20, 12)}                                        # payments read to 20 Dec

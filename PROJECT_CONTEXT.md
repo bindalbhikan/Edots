@@ -25,7 +25,8 @@ Updated: 29 Dec 2026.
   is no pickup (AJIO SPF, AJIO TAT). Fifth set (29 Dec, first live runs, an auditor beside): returns the
   customer never gave back keep the sale's money (AJIO 21 orders, Flipkart 38); Myntra orders Packed for over 45 days are the courier's, not ours to dispatch (12 of 13); an RTO
   the courier never took from us is neither on its way nor delivered back; AJIO's SPF claims paid as one sum are no penalty given back; months of which only cancelled
-  orders are known are empty; MAIN's payout of 23 Jun 2025 is no more listed, the one of 16 Sep 2025 is named. Open: run `ajio-tat.yml` once with `orders` = the
+  orders are known are empty; MAIN's payout of 23 Jun 2025 is no more listed (its orders are counted, their money not known), the one of 16 Sep 2025 is named; the orders master decides
+  which long Packed orders are lost. Open: run `ajio-tat.yml` once with `orders` = the
   four orders the TAT master holds with a false pickup (their numbers are in the agent memory), after a 6 PM run.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not

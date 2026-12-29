@@ -279,7 +279,7 @@ never stops the report.
   is not in the payment reports (MAIN, 23 Jun 2025: the postpaid payout is there, the prepaid one is not). Look for it in the portal and
   the bank first; these lines are kept out of the claim file. Needs the delivery day, so Myntra and Flipkart only.
   The page names each delivery day with the day the portal paid the other orders of it: that is the payout to look for (29 Dec 2026). A payout the owner
-  said to leave (`recon.LEFT_BY_OWNER`: MAIN's of 23 Jun 2025, 625 orders) is counted under left out and no more shown as one to check. What is left is
+  said to leave (`recon.LEFT_BY_OWNER`: MAIN's of 23 Jun 2025, 625 orders) is counted under left out and no more shown as one to check; its orders stay in ORDERS and DELIVERED, their payment is not known. What is left is
   MAIN's prepaid payout of 16 Sep 2025: 118 orders delivered on 2 Sep 2025; the postpaid ones of that day were paid on the 16th.
 * **Put right after the newest payment file** (25 Dec 2026, `recon.settled_since`): the payment files end with the last month, so an order paid in
   December stood as not paid till January. The portal's saved ORDERS MASTER files read the settlements up to yesterday: a problem line it finds
@@ -306,7 +306,9 @@ never stops the report.
   skipped and named). Cancelled: Charged on
   cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP and never picked up, Flipkart no dispatch date); Packed, never delivered
   (29 Dec 2026: Myntra leaves an order Packed that its courier picked up and lost; over 45 days after the pickup, or after the order when the file has
-  no pickup day, and no claim paid or accepted: ask the courier, then raise the SPF claim. 12 of 13 orders called "Dispatch or cancel" were such). ₹1 tolerance.
+  no pickup day, and no claim paid or accepted: ask the courier, then raise the SPF claim. 12 of 13 orders called "Dispatch or cancel" were such.
+  The orders master, which reads the newest orders and tickets and asks the couriers, has the last word: `recon.still_out`, 5 of the first 17 were none).
+  ₹1 tolerance.
 * **In Transit with money** (26 Dec 2026): In Transit is the status on the day the month's order report was saved. Myntra pays a sale only once
   it is delivered, so here such a line with its sale paid is Delivered, and with the money taken back too a Customer Return. Flipkart also paid parcels its courier was bringing
   back (27 Dec 2026), so its payment alone is no delivery; paid and taken back is an RTO. The

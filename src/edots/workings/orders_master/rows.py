@@ -142,7 +142,7 @@ def _sum(raw: pl.DataFrame, names: tuple[str, ...]) -> pl.Expr:
 def judged(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None, behind: list[str]) -> pl.DataFrame:
     """recon.money of every line of raw (which has _ROW) with recon.reconcile's judgement of the lines whose payment is known. The accounts
     of `behind` are judged each by itself: what is due is counted to the last payment read."""
-    m = recon.money(portal, raw, back)
+    m = recon.money(portal, raw, back).with_columns(pl.col("KNOWN") & ~recon.left_by_owner(portal))
     account = pl.col("ACCOUNT").cast(pl.Utf8).fill_null("")
     parts = [raw.filter(~account.is_in(behind)), *(raw.filter(account == a) for a in behind)] if behind else [raw]
     lines = [recon.reconcile(portal, part, today, back).lines for part in parts if part.height]

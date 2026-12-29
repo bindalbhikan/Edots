@@ -62,6 +62,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 * **NET RECEIVED of AJIO** is what AJIO cleared; an invoice posted and not paid yet stands in the SUMMARY's INVOICED BY AJIO, NOT PAID YET, and its order is
   NOT DUE YET and PENDING (`docs/bots/business-report.md`).
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
+  An order of a payout the owner said to leave (`recon.LEFT_BY_OWNER`) has a payment not known.
 * **PRODUCT COST, PROFIT / LOSS**: net received less the MasterSheet's cost (of today) of a piece that is gone: delivered, not received, not picked up. A
   piece that is back costs nothing. An order whose money is not final is PENDING, one without a cost COST NOT KNOWN; neither is in the totals
   and both have an empty PROFIT / LOSS cell.
