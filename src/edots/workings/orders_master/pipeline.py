@@ -5,7 +5,8 @@ us, whether it is paid, its ticket and claim while the claim window is open, eve
 cost. The SUMMARY sheet counts the same lines by order month. The rules are in rows.py, what is read in sources.py.
 
 The current year is made every day, the year before it on Mondays too: its returns, payments and claims still move.
-A portal that cannot be read is named and keeps its last file; the others are made. Nothing is sent to a portal.
+A portal that cannot be read is named and keeps its last file; the others are made. So does one read only in part, while its last file
+has what is missing now (kept()). Nothing is sent to a portal.
 
 Output: AGENT WORK/<PORTAL>/ORDERS MASTER/<PORTAL> ORDERS MASTER <YYYY-YY>.xlsx, the dashboard's Orders master page, and Telegram (with
 --quiet only when something could not be read).
@@ -16,7 +17,7 @@ import argparse
 import logging
 import re
 import tempfile
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import polars as pl
@@ -28,6 +29,7 @@ from ..core import dashboard, telegram
 from ..core.app import run_bot
 from ..core.config import output_dir
 from ..core.drive import agent_folder
+from ..core.tables import read_excel_text
 from ..return_recon.recon import grace_days
 from . import rows, sources, workbook
 
@@ -38,6 +40,9 @@ PORTALS = tuple(sources.LINES)
 FIRST_YEAR = rows.year_of(min(report.START.values()))       # the oldest year PORTAL REPORTS has
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 NAMES = {"MYNTRA": "Myntra", "FLIPKART": "Flipkart", "AJIO": "AJIO"}
+KEEP_DAYS = 2               # so long a file with data this run could not read stays, before one without it takes its place
+# the notes that say a part of the orders, their payments or our side of them is missing
+HOLES = ("only the saved months", "no settlements of", "no payments of", "GRN lines were not read", "SPF master not read", f"{sources.RECON} not read")
 
 
 def file_name(portal: str, year: int) -> str:
@@ -141,6 +146,23 @@ def saved_files(folder, portal: str) -> list[dict]:
     return [{"year": year, "file": f"https://drive.google.com/file/d/{i}/view"} for year, i in sorted(found, reverse=True)]
 
 
+def holes(notes: list[str]) -> dict[str, str]:
+    """What is missing (without the reason and the day, so two runs can be compared) -> its note."""
+    return {re.split(r"[,(]", n)[0].strip(): n for n in notes if any(h in n for h in HOLES)}
+
+
+def kept(folder, name: str, notes: list[str], today: date, work: Path) -> list[str]:
+    """The notes on what this run could not read and the file on Drive has: that file stays, for KEEP_DAYS. On 29 Dec 2026 a run in which
+    Myntra gave no report for MAIN wrote its file, without MAIN's orders of December, over the full one of half an hour before."""
+    if not (missing := holes(notes)) or name not in folder.children():
+        return []
+    about = read_excel_text(folder.download(name, work / "on_drive" / name), "NOTES").select("ABOUT", "NOTE").rows()
+    if (today - datetime.strptime(dict(about)["MADE ON"], "%d %b %Y").date()).days > KEEP_DAYS:
+        return []
+    there = holes([note for word, note in about if word == "LEFT OUT"])
+    return [note for what, note in missing.items() if what not in there]
+
+
 def message(made: dict[str, dict[int, pl.DataFrame]], links: dict[tuple[str, int], str], failed: dict[str, str], notes: dict[str, list[str]],
             today: date) -> str:
     lines = [f"📒 <b>Orders master · {today:%d %b}</b>"]
@@ -183,6 +205,9 @@ def run(args) -> int:
             files = make(portal, years, today, work, mine, master, costs)
             if not args.no_upload:
                 folder = agent_folder(portal, FOLDER, create=True)
+                if gone := [n for path, _ in files.values() for n in kept(folder, path.name, mine, today, work)]:
+                    mine.clear()                    # they are of a file nobody gets
+                    raise RuntimeError("; ".join(dict.fromkeys(gone)))
                 for year, (path, _) in files.items():
                     links[portal, year] = f"https://drive.google.com/file/d/{folder.put(path, XLSX)}/view"     # type: ignore[union-attr]
                 newest = max(files)

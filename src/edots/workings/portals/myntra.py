@@ -344,6 +344,14 @@ def plan(jobs: list[dict], days: list[date]) -> tuple[list[dict], list[dict], li
     return done, running, sorted(need)
 
 
+def is_report(content: bytes) -> bool:
+    """A report file: a CSV with its heading line, or a packed one (zip, xlsx, gzip, xls). Not a web page or a JSON error."""
+    if content[:2] in (b"PK", b"\x1f\x8b", b"\xd0\xcf"):
+        return True
+    text = content.lstrip(b"\xef\xbb\xbf \t\r\n")
+    return text[:1] not in (b"", b"<", b"{", b"[") and b"," in text.split(b"\n", 1)[0]
+
+
 class MyntraPortal:
     def __init__(self, session: Session, timeout: int = 60):
         from curl_cffi import requests as cr
@@ -658,15 +666,34 @@ class MyntraPortal:
             job = next((j for j in self.jobs() if j.get("id") == job.get("id")), job)
 
     def download(self, job: dict) -> tuple[str, bytes]:
-        url = job["successFile"]
-        # the blob itself is private: the portal answers with a redirect to a signed link
-        r = self.http.get(f"{API.rsplit('/', 1)[0]}/file-manager/getDownloadUrl", params={"url": url},
-                          headers=HEADERS, timeout=300, allow_redirects=True)
-        if r.status_code != 200 or not r.content:
-            raise RuntimeError(f"SJIT report {job.get('id')} download failed: HTTP {r.status_code}")
+        """(name, content) of a finished job's report. An answer that is not the file (HTTP 5xx, none at all, or a page with HTTP 200 in
+        its place) is passing: asked again after DOWN_RETRY_PAUSES. 29 Dec 2026: EXIM's got a 503 at 1 PM, and MAIN's, read half an hour
+        before, came as 2,827 bytes at 5 PM; each time that account's December was left out."""
+        from curl_cffi.requests.exceptions import ConnectionError as NoConnection
+        from curl_cffi.requests.exceptions import IncompleteRead, Timeout
+
+        from edots.core.retry import retry_call
+        url, pauses = job["successFile"], self.DOWN_RETRY_PAUSES
+        what = f"Myntra report {job.get('id')} download"
+
+        def once() -> bytes:
+            # the blob itself is private: the portal answers with a redirect to a signed link
+            try:
+                r = self.http.get(f"{API.rsplit('/', 1)[0]}/file-manager/getDownloadUrl", params={"url": url},
+                                  headers=HEADERS, timeout=300, allow_redirects=True)
+            except (Timeout, NoConnection, IncompleteRead) as exc:
+                raise PortalDown(f"{what} failed: {type(exc).__name__}") from exc
+            if r.status_code >= 500 or (r.status_code == 200 and not is_report(r.content)):
+                raise PortalDown(f"{what} failed: HTTP {r.status_code}, {len(r.content)} bytes that are no report")
+            if r.status_code != 200:
+                raise RuntimeError(f"{what} failed: HTTP {r.status_code}")
+            return r.content
+
+        content = retry_call(once, tries=len(pauses) + 1, wait=lambda n: pauses[min(n, len(pauses)) - 1], on=(PortalDown,), log=log, what=what,
+                             sleep=lambda s: time.sleep(s))
         name = url.rsplit("/", 1)[-1].split("?")[0] or f"Seller_Orders_Report_{job.get('id')}.csv"
-        log.info("Myntra report %s downloaded (%d bytes)", name, len(r.content))
-        return name, r.content
+        log.info("Myntra report %s downloaded (%d bytes)", name, len(content))
+        return name, content
 
     def style_list(self, wait_minutes: int = 10) -> bytes:
         """The account's style list CSV (Offers & Promo > Pricing > Generate Style List): brand, article type, ARTICLE NO,
@@ -775,6 +802,8 @@ class MyntraPortal:
             through = data_through(stamp)
             wanted = _days(*job_range(job))
             full = {d for d in wanted if through and d <= through}
+            if stamp is None:
+                log.warning("Report job %s has no line with a date: %d bytes that start %r", job.get("id"), len(file[1]), file[1][:60])
             if full != wanted:
                 log.warning("SJIT report job %s (%s..%s) holds data only up to %s: %s not complete",
                             job.get("id"), *job_range(job), stamp, ", ".join(f"{d}" for d in sorted(wanted - full)))
