@@ -119,8 +119,12 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   later month with no G4 is Payment Pending (AJIO has not paid it yet), or `-` (No Payment Report, named in the INPUT LOG)
   when a PAYMENT report of that month or a later one is missing (`payment_not_known`). A month the ledger has keeps the
   ledger's own row in the cash table; the monthly-file figures fill only the months it does not reach. Against the files'
-  own TOTAL PAYOUT: within about 1 %. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
-  Jul-26 33 % (not explained). What is due, not the bank; their EXP sheets are not taken off.
+  own TOTAL PAYOUT: within about 1 %. FWD B2B Invoice Amt is the whole order line's, whatever came back of it, and stands on each of its returns: a
+  return takes back the part of the units that came back, as AJIO's own credit note does (`ajio.taken_back`, 29 Dec 2026; until then 16 lines of several
+  pieces or two returns stood ₹8,200 too low). An order report saved before AJIO invoiced its last days has them at "New" with value 0 (Aug-25: 44 lines,
+  ₹14,102): their value, status and invoice number come from the monthly file (`ajio.moved_on`), and a delivered line with no value anywhere has no
+  payment we know: empty, not 0. Against the ledger, Mar-26 to Oct-26, order-month totals: the ledger runs 0-6 % above it,
+  Jul-26 33 % until 29 Dec 2026 (the lines saved before AJIO invoiced them, below), 1.4 % since. What is due, not the bank; their EXP sheets are not taken off.
 * **AJIO: an invoice posted is not an invoice paid** (25 Dec 2026). AJIO posts a G4 when it takes the invoice and pays it about 40 days later:
   only then the line has a CLEARINGDOCUMENTDATE. INVOICE PAID, CREDIT NOTE DEBIT, NET SETTLEMENT and PAYMENT DATE are filled only when every G4 of
   the invoice is cleared; the rest stands in INVOICE TO COME / CREDIT NOTE TO COME, on the PAYMENT sheet as "Invoiced, Not Paid Yet" and in the
@@ -132,6 +136,11 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   the G4 of its INVOICE REFERENCE NUMBER. A G4 is the Invoice Value of the lines AJIO invoiced less 0.1 % TDS, so each of them gets its own
   (all 14,159 lines of Mar to Nov 2026, to the rupee). What is over goes to the lines with no value in the order report (0: the row was not moved
   on), by the invoice amount their return names or by sale value; when nothing is over, AJIO never invoiced them and they get nothing.
+  **A month's order report saved too early** (29 Dec 2026, `ajio.invoiced`): lines still at "PO created" then have Invoice Value 0 (Jun-26 58, Jul-26
+  174, Aug-26 15). Their Total Value stands in the same report and is the same figure once AJIO invoices (14,208 of 14,212 lines), so it becomes the
+  INVOICE VALUE when the G4 of the whole invoice is then right; a piece cancelled out of a parcel also has 0, and its G4 is lower. Until then
+  the payment list left the money of 141 delivered lines out: Jul-26 stood ₹44,793 too low, Jun-26 ₹12,491 and Aug-26 ₹5,059, in SHOULD GET and RECEIVED alike
+  (no claim was missed: AJIO had paid every one).
   **An IC goes to the piece that came back** (`ajio.debits`): its PONO is the Delivery Challan No of the return (4,871 of 4,876 IC),
   several pieces of one challan by their credit note value (their FWD B2B Invoice Amt when the note is not written yet). An IC of a challan no return has is
   money taken back a second time and stays on the invoice's returned lines. Until 25 Dec 2026 an IC without credit notes was spread over all pieces of the
@@ -254,7 +263,7 @@ never stops the report.
 * **AJIO, checked on the real Apr-25 to Nov-26 report (13 Dec 2026)**: a line Delivered by the RTV report whose money AJIO
   took back by credit note while OMSGuru shows a return (OMS status with RETURN) or a return was created is taken as a
   Customer Return (RTO when OMSGuru says cancelled): the money back is right, no payment ticket. A delivered line with no
-  invoice value has no SHOULD GET (not known, never "should get 0"); their count is on the Telegram line.
+  invoice value, and none that AJIO's ledger confirms, has no SHOULD GET (not known, never "should get 0"); their count and the money they got are on the Telegram line.
 * **Myntra returns** (24 Dec 2026, checked on 7 payment files of MAIN, 2025 and 2026): a reverse line is always the customer's payment
   less commission, TCS, TDS and the other forward charges, plus the return logistics fee, to the paisa. So a return gives those fees
   back and costs only both logistics fees. Until then the recon kept them as a cost of the return, and so Myntra seemed to have

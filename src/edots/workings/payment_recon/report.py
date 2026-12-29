@@ -219,7 +219,8 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     if rec.coupon > TOLERANCE_NOTE:
         notes.append(f"₹{rec.coupon:,.0f} of the final amount is mostly the delivery charge customers paid, which Myntra does not settle: not short")
     if rec.no_value:
-        notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value)")
+        notes.append(f"{rec.no_value:,} delivered lines have no value to check the payment against (AJIO: no invoice value): "
+                     f"₹{rec.no_value_paid:,.2f} received on them is in no total")
     if rec.no_estimate:
         notes.append(f"{rec.no_estimate:,} unpaid lines have no sale value: their amount is not known and not in the total")
     if later is None and rec.paid_to:

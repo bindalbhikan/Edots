@@ -61,8 +61,9 @@ the business report (the returns report's word). Before 29 Dec 2026: 21 AJIO and
 AJIO: a return whose line in the AJIO SPF master already has a ticket has its claim raised: never "Raise SPF claim".
 AJIO: a line Delivered by the RTV report whose money AJIO took back by credit note while OMSGuru or the return report
 shows a return (OMS status with RETURN, or a return created date), or its SPF master has it (not "Not Picked Up"), is taken as a return here (RTO when OMSGuru says
-cancelled): the money back is right, no payment ticket. A delivered line with no invoice value (0 in the order report)
-has no SHOULD GET: not known, counted in `no_value`, never "should get 0".
+cancelled): the money back is right, no payment ticket. A delivered line with no invoice value (0 in the order report, and AJIO's ledger
+does not tell it: ajio.invoiced) has no SHOULD GET: not known, counted in `no_value` with the money it got (`no_value_paid`, in no total),
+never "should get 0".
 
 A line whose payment is not known is left out and counted in `left_out`, never shown as 0 (AGENTS.md):
 AJIO lines whose payment is the monthly file's or OMSGuru's (no SRM ledger line) and lines of a month the business
@@ -332,6 +333,7 @@ class Recon:
     coupon: float = 0.0                 # Myntra: final amount less customer_paid_amt on due delivered lines, mostly the delivery charge
     paid_to: date | None = None         # the latest payment in the portal's payment data
     no_estimate: int = 0                # due delivered lines with no payment and no sale value to estimate from
+    no_value_paid: float = 0.0          # what the no_value lines received: in neither SHOULD GET nor RECEIVED
 
     @property
     def problems(self) -> pl.DataFrame:
@@ -491,12 +493,11 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
                               .when(pl.col("LAST DATE") < pl.lit(today)).then(pl.lit(OVER)).otherwise(pl.lit(OPEN)).alias("CLAIM WINDOW"))
               .drop("_LEFT", "_MISSING", "_EARLY", "_CAME", "_PAYOUT", "_LONGEST", "_FROM"))
     months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
-    no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null()
-                            & pl.col("SHOULD GET").is_null()).height
+    no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null() & pl.col("SHOULD GET").is_null())
     coupon = float(lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED))["COUPON"].fill_null(0).sum() or 0)
     no_estimate = lines.filter(pl.col("PROBLEM").is_in([NOT_PAID, PAYOUT_MISSING]) & pl.col("SHOULD GET").is_null()).height
-    return Recon(portal, lines, unknown.height, months, no_value, round(coupon, 2),
-                 paid_to if isinstance(paid_to, date) else None, no_estimate)
+    return Recon(portal, lines, unknown.height, months, no_value.height, round(coupon, 2),
+                 paid_to if isinstance(paid_to, date) else None, no_estimate, round(float(no_value["RECEIVED"].sum() or 0), 2))
 
 
 def settled_since(rec: Recon, later: pl.DataFrame) -> int:

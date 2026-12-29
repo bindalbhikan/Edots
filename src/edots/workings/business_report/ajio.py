@@ -29,6 +29,8 @@ to us is positive), both matched by invoice number. An invoice not cleared yet i
 INVOICE TO COME, its IC CREDIT NOTE TO COME, and its NET SETTLEMENT is empty. An invoice can hold several order lines: each gets the
 G4 of its own Invoice Value (what is over goes to the lines the order report gives no value), and an IC goes to the order line of
 its return, by the delivery challan (debits()), so no rupee counts twice and no delivered piece carries another one's return.
+INVOICE VALUE of a line a month's report was saved too early for (0, mostly "PO created"): the owner's monthly file's (moved_on()), else its
+Total Value when the G4 agrees (invoiced()).
 BRAND from the order report; CATEGORY = the article type Myntra lists the same design under (MasterSheet
 channel AJIO for the design), else the order's Description.
 """
@@ -97,16 +99,25 @@ def read_monthly(files: list[Path]) -> "pl.DataFrame":
 
 
 def forward_values(rtv) -> "pl.DataFrame":
-    """The return lines with qty, once each: key = order line, fwd = FWD B2B Invoice Amt (what a return takes back in the
-    owner's monthly files), created = Return Created Date."""
+    """The return lines with qty, once each: key = order line, fwd = FWD B2B Invoice Amt (what AJIO invoiced for the whole order line, whatever
+    came back of it), created = Return Created Date, qty = Return QTY."""
     import polars as pl
     r = _frame(rtv)
     if not r.height:
-        return pl.DataFrame(schema={"key": pl.Utf8, "fwd": pl.Float64, "created": pl.Datetime("us")})
+        return pl.DataFrame(schema={"key": pl.Utf8, "fwd": pl.Float64, "created": pl.Datetime("us"), "qty": pl.Float64})
     r = (r.filter(pnum(pl.col("Return QTY")).fill_null(0) > 0)
           .unique(["RETURN ORDER NUMBER", "SELLER SKU"], keep="last", maintain_order=True))
     return r.select(_key("Cust Order No", "SELLER SKU").alias("key"), pnum(pl.col("FWD B2B Invoice Amt")).fill_null(0).alias("fwd"),
-                    padate(pl.col("Return Created Date")).alias("created"))
+                    padate(pl.col("Return Created Date")).alias("created"), pnum(pl.col("Return QTY")).cast(pl.Float64).alias("qty"))
+
+
+def taken_back(rtv, units: "pl.DataFrame") -> "pl.DataFrame":
+    """forward_values with `back`, what each return takes back: the invoice's part of the units that came back, as AJIO's credit note is
+    (all 33 returns of the 2-unit and larger lines of 2026 that have a note). units: `key`, `_out` (the units of the line that went out)."""
+    import polars as pl
+    f = forward_values(rtv).join(units, on="key", how="left", maintain_order="left")
+    all_units = pl.max_horizontal(pl.col("_out").fill_null(1), pl.col("qty").sum().over("key"))      # two returns of one piece: once
+    return f.with_columns(back=pl.when(pl.col("key").is_null()).then(pl.col("fwd")).otherwise(pl.col("fwd") * pl.col("qty") / all_units))
 
 
 def _line_key() -> "pl.Expr":
@@ -127,29 +138,34 @@ def ledger_start(ledger_) -> "datetime | None":
     return got
 
 
-def file_payment(raw: "pl.DataFrame", rtv, months: set) -> "pl.DataFrame":
+def file_payment(raw: "pl.DataFrame", rtv, months: set, cancelled: "pl.Series | None" = None) -> "pl.DataFrame":
     """The payment of order months the SRM ledger does not reach, worked out as the owner's monthly files do: the line's
-    Invoice Value received, less FWD B2B Invoice Amt of its returns. A statement of what is due, not of the bank."""
+    Invoice Value received, less FWD B2B Invoice Amt of its returns (the part of the units that came back). A statement of what is due, not
+    of the bank. cancelled: the units cancelled of each row. A delivered line with no invoice value has no payment we know: empty, not 0."""
     import polars as pl
-    fwd = forward_values(rtv)
-    by_line = fwd.filter(pl.col("key").is_not_null()).group_by("key").agg(_fwd=pl.col("fwd").sum())
+    gone = cancelled if cancelled is not None else pl.Series([0.0] * raw.height, dtype=pl.Float64)
+    units = (raw.select(key=_line_key(), _out=(pl.col("QTY").cast(pl.Float64).fill_null(1) - gone).clip(lower_bound=1))
+                .filter(pl.col("key").is_not_null()).group_by("key").agg(pl.col("_out").sum()))
+    by_line = (taken_back(rtv, units).filter(pl.col("key").is_not_null()).group_by("key")
+                                     .agg(_fwd=pl.col("back").sum(), _whole=pl.col("fwd").max()))
     month = pl.col("ORDER MONTH").is_in(list(months)).fill_null(False)
     hit = month & (pl.col("FINAL STATUS") != "Cancelled").fill_null(True)
     x = raw.with_columns(_k=_line_key()).join(by_line, left_on="_k", right_on="key", how="left", maintain_order="left")
     debit = -pl.col("_fwd").fill_null(0)
     oms_line = hit & (pl.col("SOURCE") == "OMSGuru").fill_null(False)    # no order report: OMSGuru's value, nothing kept on a return
-    value = pl.col("INVOICE VALUE")
+    # what AJIO invoiced for a line that came back stands in its return too
+    value = pl.when(pl.col("INVOICE VALUE") > 0).then(pl.col("INVOICE VALUE")).when(pl.col("_whole") > 0).then(pl.col("_whole"))
     return x.with_columns(
         pl.when(hit).then(value).when(month).then(None).otherwise(pl.col("INVOICE PAID")).alias("INVOICE PAID"),
         pl.when(hit).then(pl.when(debit != 0).then(debit)).when(month).then(None).otherwise(pl.col("CREDIT NOTE DEBIT"))
           .alias("CREDIT NOTE DEBIT"),
         pl.when(oms_line).then(pl.when(pl.col("FINAL STATUS") == "Delivered").then(value).otherwise(0.0))
-          .when(hit).then(value.fill_null(0) + debit).when(month).then(None).otherwise(pl.col("NET SETTLEMENT")).alias("NET SETTLEMENT"),
+          .when(hit).then(value + debit).when(month).then(None).otherwise(pl.col("NET SETTLEMENT")).alias("NET SETTLEMENT"),
         *[pl.when(month).then(None).otherwise(pl.col(c)).alias(c) for c in ("PAYMENT DATE", "INVOICE TO COME", "CREDIT NOTE TO COME")
           if c in raw.columns],
         pl.when(oms_line).then(pl.lit("As per OMSGuru")).when(hit).then(pl.lit("As per monthly file"))
           .when(month).then(pl.lit("Not Applicable")).otherwise(pl.col("PAYMENT STATUS")).alias("PAYMENT STATUS"),
-    ).drop("_k", "_fwd")
+    ).drop("_k", "_fwd", "_whole")
 
 
 def monthly_expenses(files: list[tuple[Path, datetime]]) -> dict:
@@ -171,13 +187,15 @@ def monthly_expenses(files: list[tuple[Path, datetime]]) -> dict:
 
 def file_payment_months(raw: "pl.DataFrame", rtv, months: set, charges: dict | None = None) -> "pl.DataFrame":
     """Those months in the cash table (first column `m`): Invoice Value of the month's orders, FWD B2B Invoice Amt of the
-    month's returns, the charges of the file's EXP sheet."""
+    month's returns (the units that came back), the charges of the file's EXP sheet. raw: the order lines by quantity."""
     import polars as pl
     t = (raw.filter(pl.col("ORDER MONTH").is_in(list(months)).fill_null(False))
             .group_by("ORDER MONTH").agg(pl.col("INVOICE PAID").fill_nan(None).sum().alias("Received (G4)"))
             .rename({"ORDER MONTH": "m"}).sort("m"))
-    fwd = forward_values(rtv).with_columns(m=pl.col("created").dt.truncate("1mo"))
-    rev = fwd.filter(pl.col("m").is_in(list(months)).fill_null(False)).group_by("m").agg(_r=pl.col("fwd").sum())
+    units = (raw.filter((pl.col("FINAL STATUS") != "Cancelled").fill_null(True)).select(key=_line_key(), _out=pl.col("QTY").cast(pl.Float64))
+                .filter(pl.col("key").is_not_null()).group_by("key").agg(pl.col("_out").sum()))
+    fwd = taken_back(rtv, units).with_columns(m=pl.col("created").dt.truncate("1mo"))
+    rev = fwd.filter(pl.col("m").is_in(list(months)).fill_null(False)).group_by("m").agg(_r=pl.col("back").sum())
     exp = pl.DataFrame({"m": list((charges or {}).keys()), "_e": list((charges or {}).values())},
                        schema={"m": pl.Datetime("us"), "_e": pl.Float64})
     return (t.with_columns(pl.col("m").cast(pl.Datetime("us")))
@@ -312,6 +330,35 @@ def ledger(ledger_, today: "date | None" = None) -> "pl.DataFrame":
               .with_columns(paid=pl.when(pl.col("paid").dt.date() <= (today or date.today())).then("paid")))
 
 
+def invoiced(d: "pl.DataFrame") -> "pl.DataFrame":
+    """d with INVOICE VALUE filled where the month's order report was saved before AJIO made the invoice (0): the line's Total Value. The two
+    are the same on 14,208 of the 14,212 invoiced lines of March to November 2026, and the other 4 had a piece cancelled or a rounding of 2 paise.
+    Only when the G4 of the whole invoice is then right: a piece cancelled out of a parcel also stands at 0, and AJIO pays less for that one.
+    Until 29 Dec 2026 such delivered lines (141 of June to August, Rs 62,344) had no SHOULD GET, so the payment list left their money out."""
+    pl = _pl()
+    value = pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0)
+    bare = pl.col("_live") & (value == 0) & (pl.col("_total") > 0).fill_null(False)
+    whole = pl.when(bare).then(pl.col("_total")).when("_live").then(value).otherwise(0.0).sum().over("_inv")
+    right = ((pl.col("g_amt") - whole * (1 - AJIO_TDS)).abs() < 1).fill_null(False)
+    return d.with_columns(pl.when(bare & right).then(pl.col("_total").round(2)).otherwise(pl.col("INVOICE VALUE")).alias("INVOICE VALUE"))
+
+
+def moved_on(o: "pl.DataFrame", m: "pl.DataFrame") -> "pl.DataFrame":
+    """The order report's lines with the Invoice Value, status and invoice number of the owner's monthly file `m` where the report was saved
+    before AJIO invoiced the line (value 0) and the file has a value. On the 1,486 lines of Aug-25 with a value in both, both are the same;
+    its last 44 lines stood at "New" and 0, so 22 delivered ones counted as sold for nothing and 21 returns as a loss (until 29 Dec 2026)."""
+    pl = _pl()
+    cols = ["Invoice Value", "Status", "Seller Invoice No"]
+    for c in [*cols, "Cancelled Qty", "Order Qty"]:
+        if c not in o.columns:
+            o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
+    late = (m.filter(pnum(pl.col("Invoice Value")) > 0).unique("key", keep="last").select("key", *[pl.col(c).alias(f"_m.{c}") for c in cols]))
+    x = o.join(late, on="key", how="left", maintain_order="left")
+    out = (pnum(pl.col("Cancelled Qty")).fill_null(0) >= pnum(pl.col("Order Qty")).fill_null(1)) | (_text("Status").str.to_lowercase() == "cancelled")
+    take = (pnum(pl.col("Invoice Value")).fill_null(0) <= 0) & pl.col("_m.Invoice Value").is_not_null() & ~out.fill_null(False)
+    return x.with_columns(*[pl.when(take).then(pl.coalesce(f"_m.{c}", c)).otherwise(pl.col(c)).alias(c) for c in cols]).drop([f"_m.{c}" for c in cols])
+
+
 def reports_reach(orders, rtv) -> "datetime | None":
     """The latest day the order and return (RTV) reports reach (Cust Order Date / Return Created Date): the date of the
     newest of these files, so "no return line since" is known up to it. None when no date is readable."""
@@ -333,6 +380,7 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
     m = _frame(monthly)
     if m.height:                                                     # lines only the owner's monthly files have
         extra = m.with_columns(key=_key("Cust Order No", "Seller SKU"))
+        o = moved_on(o, extra)
         extra = extra.filter(~pl.col("key").is_in(o["key"].implode(), nulls_equal=True))
         # the same design's Description from the order report
         names = (o.drop_nulls(["Seller Style Code", "Description"]).unique("Seller Style Code", keep="first", maintain_order=True)
@@ -342,7 +390,7 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         o = pl.concat([o, extra], how="diagonal_relaxed")
     for c in ["Brand", "Description", "FWD Carrier", "FWD Shipment Date", "SLA Status", "Fulfillment Type", "Listing MRP",
               "Selling Price", "Invoice Value", "Order Qty", "JioCode", "Seller Style Code", "Seller Invoice No", "FWD Seller Order NO",
-              "FWD AWB", "Pickup Timestamp"]:
+              "FWD AWB", "Pickup Timestamp", "Total Value"]:
         if c not in o.columns:
             o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     o = o.with_row_index("_row")
@@ -422,6 +470,8 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         padate(pl.col("FWD Shipment Date")).dt.truncate("1d").alias("SHIPMENT DATE"), pl.col("SLA Status").alias("SLA STATUS"),
         pclean_id(_text("FWD AWB")).str.to_uppercase().alias("FWD AWB"), padate(pl.col("Pickup Timestamp")).dt.truncate("1d").alias("PICKUP DATE"),
         "key", "_row",
+        # what AJIO invoices for the pieces not cancelled; Invoice Value is the same figure once the invoice is made
+        _total=pnum(pl.col("Total Value")) * (1 - (pnum(pl.col("Cancelled Qty")).fill_null(0) / pl.col("_qty")).clip(0, 1)),
     )
     # payments by invoice number: G4 posted, received once cleared (REFERENCE), IC reversed (through the DOCNO of the G4)
     lg = ledger(ledger_) if ledger_ is not None and len(ledger_) else None
@@ -434,13 +484,13 @@ def raw_data(orders, rtv, ledger_, master, category_of_design: dict[str, str] | 
         invoice_of = received.unique("DOCNO", keep="first", maintain_order=True).select(
             pl.col("DOCNO").alias("INVOICE REFERENCE NUMBER"), pl.col("REFERENCE").alias("_inv"))
         ic = ic.join(invoice_of, on="INVOICE REFERENCE NUMBER", how="inner")
-        d = (d.with_columns(_inv=_text("SELLER INVOICE NO"), _val=pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0),
-                            _sale=pl.col("SALE VALUE").fill_null(0).clip(lower_bound=0),
+        d = (d.with_columns(_inv=_text("SELLER INVOICE NO"), _sale=pl.col("SALE VALUE").fill_null(0).clip(lower_bound=0),
                             _live=(pl.col("FINAL STATUS") != "Cancelled").fill_null(True))
               .join(g4, on="_inv", how="left", maintain_order="left")
               .join(ic.group_by("_inv").agg(rev=pl.col("amt").sum()), on="_inv", how="left", maintain_order="left")
               .join(debits(ic, rtv), on=["_inv", "key"], how="left", maintain_order="left")
               .join(returned_value(rtv), on="key", how="left", maintain_order="left"))
+        d = invoiced(d).with_columns(_val=pl.col("INVOICE VALUE").fill_null(0).clip(lower_bound=0))
         # AJIO's invoice amount of a piece that came back stands in its return, also when the order report gives the line no value
         d = d.with_columns(_val=pl.when((pl.col("_val") == 0) & (pl.col("QTY") == 1)).then(pl.col("_fwd").fill_null(0)).otherwise(pl.col("_val")))
         # the G4 is the Invoice Value of the lines AJIO invoiced less its TDS, so those get their own. What is over belongs to the lines the

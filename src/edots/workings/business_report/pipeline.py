@@ -726,9 +726,9 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date,
     # paid in it. A later month with no G4 is not paid yet (Payment Pending), or not known when its PAYMENT report is missing.
     start_of_ledger = ajio.ledger_start(p)
     before_ledger = {m for m in no_payment_months(raw, "INVOICE PAID") if start_of_ledger is not None and m < start_of_ledger}
-    raw = ajio.file_payment(raw, r, before_ledger)
-    # by quantity, after the payment (it maps a line's money by its key): cancelled units first, then returned ones
     raw = raw.with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
+    raw = ajio.file_payment(raw, r, before_ledger, ajio.cancelled_units(raw, o))
+    # by quantity, after the payment (it maps a line's money by its key): cancelled units first, then returned ones
     money = ajio.MONEY - {"MRP", "SELLING PRICE"}
     not_cancelled = (raw["FINAL STATUS"] != "Cancelled").fill_null(True)
     cancel = pl.select(pl.when(not_cancelled).then(ajio.cancelled_units(raw, o)).otherwise(0.0)).to_series()

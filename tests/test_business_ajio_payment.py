@@ -148,3 +148,42 @@ def test_a_saved_ledger_with_open_invoices_is_read_again(monkeypatch, tmp_path):
     assert asked == [(date(2026, 10, 1), date(2026, 10, 31)), (date(2026, 11, 1), date(2026, 11, 30))]      # September is all paid
     assert [f["path"].name for f in files] == ["sep", "again-10", "nov", "x"] and [a[1] for a in kept] == [date(2026, 10, 1)]
     assert len(notes) == 1 and "15 Dec 2026" in notes[0]                 # November came back without a line it had: the saved one stays
+
+
+# ------------------------------------------------------------------ the months before the ledger
+
+JAN = {datetime(2026, 1, 1)}
+
+
+def _return(no: str, rt: str, qty: str, amount: str) -> dict:
+    return {**dict.fromkeys(RTV_COLS), "Cust Order No": no, "SELLER SKU": "SKU1", "RETURN ORDER NUMBER": rt, "Return QTY": qty,
+            "Return Created Date": "Tue Jan 20 10:00:00 IST 2026", "FWD B2B Invoice Amt": amount, "Return Type": "RVP"}
+
+
+def _january(*lines: dict) -> pl.DataFrame:
+    return pl.DataFrame([{**_order(f"O{i}", "Thu Jan 15 10:00:00 IST 2026", f"INV{i}"), **x} for i, x in enumerate(lines, 1)])
+
+
+def test_a_line_the_order_report_left_at_new_takes_the_monthly_files_value_and_status():
+    """The report was saved before AJIO invoiced its last days: 22 delivered lines of Aug-25 stood as sold for nothing."""
+    orders = _january({"Status": "New", "Invoice Value": "0", "Seller Invoice No": None}, {"Status": "Cancelled", "Invoice Value": "0", "Cancelled Qty": "1"}, {})
+    monthly = _january({"Status": "Delivered"}, {"Status": "Delivered"}, {"Status": "Shipped", "Invoice Value": "750"})
+    orders, monthly = (x.with_columns(pl.lit("STYLE").alias("Seller Style Code")) for x in (orders, monthly))
+    raw = ajio.raw_data(orders, None, None, MASTER, monthly=monthly)
+    assert raw.select("CUST ORDER NO", "FINAL STATUS", "INVOICE VALUE", "SELLER INVOICE NO").rows() == [
+        ("O1", "Delivered", 800.0, "INV1"), ("O2", "Cancelled", 0.0, "INV2"), ("O3", "Delivered", 800.0, "INV3")]
+    assert ajio.file_payment(raw, None, JAN)["NET SETTLEMENT"].to_list() == [800.0, None, 800.0]
+
+
+def test_a_return_before_the_ledger_takes_back_the_part_of_the_pieces_that_came_back():
+    """FWD B2B Invoice Amt is the whole order line's, on each of its returns."""
+    orders = _january({"Order Qty": "2"}, {"Order Qty": "2"}, {"Order Qty": "3", "Cancelled Qty": "1"}, {}, {"Invoice Value": "0"}, {"Invoice Value": "0"})
+    rtv = pl.DataFrame([_return("O1", "R1", "1", "800"), _return("O2", "R2", "1", "800"), _return("O2", "R3", "1", "800"),      # one of two; both, one by one
+                        _return("O3", "R4", "1", "800"), _return("O4", "R5", "1", "800"), _return("O4", "R6", "1", "800"),      # one of the two sent; one piece twice
+                        _return("O5", "R7", "1", "800")], schema=dict.fromkeys(RTV_COLS, pl.Utf8))
+    raw = ajio.raw_data(orders, rtv, None, MASTER)
+    paid = ajio.file_payment(raw, rtv, JAN, ajio.cancelled_units(raw, orders))
+    assert dict(zip(paid["CUST ORDER NO"], paid["NET SETTLEMENT"])) == {
+        "O1": 400.0, "O2": 0.0, "O3": 400.0, "O4": 0.0, "O5": 0.0, "O6": None}                      # O6: no value anywhere, not known and never 0
+    cash = ajio.file_payment_months(paid, rtv, JAN)
+    assert cash["Reversed (IC)"].to_list() == [-(400 + 800 + 800 / 3 + 800 + 800)]                    # raw not split by quantity here: O3 has 3 units

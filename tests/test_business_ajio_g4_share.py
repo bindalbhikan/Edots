@@ -5,6 +5,7 @@ from datetime import date, datetime
 import polars as pl
 
 from edots.workings.business_report import ajio
+from edots.workings.payment_recon import recon
 
 MASTER = pl.DataFrame(schema={c: pl.Utf8 for c in (
     "Channel Name", "Channel Listing SKU Code", "MY SKU", "FINAL SKU", "FINAL MY SKU", "DESIGN-NO", "Brand")})
@@ -26,6 +27,40 @@ def test_g4_is_shared_by_sale_value_when_a_line_has_no_invoice_value():
     paid = dict(zip(raw["SELLER SKU"], raw["INVOICE PAID"]))
     assert paid == {"A": 399.6, "B": 399.6}                  # not A 799.2 and B 0
     assert sum(paid.values()) == 799.2                         # no rupee counted twice
+
+
+def _june(*line: str) -> dict:
+    """An order of June: old enough for its money to be due at the ledger's last payment."""
+    return _order(*line, day="Mon Jun 01 10:00:00 IST 2026", shipped="Tue Jun 02 10:00:00 IST 2026")
+
+
+# an order of November, not due yet: the reports reach that far, so June's "PO created" is an old status
+LATER = {**_order("Z", "Delivered", "100", "150", day="Sun Nov 15 10:00:00 IST 2026"), "Cust Order No": "O9", "Seller Invoice No": "INV9"}
+
+
+def test_a_line_saved_before_ajio_invoiced_it_takes_its_total_value_when_the_ledger_agrees():
+    """Its month's order report still says 0, so the payment list had nothing to check it against and left its money out."""
+    orders = pl.DataFrame([{**_june("A", "PO created", "0", "500"), "Total Value": "457.22"},
+                           {**_june("B", "Delivered", "300", "400"), "Total Value": "300"}, LATER])
+    raw = ajio.raw_data(orders, None, _ledger(("G4", "INV1", "D1", "-756.46", None, None)), MASTER)          # (457.22 + 300) less 0.1 %
+    assert dict(zip(raw["SELLER SKU"], raw["INVOICE VALUE"])) == {"A": 457.22, "B": 300.0, "Z": 100.0}
+    assert raw["INVOICE PAID"].sum() == 756.46
+    rec = recon.reconcile("AJIO", raw, date(2026, 12, 29))
+    total = recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")
+    assert total["RECEIVED"].item() == total["SHOULD GET"].item() == 756.46 and rec.no_value == 0 and not rec.claims.height
+
+
+def test_a_line_ajio_paid_less_for_keeps_no_value_and_its_money_is_named():
+    """A piece AJIO never invoiced has a Total Value too: the G4 is lower, so the value stays not known."""
+    orders = pl.DataFrame([{**_june("A", "PO created", "0", "500"), "Total Value": "457.22"},
+                           {**_june("B", "Delivered", "300", "400"), "Total Value": "300"}, LATER])
+    raw = ajio.raw_data(orders, None, _ledger(("G4", "INV1", "D1", "-400", None, None)), MASTER)
+    assert dict(zip(raw["SELLER SKU"], raw["INVOICE VALUE"])) == {"A": 0.0, "B": 300.0, "Z": 100.0}
+    rec = recon.reconcile("AJIO", raw, date(2026, 12, 29))
+    assert rec.no_value == 1 and rec.no_value_paid == 100.3                                                   # 400 less B's 299.70
+    two = pl.DataFrame([{**_june("A", "PO created", "0", "500"), "Order Qty": "2", "Cancelled Qty": "1", "Total Value": "800"}])
+    raw = ajio.raw_data(two, None, _ledger(("G4", "INV1", "D1", "-399.62", None, None)), MASTER)
+    assert raw["INVOICE VALUE"].to_list() == [400.0]                                                            # one of the two went out
 
 
 def test_po_created_with_a_shipment_date_is_shipped_once_the_file_is_old():
