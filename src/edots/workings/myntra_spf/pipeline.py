@@ -347,11 +347,20 @@ def claim_status(r: dict, age) -> str:
 AGE_BUCKETS = ((30, "0-30"), (60, "31-60"), (120, "61-120"), (None, "120+"))
 
 
+def claim_to_show(r: dict, age, today: date) -> str:
+    """CLAIM STATUS for the dashboard: an ELIGIBLE row counts as one only when its claim is due by the bot's own rule (tickets.claim_of). Before
+    that it is WAITING: a return Myntra delivered in the last days, which the warehouse may still book in, or one 60 to 62 days on its way.
+    29 Dec 2026: 34 returns stood as "can be claimed now", and the bot had already raised every claim that was due that morning."""
+    from .tickets import claim_of
+    status = claim_status(r, age)
+    return "WAITING" if status == "ELIGIBLE" and not claim_of(r, today, set()) else status
+
+
 def master_stats(path: Path, today: date, months: int = 6) -> dict:
     """Dashboard numbers of the master (SJIT / FBM rows only counted as not_worked), per account
     and in total: final status, where the
     received ones were found, claim status with order value, open returns by age, and returns
-    per month (last `months`). Same rules as the master's own formulas. An account with no row in the master is
+    per month (last `months`). Same rules as the master's own formulas (its ELIGIBLE split by claim_to_show). An account with no row in the master is
     left out: nothing is known of its returns here, and 0 would say there are none."""
     from openpyxl import load_workbook
     from .engine import master_rows
@@ -376,7 +385,7 @@ def master_stats(path: Path, today: date, months: int = 6) -> dict:
             start = r.get("deliver_to_seller_date") or r.get("return_created_date")
             age = max(0, (today - start.date()).days) if hasattr(start, "date") else None
             value = _num(r.get("ORDER AMOUNT")) or 0.0
-            claim = claim_status(r, age)
+            claim = claim_to_show(r, age, today)
             c = a["claims"].setdefault(claim, {"count": 0, "value": 0.0, "valued": 0})
             c["count"] += 1
             c["value"] += value
