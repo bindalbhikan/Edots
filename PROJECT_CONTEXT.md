@@ -49,7 +49,9 @@ Updated: 29 Dec 2026.
   the newest file has it (`flipkart.windowed_returns`, 90 days of the batch read); Flipkart's new orders stay when only its settlements fail; a lost return AJIO also charged twice shows
   that claim once its ticket is closed. 27 Dec: the couriers are asked about every order out over 20 days (`orders_master.sources.by_couriers`), as Flipkart also paid
   parcels on their way back; their word comes before the portal's old status. Live since 29 Dec. 29 Dec: a Flipkart
-  settlement of 0 with no sale in it is no payment, a sale taken back by a negative Sale Amount is taken back (`SALE REVERSED`), and an AJIO RTO the courier never took from us is NOT DISPATCHED. Open: the owner's word on the
+  settlement of 0 with no sale in it is no payment, a sale taken back by a negative Sale Amount is taken back (`SALE REVERSED`), and an AJIO RTO the courier never took from us is NOT DISPATCHED;
+  a Flipkart item of several pieces counts them all, each state with its own line and money (`flipkart.one_line_per_item`, `returned_units`; the business report too), and the return
+  reconciliation's NOT RECEIVED is NOT RECEIVED here. Open: the owner's word on the
   column list of all master sheets (nothing more is removed before it); Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file

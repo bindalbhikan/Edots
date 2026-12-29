@@ -153,7 +153,7 @@ def message(made: dict[str, dict[int, pl.DataFrame]], links: dict[tuple[str, int
             lines += ["", f'<b><a href="{link}">{head}</a></b>' if link else f"<b>{head}</b>",
                       f"{n(f['TOTAL ORDERS'])} orders: {n(f[rows.DELIVERED])} delivered, {n(f[rows.RETURN])} customer return, {n(f[rows.RTO])} RTO, "
                       f"{n(f[rows.CANCELLED])} cancelled, {n(f[rows.TRANSIT])} in transit",
-                      f"Not received back: {n(lost)} · unpaid: {n(f['DELIVERED: ' + rows.UNPAID])}",
+                      f"Not received back: {n(lost)} ({n(f.get(rows.MISSING_HERE))} delivered back, not in the ERP) · unpaid: {n(f['DELIVERED: ' + rows.UNPAID])}",
                       f"To claim now: {n(f['TO CLAIM NOW: PAYMENT (PIECES)'])} for payment, {n(f['TO CLAIM NOW: NOT RECEIVED (PIECES)'])} not received",
                       f"Net {'profit' if net >= 0 else 'loss'} on finished orders: ₹{abs(net):,.0f}"]
     lines += ["", *(f"⚠️ {NAMES[p]} not read, its last file stays: {telegram.esc(why)}" for p, why in failed.items()),

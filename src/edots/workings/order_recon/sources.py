@@ -63,11 +63,12 @@ def flipkart_lines(orders: pl.DataFrame, returns: pl.DataFrame | None = None) ->
     from ..business_report.flipkart import pclean
     kind = _text("fulfilment_type").str.replace_all(r"[\s_]", "").str.to_uppercase()
     status = _text("order_item_status").str.to_uppercase()
+    off = pl.col("cancelled_quantity").fill_null(0) if "cancelled_quantity" in orders.columns else pl.lit(0)     # pieces of the item cancelled, the others go on
     d = orders.filter(kind != "FBF").select(
         pl.lit("FLIPKART").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), _text("order_id").alias("ORDER"),
         _text("order_id").alias("PORTAL ORDER ID"),
         _text("delivery_tracking_id").str.replace(r"^[^:]*:", "").str.to_uppercase().alias("AWB"),       # "DTr:FMP..."
-        pclean(pl.col("sku")).alias("SKU"), pnum(pl.col("quantity")).fill_null(1).alias("QTY"), _day("order_date").alias("DAY"),
+        pclean(pl.col("sku")).alias("SKU"), (pnum(pl.col("quantity")).fill_null(1) - off).alias("QTY"), _day("order_date").alias("DAY"),
         status.alias("PORTAL STATUS"), status.is_in(["CANCELLED", "REJECTED"]).alias("p_cancelled"),
         _day("dispatched_date").alias("p_picked"), pl.lit(False).alias("p_moving"), (status == "DELIVERED").alias("p_delivered"),
         status.is_in(["RETURNED", "RETURN_REQUESTED"]).alias("p_returned"), _day("order_return_approval_date").alias("p_return_day"),
@@ -332,7 +333,7 @@ def flipkart_older(first: date, today: date, dest: Path) -> pl.DataFrame:
     from ..return_recon.pipeline import flipkart_files, months_back
     frames, month = [], date(first.year, first.month, 1)
     while month >= months_back(today - timedelta(days=OLDER_DAYS), 0):
-        frames += [read_excel_text(f, "Orders") for f in portal_reports.load("FLIPKART", month, "sale", dest)]
+        frames += [read_excel_text(f, "Orders").with_columns(_file=pl.lit(str(f))) for f in portal_reports.load("FLIPKART", month, "sale", dest)]
         month = months_back(month, 1)
     if not frames:
         raise RuntimeError("no order report of the months before")

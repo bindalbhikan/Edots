@@ -64,15 +64,33 @@ def _sheets(files: list[Path], sheet: str, header: int | None = 0) -> "pl.DataFr
     return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
 
 
+RETURNED = ["RETURNED", "RETURN_REQUESTED"]          # the Orders report's own status of a piece that is coming or came back
+
+
 def one_line_per_item(orders: "pl.DataFrame") -> "pl.DataFrame":
-    """Flipkart's Orders report writes an item twice at times, once DELIVERED and once with its return (3 of Oct-26, 25 Dec 2026):
-    one item, and the line with the return is the one that is still true. Without a return the last line counts, as before."""
+    """An item of several pieces has a line for each state its pieces are in (1 DELIVERED and 1 RETURNED, 4 CANCELLED and 1 RETURN_REQUESTED). Their
+    quantities add up: all 5 such items of June to Oct 2026 have the sum as Quantity in their settlement (29 Dec 2026). One line for the item with all
+    its pieces, `cancelled_quantity` the cancelled ones when others went on, `returned_quantity` the returned ones; the line with the return tells
+    the rest, else the last one not cancelled. An item in several reports (`_file`) is as the last one has it."""
     pl = _pl()
     if not orders.height or not orders["order_item_id"].is_duplicated().any():
         return orders
-    returned = pl.col("return_id").fill_null("").str.strip_chars() != "" if "return_id" in orders.columns else pl.lit(False)
-    kept = orders.with_row_index("_at").with_columns(returned.alias("_back")).sort("_back", "_at").unique("order_item_id", keep="last", maintain_order=True)
-    return kept.sort("_at").drop("_at", "_back")
+    o = orders.with_row_index("_at")
+    if "_file" in o.columns:
+        o = o.filter(pl.col("_file") == pl.col("_file").last().over("order_item_id"))
+    returned = pl.col("return_id").fill_null("").str.strip_chars() != "" if "return_id" in o.columns else pl.lit(False)
+    state = pl.col("order_item_status").cast(pl.Utf8).str.to_uppercase()
+    off = state.is_in(["CANCELLED", "REJECTED"]).fill_null(False)
+    many = pl.len().over("order_item_id") > 1
+    o = o.with_columns(returned.alias("_back"), off.alias("_off"))
+    if "quantity" in o.columns:
+        q = _num(pl.col("quantity")).fill_null(1).cast(pl.Float64)
+        gone = q.filter(pl.col("_off")).sum().over("order_item_id")
+        o = o.with_columns(pl.when(many).then(q.sum().over("order_item_id").round(0).cast(pl.Int64).cast(pl.Utf8)).otherwise(pl.col("quantity").cast(pl.Utf8)).alias("quantity"),
+                           pl.when(many & (gone > 0) & ~pl.col("_off").all().over("order_item_id")).then(gone).alias("cancelled_quantity"),
+                           pl.when(many).then(q.filter(state.is_in(RETURNED)).sum().over("order_item_id")).alias("returned_quantity"))
+    return (o.sort(~pl.col("_off"), "_back", "_at").unique("order_item_id", keep="last", maintain_order=True)
+             .sort("_at").drop("_at", "_back", "_off"))
 
 
 def read_orders(files: list[Path]) -> "pl.DataFrame":
@@ -380,7 +398,7 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
         parts.append(items.filter(~pl.col("order_item_id").is_in(have))
                           .with_columns(oi=pl.col("order_item_id"), _source=pl.lit("Monthly file")))
     o = pl.concat(parts, how="diagonal_relaxed")
-    for c in NO_ORDER_FIELDS + ["order_item_status", "quantity", "order_id", "sku"]:
+    for c in NO_ORDER_FIELDS + ["order_item_status", "quantity", "cancelled_quantity", "returned_quantity", "order_id", "sku"]:
         if c not in o.columns:
             o = o.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c))
     o = o.with_row_index("_row")
@@ -458,6 +476,11 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
             pdt(pl.col("r.return_completion_date")).dt.date())).alias("RETURN BACK ON"),
         # nor this: the Sale Amount of the settlement alone, empty while Flipkart has only taken the money back (payment_recon)
         pl.col("s.SALE VALUE").alias("SETTLED SALE"),
+        # nor this: the pieces of the item cancelled while others went on (one_line_per_item), for build_flipkart to split
+        _num(pl.col("cancelled_quantity")).cast(pl.Float64).alias("CANCELLED PIECES"),
+        # and the pieces its Orders report calls returned (returned_units)
+        pl.when(pl.col("_source") == "Orders report").then(pl.coalesce(_num(pl.col("returned_quantity")).cast(pl.Float64),
+                pl.when(st.is_in(RETURNED)).then(_num(pl.col("quantity")).cast(pl.Float64)))).alias("RETURNED PIECES"),
         # nor this: one piece whose sale Flipkart paid again after it took the money back, so that the sale is kept
         ((_num(pl.col("quantity")) == 1) & (pl.col("s.REFUND") < 0) & ((pl.col("s.SOLD") + 2 * pl.col("s.REFUND")).abs() <= 1))
         .fill_null(False).alias("PAID AGAIN"),
@@ -470,17 +493,21 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
 
 def returned_units(raw: "pl.DataFrame", returns, all_returns: bool = False) -> "pl.Series":
     """Units returned per row of raw: the returns report quantity of the item's lines in its window (windowed_returns),
-    each return once; a line can return no more than it holds. The returns report only (owner, 16 Nov 2026)."""
+    each return once; a line can return no more than it holds. Only the returns report says that an item came back (owner, 16 Nov 2026). It
+    writes quantity 1 for a parcel of 2 or 3 pieces the courier brought back, so of such an item the pieces the Orders report calls returned count
+    when they are more: they are the pieces refunded, in all 26 items of June to Nov 2026 with a settlement (29 Dec 2026)."""
     pl = _pl()
     keys = raw.select(pl.col("ORDER ITEM ID").cast(pl.Utf8).alias("oi"), pl.col("ORDER MONTH").cast(pl.Datetime("us")).alias("_om"),
-                      pl.col("QTY").cast(pl.Float64).alias("_q"))
+                      pl.col("QTY").cast(pl.Float64).alias("_q"),
+                      (pl.col("RETURNED PIECES") if "RETURNED PIECES" in raw.columns else pl.lit(None)).cast(pl.Float64).alias("_own"))
     r = windowed_returns(returns, keys.select("oi", "_om"), all_returns)
     if not r.height:
         return pl.Series("units", [0.0] * raw.height, dtype=pl.Float64)
     units = (r.unique(["oi", "return_id"], keep="first", maintain_order=True)
               .group_by("oi").agg(_u=_num(pl.col("quantity")).fill_null(1).sum()))
     got = keys.join(units, on="oi", how="left", maintain_order="left")
-    return got.select(pl.min_horizontal(pl.col("_u").fill_null(0).cast(pl.Float64), pl.col("_q")).alias("units"))["units"]
+    units = pl.when(pl.col("_u") > 0).then(pl.max_horizontal(pl.col("_u").cast(pl.Float64), "_own")).otherwise(0.0)
+    return got.select(pl.min_horizontal(units, "_q").alias("units"))["units"]
 
 
 RETURN_COLS = ["REASON", "SUB REASON", "RETURN ID", "RETURN STATUS", "RETURN RESULT", "RETURN DATE", "RETURN MONTH", "RETURN TYPE SOURCE"]
@@ -493,6 +520,7 @@ RAW_COLS = ["ORDER DATE", "ORDER MONTH", "ORDER ID", "ORDER ITEM ID", "SOURCE", 
             "NET SETTLEMENT", "PAYMENT STATUS"]
 MONEY = {"SALE VALUE", "MARKETPLACE FEE", "COMMISSION", "SHIPPING FEE", "REVERSE SHIPPING FEE", "REFUND",
          "PROTECTION FUND", "TCS", "TDS", "NET SETTLEMENT"}
+SPLIT_MONEY = MONEY | {"SETTLED SALE", "SALE REVERSED"}      # shared with them when an item is split by quantity
 
 
 def report(raw: "pl.DataFrame", settled, input_log: list, bank: "pl.DataFrame | None" = None) -> Report:

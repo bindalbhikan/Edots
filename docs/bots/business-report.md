@@ -316,6 +316,11 @@ never stops the report.
   monthly report's own tables keep In Transit.
 * **A Flipkart sale paid again**: now and then Flipkart takes a sale back and pays it again (one piece, Sale Amount twice, Refund once). The sale is kept, so nothing counts as
   taken back (`PAID AGAIN`); if the piece did come back, it is Return money not taken back yet.
+* **A Flipkart item of several pieces** (29 Dec 2026): the Orders report has a line for each state its pieces are in (1 DELIVERED and 1 RETURNED, 4 CANCELLED and 1
+  RETURN_REQUESTED). The quantities add up (`one_line_per_item`; until then one line counted and the other pieces were lost): in all 5 such items with a settlement,
+  June to Oct 2026, the sum is its Quantity. Cancelled pieces are a Cancelled line with no money. The Returns report writes quantity 1 for a parcel of 2 or 3
+  pieces the courier brought back, so the pieces the Orders report calls returned count when they are more (`returned_units`): the refund is for all of them. A refund
+  belongs to the returned pieces only.
 * **A Flipkart sale reversed** (29 Dec 2026): Flipkart also takes a sale back by a Sale Amount below 0, its Refund staying 0. It counts as taken back (`SALE REVERSED`), unless
   the sale was paid again since.
 * **A Flipkart settlement of 0** (29 Dec 2026): a delivered or moving order whose settlement has no sale and comes to 0 is not paid yet: NOT DUE YET, and Not paid once due.

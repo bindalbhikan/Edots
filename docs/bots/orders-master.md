@@ -36,7 +36,8 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   back on), the SPF masters, and OMSGuru for a return. NOT RECEIVED only when a source that would know says so: the SPF master, or the GRN lines for a
   piece that came back since their first day (August 2026). The lines carry the portal's order id in ITEM ID when they have no other (checked
   25 Dec 2026: right on every Flipkart and Meesho line that has both). A piece booked with no id at all could be any return of its SKU of that day's courier
-  batch: a return it could be is NOT KNOWN, no claim (`return_recon.recon`, the same rule there); one with a ticket keeps NOT RECEIVED. It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
+  batch: a return it could be is NOT KNOWN, no claim (`return_recon.recon`, the same rule there); one with a ticket keeps NOT RECEIVED, and so does one on
+  the return reconciliation's NOT RECEIVED sheet, as that gives each such piece to one return of all portals together (29 Dec 2026). It is counted from the day the portal delivered the piece back (Flipkart's Returns report, the
   SPF masters): over `RETURN_RECON_GRACE_DAYS` (3) days ago, as in `return-recon`, so both say the same. No such day known: 45 days after the
   return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer; also
@@ -76,7 +77,8 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   charged too much (AJIO took the same return's money twice) has two claims on one line: it shows the lost piece's, without the extra charge, until that ticket is closed,
   rejected or paid, or its window is over; then the charge is TO CLAIM NOW, and the old ticket stays beside it.
   `return-recon` lists only what the portal says it delivered back, so a piece lost on its way back (no delivery day) is NOT RECEIVED here and not there; that is
-  no mismatch.
+  no mismatch. The SUMMARY and the dashboard's Whole year say how many are which: DELIVERED BACK, NOT IN THE ERP and LOST ON THE WAY BACK (29 Dec 2026).
+* **Several pieces of one Flipkart item** (29 Dec 2026): the pieces cancelled, returned and kept are a line each, with their own money (`docs/bots/business-report.md`).
 
 ## Sources
 

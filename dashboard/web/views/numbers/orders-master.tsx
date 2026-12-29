@@ -14,12 +14,12 @@ const ABOUT: Record<string, string> = {
 
 export function OrdersMasterPage({ o }: { o: OrdersMaster }) {
   const total = (row: string) => o.rows.find((r) => r.name === row)?.total ?? null, sum = (...of: string[]) => of.map(total).reduce((a, b) => (a === null || b === null ? null : a + b));
-  const net = total('NET PROFIT / LOSS');
+  const net = total('NET PROFIT / LOSS'), here = total('NOT RECEIVED: DELIVERED BACK, NOT IN THE ERP') ?? 0, away = total('NOT RECEIVED: LOST ON THE WAY BACK') ?? 0;
   return (
     <>
       <Facts label={`${name(o.portal)} ${o.year} in short`} of={[
         { label: 'Orders', value: num(total('TOTAL ORDERS')), note: `${num(total('DELIVERED'))} delivered, ${num(total('CUSTOMER RETURN'))} returned, ${num(total('RTO'))} RTO` },
-        { label: 'Not received back', value: num(sum('RTO NOT RECEIVED', 'RETURN NOT RECEIVED')), note: 'RTO and returned pieces' },
+        { label: 'Not received back', value: num(sum('RTO NOT RECEIVED', 'RETURN NOT RECEIVED')), note: here || away ? `${num(here)} delivered back but not in the ERP, ${num(away)} lost on the way back` : 'RTO and returned pieces' },
         { label: 'Delivered, not paid', value: num(total('DELIVERED: UNPAID')), note: `${rupees(total('UNPAID, SHOULD GET'))} should come` },
         { label: net !== null && net < 0 ? 'Net loss' : 'Net profit', value: rupees(net === null ? null : Math.abs(net)), note: 'Finished orders, against the cost' },
       ]} />

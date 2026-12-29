@@ -326,7 +326,7 @@ def test_a_return_omsguru_received_whose_piece_has_no_order_id_is_received_and_t
     assert (one.status, one.no_id, lost.status, lost.no_id) == (recon.RECEIVED, True, recon.MISSING, False)
     path = pipeline.workbook(tmp_path / pipeline.FILE, recon.summary([one, lost], TODAY), [lost], [], TODAY, [one])
     from edots.workings.orders_master.sources import looked
-    assert list(looked("FLIPKART", path).values()) == [{"AWB1": True}]
+    assert list(looked("FLIPKART", path).values()) == [{"AWB1": "RECEIVED"}, {"AWB8": "NOT RECEIVED"}]
     assert [r.key for r in pipeline.last_open(path)] == [lost.key]          # the next run takes only the open ones back
 
 

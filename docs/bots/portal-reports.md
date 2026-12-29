@@ -39,7 +39,7 @@ that month) is not saved and is listed as "no data".
 * **Flipkart Orders of a month, filled from the daily file** (25 Dec 2026): a month's Orders file can still lack lines
   that a later download has (69 of Oct-26, 31 of Nov-26: late orders of its last days). When the month's file is saved,
   the lines of the same month in the 9 AM batch's 60-day Orders file (`MORNING BATCH`) are added to it, or take the
-  place of its older ones, each order item once. If that file cannot be read, the month's own file stays as it is.
+  place of its older ones (an item of several pieces keeps a line for each state they are in). If that file cannot be read, the month's own file stays as it is.
 * Flipkart's report centre list of every report together answers HTTP 500 since 1 Nov 2026: reports are
   looked up group by group and by name (`FlipkartClient.report_requests`). Old Orders / Returns / Settled
   Transactions months come back empty or refused; 2025 lives only in `Sales Report Archived`.

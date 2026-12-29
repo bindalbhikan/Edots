@@ -54,12 +54,19 @@ def test_the_daily_reports_lines_fill_and_renew_the_months_file(tmp_path, monkey
     assert read_excel_text(month, "Orders").height == 3
 
 
-def test_an_item_flipkart_writes_twice_is_one_item_and_its_return_counts():
+def test_an_item_written_on_several_lines_is_all_its_pieces():
+    """29 Dec 2026: its settlements say Quantity 2 where the Orders report has 1 DELIVERED and 1 RETURNED."""
     from edots.workings.business_report.flipkart import one_line_per_item
     rows = pl.DataFrame({"order_item_id": ["a", "a", "b", "c", "c", "d", "d"], "order_item_status": ["RETURNED", "DELIVERED", "DELIVERED", "DELIVERED", "RETURNED", "APPROVED", "DELIVERED"],
                          "return_id": ["R1", None, None, "", "R2", None, None]})
     assert one_line_per_item(rows).select("order_item_id", "order_item_status").rows() == [("a", "RETURNED"), ("b", "DELIVERED"), ("c", "RETURNED"), ("d", "DELIVERED")]
     assert one_line_per_item(rows[1:4]).equals(rows[1:4])
+    rows = pl.DataFrame({"order_item_id": ["a", "a", "b", "c", "c", "d", "d", "e", "e"], "quantity": ["1", "1", "3", "4", "1", "2", "1", "1", "2"],
+                         "order_item_status": ["RETURNED", "DELIVERED", "DELIVERED", "RETURN_REQUESTED", "CANCELLED", "CANCELLED", "CANCELLED", "APPROVED", "DELIVERED"],
+                         "return_id": ["R1", None, None, None, None, None, None, None, None], "_file": ["1"] * 7 + ["1", "2"]})
+    assert one_line_per_item(rows).select("order_item_id", "order_item_status", "quantity", "cancelled_quantity", "returned_quantity").rows() == [
+        ("a", "RETURNED", "2", None, 1.0), ("b", "DELIVERED", "3", None, None), ("c", "RETURN_REQUESTED", "5", 1.0, 4.0), ("d", "CANCELLED", "3", None, 0.0),
+        ("e", "DELIVERED", "2", None, None)]                      # e: one line in each of two reports, the later one counts
 
 
 if __name__ == "__main__":

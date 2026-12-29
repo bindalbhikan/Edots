@@ -577,9 +577,18 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     late = from_month(start)
     lacking = raw.filter(~in_have & late)
     raw = raw.filter(in_have & late).with_columns(pl.col("QTY").cast(pl.Float64, strict=False).fill_null(1))
+    # the pieces cancelled while others of the item went on: no money of a settlement or an invoice is theirs
+    off = raw.select(pl.when(pl.col("FINAL STATUS") != "Cancelled").then("CANCELLED PIECES")).to_series()
+    raw, cancel_split = split_part(raw, off, "Cancelled", flipkart.SPLIT_MONEY, flipkart.RETURN_COLS, not_theirs=flipkart.SPLIT_MONEY)
     is_ret = raw["FINAL STATUS"].is_in(["Customer Return", "RTO"]).fill_null(False)
     part = pl.select(pl.when(is_ret).then(flipkart.returned_units(raw, r, all_returns)).otherwise(0.0)).to_series()
-    raw, split = split_part(raw, part, raw["FINAL STATUS"], flipkart.MONEY, flipkart.RETURN_COLS, rest="Delivered")
+    came = pl.lit(None, dtype=pl.Utf8)
+    if all_returns:                 # some pieces refunded and returned by the Orders report, with no line in the returns reports: the others are sold
+        some = ((pl.col("FINAL STATUS") == "Delivered") & (pl.col("RETURNED PIECES") > 0) & (pl.col("REFUND") < 0)).fill_null(False)
+        part, came = raw.select(pl.when(some).then("RETURNED PIECES").otherwise(part)).to_series(), pl.when(some).then(pl.lit("Customer Return"))
+    # a refund is for the returned pieces only
+    raw, split = split_part(raw, part, raw.select(pl.coalesce(came, "FINAL STATUS")).to_series(), flipkart.SPLIT_MONEY, flipkart.RETURN_COLS, rest="Delivered",
+                            theirs={"REFUND": "NET SETTLEMENT"})
     lg = log_rows(files, by_file(o, r, s, tax, monthly, lines),
                   {"ORDER": ("order_date", flipkart.pdt), "RETURN": ("return_approval_date", flipkart.pdt),
                    "PAYMENT": ("Payment Date", flipkart.pdt), "SALES": ("Order Date", flipkart.pdt),
@@ -591,7 +600,7 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
                f"sale value = the Sales Report's Price before discount, else Settled Transactions' Sale Amount; {unsettled:,} delivered items have none; "
                f"{_count(raw, pl.col('SOURCE') == 'Sales report'):,} items from the Sales Report only (months without an Orders report), "
                f"{_count(raw, pl.col('SOURCE') == 'Monthly file'):,} from the owner's monthly files only"])
-    lg.append(["Counted by quantity", "-", f"{split:,} lines returned in part", split, "-", None, None,
+    lg.append(["Counted by quantity", "-", f"{split:,} lines returned in part, {cancel_split:,} cancelled in part", split + cancel_split, "-", None, None,
                "every count sums QTY; a line of which only some units came back is two rows of the same ORDER ITEM ID, money shared by quantity"])
     months = set(raw["ORDER MONTH"].drop_nulls().to_list())
     with_orders, with_sales = months_of("ORDER"), months_of("SALES")
