@@ -163,15 +163,25 @@ def paid_right(path: Path) -> pl.DataFrame:
              .select("ORDER ID", "SKU", "PAID ON", pl.col("NET RECEIVED").alias("NET")))
 
 
-def orders_master(rep, out_dir: Path) -> pl.DataFrame | None:
-    """paid_right of the portal's saved ORDERS MASTER files of rep's years: the settlements after the newest payment file without asking the
-    portal again. None when there is none or it cannot be read (the reconciliation then says so)."""
+def with_courier(path: Path) -> pl.DataFrame:
+    """Every order line of an ORDERS MASTER file and whether it is still out with the courier, or lost, with no claim paid or accepted, for
+    recon.still_out."""
+    from ..orders_master import rows
+    d = pl.read_excel(path, sheet_name="ORDERS", columns=["ORDER ID", "SKU", "OUR STATUS", "CLAIM STATUS"],
+                      schema_overrides=dict.fromkeys(("ORDER ID", "SKU", "OUR STATUS", "CLAIM STATUS"), pl.Utf8))
+    return d.select("ORDER ID", "SKU", (pl.col("OUR STATUS").is_in([rows.OUT, rows.LOST])
+                                        & ~pl.col("CLAIM STATUS").fill_null("").is_in([rows.CLAIM_PAID, rows.ACCEPTED])).fill_null(False).alias("OUT"))
+
+
+def orders_master(rep, out_dir: Path) -> tuple[pl.DataFrame, pl.DataFrame] | None:
+    """paid_right and with_courier of the portal's saved ORDERS MASTER files of rep's years: what came after the newest payment file without
+    asking the portal again. None when there is none or it cannot be read (the reconciliation then says so)."""
     from ..orders_master import pipeline, rows
     try:
         folder = agent_folder(rep.portal, pipeline.FOLDER, create=True)
         years = sorted({rows.year_of(m) for m in rep.raw["ORDER MONTH"].drop_nulls().unique()})
         found = [p for y in years if (p := folder.download(name := pipeline.file_name(rep.portal, y), out_dir / name))]
-        return pl.concat([paid_right(p) for p in found]) if found else None
+        return (pl.concat([paid_right(p) for p in found]), pl.concat([with_courier(p) for p in found])) if found else None
     except Exception:  # noqa: BLE001 - the recon goes on without it, and says so
         log.exception("%s orders master not read: payments after the newest payment file are not known", rep.portal)
         return None
@@ -185,7 +195,9 @@ def make(rep, out_dir: Path, args, today: date | None = None) -> str:
     rec = recon.reconcile(rep.portal, rep.raw, today, back)
     later = orders_master(rep, out_dir)
     if later is not None:
-        log.info("%s: %s problem lines were put right after %s, by the orders master", rep.portal, recon.settled_since(rec, later), rec.paid_to)
+        paid, orders = later
+        log.info("%s: %s problem lines were put right after %s, by the orders master", rep.portal, recon.settled_since(rec, paid), rec.paid_to)
+        log.info("%s: %s old Packed orders came or are settled, by the orders master", rep.portal, recon.still_out(rec, orders))
     out = write(rec, out_dir / file_name(rep))
     claims = write_claims(rec, out_dir / file_name(rep, "CLAIM"))
     data = dash.summary(rec, today)

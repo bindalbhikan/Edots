@@ -142,7 +142,7 @@ def _sum(raw: pl.DataFrame, names: tuple[str, ...]) -> pl.Expr:
 def judged(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None, behind: list[str]) -> pl.DataFrame:
     """recon.money of every line of raw (which has _ROW) with recon.reconcile's judgement of the lines whose payment is known. The accounts
     of `behind` are judged each by itself: what is due is counted to the last payment read."""
-    m = recon.money(portal, raw, back)
+    m = recon.money(portal, raw, back).with_columns(pl.col("KNOWN") & ~recon.left_by_owner(portal))
     account = pl.col("ACCOUNT").cast(pl.Utf8).fill_null("")
     parts = [raw.filter(~account.is_in(behind)), *(raw.filter(account == a) for a in behind)] if behind else [raw]
     lines = [recon.reconcile(portal, part, today, back).lines for part in parts if part.height]
@@ -247,6 +247,10 @@ def build(portal: str, raw: pl.DataFrame, today: date, *, masters: pl.DataFrame 
     d = d.join(grn, on="_ROW", how="left", maintain_order="left").with_columns(
         (pl.col("GRN").fill_null(False) | (pl.col("_WORD") == "Return Received")
          | (pl.col("SCENARIO").is_in([RTO, RETURN]) & pl.col("BACK").fill_null(False))).alias("HOME"))
+    # an RTO of AJIO's the courier never took from us, by the SPF master's pickup scans: it never left, so it is no RTO and no loss. One AJIO
+    # paid for is another matter: the piece may be with the customer
+    d = d.with_columns(pl.when((portal == "AJIO") & (pl.col("SCENARIO") == RTO) & (pl.col("_WORD") == "Not Picked Up") & ~pl.col("HOME") & ~kept_sale())
+                         .then(pl.lit(CANCELLED)).otherwise("SCENARIO").alias("SCENARIO"))
     if looked:
         said = words(looked, [(order_key(o), s.upper(), r) for o, s, r in d.select("_O", "_P", "_R").iter_rows()])
         d = d.with_columns(pl.Series("_LOOKED", said, dtype=pl.Boolean)).with_columns(

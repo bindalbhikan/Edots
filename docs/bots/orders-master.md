@@ -41,7 +41,8 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer; also
   a return AJIO has neither a status nor a challan for when its claim days (90 from the request) are over, its sale paid and nothing taken back
-  (`ajio_spf.claims.never_handed_over`), whatever the team wrote for its ticket: nothing comes back and nothing is to claim. Until then it is claimed, as AJIO mostly takes the money back later. Flipkart's NOT PICKED UP (29 Dec 2026): a customer's
+  (`ajio_spf.claims.never_handed_over`), whatever the team wrote for its ticket: nothing comes back and nothing is to claim. Until then it is claimed, as AJIO mostly takes the money back later. An RTO of AJIO's the courier never took from us (29 Dec 2026) never left:
+  CANCELLED BEFORE DISPATCH, NOT DISPATCHED, no product cost lost (unless AJIO paid it and kept it paid). Flipkart's NOT PICKED UP (29 Dec 2026): a customer's
   return never completed whose order still says DELIVERED, over 45 days after it was asked for: its sale is PAID. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
   IN TRANSIT is three things, all also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, AT PORTAL WAREHOUSE is the same for an SJIT, FBM or FBF order, which the
@@ -61,6 +62,7 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
 * **NET RECEIVED of AJIO** is what AJIO cleared; an invoice posted and not paid yet stands in the SUMMARY's INVOICED BY AJIO, NOT PAID YET, and its order is
   NOT DUE YET and PENDING (`docs/bots/business-report.md`).
 * **PAYMENT STATUS** and the payment claims are the payment reconciliation's (`payment_recon/recon.py`), so they agree with `claims-due`.
+  An order of a payout the owner said to leave (`recon.LEFT_BY_OWNER`) has a payment not known.
 * **PRODUCT COST, PROFIT / LOSS**: net received less the MasterSheet's cost (of today) of a piece that is gone: delivered, not received, not picked up. A
   piece that is back costs nothing. An order whose money is not final is PENDING, one without a cost COST NOT KNOWN; neither is in the totals
   and both have an empty PROFIT / LOSS cell.

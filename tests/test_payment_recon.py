@@ -370,9 +370,13 @@ def test_a_missing_payout_the_owner_said_to_leave_is_not_shown(monkeypatch):
     account = raw["ACCOUNT"][0]
     monkeypatch.setattr(recon, "LEFT_BY_OWNER", {("MYNTRA", account): (d1.date(), d1.date())})
     rec = recon.reconcile("MYNTRA", raw, TODAY)
-    assert problems(rec) == {} and rec.lines.height == 20                   # its paid orders stay, the others are left out and counted
+    assert problems(rec) == {}
     shown = dash.summary(rec, TODAY)
-    assert shown["missing"]["count"] == 0 and shown["left_out"] == 12
+    assert shown["missing"]["count"] == 0 and shown["left_out"] == 12 and shown["left_out_months"] == "Sep-26"
+    month = recon.summary(rec).row(0, named=True)       # 29 Dec 2026: orders like any other in the counts, only their money is not known
+    assert (month["ORDERS"], month["DELIVERED"], month["NOT DUE YET"]) == (32, 32, 0)
+    assert (month["SHOULD GET"], month["RECEIVED"], month["DIFFERENCE"], month["PROBLEM ORDERS"]) == (16000.0, 16000.0, 0.0, 0)
+    assert rec.lines.filter(pl.col("ORDER ID").str.starts_with("m"))["SHOULD GET"].null_count() == 12 and not rec.lines["ESTIMATED"].any()
     monkeypatch.setattr(recon, "LEFT_BY_OWNER", {("MYNTRA", "ELSE"): (d1.date(), d1.date())})
     assert len(problems(recon.reconcile("MYNTRA", raw, TODAY))) == 12
 
@@ -503,13 +507,18 @@ def test_an_order_called_on_its_way_whose_sale_is_paid_follows_its_money():
             "REFUND": 0.0, "NET SETTLEMENT": 450.0, "PAYMENT DATE": PAID, "PAYMENT STATUS": "Settled", "PAID AGAIN": False}
     raw = pl.DataFrame([{**line, "ORDER ID": k, **more} for k, more in {
         "sold": {}, "back": {"REFUND": -500.0, "NET SETTLEMENT": -47.2}, "paid again": {"REFUND": -500.0, "PAID AGAIN": True},
-        "return paid again": {"REFUND": -500.0, "PAID AGAIN": True, "FINAL STATUS": "Customer Return", "RETURN DATE": datetime(2026, 9, 20)}}.items()],
+        "return paid again": {"REFUND": -500.0, "PAID AGAIN": True, "FINAL STATUS": "Customer Return", "RETURN DATE": datetime(2026, 9, 20)},
+        # taken back by a Sale Amount below 0, with no refund; and a settlement of 0 with no sale in it, which is no payment
+        "reversed": {"SALE REVERSED": -500.0, "NET SETTLEMENT": -7.0},
+        "nothing yet": {"FINAL STATUS": "Delivered", "PORTAL ORDER STATUS": "DELIVERED", "SETTLED SALE": None, "SALE VALUE": None, "NET SETTLEMENT": 0.0}}.items()],
         infer_schema_length=None)
     lines = {r["ORDER ID"]: r for r in recon.reconcile("FLIPKART", raw, TODAY).lines.to_dicts()}
     assert {k: (r["STATUS"], r["TAKEN BACK"], r["PROBLEM"]) for k, r in lines.items()} == {
         # Flipkart also pays parcels it is bringing back: no proof of a delivery
         "sold": ("In Transit", 0.0, None), "back": ("RTO", -500.0, None), "paid again": ("In Transit", 0.0, None),
-        "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET)}
+        "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET), "reversed": ("RTO", -500.0, None),
+        "nothing yet": ("Delivered", 0.0, recon.NOT_PAID)}
+    assert lines["nothing yet"]["RECEIVED"] is None and lines["nothing yet"]["PAY DATE"] is None
 
 
 def test_a_return_the_customer_kept_the_piece_of_keeps_the_sale():
@@ -552,6 +561,22 @@ def test_a_myntra_order_packed_long_ago_is_with_the_courier_not_ours_to_dispatch
     todo = dict(zip(rec.problems["ORDER ID"], rec.problems["WHAT TO DO"]))
     assert todo["lost"] == "Ask the courier, then raise SPF claim" and todo["ours"] == "Dispatch or cancel"
     assert recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")["NOT DISPATCHED"].item() == 1
+
+
+def test_a_packed_order_the_orders_master_knows_better_is_no_claim(tmp_path):
+    """29 Dec 2026: 5 of 17 "raise SPF claim" lines had come since, or their claim was accepted or paid."""
+    from edots.workings.core.xlsx import write_sheets
+    way = {"FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "FWD SETTLED AMT": None, "NET SETTLEMENT": None,
+           "PICKED UP DATE": datetime(2026, 9, 7)}
+    says = {"out": ("WITH COURIER", ""), "lost": ("LOST WITH COURIER", "REJECTED"), "came": ("DELIVERED", ""), "back": ("RTO RECEIVED", None),
+            "accepted": ("WITH COURIER", "ACCEPTED, NOT PAID YET"), "claim paid": ("LOST WITH COURIER", "PAID")}
+    path = write_sheets(tmp_path / "m.xlsx", [("ORDERS", ["ORDER ID", "SKU", "OUR STATUS", "CLAIM STATUS"],
+                                              [[o, "SKU1", *s] for o, s in says.items()])])
+    raw = myntra([{**way, "STORE ORDER ID": o, "ORDER LINE ID": o} for o in (*says, "not there")])
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert set(problems(rec).values()) == {recon.NEVER_CAME} and len(problems(rec)) == 7
+    assert recon.still_out(rec, report.with_courier(path)) == 4
+    assert problems(rec) == dict.fromkeys(("out", "lost", "not there"), recon.NEVER_CAME) and rec.lines.height == 7
 
 
 def test_an_ajio_return_only_the_spf_master_knows_is_no_payment_ticket():

@@ -25,7 +25,8 @@ Updated: 29 Dec 2026.
   is no pickup (AJIO SPF, AJIO TAT). Fifth set (29 Dec, first live runs, an auditor beside): returns the
   customer never gave back keep the sale's money (AJIO 21 orders, Flipkart 38); Myntra orders Packed for over 45 days are the courier's, not ours to dispatch (12 of 13); an RTO
   the courier never took from us is neither on its way nor delivered back; AJIO's SPF claims paid as one sum are no penalty given back; months of which only cancelled
-  orders are known are empty; MAIN's payout of 23 Jun 2025 is no more listed, the one of 16 Sep 2025 is named. Open: run `ajio-tat.yml` once with `orders` = the
+  orders are known are empty; MAIN's payout of 23 Jun 2025 is no more listed (its orders are counted, their money not known), the one of 16 Sep 2025 is named; the orders master decides
+  which long Packed orders are lost. Open: run `ajio-tat.yml` once with `orders` = the
   four orders the TAT master holds with a false pickup (their numbers are in the agent memory), after a 6 PM run.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
@@ -47,7 +48,8 @@ Updated: 29 Dec 2026.
   early, missed returns and credit notes). Audit of 26 Dec: an old In Transit line follows its money (`payment_recon.recon.money`) or is LOST WITH COURIER; a Flipkart return is as
   the newest file has it (`flipkart.windowed_returns`, 90 days of the batch read); Flipkart's new orders stay when only its settlements fail; a lost return AJIO also charged twice shows
   that claim once its ticket is closed. 27 Dec: the couriers are asked about every order out over 20 days (`orders_master.sources.by_couriers`), as Flipkart also paid
-  parcels on their way back; their word comes before the portal's old status. Checked on the audit's orders in the real files; the live files are not made anew with it yet. Open: the owner's word on the
+  parcels on their way back; their word comes before the portal's old status. Live since 29 Dec. 29 Dec: a Flipkart
+  settlement of 0 with no sale in it is no payment, a sale taken back by a negative Sale Amount is taken back (`SALE REVERSED`), and an AJIO RTO the courier never took from us is NOT DISPATCHED. Open: the owner's word on the
   column list of all master sheets (nothing more is removed before it); Flipkart's ticket ids are in no file of ours.
 - Claim window (24 Dec, owner): Myntra and Flipkart take a claim only within 7 days of the settlement. New working `claims-due` (12 PM daily,
   `docs/bots/claims-due.md`) reads the settlements up to today and lists what can still be claimed with its last date; the monthly claim file

@@ -140,7 +140,7 @@ def compare(history: list[dict], today: date) -> list[dict]:
     """Each measure's newest value beside its value a week before that (else the oldest there is)."""
     by: dict[tuple, list[dict]] = {}
     for r in history:
-        if str(r["VALUE"]).strip().lower() != "null":          # saved until 29 Dec 2026 where Flipkart gave no tier
+        if r["VALUE"] is not None and str(r["VALUE"]).strip().lower() not in ("", "null"):          # saved until 29 Dec 2026 where Flipkart gave no tier; read back empty
             by.setdefault((r["PORTAL"], r["ACCOUNT"], r["MEASURE"]), []).append(r)
     out = []
     for (portal, account, measure), rows in by.items():

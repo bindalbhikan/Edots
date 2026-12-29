@@ -461,6 +461,8 @@ def raw_data(orders, returns, master, settled, category_of_design: dict[str, str
         # nor this: one piece whose sale Flipkart paid again after it took the money back, so that the sale is kept
         ((_num(pl.col("quantity")) == 1) & (pl.col("s.REFUND") < 0) & ((pl.col("s.SOLD") + 2 * pl.col("s.REFUND")).abs() <= 1))
         .fill_null(False).alias("PAID AGAIN"),
+        # nor this: a sale taken back by a Sale Amount below 0 instead of a refund, and not paid again since (one paid again adds up to its sale)
+        pl.when(pl.col("s.SOLD") < pl.col("s.SALE VALUE") / 2).then(pl.col("s.SOLD") - pl.col("s.SALE VALUE")).alias("SALE REVERSED"),
         "_row",
     ).sort(["ORDER DATE", "ORDER ITEM ID", "_row"], nulls_last=True).drop("_row")
     return d

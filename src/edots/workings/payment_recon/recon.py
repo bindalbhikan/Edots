@@ -53,6 +53,8 @@ Their status can be as old as the month's saved file. Myntra pays a sale for "pa
 Delivered, and a Customer Return once the money was taken back; claim money alone says neither. Flipkart's payment is no such proof: it also
 paid parcels the courier was bringing back (26 Dec 2026: 5 of 8), so only a sale paid and taken back tells, an RTO.
 Flipkart now and then takes a sale back and pays it again: the sale is kept then, so nothing is taken back (PAID AGAIN).
+It also takes a sale back by a Sale Amount below 0, with no refund (SALE REVERSED). A Flipkart settlement of 0 with no sale in it is no payment of a
+delivered order: nothing is received yet.
 A return the customer kept the piece of (KEPT; AJIO: the SPF master's "Not Picked Up", Flipkart: never completed and the order still DELIVERED) with
 the sale paid and nothing taken back should get what the sale pays: it is right money, not "not taken back yet". It stays in RETURN + RTO, as in
 the business report (the returns report's word). Before 29 Dec 2026: 21 AJIO and 38 Flipkart orders, Rs 25,614, stood as received too much.
@@ -108,8 +110,9 @@ TODO = {
     "Charged on cancelled order": "Raise payment ticket",
 }
 # (portal, account): the delivery days of a payout missing from the payment reports that the owner said to leave (24 Dec 2026): MAIN's prepaid
-# payout of 23 Jun 2025. Its orders are left out as not known, no payout to look for.
+# payout of 23 Jun 2025. Its orders are counted, but their payment is not known: no money, no payout to look for.
 LEFT_BY_OWNER = {("MYNTRA", "MAIN"): (date(2025, 6, 7), date(2025, 6, 9))}
+OF_PROBLEM = ("PROBLEM", "CLAIM AMOUNT", "LAST DATE", "LAST DATE FROM", "CLAIM WINDOW")     # empty in a line without one
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
 OWN_DAY, PEERS_DAY, ORDER_DAY = "Its own settlement", "The payout of its delivery day", "Its order date and the longest usual payout time"
 PUT_RIGHT = (NOT_PAID, PAYOUT_MISSING, NOT_BACK_YET, EXTRA, "Payment taken back", "Short paid", "Charged more than return fee",
@@ -207,9 +210,12 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             nod.clip(0).alias("CLAIM PAID"),
         ]
     elif portal == "FLIPKART":
-        received = _col(raw, "NET SETTLEMENT")
+        nothing = (status.is_in([DELIVERED, TRANSIT]) & (_col(raw, "NET SETTLEMENT").abs() <= TOLERANCE)
+                   & ~(_col(raw, "SETTLED SALE") > 0).fill_null(False)).fill_null(False)
+        received = pl.when(~nothing).then(_col(raw, "NET SETTLEMENT"))
         again = _col(raw, "PAID AGAIN", pl.Boolean).fill_null(False)
-        refund = pl.when(again).then(0.0).otherwise(pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0)))
+        refund = pl.when(again).then(0.0).otherwise(pl.min_horizontal(_col(raw, "REFUND").fill_null(0), pl.lit(0.0))
+                                                         + _col(raw, "SALE REVERSED").fill_null(0))
         reverse = _abs0(raw, "REVERSE SHIPPING FEE")
         fund = _col(raw, "PROTECTION FUND").fill_null(0).clip(0)
         oms = _col(raw, "OMS STATUS", pl.Utf8).fill_null("").str.to_uppercase()
@@ -227,7 +233,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             (_col(raw, "SETTLED SALE") > 0).fill_null(False).alias("SALE PAID"),
             refund.alias("TAKEN BACK"),
             _day(raw, "RETURN DATE").alias("EVENT DATE"),
-            _day(raw, "PAYMENT DATE").alias("PAY DATE"),
+            pl.when(~nothing).then(_day(raw, "PAYMENT DATE")).alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "DISPATCHED DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
             pl.lit(None, dtype=pl.Date).alias("LEFT ON"),
             pl.lit(None, dtype=pl.Boolean).alias("PACKED"),
@@ -287,7 +293,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
         # Flipkart, no payment, no line in the returns reports (Feb and Mar 2026 have only part of theirs): what its own order report calls
         # returned is no unpaid delivery, an RTO when it has no delivery day; an item only the Sales Report has may have come back too, not known
         said = _col(raw, "PORTAL ORDER STATUS", pl.Utf8).is_in(["RETURNED", "RETURN_REQUESTED"]).fill_null(False)
-        unpaid = (status == DELIVERED) & _col(raw, "NET SETTLEMENT").is_null() & pl.lit(portal == "FLIPKART")
+        unpaid = (status == DELIVERED) & received.is_null() if portal == "FLIPKART" else pl.lit(False)
         elsewhere = (_col(raw, "SOURCE", pl.Utf8) != "Orders report").fill_null(False)
         sale = _col(raw, "FWD SETTLED AMT" if portal == "MYNTRA" else "SETTLED SALE") > TOLERANCE
         out = raw.select(*common, *cols, (known & ~(unpaid & elsewhere)).alias("KNOWN"), (unpaid & said).alias("_BACK"),
@@ -319,7 +325,7 @@ def oms_of(raw: pl.DataFrame) -> pl.Expr:
 class Recon:
     portal: str
     lines: pl.DataFrame                 # every known line with SHOULD GET, RECEIVED, DIFFERENCE, PROBLEM
-    left_out: int = 0                   # lines whose payment is not known
+    left_out: int = 0                   # lines whose payment is not known (not in lines, but for the owner's own, LEFT_BY_OWNER)
     left_out_months: list = field(default_factory=list)
     no_value: int = 0                   # due delivered lines with payment known but no value to check it against
     coupon: float = 0.0                 # Myntra: final amount less customer_paid_amt on due delivered lines, mostly the delivery charge
@@ -414,9 +420,8 @@ def left_by_owner(portal: str) -> pl.Expr:
 
 
 def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None = None) -> Recon:
-    m = money(portal, raw, back)
-    m = m.with_columns(pl.col("KNOWN") & ~left_by_owner(portal))
-    unknown = m.filter(~pl.col("KNOWN"))
+    m = money(portal, raw, back).with_columns(left_by_owner(portal).alias("_LEFT"))
+    unknown = m.filter(~pl.col("KNOWN") | pl.col("_LEFT"))
     m = payout_day(estimate(m.filter(pl.col("KNOWN"))))
     paid_to = m["PAY DATE"].max()
     as_of = min(today, paid_to) if isinstance(paid_to, date) else None      # no payment at all: nothing is due
@@ -443,7 +448,8 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
     # packed this long ago and still Packed: the courier has it or lost it (its pickup day is now and then not in the file, 1 Jan 1970)
     gone = ((status == TRANSIT) & pl.col("PACKED") & (pl.coalesce("LEFT ON", "ORDER DATE") <= long_ago)).fill_null(False)
     problem = (
-        pl.when(gone).then(pl.when(~pl.col("COVERED")).then(pl.lit(NEVER_CAME)))
+        pl.when("_LEFT").then(None)
+          .when(gone).then(pl.when(~pl.col("COVERED")).then(pl.lit(NEVER_CAME)))
           .when(pl.col("NOT DISPATCHED") & (pl.col("ORDER DATE") <= pl.lit(today).dt.offset_by(f"-{NOT_DISPATCHED_DAYS}d")))
           .then(pl.lit(f"Not dispatched in {NOT_DISPATCHED_DAYS} days"))
           .when(~due & ~early).then(None)
@@ -459,8 +465,8 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
           .when(ret & (pl.col("TAKEN BACK") >= -TOLERANCE) & (got - pl.col("CLAIM PAID") > TOLERANCE) & ~pl.col("COVERED")).then(pl.lit(NOT_BACK_YET))
           .when((got > pl.col("SHOULD GET") + EXTRA_FROM) & ~pl.col("COVERED")).then(pl.lit(EXTRA))
           .otherwise(None))
-    lines = (m.with_columns(should.round(2).alias("SHOULD GET"), due.fill_null(False).alias("DUE"),
-                            payout_missing(m).alias("_MISSING"), early.alias("_EARLY"))
+    lines = (m.with_columns(pl.when(~pl.col("_LEFT")).then(should.round(2)).alias("SHOULD GET"), pl.col("ESTIMATED") & ~pl.col("_LEFT"),
+                            due.fill_null(False).alias("DUE"), payout_missing(m).alias("_MISSING"), early.alias("_EARLY"))
               .with_columns(problem.alias("PROBLEM"), pl.col("NOT DISPATCHED") & ~gone)
               # before DUE_DAYS only a claim counts: a return not taken back yet, or too much paid, may still be put right
               .with_columns(pl.when(~pl.col("_EARLY") | (pl.col("PROBLEM") == PAYOUT_MISSING)
@@ -482,7 +488,7 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
               .with_columns(pl.when(pl.col("CLAIM AMOUNT").is_null() | (window is None)).then(None)
                               .when(pl.col("LAST DATE").is_null()).then(pl.lit(NOT_KNOWN_DAY))
                               .when(pl.col("LAST DATE") < pl.lit(today)).then(pl.lit(OVER)).otherwise(pl.lit(OPEN)).alias("CLAIM WINDOW"))
-              .drop("_MISSING", "_EARLY", "_CAME", "_PAYOUT", "_LONGEST", "_FROM"))
+              .drop("_LEFT", "_MISSING", "_EARLY", "_CAME", "_PAYOUT", "_LONGEST", "_FROM"))
     months = sorted(unknown["ORDER MONTH"].drop_nulls().unique().to_list())
     no_value = lines.filter(pl.col("DUE") & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_not_null()
                             & pl.col("SHOULD GET").is_null()).height
@@ -510,11 +516,23 @@ def settled_since(rec: Recon, later: pl.DataFrame) -> int:
         pl.when("_RIGHT").then(net).otherwise(pl.col("RECEIVED")).alias("RECEIVED"),
         pl.when("_RIGHT").then("PAID ON").otherwise(pl.col("PAY DATE")).alias("PAY DATE"),
         (pl.col("ESTIMATED") & ~pl.col("_RIGHT")).alias("ESTIMATED"),
-        *(pl.when(~pl.col("_RIGHT")).then(c).alias(c) for c in ("PROBLEM", "CLAIM AMOUNT", "LAST DATE", "LAST DATE FROM", "CLAIM WINDOW")))
+        *(pl.when(~pl.col("_RIGHT")).then(c).alias(c) for c in OF_PROBLEM))
     x = x.with_columns(pl.when("_RIGHT").then((pl.col("RECEIVED") - pl.col("SHOULD GET")).round(2)).otherwise(pl.col("DIFFERENCE")).alias("DIFFERENCE"))
     n = int(x["_RIGHT"].sum())
     rec.lines = x.drop("_RIGHT", "PAID ON", "NET")
     rec.no_estimate = rec.lines.filter(pl.col("PROBLEM").is_in([NOT_PAID, PAYOUT_MISSING]) & pl.col("SHOULD GET").is_null()).height
+    return n
+
+
+def still_out(rec: Recon, orders: pl.DataFrame) -> int:
+    """Take off rec the "Packed, never delivered" lines the orders master knows better: it reads the portal's newest orders, settlements and
+    tickets and asks the couriers. How many. orders: ORDER ID, SKU, OUT (still with the courier or lost, no claim paid or accepted). A line it
+    does not have stays. 29 Dec 2026: 5 of 17 had been delivered since, or their claim was accepted or paid."""
+    key = ["ORDER ID", "SKU"]
+    x = rec.lines.join(orders.group_by(key).agg(pl.col("OUT").any()), on=key, how="left", maintain_order="left")
+    back = (pl.col("PROBLEM") == NEVER_CAME) & ~pl.col("OUT").fill_null(True)
+    n = x.filter(back).height
+    rec.lines = x.with_columns(pl.when(~back.fill_null(False)).then(c).alias(c) for c in OF_PROBLEM).drop("OUT")
     return n
 
 
