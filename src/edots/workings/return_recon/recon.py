@@ -31,6 +31,8 @@ RECEIVED = "RECEIVED"
 CLAIMABLE = (MISSING, SHORT, LOST)          # what counts as missing
 AGES = ((7, "0-7"), (30, "8-30"), (60, "31-60"), (10**6, "over 60"))
 AROUND = (-1, 7)                            # the days from its delivery back a return's piece is booked in (99 of 100 within 3)
+AWB = re.compile(r"(?!(?:NAN|NONE|NULL|0)$)[A-Z0-9][A-Z0-9/_-]*")
+FSN = re.compile(r"[A-Z]{3}(?=.*\d)[A-Z0-9]{13}")
 UNSURE_SHARE = 0.25                         # of the pieces booked in those days, with no id: more, and the register proves nothing
 
 
@@ -77,6 +79,7 @@ class Piece:
     day: date | None
     used: bool = False
     batch: date | None = None               # the day the courier brought it, by the ERP's remark ("FL AJIO MEESHO RTN 19-12-2026")
+    flipkart: bool = False                  # its label holds Flipkart's product number (FSN): it is a return of Flipkart's
 
 
 @dataclass
@@ -91,7 +94,7 @@ class Register:
         """item: the ERP's item id, which holds the order id also where the ORDER ID cell is empty (a return OMSGuru did not find)."""
         ids, orders = {clean_awb(a) for a in awbs} - {""}, {order_key(order), order_of_item(item)} - {""}
         for _ in range(qty):
-            piece = Piece(sku.upper(), day, batch=batch)
+            piece = Piece(sku.upper(), day, batch=batch, flipkart=bool(FSN.fullmatch(str(item).strip().upper())))
             for awb in ids:
                 self.by_awb[awb].append(piece)
             for o in orders:
@@ -107,17 +110,21 @@ class Register:
         near = [n for d, n in self.booked.items() if AROUND[0] <= (d - day).days <= AROUND[1]]
         return sum(n[1] for n in near) > UNSURE_SHARE * max(1, sum(n[0] for n in near))
 
-    def could_be(self, skus, day: date | None, order: str = "") -> Piece | None:
+    def could_be(self, skus, day: date | None, order: str = "", portal: str = "") -> Piece | None:
         """A piece that may be the return's though nothing proves it: one booked in for its order under another SKU, that no return of
         the order took (a wrong size or design typed in), or one booked with no id, of the return's SKU, that the courier brought on
-        the day the portal delivered it back. It then answers that return only."""
+        the day the portal delivered it back (one with Flipkart's own product number: in the days after it too, and no other portal's
+        return). It then answers that return only."""
         for p in self.by_order.get(order_key(order), ()) if order and day else ():
             if not p.used and p.day is not None and (p.day - day).days >= AROUND[0]:
                 p.used = True
                 return p
         for sku in filter(None, (s.upper() for s in skus)) if day else ():
             for p in [*self.no_id.get(sku, ()), *self.no_id.get(sku.partition("-")[2], ())]:
-                if not p.used and (p.batch == day if p.batch else p.day is not None and 0 <= (p.day - day).days <= grace_days()):
+                if p.used or p.flipkart and portal not in ("", "Flipkart"):
+                    continue
+                came = p.day if p.flipkart or not p.batch else None         # else only the batch's own day counts
+                if p.batch == day or came is not None and 0 <= (came - day).days <= grace_days():
                     p.used = True
                     return p
         return None
@@ -129,9 +136,10 @@ def grace_days() -> int:
 
 
 def clean_awb(value) -> str:
-    """An AWB in capitals; Flipkart writes its own as "RTr:FMPP..."."""
+    """An AWB in capitals; Flipkart writes its own as "RTr:FMPP...". Other text of a label the warehouse scanned ("(30 X 25 X 3) CM",
+    "PREPAID: DO NOT COLLECT CASH") is none: until 29 Dec 2026 it was, so a piece with it was one with an id nobody looked for."""
     text = re.sub(r"^RTr:", "", str(value or "").strip(), flags=re.I).upper()
-    return "" if text in ("-", "NAN", "NONE", "NULL", "0") else text
+    return text if AWB.fullmatch(text) else ""
 
 
 def order_key(value) -> str:
@@ -248,7 +256,7 @@ def without_id(returns: list[Return], reg: Register) -> int:
     n = 0
     ask = [r for r in returns if r.status == OMS_ONLY or r.status in (MISSING, SHORT) and not r.ticket]
     for r in sorted(ask, key=lambda r: (r.status != OMS_ONLY, r.delivered or date.max)):
-        piece = reg.could_be([r.sku, r.ours], r.delivered, r.order)
+        piece = reg.could_be([r.sku, r.ours], r.delivered, r.order, r.portal)
         if piece and r.status == OMS_ONLY:
             r.status, r.missing, r.booked, r.no_id = RECEIVED, 0, piece.day, True
         elif piece:
