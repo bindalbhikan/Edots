@@ -526,8 +526,8 @@ def settled_since(rec: Recon, later: pl.DataFrame) -> int:
 
 def still_out(rec: Recon, orders: pl.DataFrame) -> int:
     """Take off rec the "Packed, never delivered" lines the orders master knows better: it reads the portal's newest orders, settlements and
-    tickets and asks the couriers. How many. orders: ORDER ID, SKU, OUT (still with the courier or lost, no claim paid or accepted). A line it
-    does not have stays. 29 Dec 2026: 5 of 17 had been delivered since, or their claim was accepted or paid."""
+    tickets and asks the couriers. How many. orders: ORDER ID, SKU, OUT (still with the courier or lost, its claim still to raise). A line it
+    does not have stays. 29 Dec 2026: 6 of 17 had been delivered since, or their claim was accepted, paid or rejected."""
     key = ["ORDER ID", "SKU"]
     x = rec.lines.join(orders.group_by(key).agg(pl.col("OUT").any()), on=key, how="left", maintain_order="left")
     back = (pl.col("PROBLEM") == NEVER_CAME) & ~pl.col("OUT").fill_null(True)

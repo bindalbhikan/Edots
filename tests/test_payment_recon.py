@@ -564,19 +564,19 @@ def test_a_myntra_order_packed_long_ago_is_with_the_courier_not_ours_to_dispatch
 
 
 def test_a_packed_order_the_orders_master_knows_better_is_no_claim(tmp_path):
-    """29 Dec 2026: 5 of 17 "raise SPF claim" lines had come since, or their claim was accepted or paid."""
+    """29 Dec 2026: 6 of 17 "raise SPF claim" lines had come since, or their claim was accepted, paid or rejected."""
     from edots.workings.core.xlsx import write_sheets
     way = {"FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "FWD SETTLED AMT": None, "NET SETTLEMENT": None,
            "PICKED UP DATE": datetime(2026, 9, 7)}
-    says = {"out": ("WITH COURIER", ""), "lost": ("LOST WITH COURIER", "REJECTED"), "came": ("DELIVERED", ""), "back": ("RTO RECEIVED", None),
+    says = {"out": ("WITH COURIER", ""), "lost": ("LOST WITH COURIER", "NOT RAISED, LAST DATE NOT KNOWN"), "rejected": ("LOST WITH COURIER", "REJECTED"), "came": ("DELIVERED", ""), "back": ("RTO RECEIVED", None),
             "accepted": ("WITH COURIER", "ACCEPTED, NOT PAID YET"), "claim paid": ("LOST WITH COURIER", "PAID")}
     path = write_sheets(tmp_path / "m.xlsx", [("ORDERS", ["ORDER ID", "SKU", "OUR STATUS", "CLAIM STATUS"],
                                               [[o, "SKU1", *s] for o, s in says.items()])])
     raw = myntra([{**way, "STORE ORDER ID": o, "ORDER LINE ID": o} for o in (*says, "not there")])
     rec = recon.reconcile("MYNTRA", raw, TODAY)
-    assert set(problems(rec).values()) == {recon.NEVER_CAME} and len(problems(rec)) == 7
-    assert recon.still_out(rec, report.with_courier(path)) == 4
-    assert problems(rec) == dict.fromkeys(("out", "lost", "not there"), recon.NEVER_CAME) and rec.lines.height == 7
+    assert set(problems(rec).values()) == {recon.NEVER_CAME} and len(problems(rec)) == 8
+    assert recon.still_out(rec, report.with_courier(path)) == 5
+    assert problems(rec) == dict.fromkeys(("out", "lost", "not there"), recon.NEVER_CAME) and rec.lines.height == 8
 
 
 def test_an_ajio_return_only_the_spf_master_knows_is_no_payment_ticket():

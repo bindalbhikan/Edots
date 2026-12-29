@@ -307,7 +307,8 @@ never stops the report.
   cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP and never picked up, Flipkart no dispatch date); Packed, never delivered
   (29 Dec 2026: Myntra leaves an order Packed that its courier picked up and lost; over 45 days after the pickup, or after the order when the file has
   no pickup day, and no claim paid or accepted: ask the courier, then raise the SPF claim. 12 of 13 orders called "Dispatch or cancel" were such.
-  The orders master, which reads the newest orders and tickets and asks the couriers, has the last word: `recon.still_out`, 5 of the first 17 were none).
+  The orders master, which reads the newest orders and tickets and asks the couriers, has the last word: `recon.still_out`, 6 of the first 17 were none: come since, or
+  their claim paid, accepted or rejected).
   ₹1 tolerance.
 * **In Transit with money** (26 Dec 2026): In Transit is the status on the day the month's order report was saved. Myntra pays a sale only once
   it is delivered, so here such a line with its sale paid is Delivered, and with the money taken back too a Customer Return. Flipkart also paid parcels its courier was bringing
