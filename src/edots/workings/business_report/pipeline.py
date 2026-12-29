@@ -687,6 +687,7 @@ def build_ajio(files: list[dict], master: pl.DataFrame, cats: dict, first: date,
     o, r, p = ajio.read(paths("ORDER")), ajio.read(paths("RETURN")), ajio.read(paths("PAYMENT"))
     if not o.height:
         raise RuntimeError("no AJIO order report in PORTAL REPORTS")
+    r = ajio.with_skus(r, o)
     start = mon(first)
     monthly = ajio.read_monthly(paths("MONTHLY"))
     raw = ajio.raw_data(o, r, p, master, cats, monthly, all_returns=all_returns)

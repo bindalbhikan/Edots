@@ -13,7 +13,9 @@ stay in Drive `SPF/AJIO` (`SPF_MANUAL_DRIVE_FILE_ID`, `SPF_OMS_DRIVE_FILE_ID`).
 1. **Fetch**: the AJIO RTV and credit note reports the 9 AM `reports` batch saved in Drive `AGENT WORK/AJIO/DAILY
    REPORTS` (same windows: `rtv_start`, `cn_start`; nothing asked of AJIO here since 15 Dec 2026, owner; waited for up
    to `REPORTS_WAIT_MINUTES`, 30; days the batch did not save make the run post nothing and are named), the SPF
-   tickets, ERP GRN and dispatch, SRM ledger, the manual register (Drive).
+   tickets, ERP GRN and dispatch, SRM ledger, the manual register (Drive). AJIO sends the returns of its newer listings with an
+   empty SELLER SKU (29 Dec 2026: 29 since 7 Dec): the batch's order reports name them by JioCode (`save_sku_names`,
+   `master_engine.sku_namer`), before any line is compared. When those reports cannot be read the SKU stays empty and the run goes on.
 2. **Build**: the hand-run master script (`master_engine.py`, unchanged). Return received:
    **ERP GRN first** ("Return Received ERP"), **then OMSGuru** for the returns still open (live
    order lookups give a return sheet the script reads), **then the manual register**.

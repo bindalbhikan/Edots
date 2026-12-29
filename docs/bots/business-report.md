@@ -191,7 +191,9 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   `ajio.py` (order report + RTV + SRM ledger: G4 = received, by REFERENCE = Seller Invoice No, shared
   over the invoice's lines by invoice value; IC = reversed, by INVOICE REFERENCE NUMBER = the DOCNO of
   that invoice's G4, on the line of its return by PONO = Delivery Challan No; Net Payout = G4 + IC, other
-  ledger types shown apart; money not reaching an order line is named in the INPUT LOG). Category of Flipkart and AJIO = the article
+  ledger types shown apart; money not reaching an order line is named in the INPUT LOG). A return AJIO sends with an empty SELLER SKU
+  (its newer listings, since 7 Dec 2026) is named by its JioCode from the order reports (`ajio.with_skus`, 29 Dec 2026: without it 25
+  returned pieces stood as Delivered or on their way out). Category of Flipkart and AJIO = the article
   type Myntra lists the same design under; when Myntra's order reports cannot be read, the portal's own product
   description, named in their INPUT LOG ("Category") and on Telegram (`no_category_map`).
 * Telegram: one line per portal (months, qty, net %, return %, RTO %), over the months whose figures are all known (the

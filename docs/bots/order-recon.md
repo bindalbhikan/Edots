@@ -94,6 +94,7 @@ Delhivery, Shadowfax or XpressBees: Ekart's own page then ends at "Pickup From S
   day of the call back or later is that call itself, and the parcel never left us. A pickup dated before it, with no pickup scan at the courier: NOT JUDGED.
 * A piece Flipkart holds (`APPROVAL_HOLD`: the other size of an exchange, until Flipkart releases it) is not to be packed yet, though OMSGuru has it as New past
   its SLA: it is ON TIME, and listed as not packed only from the day Flipkart approves it.
+* An AJIO return with an empty SELLER SKU (its newer listings) is named by its JioCode from the order reports (`business_report.ajio.with_skus`).
 * An AJIO return with Return QTY 0 and neither a status nor a challan was called off: no parcel exists.
 * SUMMARY: PARCELS = steps 2 to 6 + FINISHED + CANCELLED + ON TIME + LATE, STILL MOVING + NOT JUDGED. Step 1 comes from the portal's report and stands beside it.
 

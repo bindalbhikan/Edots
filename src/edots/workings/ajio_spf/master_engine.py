@@ -42,6 +42,7 @@ Input folder
 
 import calendar
 import filecmp
+import json
 import re
 import shutil
 from collections import Counter
@@ -70,6 +71,9 @@ SOURCE_MANUAL = (SHARED / "AJIO RETURN SHEET MANUAL.xlsx", Path("AJIO RETURN SHE
 MANUAL_SHEET_DIR = Path("input") / "Manual Sheet"
 OMS_FILENAME_HINT = "OMS GURU"
 MANUAL_FILENAME_HINT = "MANUAL"
+# {JioCode: Seller SKU} of AJIO's order reports, written by the bot (pipeline.save_sku_names): AJIO sends the returns
+# of its newer listings with an empty SELLER SKU (29 Dec 2026).
+SKU_NAMES = MANUAL_SHEET_DIR / "SKU OF JIOCODE.json"
 
 BACKUP_DIR = Path("tmp/spreadsheets/backup")
 
@@ -1462,6 +1466,20 @@ def parcel_of(row, column_of):
     return (awb, sku), (created, progress_of(row, column_of)[0])
 
 
+def sku_namer(column_of):
+    """name(row): an empty SELLER SKU is filled in by the row's JioCode (SKU_NAMES). It is part of what tells one
+    return line from another, so it is filled before any row is compared. True when the row has a SKU now."""
+    names = json.loads(SKU_NAMES.read_text(encoding="utf-8")) if SKU_NAMES.exists() else {}
+    sku, jio = column_of["SELLER SKU"], column_of.get("JioCode")
+
+    def name(row):
+        if not text(row[sku]) and jio is not None and text(row[jio]) in names:
+            row[sku] = names[text(row[jio])]
+        return bool(text(row[sku]))
+
+    return name
+
+
 def ingest_input(headers, rows):
     """Fold every report waiting in input/ into the master rows.
 
@@ -1483,13 +1501,17 @@ def ingest_input(headers, rows):
 
     Returns (added, updated, unchanged, older than master, superseded, files).
     """
+    column_of = {header: position for position, header in enumerate(headers)}
+    name_sku = sku_namer(column_of)
+    unnamed = sum(not name_sku(row) for row in rows)
+    if unnamed:
+        print(f"  {unnamed} return line(s) of the master have no SELLER SKU, and no order report names their JioCode")
     files = input_files()
     if not files:
         return 0, 0, 0, 0, 0, 0, []
     # Oldest export first, so on a tie the newest file's line is the one kept.
     files.sort(key=lambda path: path.stat().st_mtime)
 
-    column_of = {header: position for position, header in enumerate(headers)}
     activity_key = make_activity_key(column_of)
     seen = {}
     parcels = {}
@@ -1543,6 +1565,7 @@ def ingest_input(headers, rows):
                 if target in date_targets:
                     value = parse_date(value) or value
                 fresh[target] = value
+            name_sku(fresh)
 
             when = parse_date(fresh[column_of["Return Created Date"]])
             if when is not None:

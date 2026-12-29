@@ -89,7 +89,7 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
     check is no return: the customer keeps the piece. Delivered back: the SPF bot's rule (`claims.delivered_on`), since the courier's
     column stays on "Return Intransit" for most returns AJIO calls delivered and dates."""
     from ..ajio_spf.claims import DELIVERED_STATUSES
-    from ..business_report.ajio import without_called_off
+    from ..business_report.ajio import with_skus, without_called_off
     status = _text("Status")
     d = orders.select(
         pl.lit("AJIO").alias("PORTAL"), pl.lit("").alias("ACCOUNT"), pclean_id(_text("FWD Seller Order NO")).alias("ORDER"),
@@ -101,7 +101,7 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
         (status.str.to_lowercase() == "delivered").alias("p_delivered"), pcol(orders, "FWD Carrier").alias("COURIER"),
         pl.lit(None).alias("p_order_qty"), pl.lit(None).alias("p_hold"))
     keys = ["PORTAL ORDER ID", "SKU"]
-    rtv = None if rtv is None else without_called_off(rtv)
+    rtv = None if rtv is None else without_called_off(with_skus(rtv, orders))
     if rtv is None or not rtv.height:
         back = pl.DataFrame(schema={"PORTAL ORDER ID": pl.Utf8, "SKU": pl.Utf8, "p_return_day": pl.Date, "p_return_awb": pl.Utf8,
                                     "p_return_courier": pl.Utf8, "p_back": pl.Boolean})

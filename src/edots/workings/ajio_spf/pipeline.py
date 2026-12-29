@@ -23,6 +23,7 @@ import argparse
 import contextlib
 import importlib
 import io
+import json
 import logging
 import os
 import shutil
@@ -174,6 +175,22 @@ def saved_reports(kind: str, first: date, last: date, dest: Path, name) -> None:
         raise RuntimeError(f"the 9 AM reports batch has no AJIO {kind} report for {daily_reports.missing_text(got.missing)}")
 
 
+def save_sku_names(today: date, dest: Path) -> None:
+    """{JioCode: Seller SKU} of the batch's AJIO order reports into dest, for the returns AJIO sends without a SKU (master_engine.sku_namer).
+    Without the reports those returns keep an empty SKU and the run goes on: the engine says how many."""
+    from ..business_report import ajio
+    from ..core import daily_reports
+    try:
+        got = daily_reports.read("AJIO", "orders", today - timedelta(days=daily_reports.BATCH_DAYS), today, dest.parent / ".orders")
+        names = dict(ajio.jio_skus(ajio.read([f.path for f in got.files if f.path.stat().st_size])).iter_rows())
+        dest.write_text(json.dumps(names), encoding="utf-8")
+        log.info("AJIO: %d JioCodes named by the order reports", len(names))
+    except Exception:  # noqa: BLE001 - only the names of a few returns are missing
+        log.exception("AJIO order reports not read: a return without a SKU stays without one")
+    finally:
+        shutil.rmtree(dest.parent / ".orders", ignore_errors=True)
+
+
 def spf_ticket_details(client, listed: list[dict]) -> tuple[list[dict], str | None]:
     """The details of the SPF tickets listed, and the source error naming those not read (None when all were):
     a ticket left out would make its return look ticket-free, so the run names it and posts nothing."""
@@ -212,6 +229,7 @@ def fetch_all(today: date, ctx: dict) -> None:
         # the returns and credit note reports: downloaded by the 9 AM reports batch, only read here
         start = rtv_start(today)
         saved_reports("returns", start, today, inp, lambda a, b: f"{a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx")
+        save_sku_names(today, lookups / master_engine.SKU_NAMES.name)
         cn_from = cn_start(today, oldest_open())
         saved_reports("credit notes", cn_from, today, inp, lambda a, b: f"CreditNoteReports {a:%Y-%m-%d} to {b:%Y-%m-%d}.xlsx")
         log.info("AJIO: returns report from %s, credit note report from %s (9 AM reports batch)", start, cn_from)

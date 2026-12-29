@@ -260,6 +260,29 @@ def _text(c: str) -> "pl.Expr":
     return pl.when(t != "").then(t)
 
 
+def jio_skus(orders) -> "pl.DataFrame":
+    """JioCode (`_jio`) -> the Seller SKU (`_named`) the order lines sell under it. A JioCode is one size of one listing; one that stands
+    under two SKUs names neither."""
+    pl = _pl()
+    o = _frame(orders)
+    if not {"JioCode", "Seller SKU"} <= set(o.columns):
+        return pl.DataFrame(schema={"_jio": pl.Utf8, "_named": pl.Utf8})
+    return (o.select(_jio=pclean_id(_text("JioCode")), _named=_text("Seller SKU")).drop_nulls().unique(maintain_order=True)
+             .filter(pl.len().over("_jio") == 1))
+
+
+def with_skus(rtv, orders) -> "pl.DataFrame":
+    """The RTV lines, an empty SELLER SKU filled by the line's JioCode from the order lines. AJIO sends the returns of its newer listings
+    without a SKU (29 Dec 2026: 29 returns since 7 Dec), and a return with none meets no order line: 25 of those orders stood as Delivered."""
+    pl = _pl()
+    r = _frame(rtv)
+    if not r.height or not {"JioCode", "SELLER SKU"} <= set(r.columns):
+        return r
+    return (r.with_columns(_jio=pclean_id(_text("JioCode"))).join(jio_skus(orders), on="_jio", how="left", maintain_order="left")
+             .with_columns(pl.when(_text("SELLER SKU").is_null()).then("_named").otherwise("SELLER SKU").alias("SELLER SKU"))
+             .drop("_jio", "_named"))
+
+
 def without_called_off(r: "pl.DataFrame") -> "pl.DataFrame":
     """The RTV lines without the older copies of a return called off since: its newest copy has Return QTY 0 and no Return Status, an
     older file still 1 (audit, 25 Dec 2026). A 0 with a status is a return that did come: its copies stay."""
