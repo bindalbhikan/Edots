@@ -124,10 +124,11 @@ def test_tier_and_rating_falls():
     line = lambda day, m, v, better: dict(zip(st.STANDING_COLS, (day, "FLIPKART", "", m, v, better)))  # noqa: E731
     got = {s["measure"]: s for s in st.compare([line(date(2026, 12, 10), "Seller tier", "gold", "tier"), line(TODAY, "Seller tier", "silver", "tier"),
                                                 line(date(2026, 12, 10), "Returns", "12", "low"), line(TODAY, "Returns", "11", "low"),
-                                                line(date(2026, 12, 10), "Breaches: tier", "null", "tier"), line(TODAY, "Breaches: tier", "null", "tier"),
+                                                line(date(2026, 12, 10), "Breaches: tier", "null", "tier"), line(TODAY, "Breaches: tier", None, "tier"),
+                                                line(date(2026, 12, 10), "Fines", "0", "low"), line(TODAY, "Fines", 0, "low"),
                                                 line(TODAY, "New", "1", "low")], TODAY)}
     assert got["Seller tier"]["worse"] and not got["Returns"]["worse"] and got["New"]["before"] is None
-    assert "Breaches: tier" not in got                 # the word "null" is no tier
+    assert "Breaches: tier" not in got and got["Fines"]["value"] == 0                 # the word "null" is no tier, 0 is a value
     rows = st.ratings([], "MAIN", {"1": {"average": 4.2, "ratings": 40}, "2": {"average": 4, "ratings": 3}}, date(2026, 12, 10))
     rows = st.ratings(rows, "MAIN", {"1": {"average": 3.9, "ratings": 44}, "2": {"average": 1, "ratings": 4}}, TODAY)
     assert [r["STYLE ID"] for r in st.drops(rows, TODAY)] == ["1"]
