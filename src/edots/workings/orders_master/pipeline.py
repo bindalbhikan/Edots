@@ -153,7 +153,7 @@ def holes(notes: list[str]) -> dict[str, str]:
 
 def kept(folder, name: str, notes: list[str], today: date, work: Path) -> list[str]:
     """The notes on what this run could not read and the file on Drive has: that file stays, for KEEP_DAYS. On 29 Dec 2026 a run in which
-    Myntra gave no report for MAIN wrote its file, without MAIN's 5,710 orders of December, over the full one of half an hour before."""
+    Myntra gave no report for MAIN wrote its file, without MAIN's orders of December, over the full one of half an hour before."""
     if not (missing := holes(notes)) or name not in folder.children():
         return []
     about = read_excel_text(folder.download(name, work / "on_drive" / name), "NOTES").select("ABOUT", "NOTE").rows()
