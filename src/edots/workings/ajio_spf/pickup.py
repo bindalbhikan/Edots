@@ -14,7 +14,8 @@ where the courier has nothing, AJIO's own 3PL Delivery Status decides.
 
 Speed (13 Dec 2026: this check took 57 of the run's 74 minutes, growing every day): an AWB whose answer cannot
 change any more is not tracked again, and its master cells stay as they are (`plan`):
-  - a return AWB the courier settled (`settled`: cancelled, or picked up and delivered / RTO),
+  - a return AWB the courier settled (`settled`: picked up and delivered / RTO, or cancelled when the return is older than
+    NOT_FOUND_AFTER_DAYS and AJIO took no money back: else the pickup is often made again, on the same AWB too, 29 Dec 2026),
   - a forward AWB the courier marked delivered, returned to origin or cancelled (`fwd_final`),
   - a forward AWB the courier did not know, and a return AWB of a return older than NOT_FOUND_AFTER_DAYS (60) it
     did not know: tried again once a week (each AWB on its own weekday, `weekly`), not every day. A skipped
@@ -40,7 +41,7 @@ from . import claims, master_engine
 
 log = logging.getLogger(__name__)
 
-COLUMNS = ("COURIER PICKUP", "PICKUP DATE", "COURIER STATUS", "COURIER UPDATED")
+COLUMNS = master_engine.COURIER_WORD
 FWD_COLUMNS = ("FWD COURIER STATUS", "FWD COURIER UPDATED")
 PICKED = "PICKED UP"
 NOT_PICKED = "NOT PICKED UP"
@@ -125,8 +126,10 @@ def as_date(value: str):
         return None
 
 
-def settled(row: dict) -> bool:
-    return (claims.txt(row.get("COURIER PICKUP")) == CANCELLED
+def settled(row: dict, today: date) -> bool:
+    created = claims.as_date(row.get("Return Created Date"))
+    return ((claims.txt(row.get("COURIER PICKUP")) == CANCELLED and not claims.comes_back(row)
+             and (created is None or (today - created).days > NOT_FOUND_AFTER_DAYS))
             or (claims.txt(row.get("COURIER PICKUP")) == PICKED and bool(FINAL.search(status := claims.txt(row.get("COURIER STATUS"))))
                 and not CALL_BACK.search(status)))          # an order to bring it back settles nothing: looked at again
 
@@ -161,7 +164,7 @@ def plan(rows: list[dict], today: date) -> tuple[list[Job], set[str], dict[str, 
         awb = claims.txt(r.get("Return AWB No"))
         if not awb or awb in seen:
             continue
-        if settled(r):
+        if settled(r, today):
             skipped["return settled"] += 1
         elif old_not_found(r, today) and not weekly(awb, today):
             skipped["return not found (weekly)"] += 1

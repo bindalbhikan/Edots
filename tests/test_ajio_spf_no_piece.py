@@ -39,6 +39,8 @@ def test_the_master_says_the_same():
 def test_a_return_whose_pickup_was_cancelled_or_that_never_left_is_not_on_its_way():
     kind = lambda **row: e.computed_values(_row(row.pop("qty", 1), **row).get, TODAY)["CLAIM TYPE"]  # noqa: E731
     assert kind(**{"COURIER PICKUP": "PICKUP CANCELLED"}) == kind(qty=0) == "RETURN CANCELLED" and kind() == "RETURN IN TRANSIT"
+    took = {"COURIER PICKUP": "PICKUP CANCELLED", "3PL Delivery Status": "Pickup Cancelled", "IC REVERSE": 417.63}
+    assert kind(**took) == "RETURN IN TRANSIT" and kind(**{**took, "IC REVERSE": 0}) == "RETURN CANCELLED"        # taken back: a new pickup follows
     back = {"Return Delivered Date": date(2026, 12, 1)}
     assert kind(**back) == kind(**back, **{"COURIER PICKUP": "PICKUP CANCELLED"}) == "RETURN NOT RECEIVED"       # AJIO took the money: it is owed
     never = {"Return Type": "RTO", "COURIER PICKUP": "NOT PICKED UP"}
@@ -49,6 +51,7 @@ def test_a_return_whose_pickup_was_cancelled_or_that_never_left_is_not_on_its_wa
                                           "G4 PAYMENT", "IC REVERSE", "COURIER PICKUP", "AGE (DAYS)", "FINAL RETURN STATUS"])}
     formula = e.computed_formulas(column, 5)["CLAIM TYPE"]
     assert 'IF(AND(I5="RTO",N5="NOT PICKED UP"),"RETURN CANCELLED"' in formula and 'N5="PICKUP CANCELLED"' in formula
+    assert 'AND(OR(ISNUMBER(SEARCH("CANCEL",D5)),N5="PICKUP CANCELLED"),NOT(IFERROR(N(M5)<>0,FALSE)))' in formula
     assert formula.count("(") == formula.count(")")
 
 

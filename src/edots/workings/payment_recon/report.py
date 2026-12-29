@@ -130,11 +130,11 @@ def ajio_master_rows(path: Path) -> Iterator[tuple[str, dict]]:
 
 def ajio_result(r: dict) -> str:
     """The AJIO SPF master's return result of a row, by the SPF bot's own rules (ajio_spf.claims): "Return Received"
-    (is_received), "Not Picked Up" (the courier never picked it up from the customer, or the pickup was cancelled: nothing for
-    AJIO to pay), "Claim Raised" (not back, and the SPF bot or the team already raised its ticket: no new claim to raise) or ""
+    (is_received), "Not Picked Up" (the courier never picked it up from the customer, or the pickup was cancelled, and AJIO took no money
+    back: nothing for it to pay), "Claim Raised" (not back, and the SPF bot or the team already raised its ticket: no new claim to raise) or ""
     (on its way or lost: not back, no ticket)."""
-    from ..ajio_spf.claims import has_ticket, is_cancelled, is_received, not_picked
-    return ("Return Received" if is_received(r) else "Not Picked Up" if not_picked(r) or is_cancelled(r)
+    from ..ajio_spf.claims import comes_back, has_ticket, is_cancelled, is_received, not_picked
+    return ("Return Received" if is_received(r) else "Not Picked Up" if (not_picked(r) or is_cancelled(r)) and not comes_back(r)
             else "Claim Raised" if has_ticket(r) else "")
 
 

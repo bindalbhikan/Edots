@@ -144,6 +144,10 @@ NUMERIC_HEADERS = (
     "EAN",
 )
 BLANK_ON_IMPORT = ("OMSGURU STATUS", "OMS RECEIVED DATE", "MANUAL RETURN STATUS")
+# what the courier said of the row's Return AWB No (pickup.COLUMNS): of no other AWB, so cleared when AJIO gives the return a new one
+# (29 Dec 2026: 18 parcels under way stood as RETURN CANCELLED by the word on an earlier, cancelled pickup)
+RETURN_AWB_HEADER = "Return AWB No"
+COURIER_WORD = ("COURIER PICKUP", "PICKUP DATE", "COURIER STATUS", "COURIER UPDATED")
 
 # the returns delivered to us or received; the ones not delivered (in transit or cancelled) are on TRANSIT_SHEET.
 # Masters before 31 Oct 2026 called it "Sheet1" (LEGACY_SHEET): still read.
@@ -657,8 +661,9 @@ def computed_formulas(column_of, row):
     # the courier never took it from the customer (COURIER PICKUP, pickup.py): nothing to claim
     pickup = letter("COURIER PICKUP") if "COURIER PICKUP" in column_of else None
     no_pickup = ("OR(" + ",".join(f'{pickup}{row}="{v}"' for v in NO_PICKUP) + ")") if pickup else "FALSE"
-    # the courier's word that the pickup was cancelled, though AJIO's own status still says on its way: no parcel comes (claims.where)
-    called_off = f'{pickup}{row}="PICKUP CANCELLED"' if pickup else "FALSE"
+    # AJIO or the courier cancelled the pickup, whatever AJIO's own status says: no parcel comes, unless AJIO took the money back (claims.comes_back)
+    cancelled = f'ISNUMBER(SEARCH("CANCEL",{carrier_status}{row}))' + (f',{pickup}{row}="PICKUP CANCELLED"' if pickup else "")
+    called_off = f'AND(OR({cancelled}),NOT({reversed_}))'
     # an RTO the courier never took from us: no parcel left, so none was delivered back (claims.never_left)
     kind = letter("Return Type") if "Return Type" in column_of else None
     never_left = f'AND({kind}{row}="RTO",{pickup}{row}="NOT PICKED UP")' if pickup and kind else "FALSE"
@@ -695,7 +700,7 @@ def computed_formulas(column_of, row):
         "CLAIM TYPE": (
             f'=IF({final}{row}="{RECEIVED}","",'
             f'IF({never_left},"RETURN CANCELLED",IF({is_delivered},"RETURN NOT RECEIVED",'
-            f'IF(OR(ISNUMBER(SEARCH("CANCEL",{carrier_status}{row})),{called_off},{no_piece}),'
+            f'IF(OR({called_off},{no_piece}),'
             f'"RETURN CANCELLED","RETURN IN TRANSIT"))))'
         ),
         # Cancelled/partial return received still means the parcel came back.
@@ -763,7 +768,7 @@ def computed_values(get, today=None):
         claim_type = "RETURN CANCELLED"
     elif is_delivered:
         claim_type = "RETURN NOT RECEIVED"
-    elif "CANCEL" in carrier.upper() or pickup == "PICKUP CANCELLED" or no_piece:
+    elif no_piece or (("CANCEL" in carrier.upper() or pickup == "PICKUP CANCELLED") and number("IC REVERSE") == 0):
         claim_type = "RETURN CANCELLED"
     else:
         claim_type = "RETURN IN TRANSIT"
@@ -1502,6 +1507,14 @@ def ingest_input(headers, rows):
             if column is not None:
                 row[column] = None
 
+    def put(row, target, value):
+        """Write a report cell; a new return AWB leaves nothing of what the courier said of the old one."""
+        if target == column_of.get(RETURN_AWB_HEADER) and text(value) != text(row[target]):
+            for header in COURIER_WORD:
+                if header in column_of:
+                    row[column_of[header]] = None
+        row[target] = value
+
     # Pass 1: the best line per activity across every file in input/.
     candidates = {}
     for path in files:
@@ -1577,7 +1590,7 @@ def ingest_input(headers, rows):
             for target in targets:
                 if target in gaps and fresh[target] in (None, ""):
                     continue
-                current[target] = fresh[target]
+                put(current, target, fresh[target])
             stamp_row(current, stamp)
             replaced += 1
             continue
@@ -1594,7 +1607,7 @@ def ingest_input(headers, rows):
             unchanged += 1
             continue
         for target in changes:
-            current[target] = fresh[target]
+            put(current, target, fresh[target])
         # The OMS, register and GRN columns are left alone: a parcel that has
         # been received stays received however the report's status moves on.
         updated += 1

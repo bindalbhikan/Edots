@@ -150,6 +150,12 @@ def never_left(row: dict) -> bool:
     return txt(row.get("Return Type")).upper() == "RTO" and txt(row.get("COURIER PICKUP")).upper() == "NOT PICKED UP"
 
 
+def comes_back(row: dict) -> bool:
+    """AJIO took the money of the return back (IC): it is real, and a pickup that was cancelled is made again, mostly with a new AWB. 29 Dec 2026:
+    of 219 such returns with a cancelled pickup 189 had come back and 28 were of the last three weeks; without an IC 5 of 122 ever came."""
+    return bool(amount(row.get("IC REVERSE"))) and not never_left(row)
+
+
 NOT_HERE, ON_WAY, SETTLED, CALLED_OFF = "not_here", "on_way", "settled", "called_off"
 
 
@@ -157,7 +163,8 @@ def where(row: dict) -> str:
     """Where a return that the warehouse has not received stands. Only the first two are open.
     NOT_HERE    AJIO says it was delivered to us (the RETURN DELIVERED sheet): the ones to claim
     SETTLED     AJIO paid the sale and took nothing back (the master's "Payment Done"): the return never happened
-    CALLED_OFF  the return or its pickup was cancelled, or the courier never took the order from us (never_left): no parcel comes
+    CALLED_OFF  the return or its pickup was cancelled and AJIO took no money back (comes_back), or the courier never took the order from us
+                (never_left): no parcel comes
     ON_WAY      every other one"""
     if never_left(row):
         return CALLED_OFF
@@ -165,6 +172,8 @@ def where(row: dict) -> str:
         return NOT_HERE
     if amount(row.get("G4 PAYMENT")) and not amount(row.get("IC REVERSE")):
         return SETTLED
+    if comes_back(row):
+        return ON_WAY
     if is_cancelled(row) or no_piece(row) or txt(row.get("COURIER PICKUP")) == "PICKUP CANCELLED":
         return CALLED_OFF
     return ON_WAY

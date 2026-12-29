@@ -37,12 +37,16 @@ The values saved with the formulas (what a phone or a Drive preview shows) are w
 
 **What counts as open** (25 Dec 2026, `claims.where`; dashboard and Telegram): a return not received is one of four. *Delivered
 per AJIO, not with us* (the RETURN DELIVERED sheet; the same pieces as `return-recon`'s AJIO list) and *on its way* are open.
-*Settled* (AJIO paid the sale and took nothing back, "Payment Done") and *called off* (the return or its pickup was cancelled)
+*Settled* (AJIO paid the sale and took nothing back, "Payment Done") and *called off* (the return or its pickup was cancelled and AJIO took no money back)
 are not: no parcel comes. Until then all four were shown as "returns still open", about a third too many.
 Since 29 Dec 2026 an RTO the courier never took from us (Return Type RTO, COURIER PICKUP "NOT PICKED UP", `claims.never_left`) is *called off* too, whatever
 AJIO's return status says: no parcel left, so none was delivered back (3 stood as delivered and not received, 2 as on their way). CLAIM TYPE and the SUMMARY
 follow the same rule: a cancelled pickup, no piece or never left = RETURN CANCELLED. Until then SUMMARY counted 49 returns with a cancelled pickup or no
 piece as IN TRANSIT (413, the dashboard 364). A return AJIO calls delivered though its courier cancelled the pickup stays NOT RECEIVED: AJIO took the money.
+**The money taken back decides over a cancelled pickup** (29 Dec 2026, `claims.comes_back`): AJIO books the IC only for a return that happens, and a
+cancelled pickup is made again, with a new AWB or the same one. Of 219 returns with a cancelled pickup and an IC 189 had come back and 28 were of the last
+three weeks (the couriers had 18 of those moving); without an IC 5 of 122 ever came. So such a return is *on its way* / RETURN IN TRANSIT (28 stood as
+RETURN CANCELLED), and the payment reconciliation and the orders master no longer call it "Not Picked Up".
 
 **Master sheets** (owner, 9 Dec 2026): RETURN DELIVERED, RETURN IN TRANSIT, SUMMARY only; no CLAIM TAT. The bot's own
 INPUT LOG (every report read; the next run's returns report starts where it ends) and SPF BOT LOG (every ticket and
@@ -71,12 +75,16 @@ claims only the items still without one (result `created n, failed m: ...`).
 
 **Courier pickup check speed** (13 Dec 2026: the check took 57 of the run's 74 minutes, 36 of 51 on 1 Dec, and grew
 with every open return; `pickup.plan`): an AWB whose courier answer cannot change any more is not tracked again and its
-master cells stay as they are. Left out: a return AWB the courier settled (cancelled, or picked up and delivered / RTO);
+master cells stay as they are. Left out: a return AWB the courier settled (picked up and delivered / RTO, or cancelled when the
+return is older than 60 days and AJIO took no money back; until 29 Dec 2026 every cancelled one, so a later pickup was never seen);
 a forward AWB marked delivered, returned to origin or cancelled; a forward AWB the courier did not know, and the return
 AWB of a return older than 60 days it did not know, are tried again once a week (each AWB on its own weekday). Such a
 return still gets COURIER PICKUP from AJIO's 3PL Delivery Status, as a fresh "not found" would. On the 13 Dec master
 this tracks about 560 AWBs a day instead of 1,210, with the same COURIER PICKUP on every row. The log names the AWBs
 left out by reason and the seconds each courier took (`track_all(timings=)`).
+
+**The courier's word belongs to its AWB** (29 Dec 2026): when AJIO's report gives a return a new Return AWB No, or a later return takes the row over, the
+COURIER PICKUP / PICKUP DATE / COURIER STATUS / COURIER UPDATED of the old AWB are cleared and the new one is tracked (`master_engine.COURIER_WORD`).
 
 **An order to bring a parcel back is no pickup** (27 Dec 2026): Blue Dart's "Shipper Instructed To Rto The Shipment" is AJIO's order, no movement. A return whose
 scans all come before a pickup (`pickup.never_moved`) is NOT PICKED UP with no PICKUP DATE, though the courier calls it RTO, so it gets no ticket and no

@@ -1,10 +1,11 @@
 """AJIO SPF courier pickup check: AWBs whose answer cannot change are not tracked every day (13 Dec 2026: the check
 took 57 of the run's 74 minutes and grew with every open return), and the master still reads the same."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from openpyxl import Workbook, load_workbook
 
 from edots.workings.ajio_spf import claims, pickup
+from edots.workings.ajio_spf import master_engine as engine
 from edots.workings.awb_tracker import Job, models as m
 from edots.workings.awb_tracker.registry import CourierRegistry
 from edots.workings.awb_tracker.runner import track_all
@@ -59,6 +60,41 @@ def test_plan_leaves_out_settled_and_final_awbs_and_retries_not_found_weekly():
     assert [j.awb for j in jobs] == ["R2", "F2"]                     # its weekly day: tried again
     jobs, stale, _ = pickup.plan(rows[2:3], day_for("R3", tried=True))
     assert [j.awb for j in jobs] == ["R3"] and not stale
+
+
+def test_a_cancelled_pickup_is_asked_again_while_the_return_is_young():
+    """29 Dec 2026: 18 parcels under way stood as RETURN CANCELLED by the word on an earlier pickup."""
+    rows = [row("RT1", TODAY - timedelta(days=10), "R1", pickup_="PICKUP CANCELLED", status="RPCancel"),
+            row("RT2", TODAY - timedelta(days=90), "R2", pickup_="PICKUP CANCELLED", status="RPCancel"),
+            {**row("RT3", TODAY - timedelta(days=90), "R3", pickup_="PICKUP CANCELLED", status="RPCancel"), "IC REVERSE": 400}]     # its money is taken
+    jobs, _, skipped = pickup.plan(rows, TODAY)
+    assert [j.awb for j in jobs] == ["R1", "R3"] and skipped["return settled"] == 1
+
+
+def test_a_new_return_awb_drops_the_couriers_word_on_the_old_one(tmp_path, monkeypatch):
+    heads = list(dict.fromkeys([*engine.REQUIRED_HEADERS, "Return Status", "Return AWB No", "SELLER SKU", "FWD B2B INVOICE No", "FWD AWB", "Return Delivered Date",
+                                engine.IMPORTED_HEADER, engine.SUMMARY_ACCOUNT_HEADER, *pickup.COLUMNS, *HEAD]))
+    report_heads = ["RETURN ORDER NUMBER", "FWD B2B INVOICE No", "SELLER SKU", "Return Created Date", "Return Status", "Return AWB No", "FWD AWB", "POB ID"]
+
+    def master(rt, invoice, awb, fwd):
+        r = dict.fromkeys(heads)
+        r.update({"RETURN ORDER NUMBER": rt, "FWD B2B INVOICE No": invoice, "SELLER SKU": "S", "Return Created Date": date(2026, 12, 8), "FWD AWB": fwd,
+                  "Return Status": "RETURN_CREATED", "Return AWB No": awb, "COURIER PICKUP": "PICKUP CANCELLED", "COURIER STATUS": "RPCancel"})
+        return [r[h] for h in heads]
+
+    rows = [master("RT1", "I1", "OLD1", "F1"), master("RT2", "I2", "OLD2", "F2"), master("RT3", "I3", "SAME", "F3")]
+    wb = Workbook()
+    wb.worksheets[0].append(report_heads)
+    for line in (["RT1", "I1", "S", datetime(2026, 12, 8), "RETURN_CREATED", "NEW1", "F1", "P"],        # the same return, a new pickup
+                 ["RT9", "I2", "S", datetime(2026, 12, 12), "RETURN_CREATED", "NEW2", "F2", "P"],       # a later return of the same piece
+                 ["RT3", "I3", "S", datetime(2026, 12, 8), "RETURN_DELIVERED", "SAME", "F3", "P"]):
+        wb.worksheets[0].append(line)
+    wb.save(tmp_path / "r.xlsx")
+    monkeypatch.setattr(engine, "input_files", lambda: [tmp_path / "r.xlsx"])
+    engine.ingest_input(heads, rows)
+    at = {h: i for i, h in enumerate(heads)}
+    assert [(r[at["Return AWB No"]], r[at["COURIER PICKUP"]], r[at["COURIER STATUS"]]) for r in rows] == [
+        ("NEW1", None, None), ("NEW2", None, None), ("SAME", "PICKUP CANCELLED", "RPCancel")]
 
 
 def test_check_writes_tracked_rows_keeps_skipped_ones_and_refreshes_stale_from_ajio(tmp_path, monkeypatch):
@@ -140,8 +176,8 @@ def test_an_order_to_bring_a_parcel_back_is_no_pickup():
     assert pickup.verdict(picked) == pickup.PICKED and pickup.pickup_date(picked) == date(2026, 10, 4)
 
     # a row written as picked up before this rule is asked again, one that is really back is not
-    assert not pickup.settled(row("RT1", TODAY, "B1", pickup_="PICKED UP", status=ordered[1]))
-    assert pickup.settled(row("RT1", TODAY, "B1", pickup_="PICKED UP", status="RTO Delivered"))
+    assert not pickup.settled(row("RT1", TODAY, "B1", pickup_="PICKED UP", status=ordered[1]), TODAY)
+    assert pickup.settled(row("RT1", TODAY, "B1", pickup_="PICKED UP", status="RTO Delivered"), TODAY)
 
 
 def test_no_ticket_for_a_return_the_courier_never_took():

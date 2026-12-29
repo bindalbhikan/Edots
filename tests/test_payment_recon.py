@@ -210,16 +210,17 @@ def test_ajio_debited_return_not_back_by_the_spf_master():
 
 def test_ajio_spf_master_return_results(tmp_path):
     from edots.workings.core.xlsx import write_sheets
-    head = ["Cust Order No", "SELLER SKU", "OMSGURU STATUS", "MANUAL RETURN STATUS", "COURIER PICKUP", "3PL Delivery Status"]
+    head = ["Cust Order No", "SELLER SKU", "OMSGURU STATUS", "MANUAL RETURN STATUS", "COURIER PICKUP", "3PL Delivery Status", "IC REVERSE"]
     path = write_sheets(tmp_path / "a.xlsx", {
-        "RETURN DELIVERED": (head, [["A1", "S1", "Return Received POD", None, None, "RETURN DELIVERED"],
-                                    ["A2", "S2", "", "", None, "RETURN DELIVERED"]]),
-        "RETURN IN TRANSIT": (head, [["A3", "S3", "", "", "NOT PICKED UP", ""],
-                                     ["A4", "S4", "", "", None, "PICKUP CANCELLED"],
-                                     ["A5", "S5", "", "Return Received", None, ""]]),
+        "RETURN DELIVERED": (head, [["A1", "S1", "Return Received POD", None, None, "RETURN DELIVERED", 400],
+                                    ["A2", "S2", "", "", None, "RETURN DELIVERED", 400]]),
+        "RETURN IN TRANSIT": (head, [["A3", "S3", "", "", "NOT PICKED UP", "", None],
+                                     ["A4", "S4", "", "", None, "PICKUP CANCELLED", None],
+                                     ["A5", "S5", "", "Return Received", None, "", None],
+                                     ["A6", "S6", "", "", "PICKUP CANCELLED", "PICKUP CANCELLED", 400]]),       # the money is taken: a piece is due
         "SUMMARY": (["ACCOUNT"], [["X"]])})
     assert report.ajio_back_of(path) == {"A1|S1": "Return Received", "A2|S2": "", "A3|S3": "Not Picked Up",
-                                         "A4|S4": "Not Picked Up", "A5|S5": "Return Received"}
+                                         "A4|S4": "Not Picked Up", "A5|S5": "Return Received", "A6|S6": ""}
 
 
 def _ajio(rows):
