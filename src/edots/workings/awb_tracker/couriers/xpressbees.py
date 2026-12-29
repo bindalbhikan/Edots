@@ -4,6 +4,10 @@ The site issues a SHA-256 ALTCHA challenge: find the integer ``n`` where
 ``sha256(salt + n)`` equals the published digest, then send the solution
 back base64-encoded. It costs a few milliseconds in Python, so no browser
 is needed.
+
+A number XpressBees does not carry: the POST answers 400 "Invalid AWB No.", while the GET asks a second system, which gives nothing or, about
+1 time in 12, some other parcel's scans, another one each time (29 Dec 2026). That system's answers have an `orderType`, those of XpressBees'
+own parcels do not: with one, and no summary row of this very AWB, the scans are not this parcel's. The POST does not work from GitHub's runner.
 """
 from __future__ import annotations
 
@@ -71,11 +75,12 @@ class XpressBees(BaseCourier):
             if post.status_code == 200:
                 body = post.json()
                 rows = body.get("domestic") or body.get("international") or []
-                if rows:
-                    summary = rows[0]
-            elif post.status_code == 400:
-                res.status = NOT_FOUND
-                res.error = (post.json() or {}).get("message", "invalid AWB")
+                summary = next((r for r in rows if awb in map(str, r.values())), {})
+            elif post.status_code == 400 and "invalid awb" in (said := str((post.json() or {}).get("message"))).lower():
+                res.status, res.error = NOT_FOUND, said
+                return res
+            else:
+                res.error = f"summary step: HTTP {post.status_code}"
         except Exception as exc:
             res.error = f"summary step: {exc}"
 
@@ -88,11 +93,10 @@ class XpressBees(BaseCourier):
         payload = resp.json()
         res.raw = {"summary": summary, "detail": payload}
         scans = payload.get("data") or []
-        if not scans and not summary:
+        if not summary and ("orderType" in payload or not scans):
             res.status = NOT_FOUND
-            res.error = res.error or "no tracking data"
+            res.error = "another parcel's scans" if scans else res.error or "no tracking data"
             return res
-
         res.ok = True
         res.origin = summary.get("origin") or ""
         res.destination = summary.get("destination") or ""

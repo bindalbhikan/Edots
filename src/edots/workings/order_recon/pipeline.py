@@ -77,7 +77,9 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
     x, lost = steps.match(oms, parcels)
     # OMSGuru is read a day earlier than the portals, so that a line at midnight of the first day has its partner
     x = x.filter(pl.col("DAY") >= first)
-    x = pl.concat([x, steps.older_parcels(steps.portal_parcels(known.older), x)])
+    older = steps.portal_parcels(known.older)
+    x = steps.with_open_returns(x, older.filter(pl.col("PORTAL") == "MYNTRA"))
+    x = pl.concat([x, steps.older_parcels(older, x)])
     x = steps.with_erp(x, labels, (grn or set()).union(*[s for s in home.values() if s]), scans, alias, orders)
     x = steps.with_register(x, known.ids)
     erp_ok = set()
@@ -103,6 +105,8 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
     words = ask(couriers.to_ask(judged, today)) or {}
     judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in home.items() if v is None}, known.open)
     judged = steps.missing_pieces(steps.with_register(judged, known.ids))
+    for r in steps.open_not_listed(judged, known.open, today).head(500).iter_rows():
+        log.debug("Open at the portal, not listed: %s", " | ".join(map(str, r)))
     judged = steps.with_receipts(judged, received(judged.filter(pl.col("STATE") == steps.NOT_BACK)) if received else {}, known.claims)
     moves = Counter((c, a, k, b) for c, a, k, b in zip(looked["CHANNEL"], looked["STATE"], judged["KIND"], judged["STATE"]) if k)
     for (channel, was, kind, now_), n in sorted(moves.items(), key=lambda t: -t[1]):

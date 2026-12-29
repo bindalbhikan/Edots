@@ -65,12 +65,13 @@ PORTAL_SCHEMA = {"PORTAL": pl.Utf8, "ACCOUNT": pl.Utf8, "ORDER": pl.Utf8, "PORTA
                  "SKU": pl.Utf8, "QTY": pl.Float64, "DAY": pl.Date, "PORTAL STATUS": pl.Utf8, "p_cancelled": pl.Boolean,
                  "p_picked": pl.Date, "p_moving": pl.Boolean, "p_delivered": pl.Boolean, "p_returned": pl.Boolean,
                  "p_return_day": pl.Date, "COURIER": pl.Utf8, "p_return_awb": pl.Utf8, "p_return_courier": pl.Utf8, "p_back": pl.Boolean,
-                 "p_order_qty": pl.Float64}
+                 "p_order_qty": pl.Float64, "p_hold": pl.Boolean}
 # p_back: the portal calls the return delivered back to us, null = it does not say; COURIER / p_return_courier: only where the portal names it;
 # p_return_awb: several as "A, B" when the pieces of a parcel come back apart; p_awb: the portal's own number of the parcel (portal_parcels);
-# p_order_qty: the pieces of the whole order, where these lines are only a part of it; p_qty: the pieces of the parcel; p_open: those coming back and not here yet
+# p_order_qty: the pieces of the whole order, where these lines are only a part of it; p_hold: the portal has not released the piece yet, so there is
+# nothing to pack (Flipkart's APPROVAL_HOLD: the other size of an exchange); p_qty: the pieces of the parcel; p_open: those coming back and not here yet
 FROM_PORTAL = ["ACCOUNT", "p_awb", "PORTAL ORDER ID", "PORTAL STATUS", "p_cancelled", "p_picked", "p_moving", "p_delivered", "p_returned", "p_return_day",
-               "COURIER", "p_return_awb", "p_return_courier", "p_back", "p_order_qty", "p_qty", "p_open"]
+               "COURIER", "p_return_awb", "p_return_courier", "p_back", "p_order_qty", "p_hold", "p_qty", "p_open"]
 ROW_COLUMNS = ["STUCK AT", "CHANNEL", "ORDER ID", "PORTAL ORDER ID", "AWB", "SKU", "QTY", "VALUE", "ORDER DATE", "STUCK SINCE", "DAYS",
                "CARRIED BY", "COURIER SAYS", "LAST SCAN", "OMSGURU STATUS", "PORTAL STATUS", "WHAT TO DO", "FIRST LISTED"]
 
@@ -107,6 +108,7 @@ def oms_parcels(lines: list[dict], names: dict[str, str]) -> pl.DataFrame:
 def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
     """The portals' order lines (PORTAL_SCHEMA) as parcels."""
     coming = (pl.col("p_returned") | (pl.col("p_cancelled") & pl.col("p_picked").is_not_null())) & ~pl.col("p_back").fill_null(False)
+    hold = pl.col("p_hold").fill_null(False)
     return lines.group_by(["PORTAL", "ACCOUNT", "ORDER", "AWB"], maintain_order=True).agg(
         pl.col("PORTAL ORDER ID").first(), pl.col("SKU").unique(maintain_order=True).str.join(", "), pl.col("QTY").sum(),
         pl.col("DAY").min(), pl.col("PORTAL STATUS").unique(maintain_order=True).str.join(", "), pl.col("p_cancelled").all(),
@@ -117,27 +119,52 @@ def portal_parcels(lines: pl.DataFrame) -> pl.DataFrame:
         # back only when every returned piece is; null: the portal's return report does not have the return
         pl.when(pl.col("p_returned").any() & ~(pl.col("p_returned") & pl.col("p_back").is_null()).any())
           .then((pl.col("p_back") | ~pl.col("p_returned")).all()).alias("p_back"),
-        pl.col("p_order_qty").max(), pl.struct(awb="p_return_awb", sku="SKU", qty="QTY").filter(coming).alias("p_open")) \
+        pl.col("p_order_qty").max(), (hold.any() & (hold | pl.col("p_cancelled")).all()).alias("p_hold"), pl.struct(awb="p_return_awb", sku="SKU", qty="QTY").filter(coming).alias("p_open")) \
         .with_columns(pl.col("AWB").alias("p_awb"), pl.col("QTY").alias("p_qty"))
 
 
 def match(oms: pl.DataFrame, portal: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
     """(every OMSGuru parcel with its portal parcel's columns, `has_portal`; the portal parcels whose order OMSGuru lacks).
-    By portal and AWB; then by order id where the order is one parcel on the portal and is still without a match."""
-    take = FROM_PORTAL
-    by_awb = (portal.filter(pl.col("AWB") != "").unique(["PORTAL", "AWB"], keep="first", maintain_order=True)
-                    .select("PORTAL", "AWB", *take, pl.lit(True).alias("has_portal")))
-    alone = (portal.filter(pl.len().over(["PORTAL", "ORDER"]) == 1)
-                   .select("PORTAL", "ORDER", *[pl.col(c).alias(f"_{c}") for c in take], pl.lit(True).alias("_has")))
-    x = (oms.join(by_awb, on=["PORTAL", "AWB"], how="left", maintain_order="left")
-            .join(alone, on=["PORTAL", "ORDER"], how="left", maintain_order="left"))
-    first = pl.col("has_portal").fill_null(False)
-    x = x.with_columns(*[pl.when(first).then(pl.col(c)).otherwise(pl.col(f"_{c}")).alias(c) for c in take],
-                       (first | pl.col("_has").fill_null(False)).alias("has_portal")).drop("_has", *[f"_{c}" for c in take])
-    known = oms.select("PORTAL", "ORDER").unique()
-    awbs = oms.filter(pl.col("AWB") != "").select("PORTAL", "AWB").unique()
-    lost = portal.join(known, on=["PORTAL", "ORDER"], how="anti").join(awbs, on=["PORTAL", "AWB"], how="anti")
+    By portal and AWB; then by order id where the order is one parcel on the portal; then `_left_over`."""
+    order, number = ["PORTAL", "ORDER"], ["PORTAL", "AWB"]
+    awbs = oms.filter(pl.col("AWB") != "").select(number).unique()
+    by_awb = portal.filter(pl.col("AWB") != "").unique(number, keep="first", maintain_order=True)
+    alone = portal.filter(pl.len().over(order) == 1)
+    pairs = _left_over(oms.join(by_awb, on=number, how="anti"), portal.join(awbs, on=number, how="anti"))
+    x = oms.with_columns(pl.lit(False).alias("has_portal"), *[pl.lit(None, dtype=portal.schema[c]).alias(c) for c in FROM_PORTAL])
+    for table, on in ((by_awb, number), (alone, order), (pairs, [*order, "AWB"])):
+        x = x.join(table.select(*on, *[pl.col(c).alias(f"_{c}") for c in FROM_PORTAL], pl.lit(True).alias("_has")), on=on, how="left", maintain_order="left")
+        new = pl.col("_has").fill_null(False) & ~pl.col("has_portal")
+        x = x.with_columns(*[pl.when(new).then(pl.col(f"_{c}")).otherwise(pl.col(c)).alias(c) for c in FROM_PORTAL],
+                           (pl.col("has_portal") | new).alias("has_portal")).drop("_has", *[f"_{c}" for c in FROM_PORTAL])
+    lost = portal.join(oms.select(order).unique(), on=order, how="anti").join(awbs, on=number, how="anti")
     return x, lost
+
+
+def _left_over(ours: pl.DataFrame, theirs: pl.DataFrame) -> pl.DataFrame:
+    """The parcels of an order that no AWB joined, where both sides have as many of them: the two without a number (not packed yet) are
+    the same, and so is the last one left on each side (it was handed to a courier with a number of its own). theirs, with our AWB."""
+    order = ["PORTAL", "ORDER"]
+    n = lambda d: d.group_by(order).agg(pl.len().alias("n"))  # noqa: E731
+    same = n(ours).join(n(theirs), on=[*order, "n"], how="semi")
+    ours, theirs = (d.join(same, on=order, how="semi") for d in (ours.select(*order, "AWB"), theirs))
+    bare = pl.col("AWB") == ""
+    both = ours.filter(bare).join(theirs.filter(bare), on=order, how="semi").select(*order, pl.lit(True).alias("_both"))
+    rest = lambda d: d.join(both, on=order, how="left", maintain_order="left").filter(~(bare & pl.col("_both").fill_null(False))).drop("_both") \
+                      .filter(pl.len().over(order) == 1)  # noqa: E731
+    last = rest(theirs).drop("AWB").join(rest(ours), on=order, how="inner")
+    return pl.concat([theirs.filter(bare).join(both, on=order, how="semi"), last.select(theirs.columns)])
+
+
+def with_open_returns(x: pl.DataFrame, register: pl.DataFrame) -> pl.DataFrame:
+    """The returns Myntra's register holds as open (portal_parcels) on the parcels whose order report does not tell of them: it covers 30
+    days, and OMSGuru can still call such an order delivered. Its day and its own AWB are the register's."""
+    known = match(x.drop(*FROM_PORTAL, "has_portal"), register)[0]
+    here = known["has_portal"]
+    new = here & ~x["p_returned"].fill_null(False)
+    take = lambda c, where: pl.when(where).then(known[c]).otherwise(pl.col(c)).alias(c)  # noqa: E731
+    return x.with_columns(take("p_returned", new), take("p_back", new), take("p_return_day", here & x["p_return_day"].is_null()),
+                          take("p_return_awb", here & x["p_return_awb"].is_null()))
 
 
 def older_parcels(older: pl.DataFrame, x: pl.DataFrame) -> pl.DataFrame:
@@ -231,7 +258,7 @@ def judge(x: pl.DataFrame, now: datetime, *, erp_ok: set[str], followed: set[str
                .when(cancelled).then(pl.lit(CANCELLED))
                .when(moving).then(pl.when(~way_known).then(pl.lit(NOT_JUDGED)).when(late_way).then(pl.lit(NOT_DELIVERED))
                                     .otherwise(pl.lit(ON_TIME)))
-               .when(col("o_open") & col("LABEL").is_null()).then(pl.when(late_pack).then(pl.lit(NOT_PACKED)).otherwise(pl.lit(ON_TIME)))
+               .when(col("o_open") & col("LABEL").is_null()).then(pl.when(late_pack & ~no("p_hold")).then(pl.lit(NOT_PACKED)).otherwise(pl.lit(ON_TIME)))
                .when(erp & col("LABEL").is_null() & (ago(day) >= PACK_DAYS)).then(pl.lit(NOT_PACKED))
                .when(~way_known).then(pl.lit(NOT_JUDGED))
                .when(video_due).then(pl.lit(NO_VIDEO))
@@ -275,6 +302,16 @@ def with_register(x: pl.DataFrame, ids: dict[str, tuple[str, str]]) -> pl.DataFr
     return x.with_columns(pl.coalesce(c, found(i)).alias(c) for i, c in enumerate(("PORTAL ORDER ID", "PORTAL STATUS")))
 
 
+def open_not_listed(judged: pl.DataFrame, open_: set[str] | None, today: date) -> pl.DataFrame:
+    """The returns the portal still calls open after RETURN_DAYS that are neither listed nor NOT JUDGED, with what settled them: for the log.
+    open_: the AWBs Myntra's register holds as open."""
+    held = pl.any_horizontal(pl.col(c).fill_null("").is_in(list(open_ or ())) for c in ("AWB", "KEY", "p_return_awb"))
+    open_there = held | (pl.col("p_returned").fill_null(False) & (pl.col("p_back") == False).fill_null(False))  # noqa: E712
+    old = (pl.lit(today) - pl.coalesce("p_return_day", "DAY")).dt.total_days() > RETURN_DAYS
+    return judged.filter(open_there & old & ~pl.col("STATE").is_in([*STEPS, NOT_JUDGED])).select(
+        "CHANNEL", "ORDER", "AWB", "p_return_awb", "p_return_day", "STATE", "KIND", "LAST SCAN", "grn", "OMSGURU STATUS", "PORTAL STATUS")
+
+
 def missing_pieces(judged: pl.DataFrame) -> pl.DataFrame:
     """SKU and QTY of a return that is stuck or not judged: the pieces that are still missing (those of the number that is stuck), not the whole parcel, whose
     other pieces the customer kept or are back. VALUE is the parcel's, so a part of it has none."""
@@ -308,7 +345,7 @@ def with_receipts(judged: pl.DataFrame, received: dict[str, tuple[bool | None, s
 def lost_rows(lost: pl.DataFrame, today: date, left_out: set[tuple[str, str]]) -> pl.DataFrame:
     """The portal's parcels OMSGuru lacks and that were not sent yet, as list rows; accounts whose ids do not fit OMSGuru's are left out."""
     sent = pl.col("p_moving") | pl.col("p_delivered") | pl.col("p_returned") | pl.col("p_picked").is_not_null()
-    d = lost.filter(~pl.col("p_cancelled") & ~sent & (pl.col("DAY") < today))
+    d = lost.filter(~pl.col("p_cancelled") & ~pl.col("p_hold").fill_null(False) & ~sent & (pl.col("DAY") < today))
     for p, a in left_out:
         d = d.filter(~((pl.col("PORTAL") == p) & (pl.col("ACCOUNT") == a)))
     name = pl.concat_str([pl.col("PORTAL").str.to_titlecase(), pl.col("ACCOUNT")], separator=" ").str.strip_chars()

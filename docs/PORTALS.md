@@ -296,7 +296,8 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   sorted on every column, and raises when the rows are not `totalCount`, the status is not 200 or the answer has no data.
 * The count and the rows come from two queries on the server: while the warehouse is packing, a line can land between them
   (6 Nov 2026, 5:30 PM: report 62 gave 522 rows of 521 and ERP vs VMS was skipped). `report()` now asks again up to 4 times
-  (5, 10, 15 s apart) when they disagree, and raises only if they never agree.
+  (5, 10, 15 s apart) when they disagree, and raises only if they never agree. The same when the connection drops while the answer comes
+  (29 Dec 2026, 1:04 PM: 15 of 17 MB of report 58).
 
 ## OMSGuru — `portals/omsguru.py`, `portals/omsguru_returns.py`
 
@@ -339,6 +340,9 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * Which courier an AWB is of (`registry.py`, checked against the couriers 25 Dec 2026): `FMP..` / `MYSP..`, `MYSC..`, `MYEC..`, `MYEP..` and Myntra's returns `MYSR..`, `MYER..` Ekart; 11 digits Blue Dart; `SF..`
   Shadowfax; `1950` + 11 digits, `284` + 11 and `5965` + 9 Delhivery; other 13-14 digits XpressBees, then Delhivery. Amazon's `37...` (12 digits,
   Cocoblu) is known to none of them, nor are Myntra's 13 digits starting `1000` (9 asked at all of them).
+* XpressBees: its POST says whether the number is its own (400 "Invalid AWB No." when not), but does not answer GitHub's runner. Its GET answers a number that
+  is not its own from a second system (the answer has an `orderType`): mostly nothing, 3 of 36 times another parcel's scans, a different one each time (29 Dec 2026,
+  Delhivery's numbers). Such scans are not used.
 * The last scan of a return that did come back (about 1,100 checked, 25 Dec 2026): Ekart "Picked Up" (returns) or "Marked RTO" (RTOs) for most of them, 11 to 14
   days before it is with us ("return_pickup_update" is the pickup at the customer's door, "return_unpicked_update" one that failed); Shadowfax "Shipment has been received."; Blue Dart "Returned To Origin At Shipper's Request", up to 20 days before. XpressBees and
   Delhivery scan the delivery back too. So silence on a return is no proof with the first three.

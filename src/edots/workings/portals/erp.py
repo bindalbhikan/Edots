@@ -145,7 +145,8 @@ class Erp:
                                      [x for part in parts for x in ("and", part)][1:])
         # The server counts and fetches in two queries; while the warehouse is packing, a line
         # can land between them (522 rows of 521). Ask again (edots.core.retry: waits 5, 10, 15 s);
-        # fail only if it never agrees. An HTTP error or an answer without data is not asked again.
+        # fail only if it never agrees. So too when the connection drops on the way (29 Dec 2026: 15 MB of a
+        # report of 17 came). An HTTP error or an answer without data is not asked again.
         from edots.core.retry import retry_call
 
         def once() -> list:
@@ -162,8 +163,8 @@ class Erp:
             return data
 
         try:
-            data = retry_call(once, tries=COUNT_TRIES, wait=lambda n: 5 * n, on=(CountMismatch,), log=log,
-                              what="ERP count check", sleep=lambda s: time.sleep(s))
+            data = retry_call(once, tries=COUNT_TRIES, wait=lambda n: 5 * n, on=(CountMismatch, *http.CONNECTION), log=log,
+                              what=f"ERP report {report_id}", sleep=lambda s: time.sleep(s))
         except CountMismatch as exc:
             raise ErpError(f"{str(exc).removesuffix(' (data changing?)')} ({COUNT_TRIES} tries)") from None
         rows = []

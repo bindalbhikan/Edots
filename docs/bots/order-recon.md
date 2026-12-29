@@ -57,7 +57,8 @@ only after 15 days with Ekart and 21 with Shadowfax and Blue Dart (`couriers.QUI
 | RETURN IN TRANSIT of the Myntra and AJIO SPF masters; Flipkart's order reports of the months before | open returns of orders older than the 60 days, up to 120; the SPF ticket already raised, which then stands under WHAT TO DO |
 | OMSGuru's return page, for the returns about to be listed | whether we booked it in: then it is finished; a page that did not answer: NOT JUDGED. Every SKU of the parcel must be in |
 
-OMSGuru and the portals are joined on the AWB, else on the order id when the order is one parcel on the portal. A Flipkart return is joined to its order on the
+OMSGuru and the portals are joined on the AWB, else on the order id when the order is one parcel on the portal, or when both sides have as many parcels of it left:
+the ones without a number yet (not packed) are the same, and so is a last one on each side (it was handed to another courier). A Flipkart return is joined to its order on the
 item id: the order report can still say DELIVERED or READY_TO_SHIP while the return is open.
 
 **Which number is asked**: OMSGuru's and the portal's, when they differ. Flipkart hands about 1 in 15 parcels (55 of 836 on their way on 25 Dec 2026) from Ekart to
@@ -86,18 +87,21 @@ Delhivery, Shadowfax or XpressBees: Ekart's own page then ends at "Pickup From S
   older than 15 days on.
 * A parcel booked in under the number it went out on counts as back whole. When only one of its pieces came back, the other is not on this list (one parcel in
   90 days of Flipkart returns, 25 Dec 2026).
-* Myntra orders older than 30 days have no fresh report: only what the GRN, or OMSGuru's delivered / cancelled, shows is judged. Their PORTAL ORDER ID and
-  PORTAL STATUS come from the SPF master's RETURN IN TRANSIT.
+* Myntra orders older than 30 days have no fresh report: what the GRN, OMSGuru and the SPF master's RETURN IN TRANSIT show is judged. A return open there is open here
+  too, with its day and its own AWB, even where OMSGuru still calls the order delivered; PORTAL ORDER ID and PORTAL STATUS come from it as well.
 * SKU and QTY of a return are those of the pieces that are stuck, not of the whole parcel or order. VALUE is the parcel's, so a part of a parcel has none.
 * A courier's call back ("Shipper Instructed To Rto", "ShipmentRtoConfirmed") is no pickup. The AJIO TAT master can hold its time as the pickup time: a pickup dated on the
   day of the call back or later is that call itself, and the parcel never left us. A pickup dated before it, with no pickup scan at the courier: NOT JUDGED.
+* A piece Flipkart holds (`APPROVAL_HOLD`: the other size of an exchange, until Flipkart releases it) is not to be packed yet, though OMSGuru has it as New past
+  its SLA: it is ON TIME, and listed as not packed only from the day Flipkart approves it.
 * An AJIO return with Return QTY 0 and neither a status nor a challan was called off: no parcel exists.
 * SUMMARY: PARCELS = steps 2 to 6 + FINISHED + CANCELLED + ON TIME + LATE, STILL MOVING + NOT JUDGED. Step 1 comes from the portal's report and stands beside it.
 
 FIRST LISTED is kept from the last file (the same step and order, with the same SKU or the same AWB), so "new today" counts orders not listed before. If the file is deleted, every order starts anew.
 
 CARRIED BY, COURIER SAYS and LAST SCAN stand beside every order, so each line can be checked against the courier's page. The run's log names every
-parcel whose place the courier changed.
+parcel whose place the courier changed, and why a return the portal still calls open is not on the list: "Settled return:" (the SPF master has it received, paid, accepted
+or with the courier's POD) and "Open at the portal, not listed:" (booked in, delivered back, or still moving).
 
 **On the dashboard**: key `order_recon` (every count, `late`, `not_judged`, and the 300 longest stuck orders of each step) and `run_order_recon`. A run with
 `--no-upload` leaves Drive and the dashboard alone; `--no-telegram` sends nothing.
