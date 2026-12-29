@@ -157,6 +157,8 @@ def ask(rows: pl.DataFrame, returns: dict[tuple[str, str], tuple[str, str]], reg
     got = {r.awb.upper(): r for r in track_all(list(jobs.values()), registry, workers=int(num("TRACK_WORKERS", 8)), progress=False, timings=timings)}
     log.info("Couriers asked about %d parcels: %s", len(jobs), {k: f"{v['awbs']} in {v['seconds']:.0f} s, {v['failed']} without an answer"
                                                                for k, v in timings.items()})
+    for (partner, why), n in Counter((r.partner, re.sub(r"\d{6,}", "...", r.error)[:90]) for r in got.values() if not r.ok).most_common(20):
+        log.debug("No answer: %d x %s: %s", n, partner, why)
     if down := Counter(r.partner for r in got.values() if not r.ok and r.status != m.NOT_FOUND and not r.error.startswith("unknown partner")):
         notes.append("Couriers that did not answer: " + ", ".join(f"{k.title()} ({n} parcels)" for k, n in down.most_common()))
 

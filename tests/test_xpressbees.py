@@ -38,15 +38,23 @@ def test_its_own_parcel(monkeypatch):
     assert r.ok and r.status == m.OUT_FOR_DELIVERY and len(r.events) == 2
 
 
-@pytest.mark.parametrize("status, body, kind", [
-    (400, {"message": "Invalid AWB No. or Order Id!"}, m.NOT_FOUND),
-    (200, {"domestic": []}, m.NOT_FOUND),
+ALIEN = {**SCANS, "orderId": "1", "orderType": "PRE-PAID", "edd": "22-12-2026"}         # the second system's answer
+
+
+@pytest.mark.parametrize("status, body", [
+    (400, {"message": "Invalid AWB No. or Order Id!"}), (200, {"domestic": []}), (503, {}), (0, OSError("no connection")),
     # found by somebody's order id, not by the AWB
-    (200, {"domestic": [{"shippingId": "20000000000002", "status": "Delivered"}]}, m.NOT_FOUND),
-    # its site did not answer: not known, never the other scans
-    (503, {}, m.UNKNOWN),
-    (0, OSError("no connection"), m.UNKNOWN),
+    (200, {"domestic": [{"shippingId": "20000000000002", "status": "Delivered"}]}),
 ])
-def test_another_parcels_scans_are_never_this_ones(monkeypatch, status, body, kind):
-    r = track(monkeypatch, status, body)
-    assert not r.ok and r.status == kind and not r.events
+def test_another_parcels_scans_are_never_this_ones(monkeypatch, status, body):
+    r = track(monkeypatch, status, body, ALIEN)
+    assert not r.ok and r.status == m.NOT_FOUND and not r.events
+
+
+def test_the_scans_of_its_own_parcel_are_enough(monkeypatch):
+    """GitHub's runner gets no summary."""
+    for status, body in ((503, {}), (400, {"message": "Captcha failed"}), (0, OSError("no connection"))):
+        r = track(monkeypatch, status, body)
+        assert r.ok and r.status == m.OUT_FOR_DELIVERY and len(r.events) == 2
+    r = track(monkeypatch, 503, {}, {"trackingId": "10000000000001", "data": []})
+    assert not r.ok and r.status == m.NOT_FOUND

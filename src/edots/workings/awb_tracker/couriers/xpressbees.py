@@ -5,8 +5,9 @@ The site issues a SHA-256 ALTCHA challenge: find the integer ``n`` where
 back base64-encoded. It costs a few milliseconds in Python, so no browser
 is needed.
 
-Only the POST says whose the number is. For one XpressBees does not carry it answers 400 "Invalid AWB No.", while the GET now and then
-gives some other parcel's scans, another one each time (29 Dec 2026): so without a summary row of this very AWB there is no answer.
+A number XpressBees does not carry: the POST answers 400 "Invalid AWB No.", while the GET asks a second system, which gives nothing or, about
+1 time in 12, some other parcel's scans, another one each time (29 Dec 2026). That system's answers have an `orderType`, those of XpressBees'
+own parcels do not: with one, and no summary row of this very AWB, the scans are not this parcel's. The POST does not work from GitHub's runner.
 """
 from __future__ import annotations
 
@@ -75,17 +76,13 @@ class XpressBees(BaseCourier):
                 body = post.json()
                 rows = body.get("domestic") or body.get("international") or []
                 summary = next((r for r in rows if awb in map(str, r.values())), {})
-                if not summary:
-                    res.status, res.error = NOT_FOUND, "no parcel of this number"
-            elif post.status_code == 400:
-                res.status = NOT_FOUND
-                res.error = (post.json() or {}).get("message", "invalid AWB")
+            elif post.status_code == 400 and "invalid awb" in (said := str((post.json() or {}).get("message"))).lower():
+                res.status, res.error = NOT_FOUND, said
+                return res
             else:
                 res.error = f"summary step: HTTP {post.status_code}"
         except Exception as exc:
             res.error = f"summary step: {exc}"
-        if not summary:
-            return res
 
         # 2. The scan history endpoint needs no challenge.
         resp = self.client.get(GET_URL.format(awb=awb), headers=headers)
@@ -96,6 +93,10 @@ class XpressBees(BaseCourier):
         payload = resp.json()
         res.raw = {"summary": summary, "detail": payload}
         scans = payload.get("data") or []
+        if not summary and ("orderType" in payload or not scans):
+            res.status = NOT_FOUND
+            res.error = "another parcel's scans" if scans else res.error or "no tracking data"
+            return res
         res.ok = True
         res.origin = summary.get("origin") or ""
         res.destination = summary.get("destination") or ""
