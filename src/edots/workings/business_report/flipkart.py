@@ -208,7 +208,7 @@ def monthly_settled(monthly, have: set) -> "pl.DataFrame":
         return pl.DataFrame()
     money = (("Sale Amount (Rs.)", "sale amount"), ("Bank Settlement Value (Rs.)", "payout"), ("Marketplace Fee (Rs.)", "marketplace fee"),
              ("Commission (Rs.)", "commission"), ("Shipping Fee (Rs.)", "shipping fee"), ("Reverse Shipping Fee (Rs.)", "reverse shipping fee"),
-             ("Refund (Rs.)", "refund"), ("TCS (Rs.)", "tcs"), ("TDS (Rs.)", "tds"))
+             ("Refund (Rs.)", "refund"), ("Protection Fund (Rs.)", "claim"), ("TCS (Rs.)", "tcs"), ("TDS (Rs.)", "tds"))
     return m.select(pl.col("oi").alias("Order item ID"), pl.col("_month").dt.strftime("Monthly file %b-%y").alias("NEFT ID"),
                     pl.lit(None, dtype=pl.Utf8).alias("Payment Date"), "_month", "_file",
                     *[(pl.col(name) if name in m.columns else pl.lit(None, dtype=pl.Utf8)).alias(src) for src, name in money])

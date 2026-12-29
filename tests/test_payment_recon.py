@@ -109,6 +109,15 @@ def test_a_claim_flipkart_paid_is_right_money_and_settles_the_return():
     assert "lost" not in problems(rec) and "fee" not in problems(rec) and "extra" in problems(rec)
 
 
+def test_flipkart_claims_of_the_monthly_files_are_read():
+    # the owner's monthly file (a month with no Settled Transactions file) names the Protection Fund "Claim"
+    from edots.workings.business_report import flipkart
+    monthly = pl.DataFrame({"oi": ["1", "2"], "sale amount": ["500", "500"], "refund": ["-500", None], "claim": ["320.5", None],
+                            "payout": ["320.5", "430"], "_month": [datetime(2026, 3, 1)] * 2, "_file": ["f"] * 2})
+    out = flipkart.settlement(flipkart.monthly_settled(monthly, set())).sort("oi")
+    assert out["PROTECTION FUND"].to_list() == [320.5, 0.0] and out["NET SETTLEMENT"].to_list() == [320.5, 430.0]
+
+
 def test_ajio_uses_the_ledger_and_leaves_out_monthly_file_payments():
     base = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SELLER SKU": "S", "QTY": 1, "SALE VALUE": 700.0,
             "INVOICE VALUE": 700.0, "OMS STATUS": "", "FINAL STATUS": "Delivered", "SHIPMENT DATE": "2026-09-06",

@@ -266,6 +266,8 @@ never stops the report.
 * **A claim the portal paid is money due** (27 Dec 2026): Myntra's SPF in its NOD lines and Flipkart's Protection Fund are in SHOULD GET, so a lost return
   they paid for is no longer "Received more than due". A Protection Fund of 40 % of the sale value or more (`recon.CLAIM_SHARE`; it pays 50 to 80 %) is a
   paid claim and settles the return, here and in the return reconciliation; less is a fee given back. AJIO's ledger shows no claim payment.
+  In the owner's monthly files (Flipkart's payment up to Apr-26) the Protection Fund is the column `Claim`; it was not read until 29 Dec 2026, so 80 claims
+  Flipkart had paid on orders of Feb-26 to Apr-26 stood as money received too much.
 * **RECEIVED EXTRA** is the sum of the problem list's orders of that kind (Received more than due, Return money not taken back yet). Until 27 Dec 2026 it
   added up every line above 0: Myntra's Rs 2.41 lakh were zone rebates and SPF claims Myntra had paid, only Rs 8,321 were listed.
 * **Unpaid orders have an amount** (24 Dec 2026): a due Delivered line with no payment line gets SHOULD GET = its sale value times what the
