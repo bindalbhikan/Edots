@@ -154,7 +154,8 @@ in PORTAL REPORTS when the latest month's final return figures are unavailable.
   its first PAYMENT report to the last month (Flipkart: a PAYMENT or a MONTHLY file; AJIO: the SRM ledger of the month,
   before-ledger months apart). An order line is paid in its own month or a later one, so an order month is not known when an
   account with orders that month has no payment report at all, or lacks that month's or a later month's: Net Received `-`,
-  PAYMENT STATUS = No Payment Report, the PAYMENT sheet `-` for Settled / Pending / payment columns / Settlement % and left
+  PAYMENT STATUS = No Payment Report (of Myntra only the lines of the account whose report is missing, 29 Dec 2026: an account that could not be read hid the
+  unpaid orders of the others, which have 7 days for a claim; the month's totals stay `-`), the PAYMENT sheet `-` for Settled / Pending / payment columns / Settlement % and left
   out of its Total; named in the INPUT LOG (Report missing, Not known: Payment) and on Telegram (Reports missing). Flipkart's
   "Payment only in part" names the payment files there are, worked out from the files.
 * **A number that is not known shows `-`, never 0, and is named in the INPUT LOG** (`Report.unknown`). Cancelled: AJIO Oct-25 to

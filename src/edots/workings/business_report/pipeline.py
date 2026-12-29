@@ -201,10 +201,18 @@ def payment_not_known(files: list[dict], months, last: date, accounts, kinds=("P
     return out, gap_names("PAYMENT", gaps)
 
 
+def account_not_known(files: list[dict], months, last: date, accounts, kinds=("PAYMENT",)) -> dict[str, set]:
+    """payment_not_known() of each account by itself: account -> its months."""
+    own = {a: payment_not_known([f for f in files if f["account"] == a], months, last, [a], kinds)[0] for a in accounts}
+    return {a: m for a, m in own.items() if m}
+
+
 def mark_payment_not_known(unknown: dict, raw: pl.DataFrame, files: list[dict], accounts, last: date, lg: list,
                            kinds=("PAYMENT",), skip: set = frozenset()) -> tuple[pl.DataFrame, list[str]]:
     """payment_not_known() of the order months of raw (less `skip`) into unknown["recv"]; their Payment Pending lines
-    become No Payment Report, and the missing reports and months are named in the INPUT LOG. (raw, missing reports)"""
+    become No Payment Report, and the missing reports and months are named in the INPUT LOG. (raw, missing reports)
+    Of several accounts only the lines of the one with the missing report: EXIM's payments could not be read on 29 Dec 2026, and that hid unpaid
+    orders of the others, which have 7 days for a claim."""
     months = set(raw["ORDER MONTH"].drop_nulls().to_list()) - set(skip)
     got, gaps = payment_not_known(files, months, last, accounts, kinds)
     unknown["recv"] = set(unknown.get("recv", set())) | got
@@ -215,6 +223,11 @@ def mark_payment_not_known(unknown: dict, raw: pl.DataFrame, files: list[dict], 
         lg.append(["Not known: Payment", "-", month_names(got), "-", "-", None, None,
                    "shown as -: a payment report of these months or of a month after them is missing, so a line with no "
                    "settlement may be paid; PAYMENT STATUS = No Payment Report"])
+    accounts = list(accounts)
+    if len(accounts) > 1 and "ACCOUNT" in raw.columns:
+        for account, own in account_not_known(files, months, last, accounts, kinds).items():
+            raw = mark_no_payment(raw, own, pl.col("ACCOUNT") == account)
+        return raw, gaps
     return mark_no_payment(raw, got), gaps
 
 
@@ -369,8 +382,9 @@ def no_payment_months(raw: pl.DataFrame, paid: str, below: float = 0.01) -> set:
     return set(share.filter(pl.col("has") < below)["ORDER MONTH"].to_list())
 
 
-def mark_no_payment(raw: pl.DataFrame, months: set) -> pl.DataFrame:
-    hit = pl.col("ORDER MONTH").is_in(list(months)) & (pl.col("PAYMENT STATUS") == "Payment Pending")
+def mark_no_payment(raw: pl.DataFrame, months: set, of: pl.Expr = pl.lit(True)) -> pl.DataFrame:
+    """of: only these lines (an account's)."""
+    hit = pl.col("ORDER MONTH").is_in(list(months)) & (pl.col("PAYMENT STATUS") == "Payment Pending") & of
     return raw.with_columns(pl.when(hit).then(pl.lit("No Payment Report")).otherwise(pl.col("PAYMENT STATUS")).alias("PAYMENT STATUS"))
 
 

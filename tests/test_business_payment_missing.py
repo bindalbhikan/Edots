@@ -40,6 +40,16 @@ def test_mark_payment_not_known_names_and_marks():
     assert unknown["recv"] == set() and names == []
 
 
+def test_an_account_whose_payments_are_missing_hides_no_unpaid_order_of_another():
+    sep, octo = datetime(2026, 9, 1), datetime(2026, 10, 1)
+    raw = pl.DataFrame({"ACCOUNT": ["MAIN", "EXIM", "MAIN", "EXIM", "EXIM"], "ORDER MONTH": [sep, sep, octo, octo, octo], "PAYMENT STATUS": ["Payment Pending"] * 4 + ["Settled"]})
+    files = [_f(k, "MAIN", m) for k in ("ORDER", "PAYMENT") for m in (9, 10)] + [_f("ORDER", "EXIM", m) for m in (9, 10)]
+    unknown, lg = {}, []
+    out, names = bp.mark_payment_not_known(unknown, raw, files, ["MAIN", "EXIM"], date(2026, 10, 1), lg)
+    assert out["PAYMENT STATUS"].to_list() == ["Payment Pending", "No Payment Report", "Payment Pending", "No Payment Report", "Settled"]
+    assert unknown["recv"] == {sep, octo} and names == ["EXIM PAYMENT: none"]              # the report's own months stay "-": their totals would be low
+
+
 def test_payment_sheet_shows_dash_and_leaves_the_month_out(tmp_path):
     j, f = datetime(2026, 1, 1), datetime(2026, 2, 1)
     n = 600
