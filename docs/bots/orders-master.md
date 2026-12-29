@@ -41,7 +41,8 @@ and the single fees are in the business report's RAW DATA. `rows.build()` still 
   return was made, or 15 when the portal says it is back and no SPF master has the return. Before that it is ON THE WAY; without a source NOT KNOWN. SJIT, FBM and FBF returns go
   to the portal's warehouse. AJIO's NOT PICKED UP: the courier never took it from the customer; also
   a return AJIO has neither a status nor a challan for when its claim days (90 from the request) are over, its sale paid and nothing taken back
-  (`ajio_spf.claims.never_handed_over`), whatever the team wrote for its ticket: nothing comes back and nothing is to claim. Until then it is claimed, as AJIO mostly takes the money back later. PIECE BACK WITH US: booked in, though the portal calls it
+  (`ajio_spf.claims.never_handed_over`), whatever the team wrote for its ticket: nothing comes back and nothing is to claim. Until then it is claimed, as AJIO mostly takes the money back later. Flipkart's NOT PICKED UP (29 Dec 2026): a customer's
+  return never completed whose order still says DELIVERED, over 45 days after it was asked for: its sale is PAID. PIECE BACK WITH US: booked in, though the portal calls it
   delivered. OMSGuru alone does not say that: it calls orders received back that AJIO paid as delivered and the warehouse never booked in.
   IN TRANSIT is three things, all also in the SUMMARY (25 Dec 2026): TO DISPATCH is still with us, AT PORTAL WAREHOUSE is the same for an SJIT, FBM or FBF order, which the
   portal sends from its own warehouse (27 Dec 2026), WITH COURIER has left. Not left is, for Myntra, status

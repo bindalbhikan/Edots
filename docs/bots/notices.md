@@ -15,6 +15,8 @@ nothing on a portal and raises no claim.
 **Rules** (`money.py`, `standing.py`)
 
 * An amount is positive when the portal took it, negative when it gave it back. The two are shown apart, never netted.
+* AJIO's accepted SPF claims come as one sum in its statement ("SPF Claim_Jul'26-Oct'26", first on 28 Dec 2026): a claim paid, no penalty and none given back
+  (`money.AJIO_OTHER_MONEY`, 29 Dec 2026).
 * AJIO: ledger lines of type ZK whose text starts with "OrderCancel Chg" or "Minimum ASP". Marketing (TOT) and balance
   transfers are not penalties.
 * Flipkart: the Fines sheet, and the product cancellation fee of the orders.
@@ -25,6 +27,7 @@ nothing on a portal and raises no claim.
 * A portal's announcements are not called new at its first reading.
 * Myntra: non-order deductions other than SPF and FM reimbursements. `SplitNOD...` lines carry no reason: they are
   "Unexplained deduction", listed apart and outside the penalty totals.
+* Flipkart writes the word "null" where it gives no tier: left out (29 Dec 2026).
 * A tier, or a figure, is compared with its value a week before (or the oldest there is until then). A style is listed when its
   rating is down 0.2 or more in about a month and it has at least 10 ratings.
 * A source that fails is named, its old rows stay, and the run ends as failed. A month not read is a dash, never 0; one read

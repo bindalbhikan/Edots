@@ -89,6 +89,10 @@ function ClaimNow({ due, portal, name }: { due: ClaimsDue; portal: string; name:
   );
 }
 
+/** The delivery days of a payout that is in no payment report, and the day the portal paid the other orders of that day. */
+const Gone = ({ of }: { of: Recon['missing']['days'] }) => (<>{of.map((d) => (
+  <p key={`${d.account} ${d.day}`}>{d.account ? `${d.account}, ` : ''}delivered on {day(d.day)} {d.day.slice(0, 4)}: {plural(d.count, 'order')}, {rupees(d.amount)}.{d.paid ? ` The other orders of that day were paid on ${day(d.paid)} ${d.paid.slice(0, 4)}.` : ''}</p>))}</>);
+
 /** The monthly reconciliation. `daily`: the claims with a last date are in the daily list above, so here only those without one. */
 function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
   const mine = daily ? r.orders.filter((o) => !o.last) : r.orders, [orders, more] = useMore(mine, 15), accounts = mine.some((o) => o.account), dated = mine.some((o) => o.last);
@@ -96,7 +100,7 @@ function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
   return (
     <>
       {r.missing.count ? <Note tone="warn"><p><strong>{plural(r.missing.count, 'order')} ({money(r.missing)}) seem to belong to a payout that is not in the payment reports.</strong> Look for it in the portal and in the bank before asking for these.</p>
-        <details><summary>Delivered on these days</summary>{r.missing.days.map((d) => <p key={`${d.account} ${d.day}`}>{d.account ? `${d.account}, ` : ''}{day(d.day)} {d.day.slice(0, 4)}: {plural(d.count, 'order')}, {rupees(d.amount)}</p>)}</details></Note> : null}
+        {r.missing.days.length < 4 ? <Gone of={r.missing.days} /> : <details><summary>Delivered on these days</summary><Gone of={r.missing.days} /></details>}</Note> : null}
       <Facts across={3} label={`${name(r)} reconciliation in short`} of={[
         { label: daily ? 'To claim, last date not known' : 'To claim', value: money(claim), note: `${plural(claim.count, 'order')}${known(claim)}` },
         r.window && r.late ? { label: 'Too late to claim', value: money(r.late), note: `${plural(r.late.count, 'order')}, over ${r.window} days since the settlement` }

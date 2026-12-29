@@ -52,6 +52,9 @@ counted: one paid by the portal or never picked up, one whose master says the ER
 ORDERS MASTER, 40 % of the sale value or more) is settled, as one Myntra paid is. It leaves the list, and a note gives the number and the money. On 26 Dec
 these were 6 of 61, all LOST PER PORTAL. One payment settles one return. When the master cannot be read they stay on the list and a note says so.
 
+**An AJIO RTO the courier never took from us** (29 Dec 2026, `ajio_spf.claims.never_left`): AJIO marks it delivered back, but no parcel ever left. It is not listed; a note
+gives the number and the orders, to look for the pieces in the warehouse (3 of 109 that day).
+
 **NO ORDER ID IN ERP** (25 Dec 2026), a fifth sheet: returns OMSGuru received whose GRN has no order id, or another SKU. They are received and count
 so; the sheet tells the orders master, which calls a return with no GRN of its own not received (43 of Flipkart's 90 were these).
 

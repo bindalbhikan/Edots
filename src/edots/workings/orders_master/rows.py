@@ -14,7 +14,8 @@ reconciliation, or the GRN lines of days whose pieces were booked in with their 
 with neither that could be the return's makes it NOT KNOWN, as in the return reconciliation. A return
 still on its way is ON THE WAY for BACK_DAYS days; one the portal delivered back, for the days the return reconciliation gives the
 warehouse to book it in (return_recon.grace_days), or GRN_DAYS from the return when the portal does not say which day. Returns of SJIT,
-FBM and FBF orders go to the portal's own warehouse. NOT PICKED UP (AJIO): the courier never took the piece from the customer, so there is
+FBM and FBF orders go to the portal's own warehouse. NOT PICKED UP (AJIO, Flipkart): the courier never took the piece from the customer (Flipkart: its
+return never completed and the order still DELIVERED, recon.money's KEPT, BACK_DAYS after it was asked for), so there is
 nothing to come back and nothing to claim; its sale stays paid. An order the portal still calls on its way so long before the last payment
 read (lost_days) that its sale would have been paid is LOST WITH COURIER once it had gone out (an RTO when the portal's status says so), and
 cancelled when it never had. The couriers are asked about such orders first (sources.by_couriers): delivered, back or still moving by their own
@@ -286,7 +287,7 @@ def our_status(today: date, first_grn: date | None, register: Register | None) -
     age = (pl.lit(today) - pl.coalesce(came, event)).dt.total_days()
     wait = pl.when(came.is_not_null()).then(grace_days()).when(pl.col("_SAID")).then(GRN_DAYS).otherwise(BACK_DAYS)
     moving = (age <= wait).fill_null(False) & ~pl.col("_LOST")
-    home = (pl.when(pl.col("HOME")).then(pl.lit(RECEIVED)).when(pl.col("_WORD") == "Not Picked Up").then(pl.lit(NOT_PICKED)).when(pl.col("_HOUSE")).then(pl.lit(AT_PORTAL)).when(pl.col("_LOST")).then(pl.lit(NOT_RECEIVED))
+    home = (pl.when(pl.col("HOME")).then(pl.lit(RECEIVED)).when((pl.col("_WORD") == "Not Picked Up") | (pl.col("KEPT") & ~moving)).then(pl.lit(NOT_PICKED)).when(pl.col("_HOUSE")).then(pl.lit(AT_PORTAL)).when(pl.col("_LOST")).then(pl.lit(NOT_RECEIVED))
               .when(moving).then(pl.lit(ON_THE_WAY)).when(known).then(pl.lit(NOT_RECEIVED)).otherwise(pl.lit(UNKNOWN)))
     return (pl.when(s.is_in([RTO, RETURN])).then(word + home)
               .when(s == CANCELLED).then(pl.when(pl.col("HOME")).then(pl.lit("CANCEL " + RECEIVED)).otherwise(pl.lit(NOT_LEFT)))

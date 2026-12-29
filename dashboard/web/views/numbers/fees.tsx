@@ -8,7 +8,8 @@ import { Fresh } from './parts.tsx';
 export function FeeCheck({ f, name }: { f: Fees; name: string }) {
   const [orders, more] = useMore(f.list, 15), accounts = f.list.some((o) => o.account);
   const file = f.file ? <a className="line" href={f.file} target="_blank" rel="noreferrer">Open the file<ExternalLink size={13} aria-hidden /></a> : null;
-  const span = f.from && f.to ? `Paid orders of ${day(f.from)} to ${day(f.to)} ${f.to.slice(0, 4)}` : 'Paid orders';
+  const which = f.judged ? 'Paid orders' : 'Invoiced orders, paid or not';     // AJIO's invoice tells what it keeps, weeks before it pays
+  const span = f.from && f.to ? `${which}, ${day(f.from)} to ${day(f.to)} ${f.to.slice(0, 4)}` : which;
   return (
     <Group title={`Fees ${name} charged`} sub={f.judged ? "Against the calculator's rate on the order's day" : null} end={<Fresh at={f.published_at} monthly />}>
       {f.judged ? <Facts across={3} label={`${name} fees in short`} of={[

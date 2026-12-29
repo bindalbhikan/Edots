@@ -265,7 +265,8 @@ never stops the report.
   within Rs 1,300 on Rs 40 lakh, and that is named order by order.
 * **A claim the portal paid is money due** (27 Dec 2026): Myntra's SPF in its NOD lines and Flipkart's Protection Fund are in SHOULD GET, so a lost return
   they paid for is no longer "Received more than due". A Protection Fund of 40 % of the sale value or more (`recon.CLAIM_SHARE`; it pays 50 to 80 %) is a
-  paid claim and settles the return, here and in the return reconciliation; less is a fee given back. AJIO's ledger shows no claim payment.
+  paid claim and settles the return, here and in the return reconciliation; less is a fee given back. AJIO pays its claims as one sum
+  without the orders ("SPF Claim_Jul'26-Oct'26", first on 28 Dec 2026).
   In the owner's monthly files (Flipkart's payment up to Apr-26) the Protection Fund is the column `Claim`; it was not read until 29 Dec 2026, so 80 claims
   Flipkart had paid on orders of Feb-26 to Apr-26 stood as money received too much.
 * **RECEIVED EXTRA** is the sum of the problem list's orders of that kind (Received more than due, Return money not taken back yet). Until 27 Dec 2026 it
@@ -277,14 +278,24 @@ never stops the report.
 * **Not paid, payout missing**: when 10 or more of the lines delivered on one day, and 10 % of them, have no payment (per account), a whole payout
   is not in the payment reports (MAIN, 23 Jun 2025: the postpaid payout is there, the prepaid one is not). Look for it in the portal and
   the bank first; these lines are kept out of the claim file. Needs the delivery day, so Myntra and Flipkart only.
+  The page names each delivery day with the day the portal paid the other orders of it: that is the payout to look for (29 Dec 2026). A payout the owner
+  said to leave (`recon.LEFT_BY_OWNER`: MAIN's of 23 Jun 2025, 625 orders) is counted under left out and no more shown as one to check. What is left is
+  MAIN's prepaid payout of 16 Sep 2025: 118 orders delivered on 2 Sep 2025; the postpaid ones of that day were paid on the 16th.
 * **Put right after the newest payment file** (25 Dec 2026, `recon.settled_since`): the payment files end with the last month, so an order paid in
   December stood as not paid till January. The portal's saved ORDERS MASTER files read the settlements up to yesterday: a problem line it finds
   PAID (a return: NOTHING DUE) on a later day is no problem any more, and RECEIVED is its amount. Nothing is asked of the portal again. An order
   with two lines of one SKU is left as it is. Orders master not read: said on the Telegram line.
 * **Received too much**: Return money not taken back yet (a return whose sale was paid and nothing deducted) and Received more than due (over
   Rs 50; not when an SPF claim paid it). Nothing to claim; the portal may still deduct it.
+* **A return the customer kept the piece of** (29 Dec 2026, `KEPT`): the sale's money is right, so its SHOULD GET is the sale's and it is no problem. AJIO: the SPF
+  master says Not Picked Up (21 orders, Rs 8,697). Flipkart: the return was never completed and the order itself still says DELIVERED (38 orders, Rs 16,918); the return's
+  status alone does not tell, `init` also stays on returns that came back. It stays in RETURN + RTO, as in the returns report. Flipkart's small fees given back
+  (Rs 10 to 58) on a return whose sale was never paid are no sale not taken back either (14 orders).
+* **A Myntra sale settled without its price** (29 Dec 2026): 2 of 80,000 payment lines have `customer_paid_amt` 0 and no commission beside a right settlement; what the customer
+  paid is then the settlement and the fees the line names (`myntra.customer_paid`).
 * **A month with nothing due is empty, never 0** (25 Dec 2026): SHOULD GET, RECEIVED, TO CLAIM and the rest of an order month none of whose
-  orders is due yet are empty in the SUMMARY and a dash on the dashboard, beside the number of orders not due.
+  orders is due yet are empty in the SUMMARY and a dash on the dashboard, beside the number of orders not due. The same where only cancelled orders of the
+  month are known (29 Dec 2026: AJIO's old months, whose other orders are left out, stood at 0).
 * **Debited, item not received** shows on the dashboard the sale money taken back (25 Dec 2026); before, it was the paise the return itself was short by.
   It is no line of the claim file: the SPF bots claim it.
 * **Problems**: Delivered: Not paid, Payment taken back, Short paid. Return / RTO: Charged more than return fee / RTO fee;
@@ -293,8 +304,9 @@ never stops the report.
   matched on Cust Order No + Seller SKU: received in OMS Guru / ERP / POD / by hand = back, never picked up or pickup
   cancelled = not counted, else not back; Flipkart has no such source yet, so never; without a master the check is
   skipped and named). Cancelled: Charged on
-  cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP, Flipkart and AJIO no dispatch / shipment
-  date). ₹1 tolerance.
+  cancelled order. In Transit: Not dispatched in 7 days (Myntra Packed / WP and never picked up, Flipkart no dispatch date); Packed, never delivered
+  (29 Dec 2026: Myntra leaves an order Packed that its courier picked up and lost; over 45 days after the pickup, or after the order when the file has
+  no pickup day, and no claim paid or accepted: ask the courier, then raise the SPF claim. 12 of 13 orders called "Dispatch or cancel" were such). ₹1 tolerance.
 * **In Transit with money** (26 Dec 2026): In Transit is the status on the day the month's order report was saved. Myntra pays a sale only once
   it is delivered, so here such a line with its sale paid is Delivered, and with the money taken back too a Customer Return. Flipkart also paid parcels its courier was bringing
   back (27 Dec 2026), so its payment alone is no delivery; paid and taken back is an RTO. The

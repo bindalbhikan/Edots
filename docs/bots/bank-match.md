@@ -40,6 +40,9 @@ holiday).
 | No payout in the portal's report | money of the portal in the bank that its payment report does not have |
 | Not checked, payment report missing | a receipt of a month whose payment report is missing or not whole |
 
+A month of a portal says why it is to be checked (29 Dec 2026, `match.TO_CHECK`; until then only "To check", also beside "Not in bank" 0): a payout is not in
+the bank, the bank has money no payout explains, or both.
+
 A voucher with many receipts counts receipt by receipt. When two bank files hold the same days (a month exported twice), the file saved last
 is used.
 

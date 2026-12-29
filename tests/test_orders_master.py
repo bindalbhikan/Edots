@@ -391,6 +391,21 @@ def test_a_flipkart_return_is_found_by_the_awb_it_came_back_on():
     assert dict(d.select("LINE ID", "OUR STATUS").iter_rows()) == {"11": "RETURN ON THE WAY", "12": "RETURN RECEIVED"}
 
 
+def test_a_flipkart_return_never_completed_leaves_the_piece_and_the_money_where_they_are():
+    """29 Dec 2026: 38 orders of Feb to Sep, still DELIVERED at Flipkart, their return never completed, were PAID, NOT TAKEN BACK YET for ever."""
+    line = {"ORDER DATE": at(3, 9), "ORDER MONTH": at(1, 9), "SKU": "B-KS-1-M", "FINAL SKU": "KS-1-M", "FINAL MY SKU": "KS-1", "BRAND": "B", "QTY": 1,
+            "SALE VALUE": 900.0, "FULFILMENT TYPE": "NON_FBF", "PORTAL ORDER STATUS": "DELIVERED", "FINAL STATUS": "Customer Return", "RETURN STATUS": "init",
+            "RETURN DATE": at(12, 9), "DELIVERED DATE": at(7, 9), "DISPATCHED DATE": at(4, 9), "CANCELLED DATE": None, "PAYMENT DATE": at(20, 12),
+            "NEFT ID": "N", "MARKETPLACE FEE": -60.0, "REFUND": 0.0, "SETTLED SALE": 900.0, "PROTECTION FUND": None, "NET SETTLEMENT": 700.0,
+            "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**line, "ORDER ID": "KEPT"}, {**line, "ORDER ID": "ASKED", "RETURN DATE": at(10, 12)}, {**line, "ORDER ID": "DONE", "RETURN STATUS": "completed"}],
+                       infer_schema_length=None)
+    d = build(raw, "FLIPKART")
+    assert {k: (r["OUR STATUS"], r["PAYMENT STATUS"], r["PROFIT / LOSS"]) for k, r in d.items() if k != "DONE"} == {
+        "KEPT": ("RETURN NOT PICKED UP", "PAID", 400.0), "ASKED": ("RETURN ON THE WAY", "PAID, NOT TAKEN BACK YET", None)}
+    assert d["DONE"]["PAYMENT STATUS"] == "PAID, NOT TAKEN BACK YET"
+
+
 def test_the_summary_is_the_sum_of_the_orders_by_month_and_the_workbook_has_both(tmp_path):
     raw = myntra([{"STORE ORDER ID": "a", "FWD PAYMENT DATE": at(20, 12)}, {"STORE ORDER ID": "b", "QTY": 2}, {"STORE ORDER ID": "c", **CANCELLED},
                   {"STORE ORDER ID": "d", **RETURNED, "ORDER DATE": at(2, 8), "ORDER MONTH": at(1, 8)}, {"STORE ORDER ID": "e", **UNPAID}])

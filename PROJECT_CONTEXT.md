@@ -1,6 +1,6 @@
 # Project context
 
-Updated: 25 Dec 2026.
+Updated: 29 Dec 2026.
 
 - Stuck orders (25 Dec, owner: "orders shown as stuck are already in transit"): the list went by OMSGuru's and the portals' old statuses, and most of it was
   unpaid orders. Now the couriers' own scans decide (`order_recon/couriers.py`, `docs/bots/order-recon.md`), the payment step is gone, late but moving
@@ -22,8 +22,11 @@ Updated: 25 Dec 2026.
   piece it is for (an IC by its return's challan, a G4 by each line's own invoice value): 102 payment claims became the 5 that are owed. Myntra's
   "received extra" (Rs 2.41 lakh in the summary, 8,321 in the list) was its zone rebate on FBM orders (Rs 22 / 27) and SPF claims it had paid: both are due
   money now, as Flipkart's Protection Fund is; a Flipkart return whose claim is paid leaves "not received" (61 to 55). Blue Dart's "Shipper Instructed To Rto"
-  is no pickup (AJIO SPF, AJIO TAT). Open: after the push run `ajio-tat.yml` once with `orders` = the four orders the TAT master holds with a false pickup
-  (their numbers are in the agent memory), the live runs of the rest, looked at once more.
+  is no pickup (AJIO SPF, AJIO TAT). Fifth set (29 Dec, first live runs, an auditor beside): returns the
+  customer never gave back keep the sale's money (AJIO 21 orders, Flipkart 38); Myntra orders Packed for over 45 days are the courier's, not ours to dispatch (12 of 13); an RTO
+  the courier never took from us is neither on its way nor delivered back; AJIO's SPF claims paid as one sum are no penalty given back; months of which only cancelled
+  orders are known are empty; MAIN's payout of 23 Jun 2025 is no more listed, the one of 16 Sep 2025 is named. Open: run `ajio-tat.yml` once with `orders` = the
+  four orders the TAT master holds with a false pickup (their numbers are in the agent memory), after a 6 PM run.
 - A place and a logo for each portal (25 Dec, owner: "add the portals apart, Meesho, Amazon, under Amazon Flex and Cocoblu, Nykaa, Snapdeal, and logos of
   all, same quality, size and family"): done on the dashboard, `web/lib/portals.ts`, `web/portals/*.png`, `docs/apps/dashboard.md`. Flex's daily sale is not
   known apart from Amazon (one block in the sale sheet), Snapdeal is not in the daily sale at all. Seen with sample data only. Open: the owner's word on it.

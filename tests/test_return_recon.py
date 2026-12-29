@@ -160,6 +160,18 @@ def test_myntra_reads_below_its_heading_rows_and_leaves_sjit_out(tmp_path, monke
     assert got[0].delivered == D(2026, 12, 1) and got[0].return_awb == "MYSR1"
 
 
+def test_an_ajio_rto_the_courier_never_took_from_us_is_named_and_not_called_missing(tmp_path):
+    head = ["Cust Order No", "RETURN ORDER NUMBER", "JioCode", "SELLER SKU", "Return QTY", "Return AWB No", "FWD AWB", "Return Type", "Return Delivered Date",
+            "Delivery Challan Date", "FWD B2B Invoice Amt", "TICKET ID", "STATUS", "OMSGURU STATUS", "MANUAL RETURN STATUS", "COURIER PICKUP"]
+    line = lambda n, kind, pickup, oms="": [f"FN{n}", f"RT{n}", "1", "KS-1-M", "1", f"R{n}", f"F{n}", kind, "2026-12-05", "", "500", "", "", oms, "", pickup]  # noqa: E731
+    path = write_sheets(tmp_path / "a.xlsx", {"RETURN DELIVERED": (head, [line(1, "RTO", "PICKED UP"), line(2, "RTO", "NOT PICKED UP"), line(3, "RVP", "PICKUP CANCELLED"),
+                                                                          line(4, "RTO", "NOT PICKED UP", "Return Received ERP")])})
+    notes = []
+    got = sources.ajio(path, notes)
+    assert [(r.order, r.received) for r in got] == [("FN1", False), ("FN3", False), ("FN4", True)]
+    assert len(notes) == 1 and "AJIO: 1 return is not listed" in notes[0] and "FN2" in notes[0]
+
+
 def test_exim_takes_the_day_from_the_delivery_report():
     line = {"model": "PPMP", "return_id": "5", "seller_sku_code": "KS-1-M", "quantity": "1", "type": "RETURN", "status": "IN_TRANSIT",
             "forward_tracking_number": "F1", "return_tracking_number": "B1", "seller_order_id": "S1"}

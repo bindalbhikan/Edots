@@ -1,7 +1,8 @@
 """The penalties in the portals' own payment files. One row per line: positive = taken from us, negative = given back.
 
 AJIO      the SRM ledger: ZK lines that are not the marketing contribution ("TOT Mkt") or a transfer between
-          vendor codes ("Balance Trf"): order cancellation and minimum ASP charges
+          vendor codes ("Balance Trf"): order cancellation and minimum ASP charges. Not a penalty given back either: the SPF claims AJIO
+          pays as one sum with no order ("SPF Claim_Jul'26-Oct'26", 28 Dec 2026)
 Flipkart  Settled Transactions: sheet "Fines", and "Product Cancellation Fee" of sheet "Orders" (without its GST).
           Flipkart writes money it takes as a minus; a plus is money given back (checked against its own Net Bank
           Settlement, Oct and Nov 2026)
@@ -20,7 +21,7 @@ FINE, CANCEL, ASP, OTHER, UNEXPLAINED = ("Fine", "Order cancellation charge", "M
                                          "Unexplained deduction")
 # AJIO document types that are no charge: sale, return, payment, contra, GST held, payment reversed
 AJIO_NOT_CHARGES = {"G4", "IC", "KP", "AB", "KG", "KE"}
-AJIO_OTHER_MONEY = re.compile(r"TOT\s*Mkt|Balance\s*Trf", re.I)
+AJIO_OTHER_MONEY = re.compile(r"TOT\s*Mkt|Balance\s*Trf|\bSPF", re.I)
 MYNTRA_OTHER_MONEY = re.compile(r"SPF|FMReim|^M\d+KA[A-Z]*N", re.I)
 OPEN = "not settled yet"          # in the text of a fine known only from Seller Hub's list
 MYNTRA_PENALTY = re.compile(r"penal|fine|cancel|breach|sla", re.I)

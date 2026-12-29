@@ -23,6 +23,8 @@ LATE_DAYS = 7                   # Oct and Nov 2026: same day, once 3 days (a wee
 EXACT = 0.011
 IN_BANK, NOT_IN_BANK, TOO_SOON = "In the bank", "Not in the bank", "Bank file ends too soon"
 NO_PAYOUT, NOT_CHECKED = "No payout in the portal's report", "Not checked, payment report missing"
+# a month's result, by (a payout is not in the bank, the bank has portal money no payout explains)
+TO_CHECK = {(True, False): "Payout not in the bank", (False, True): "Bank has money with no payout", (True, True): "Payout not in the bank, and bank money with no payout"}
 TODO = {NOT_IN_BANK: "Look for it in the bank statement by its UTR; if it never came, ask the portal",
         NO_PAYOUT: "Find what it is for: the portal's payment report does not have it"}
 
@@ -125,5 +127,5 @@ def summary(rows: list[Row], credits: list[Credit], months: list[date], whole: s
             unknown = [r.credit.amount for r in mine if r.status == NO_PAYOUT and first(r.day) == m]
             line.update(payouts=len(paid), paid=round(sum(money.values()), 2), found=money[IN_BANK], missing_count=missing,
                         missing=money[NOT_IN_BANK], soon=money[TOO_SOON], unknown=round(sum(unknown), 2),
-                        state="To check" if missing or unknown else "Found so far" if money[TOO_SOON] else "All found")
+                        state=TO_CHECK[bool(missing), bool(unknown)] if missing or unknown else "Found so far" if money[TOO_SOON] else "All found")
     return out
