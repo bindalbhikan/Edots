@@ -71,7 +71,8 @@ def flipkart_lines(orders: pl.DataFrame, returns: pl.DataFrame | None = None) ->
         status.alias("PORTAL STATUS"), status.is_in(["CANCELLED", "REJECTED"]).alias("p_cancelled"),
         _day("dispatched_date").alias("p_picked"), pl.lit(False).alias("p_moving"), (status == "DELIVERED").alias("p_delivered"),
         status.is_in(["RETURNED", "RETURN_REQUESTED"]).alias("p_returned"), _day("order_return_approval_date").alias("p_return_day"),
-        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"), pl.lit(None).alias("p_order_qty"), _text("order_item_id").alias("_item"))
+        pl.lit(None).alias("COURIER"), pl.lit(None).alias("p_return_courier"), pl.lit(None).alias("p_order_qty"), (status == "APPROVAL_HOLD").alias("p_hold"),
+        _text("order_item_id").alias("_item"))
     if returns is None:
         returns = pl.DataFrame(schema={"_item": pl.Utf8, "gone": pl.Boolean, "p_back": pl.Boolean, "_approved": pl.Date, "p_return_awb": pl.Utf8})
     d = d.join(returns, on="_item", how="left", maintain_order="left")
@@ -97,7 +98,7 @@ def ajio_lines(orders: pl.DataFrame, rtv: pl.DataFrame | None) -> pl.DataFrame:
         (status.str.to_lowercase() == "cancelled").alias("p_cancelled"),
         pajio_date(pl.col("Pickup Timestamp")).dt.date().alias("p_picked"), pl.lit(False).alias("p_moving"),
         (status.str.to_lowercase() == "delivered").alias("p_delivered"), pcol(orders, "FWD Carrier").alias("COURIER"),
-        pl.lit(None).alias("p_order_qty"))
+        pl.lit(None).alias("p_order_qty"), pl.lit(None).alias("p_hold"))
     keys = ["PORTAL ORDER ID", "SKU"]
     rtv = None if rtv is None else without_called_off(rtv)
     if rtv is None or not rtv.height:
@@ -138,7 +139,7 @@ def myntra_lines(orders: pl.DataFrame, account: str) -> pl.DataFrame:
         ((status == "RTO") | rto.is_not_null() | (_day("return creation date").is_not_null() & (status != "F"))).alias("p_returned"),
         pl.coalesce(rto, _day("return creation date")).alias("p_return_day"), pl.lit(None).alias("COURIER"),
         pl.lit(None).alias("p_return_awb"), pl.lit(None).alias("p_return_courier"), pl.lit(None).alias("p_back"),
-        pl.lit(None).alias("p_order_qty"),
+        pl.lit(None).alias("p_order_qty"), pl.lit(None).alias("p_hold"),
     ).cast(PORTAL_SCHEMA)       # type: ignore[arg-type]
 
 
@@ -294,13 +295,17 @@ def myntra_transit(path: Path) -> tuple[set[str], list[tuple[dict, str]]]:
         if not_worked(d):
             continue
         out, back = (clean_id(d.get(c)).upper() for c in ("forward_tracking_number", "return_tracking_number"))
-        if final_status(d) in ("Return Received", "SPF Paid", "SPF Accepted") or str(d.get("RETURN POD") or "").strip().upper() == "YES":
+        made, end = rs.to_date(d.get("return_created_date")) or rs.to_date(d.get("order_rto_date")), final_status(d)
+        if end in ("Return Received", "SPF Paid", "SPF Accepted") or str(d.get("RETURN POD") or "").strip().upper() == "YES":
             done |= {out, back}
+            if made and (date.today() - made).days <= OLDER_DAYS:         # so that the log says why a return Myntra still calls open is not listed
+                log.debug("Settled return: %s | %s | %s | %s | %s | %s | %s", d.get("ACCOUNT"), d.get("seller_order_id"), out, back, made,
+                          end or "courier's POD", d.get("OMSGURU STATUS"))
             continue
         still.append((_open_return(**{
             "PORTAL": "MYNTRA", "ACCOUNT": str(d.get("ACCOUNT") or ""), "ORDER": str(d.get("seller_order_id") or "").strip(),
             "PORTAL ORDER ID": str(d.get("STORE ORDER ID") or "").strip(), "AWB": out, "PORTAL STATUS": str(d.get("status") or "").strip(),
-            "p_return_day": rs.to_date(d.get("return_created_date")) or rs.to_date(d.get("order_rto_date")), "p_return_awb": back or None}),
+            "p_return_day": made, "p_return_awb": back or None}),
             clean_id(d.get("TICKET ID"))))
     return done, still
 

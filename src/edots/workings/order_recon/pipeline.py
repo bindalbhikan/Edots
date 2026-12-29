@@ -103,6 +103,8 @@ def build(oms: pl.DataFrame, portal: pl.DataFrame, now: datetime, first: date, n
     words = ask(couriers.to_ask(judged, today)) or {}
     judged = steps.returns_told(couriers.settle(judged, words, today, grn is not None), {k for k, v in home.items() if v is None}, known.open)
     judged = steps.missing_pieces(steps.with_register(judged, known.ids))
+    for r in steps.open_not_listed(judged, known.open, today).head(500).iter_rows():
+        log.debug("Open at the portal, not listed: %s", " | ".join(map(str, r)))
     judged = steps.with_receipts(judged, received(judged.filter(pl.col("STATE") == steps.NOT_BACK)) if received else {}, known.claims)
     moves = Counter((c, a, k, b) for c, a, k, b in zip(looked["CHANNEL"], looked["STATE"], judged["KIND"], judged["STATE"]) if k)
     for (channel, was, kind, now_), n in sorted(moves.items(), key=lambda t: -t[1]):

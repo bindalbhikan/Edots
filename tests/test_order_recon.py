@@ -530,11 +530,48 @@ def test_an_order_of_two_parcels_and_a_parcel_of_two_lines():
     assert rows.select("AWB", "SKU", "QTY", "VALUE").rows() == [("A2", "KURTA-2-M, KURTA-3-M", 3.0, 1000.0)]
 
 
+def test_a_piece_the_portal_holds_is_not_to_be_packed():
+    """An exchange on Flipkart: the first size was delivered and comes back, the other size waits for Flipkart's approval."""
+    lines = [line("O1", "Delivered", 11, "A1"), line("O1", "New", 11, sku="KURTA-1-L", sla=NOW - timedelta(days=1))]
+    first = seen("O1", "RETURN_REQUESTED", 11, "A1", p_picked=ago(10), p_returned=True, p_return_day=ago(5), p_back=False)
+    held = seen("O1", "APPROVAL_HOLD", 11, SKU="KURTA-1-L", p_hold=True)
+    assert judge(lines, [first, held])[1].height == 0
+    # released: it has to be packed; so has an order of which only one piece is held
+    assert judge(lines, [first, {**held, "PORTAL STATUS": "APPROVED", "p_hold": False}])[1]["PORTAL STATUS", "STUCK AT"].rows() == [("APPROVED", steps.NOT_PACKED)]
+    assert judge(lines[1:], [held, seen("O1", "APPROVED", 11)])[1]["STUCK AT"].to_list() == [steps.NOT_PACKED]
+    # OMSGuru does not have it yet: nothing to bring in either
+    others = [line(f"O{i}", "Delivered", 11, f"B{i}") for i in range(2, 22)]
+    known = [seen(f"O{i}", "DELIVERED", 11, f"B{i}", p_delivered=True) for i in range(2, 22)]
+    assert judge(others, [*known, held])[1].height == 0
+    assert judge(others, [*known, {**held, "p_hold": False}])[1]["STUCK AT"].to_list() == [steps.NOT_IN_OMS]
+
+
+def test_the_one_parcel_left_of_an_order_is_the_same_on_both_sides():
+    """OMSGuru shows the pickup courier's number, Flipkart the one it was handed to: with two parcels the order id alone does not say which."""
+    lines = [line("O1", "Delivered", 40, "A1"), line("O1", "Return Init", 40, "FMPP2")]
+    back = seen("O1", "RETURNED", 40, "8230", p_picked=ago(38), p_returned=True, p_return_day=ago(30), p_back=True)
+    portal = [seen("O1", "DELIVERED", 40, "A1", p_delivered=True), back]
+    oms = steps.oms_parcels(lines, {})
+    x, lost = steps.match(oms, steps.portal_parcels(pl.DataFrame(portal, schema=steps.PORTAL_SCHEMA)))
+    assert x.select("AWB", "p_awb", "p_back").rows() == [("A1", "A1", None), ("FMPP2", "8230", True)] and not lost.height
+    # two left on one side: nobody knows which is which
+    x, _ = steps.match(oms, steps.portal_parcels(pl.DataFrame([*portal, {**back, "AWB": "8231"}], schema=steps.PORTAL_SCHEMA)))
+    assert x["has_portal"].to_list() == [True, False]
+
+
+def test_the_log_names_an_open_return_that_is_not_listed(caplog):
+    caplog.set_level("DEBUG", logger="bindal.order_recon")
+    judge([line("O1", "Return Init", 40, "A1"), line("O2", "Return Init", 40, "A2")],
+          [seen(o, "RETURNED", 40, a, **BACK22) for o, a in (("O1", "A1"), ("O2", "A2"))], grn=("A1",), words=silent(days=16))
+    assert [r.getMessage().split(" | ")[1] for r in caplog.records if r.getMessage().startswith("Open at the portal")] == ["O1"]
+
+
 def test_the_portal_reports_as_lines():
     fk = sources.flipkart_lines(pl.DataFrame({"order_item_id": ["OI:1", "OI:2"],
         "fulfilment_type": ["NON_FBF", "FBF"], "order_id": ["OD1", "OD2"], "delivery_tracking_id": ["DTr:FMP1", "DTr:FMP2"], "sku": ["S", "S"],
         "quantity": ["1", "1"], "order_date": ["2026-12-01 10:00:00"] * 2, "order_item_status": ["RETURNED", "DELIVERED"],
         "dispatched_date": ["2026-12-02 10:00:00", None], "order_return_approval_date": ["2026-12-09 10:00:00", None]}))
+    assert fk["p_hold"].to_list() == [False]
     assert fk.select("ORDER", "AWB", "p_returned", "p_picked", "p_return_day").rows() == [("OD1", "FMP1", True, date(2026, 12, 2), date(2026, 12, 9))]
     when = "Tue Dec 01 10:00:00 IST 2026"
     orders = pl.DataFrame({"FWD Seller Order NO": ["FN1", "FN2"], "Cust Order No": ["C1", "C2"], "FWD AWB": ["1.0", "2"], "Seller SKU": ["S", "S"],
