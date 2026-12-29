@@ -320,7 +320,7 @@ never stops the report.
   RETURN_REQUESTED). The quantities add up (`one_line_per_item`; until then one line counted and the other pieces were lost): in all 5 such items with a settlement,
   June to Oct 2026, the sum is its Quantity. Cancelled pieces are a Cancelled line with no money. The Returns report writes quantity 1 for a parcel of 2 or 3
   pieces the courier brought back, so the pieces the Orders report calls returned count when they are more (`returned_units`): the refund is for all of them. A refund
-  belongs to the returned pieces only.
+  and the claim Flipkart paid (Protection Fund) belong to the returned pieces only (`OF_THE_RETURNED`).
 * **A Flipkart sale reversed** (29 Dec 2026): Flipkart also takes a sale back by a Sale Amount below 0, its Refund staying 0. It counts as taken back (`SALE REVERSED`), unless
   the sale was paid again since.
 * **A Flipkart settlement of 0** (29 Dec 2026): a delivered or moving order whose settlement has no sale and comes to 0 is not paid yet: NOT DUE YET, and Not paid once due.

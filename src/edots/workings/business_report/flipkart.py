@@ -521,6 +521,8 @@ RAW_COLS = ["ORDER DATE", "ORDER MONTH", "ORDER ID", "ORDER ITEM ID", "SOURCE", 
 MONEY = {"SALE VALUE", "MARKETPLACE FEE", "COMMISSION", "SHIPPING FEE", "REVERSE SHIPPING FEE", "REFUND",
          "PROTECTION FUND", "TCS", "TDS", "NET SETTLEMENT"}
 SPLIT_MONEY = MONEY | {"SETTLED SALE", "SALE REVERSED"}      # shared with them when an item is split by quantity
+# but for these, all of the returned pieces, with the total that holds them. The claim Flipkart paid, shared, read as money received too much (29 Dec 2026)
+OF_THE_RETURNED = {"REFUND": "NET SETTLEMENT", "PROTECTION FUND": "NET SETTLEMENT"}
 
 
 def report(raw: "pl.DataFrame", settled, input_log: list, bank: "pl.DataFrame | None" = None) -> Report:

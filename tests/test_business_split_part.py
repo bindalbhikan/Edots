@@ -3,7 +3,7 @@ from datetime import datetime
 
 import polars as pl
 
-from edots.workings.business_report import ajio
+from edots.workings.business_report import ajio, flipkart
 from edots.workings.business_report.pipeline import split_part
 
 
@@ -65,6 +65,27 @@ def test_a_cancelled_unit_has_no_invoice_money_and_the_credit_note_is_the_return
     got = {r["FINAL STATUS"]: [r[c] if r[c] is None else round(r[c], 2) for c in ("SALE VALUE", "INVOICE VALUE", "CREDIT NOTE DEBIT", "NET SETTLEMENT")]
            for r in raw.iter_rows(named=True)}
     assert got == {"Cancelled": [480.0, 0.0, 0.0, 0.0], "Customer Return": [480.0, 418.0, -418.0, -0.4], "Delivered": [480.0, 418.0, None, 417.6]}
+
+
+def test_flipkart_s_refund_and_the_claim_it_paid_are_the_returned_piece_s():
+    """2 pieces of 500, one kept, one back damaged: refund 500, claim 300 paid, fees 100. Shared by quantity, the claim read as money received too much."""
+    from edots.workings.payment_recon import recon
+    line = pl.DataFrame({"ORDER DATE": [datetime(2026, 5, 3)], "ORDER ITEM ID": ["1"], "QTY": [2.0], "SALE VALUE": [1000.0], "SETTLED SALE": [1000.0], "REFUND": [-500.0],
+                         "PROTECTION FUND": [300.0], "NET SETTLEMENT": [700.0], "FINAL STATUS": ["Customer Return"], "RETURN ID": ["R1"]})
+    raw, n = split_part(line, [1.0], line["FINAL STATUS"], flipkart.SPLIT_MONEY, flipkart.RETURN_COLS, rest="Delivered", theirs=flipkart.OF_THE_RETURNED)
+    got = {r["FINAL STATUS"]: tuple(r[c] for c in ("SALE VALUE", "REFUND", "PROTECTION FUND", "NET SETTLEMENT", "RETURN ID")) for r in raw.iter_rows(named=True)}
+    assert n == 1 and got == {"Customer Return": (500.0, -500.0, 300.0, 250.0, "R1"), "Delivered": (500.0, None, None, 450.0, None)}
+    money = recon.money("FLIPKART", raw.with_row_index("_ROW"))
+    assert dict(money.select("STATUS", "COVERED").iter_rows()) == {recon.RETURN: True, recon.DELIVERED: False}
+
+
+def test_a_parcel_brought_back_whole_is_all_the_pieces_the_orders_report_calls_returned():
+    """The returns report says 1 for a courier's parcel of 3; what it says itself counts when it is more, and an item it has no line for did not come back."""
+    may = datetime(2026, 5, 1)
+    raw = pl.DataFrame({"ORDER ITEM ID": ["1", "2", "3"], "ORDER MONTH": [may] * 3, "QTY": [3.0, 3.0, 2.0], "RETURNED PIECES": [3.0, 1.0, 2.0]})
+    returns = pl.DataFrame({"order_item_id": ["1", "2"], "return_id": ["R1", "R2"], "quantity": ["1", "2"], "return_approval_date": ["2026-05-12"] * 2,
+                            "return_status": ["completed"] * 2, "return_type": ["courier_return", "customer_return"]})
+    assert flipkart.returned_units(raw, returns).to_list() == [3.0, 2.0, 0.0]
 
 
 def test_the_payment_recon_reads_every_file_of_the_batch_oldest_first(monkeypatch, tmp_path):

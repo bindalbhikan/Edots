@@ -424,7 +424,7 @@ def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[st
     share = pl.col("_part") / pl.col("QTY")
     h = x.filter(hit)
     not_theirs, theirs = set(not_theirs), {c: t for c, t in (theirs or {}).items() if c in cols}
-    of = {t: c for c, t in theirs.items() if t in cols}
+    of = {t: [c for c, total in theirs.items() if total == t] for t in theirs.values() if t in cols}
 
     def money_of(c: str, units: pl.Expr, split: bool) -> pl.Expr:
         whole, none = num_or_null(c), pl.when(pl.col(c).is_not_null()).then(0.0)
@@ -433,7 +433,7 @@ def split_part(raw: pl.DataFrame, part, status, money: set, return_cols: list[st
         if c in theirs:
             return whole if split else pl.lit(None, dtype=pl.Float64)
         if c in of:
-            own = num_or_null(of[c]).fill_null(0)
+            own = pl.sum_horizontal(num_or_null(x).fill_null(0) for x in of[c])
             return (whole - own) * units + (own if split else 0)
         return whole * units
 
@@ -586,9 +586,9 @@ def build_flipkart(files: list[dict], master: pl.DataFrame, cats: dict, first: d
     if all_returns:                 # some pieces refunded and returned by the Orders report, with no line in the returns reports: the others are sold
         some = ((pl.col("FINAL STATUS") == "Delivered") & (pl.col("RETURNED PIECES") > 0) & (pl.col("REFUND") < 0)).fill_null(False)
         part, came = raw.select(pl.when(some).then("RETURNED PIECES").otherwise(part)).to_series(), pl.when(some).then(pl.lit("Customer Return"))
-    # a refund is for the returned pieces only
+    # a refund and the claim Flipkart paid are for the returned pieces only
     raw, split = split_part(raw, part, raw.select(pl.coalesce(came, "FINAL STATUS")).to_series(), flipkart.SPLIT_MONEY, flipkart.RETURN_COLS, rest="Delivered",
-                            theirs={"REFUND": "NET SETTLEMENT"})
+                            theirs=flipkart.OF_THE_RETURNED)
     lg = log_rows(files, by_file(o, r, s, tax, monthly, lines),
                   {"ORDER": ("order_date", flipkart.pdt), "RETURN": ("return_approval_date", flipkart.pdt),
                    "PAYMENT": ("Payment Date", flipkart.pdt), "SALES": ("Order Date", flipkart.pdt),
