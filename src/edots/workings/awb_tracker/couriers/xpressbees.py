@@ -4,6 +4,9 @@ The site issues a SHA-256 ALTCHA challenge: find the integer ``n`` where
 ``sha256(salt + n)`` equals the published digest, then send the solution
 back base64-encoded. It costs a few milliseconds in Python, so no browser
 is needed.
+
+Only the POST says whose the number is. For one XpressBees does not carry it answers 400 "Invalid AWB No.", while the GET now and then
+gives some other parcel's scans, another one each time (29 Dec 2026): so without a summary row of this very AWB there is no answer.
 """
 from __future__ import annotations
 
@@ -71,13 +74,18 @@ class XpressBees(BaseCourier):
             if post.status_code == 200:
                 body = post.json()
                 rows = body.get("domestic") or body.get("international") or []
-                if rows:
-                    summary = rows[0]
+                summary = next((r for r in rows if awb in map(str, r.values())), {})
+                if not summary:
+                    res.status, res.error = NOT_FOUND, "no parcel of this number"
             elif post.status_code == 400:
                 res.status = NOT_FOUND
                 res.error = (post.json() or {}).get("message", "invalid AWB")
+            else:
+                res.error = f"summary step: HTTP {post.status_code}"
         except Exception as exc:
             res.error = f"summary step: {exc}"
+        if not summary:
+            return res
 
         # 2. The scan history endpoint needs no challenge.
         resp = self.client.get(GET_URL.format(awb=awb), headers=headers)
@@ -88,11 +96,6 @@ class XpressBees(BaseCourier):
         payload = resp.json()
         res.raw = {"summary": summary, "detail": payload}
         scans = payload.get("data") or []
-        if not scans and not summary:
-            res.status = NOT_FOUND
-            res.error = res.error or "no tracking data"
-            return res
-
         res.ok = True
         res.origin = summary.get("origin") or ""
         res.destination = summary.get("destination") or ""

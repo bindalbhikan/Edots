@@ -1,5 +1,7 @@
 """ERP report(): asked again only while its count and rows disagree (6 Nov 2026: 522 rows of 521)."""
 import json
+
+import httpx as http
 import pytest
 
 from edots.workings.portals import erp
@@ -43,6 +45,27 @@ def test_count_mismatch_is_asked_again(monkeypatch):
     c, seen = _client([ok(3, 2), ok(2, 2)])
     assert [r["AWB"] for r in c.report(9, {"AWB": "AWB"})] == ["0", "1"]
     assert len(seen) == 2 and waits == [5]
+
+
+def test_a_dropped_connection_is_asked_again(monkeypatch):
+    waits = []
+    monkeypatch.setattr(erp.time, "sleep", waits.append)
+    c, seen = _client([])
+    answers = [http.RemoteProtocolError("peer closed connection"), ok(2, 2)]
+
+    class S:
+        def get(self, url, params, timeout):
+            got = answers.pop(0)
+            if isinstance(got, Exception):
+                raise got
+            return got
+    c.s = S()
+    assert len(c.report(9, {"AWB": "AWB"})) == 2 and waits == [5]
+    # it never comes whole: the error itself goes up
+    answers[:] = [http.RemoteProtocolError("peer closed connection")] * erp.COUNT_TRIES
+    with pytest.raises(http.RemoteProtocolError):
+        c.report(9, {"AWB": "AWB"})
+    assert not answers
 
 
 def test_never_agreeing_fails_after_all_tries(monkeypatch):
