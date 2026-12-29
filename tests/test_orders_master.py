@@ -140,6 +140,8 @@ def test_the_warehouse_has_three_days_from_the_day_the_portal_delivered_a_piece_
     m = masters(*((k, "", "", "", None, None, day) for k, day in came.items()))
     assert {k: r["OUR STATUS"] for k, r in build(raw, masters=m).items()} == {
         "just": "RETURN ON THE WAY", "late": "RETURN NOT RECEIVED", "no-day": "RETURN ON THE WAY", "since-grn": "RETURN NOT RECEIVED"}
+    s = pipeline.figures(rows.summary("MYNTRA", rows.build("MYNTRA", raw, TODAY, masters=m, register=booked(), first_grn=FIRST_GRN, costs=COSTS)))
+    assert s[rows.MISSING_HERE] == s["RETURN NOT RECEIVED"] == 2 and rows.MISSING_AWAY not in s
 
 
 def test_an_order_on_its_way_whose_piece_is_booked_in_is_an_rto_only_by_todays_word_of_the_portal():
@@ -288,8 +290,7 @@ def test_a_claim_has_its_window_its_ticket_and_what_became_of_it():
     assert (s["TO CLAIM NOW: NOT RECEIVED (PIECES)"], s["TO CLAIM NOW: NOT RECEIVED (KNOWN AMOUNT)"]) == (1, 860.0)
     assert (s["NOT RAISED: WINDOW NOT OPEN YET (PIECES)"], s["TOO LATE TO CLAIM (PIECES)"], s["COULD NOT BE RAISED (PIECES)"]) == (1, 1, 1)
     assert (s["TICKETS RAISED"], s["CLAIM MONEY RECEIVED"]) == (4, 500.0)
-    here, away = (s.get(x, 0) for x in (rows.MISSING_HERE, rows.MISSING_AWAY))
-    assert here + away == s["RETURN NOT RECEIVED"] + s["RTO NOT RECEIVED"] and here > 0
+    assert s[rows.MISSING_AWAY] == s["RETURN NOT RECEIVED"] + s["RTO NOT RECEIVED"] == 5 and rows.MISSING_HERE not in s     # no day it was delivered back
 
 
 def ajio(lines: list[dict]) -> pl.DataFrame:
