@@ -225,7 +225,8 @@ never stops the report.
   first. Not in it: SPF claims (the SPF bots raise them), missing payouts, money received too much. It is only a file: nothing is
   sent to a portal.
 * **Claim window** (owner, 24 Dec 2026): Myntra and Flipkart take a claim only within 7 days of the settlement. Their CLAIM sheet has LAST DATE and
-  LAST DATE FROM, the nearest first; what is past it is on the sheet **TOO LATE** and in TOO LATE TO CLAIM, never in TO CLAIM. How the date is found, also
+  LAST DATE FROM, the nearest first; what is past it is on the sheet **TOO LATE** and in TOO LATE TO CLAIM, never in TO CLAIM, and its WHAT TO DO reads
+  "Nothing, the time to claim is over" (`recon.to_do`; until 29 Dec 2026 "Raise payment ticket"). How the date is found, also
   for an order never paid: `docs/bots/claims-due.md`, the daily list that catches a claim inside its week. An order whose date cannot be told stays in
   CLAIM with an empty LAST DATE. So that no week is lost, a line of these two portals counts as due once it is settled (or its day's payout came
   without it) when that shows a claim, also before the days below.

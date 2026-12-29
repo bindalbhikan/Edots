@@ -44,6 +44,12 @@ def test_a_short_paid_order_is_claimed_within_7_days_of_its_settlement_long_befo
                              "edge": ("Short paid", "Open", TODAY, recon.OWN_DAY),               # the last day itself still counts
                              "late": ("Short paid", "Over", date(2026, 12, 23), recon.OWN_DAY)}
     assert rec.claims["ORDER ID"].to_list() == ["short", "edge"] and rec.too_late["ORDER ID"].to_list() == ["late"]
+    # 29 Dec 2026: the problem list told "Raise payment ticket" on 730 lines nobody can claim any more
+    told = recon.problem_list(rec).select("ORDER ID", "WHAT TO DO").rows()
+    assert sorted(told) == [("edge", "Raise payment ticket"), ("late", recon.LATE), ("short", "Raise payment ticket")]
+    assert recon.claim_list(rec, rec.too_late)["WHAT TO DO"].to_list() == [recon.LATE]
+    shown = {(k["name"], k["todo"]): k["count"] for k in dash.summary(rec, TODAY)["problems"]}
+    assert shown == {("Short paid", "Raise payment ticket"): 2, ("Short paid", recon.LATE): 1}
     total = recon.summary(rec).tail(1)
     assert total["TO CLAIM"].item() == 200.0 and total["TOO LATE TO CLAIM"].item() == 100.0
     # judged early only for a claim: the good lines are still not due

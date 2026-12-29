@@ -114,6 +114,7 @@ TODO = {
 LEFT_BY_OWNER = {("MYNTRA", "MAIN"): (date(2025, 6, 7), date(2025, 6, 9))}
 OF_PROBLEM = ("PROBLEM", "CLAIM AMOUNT", "LAST DATE", "LAST DATE FROM", "CLAIM WINDOW")     # empty in a line without one
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
+LATE = "Nothing, the time to claim is over"
 OWN_DAY, PEERS_DAY, ORDER_DAY = "Its own settlement", "The payout of its delivery day", "Its order date and the longest usual payout time"
 PUT_RIGHT = (NOT_PAID, PAYOUT_MISSING, NOT_BACK_YET, EXTRA, "Payment taken back", "Short paid", "Charged more than return fee",
              "Charged more than RTO fee", "Charged on cancelled order")     # what a later settlement can put right (settled_since)
@@ -576,10 +577,15 @@ def summary(rec: Recon) -> pl.DataFrame:
     return pl.concat([by.select(SUMMARY_COLS), total.select(SUMMARY_COLS)], how="vertical_relaxed")
 
 
+def to_do() -> pl.Expr:
+    """WHAT TO DO as people read it: a claim whose window is over is none to raise (29 Dec 2026: 730 such lines said "Raise payment ticket")."""
+    return pl.when(pl.col("CLAIM WINDOW") == OVER).then(pl.lit(LATE)).otherwise("WHAT TO DO").alias("WHAT TO DO")
+
+
 def problem_list(rec: Recon) -> pl.DataFrame:
     cols = ["ORDER DATE"] + (["ACCOUNT"] if rec.portal == "MYNTRA" else []) + [
         "ORDER ID", "SKU", "STATUS", "SALE VALUE", "SHOULD GET", "ESTIMATED", "RECEIVED", "DIFFERENCE", "PROBLEM", "WHAT TO DO", "DAYS"]
-    return rec.problems.sort(["ORDER DATE", "ORDER ID"], nulls_last=True).with_columns(yes_no("ESTIMATED")).select(cols)
+    return rec.problems.sort(["ORDER DATE", "ORDER ID"], nulls_last=True).with_columns(yes_no("ESTIMATED"), to_do()).select(cols)
 
 
 def yes_no(name: str) -> pl.Expr:
@@ -595,7 +601,7 @@ def claim_list(rec: Recon, rows: pl.DataFrame | None = None) -> pl.DataFrame:
         "ESTIMATED"] + (["LAST DATE", "LAST DATE FROM"] if window else []) + ["WHAT TO DO"]
     return ((rec.claims if rows is None else rows)
             .sort(["LAST DATE", "CLAIM AMOUNT", "ORDER ID"], descending=[False, True, False], nulls_last=True)
-            .with_columns(yes_no("ESTIMATED"), pl.col("RECEIVED").fill_null(0)).select(cols))
+            .with_columns(yes_no("ESTIMATED"), pl.col("RECEIVED").fill_null(0), to_do()).select(cols))
 
 
 def month_text(months) -> str:

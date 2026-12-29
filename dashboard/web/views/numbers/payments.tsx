@@ -110,7 +110,7 @@ function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
       <Row>
         <Block w={6} title="What was found" sub="Each order is counted once">
           <Table className="wraps" label="What was found"><thead><tr><th>Finding</th><th className="n">Orders</th><th className="n">Amount</th><th>What to do</th></tr></thead>
-            <tbody>{r.problems.length ? r.problems.map((p) => <tr key={p.name}><td>{p.name}</td><td className="n">{num(p.count)}</td><td className="n">{money(p)}</td><td className="quiet">{p.todo}</td></tr>) : <None of={4}>Nothing was found.</None>}</tbody></Table>
+            <tbody>{r.problems.length ? r.problems.map((p) => <tr key={`${p.name} ${p.todo}`}><td>{p.name}</td><td className="n">{num(p.count)}</td><td className="n">{money(p)}</td><td className="quiet">{p.todo}</td></tr>) : <None of={4}>Nothing was found.</None>}</tbody></Table>
         </Block>
         <Block w={6} title="By order month" sub="Only orders whose payment is due. A dash: none of the month is due or known yet">
           <Table label="By order month"><thead><tr><th>Month</th><th className="n">Should get</th><th className="n">Received</th><th className="n">To claim</th>{r.window ? <th className="n">Too late</th> : null}<th className="n">Orders not due</th></tr></thead>
