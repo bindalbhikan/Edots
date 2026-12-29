@@ -297,12 +297,13 @@ def test_ajio_a_shipment_date_is_no_pickup_and_a_return_never_picked_up_stays_so
     d = build(ajio([{"CUST ORDER NO": "C", "FINAL STATUS": "Cancelled", "INVOICE PAID": None, "NET SETTLEMENT": None},
                     {"CUST ORDER NO": "K", **ret}, {"CUST ORDER NO": "M", **ret},
                     {"CUST ORDER NO": "R", **ret, "FINAL STATUS": "RTO", "INVOICE PAID": None, "NET SETTLEMENT": -0.4},      # called back before any pickup: it never left us
+                    {"CUST ORDER NO": "P", **ret, "FINAL STATUS": "RTO"},        # paid and kept: the piece may be with the customer
                     {"CUST ORDER NO": "O", "OMS STATUS": "Return Received"}]),        # OMSGuru alone does not undo a sale AJIO paid
-              "AJIO", masters=masters(*((f"{k}|B-KS-1-M", word, "", "") for k, word in (("K", "Not Picked Up"), ("M", "Return Received"), ("R", "Not Picked Up")))))
+              "AJIO", masters=masters(*((f"{k}|B-KS-1-M", word, "", "") for k, word in (("K", "Not Picked Up"), ("M", "Return Received"), ("R", "Not Picked Up"), ("P", "Not Picked Up")))))
     assert {k: (r["SCENARIO"], r["OUR STATUS"], r["PAYMENT STATUS"], r["RESULT"]) for k, r in d.items()} == {
         "C": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED", "NOTHING DUE", "NO PROFIT NO LOSS"),
         "K": ("CUSTOMER RETURN", "RETURN NOT PICKED UP", "PAID", "PROFIT"),
-        "R": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED", "NOTHING DUE", "NO PROFIT NO LOSS"),
+        "R": ("CANCELLED BEFORE DISPATCH", "NOT DISPATCHED", "NOTHING DUE", "NO PROFIT NO LOSS"), "P": ("RTO", "RTO NOT PICKED UP", "PAID", "PROFIT"),
         "M": ("CUSTOMER RETURN", "RETURN RECEIVED", "PAID, NOT TAKEN BACK YET", "PENDING"),
         "O": ("DELIVERED", "DELIVERED", "PAID", "PROFIT")}
     assert d["K"]["CLAIM FOR"] == "" and d["K"]["PROFIT / LOSS"] == 199.5
