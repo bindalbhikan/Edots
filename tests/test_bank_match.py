@@ -158,7 +158,7 @@ def october(tmp_path, *more):
 def test_the_whole_way_from_the_files_to_the_summary(tmp_path):
     r = pipeline.build([october(tmp_path)], reports(tmp_path, [OCT]), [], date(2026, 12, 1))
     by = {s["portal"]: s for s in r.summary}
-    assert (by["MYNTRA"]["payouts"], by["MYNTRA"]["paid"], by["MYNTRA"]["found"], by["MYNTRA"]["missing"], by["MYNTRA"]["state"]) == (2, 1200.0, 200.0, 1000.0, "To check")
+    assert (by["MYNTRA"]["payouts"], by["MYNTRA"]["paid"], by["MYNTRA"]["found"], by["MYNTRA"]["missing"], by["MYNTRA"]["state"]) == (2, 1200.0, 200.0, 1000.0, "Payout not in the bank")
     assert by["FLIPKART"]["state"] == by["AJIO"]["state"] == "All found"
     assert by["NYKAA"]["paid"] is None and by["NYKAA"]["received"] == 55.0          # no payout report: not known, never 0
     assert [(x.payout.ref, x.status) for x in r.check] == [("U1OCT-26", match.NOT_IN_BANK)]

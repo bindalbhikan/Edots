@@ -39,6 +39,10 @@ The values saved with the formulas (what a phone or a Drive preview shows) are w
 per AJIO, not with us* (the RETURN DELIVERED sheet; the same pieces as `return-recon`'s AJIO list) and *on its way* are open.
 *Settled* (AJIO paid the sale and took nothing back, "Payment Done") and *called off* (the return or its pickup was cancelled)
 are not: no parcel comes. Until then all four were shown as "returns still open", about a third too many.
+Since 29 Dec 2026 an RTO the courier never took from us (Return Type RTO, COURIER PICKUP "NOT PICKED UP", `claims.never_left`) is *called off* too, whatever
+AJIO's return status says: no parcel left, so none was delivered back (3 stood as delivered and not received, 2 as on their way). CLAIM TYPE and the SUMMARY
+follow the same rule: a cancelled pickup, no piece or never left = RETURN CANCELLED. Until then SUMMARY counted 49 returns with a cancelled pickup or no
+piece as IN TRANSIT (413, the dashboard 364). A return AJIO calls delivered though its courier cancelled the pickup stays NOT RECEIVED: AJIO took the money.
 
 **Master sheets** (owner, 9 Dec 2026): RETURN DELIVERED, RETURN IN TRANSIT, SUMMARY only; no CLAIM TAT. The bot's own
 INPUT LOG (every report read; the next run's returns report starts where it ends) and SPF BOT LOG (every ticket and

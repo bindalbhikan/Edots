@@ -82,7 +82,8 @@ def flipkart_measures(tier: dict, metrics: dict) -> list[tuple[str, object, str]
     for key, name, better in (("breaches", "Breaches", "low"), ("cancellation", "Cancellations", "low"),
                               ("returns", "Returns", "low"), ("productRatings", "Product ratings", "high")):
         part = tier.get(key) or {}
-        out += [(name, part.get("value"), better), (f"{name}: tier", str(part.get("tier") or "").lower() or None, "tier")]
+        said = str(part.get("tier") or "").strip().lower()
+        out += [(name, part.get("value"), better), (f"{name}: tier", said if said != "null" else None, "tier")]     # the word "null" where Flipkart gives none
     data = metrics.get("metrics_data") or {}
     out += [("Orders cancelled by us", data.get("seller_cancellation_units"), "low"),
             ("Orders dispatched late", data.get("dbd_breach_units"), "low")]
@@ -139,7 +140,8 @@ def compare(history: list[dict], today: date) -> list[dict]:
     """Each measure's newest value beside its value a week before that (else the oldest there is)."""
     by: dict[tuple, list[dict]] = {}
     for r in history:
-        by.setdefault((r["PORTAL"], r["ACCOUNT"], r["MEASURE"]), []).append(r)
+        if str(r["VALUE"]).strip().lower() != "null":          # saved until 29 Dec 2026 where Flipkart gave no tier
+            by.setdefault((r["PORTAL"], r["ACCOUNT"], r["MEASURE"]), []).append(r)
     out = []
     for (portal, account, measure), rows in by.items():
         rows.sort(key=lambda r: r["DAY"])

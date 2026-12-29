@@ -248,7 +248,7 @@ def run(args) -> int:
             raise RuntimeError("OMSGuru not reached")
         return sources.other_channels(client, today, int(num("RETURN_RECON_ORDER_DAYS", 90)), notes)
 
-    for name, read in ((sources.FLIPKART, flipkart), (sources.AJIO, master("AJIO MASTER.xlsx", sources.ajio)),
+    for name, read in ((sources.FLIPKART, flipkart), (sources.AJIO, master("AJIO MASTER.xlsx", lambda path: sources.ajio(path, notes))),
                        ("Myntra", master("MYNTRA SPF MASTER.xlsx", sources.myntra)),
                        (sources.EXIM, lambda: sources.myntra_exim(today)), ("Other channels", others)):
         try:

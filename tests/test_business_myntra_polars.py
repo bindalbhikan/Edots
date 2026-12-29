@@ -93,3 +93,10 @@ def test_payment_files_with_total_convenience_commission_give_the_logistics_fee(
     row = p.filter(pl.col("order_line_id") == "1").row(0, named=True)
     paid_less_fees = row["customer_paid_amt"] - row["Commission"] - row["TAX"] - row["Logistics_Commission"]
     assert abs(paid_less_fees - row["Settled_Amount"]) < 0.05          # each part rounded to the paisa
+
+
+def test_a_sale_settled_without_the_customers_price_is_not_paid_too_much():
+    """Nov-26: 2 lines of 80,000 have customer_paid_amt 0 and no commission beside a right settlement: the price is what the line's sum says."""
+    p = pl.DataFrame({"customer_paid_amt": [0.0, 594.0, 0.0], "Commission": [0.0, 2.83, 0.0], "Logistics_Commission": [0.0, 7.65, 0.0],
+                      "TAX": [0.57, 0.57, 0.0], "fwdAdditionalCharges": [0.0, 0.0, 0.0], "Settled_Amount": [535.26, 582.95, 0.0]})
+    assert p.select(m.customer_paid().alias("x"))["x"].round(2).to_list() == [535.83, 594.0, 0.0]

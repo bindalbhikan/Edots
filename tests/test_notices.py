@@ -18,7 +18,8 @@ def test_ajio_charges_without_marketing_and_transfers():
     rows = money.ajio([_ledger("ZK", "OrderCancel Chg X'26NJ", "500.00"), _ledger("ZK", "Minimum ASP_X'26_NJ", "300.5", no="2"),
                        _ledger("ZK", "TOT Mkt Contrn_ X 26-NJ", "900", no="3"), _ledger("G4", "", "-900", no="4"),
                        _ledger("ZK", "Balance Trf from A to B", "70", no="5"), _ledger("KG", "*GST TAX HOLD", "9", no="6"),
-                       _ledger("ZK", "Something new", "-40", no="7"), _ledger("ZK", "OrderCancel Chg X'26NJ", "500.00")])
+                       _ledger("ZK", "Something new", "-40", no="7"), _ledger("ZK", "OrderCancel Chg X'26NJ", "500.00"),
+                       _ledger("ZK", "SPF Claim_X'26-Y'26", "-350", no="8")])        # claims AJIO paid as one sum: no penalty given back
     assert [(r["KIND"], r["AMOUNT"]) for r in rows] == [(money.CANCEL, 500.0), (money.ASP, 300.5), (money.OTHER, -40.0)]
     assert rows[0]["DATE"] == date(2026, 11, 3)
 
@@ -123,8 +124,10 @@ def test_tier_and_rating_falls():
     line = lambda day, m, v, better: dict(zip(st.STANDING_COLS, (day, "FLIPKART", "", m, v, better)))  # noqa: E731
     got = {s["measure"]: s for s in st.compare([line(date(2026, 12, 10), "Seller tier", "gold", "tier"), line(TODAY, "Seller tier", "silver", "tier"),
                                                 line(date(2026, 12, 10), "Returns", "12", "low"), line(TODAY, "Returns", "11", "low"),
+                                                line(date(2026, 12, 10), "Breaches: tier", "null", "tier"), line(TODAY, "Breaches: tier", "null", "tier"),
                                                 line(TODAY, "New", "1", "low")], TODAY)}
     assert got["Seller tier"]["worse"] and not got["Returns"]["worse"] and got["New"]["before"] is None
+    assert "Breaches: tier" not in got                 # the word "null" is no tier
     rows = st.ratings([], "MAIN", {"1": {"average": 4.2, "ratings": 40}, "2": {"average": 4, "ratings": 3}}, date(2026, 12, 10))
     rows = st.ratings(rows, "MAIN", {"1": {"average": 3.9, "ratings": 44}, "2": {"average": 1, "ratings": 4}}, TODAY)
     assert [r["STYLE ID"] for r in st.drops(rows, TODAY)] == ["1"]
@@ -135,6 +138,7 @@ def test_tier_and_rating_falls():
 def test_flipkart_measures_leave_out_what_is_missing():
     got = st.flipkart_measures({"tier": "GOLD", "breaches": {"value": 0, "tier": "silver"}}, {"metrics_data": {"dbd_breach_units": 0}})
     assert got == [("Seller tier", "gold", "tier"), ("Breaches", 0, "low"), ("Breaches: tier", "silver", "tier"), ("Orders dispatched late", 0, "low")]
+    assert not [m for m, v, _ in st.flipkart_measures({"tier": "GOLD", "returns": {"value": 3, "tier": "null"}}, {}) if m == "Returns: tier" and v is not None]
     with pytest.raises(ValueError):
         st.flipkart_measures({}, {})
 

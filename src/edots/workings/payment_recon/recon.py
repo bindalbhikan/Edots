@@ -42,7 +42,8 @@ PROBLEM per order line (the first that fits):
                    only where a source says so: the Myntra / AJIO SPF master; no claim paid.
                    Flipkart has no such source yet, so it never gets this problem)
   Cancelled        Charged on cancelled order
-  In Transit       Not dispatched in NOT_DISPATCHED_DAYS days
+  In Transit       Not dispatched in NOT_DISPATCHED_DAYS days (Myntra: not picked up either); Packed, never delivered (Myntra leaves an order Packed
+                   that the courier picked up and lost: no delivery RETURN_BACK_DAYS days after the pickup, no claim paid or accepted)
   any              Return money not taken back yet (the sale was paid and the return not deducted), Received more than due
                    (over EXTRA_FROM rupees): the portal paid more, nothing to claim
 
@@ -52,9 +53,12 @@ Their status can be as old as the month's saved file. Myntra pays a sale for "pa
 Delivered, and a Customer Return once the money was taken back; claim money alone says neither. Flipkart's payment is no such proof: it also
 paid parcels the courier was bringing back (26 Dec 2026: 5 of 8), so only a sale paid and taken back tells, an RTO.
 Flipkart now and then takes a sale back and pays it again: the sale is kept then, so nothing is taken back (PAID AGAIN).
+A return the customer kept the piece of (KEPT; AJIO: the SPF master's "Not Picked Up", Flipkart: never completed and the order still DELIVERED) with
+the sale paid and nothing taken back should get what the sale pays: it is right money, not "not taken back yet". It stays in RETURN + RTO, as in
+the business report (the returns report's word). Before 29 Dec 2026: 21 AJIO and 38 Flipkart orders, Rs 25,614, stood as received too much.
 AJIO: a return whose line in the AJIO SPF master already has a ticket has its claim raised: never "Raise SPF claim".
 AJIO: a line Delivered by the RTV report whose money AJIO took back by credit note while OMSGuru or the return report
-shows a return (OMS status with RETURN, or a return created date) is taken as a return here (RTO when OMSGuru says
+shows a return (OMS status with RETURN, or a return created date), or its SPF master has it (not "Not Picked Up"), is taken as a return here (RTO when OMSGuru says
 cancelled): the money back is right, no payment ticket. A delivered line with no invoice value (0 in the order report)
 has no SHOULD GET: not known, counted in `no_value`, never "should get 0".
 
@@ -73,7 +77,7 @@ from ..core.config import num
 
 TOLERANCE = 1.0                        # rupees: a paisa rounding is no problem
 NOT_DISPATCHED_DAYS = 7
-RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited item not back is a problem
+RETURN_BACK_DAYS = 45                  # after the return / RTO date, a debited item not back is a problem; after the pickup, a parcel not delivered
 DUE_DAYS = {"MYNTRA": 30, "FLIPKART": 30, "AJIO": 60}
 EXTRA_FROM = 50.0                      # rupees: less than this too much is not listed as a problem
 CLAIM_SHARE = 0.40                     # Flipkart's Protection Fund pays 50 to 80 % of the sale value for a lost or damaged item, else a small fee back
@@ -89,7 +93,7 @@ NOT_KNOWN = {"As per monthly file", "As per OMSGuru", "No Payment Report"}
 DELIVERED, RETURN, RTO, CANCELLED, TRANSIT = "Delivered", "Customer Return", "RTO", "Cancelled", "In Transit"
 NOT_PAID, PAYOUT_MISSING = "Not paid", "Not paid, payout missing"
 NOT_BACK_YET, EXTRA = "Return money not taken back yet", "Received more than due"
-LOST = "Debited, item not received"
+LOST, NEVER_CAME = "Debited, item not received", "Packed, never delivered"
 TODO = {
     NOT_PAID: "Ask portal for payment",
     PAYOUT_MISSING: "Check the payout in the portal first",
@@ -100,8 +104,12 @@ TODO = {
     "Charged more than return fee": "Raise payment ticket",
     "Charged more than RTO fee": "Raise payment ticket",
     LOST: "Raise SPF claim",
+    NEVER_CAME: "Ask the courier, then raise SPF claim",
     "Charged on cancelled order": "Raise payment ticket",
 }
+# (portal, account): the delivery days of a payout missing from the payment reports that the owner said to leave (24 Dec 2026): MAIN's prepaid
+# payout of 23 Jun 2025. Its orders are left out as not known, no payout to look for.
+LEFT_BY_OWNER = {("MYNTRA", "MAIN"): (date(2025, 6, 7), date(2025, 6, 9))}
 OPEN, OVER, NOT_KNOWN_DAY = "Open", "Over", "Not known"
 OWN_DAY, PEERS_DAY, ORDER_DAY = "Its own settlement", "The payout of its delivery day", "Its order date and the longest usual payout time"
 PUT_RIGHT = (NOT_PAID, PAYOUT_MISSING, NOT_BACK_YET, EXTRA, "Payment taken back", "Short paid", "Charged more than return fee",
@@ -148,7 +156,8 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
     """One row per RAW DATA line in the same columns for every portal:
     ACCOUNT, ORDER DATE, ORDER MONTH, DELIVERED DATE, ORDER ID, LINE ID, SKU, STATUS, QTY, SALE VALUE, SHOULD DELIVERED (what a delivered line
     should get, null when not known), RETURN FEES, RECEIVED (null: no payment line), SALE PAID (the sale itself is in it), TAKEN BACK (refund / reverse /
-    credit note, 0 or minus), EVENT DATE (return / RTO), PAY DATE, NOT DISPATCHED, BACK (item back: True / False / null not known),
+    credit note, 0 or minus), EVENT DATE (return / RTO), PAY DATE, NOT DISPATCHED, PACKED (or picked up; null: not known here),
+    LEFT ON (the courier's pickup), KEPT (the return never came through: the customer has the piece), BACK (item back: True / False / null not known),
     COVERED (an SPF claim paid it), CLAIM PAID (the claim money in RECEIVED, 0 when none), KNOWN (payment known), and _ROW when raw has it (the orders master finds the line again by it)."""
     status = pl.col("FINAL STATUS").cast(pl.Utf8)
     pstatus = _col(raw, "PAYMENT STATUS", pl.Utf8)
@@ -173,6 +182,7 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
                    if back is not None else pl.lit(None, dtype=pl.Utf8))
         nod = _col(raw, "SPF / NOD AMT").fill_null(0)
         portal_status = _col(raw, "PORTAL ORDER STATUS", pl.Utf8)
+        left = _day(raw, "PICKED UP DATE")
         cols = [
             _col(raw, "ACCOUNT", pl.Utf8).alias("ACCOUNT"),
             _col(raw, "STORE ORDER ID", pl.Utf8).alias("ORDER ID"),
@@ -186,7 +196,11 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             pl.min_horizontal(_col(raw, "REVERSE SETTLED AMT").fill_null(0), pl.lit(0.0)).alias("TAKEN BACK"),
             pl.coalesce(_day(raw, "RETURN CREATED DATE"), _day(raw, "RTO DATE")).alias("EVENT DATE"),
             pl.max_horizontal(_day(raw, "FWD PAYMENT DATE"), _day(raw, "REVERSE PAYMENT DATE")).alias("PAY DATE"),
-            ((status == TRANSIT) & portal_status.is_in(["Packed", "WP"])).fill_null(False).alias("NOT DISPATCHED"),
+            # Myntra leaves an order Packed when the courier picked it up and lost it: only one never picked up is ours to dispatch
+            ((status == TRANSIT) & portal_status.is_in(["Packed", "WP"]) & left.is_null()).fill_null(False).alias("NOT DISPATCHED"),
+            left.alias("LEFT ON"),
+            ((portal_status == "Packed") | left.is_not_null()).fill_null(False).alias("PACKED"),
+            pl.lit(False).alias("KEPT"),
             pl.when(back_of == "Return Received").then(True)
               .when(back_of.is_in(["", "Payment Received"])).then(False).otherwise(None).alias("BACK"),
             ((nod > 0) | back_of.is_in(["SPF Paid", "SPF Accepted"])).fill_null(False).alias("COVERED"),
@@ -215,6 +229,12 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _day(raw, "RETURN DATE").alias("EVENT DATE"),
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
             ((status == TRANSIT) & _col(raw, "DISPATCHED DATE", pl.Utf8).is_null()).fill_null(False).alias("NOT DISPATCHED"),
+            pl.lit(None, dtype=pl.Date).alias("LEFT ON"),
+            pl.lit(None, dtype=pl.Boolean).alias("PACKED"),
+            # asked back, never completed, and the order itself still says DELIVERED. Neither alone tells: "init" also stays on returns that came
+            # back (2,300 of Feb to Aug 2026, their orders RETURNED), and an order can say DELIVERED for days after its return is completed
+            ((status == RETURN) & (_col(raw, "RETURN STATUS", pl.Utf8).str.to_lowercase() != "completed")
+             & (_col(raw, "PORTAL ORDER STATUS", pl.Utf8) == "DELIVERED") & ~oms.str.contains("RECEIVED")).fill_null(False).alias("KEPT"),
             pl.when(oms.str.contains("RECEIVED")).then(True).otherwise(None).alias("BACK"),
             ((fund > 0) & (fund >= CLAIM_SHARE * _col(raw, "SALE VALUE"))).fill_null(False).alias("COVERED"),
             fund.alias("CLAIM PAID"),
@@ -248,6 +268,10 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
             _day(raw, "PAYMENT DATE").alias("PAY DATE"),
             # not known here: AJIO fills the shipment date when the label is made, and the pickup scans are the orders master's
             pl.lit(None, dtype=pl.Boolean).alias("NOT DISPATCHED"),
+            pl.lit(None, dtype=pl.Date).alias("LEFT ON"),
+            pl.lit(None, dtype=pl.Boolean).alias("PACKED"),
+            # an RTO never picked up is a parcel that never left us: not kept by anyone else, so not here
+            ((status == RETURN) & (back_of == "Not Picked Up") & ~oms.str.contains("RECEIVED")).fill_null(False).alias("KEPT"),
             pl.when(oms.str.contains("RECEIVED") | (back_of == "Return Received")).then(True)
               .when(back_of.is_in(["", "Claim Raised"])).then(False).otherwise(None).alias("BACK"),
             (back_of == "Claim Raised").fill_null(False).alias("COVERED"),
@@ -277,7 +301,9 @@ def money(portal: str, raw: pl.DataFrame, back: dict[str, str] | None = None) ->
                                 pl.col("NOT DISPATCHED") & ~sold).drop("_BACK", "_SOLD")
     # Delivered by the RTV report, yet AJIO took the money back by credit note and OMSGuru / the return report show
     # the item came back or a return was raised: a return the RTV report missed, not a payment to chase
-    sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()).fill_null(False)
+    # (the SPF master holds returns the saved return reports miss: 4 parcels of Aug 2026, back with us, stood as payment tickets)
+    sign = (oms_of(raw).str.contains("RETURN") | _day(raw, "RETURN CREATED DATE").is_not_null()
+            | back_of.is_in(["", "Return Received", "Claim Raised"]).fill_null(False)).fill_null(False)
     out = raw.select(*common, *cols, known.alias("KNOWN"), sign.alias("_SIGN"),
                      oms_of(raw).str.contains("CANCEL").alias("_CANCEL"))
     came_back = (pl.col("STATUS") == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE) & pl.col("_SIGN")
@@ -381,8 +407,15 @@ def payout_day(m: pl.DataFrame) -> pl.DataFrame:
              .drop("_n", "_peers", "_took", "_usual", "_whole"))
 
 
+def left_by_owner(portal: str) -> pl.Expr:
+    """The unpaid orders of a missing payout the owner said to leave (LEFT_BY_OWNER)."""
+    days = [(pl.col("ACCOUNT") == a) & pl.col("DELIVERED DATE").is_between(first, last) for (p, a), (first, last) in LEFT_BY_OWNER.items() if p == portal]
+    return (pl.any_horizontal(pl.lit(False), *days) & (pl.col("STATUS") == DELIVERED) & pl.col("RECEIVED").is_null()).fill_null(False)
+
+
 def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] | None = None) -> Recon:
     m = money(portal, raw, back)
+    m = m.with_columns(pl.col("KNOWN") & ~left_by_owner(portal))
     unknown = m.filter(~pl.col("KNOWN"))
     m = payout_day(estimate(m.filter(pl.col("KNOWN"))))
     paid_to = m["PAY DATE"].max()
@@ -398,30 +431,37 @@ def reconcile(portal: str, raw: pl.DataFrame, today: date, back: dict[str, str] 
           .otherwise(pl.col("SHOULD DELIVERED").is_not_null() | (status == CANCELLED)))
     missed = (status == DELIVERED) & recv.is_null() & (pl.col("_CAME") < pl.lit(as_of, dtype=pl.Date))
     early = ((settled | missed).fill_null(False) & ~due.fill_null(False)) if window is not None and as_of else pl.lit(False)
-    ret = status.is_in([RETURN, RTO])
-    should = (pl.when(status == DELIVERED).then(pl.col("SHOULD DELIVERED"))
+    # paid, not taken back, and the customer has the piece: the sale's own money, nothing to give back
+    kept = (pl.col("KEPT") & (status == RETURN) & pl.col("SALE PAID") & (pl.col("TAKEN BACK") >= -TOLERANCE)).fill_null(False)
+    ret = status.is_in([RETURN, RTO]) & ~kept
+    should = (pl.when((status == DELIVERED) | kept).then(pl.col("SHOULD DELIVERED"))
                 .when(ret).then(pl.col("CLAIM PAID") - pl.col("RETURN FEES"))
                 .when(status == CANCELLED).then(pl.col("CLAIM PAID")))
     got = recv.fill_null(0)
-    old_event = pl.col("EVENT DATE") <= pl.lit(today).dt.offset_by(f"-{RETURN_BACK_DAYS}d")
+    long_ago = pl.lit(today).dt.offset_by(f"-{RETURN_BACK_DAYS}d")
+    old_event = pl.col("EVENT DATE") <= long_ago
+    # packed this long ago and still Packed: the courier has it or lost it (its pickup day is now and then not in the file, 1 Jan 1970)
+    gone = ((status == TRANSIT) & pl.col("PACKED") & (pl.coalesce("LEFT ON", "ORDER DATE") <= long_ago)).fill_null(False)
     problem = (
-        pl.when(pl.col("NOT DISPATCHED") & (pl.col("ORDER DATE") <= pl.lit(today).dt.offset_by(f"-{NOT_DISPATCHED_DAYS}d")))
+        pl.when(gone).then(pl.when(~pl.col("COVERED")).then(pl.lit(NEVER_CAME)))
+          .when(pl.col("NOT DISPATCHED") & (pl.col("ORDER DATE") <= pl.lit(today).dt.offset_by(f"-{NOT_DISPATCHED_DAYS}d")))
           .then(pl.lit(f"Not dispatched in {NOT_DISPATCHED_DAYS} days"))
           .when(~due & ~early).then(None)
           .when((status == DELIVERED) & recv.is_null()).then(pl.when("_MISSING").then(pl.lit(PAYOUT_MISSING)).otherwise(pl.lit(NOT_PAID)))
           .when((status == DELIVERED) & (pl.col("TAKEN BACK") < -TOLERANCE)).then(pl.lit("Payment taken back"))
-          .when((status == DELIVERED) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Short paid"))
+          .when(((status == DELIVERED) | kept) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Short paid"))
           .when((status == RETURN) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than return fee"))
           .when((status == RTO) & (got < pl.col("SHOULD GET") - TOLERANCE)).then(pl.lit("Charged more than RTO fee"))
           .when(ret & (pl.col("TAKEN BACK") < -TOLERANCE) & (pl.col("BACK") == False) & ~pl.col("COVERED")  # noqa: E712
                 & old_event.fill_null(False)).then(pl.lit(LOST))
           .when((status == CANCELLED) & (got < -TOLERANCE)).then(pl.lit("Charged on cancelled order"))
-          .when(ret & (pl.col("TAKEN BACK") >= -TOLERANCE) & (got > TOLERANCE) & ~pl.col("COVERED")).then(pl.lit(NOT_BACK_YET))
+          # claim money alone (Flipkart gives a small fee back) is no sale that is still paid
+          .when(ret & (pl.col("TAKEN BACK") >= -TOLERANCE) & (got - pl.col("CLAIM PAID") > TOLERANCE) & ~pl.col("COVERED")).then(pl.lit(NOT_BACK_YET))
           .when((got > pl.col("SHOULD GET") + EXTRA_FROM) & ~pl.col("COVERED")).then(pl.lit(EXTRA))
           .otherwise(None))
     lines = (m.with_columns(should.round(2).alias("SHOULD GET"), due.fill_null(False).alias("DUE"),
                             payout_missing(m).alias("_MISSING"), early.alias("_EARLY"))
-              .with_columns(problem.alias("PROBLEM"))
+              .with_columns(problem.alias("PROBLEM"), pl.col("NOT DISPATCHED") & ~gone)
               # before DUE_DAYS only a claim counts: a return not taken back yet, or too much paid, may still be put right
               .with_columns(pl.when(~pl.col("_EARLY") | (pl.col("PROBLEM") == PAYOUT_MISSING)
                                     | pl.col("PROBLEM").replace_strict(TODO, default="", return_dtype=pl.Utf8).is_in(CLAIM))
@@ -491,6 +531,8 @@ def summary(rec: Recon) -> pl.DataFrame:
     st = pl.col("STATUS")
     due = pl.col("DUE")
     known = due & pl.col("SHOULD GET").is_not_null()
+    # AJIO's old months: only the cancelled orders are known, the rest is left out. That month has nothing to say either
+    told = (st != CANCELLED) | (pl.col("RECEIVED").fill_null(0) != 0)
     some = lambda e, of: pl.when(of.any()).then(e)  # noqa: E731 - a month with no order due has nothing to say: empty, not 0
     by = (x.filter(pl.col("ORDER MONTH").is_not_null()).group_by("ORDER MONTH").agg(
         q.sum().alias("ORDERS"),
@@ -499,13 +541,13 @@ def summary(rec: Recon) -> pl.DataFrame:
         q.filter(st == CANCELLED).sum().alias("CANCELLED"),
         q.filter(~st.is_in([DELIVERED, RETURN, RTO, CANCELLED]).fill_null(False)).sum().alias("IN TRANSIT"),    # the rest: the four add up to ORDERS
         some(q.filter(pl.col("NOT DISPATCHED")).sum(), pl.col("NOT DISPATCHED").is_not_null()).alias("NOT DISPATCHED"),
-        some(pl.col("SHOULD GET").filter(known).sum().round(2), known).alias("SHOULD GET"),
-        some(pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2), known).alias("RECEIVED"),
-        some(pl.col("DIFFERENCE").filter(known).sum().round(2), known).alias("DIFFERENCE"),
-        some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW").ne_missing(OVER)).sum().round(2), due).alias("TO CLAIM"),
-        some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW") == OVER).sum().round(2), due).alias("TOO LATE TO CLAIM"),
-        some((-pl.col("DIFFERENCE")).filter(pl.col("PROBLEM") == PAYOUT_MISSING).sum().round(2), due).alias("PAYOUT MISSING"),
-        some(pl.col("DIFFERENCE").filter(pl.col("PROBLEM").is_in([NOT_BACK_YET, EXTRA])).sum().round(2), known).alias("RECEIVED EXTRA"),
+        some(pl.col("SHOULD GET").filter(known).sum().round(2), known & told).alias("SHOULD GET"),
+        some(pl.col("RECEIVED").filter(known).fill_null(0).sum().round(2), known & told).alias("RECEIVED"),
+        some(pl.col("DIFFERENCE").filter(known).sum().round(2), known & told).alias("DIFFERENCE"),
+        some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW").ne_missing(OVER)).sum().round(2), due & told).alias("TO CLAIM"),
+        some(pl.col("CLAIM AMOUNT").filter(pl.col("CLAIM WINDOW") == OVER).sum().round(2), due & told).alias("TOO LATE TO CLAIM"),
+        some((-pl.col("DIFFERENCE")).filter(pl.col("PROBLEM") == PAYOUT_MISSING).sum().round(2), due & told).alias("PAYOUT MISSING"),
+        some(pl.col("DIFFERENCE").filter(pl.col("PROBLEM").is_in([NOT_BACK_YET, EXTRA])).sum().round(2), known & told).alias("RECEIVED EXTRA"),
         pl.col("PROBLEM").is_not_null().sum().alias("PROBLEM ORDERS"),
         q.filter(~due).sum().alias("NOT DUE YET"),
     ).sort("ORDER MONTH"))

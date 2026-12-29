@@ -41,7 +41,7 @@ const orderRecon = () => {
 const bankMatch = (): BankMatch => {
   const months = [0, 1].map((i) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1 - i, 1)).toISOString().slice(0, 7)), none = { payouts: null, paid: null, found: null, missing_count: null, missing: null, soon: null, unknown: null };
   const of = (month: string, lost: number, extra: number) => [
-    { month, portal: 'MYNTRA', payouts: 40, paid: 820_000, found: 820_000 - lost, missing_count: lost ? 1 : 0, missing: lost, soon: 0, received: 820_000 - lost + extra, unknown: extra, state: lost || extra ? 'To check' : 'All found' },
+    { month, portal: 'MYNTRA', payouts: 40, paid: 820_000, found: 820_000 - lost, missing_count: lost ? 1 : 0, missing: lost, soon: 0, received: 820_000 - lost + extra, unknown: extra, state: lost && extra ? 'Payout not in the bank, and bank money with no payout' : lost ? 'Payout not in the bank' : extra ? 'Bank has money with no payout' : 'All found' },
     { month, portal: 'FLIPKART', payouts: 21, paid: 410_000, found: 410_000, missing_count: 0, missing: 0, soon: 0, received: 410_000, unknown: 0, state: 'All found' },
     { ...none, month, portal: 'AJIO', received: 96_000, state: 'Payment report missing or not whole' }, ...Object.entries({ MEESHO: 52_000, AMAZON: 18_400, NYKAA: 7_250, SNAPDEAL: 1_120, SLIKK: 960, OTHERS: 30_000 }).map(([portal, received]) => ({ ...none, month, portal, received, state: portal === 'OTHERS' ? 'Not a portal' : 'No payout report, received only' }))];
   return { from: `${months[1]}-01`, to: `${months[0]}-28`, months: [...of(months[1], 0, 0), ...of(months[0], 18_250.4, 912.5)], check_count: 2,

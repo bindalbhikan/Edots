@@ -145,6 +145,9 @@ def test_ajio_an_invoice_not_cleared_is_not_received_and_a_month_with_nothing_du
         {**base, "CUST ORDER NO": "late"},
         {**base, "CUST ORDER NO": "back", "OMS STATUS": "Return Received", "INVOICE TO COME": -0.7, "CREDIT NOTE TO COME": -700.0},
         {**base, "CUST ORDER NO": "new", "ORDER DATE": datetime(2026, 11, 20), "ORDER MONTH": datetime(2026, 11, 1)},
+        # an old month: its orders are not known, only a cancelled one is
+        {**base, "CUST ORDER NO": "old", "FINAL STATUS": "Cancelled", "ORDER DATE": datetime(2026, 8, 20), "ORDER MONTH": datetime(2026, 8, 1),
+         "INVOICE VALUE": None, "INVOICE TO COME": None},
     ], infer_schema_length=None)
     rec = recon.reconcile("AJIO", raw, TODAY)
     assert problems(rec) == {"late": "Not paid"}
@@ -153,6 +156,8 @@ def test_ajio_an_invoice_not_cleared_is_not_received_and_a_month_with_nothing_du
     assert s["TOTAL"]["RECEIVED"] == 699.3
     november = next(v for k, v in s.items() if k.startswith("2026-11"))
     assert [november[c] for c in ("SHOULD GET", "RECEIVED", "TO CLAIM", "NOT DUE YET")] == [None, None, None, 1]
+    august = next(v for k, v in s.items() if k.startswith("2026-08"))
+    assert [august[c] for c in ("SHOULD GET", "RECEIVED", "DIFFERENCE", "TO CLAIM", "PAYOUT MISSING")] == [None] * 5 and august["CANCELLED"] == 1
 
 
 def test_due_is_counted_to_the_latest_payment_not_today():
@@ -354,6 +359,22 @@ def test_a_block_of_unpaid_orders_of_one_delivery_day_is_a_missing_payout_not_a_
     assert rec.claims["ORDER ID"].to_list() == ["single"]
     shown = dash.summary(rec, TODAY)["missing"]
     assert shown["count"] == 12 and shown["amount"] == 9600.0 and shown["days"][0]["day"] == d1.date()
+    assert shown["days"][0]["paid"] == rec.lines.filter(pl.col("ORDER ID") == "p0")["PAY DATE"][0]     # the payout to look for in the portal
+
+
+def test_a_missing_payout_the_owner_said_to_leave_is_not_shown(monkeypatch):
+    none = {"FWD SETTLED AMT": None, "NET SETTLEMENT": None}
+    d1 = datetime(2026, 9, 10)
+    raw = myntra([*[{"STORE ORDER ID": f"p{i}", "ORDER LINE ID": f"p{i}", "DELIVERED DATE": d1} for i in range(20)],
+                  *[{"STORE ORDER ID": f"m{i}", "ORDER LINE ID": f"m{i}", "DELIVERED DATE": d1, **none} for i in range(12)]])
+    account = raw["ACCOUNT"][0]
+    monkeypatch.setattr(recon, "LEFT_BY_OWNER", {("MYNTRA", account): (d1.date(), d1.date())})
+    rec = recon.reconcile("MYNTRA", raw, TODAY)
+    assert problems(rec) == {} and rec.lines.height == 20                   # its paid orders stay, the others are left out and counted
+    shown = dash.summary(rec, TODAY)
+    assert shown["missing"]["count"] == 0 and shown["left_out"] == 12
+    monkeypatch.setattr(recon, "LEFT_BY_OWNER", {("MYNTRA", "ELSE"): (d1.date(), d1.date())})
+    assert len(problems(recon.reconcile("MYNTRA", raw, TODAY))) == 12
 
 
 def test_money_paid_too_much_is_named_and_never_claimed():
@@ -472,7 +493,7 @@ def test_an_order_called_on_its_way_whose_sale_is_paid_follows_its_money():
     raw = myntra([{"STORE ORDER ID": "sold", "ORDER LINE ID": "1", **way},
                   {"STORE ORDER ID": "back", "ORDER LINE ID": "2", **way, "REVERSE SETTLED AMT": -840.0, "NET SETTLEMENT": -40.0},
                   {"STORE ORDER ID": "claim", "ORDER LINE ID": "3", **way, **none, "SPF / NOD AMT": 125.0, "NET SETTLEMENT": 125.0, "PORTAL ORDER STATUS": "SH"},
-                  {"STORE ORDER ID": "open", "ORDER LINE ID": "4", **way, **none}])
+                  {"STORE ORDER ID": "open", "ORDER LINE ID": "4", **way, **none, "PORTAL ORDER STATUS": "WP"}])
     lines = {r["ORDER ID"]: r for r in recon.reconcile("MYNTRA", raw, TODAY).lines.to_dicts()}
     assert {k: r["STATUS"] for k, r in lines.items()} == {"sold": "Delivered", "back": "Customer Return", "claim": "In Transit", "open": "In Transit"}
     assert lines["sold"]["PROBLEM"] is None and lines["open"]["PROBLEM"] == "Not dispatched in 7 days"
@@ -489,3 +510,54 @@ def test_an_order_called_on_its_way_whose_sale_is_paid_follows_its_money():
         # Flipkart also pays parcels it is bringing back: no proof of a delivery
         "sold": ("In Transit", 0.0, None), "back": ("RTO", -500.0, None), "paid again": ("In Transit", 0.0, None),
         "return paid again": ("Customer Return", 0.0, recon.NOT_BACK_YET)}
+
+
+def test_a_return_the_customer_kept_the_piece_of_keeps_the_sale():
+    """29 Dec 2026: 21 AJIO returns the courier never took from the customer and 38 Flipkart returns never completed, their orders still
+    DELIVERED, stood as money received too much. The customer has the piece, so the sale's money is ours."""
+    ret = {"FINAL STATUS": "Customer Return", "RETURN CREATED DATE": datetime(2026, 9, 20)}
+    raw = _ajio([{"CUST ORDER NO": "never taken", **ret}, {"CUST ORDER NO": "here", **ret}, {"CUST ORDER NO": "short", "INVOICE PAID": 1000.0, **ret},
+                 {"CUST ORDER NO": "received", "OMS STATUS": "Return Received", **ret},
+                 {"CUST ORDER NO": "never left", "FINAL STATUS": "RTO", "RETURN CREATED DATE": datetime(2026, 9, 20)}])
+    sku = raw["SELLER SKU"][0]
+    back = {f"{o}|{sku}": "Not Picked Up" for o in ("never taken", "short", "received", "never left")} | {f"here|{sku}": "Return Received"}
+    rec = recon.reconcile("AJIO", raw, TODAY, back)
+    assert problems(rec) == {"here": recon.NOT_BACK_YET, "short": "Short paid", "received": recon.NOT_BACK_YET, "never left": recon.NOT_BACK_YET}
+    kept = rec.lines.filter(pl.col("ORDER ID") == "never taken")
+    assert kept["STATUS"].item() == "Customer Return" and kept["SHOULD GET"].item() == 1498.5 and kept["DIFFERENCE"].item() == 0
+
+    line = {"ORDER DATE": OLD, "ORDER MONTH": datetime(2026, 9, 1), "SKU": "S", "QTY": 1, "SALE VALUE": 500.0, "FINAL STATUS": "Customer Return",
+            "RETURN DATE": datetime(2026, 9, 20), "SOURCE": "Orders report", "NET SETTLEMENT": 400.0, "SETTLED SALE": 500.0, "PAYMENT DATE": PAID,
+            "PORTAL ORDER STATUS": "DELIVERED", "RETURN STATUS": "init", "PROTECTION FUND": None, "PAYMENT STATUS": "Settled"}
+    raw = pl.DataFrame([{**line, **r} for r in (
+        {"ORDER ID": "kept"}, {"ORDER ID": "completed", "RETURN STATUS": "completed"}, {"ORDER ID": "back", "PORTAL ORDER STATUS": "RETURNED"},
+        {"ORDER ID": "not known", "RETURN STATUS": None},
+        # only a small fee came in, the sale was never paid
+        {"ORDER ID": "fee", "RETURN STATUS": "completed", "NET SETTLEMENT": 27.0, "SETTLED SALE": None, "PROTECTION FUND": 27.0})], infer_schema_length=None)
+    rec = recon.reconcile("FLIPKART", raw, TODAY)
+    assert problems(rec) == {"completed": recon.NOT_BACK_YET, "back": recon.NOT_BACK_YET, "not known": recon.NOT_BACK_YET}
+    assert rec.lines.filter(pl.col("ORDER ID") == "kept")["DIFFERENCE"].item() == 0
+
+
+def test_a_myntra_order_packed_long_ago_is_with_the_courier_not_ours_to_dispatch():
+    """29 Dec 2026: 12 of 13 orders with the word "Dispatch or cancel" had been picked up months ago (every one asked at the courier)."""
+    way = {"FINAL STATUS": "In Transit", "PORTAL ORDER STATUS": "Packed", "FWD SETTLED AMT": None, "NET SETTLEMENT": None}
+    raw = myntra([{**way, "STORE ORDER ID": "lost", "ORDER LINE ID": "1", "PICKED UP DATE": datetime(2026, 9, 7)},
+                  {**way, "STORE ORDER ID": "day not known", "ORDER LINE ID": "2", "PICKED UP DATE": None},
+                  {**way, "STORE ORDER ID": "on its way", "ORDER LINE ID": "3", "ORDER DATE": NEW, "PICKED UP DATE": datetime(2026, 12, 3)},
+                  {**way, "STORE ORDER ID": "ours", "ORDER LINE ID": "4", "PORTAL ORDER STATUS": "WP", "PICKED UP DATE": None},
+                  {**way, "STORE ORDER ID": "claimed", "ORDER LINE ID": "5", "PICKED UP DATE": datetime(2026, 9, 7)}])
+    rec = recon.reconcile("MYNTRA", raw, TODAY, {"5": "SPF Accepted"})
+    assert problems(rec) == {"lost": recon.NEVER_CAME, "day not known": recon.NEVER_CAME, "ours": "Not dispatched in 7 days"}
+    todo = dict(zip(rec.problems["ORDER ID"], rec.problems["WHAT TO DO"]))
+    assert todo["lost"] == "Ask the courier, then raise SPF claim" and todo["ours"] == "Dispatch or cancel"
+    assert recon.summary(rec).filter(pl.col("ORDER MONTH") == "TOTAL")["NOT DISPATCHED"].item() == 1
+
+
+def test_an_ajio_return_only_the_spf_master_knows_is_no_payment_ticket():
+    """29 Dec 2026: 4 parcels of August AJIO took back, back with us, in no saved return report: their money back is right."""
+    raw = _ajio([{"CUST ORDER NO": o, "OMS STATUS": "Cancel Init", "CREDIT NOTE DEBIT": -1500.0} for o in ("back", "nowhere", "with the customer")])
+    sku = raw["SELLER SKU"][0]
+    rec = recon.reconcile("AJIO", raw, TODAY, {f"back|{sku}": "Return Received", f"with the customer|{sku}": "Not Picked Up"})
+    assert problems(rec) == {"nowhere": "Payment taken back", "with the customer": "Payment taken back"}
+    assert rec.lines.filter(pl.col("ORDER ID") == "back")["STATUS"].item() == "RTO"

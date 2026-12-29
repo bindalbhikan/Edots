@@ -657,6 +657,11 @@ def computed_formulas(column_of, row):
     # the courier never took it from the customer (COURIER PICKUP, pickup.py): nothing to claim
     pickup = letter("COURIER PICKUP") if "COURIER PICKUP" in column_of else None
     no_pickup = ("OR(" + ",".join(f'{pickup}{row}="{v}"' for v in NO_PICKUP) + ")") if pickup else "FALSE"
+    # the courier's word that the pickup was cancelled, though AJIO's own status still says on its way: no parcel comes (claims.where)
+    called_off = f'{pickup}{row}="PICKUP CANCELLED"' if pickup else "FALSE"
+    # an RTO the courier never took from us: no parcel left, so none was delivered back (claims.never_left)
+    kind = letter("Return Type") if "Return Type" in column_of else None
+    never_left = f'AND({kind}{row}="RTO",{pickup}{row}="NOT PICKED UP")' if pickup and kind else "FALSE"
     cn = letter("Credit Note Acceptance date") if "Credit Note Acceptance date" in column_of else None
     accepted = f'{cn}{row}<>""' if cn else "FALSE"
     back = f'AND({is_delivered},{since}<>"")'
@@ -689,9 +694,9 @@ def computed_formulas(column_of, row):
         # What the claim would be about, once the parcel is missing.
         "CLAIM TYPE": (
             f'=IF({final}{row}="{RECEIVED}","",'
-            f'IF({is_delivered},"RETURN NOT RECEIVED",'
-            f'IF(ISNUMBER(SEARCH("CANCEL",{carrier_status}{row})),'
-            f'"RETURN CANCELLED","RETURN IN TRANSIT")))'
+            f'IF({never_left},"RETURN CANCELLED",IF({is_delivered},"RETURN NOT RECEIVED",'
+            f'IF(OR(ISNUMBER(SEARCH("CANCEL",{carrier_status}{row})),{called_off},{no_piece}),'
+            f'"RETURN CANCELLED","RETURN IN TRANSIT"))))'
         ),
         # Cancelled/partial return received still means the parcel came back.
         # A parcel that never came back is settled once G4 is paid and no IC
@@ -734,13 +739,14 @@ def computed_values(get, today=None):
     back = is_delivered and since is not None
     start = since if back else created
     age = max(0, (today - start).days) if start else ""
-    if str(get("COURIER PICKUP") or "").strip().upper() in NO_PICKUP:
+    pickup = str(get("COURIER PICKUP") or "").strip().upper()
+    no_piece = (not _empty(get("Return QTY")) and as_number(get("Return QTY")) == 0 and _empty(get("Return Status"))
+                and _empty(get("Delivery Challan No")) and number("IC REVERSE") == 0)
+    if pickup in NO_PICKUP:
         claim = "NON ELIGIBLE"
     elif back:
         claim = "UPCOMING CLAIM" if age < DISPUTE_AFTER_DAYS else "ELIGIBLE" if age <= 365 else "NON ELIGIBLE"
     elif created:
-        no_piece = (not _empty(get("Return QTY")) and as_number(get("Return QTY")) == 0 and _empty(get("Return Status"))
-                    and _empty(get("Delivery Challan No")) and number("IC REVERSE") == 0)
         claim = "NON ELIGIBLE" if no_piece else "UPCOMING CLAIM" if age < 60 else "ELIGIBLE" if age <= 90 else "NON ELIGIBLE"
     else:
         claim = ""
@@ -753,9 +759,11 @@ def computed_values(get, today=None):
         final = ""
     if final == RECEIVED:
         claim_type = ""
+    elif pickup == "NOT PICKED UP" and str(get("Return Type") or "").strip().upper() == "RTO":
+        claim_type = "RETURN CANCELLED"
     elif is_delivered:
         claim_type = "RETURN NOT RECEIVED"
-    elif "CANCEL" in carrier.upper():
+    elif "CANCEL" in carrier.upper() or pickup == "PICKUP CANCELLED" or no_piece:
         claim_type = "RETURN CANCELLED"
     else:
         claim_type = "RETURN IN TRANSIT"

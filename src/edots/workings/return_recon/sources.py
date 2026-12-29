@@ -173,11 +173,15 @@ def nothing_to_book(status: str, by_hand: str) -> bool:
     return "NOT PICK" in words or "PICKUP NOT DONE" in words or "RECEIVED ERP" in words
 
 
-def ajio(path: Path) -> list[Return]:
-    """The RETURN DELIVERED sheet of AJIO MASTER.xlsx."""
-    from ..ajio_spf.claims import is_received
-    out = []
+def ajio(path: Path, notes: list[str] | None = None) -> list[Return]:
+    """The RETURN DELIVERED sheet of AJIO MASTER.xlsx. An RTO the courier never took from us is left out and named in notes: AJIO marks it
+    delivered back, but no parcel ever left."""
+    from ..ajio_spf.claims import is_received, never_left
+    out, stayed = [], []
     for d in read_excel_text(path, "RETURN DELIVERED").iter_rows(named=True):
+        if never_left(d) and not is_received(d):
+            stayed.append(str(d["Cust Order No"] or ""))
+            continue
         ticket = str(d["TICKET ID"] or "").strip()
         qty = max(1, int(number(d["Return QTY"]) or 1))
         out.append(Return(
@@ -189,6 +193,10 @@ def ajio(path: Path) -> list[Return]:
             value=number(d["FWD B2B Invoice Amt"]), ticket=ticket if ticket.isdigit() else "",
             ticket_status=str(d["STATUS"] or ""), source="AJIO SPF master", received=is_received(d),
             settled=nothing_to_book(str(d["OMSGURU STATUS"] or ""), str(d["MANUAL RETURN STATUS"] or ""))))
+    if stayed and notes is not None:
+        some = ", ".join(sorted(set(stayed))[:5])
+        notes.append(f"AJIO: {len(stayed)} return{'s are' if len(stayed) > 1 else ' is'} not listed, the courier never took the parcel from us ({some}): "
+                     "look for it in the warehouse")
     return out
 
 

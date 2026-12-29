@@ -191,7 +191,8 @@ export interface Recon {
   portal: string; date: string; paid_to: string | null; claim: Owed & { estimated: number };
   // only a portal that takes claims for some days after the settlement: those days, what is past them, what has no known last date
   window?: number | null; late?: Owed; undated?: Owed;
-  missing: Owed & { days: { account: string; day: string; count: number; amount: number }[] };
+  // paid: the day the portal paid the other orders of that account and delivery day (null: none is paid)
+  missing: Owed & { days: { account: string; day: string; count: number; amount: number; paid?: string | null }[] };
   problems: (Owed & { name: string; todo: string })[];
   // null: no order of the month is due yet, or none has a known figure
   months: { month: string; should: number | null; received: number | null; claim: number | null; late?: number | null; missing: number | null; not_due: number; orders: number }[];

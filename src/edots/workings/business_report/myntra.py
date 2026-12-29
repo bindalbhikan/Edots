@@ -118,6 +118,15 @@ def payments_pl(p) -> "pl.DataFrame":
                           pids(pl.col("Seller_Id")).replace_strict(ACCOUNT_OF, default=None).alias("ACCOUNT"))
 
 
+def customer_paid() -> "pl.Expr":
+    """What the customer paid on a payment line. Myntra now and then settles a sale with customer_paid_amt 0 and no commission named (2 of 80,000
+    lines, Nov-26; the sum itself was right to the paisa): then the settlement and the fees the line does name, never 0."""
+    import polars as pl
+    named = pl.sum_horizontal(pl.col(c).abs().fill_null(0) for c in ("Commission", "Logistics_Commission", "TAX", "fwdAdditionalCharges"))
+    silent = (pl.col("customer_paid_amt").fill_null(0) == 0) & (pl.col("Commission").fill_null(0) == 0) & (pl.col("Settled_Amount") > 0)
+    return pl.when(silent).then(pl.col("Settled_Amount") + named).otherwise(pl.col("customer_paid_amt"))
+
+
 # brands shown as one (owner, 15 Dec 2026): the portal's brand, in lower case -> the brand it is counted under
 MERGED_BRANDS = {"routes by all about you": "all about you"}
 
@@ -182,7 +191,7 @@ def raw_data_pl(o, r, m, p, *, all_returns: bool = False) -> "pl.DataFrame":
             pl.col("Settled_Amount").sum().alias("FWD_SETTLED"), pl.col("Payment_Date").max().alias("FWD_DATE"),
             pl.col("utrNumber").drop_nulls().last().alias("UTR"), pl.col("Commission").sum().alias("COMMISSION"),
             pl.col("Logistics_Commission").sum().alias("FWD_LOGISTICS"), pl.col("TAX").sum().alias("TAX"),
-            pl.col("customer_paid_amt").sum().alias("CUSTOMER_PAID"),
+            customer_paid().sum().alias("CUSTOMER_PAID"),
             # royalty, marketing, tech enablement, air logistics: Myntra takes them off the settlement too
             pl.col("fwdAdditionalCharges").sum().alias("OTHER_CHARGES"))
         rev = p.filter(pl.col("Order_Type") == "Reverse").group_by("order_line_id", maintain_order=True).agg(

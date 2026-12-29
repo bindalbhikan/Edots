@@ -144,6 +144,12 @@ def no_piece(row: dict) -> bool:
             and not txt(row.get("Delivery Challan No")) and not amount(row.get("IC REVERSE")))
 
 
+def never_left(row: dict) -> bool:
+    """AJIO turned an order into an RTO that the courier never took from us (its scans end before a pickup): no parcel left, none comes
+    back, whatever AJIO's return status says (29 Dec 2026: 3 stood as delivered back and not received)."""
+    return txt(row.get("Return Type")).upper() == "RTO" and txt(row.get("COURIER PICKUP")).upper() == "NOT PICKED UP"
+
+
 NOT_HERE, ON_WAY, SETTLED, CALLED_OFF = "not_here", "on_way", "settled", "called_off"
 
 
@@ -151,8 +157,10 @@ def where(row: dict) -> str:
     """Where a return that the warehouse has not received stands. Only the first two are open.
     NOT_HERE    AJIO says it was delivered to us (the RETURN DELIVERED sheet): the ones to claim
     SETTLED     AJIO paid the sale and took nothing back (the master's "Payment Done"): the return never happened
-    CALLED_OFF  the return or its pickup was cancelled: no parcel comes
+    CALLED_OFF  the return or its pickup was cancelled, or the courier never took the order from us (never_left): no parcel comes
     ON_WAY      every other one"""
+    if never_left(row):
+        return CALLED_OFF
     if delivered_on(row):
         return NOT_HERE
     if amount(row.get("G4 PAYMENT")) and not amount(row.get("IC REVERSE")):

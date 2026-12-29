@@ -36,6 +36,22 @@ def test_the_master_says_the_same():
         assert e.computed_values(_row(0, **proof).get, TODAY)["CLAIM STATUS"] == "ELIGIBLE"
 
 
+def test_a_return_whose_pickup_was_cancelled_or_that_never_left_is_not_on_its_way():
+    kind = lambda **row: e.computed_values(_row(row.pop("qty", 1), **row).get, TODAY)["CLAIM TYPE"]  # noqa: E731
+    assert kind(**{"COURIER PICKUP": "PICKUP CANCELLED"}) == kind(qty=0) == "RETURN CANCELLED" and kind() == "RETURN IN TRANSIT"
+    back = {"Return Delivered Date": date(2026, 12, 1)}
+    assert kind(**back) == kind(**back, **{"COURIER PICKUP": "PICKUP CANCELLED"}) == "RETURN NOT RECEIVED"       # AJIO took the money: it is owed
+    never = {"Return Type": "RTO", "COURIER PICKUP": "NOT PICKED UP"}
+    assert kind(**never) == kind(**never, **back) == "RETURN CANCELLED"
+    assert kind(**{**never, "Return Type": "RVP"}) == "RETURN IN TRANSIT"                                        # still at the customer's
+    column = {h: i for i, h in enumerate(["RETURN ORDER NUMBER", "Return Created Date", "Return Status", "3PL Delivery Status", "Return Delivered Date",
+                                          "Delivery Challan Date", "Delivery Challan No", "Return QTY", "Return Type", "OMSGURU STATUS", "MANUAL RETURN STATUS",
+                                          "G4 PAYMENT", "IC REVERSE", "COURIER PICKUP", "AGE (DAYS)", "FINAL RETURN STATUS"])}
+    formula = e.computed_formulas(column, 5)["CLAIM TYPE"]
+    assert 'IF(AND(I5="RTO",N5="NOT PICKED UP"),"RETURN CANCELLED"' in formula and 'N5="PICKUP CANCELLED"' in formula
+    assert formula.count("(") == formula.count(")")
+
+
 def test_the_saved_values_follow_what_is_written_later(tmp_path):
     """A pickup or a ticket written after the master was built changes CLAIM STATUS and the SUMMARY: the saved values too."""
     head = ["POB ID", "RETURN ORDER NUMBER", "Return Created Date", "Return Status", "3PL Delivery Status", "Return Delivered Date",

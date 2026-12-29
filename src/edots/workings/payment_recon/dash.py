@@ -26,6 +26,10 @@ def summary(rec: recon.Recon, today: date) -> dict:
     unknown = ask.filter(pl.col("CLAIM AMOUNT").is_null()).height
     days = (missing.group_by("ACCOUNT", "DELIVERED DATE").agg(pl.len().alias("count"), pl.col("_GAP").sum().round(2).alias("amount"))
                    .sort("DELIVERED DATE", "ACCOUNT", nulls_last=True))
+    # the day the portal paid the other orders of that account and delivery day: the payout to look for in the portal
+    others = rec.lines.filter((pl.col("STATUS") == recon.DELIVERED) & pl.col("PAY DATE").is_not_null() & pl.col("DELIVERED DATE").is_not_null())
+    others = others.group_by("ACCOUNT", "DELIVERED DATE").agg(pl.col("PAY DATE").mode().sort().first().alias("paid"))
+    days = days.join(others, on=["ACCOUNT", "DELIVERED DATE"], how="left", nulls_equal=True, maintain_order="left")
     kinds = p.group_by("PROBLEM", "WHAT TO DO").agg(pl.len().alias("n")).sort(["n", "PROBLEM"], descending=[True, False])
     months = recon.summary(rec).filter(pl.col("ORDER MONTH") != "TOTAL")
     months = months.with_columns(pl.col("ORDER MONTH").str.slice(0, 7))
@@ -38,7 +42,7 @@ def summary(rec: recon.Recon, today: date) -> dict:
         "window": recon.claim_days(rec.portal), "late": _total(late, "CLAIM AMOUNT"),
         "undated": _total(ask.filter((pl.col("CLAIM WINDOW") == recon.NOT_KNOWN_DAY) | pl.col("CLAIM AMOUNT").is_null()), "CLAIM AMOUNT"),
         "missing": {**_total(missing, "_GAP"),
-                    "days": [{"account": a or "", "day": d, "count": n, "amount": v} for a, d, n, v in days.iter_rows()]},
+                    "days": [{"account": a or "", "day": d, "count": n, "amount": v, "paid": q} for a, d, n, v, q in days.iter_rows()]},
         "problems": [{"name": k, "todo": t, **_total(p.filter(pl.col("PROBLEM") == k), "_GAP")} for k, t, _ in kinds.iter_rows()],
         "months": [{"month": m["ORDER MONTH"], "should": m["SHOULD GET"], "received": m["RECEIVED"], "claim": m["TO CLAIM"], "late": m["TOO LATE TO CLAIM"],
                     "missing": m["PAYOUT MISSING"], "not_due": m["NOT DUE YET"], "orders": m["ORDERS"]} for m in months.to_dicts()],
