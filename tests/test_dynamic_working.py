@@ -106,6 +106,7 @@ def test_sandbox_line_locks_everything(tmp_path):
     assert "--env" in line and not any(a.startswith("--env-file") or a == "-e" for a in line)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="LD_LIBRARY_PATH is Linux only, its : cuts C: paths")
 def test_sandbox_library_path_keeps_only_the_mounted_python(tmp_path, monkeypatch):
     root = tmp_path / "python"
     (root / "lib").mkdir(parents=True)
