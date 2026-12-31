@@ -203,3 +203,6 @@ Updated: 29 Dec 2026.
   1 piece out and in tested live; the owner's 3 Dec upload is seeded as the first "last stock". Check the 4 Dec 10 AM run.
 - MasterSheet (3 Dec): MASTER DATA's column order is the owner's: read by name, written back in the sheet's own order.
   LF-1 = FS-1 and three supplier codes are in SAME_STYLE.
+
+- 31 Dec 2026: `sku-map` (OMSGuru listings without a SKU) and `myntra-listing` (Myntra listing sheets) built, status / list runs verified live;
+  neither has uploaded anything yet: the first upload of each is the owner's. Myntra support ticket (plan E6) waits for the owner's choice of sign-in.

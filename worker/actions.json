@@ -551,6 +551,34 @@
       }
     }
   },
+  "mylisting": {
+    "workflow": "myntra-listing.yml",
+    "inputs": [
+      "upload",
+      "account",
+      "limit"
+    ],
+    "about": "Myntra listing sheets: what became of every sheet uploaded in the last 30 days on each account (done, in progress, failed and why) and a check of the filled sheets waiting on Drive AGENT WORK/MYNTRA/LISTING UPLOAD/<ACCOUNT>; sends nothing to Myntra unless upload=1, which uploads the waiting sheets that pass the check. inputs: upload=1 to send, account=MAIN|DBCC|FMCC|EXIM for one account, limit=1 to send only one as a test",
+    "always_ask": true,
+    "chat": true,
+    "fields": {
+      "upload": {
+        "description": "1 = upload the waiting sheets that pass the check (empty = only the status)",
+        "default": "",
+        "type": "string"
+      },
+      "account": {
+        "description": "With upload: MAIN, DBCC, FMCC or EXIM (empty = every account)",
+        "default": "",
+        "type": "string"
+      },
+      "limit": {
+        "description": "With upload: at most this many sheets (1 = a test)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "myntrapay": {
     "workflow": "myntra-payment.yml",
     "inputs": [],

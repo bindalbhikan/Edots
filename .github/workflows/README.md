@@ -47,6 +47,7 @@ Myntra portal bots.
 | Calculator | `myntra-calc.yml` |
 | Monthly expense | `myntra-expense.yml` |
 | Colour grouping | `myntra-grouping.yml` |
+| Listing sheets | `myntra-listing.yml` |
 | Order + return history | `myntra-history.yml` |
 | Courier OTP | `myntra-otp.yml` |
 | Monthly payment | `myntra-payment.yml` |

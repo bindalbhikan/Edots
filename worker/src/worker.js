@@ -190,6 +190,18 @@ const COMMANDS = {
                    if (args.length === 1 && args[0].toLowerCase() === "dry") return { dry_run: "1" };
                    return "Use /stockupdate or /stockupdate dry";
                  } },
+  mylisting: { workflow: "myntra-listing.yml", icon: "👗", name: "Myntra listing sheets", portal: "myntra", minutes: 4,
+               examples: ["/mylisting", "/mylisting upload 1", "/mylisting upload", "/mylisting upload exim"],
+               inputs: (args) => {
+                 const [what, which = "", ...more] = args.map((a) => a.toLowerCase());
+                 if (!what) return {};
+                 if (what === "upload" && !more.length) {
+                   if (!which) return { upload: "1" };
+                   if (/^[1-9]\d?$/.test(which)) return { upload: "1", limit: which };
+                   if (["main", "dbcc", "fmcc", "exim"].includes(which)) return { upload: "1", account: which.toUpperCase() };
+                 }
+                 return "Use /mylisting (status), /mylisting upload 1 (one sheet as a test), /mylisting upload or /mylisting upload exim";
+               } },
   skumap: { workflow: "sku-map.yml", icon: "🔗", name: "SKU mapping", portal: "all", minutes: 8,
             examples: ["/skumap", "/skumap upload 1", "/skumap upload"],
             inputs: (args) => {
@@ -479,6 +491,7 @@ const SCREENS = {
       [["🎨 Colour grouping", "m:grouping"], ["🗄 Order + return history", "c:myntrahistory"]],
       [["🧮 Calculator (TP ↔ SP)", "r:mycalc"], ["📣 Ads report", "r:myntraads"]],
       [["💰 Monthly payment", "r:myntrapay"], ["🧾 Monthly expense", "r:myntraexp"]],
+      [["👗 Listing sheets · status", "r:mylisting"], ["⚠️ Upload listing sheets", "c:mylisting upload"]],
       back(),
     ],
   },
@@ -630,6 +643,7 @@ const CONFIRM = {
   "grouping submit again": { text: "⚠️ <b>Myntra colour grouping · submit again</b>\n\nChecks, then uploads the pending groups and again the rejected / failed ones on the partner portal.\nStart it?", back: "grouping" },
   fkprice: { text: "⚠️ <b>Flipkart Final TP update · LIVE</b>\n\nChanges prices on Flipkart toward the Final TP sheet.\nStart it?", back: "fkprice" },
   stockupdate: { text: "⚠️ <b>Stock update · LIVE</b>\n\nTakes the last run's stock out of OMSGuru's ready stock rack and adds MASTER-SKU.xlsx. Runs by itself at 10 AM; again the same day it moves only what changed in the list.\nStart it?", back: "inv" },
+  "mylisting upload": { text: "⚠️ <b>Myntra listing sheets · LIVE</b>\n\nUploads every waiting sheet that passes the check (Drive, MYNTRA / LISTING UPLOAD, a folder per account) on the partner portal. See the status first.\nStart it?", back: "myntra" },
   "skumap upload 1": { text: "⚠️ <b>SKU mapping · one listing</b>\n\nMaps the first row of SKU MAPPING.xlsx with UPLOAD = YES on OMSGuru, as a test.\nStart it?", back: "inv" },
   "skumap upload": { text: "⚠️ <b>SKU mapping · LIVE</b>\n\nMaps every row of SKU MAPPING.xlsx (Drive, MASTER SHEET) with UPLOAD = YES on OMSGuru. Check the Excel first.\nStart it?", back: "inv" },
   invretry: { text: "⚠️ <b>OMSGuru failed listings · push again</b>\n\nPushes every failed listing's inventory again, in each warehouse.\nStart it?", back: "invfailed" },
@@ -937,6 +951,7 @@ function describe(name, inputs) {
   if (name === "ajiospf") return "LIVE · posts on AJIO";
   if (name === "invpush") return "LIVE · pushes every channel";
   if (name === "invretry") return "LIVE · pushes failed listings again";
+  if (name === "mylisting") return inputs.upload ? `LIVE · uploads ${inputs.limit ? `at most ${inputs.limit}` : "every checked sheet"}${inputs.account ? ` of ${inputs.account}` : ""}` : "Only the status · nothing sent to Myntra";
   if (name === "skumap") return inputs.upload ? `LIVE · maps ${inputs.limit ? `at most ${inputs.limit}` : "every row with YES"}` : "Only the list · nothing changed on OMSGuru";
   if (name === "stockupdate") return "LIVE · last stock out, MASTER-SKU.xlsx in";
   if (name === "fkprice") return "LIVE · changes Flipkart prices";

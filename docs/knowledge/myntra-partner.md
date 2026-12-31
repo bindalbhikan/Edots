@@ -24,6 +24,10 @@ agent without the owner's approval, and only through a working built for it.
 | `PUT /api/spf/updateClaim` | Changes | `myntra-spf` (`spf_reply`): answers a claim in AWAITING_SELLER_RESPONSE: the whole claim sent back unchanged (minus styleInfo / sellerId) with status OPEN, replyComment, no attachments |
 
 | `GET /api/file-manager/getUploadToken/cms`, `POST /api/diy-cataloguing/style-grouping/bulk-upload/submit`, `.../find/entries`, `.../export/report` | Read / Changes | `myntra-grouping`: colour group uploads, their jobs and result reports |
+| `GET /api/diy-cataloguing/v2/getTaskStatus?sortBy&sortOrder&start&fetchSize&q` | Read | `myntra-listing`: the listing sheets uploaded (lots): status, brand, `metaData` (articleType, productCount, productFailed, errorTypeCountMap, qcSummary, signedInputFilePath = the sheet itself), `messageData.errorMessage`. `q` = JSON with catalogSource [DIY], createdOnFrom / createdOnTo; without `q` it never answers |
+| `GET /api/diy-cataloguing/getAllArticleTypes`, `.../v2/partnerBrands?storeId&buyerId` (a bare list), `.../getAllStudios?storeId&buyerId` | Read | `myntra-listing`: article types, the brands the account may list, studios |
+| `POST /api/diy-cataloguing/v2/attributeSheet/upload` (multipart: file, buyerId, brand, articleType, studioName, source=diy) | Changes | `myntra-listing --upload`: sends a filled listing sheet, answers the lot id |
+| `GET /api/diy-cataloguing/v2/attributeSheet/renderLotDetailsV2?lotId&filterStatus&catalogingDataRequired&start&fetchSize` | Read | the styles of a lot in a state (SELLER_ACTION_PENDING, QC_FAILED ...); empty for the lots failed at validation, so not used |
 
 ## Not used yet — what each could give us
 

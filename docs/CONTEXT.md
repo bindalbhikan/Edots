@@ -46,6 +46,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | myntra-expense | `python run.py myntra-expense` | Myntra monthly expense (`myntra-expense`) | `myntra-expense.yml` Myntra - Monthly expense | 9:00 AM monthly (7th) | `docs/bots/myntra-expense.md` |
 | myntra-grouping | `python run.py myntra-grouping` | Myntra colour grouping | `myntra-grouping.yml` Myntra - Colour grouping | 12:00 PM every 3 days; 8:00 PM daily | `docs/bots/myntra-grouping.md` |
 | myntra-history | `python run.py myntra-history` | Myntra order + return history | `myntra-history.yml` Myntra - Order + return history | by hand only: Menu > Myntra > Order + return history | `docs/bots/myntra-history.md` |
+| myntra-listing | `python run.py myntra-listing` | Myntra listing sheets | `myntra-listing.yml` Myntra - Listing sheets | by hand only: Menu > Myntra > Listing sheets, `/mylisting`, the dashboard, or the workflow | `docs/bots/myntra-listing.md` |
 | myntra-otp | `python run.py myntra-otp` | Myntra courier OTP | `myntra-otp.yml` Myntra - Courier OTP | 11:00 AM daily; 11:40 AM daily | `docs/bots/myntra-otp.md` |
 | myntra-payment | `python run.py myntra-payment` | Myntra monthly payment (`myntra-payment`) | `myntra-payment.yml` Myntra - Monthly payment | 9:00 AM monthly (3rd) | `docs/bots/myntra-payment.md` |
 | myntra-reports | `python run.py myntra-reports` | Myntra daily reports | `myntra-reports.yml` Myntra - Daily reports | 9:30 AM daily (until 14 dec 2026) | `docs/bots/myntra-reports.md` |

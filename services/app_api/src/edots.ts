@@ -72,7 +72,7 @@ export const BUILTIN_AGENTS = [
   builtin('ajio', 'AJIO: TAT, SPF claims, pickup tickets, ERP to OMSGuru returns and the AJIO reports.', RUN,
     ['ajiotat', 'ajiospf', 'ajioads'], ['ajio']),
   builtin('myntra', 'Myntra: SPF, VMS, calculator, grouping, ads, zero TD, image update and courier OTPs.', RUN,
-    ['myntraspf', 'vms', 'mycalc', 'myntraads', 'myntrazerotd', 'myntraotp', 'myntratat', 'myntraexp', 'myntrapay',
+    ['myntraspf', 'vms', 'mycalc', 'myntraads', 'myntrazerotd', 'myntraotp', 'myntratat', 'myntraexp', 'myntrapay', 'mylisting',
       'myntrareports'], ['myntra']),
   builtin('flipkart', 'Flipkart: TAT, price (Final TP), listing file and calculator.', RUN,
     ['fktat', 'fkprice', 'fklisting', 'fkcalc'], ['flipkart']),
@@ -82,7 +82,7 @@ export const BUILTIN_AGENTS = [
     ['myntra', 'ajio', 'flipkart']),
   builtin('stock', 'Stock: stock-out alert, ready stock, inventory push and retry, dead and slow stock, reorder list, listing health.',
     [...RUN, 'read_file'],
-    ['stock', 'readystock', 'invpush', 'invretry', 'deadstock', 'reorder', 'stockupdate', 'listings', 'sla', 'labels'], ['omsguru']),
+    ['stock', 'readystock', 'skumap', 'invpush', 'invretry', 'deadstock', 'reorder', 'stockupdate', 'listings', 'sla', 'labels'], ['omsguru']),
   builtin('runs', 'Runs: reads finished runs, explains a failure and its fix, checks the portal logins.',
     ['run_status', 'wait_run', 'start_runner', 'knowledge_search', 'recall'], ['logins'], []),
   builtin('analyst', 'Analyst: answers a question no working covers from saved files, public web pages and searches, '
@@ -117,7 +117,7 @@ const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];
 export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
   'sla', 'logins', 'labels', 'orderrecon', 'stock', 'evening', 'weekly', 'deadstock', 'reorder', 'gst', 'ratingreview', 'notices', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
-  'myntraexp', 'myntrapay', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'erpomsreturn', 'returnrecon',
+  'myntraexp', 'myntrapay', 'mylisting', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'skumap', 'erpomsreturn', 'returnrecon',
   'ticketfollowup', 'grouping', 'myntrahistory', 'businessreport', 'bankmatch', 'claimsdue', 'ordersmaster', 'portalreports', 'portalsale', 'codechange', 'deploy'];
 
 // ---- shapes ----
