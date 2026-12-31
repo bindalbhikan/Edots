@@ -35,6 +35,17 @@ shows first what is needed every day, and the rest is one press away. Keep it so
 - A list starts short (`useMore`), and what is not read every day is folded (`fold` of `Block` and `Group`). A failed run or a login
   that ended is never only inside a fold: its count stands on the fold's own line, or under Needs you.
 
+**How it looks** (owner, 31 Dec 2026: "visual hierarchy, 8 point grid, 4 font sizes, not 10, layered glass, ambient light"). The names are in
+`web/styles/base.css`; `test/look.test.ts` fails when a size, a weight, a space or a blur steps outside them:
+
+- **Hierarchy**: four sizes of type, `--title` 32 (a page's name and its one leading figure), `--figure` 24 (the other figures, a group's name), `--body` 16,
+  `--small` 14 (tables, what explains), each with its own line height; weights 400, `--medium`, `--strong`. Of a row of `Facts` the first leads: put the figure that matters most first.
+- **8 point grid**: padding, margin and gap are 8, 16, 24, 32 ..., and 4 only inside small things. Never 10, 12 or 20.
+- **Layered glass**: `--glass-back` (the menu), `--glass` (blocks, cards, the chat), `--glass-front` (what floats over the page: panels, the phone's bar, tips). Only the
+  front layer blurs (`--blur`), so a long page scrolls as fast as before. `--surface` stays solid, for buttons and fields.
+- **Ambient light**: one still light behind everything (`--light-1..3`, `body::before`), green, a warm one and a cool one, weaker in the dark look. Who asks
+  the device for less transparency gets solid blocks and no light.
+
 **Portal by portal** (owner, 25 Dec 2026: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what").
 The menu has these groups under Today and Workings, and every page says in one line what it is for:
 
@@ -186,7 +197,7 @@ window).
 - Cloudflare serves the page's files itself, outside the 100,000 free requests a day; only `/api/*`, `/login` and `/logout`
   reach the worker.
 
-**How a page is laid out** (`ui/blocks.tsx`; every page uses only these pieces, so they all look alike): a `Block` is white on
+**How a page is laid out** (`ui/blocks.tsx`; every page uses only these pieces, so they all look alike): a `Block` is a sheet of glass on
 the ground, with its title, what it says and, at the end, what can be done. Blocks stand in a `Row` (twelve columns), end at the
 same height, and one that has nothing to show is left out, so no row has a hole (The day so far on Today stays: its Refresh is how it gets its figures). `Facts` are the figures that matter most, at the
 top. A `Table` runs from edge to edge of its block, its numbers under each other; `folds` makes each line a small card on a phone.

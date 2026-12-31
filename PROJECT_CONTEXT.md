@@ -2,6 +2,8 @@
 
 Updated: 31 Dec 2026.
 
+- The look (31 Dec, owner: "visual hierarchy, 8 point grid, 4 font sizes, layered glass, ambient light"): done for every page through the shared styles, light and dark;
+  the rules are in `docs/apps/dashboard.md` (How it looks) and held by `dashboard/test/look.test.ts`. Seen with sample data only.
 - Dashboard without clutter (31 Dec, owner: "a good SaaS product, keep only what is needed"): 20 places in the menu became 15, a portal's 12 tabs became 6 (the rest one
   step inside), Today shows only what is needed every day, long parts are folded. No page, figure or address was removed (`docs/apps/dashboard.md`).
 - AJIO delay penalty (Rs 150 a piece, only our own delay), AJIO's SLA of 3 PM and the pending orders reminder 30 minutes before each portal's SLA (`sla-reminder`): live
