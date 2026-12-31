@@ -190,6 +190,14 @@ const COMMANDS = {
                    if (args.length === 1 && args[0].toLowerCase() === "dry") return { dry_run: "1" };
                    return "Use /stockupdate or /stockupdate dry";
                  } },
+  skumap: { workflow: "sku-map.yml", icon: "🔗", name: "SKU mapping", portal: "all", minutes: 8,
+            examples: ["/skumap", "/skumap upload 1", "/skumap upload"],
+            inputs: (args) => {
+              if (args.length === 0) return {};
+              if (args[0].toLowerCase() === "upload" && args.length === 1) return { upload: "1" };
+              if (args[0].toLowerCase() === "upload" && args.length === 2 && /^[1-9]\d{0,3}$/.test(args[1])) return { upload: "1", limit: args[1] };
+              return "Use /skumap (the list), /skumap upload 1 (one listing as a test) or /skumap upload";
+            } },
   readystock: { workflow: "ready-stock-orders.yml", icon: "📋", name: "Ready stock orders", portal: "all", minutes: 15,
                 examples: ["/readystock", "/readystock 2026-12-01"],
                 inputs: (args) => {
@@ -568,6 +576,8 @@ const SCREENS = {
       [["❌ Failed listings", "m:invfailed"]],
       [["📦 Stock update · dry", "r:stockupdate dry"], ["⚠️ Stock update", "c:stockupdate"]],
       [["📋 Ready stock orders", "r:readystock"]],
+      [["🔗 SKU mapping · list", "r:skumap"], ["⚠️ Map one (test)", "c:skumap upload 1"]],
+      [["⚠️ Map all with YES", "c:skumap upload"]],
       back("all"),
     ],
   },
@@ -620,6 +630,8 @@ const CONFIRM = {
   "grouping submit again": { text: "⚠️ <b>Myntra colour grouping · submit again</b>\n\nChecks, then uploads the pending groups and again the rejected / failed ones on the partner portal.\nStart it?", back: "grouping" },
   fkprice: { text: "⚠️ <b>Flipkart Final TP update · LIVE</b>\n\nChanges prices on Flipkart toward the Final TP sheet.\nStart it?", back: "fkprice" },
   stockupdate: { text: "⚠️ <b>Stock update · LIVE</b>\n\nTakes the last run's stock out of OMSGuru's ready stock rack and adds MASTER-SKU.xlsx. Runs by itself at 10 AM; again the same day it moves only what changed in the list.\nStart it?", back: "inv" },
+  "skumap upload 1": { text: "⚠️ <b>SKU mapping · one listing</b>\n\nMaps the first row of SKU MAPPING.xlsx with UPLOAD = YES on OMSGuru, as a test.\nStart it?", back: "inv" },
+  "skumap upload": { text: "⚠️ <b>SKU mapping · LIVE</b>\n\nMaps every row of SKU MAPPING.xlsx (Drive, MASTER SHEET) with UPLOAD = YES on OMSGuru. Check the Excel first.\nStart it?", back: "inv" },
   invretry: { text: "⚠️ <b>OMSGuru failed listings · push again</b>\n\nPushes every failed listing's inventory again, in each warehouse.\nStart it?", back: "invfailed" },
   portalreports: { text: "🗂 <b>Portal reports · last month</b>\n\nFetches every portal's order, return and payment reports again and replaces last month's files in PORTAL REPORTS; the Business report follows.\nOther month: /portalreports YYYY-MM\nStart it?", back: "reports" },
   reports: { text: "🗃 <b>Morning reports batch · now</b>\n\nAsks the portals for every report the workings read: Myntra's daily report jobs, Flipkart's Orders report (one of Flipkart's ~20 report requests a day) and AJIO's returns, credit note and order reports, saved on Drive (a file already saved today is not asked for again). Runs by itself at 9 AM.\nOther day: /reports YYYY-MM-DD\nStart it?", back: "reports" },
@@ -925,6 +937,7 @@ function describe(name, inputs) {
   if (name === "ajiospf") return "LIVE · posts on AJIO";
   if (name === "invpush") return "LIVE · pushes every channel";
   if (name === "invretry") return "LIVE · pushes failed listings again";
+  if (name === "skumap") return inputs.upload ? `LIVE · maps ${inputs.limit ? `at most ${inputs.limit}` : "every row with YES"}` : "Only the list · nothing changed on OMSGuru";
   if (name === "stockupdate") return "LIVE · last stock out, MASTER-SKU.xlsx in";
   if (name === "fkprice") return "LIVE · changes Flipkart prices";
   if (inputs.days) return `Today + ${inputs.days} days back`;

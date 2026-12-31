@@ -13,14 +13,13 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from edots.core import http
 from edots.portals.omsguru import BASE_URL, OmsGuruClient, OmsGuruError, text_of
 
 from ...core.html import parse
+from ..portals import omsguru_import
 
 log = logging.getLogger("bindal.stock_update")
 
-STOCK_IMPORT = "2"
 IMPORT_NAME = "Update InStock Qty"
 COLUMNS = ["DropshipWarehouseId", "Item SkuCode", "InventoryAction", "QtyIncludesBlocked", "Qty", "RackSpace",
            "Last Purchase Price", "Notes"]
@@ -74,10 +73,6 @@ def import_csv(warehouse: str, rack: str, action: str, qty: dict[str, int]) -> b
     return out.getvalue().encode("utf-8")
 
 
-def _hidden(form) -> dict[str, str]:
-    return {i["name"]: i.attr("value", "") for i in form.select("input[name]") if i.attr("type") == "hidden"}
-
-
 def _results(client: OmsGuruClient) -> list[tuple[str, str]]:
     """(text, link of its file) of the finished stock imports in the notifications, newest first."""
     out = []
@@ -115,33 +110,11 @@ def _file_errors(client: OmsGuruClient, link: str) -> dict[str, str]:
 def run_import(client: OmsGuruClient, name: str, data: bytes, wait_minutes: float = 10) -> tuple[str, dict[str, str]]:
     """Upload the CSV on Import Data and wait for its result: (OMSGuru's message, SKU -> error). Sent once, never again by
     itself: what it did is read from the rack afterwards."""
-    upload = f"{BASE_URL}/import_data/upload"
-    if http.json_of(client.get(upload)):
-        raise OmsGuruError("Import Data already holds an uploaded file of someone else: nothing sent")
+    omsguru_import.check_free(client)
     if import_running(client):
         raise OmsGuruError("OMSGuru is still working on an earlier stock import: nothing sent")
-    frame = f"{BASE_URL}/file_upload/file_upload/index/import_data"
-    form = parse(client.get(frame).text).select_one("form#fileupload")
-    if form is None:
-        raise OmsGuruError("Import Data has no upload form - layout changed?")
     before = _results(client)
-    r = client.s.post(upload, data=_hidden(form), files={"files[]": (name, data, "text/csv")}, timeout=client.timeout,
-                      headers={"Referer": frame, "Origin": BASE_URL, "X-Requested-With": "XMLHttpRequest"})
-    held = http.json_of(client.get(upload))
-    if r.status_code != 200 or len(held) != 1 or held[0].get("error"):
-        raise OmsGuruError(f"Stock file not uploaded: HTTP {r.status_code}, {len(held)} files held")
-    page = f"{BASE_URL}/import_data"
-    token = parse(client.get(page).text).select_one('meta[name="csrf-token"]')
-    r = client.s.post(page, data={"id": STOCK_IMPORT}, timeout=client.timeout,       # the page's own call: its token as a header
-                      headers={"Referer": page, "Origin": BASE_URL, "X-Requested-With": "XMLHttpRequest",
-                               "X-CSRF-Token": token.attr("content", "") if token is not None else ""})
-    form = parse(r.text).select_one("form#ImportDataIndexForm")
-    fields = _hidden(form) if form is not None else {}
-    if fields.get("data[ImportData][id]") != STOCK_IMPORT:
-        raise OmsGuruError("Import Data gave no stock import form - layout changed?")
-    r = client.s.post(page, data=fields, timeout=client.timeout, headers={"Referer": page, "Origin": BASE_URL})
-    if r.status_code != 200:
-        raise OmsGuruError(f"Stock import not accepted: HTTP {r.status_code}")
+    omsguru_import.send(client, omsguru_import.STOCK, name, data, "Stock")
     until = time.monotonic() + wait_minutes * 60
     while time.monotonic() < until:
         time.sleep(10)
@@ -186,7 +159,7 @@ def complete_putaway(client: OmsGuruClient, putaway: str) -> None:
             if step == "assignToSelf":          # already assigned
                 continue
             raise OmsGuruError(f"Putaway {putaway} has no Complete button")
-        r = client.s.post(f"{BASE_URL}/putaways/{step}/{putaway}", data=_hidden(form), timeout=client.timeout,
+        r = client.s.post(f"{BASE_URL}/putaways/{step}/{putaway}", data=omsguru_import.hidden_fields(form), timeout=client.timeout,
                           headers={"Referer": page, "Origin": BASE_URL})
         if r.status_code != 200:
             raise OmsGuruError(f"Putaway {putaway} {step}: HTTP {r.status_code}")

@@ -43,6 +43,7 @@
   portal-sale 5:30 PM daily, real sale per order date with its returns + cancels  python run.py portal-sale --help
   myntra-zero-td every 2 h 7 AM-7 PM + 10 AM daily, styles live at MRP  python run.py myntra-zero-td --help
   stock-update 10 AM: the last run's ready stock out of OMSGuru, today's in  python run.py stock-update --help
+  sku-map      by hand: OMSGuru listings without a SKU  python run.py sku-map --help
   master-sheet 1 AM daily, MasterData of the SKU master from OMSGuru  python run.py master-sheet --help
   ready-stock-orders 10:01 AM: OMSGuru orders of the ready stock SKUs, with status  python run.py ready-stock-orders --help
   myntra-calc 2 AM daily, Myntra TP / SP calculator per account  python run.py myntra-calc --help
@@ -92,6 +93,7 @@ BOTS = {"sale": "edots.workings.sale.pipeline", "vms": "edots.workings.vms.pipel
         "flipkart-calc": "edots.workings.flipkart_price.calculator",
         "flipkart-listing-file": "edots.workings.flipkart_price.listing_file",
         "stock-update": "edots.workings.stock_update.pipeline",
+        "sku-map": "edots.workings.sku_map.pipeline",
         "master-sheet": "edots.workings.master_sheet.pipeline",
         "ready-stock-orders": "edots.workings.ready_stock_orders.pipeline",
         "myntra-calc": "edots.workings.myntra_calc.pipeline",

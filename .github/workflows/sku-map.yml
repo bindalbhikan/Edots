@@ -1,0 +1,60 @@
+name: OMSGuru - SKU mapping
+
+on:
+  # Started by hand: /skumap, the dashboard or the workflow. No schedule.
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "1 = map the rows of SKU MAPPING.xlsx with UPLOAD = YES on OMSGuru (empty = only make the list)"
+        default: ""
+      limit:
+        description: "With upload: at most this many listings (1 = a test)"
+        default: ""
+
+concurrency:
+  group: sku-map
+  cancel-in-progress: false
+
+# read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Asia/Kolkata
+      RUN_MODE: github-actions
+      # the repo is public: the run's log and output are uploaded only encrypted (scripts/github/ci_run.sh)
+      ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
+      AGENT_WORK_FOLDER_ID: ${{ vars.AGENT_WORK_FOLDER_ID }}
+      OMSGURU_EMAIL: ${{ secrets.OMSGURU_EMAIL }}
+      OMSGURU_PASSWORD: ${{ secrets.OMSGURU_PASSWORD }}
+      OMSGURU_OTP: ${{ secrets.OMSGURU_OTP }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      IN_UPLOAD: ${{ inputs.upload }}
+      IN_LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Run report
+        run: |
+          set --
+          if [ "$IN_UPLOAD" = "1" ]; then set -- "$@" --upload; fi
+          if [ -n "$IN_LIMIT" ]; then set -- "$@" --limit "$IN_LIMIT"; fi
+          bash scripts/github/ci_run.sh sku-map "$@"
+      - name: Upload run output (encrypted)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sku-map-${{ github.run_id }}
+          path: secure/
+          if-no-files-found: ignore
+          retention-days: 14

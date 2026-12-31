@@ -1,6 +1,6 @@
 # Project context — BINDAL EXPORTS report bots
 
-<!-- AUTO:synced -->Last synced with the code: 2026-12-25.<!-- /AUTO:synced -->
+<!-- AUTO:synced -->Last synced with the code: 2026-12-31.<!-- /AUTO:synced -->
 Owner: Bhikan (GitHub `bindalbhikan`, commit author
 `bhikan.serein@gmail.com`). Every bot reports to Telegram **@bindal_exports_bot**.
 
@@ -64,6 +64,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | return-recon | `python run.py return-recon` | Return reconciliation | `return-recon.yml` Reports - Return reconciliation | 9:00 PM daily | `docs/bots/return-recon.md` |
 | returns | `python run.py returns` | Return analysis (monthly + yearly) | `returns.yml` Reports - Return analysis | 7:00 AM monthly (15th); 7:00 AM monthly (10th); 9:50 AM monthly (10th); 1:00 PM monthly (15th) | `docs/bots/returns.md` |
 | sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |
+| sku-map | `python run.py sku-map` | OMSGuru SKU mapping | `sku-map.yml` OMSGuru - SKU mapping | by hand only: Menu > Inventory push > SKU mapping, `/skumap`, the dashboard, or the workfl | `docs/bots/sku-map.md` |
 | sla | `python run.py sla` | SLA warning | `sla.yml` Ops - SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |
 | stock | `python run.py stock` | Stock-out alert | `stock.yml` Ops - Stock-out alert | 10:30 AM daily | `docs/bots/stock.md` |
 | stock-update | `python run.py stock-update` | Stock update | `stock-update.yml` Ops - Stock update | 10:00 AM daily | `docs/bots/stock-update.md` |

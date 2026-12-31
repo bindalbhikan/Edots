@@ -97,6 +97,7 @@ daily checks and stock work across all channels.
 | SLA warning | `sla.yml` |
 | Returns SMS catch-up | `sms-catchup.yml` |
 | Stock update | `stock-update.yml` |
+| SKU mapping | `sku-map.yml` |
 | Stock-out alert | `stock.yml` |
 | Ticket follow-up | `ticket-followup.yml` |
 

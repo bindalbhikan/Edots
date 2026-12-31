@@ -624,6 +624,28 @@
       }
     }
   },
+  "skumap": {
+    "workflow": "sku-map.yml",
+    "inputs": [
+      "upload",
+      "limit"
+    ],
+    "about": "SKU mapping in OMSGuru: lists the channel listings without a product SKU with a suggested SKU for each (Drive AGENT WORK/MASTER SHEET/SKU MAPPING.xlsx); changes nothing on OMSGuru unless upload=1, which maps the rows the owner left on UPLOAD = YES. inputs: upload=1 to map, limit=1 to map only one as a test",
+    "always_ask": true,
+    "chat": false,
+    "fields": {
+      "upload": {
+        "description": "1 = map the rows of SKU MAPPING.xlsx with UPLOAD = YES on OMSGuru (empty = only make the list)",
+        "default": "",
+        "type": "string"
+      },
+      "limit": {
+        "description": "With upload: at most this many listings (1 = a test)",
+        "default": "",
+        "type": "string"
+      }
+    }
+  },
   "readystock": {
     "workflow": "ready-stock-orders.yml",
     "inputs": [
