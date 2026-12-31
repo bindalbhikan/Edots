@@ -18,7 +18,7 @@ export function Fresh({ at, monthly }: { at?: string; monthly?: boolean }) {
   return <p className={old ? 'fresh old' : 'fresh'}>{old ? <CircleAlert size={16} aria-hidden /> : null}{fresh.text}{old ? ', older than usual' : ''}</p>;
 }
 
-export const Notes = ({ of, title = 'Notes of the last run' }: Partial<Head> & { of: string[] }) => <Block title={title}><ul className="notes">{of.map((n) => <li key={n}>{n}</li>)}</ul></Block>;
+export const Notes = ({ of, title = 'Notes of the last run' }: Partial<Head> & { of: string[] }) => <Block fold title={`${title} (${of.length})`}><ul className="notes">{of.map((n) => <li key={n}>{n}</li>)}</ul></Block>;
 
 export function CopyList({ of, what = 'AWBs' }: { of: string[]; what?: string }) {
   const [state, setState] = useState<'' | 'done' | 'failed'>('');
@@ -32,7 +32,7 @@ export function CopyList({ of, what = 'AWBs' }: { of: string[]; what?: string })
 /** Name, sold, returned and the return rate of each. */
 export function SplitTable({ of, first }: { of: Split[]; first: string }) {
   return (
-    <Table><thead><tr><th>{first}</th><th className="n">Sold</th><th className="n">Returned</th><th className="n">Rate</th></tr></thead>
+    <Table className="long"><thead><tr><th>{first}</th><th className="n">Sold</th><th className="n">Returned</th><th className="n">Rate</th></tr></thead>
       <tbody>{of.length ? of.map((r) => <tr key={r.name}><td>{r.name}</td><td className="n">{num(r.sold)}</td><td className="n">{num(r.returned)}</td><td className="n"><strong>{percent(r.rate)}</strong></td></tr>) : <None of={4}>Not known for this portal.</None>}</tbody></Table>
   );
 }
@@ -42,7 +42,7 @@ export function BarTable({ first, count, rows, color = 'var(--s2)', more, empty,
 }) {
   const max = Math.max(1, ...rows.map((r) => r.n || 0));
   return (
-    <Table bars className={words ? 'words' : undefined}><thead><tr><th>{first}</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">{count}</th>{more ? <th className="n">{more}</th> : null}</tr></thead>
+    <Table bars className={words ? 'words long' : 'long'}><thead><tr><th>{first}</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">{count}</th>{more ? <th className="n">{more}</th> : null}</tr></thead>
       <tbody>{rows.length ? rows.map((r) => <tr key={r.name}><td>{r.strong ? <strong>{r.name}</strong> : r.name}</td><BarCell value={r.n || 0} max={max} color={r.color || color} /><td className="n">{num(r.n)}</td>{more ? <td className="n">{r.also}</td> : null}</tr>) : <None of={more ? 4 : 3}>{empty}</None>}</tbody></Table>
   );
 }

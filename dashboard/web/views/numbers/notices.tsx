@@ -3,7 +3,7 @@ import { day, list, monthOf, num, plural, rupees } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
 import type { PortalId } from '../../lib/portals.ts';
 import type { Notices, Penalty } from '../../lib/types.ts';
-import { Block, Facts, None, Row, Table, useMore } from '../../ui/blocks.tsx';
+import { Block, Facts, None, Row, Table, useMore, Under } from '../../ui/blocks.tsx';
 import { Note } from '../../ui/kit.tsx';
 import { Notes } from './parts.tsx';
 
@@ -33,7 +33,7 @@ function Months({ n, of }: { n: Notices; of: string[] }) {
     <Block title="Penalties, month by month" sub="Fines and charges the portals took. A dash is not known, not zero">
       <Table label="Penalties, month by month"><thead><tr><th>Month</th>{of.map((p) => <th key={p} className="n">{calm(p)}</th>)}</tr></thead>
         <tbody>{[...n.months].reverse().map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td>{of.map((p) => { const x = m.portals[p]; return <td key={p} className="n">{rupees(x?.taken)}{x?.note ? '*' : ''}{x?.back ? <small className="quiet"> ({rupees(x.back)} back)</small> : null}</td>; })}</tr>)}</tbody></Table>
-      {open.length ? <p className="under">* Not complete. {open.join('; ')}.</p> : null}
+      {open.length ? <Under>* Not complete. {open.join('; ')}.</Under> : null}
     </Block>
   );
 }
@@ -42,7 +42,7 @@ function Standing({ n }: { n: Notices }) {
   const [rows, more] = useMore([...n.standing].sort((a, b) => Number(b.worse) - Number(a.worse)), 8);
   return (
     <Block title="How we are rated" sub="Now, and about a week before. What got worse is first">
-      <Table label="How we are rated"><thead><tr><th>Portal</th><th>Measure</th><th className="n">Before</th><th className="n">Now</th></tr></thead>
+      <Table cards label="How we are rated"><thead><tr><th>Portal</th><th>Measure</th><th className="n">Before</th><th className="n">Now</th></tr></thead>
         <tbody>{rows.length ? rows.map((s) => <tr key={`${who(s)} ${s.measure}`}><td>{who(s)}</td><td>{s.measure}</td><td className="n">{s.before ?? '—'}</td><td className="n">{s.worse ? <strong className="bad">{s.value}, worse</strong> : s.value}</td></tr>) : <None of={4}>Not read yet.</None>}</tbody></Table>
       {more}
     </Block>
@@ -73,7 +73,7 @@ function Announced({ n, w, all }: { n: Notices; w?: 7; all?: boolean }) {
   const [rows, more] = useMore(n.notices, 8);
   return (
     <Block w={w} title="Announcements" sub="What the portals told their sellers in the last 60 days, newest first">
-      <Table label="Announcements"><thead><tr><th>Date</th><th>What it says</th><th>{all ? 'Portal' : 'Accounts'}</th></tr></thead>
+      <Table folds label="Announcements"><thead><tr><th>Date</th><th>What it says</th><th>{all ? 'Portal' : 'Accounts'}</th></tr></thead>
         <tbody>{rows.length ? rows.map((x) => <tr key={`${x.portal} ${x.date} ${x.title}`}><td>{day(x.date)}</td><td><strong>{x.title}</strong>{x.new ? <span className="bad"> New</span> : null}{x.text ? <><br /><span className="quiet">{x.text.length > 300 ? `${x.text.slice(0, 300)}…` : x.text}</span></> : null}</td><td>{[all ? calm(x.portal) : '', x.accounts.filter(Boolean).join(', ')].filter(Boolean).join(' ') || '—'}</td></tr>) : <None of={3}>No announcement was read.</None>}</tbody></Table>
       {more}
     </Block>

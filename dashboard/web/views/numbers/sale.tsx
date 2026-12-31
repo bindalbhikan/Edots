@@ -3,7 +3,7 @@ import { growth, partly, saleTotal, sameMonth } from '../../lib/brief.ts';
 import { day, dayStart, monthBefore, monthName, num, percent, plural, rate, short, toTime, when } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
 import type { Sale, SaleToday } from '../../lib/types.ts';
-import { Block, Facts, Row, Stack, Table } from '../../ui/blocks.tsx';
+import { Block, Facts, Row, Stack, Table, Under } from '../../ui/blocks.tsx';
 import type { Fact, Head } from '../../ui/blocks.tsx';
 import { Change, Notes } from './parts.tsx';
 
@@ -57,7 +57,7 @@ export function Channels({ sale, end, title = 'Channels' }: { sale: Sale } & Par
       <Table bars><thead><tr><th>Channel</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">{last ? day(last.date) : 'Last day'}</th><th className="n">{name}</th><th className="n">Change</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.c}><td>{calm(r.c)}</td><BarCell value={r.now} max={max} /><td className="n">{num(r.last)}</td><td className="n">{num(r.now)}{star(r.part)}</td><td className="n"><Change of={r.change} /></td></tr>)}
           <tr className="sum"><td>Total</td><td /><td className="n">{last ? num(saleTotal(last)) + star(partly(last)) : '—'}</td><td className="n">{num(total)}{star(part)}</td><td className="n"><Change of={grown} /></td></tr></tbody></Table>
-      {part || rows.some((r) => r.change === null) ? <p className="under">{part ? `* ${plural(month.filter(partly).length, 'day')} with a channel that is not known: left out, not counted as zero. ` : ''}The change counts only days known in both months.</p> : null}
+      {part || rows.some((r) => r.change === null) ? <Under>{part ? `* ${plural(month.filter(partly).length, 'day')} with a channel that is not known: left out, not counted as zero. ` : ''}The change counts only days known in both months.</Under> : null}
     </Block>
   );
 }

@@ -1,7 +1,7 @@
 import { monthTitle, plural, rupees } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
 import type { Gst } from '../../lib/types.ts';
-import { Block, Facts, None, Row, Table } from '../../ui/blocks.tsx';
+import { Block, Facts, None, Row, Table, Under } from '../../ui/blocks.tsx';
 import { Note } from '../../ui/kit.tsx';
 import { Notes } from './parts.tsx';
 
@@ -26,8 +26,8 @@ export function GstPage({ g }: { g: Gst }) {
       <Block title="By portal" sub={`${monthTitle(g.month)}, value without GST`}>
         <Table label="GST by portal"><thead><tr><th>Portal</th><th className="n">Sale</th><th className="n">Returns</th><th className="n">Net</th><th className="n">GST</th><th className="n">TCS</th><th className="n">TDS</th></tr></thead>
           <tbody>{all.map((p) => <tr key={p.portal}><td><strong>{calm(p.portal)}</strong>{p.complete ? null : <span className="quiet">{p.file ? ', not complete' : ', no file'}</span>}</td><td className="n">{rupees(p.sale)}</td><td className="n">{rupees(p.returns)}</td><td className="n"><strong>{rupees(p.net)}</strong></td><td className="n">{rupees(p.tax)}</td><td className="n">{rupees(p.tcs)}</td><td className="n">{rupees(p.tds)}</td></tr>)}</tbody></Table>
-        {short ? <p className="under">* Without what is missing.</p> : null}
-        <p className="under">A dash under TCS or TDS: the portal's file does not say it. AJIO buys the goods from us, so it has no TCS.</p>
+        {short ? <Under>* Without what is missing.</Under> : null}
+        <Under>A dash under TCS or TDS: the portal's file does not say it. AJIO buys the goods from us, so it has no TCS.</Under>
       </Block>
       <Row>
         <Block w={7} title="By our GSTIN" sub="A return is filed for each state">

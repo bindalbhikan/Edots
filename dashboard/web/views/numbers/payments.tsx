@@ -2,7 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import { Link } from 'wouter';
 import { day, dayStart, list, monthOf, monthTitle, num, plural, rupees } from '../../lib/format.ts';
 import type { BankMatch, ClaimsDue, Fees, MyntraPayment, Owed, Recon } from '../../lib/types.ts';
-import { Block, Facts, Group, None, Row, Table, useMore } from '../../ui/blocks.tsx';
+import { Block, Facts, Group, None, Row, Table, useMore, Under } from '../../ui/blocks.tsx';
 import type { Head } from '../../ui/blocks.tsx';
 import { Note } from '../../ui/kit.tsx';
 import { BankOfPortal } from './bank.tsx';
@@ -23,16 +23,16 @@ export function MoneyPage({ of, fees, due }: { of: Recon[]; fees: Fees[]; due: C
   const days = of.find((x) => x.window)?.window, at = (portal: string) => `/${portal.toLowerCase()}/payments`;
   return (
     <>
-      <Block title="Money to claim, by portal" sub={days ? `Orders not paid, short paid or charged too much. Myntra and Flipkart take a claim within ${days} days of the settlement` : 'Orders not paid, short paid or charged too much, once their payment is due'}>
-        <Table label="Money to claim, by portal"><thead><tr><th>Portal</th><th className="n">Orders</th><th className="n">To claim now</th><th>Nearest last date</th><th className="n">Too late</th><th className="n">Payout to check</th><th>Payments read up to</th></tr></thead>
+      <Block title="Money to claim, by portal" sub={days ? `Claim within ${days} days of the settlement` : 'Not paid, short paid or charged too much'}>
+        <Table cards label="Money to claim, by portal"><thead><tr><th>Portal</th><th className="n">Orders</th><th className="n">To claim now</th><th>Nearest last date</th><th className="n">Too late</th><th className="n">Payout to check</th><th>Payments read up to</th></tr></thead>
           <tbody>{of.map((x) => { const d = dailyOf(due, x.portal), to = d ? d.paid_to : x.paid_to; return (
-            <tr key={x.portal}><td><Link href={at(x.portal)}><strong>{name(x)}</strong></Link></td><td className="n">{num(d ? d.count : x.claim.count)}</td><td className="n"><strong>{d ? rupees(d.amount) : money(x.claim)}</strong></td><td>{d?.first ? day(d.first) : '—'}</td>
-              <td className="n">{x.window && x.late ? money(x.late) : '—'}</td><td className="n">{money(x.missing)}</td><td className="quiet">{to ? day(to) : '—'}</td></tr>); })}</tbody></Table>
-        {of.some((x) => [dailyOf(due, x.portal) ? undefined : x.claim, x.window ? x.late : undefined, x.missing].some((o) => o && money(o).endsWith('*'))) ? <p className="under">* The amount of some orders is not known. It is missing here.</p> : null}
-        <p className="under">Press a portal to see its orders, the claim file and its fees.</p>
+            <tr key={x.portal}><td><Link href={at(x.portal)}><strong>{name(x)}</strong></Link></td><td className="n">{num(d ? d.count : x.claim.count)}</td><td className="n"><strong>{d ? rupees(d.amount) : money(x.claim)}</strong></td><td className="say">{d?.first ? day(d.first) : '—'}</td>
+              <td className="n">{x.window && x.late ? money(x.late) : '—'}</td><td className="n">{money(x.missing)}</td><td className="quiet say">{to ? day(to) : '—'}</td></tr>); })}</tbody></Table>
+        {of.some((x) => [dailyOf(due, x.portal) ? undefined : x.claim, x.window ? x.late : undefined, x.missing].some((o) => o && money(o).endsWith('*'))) ? <Under>* The amount of some orders is not known. It is missing here.</Under> : null}
+        <Under>Press a portal to see its orders, the claim file and its fees.</Under>
       </Block>
-      {fees.length ? <Block title="Fees they charged" sub="On paid orders, against the rate your calculator had on the order's day">
-        <Table label="Fees by portal"><thead><tr><th>Portal</th><th className="n">Orders checked</th><th className="n">Charged more</th><th className="n">Amount</th></tr></thead>
+      {fees.length ? <Block title="Fees they charged" sub="Against your calculator's rate on that day">
+        <Table cards label="Fees by portal"><thead><tr><th>Portal</th><th className="n">Orders checked</th><th className="n">Charged more</th><th className="n">Amount</th></tr></thead>
           <tbody>{fees.map((f) => <tr key={f.portal}><td><Link href={at(f.portal)}><strong>{NAMES[f.portal] || f.portal}</strong></Link>{f.judged ? null : <span className="quiet">, no rate in any calculator</span>}</td><td className="n">{f.judged && f.checked ? num(f.checked) : '—'}</td><td className="n">{f.judged ? num(f.over.count) : '—'}</td><td className="n">{f.judged ? rupees(f.over.amount) : '—'}</td></tr>)}</tbody></Table>
       </Block> : null}
     </>
@@ -47,7 +47,7 @@ export function PaymentsPage({ r, fees, due, bank, paid, title }: { r?: Recon; f
       {r || d ? <Facts label={`${title} payments in short`} of={[
         { label: 'To claim now', value: d ? rupees(d.amount) : money(r!.claim), note: plural(d ? d.count : r!.claim.count, 'order') },
         { label: 'Nearest last date', value: d?.first ? day(d.first) : '—', note: r && !r.window ? `${title} gives no last date` : 'After it, the portal takes no claim' },
-        { label: 'Too late to claim', value: r?.window && r.late ? money(r.late) : '—', note: r?.window && r.late ? `${plural(r.late.count, 'order')}, over ${r.window} days since the settlement` : undefined },
+        { label: 'Too late to claim', value: r?.window && r.late ? money(r.late) : '—', note: r?.window && r.late ? `${plural(r.late.count, 'order')}, over ${r.window} days old` : undefined },
         { label: 'Payout to check', value: r ? money(r.missing) : '—', note: r?.missing.count ? 'Not in the payment reports' : undefined },
       ]} /> : null}
       {due && (r?.window || d || Object.keys(due.failed).length) ? <ClaimNow due={due} portal={KEY} name={title} /> : null}
@@ -82,9 +82,9 @@ function ClaimNow({ due, portal, name }: { due: ClaimsDue; portal: string; name:
       end={due.file ? <a className="line" href={due.file} target="_blank" rel="noreferrer">Open the list<ExternalLink size={13} aria-hidden /></a> : null}>
       <Fresh at={due.published_at} />
       {silent.length ? <Note tone="warn"><p><strong>Not read in the last run: {list(silent.map((k) => k.replace(portal, name)))}.</strong> What is shown of it is from the run before.</p></Note> : null}
-      <Table folds label={`${name} claims in time`}><thead><tr><th>Last date</th>{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Problem</th><th className="n">Amount</th></tr></thead>
+      <Table folds className="amount" label={`${name} claims in time`}><thead><tr><th>Last date</th>{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Problem</th><th className="n">Amount</th></tr></thead>
         <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}><td data-label="Last date" className="line"><strong>{day(o.last)}</strong>{o.guess ? '*' : ''} <span className={/today|tomorrow/.test(left(o.last)) ? 'bad' : 'quiet'}>{left(o.last)}</span></td>{accounts ? <td data-label="Account">{o.account}</td> : null}<td data-label="Order" className="line">{o.order}</td><td data-label="SKU">{o.sku || '—'}</td><td data-label="Problem">{o.problem}</td><td data-label="Amount" className="n">{o.estimated ? 'about ' : ''}{rupees(o.amount)}</td></tr>) : <None of={accounts ? 6 : 5}>{p ? 'Nothing to claim now.' : 'Not known: it could not be read.'}</None>}</tbody></Table>{more}
-      {all.some((o) => o.guess) ? <p className="under">* Never paid, so it has no settlement. The date counts from the payout that paid the other orders delivered that day.</p> : null}
+      {all.some((o) => o.guess) ? <Under>* Never paid, so it has no settlement. The date counts from the payout that paid the other orders delivered that day.</Under> : null}
     </Block>
   );
 }
@@ -102,24 +102,24 @@ function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
       {r.missing.count ? <Note tone="warn"><p><strong>{plural(r.missing.count, 'order')} ({money(r.missing)}) seem to belong to a payout that is not in the payment reports.</strong> Look for it in the portal and in the bank before asking for these.</p>
         {r.missing.days.length < 4 ? <Gone of={r.missing.days} /> : <details><summary>Delivered on these days</summary><Gone of={r.missing.days} /></details>}</Note> : null}
       <Facts across={3} label={`${name(r)} reconciliation in short`} of={[
-        { label: daily ? 'To claim, last date not known' : 'To claim', value: money(claim), note: `${plural(claim.count, 'order')}${known(claim)}` },
-        r.window && r.late ? { label: 'Too late to claim', value: money(r.late), note: `${plural(r.late.count, 'order')}, over ${r.window} days since the settlement` }
+        { label: daily ? 'To claim, no last date yet' : 'To claim', value: money(claim), note: `${plural(claim.count, 'order')}${known(claim)}` },
+        r.window && r.late ? { label: 'Too late to claim', value: money(r.late), note: `${plural(r.late.count, 'order')}, over ${r.window} days old` }
           : { label: 'Of these, the amount is an estimate', value: num(r.claim.estimated), note: 'Not paid, so worked out from what similar orders got' },
         { label: 'Left out, payment not known', value: num(r.left_out), note: r.left_out_months || 'Every order was checked' },
       ]} />
       <Row>
         <Block w={6} title="What was found" sub="Each order is counted once">
-          <Table className="wraps" label="What was found"><thead><tr><th>Finding</th><th className="n">Orders</th><th className="n">Amount</th><th>What to do</th></tr></thead>
+          <Table cards label="What was found"><thead><tr><th>Finding</th><th className="n">Orders</th><th className="n">Amount</th><th>What to do</th></tr></thead>
             <tbody>{r.problems.length ? r.problems.map((p) => <tr key={`${p.name} ${p.todo}`}><td>{p.name}</td><td className="n">{num(p.count)}</td><td className="n">{money(p)}</td><td className="quiet">{p.todo}</td></tr>) : <None of={4}>Nothing was found.</None>}</tbody></Table>
         </Block>
-        <Block w={6} title="By order month" sub="Only orders whose payment is due. A dash: none of the month is due or known yet">
-          <Table label="By order month"><thead><tr><th>Month</th><th className="n">Should get</th><th className="n">Received</th><th className="n">To claim</th>{r.window ? <th className="n">Too late</th> : null}<th className="n">Orders not due</th></tr></thead>
+        <Block w={6} title="By order month" sub="Only orders whose payment is due">
+          <Table cards label="By order month"><thead><tr><th>Month</th><th className="n">Should get</th><th className="n">Received</th><th className="n">To claim</th>{r.window ? <th className="n">Too late</th> : null}<th className="n">Orders not due</th></tr></thead>
             <tbody>{r.months.length ? r.months.map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{rupees(m.should)}</td><td className="n">{rupees(m.received)}</td><td className="n">{rupees(m.claim)}</td>{r.window ? <td className="n">{rupees(m.late)}</td> : null}<td className="n">{num(m.not_due)}</td></tr>) : <None of={r.window ? 6 : 5}>No month yet.</None>}</tbody></Table>
         </Block>
       </Row>
-      <Block title={daily ? 'Orders to claim, last date not known' : 'Orders to claim'} sub={daily ? 'From the monthly reconciliation' : r.claim.count > r.orders.length ? `The ${num(r.orders.length)} with the largest known amounts. The claim file has every order with a known amount.` : r.window ? 'The nearest last date first' : 'The largest amount first'}
+      <Block title={daily ? 'To claim, no last date yet' : 'Orders to claim'} sub={daily ? 'From the monthly reconciliation' : r.claim.count > r.orders.length ? `The ${num(r.orders.length)} with the largest known amounts. The claim file has every order with a known amount.` : r.window ? 'The nearest last date first' : 'The largest amount first'}
         end={r.file ? <a className="line" href={r.file} target="_blank" rel="noreferrer">Open the claim file<ExternalLink size={13} aria-hidden /></a> : null}>
-        <Table folds label="Orders to claim"><thead><tr>{dated ? <th>Last date</th> : null}{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Ordered</th><th>Problem</th><th className="n">Amount</th></tr></thead>
+        <Table folds className="amount" label="Orders to claim"><thead><tr>{dated ? <th>Last date</th> : null}{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Ordered</th><th>Problem</th><th className="n">Amount</th></tr></thead>
           <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}>{dated ? <td data-label="Last date" className="line">{o.last ? day(o.last) : '—'}</td> : null}{accounts ? <td data-label="Account">{o.account}</td> : null}<td data-label="Order" className="line">{o.order}</td><td data-label="SKU">{o.sku || '—'}</td><td data-label="Ordered" className="line">{day(o.date)} {o.date.slice(0, 4)}</td><td data-label="Problem">{o.problem}</td><td data-label="Amount" className="n">{o.estimated ? 'about ' : ''}{rupees(o.amount)}</td></tr>) : <None of={5 + Number(accounts) + Number(dated)}>No order to claim.</None>}</tbody></Table>{more}
       </Block>
     </>

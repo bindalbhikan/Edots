@@ -3,7 +3,7 @@ import { BarCell } from '../../charts/charts.tsx';
 import { list, num, plural, when } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
 import type { DeadStock, Listings, Stock } from '../../lib/types.ts';
-import { Block, Facts, Row, Table, useMore } from '../../ui/blocks.tsx';
+import { Block, Facts, Row, Table, useMore, Under } from '../../ui/blocks.tsx';
 import type { Fact, Head } from '../../ui/blocks.tsx';
 import { useNow } from '../../ui/kit.tsx';
 
@@ -28,7 +28,7 @@ const Hidden = ({ l, now }: { l: Listings; now: number } & Partial<Head>) => (
   <Block title="In stock, but shown as empty" sub={`Listings by channel. ${when(l.at, now)}`}>
     <Table label="In stock, but shown as empty"><thead><tr><th>Channel</th><th className="n">Listings</th></tr></thead>
       <tbody>{l.channels.map((c) => <tr key={c.channel}><td>{calm(c.channel)}</td><td className="n">{num(c.not_listed)}</td></tr>)}</tbody></Table>
-    <p className="under">An inventory push (Workings, OMSGuru) usually puts them right.</p>
+    <Under>An inventory push (Workings, OMSGuru) usually puts them right.</Under>
   </Block>
 );
 
@@ -39,7 +39,7 @@ function RunsOut({ s, now }: { s: Stock; now: number } & Partial<Head>) {
       <Table bars label="Running out of stock"><thead><tr><th>Style</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">Sells a day</th></tr></thead>
         <tbody>{shown.map((x) => { const gone = x.sizes.filter((z) => !z.stock).map((z) => z.size), low = x.sizes.filter((z) => z.stock).map((z) => `${z.size} (${num(z.stock)})`);
           return <tr key={x.style}><td><span className="stack">{x.style}<small className="faint">{[gone.length ? `${list(gone)} gone` : '', low.length ? `${list(low)} left` : ''].filter(Boolean).join(', ')}</small></span></td><BarCell value={x.per_day} max={max} /><td className="n">{x.per_day.toFixed(1)}</td></tr>; })}</tbody></Table>{more}
-      {s.styles_count > s.styles.length ? <p className="under">The first {num(s.styles.length)} of {num(s.styles_count)} styles. All of them are in the Telegram message.</p> : null}
+      {s.styles_count > s.styles.length ? <Under>The first {num(s.styles.length)} of {num(s.styles_count)} styles. All of them are in the Telegram message.</Under> : null}
     </Block>
   );
 }

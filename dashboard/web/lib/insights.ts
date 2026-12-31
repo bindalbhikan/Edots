@@ -12,7 +12,7 @@ export interface Insight { key: string; tone: 'bad' | 'look' | 'good'; title: st
 /** Of all portals or, with `id`, of one (then `n` is that portal's share, `numbersOf`). Each leads to the page that shows more. */
 export function insights(n: Numbers, id?: PortalId): Insight[] {
   const out: Insight[] = [], add = (tone: Insight['tone'], key: string, title: string, detail: string, to?: string) => out.push({ key, tone, title, detail, to });
-  if (n.ajio_spf?.errors?.length) add('bad', 'ajio-paused', 'AJIO claims are paused', `The last run raised no ticket, because ${n.ajio_spf.errors.length === 1 ? 'one of its sources' : `${num(n.ajio_spf.errors.length)} of its sources`} could not be read.`, '/ajio/claims');
+  if (n.ajio_spf?.errors?.length) add('bad', 'ajio-paused', 'AJIO claims are paused', `${plural(n.ajio_spf.errors.length, 'source')} could not be read, so no ticket went out.`, '/ajio/claims');
 
   const scan = n.vms?.days?.at(-1), [orders, seen] = scan ? vmsTotals(scan.codes) : [0, 0];
   const none = (n.vms?.days || []).slice(-8, -1).filter((d) => { const [o, v] = vmsTotals(d.codes); return o >= 20 && v / o < 0.05; });
@@ -22,7 +22,7 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
 
   if (n.stock?.out) {
     const top = n.stock.styles.filter((s) => s.sizes.some((z) => !z.stock)).slice(0, 3).map((s) => s.style);
-    add('bad', 'stock', `${plural(n.stock.out, 'selling size')} out of stock`, `About ${num(n.stock.lost)} units a day are not sold.${top.length ? ` The most: ${list(top)}.` : ''}`, '/stock');
+    add('bad', 'stock', `${plural(n.stock.out, 'selling size')} out of stock`, `About ${num(n.stock.lost)} units a day are not sold.${top.length ? ` Most: ${top[0]}.` : ''}`, '/stock');
   }
   if (n.ajio_tat) {
     const late = n.ajio_tat.pickup_pending.filter((p) => p.over), by = new Map<string, number>();
@@ -32,14 +32,14 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
   }
   if (n.myntra_tat?.orders) {
     const { late, ours, orders: all } = n.myntra_tat;
-    if (share(late, all) >= 5) add('look', 'myntra-late', `${percent(share(late, all))} of the Myntra orders left late`, `${num(late)} of ${num(all)}, ${day(n.myntra_tat.from)} to ${day(n.myntra_tat.to)}: ${num(ours)} packed late by us, ${num(late - ours)} picked up late by the courier.`, '/myntra/orders');
+    if (share(late, all) >= 5) add('look', 'myntra-late', `${percent(share(late, all))} of the Myntra orders left late`, `${num(late)} of ${num(all)}: ${num(ours)} by us, ${num(late - ours)} by the courier.`, '/myntra/orders');
   }
   if (n.listings?.not_listed) add('look', 'listings', `${plural(n.listings.not_listed, 'listing')} in stock but shown as empty`, `${n.listings.channels[0] ? `The most on ${calm(n.listings.channels[0].channel)}: ${num(n.listings.channels[0].not_listed)}. ` : ''}An inventory push usually puts them right.`, '/stock');
 
   const claims = Object.values(n.myntra_spf?.accounts || {}), now = claims.length ? allAccounts(claims).claims.ELIGIBLE : undefined;
   if (now?.count) add('look', 'myntra-claim', `${plural(now.count, 'Myntra return')} can be claimed now`, worth(now) === '—' ? 'Their order value is not known yet.' : `${worth(now)} order value.`, '/myntra/claims');
   const lost = n.ajio_spf?.stand?.not_here;
-  if (lost?.count) add('look', 'ajio-lost', `${plural(lost.count, 'AJIO return')} delivered per AJIO, not received by the warehouse`, `${rupees(lost.value)} invoice value. ${num(lost.count - lost.with_ticket)} without a ticket.`, '/ajio/claims');
+  if (lost?.count) add('look', 'ajio-lost', `${plural(lost.count, 'AJIO return')} not received`, `${rupees(lost.value)} invoice value. ${num(lost.count - lost.with_ticket)} without a ticket.`, '/ajio/claims');
 
   if (n.sale?.days?.length) {
     const month = n.sale.days.filter((d) => sameMonth(d.date, n.sale!.day)), upto = Number(month.at(-1)?.date.slice(8) || 0), past = monthBefore(n.sale.day);
@@ -58,7 +58,7 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
     if (n.myntra_ads.styles?.pause) add('look', 'ads-pause', `${plural(n.myntra_ads.styles.pause, 'style')} in ads sold nothing`, `${rupees(n.myntra_ads.styles.pause_spend)} spent on them in 30 days. Pause them.`, '/myntra/ads');
   }
   const all = wholeOf(n.returns, id)?.detail, worst = all?.categories?.filter((c) => c.sold >= 100 && c.rate >= all.rate * 1.15).sort((a, b) => b.rate - a.rate)[0];
-  if (all && worst) add('look', 'returns', `${calm(worst.name)} comes back the most`, `${percent(worst.rate)} returned in ${monthTitle(n.returns!.month)}, against ${percent(all.rate)} over all.`, id ? `/${id}/returns` : '/returns');
+  if (all && worst) add('look', 'returns', `${calm(worst.name)} comes back the most`, `${percent(worst.rate)} returned, against ${percent(all.rate)} over all.`, id ? `/${id}/returns` : '/returns');
   // one portal's own page, or the one with all portals side by side
   const finesOf = (of: { portal: string }[]) => { const portals = [...new Set(of.map((x) => portalOf(x.portal)))]; return portals.length === 1 ? `/${portals[0]}/penalties` : '/money/penalties'; };
   const fell = n.notices?.standing.filter((s) => s.worse && s.tier) || [], news = n.notices?.notices.filter((x) => x.new) || [];
@@ -66,7 +66,7 @@ export function insights(n: Numbers, id?: PortalId): Insight[] {
   if (n.notices?.drops.length) add('look', 'rating', `${plural(n.notices.drops.length, 'Myntra style')} lost stars`, 'Their rating fell by 0.2 or more in about a month.', '/myntra/penalties');
   if (news.length) add('look', 'notices', `${plural(news.length, 'new portal announcement')}`, `The newest: ${news[0].title}`, finesOf(news));
   const gone = n.return_recon?.portals.filter((p) => p.missing > p.claimed) || [], loose = gone.reduce((a, p) => a + p.missing - p.claimed, 0);
-  if (loose) add('look', 'not-received', `${plural(loose, 'returned piece')} never reached the warehouse`, `Delivered back per ${list(gone.map((p) => calm(p.portal)))}, with no claim yet. Search the warehouse first.`, id ? `/${id}/not-received` : '/returns/not-received');
+  if (loose) add('look', 'not-received', `${plural(loose, 'returned piece')} not received`, 'No claim yet. Search the warehouse first.', id ? `/${id}/not-received` : '/returns/not-received');
   if (n.labels?.cancelled) add('look', 'labels', `${plural(n.labels.cancelled, 'label')} printed for a cancelled order`, 'Keep these parcels back.');
   if (n.gst?.missing.length) add('look', 'gst', `${plural(n.gst.missing.length, 'file')} missing for the GST of ${monthTitle(n.gst.month)}`, `${list(n.gst.missing.slice(0, 3))}${n.gst.missing.length > 3 ? ' and more' : ''}. Put them in the GST input folder, then make the report again.`, '/money/gst');
   if (n.reorder?.pieces) add('look', 'reorder', `${plural(n.reorder.styles_count, 'style')} to make again`, `${num(n.reorder.pieces)} pieces in ${plural(n.reorder.skus, 'size')}, ${num(n.reorder.out)} of them out of stock now.`, '/stock/reorder');

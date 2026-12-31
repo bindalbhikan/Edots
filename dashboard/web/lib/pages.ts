@@ -18,20 +18,20 @@ const seesWorkings = (s: Session) => can(s.user, 'workflows.read') || can(s.user
 
 /** The tabs a portal can have, in the same order and with the same names on each of them. */
 const TABS: Record<string, (name: string, id: PortalId) => Omit<Part, 'id'>> = {
-  overview: (p) => ({ label: 'Overview', about: `How ${p} stands now, part by part.`, bots: [], words: 'overview start' }),
-  sale: (p, id) => ({ label: 'Sale', about: `How many units ${p} sold, day by day, against the month before.${id === 'amazon' ? ' Flex and FBA are counted in it.' : ''}`, bots: ['sale'], words: 'daily sale units sold gross channels today month' }),
-  orders: (p) => ({ label: 'Orders', about: `Orders of ${p} that are stuck on their way, and what to do about each.`, bots: ['order_recon'], words: 'orders order reconciliation stuck pickup delivery courier late' }),
-  videos: () => ({ label: 'Packing videos', about: 'Parcels that left without a packing video (VMS). Without one, a wrong return is hard to dispute.', bots: ['vms'], words: 'vms packing videos erp packers awb' }),
-  pickups: () => ({ label: 'Pickups', about: 'Whether orders are packed and picked up in time (TAT), and the parcels the courier has not taken yet.', bots: ['ajio_tat'], words: 'tat pickup pending couriers late' }),
-  returns: (p) => ({ label: 'Returns', about: `How much of what ${p} sold comes back, and why.`, bots: ['returns'], words: 'returns return rate analysis reasons brands states' }),
-  'not-received': (p, id) => ({ label: 'Not received', about: hasReports(id) ? `Returns delivered back per ${p}, but never booked in by the warehouse.` : `Returns of ${p} that are back per the courier, but never booked in by the warehouse.`, bots: ['return_recon'], words: 'returns not received missing warehouse reconciliation grn lost' }),
-  claims: (p) => ({ label: 'SPF claims', about: p === 'AJIO' ? 'Returns that are still open on AJIO, and the SPF tickets raised for them.' : 'Returns you can claim from the Myntra SPF: now, soon, or no longer.', bots: [p === 'AJIO' ? 'ajio_spf' : 'myntra_spf'], words: 'spf claims tickets eligible open returns' }),
-  payments: (p, id) => (!hasReports(id) ? { label: 'Payments', about: `What came from ${p} into your bank, month by month, as in your Tally bank file.`, bots: ['bank_match'], words: 'payment bank received money payout settlement tally' } : { label: 'Payments', about: `What ${p} still owes you, until when you can claim it, the fees it took, and whether its payouts reached the bank.`, bots: ['claims_due', 'bank_match'], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout fees commission' }),
-  ads: (p) => (p === 'AJIO' ? { label: 'Ads charge', about: 'What AJIO charges for ads each month, against the 3% that is agreed.', bots: ['ajio_ads'], words: 'ads tot gap g4 charge' }
-    : { label: 'Ads', about: 'What the ads cost, what they sold, and the money left in the wallet.', bots: ['myntra_ads'], words: 'ads spend roi wallet' }),
-  penalties: (p) => ({ label: 'Penalties', about: `The fines ${p} took, how it rates you, and what it announced.`, bots: ['notices'], words: 'penalties fines notices warnings rating tier announcements' }),
-  year: (p) => ({ label: 'Whole year', about: `Every ${p} order of the financial year, month by month: delivered, returned, paid, claimed, and the profit.`, bots: ['orders_master'], words: 'orders master yearly year summary cancelled rto delivered customer return received paid unpaid ticket profit loss cost' }),
-  workings: (p) => ({ label: 'Workings', about: `What eDots does for ${p} by itself: when it ran last, and a button to start it.`, bots: [], words: 'workings bots runs start', may: seesWorkings }),
+  overview: (p) => ({ label: 'Overview', about: `How ${p} stands now`, bots: [], words: 'overview start' }),
+  sale: (p, id) => ({ label: 'Sale', about: id === 'amazon' ? 'Units sold a day, with Flex and FBA' : `Units ${p} sold, day by day`, bots: ['sale'], words: 'daily sale units sold gross channels today month' }),
+  orders: () => ({ label: 'Orders', about: 'Stuck orders, and what to do about each', bots: ['order_recon'], words: 'orders order reconciliation stuck pickup delivery courier late' }),
+  videos: () => ({ label: 'Packing videos', about: 'Parcels that left without a packing video', bots: ['vms'], words: 'vms packing videos erp packers awb' }),
+  pickups: () => ({ label: 'Pickups', about: 'Packed and picked up in time, or still waiting', bots: ['ajio_tat'], words: 'tat pickup pending couriers late' }),
+  returns: () => ({ label: 'Returns', about: 'How much comes back, and why', bots: ['returns'], words: 'returns return rate analysis reasons brands states' }),
+  'not-received': (_, id) => ({ label: 'Not received', about: hasReports(id) ? 'Back per the portal, not in the warehouse' : 'Back per the courier, not in the warehouse', bots: ['return_recon'], words: 'returns not received missing warehouse reconciliation grn lost' }),
+  claims: (p) => ({ label: 'SPF claims', about: p === 'AJIO' ? 'Returns still open, and their SPF tickets' : 'Returns to claim: now, soon, or no longer', bots: [p === 'AJIO' ? 'ajio_spf' : 'myntra_spf'], words: 'spf claims tickets eligible open returns' }),
+  payments: (p, id) => (!hasReports(id) ? { label: 'Payments', about: 'Paid into your bank, month by month', bots: ['bank_match'], words: 'payment bank received money payout settlement tally' } : { label: 'Payments', about: `What ${p} owes you, its fees and payouts`, bots: ['claims_due', 'bank_match'], words: 'payment reconciliation recon unpaid short paid money stuck claim settlement payout fees commission' }),
+  ads: (p) => (p === 'AJIO' ? { label: 'Ads charge', about: 'The ads charge, against the 3% agreed', bots: ['ajio_ads'], words: 'ads tot gap g4 charge' }
+    : { label: 'Ads', about: 'What the ads cost, sold, and have left', bots: ['myntra_ads'], words: 'ads spend roi wallet' }),
+  penalties: () => ({ label: 'Penalties', about: 'Fines, ratings and announcements', bots: ['notices'], words: 'penalties fines notices warnings rating tier announcements' }),
+  year: () => ({ label: 'Whole year', about: 'Every order of the year, down to the profit', bots: ['orders_master'], words: 'orders master yearly year summary cancelled rto delivered customer return received paid unpaid ticket profit loss cost' }),
+  workings: (p) => ({ label: 'Workings', about: `What eDots does for ${p} by itself`, bots: [], words: 'workings bots runs start', may: seesWorkings }),
 };
 const portal = (id: PortalId, about: string, tabs: string[]): Area => ({ id, label: PORTAL_NAMES[id], about, portal: id, parts: tabs.map((t) => ({ id: t, ...TABS[t](inWords(id), id) })) });
 export const PORTALS: Area[] = [
@@ -49,20 +49,20 @@ export const PORTALS: Area[] = [
 /** What is about all portals together: to compare them, or because it belongs to none. */
 export const TOGETHER: Area[] = [
   { id: 'sale', label: 'Sale', about: 'How many units every channel sold, side by side.', icon: ChartColumn, parts: [
-    { id: 'sale', label: 'Sale', about: 'How many units every channel sold, side by side, day by day.', bots: ['sale'], words: 'daily sale all portals channels units sold gross today month' }] },
+    { id: 'sale', label: 'Sale', about: 'Units every channel sold, day by day', bots: ['sale'], words: 'daily sale all portals channels units sold gross today month' }] },
   { id: 'orders', label: 'Stuck orders', about: 'Orders of every portal that are stuck between two steps, and what to do.', icon: Package, parts: [
-    { id: 'orders', label: 'Stuck orders', about: 'Orders of every portal that are stuck on their way, by the scans of the courier itself, and what to do about each.', bots: ['order_recon'], words: 'all orders order reconciliation stuck pickup delivery return courier' }] },
+    { id: 'orders', label: 'Stuck orders', about: 'Stuck orders of all portals, and what to do', bots: ['order_recon'], words: 'all orders order reconciliation stuck pickup delivery return courier' }] },
   { id: 'returns', label: 'Returns', about: 'The return rate of every portal, and returns that never reached the warehouse.', icon: Undo2, parts: [
     { id: 'rate', label: 'Return rate', about: 'How much comes back on every portal, and why.', bots: ['returns'], words: 'all returns return rate analysis reasons brands states' },
-    { id: 'not-received', label: 'Not received', about: 'Returns the portals call delivered back, but the warehouse never booked in.', bots: ['return_recon'], words: 'all returns not received missing warehouse reconciliation grn lost claim' }] },
+    { id: 'not-received', label: 'Not received', about: 'Back per the portals, not in the warehouse', bots: ['return_recon'], words: 'all returns not received missing warehouse reconciliation grn lost claim' }] },
   { id: 'money', label: 'Money', about: 'What each portal owes, payouts against the bank, GST, and penalties.', icon: IndianRupee, parts: [
-    { id: 'claim', label: 'To claim', about: 'What each portal still owes you, and until when you can claim it.', bots: ['claims_due'], words: 'money to claim payments all payment reconciliation unpaid short paid stuck settlement fees' },
-    { id: 'bank', label: 'Bank match', about: 'Whether every payout the portals say they made is in your Tally bank file.', bots: ['bank_match'], words: 'bank match tally remittance payout utr received settlement' },
-    { id: 'gst', label: 'GST', about: 'Taxable sale, GST, TCS and TDS of a month, portal by portal, for the accountant.', bots: ['gst'], words: 'gst tax tcs tds accountant gstr filing igst cgst sgst taxable month' },
-    { id: 'penalties', label: 'Penalties', about: 'The fines, ratings and announcements of the portals, side by side.', bots: ['notices'], words: 'all penalties fines notices warnings rating tier announcements' }] },
+    { id: 'claim', label: 'To claim', about: 'What each portal owes you, and until when', bots: ['claims_due'], words: 'money to claim payments all payment reconciliation unpaid short paid stuck settlement fees' },
+    { id: 'bank', label: 'Bank match', about: 'Every payout against your Tally bank file', bots: ['bank_match'], words: 'bank match tally remittance payout utr received settlement' },
+    { id: 'gst', label: 'GST', about: 'Sale, GST, TCS and TDS, for the accountant', bots: ['gst'], words: 'gst tax tcs tds accountant gstr filing igst cgst sgst taxable month' },
+    { id: 'penalties', label: 'Penalties', about: 'Fines, ratings and announcements, side by side', bots: ['notices'], words: 'all penalties fines notices warnings rating tier announcements' }] },
   { id: 'stock', label: 'Stock', about: 'What is running out, and what to make again.', icon: Boxes, parts: [
-    { id: 'now', label: 'Running out', about: 'Styles that sell but have run out or soon will, listings shown as empty, and stock that does not sell.', bots: [], words: 'stock out running low sizes dead stock listings empty' },
-    { id: 'reorder', label: 'What to make', about: 'Which styles to make again, how many pieces, in which size.', bots: ['reorder'], words: 'reorder make production pieces sizes stock' }] },
+    { id: 'now', label: 'Running out', about: 'Running out, shown as empty, or not selling', bots: [], words: 'stock out running low sizes dead stock listings empty' },
+    { id: 'reorder', label: 'What to make', about: 'Styles to make again, pieces and sizes', bots: ['reorder'], words: 'reorder make production pieces sizes stock' }] },
 ];
 export const AREAS = [...PORTALS, ...TOGETHER];
 /** The bar of a portal has few tabs: parts about the same thing stand under one of them, in a second line. */

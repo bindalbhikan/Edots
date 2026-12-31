@@ -130,7 +130,7 @@ function Portals() {
     return <><td className="n">{known ? `${num(saleTotal(d))}${partly(d) ? '*' : ''}` : '—'}</td><td className="n">{figure('stuck')}</td><td className="n">{figure('owed')}</td></>;
   };
   return (
-    <Block title="Portals" sub={each.length ? 'Units sold, orders stuck on their way, and money to claim' : undefined}>
+    <Block title="Portals" sub={each.length ? 'Sold, stuck and to claim' : undefined}>
       {each.length ? <Table label="Portals"><thead><tr><th>Portal</th><th className="n">{last ? `Sold on ${day(last)}` : 'Sold'}</th><th className="n">Stuck</th><th className="n">To claim</th></tr></thead>
         <tbody>{each.map(({ a, n: own }) => <tr key={a.id}><td><Link href={`/${a.id}`} className="portal-link"><Tile of={a.portal!} />{a.label}</Link></td>{of(own, a.portal)}</tr>)}
           <tr className="sum"><td>Total</td>{of(n)}</tr></tbody></Table> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}

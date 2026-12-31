@@ -132,12 +132,12 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
   }
   if (n.myntra_ads?.accounts.length && id) {
     const spent = n.myntra_ads.accounts.reduce((a, x) => a + x.month.SPEND, 0), earned = n.myntra_ads.accounts.reduce((a, x) => a + (x.month.REVENUE || 0), 0);
-    add('ads', 'ads', 'Spent on ads this month', rupees(spent), spent && earned ? `${rupees(earned)} sold by them, ${(earned / spent).toFixed(2)} for each rupee` : 'No sale by ads yet', { top: true });
+    add('ads', 'ads', 'Spent on ads this month', rupees(spent), spent && earned ? `${rupees(earned)} sold, ${(earned / spent).toFixed(2)} per rupee` : 'No sale by ads yet', { top: true });
   }
   const charged = n.ajio_ads?.months.filter((m) => m.total != null) || [];
   if (charged.length && id) add('ads', 'ads', 'Charged, as a share of the sale (G4)', percent(rate(charged.reduce((a, m) => a + m.total!, 0), charged.reduce((a, m) => a + m.g4, 0))), '3% is agreed');
   const KEY = id?.toUpperCase() || '', fined = n.notices?.months.findLast((m) => m.portals[KEY]), fine = fined?.portals[KEY];
-  if (fine) add('fines', 'penalties', `Penalties in ${monthName(`${fined!.month}-01`)}`, `${rupees(fine.taken)}${fine.note ? '*' : ''}`, `Up to ${day(fine.through)}${fine.back ? `, and ${rupees(fine.back)} given back` : ''}${fine.note ? '. Not complete' : ''}`);
+  if (fine) add('fines', 'penalties', `Penalties in ${monthName(`${fined!.month}-01`)}`, `${rupees(fine.taken)}${fine.note ? '*' : ''}`, `${fine.note ? 'Not complete, up to' : 'Up to'} ${day(fine.through)}${fine.back ? `, and ${rupees(fine.back)} given back` : ''}`);
   const master = id ? mastersOf(n)[0] : undefined, line = (name: string) => master?.rows.find((r) => r.name === name)?.total;
   if (master) add('year', 'year', `Orders in ${master.year}`, num(line('TOTAL ORDERS')), `${num(line('DELIVERED'))} delivered, ${num(line('CUSTOMER RETURN'))} returned`);
   return out;

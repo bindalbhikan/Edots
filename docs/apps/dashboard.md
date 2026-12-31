@@ -46,6 +46,14 @@ shows first what is needed every day, and the rest is one press away. Keep it so
 - **Ambient light**: one still light behind everything (`--light-1..3`, `body::before`), green, a warm one and a cool one, weaker in the dark look. Who asks
   the device for less transparency gets solid blocks and no light.
 
+**No broken lines** (owner, 31 Dec 2026: "text wraps too much to read, in the mobile app too"). A phone is about 48 letters wide; write and lay out for that:
+
+- What a page is for (`about` in `web/lib/pages.ts`) is at most 48 letters (`test/look.test.ts`), and the line under a block's title about as short.
+- On a phone `Facts` and a portal's parts stand one a line: the name and one short note on the left, the figure on the right; never two by two.
+- A table with more words or numbers than a phone is wide takes `cards`: each line becomes a card, each number named by the head of its column. Nothing slides sideways.
+  A cell with the class `wide` is left out on a phone: only for what the rest of the line says too.
+- What explains figures goes in `Under`: short, it stands there; long, it waits behind "About these figures" (with its `*`). `Notes` of a run are folded, with their number.
+
 **How it moves** (owner, 31 Dec 2026: "micro clicks"). Every press answers, in under a third of a second (`web/styles/motion.css`, `web/lib/motion.ts`; no library):
 buttons, tabs and cards give way under the finger; the line of the tabs slides to the open one; a page's blocks come up one after the other; folds and panels open and close
 at their own pace, and on a phone a panel is pulled down by its head to close it; a done message draws its tick, a failed one shakes once; loading shows the

@@ -1,7 +1,7 @@
 import { BarChart, Figure, LineChart } from '../../charts/charts.tsx';
 import { day, monthOf, num, percent, plural, rate, rupees, short } from '../../lib/format.ts';
 import type { AdsRow, AjioAds, MyntraAds } from '../../lib/types.ts';
-import { Block, Facts, Group, Row, Stack, Table } from '../../ui/blocks.tsx';
+import { Block, Facts, Group, Row, Stack, Table, Under } from '../../ui/blocks.tsx';
 import { Fresh } from './parts.tsx';
 
 const roi = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(2));
@@ -23,17 +23,17 @@ function Myntra({ m }: { m: MyntraAds }) {
   const accounts = m.accounts.map((a) => (
     <Block key={a.name} w={m.accounts.length === 3 ? 4 : 6} title={alone ? 'Spent and sold' : a.name} sub={`${alone ? `${a.name}. ` : ''}${a.wallet != null ? `Wallet ${rupees(a.wallet)}, PLA credit ${rupees(a.pla_credit)}` : 'The wallet is not known'}`}>
       <Table label={`Myntra ads, ${a.name}`}><thead><tr><th>Period</th><th className="n">Spent</th><th className="n">Ad sale</th><th className="n">ROI</th><th className="n">Units</th></tr></thead><tbody>{row(day(m.date), a.yesterday, a.fresh)}{row('Last 7 days', a.week)}{row('This month', a.month)}</tbody></Table>
-      {a.fresh === false ? <p className="under">Myntra has not published the sale of {day(m.date)} yet.</p> : null}
+      {a.fresh === false ? <Under>Myntra has not published the sale of {day(m.date)} yet.</Under> : null}
     </Block>
   ));
   const styles = (
     <Block w={6} title="Styles in ads, last 30 days" sub="The sale is what Myntra counts for the ads">
-      <Table label="Styles in ads"><thead><tr><th>What they do</th><th>What to do</th><th className="n">Styles</th></tr></thead><tbody>
+      <Table cards label="Styles in ads"><thead><tr><th>What they do</th><th>What to do</th><th className="n">Styles</th></tr></thead><tbody>
         <tr><td>Spent, but sold nothing</td><td className="quiet">Pause them: {rupees(s.pause_spend)} spent</td><td className="n">{num(s.pause)}</td></tr>
         <tr><td>Low ROI</td><td className="quiet">Look at them</td><td className="n">{num(s.low_roi)}</td></tr>
         <tr><td>High ROI</td><td className="quiet">Give them more</td><td className="n">{num(s.boost)}</td></tr>
         <tr className="sum"><td>All styles in ads</td><td /><td className="n">{num(s.total)}</td></tr></tbody></Table>
-      {m.checks?.length ? <p className="under">Left out: {m.checks.join('; ')}.</p> : null}
+      {m.checks?.length ? <Under>Left out: {m.checks.join('; ')}.</Under> : null}
     </Block>
   );
   return (
@@ -69,7 +69,7 @@ function Ajio({ a }: { a: AjioAds }) {
           <Table label="AJIO ads charge, month by month"><thead><tr><th>Month</th><th className="n">G4</th><th className="n">Charge</th><th className="n">Share</th></tr></thead>
             <tbody>{[...a.months].reverse().map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{rupees(m.g4)}</td><td className="n">{rupees(m.total)}</td><td className="n">{m.pct == null ? <span className="faint">Not yet</span> : <strong className={m.pct > 3.05 ? 'bad' : undefined}>{percent(m.pct)}</strong>}</td></tr>)}
               <tr className="sum"><td>Charged</td><td className="n">{rupees(sale)}</td><td className="n">{rupees(charge)}</td><td className="n">{percent(share)}</td></tr></tbody></Table>
-          <p className="under">The 18% GST in the charge is assumed.</p>
+          <Under>The 18% GST in the charge is assumed.</Under>
         </Block>
       </Row>
     </>

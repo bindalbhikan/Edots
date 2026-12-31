@@ -83,7 +83,7 @@ describe('refreshing the day so far', () => {
     state({ at: '2026-12-23T15:41:00' });
     await act(async () => { await client.invalidateQueries({ queryKey: ['numbers'] }); });
     expect(await (await region()).findByRole('button', { name: 'Refresh' })).toBeTruthy();
-    expect((await region()).getByText(/up to 3:41/)).toBeTruthy();
+    expect((await region()).getByText(/Up to 3:41/)).toBeTruthy();
   });
   test('a run that failed is said, and the old figures stay', async () => {
     state({ at: '2026-12-23T15:01:00' });
@@ -93,7 +93,7 @@ describe('refreshing the day so far', () => {
     instead = (r) => (r.path === '/api/workspace' ? { status: 200, value: { ...workspace(), runs: [{ ...run, status: 'failed' }] } } : was(r));
     await act(async () => { await client.invalidateQueries({ queryKey: ['workspace'] }); });
     expect(await screen.findByText(/could not be refreshed/)).toBeTruthy();
-    expect((await region()).getByText(/up to 3:01/)).toBeTruthy();
+    expect((await region()).getByText(/Up to 3:01/)).toBeTruthy();
     expect((await region()).getByRole('button', { name: 'Refresh' })).toBeTruthy();
   });
   test('who may not start a working has no such button', async () => {
@@ -641,7 +641,8 @@ describe('the numbers add up on the page itself', () => {
     expect([...list.querySelectorAll('tbody tr')].filter((r) => /Claim raised, ticket 100234/.test(r.textContent!))).toHaveLength(1);
     // the courier's own word and its last scan stand beside the order; late but moving is said apart, never counted
     expect(list.querySelector('tbody tr')!.textContent).toMatch(/Ekart|Delhivery|BlueDart/);
-    expect(screen.getByText(/34 more are late but still moving; 118 could not be checked \(named in the Excel\)/)).toBeTruthy();
+    expect(screen.getByText('Late, but still moving').parentElement!.textContent).toContain('34');
+    expect(screen.getByText(/^118 more could not be checked/)).toBeTruthy();
   });
   test('Payments: the fee check of a portal; AJIO, which has no rate, is never called right or wrong', async () => {
     open('/myntra/payments');

@@ -7,7 +7,7 @@ import { can, startWorking, useCatalog, useMe, useSend, useWorkspace } from '../
 import { score } from '../lib/commands.ts';
 import { grouped, list, num, percent, plural, rate, took, until, when } from '../lib/format.ts';
 import { GROUPS, aboutOf, askFor, findWorking, groupOf, groupTitle, plainName } from '../lib/names.ts';
-import { Block, PageHead, Table, useMore } from '../ui/blocks.tsx';
+import { Block, PageHead, Table, useMore, Under } from '../ui/blocks.tsx';
 import { useOpen } from '../lib/open.ts';
 import { daysOf, nextStart } from '../lib/schedule.ts';
 import type { Field as Input, Workspace, Working } from '../lib/types.ts';
@@ -60,7 +60,7 @@ export function WorkingsOf({ portal }: { portal: string }) {
   return (
     <>
       {list.length ? <Works title={`Only for ${portal}`} list={list} ws={ws} /> : <Note><p>No working is only for {portal}.</p></Note>}
-      <p className="under">The daily sale, the stock, the morning brief and other workings for all portals together are under <Link href="/workings">Workings</Link>.</p>
+      <Under>The daily sale, the stock, the morning brief and other workings for all portals together are under <Link href="/workings">Workings</Link>.</Under>
     </>
   );
 }

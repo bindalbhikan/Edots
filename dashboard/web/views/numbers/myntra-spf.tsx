@@ -3,7 +3,7 @@ import { BarChart, Figure } from '../../charts/charts.tsx';
 import { allAccounts, worth } from '../../lib/brief.ts';
 import { day, monthOf, num, percent, rate, when } from '../../lib/format.ts';
 import type { Claim, MyntraSpf } from '../../lib/types.ts';
-import { Block, Facts, Row, Stack, Table } from '../../ui/blocks.tsx';
+import { Block, Facts, Row, Stack, Table, Under } from '../../ui/blocks.tsx';
 import { Picks } from '../../ui/kit.tsx';
 import { AGES } from './ajio.tsx';
 import { BarTable, Notes } from './parts.tsx';
@@ -37,8 +37,8 @@ export function MyntraSpfPage({ spf }: { spf: MyntraSpf }) {
         <Block w={5} title="Claims" sub="Order value, where the order amount is known">
           <Table><thead><tr><th>Status</th><th className="n">Returns</th><th className="n">Value</th></tr></thead>
             <tbody>{CLAIMS.map(([k, label]) => <tr key={k}><td>{k === 'ELIGIBLE' ? <strong>{label}</strong> : label}</td><td className="n">{num(a.claims[k]?.count || 0)}</td><td className="n">{value(a.claims[k])}</td></tr>)}</tbody></Table>
-          {CLAIMS.some(([k]) => some(a.claims[k])) ? <p className="under">* Some order amounts are not known yet. Their value is missing here.</p> : null}
-          {wait?.count ? <p className="under">Just back or nearly due: Myntra delivered it in the last days and the warehouse may still book it in, or it is almost long enough on its way. The bot raises the claim by itself on the day it is due.</p> : null}
+          {CLAIMS.some(([k]) => some(a.claims[k])) ? <Under>* Some order amounts are not known yet. Their value is missing here.</Under> : null}
+          {wait?.count ? <Under>Just back or nearly due: Myntra delivered it in the last days and the warehouse may still book it in, or it is almost long enough on its way. The bot raises the claim by itself on the day it is due.</Under> : null}
         </Block>
       </Row>
       <Row>
@@ -54,7 +54,7 @@ export function MyntraSpfPage({ spf }: { spf: MyntraSpf }) {
       </Row>
       <Row>
         <Block w={7} title="Accounts" sub="Side by side, whichever is picked above">
-          <Table className="wraps" label="Accounts side by side"><thead><tr><th>Account</th><th className="n">Returns</th><th className="n">Open</th><th className="n">Open share</th><th className="n">To claim now</th><th className="n">Value</th></tr></thead>
+          <Table cards label="Accounts side by side"><thead><tr><th>Account</th><th className="n">Returns</th><th className="n">Open</th><th className="n">Open share</th><th className="n">To claim now</th><th className="n">Value</th></tr></thead>
             <tbody>{names.map((k) => { const x = spf.accounts[k], left = x.final.Open || 0; return <tr key={k}><td>{k}</td><td className="n">{num(x.rows)}</td><td className="n">{num(left)}</td><td className="n">{percent(rate(left, x.rows))}</td><td className="n">{num(x.claims.ELIGIBLE?.count || 0)}</td><td className="n">{value(x.claims.ELIGIBLE)}</td></tr>; })}</tbody></Table>
         </Block>
         {spf.notes?.length ? <Notes w={5} of={spf.notes} /> : null}

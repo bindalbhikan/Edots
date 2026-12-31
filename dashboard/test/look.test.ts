@@ -2,6 +2,7 @@
 // space in steps of 8 (4 inside small things), and glass only through its own names.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { AREAS } from '../web/lib/pages.ts';
 
 const styles = ['base', 'kit', 'charts', 'views', 'motion'].map((name) => ({ name, text: readFileSync(`web/styles/${name}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }));
 const all = (pattern: RegExp) => styles.flatMap(({ name, text }) => [...text.matchAll(pattern)].map((m) => ({ name, at: m[0], value: m[1] })));
@@ -20,4 +21,8 @@ test('space goes in steps of 8, and 4 inside small things', () => {
 
 test('what blurs the page behind it says so by the one name, so it can be switched off', () => {
   expect(all(/backdrop-filter: ([^;})]+\)?)/g).filter((m) => m.name !== 'base' && m.value !== 'var(--blur)')).toEqual([]);
+});
+
+test('what a page is for fits one line of a phone', () => {
+  expect(AREAS.flatMap((a) => a.parts).map((p) => p.about).filter((about) => about.length > 48)).toEqual([]);
 });

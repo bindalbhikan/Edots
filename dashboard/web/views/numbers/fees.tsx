@@ -19,11 +19,11 @@ export function FeeCheck({ f, name }: { f: Fees; name: string }) {
       ]} /> : null}
       <Row>
         <Block w={f.judged ? 6 : 12} title="By order month" sub={f.judged ? span : `${span}. No calculator has ${name}'s rate, so this is only what it kept of the selling price`} end={f.judged ? null : file}>
-          <Table label={`${name} fees by order month`}><thead><tr><th>Month</th><th className="n">Orders</th><th className="n">{f.judged ? 'Commission' : 'Kept'}</th>{f.judged ? <><th className="n">Other fees, per order</th><th className="n">Charged more</th></> : null}</tr></thead>
+          <Table cards label={`${name} fees by order month`}><thead><tr><th>Month</th><th className="n">Orders</th><th className="n">{f.judged ? 'Commission' : 'Kept'}</th>{f.judged ? <><th className="n">Other fees, per order</th><th className="n">Charged more</th></> : null}</tr></thead>
             <tbody>{f.months.length ? f.months.map((m) => <tr key={m.month}><td>{monthOf(m.month)}</td><td className="n">{num(m.orders)}</td><td className="n">{percent(m.commission_pct)}</td>{f.judged ? <><td className="n">{rupees(m.fees_order)}</td><td className="n">{m.checked || m.over ? num(m.over) : '—'}</td></> : null}</tr>) : <None of={f.judged ? 5 : 3}>No month yet.</None>}</tbody></Table>
         </Block>
-        {f.judged ? <Block w={6} title="Not on the rate card" sub="Taken by the portal, but in no calculator. Returned orders are left out">
-          <Table className="wraps" label="Fees not on the rate card"><thead><tr><th>Fee</th><th className="n">Orders</th><th className="n">Amount</th><th>Order days</th></tr></thead>
+        {f.judged ? <Block w={6} title="Not on the rate card" sub="In no calculator. Without returned orders">
+          <Table cards label="Fees not on the rate card"><thead><tr><th>Fee</th><th className="n">Orders</th><th className="n">Amount</th><th>Order days</th></tr></thead>
             <tbody>{f.extras.length ? f.extras.map((x) => <tr key={x.name}><td>{x.name}</td><td className="n">{num(x.orders)}</td><td className="n">{rupees(x.amount)}</td><td className="quiet">{day(x.from)} to {day(x.to)}</td></tr>) : <None of={4}>Nothing was found.</None>}</tbody></Table>
         </Block> : null}
       </Row>

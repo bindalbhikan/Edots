@@ -2,7 +2,7 @@
 // their first lines stand at the same height; one that is alone takes the whole width, so no row has a hole. Every table
 // in them is the same table: its lines run from edge to edge, its numbers stand under each other.
 import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
-import { Children, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { Children, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Link } from 'wouter';
 import { num, tied } from '../lib/format.ts';
@@ -63,9 +63,23 @@ export function Group({ title, sub, end, children, fold }: { title: string; sub?
 }
 
 /** `bars`: a column of bars takes the room that is left. `folds`: on a phone each line becomes a small card of its own. */
-export const Table = ({ children, label, bars, folds, className = '' }: { children: ReactNode; label?: string; bars?: boolean; folds?: boolean; className?: string }) => (
-  <div className={`table ${folds ? 'folds' : ''} ${className}`}><table aria-label={label} className={bars ? 'bars' : undefined}>{children}</table></div>
-);
+/** `cards`: like `folds`, and each number in the card says which one it is, by the head of its column. For tables with more words or numbers than a phone is wide.
+    A cell with the class `wide` is left out on a phone: only what the rest of its line says too. */
+export function Table({ children, label, bars, folds, cards, className = '' }: { children: ReactNode; label?: string; bars?: boolean; folds?: boolean; cards?: boolean; className?: string }) {
+  const table = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    if (!cards || !table.current) return;
+    const heads = [...table.current.querySelectorAll('thead th')].map((h) => h.textContent || '');
+    for (const row of table.current.tBodies[0]?.rows || []) [...row.cells].forEach((c, i) => { if (c.colSpan === 1 && c.dataset.head !== heads[i]) c.dataset.head = heads[i]; });
+  });
+  return <div className={`table ${folds || cards ? 'folds' : ''} ${cards ? 'cards' : ''} ${className}`}><table ref={table} aria-label={label} className={bars ? 'bars' : undefined}>{children}</table></div>;
+}
+/** What explains the figures above it. A long one waits behind one line: the figures come first. */
+export function Under({ children }: { children: ReactNode }) {
+  const parts = Children.toArray(children), plain = parts.every((c) => typeof c === 'string' || typeof c === 'number') ? parts.join('') : '';
+  if (plain.length < 66) return <p className="under">{children}</p>;
+  return <details className="why"><summary>{plain.startsWith('*') ? '* ' : ''}About these figures</summary><p className="under">{children}</p></details>;
+}
 export const None = ({ of, children = 'Nothing here.' }: { of: number; children?: ReactNode }) => <tr><td colSpan={of} className="quiet">{children}</td></tr>;
 
 /** "Show fewer" far down a list: back to where the list begins, or the reader stands somewhere else on the page. */

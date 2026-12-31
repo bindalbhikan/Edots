@@ -81,7 +81,7 @@ export function AjioSpfPage({ spf }: { spf: AjioSpf }) {
           <Table><thead><tr><th>What it did</th><th className="n">Count</th></tr></thead><tbody>{facts.map(([name, n]) => <tr key={name}><td>{name}</td><td className="n">{n}</td></tr>)}</tbody></Table>
         </Block>
         <Block w={7} title="Tickets of this run" sub="One line for each return">
-          <Table label="Tickets of this run"><thead><tr><th>Return</th><th>Kind</th><th className="n">Amount</th><th>Result</th><th>Why</th></tr></thead>
+          <Table cards label="Tickets of this run"><thead><tr><th>Return</th><th>Kind</th><th className="n">Amount</th><th>Result</th><th>Why</th></tr></thead>
             <tbody>{tickets.length ? tickets.map((r) => <tr key={r.return_order}><td className="line">{r.return_order}</td><td>{kind(r.type)}</td><td className="n">{rupees(r.amount)}</td><td className="line">{RESULT[r.result] || r.result}</td><td className="quiet">{r.reason}</td></tr>) : <None of={5}>No ticket was needed.</None>}</tbody></Table>{more}
         </Block>
       </Row>

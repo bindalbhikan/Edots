@@ -2,6 +2,8 @@
 
 Updated: 31 Dec 2026.
 
+- No broken lines (31 Dec, owner: "text wraps too much, mobile too"): short texts, one figure a line on a phone, wide tables as cards, long explanations folded
+  (`docs/apps/dashboard.md`, No broken lines). Watch: `/returns` crashed a test browser three times while several ran at once on the 8 GB PC; 15 openings alone never did, old and new version alike.
 - Small movements that answer a press (31 Dec, owner: "micro clicks"): done in the shared pieces, `docs/apps/dashboard.md` (How it moves). Open: vibration inside the phone
   app needs the `VIBRATE` permission, so a new app version (the owner's word first).
 - The look (31 Dec, owner: "visual hierarchy, 8 point grid, 4 font sizes, layered glass, ambient light"): done for every page through the shared styles, light and dark;

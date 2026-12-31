@@ -11,7 +11,7 @@ import { inWords } from '../lib/portals.ts';
 import type { PortalId } from '../lib/portals.ts';
 import type { Mark } from '../lib/schedule.ts';
 import type { Brief, Day, Numbers } from '../lib/types.ts';
-import { Block, Facts, Row, Table, useMore } from '../ui/blocks.tsx';
+import { Block, Facts, Row, Table, useMore, Under } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
 import { Button, useDo, useOver } from '../ui/kit.tsx';
 import { Rich } from '../ui/rich.tsx';
@@ -54,7 +54,7 @@ function Morning({ b }: { b: Brief }) {
       <Facts label="The morning brief in short" of={facts} />
       {b.drops.length ? <ul className="brief-drops">{b.drops.map((d) => <li key={d}>{d}</li>)}</ul> : null}
       {b.take ? <Rich text={b.take} /> : null}
-      {b.notes.length ? <p className="under">{b.notes.join('. ')}.</p> : null}
+      {b.notes.length ? <Under>{b.notes.join('. ')}.</Under> : null}
     </Block>
   );
 }
@@ -71,7 +71,7 @@ function Refresh({ at, shown }: { at: string; shown: boolean }) {
 function SoFar({ d, at, next, id }: { d: Day | null; at: string; next?: number; id?: PortalId } & Partial<Head>) {
   const mayRun = can(useMe(), 'workflows.run'), refresh = mayRun ? <Refresh at={at} shown={Boolean(d)} /> : undefined;
   return d ? (
-    <Block title="The day so far" sub={`Units sold up to ${clock(d.at)}, against ${day(d.sale.against)} at the same time`} end={refresh}><Sold d={d} id={id} /></Block>
+    <Block title="The day so far" sub={`Up to ${clock(d.at)}, against ${day(d.sale.against)}`} end={refresh}><Sold d={d} id={id} /></Block>
   ) : (
     <Block title="The day so far" sub={id ? "Today's orders" : "Today's orders by channel"} end={refresh}>
       <p className="quiet">{tied(`Today's orders have not been read yet.${next ? ` They come by themselves with the run at ${clock(next)}.` : ''}${mayRun ? ' Refresh reads them now, in about 3 minutes.' : ''}`)}</p>
@@ -86,10 +86,10 @@ function Sold({ d, id }: { d: Day; id?: PortalId }) {
   if (id && !names.length) return <p className="quiet">There is no order of {inWords(id)} among those read so far today.</p>;
   return (
     <>
-      <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n">Last week</th><th className="n">Change</th><th className="n">To ship today</th><th className="n">Late</th></tr></thead>
-        <tbody>{names.map((c) => { const s = sold.get(c), r = due.get(c); return <tr key={c}><td>{calm(c)}</td><td className="n">{num(s?.now ?? 0)}</td><td className="n">{num(s?.before ?? 0)}</td><td className="n"><Change of={of(s?.now ?? 0, s?.before ?? 0)} /></td><td className="n">{num(r?.today ?? 0)}</td><td className={r?.over ? 'n bad' : 'n'}>{num(r?.over ?? 0)}</td></tr>; })}
-          <tr className="sum"><td>Total</td><td className="n">{num(sum('now'))}</td><td className="n">{num(sum('before'))}</td><td className="n"><Change of={of(sum('now'), sum('before'))} /></td><td className="n">{num(today)}</td><td className={over ? 'n bad' : 'n'}>{num(over)}</td></tr></tbody></Table>
-      <p className="under">{[d.sale.cancelled === null ? '' : `${plural(d.sale.cancelled, 'unit')} cancelled today.`, id ? LATER[id] : 'Flipkart FBF and Myntra SJIT are not in it, their sale is known the next day.', d.notes.length ? `${d.notes.join('. ')}.` : ''].filter(Boolean).join(' ')}</p>
+      <Table label="The day so far"><thead><tr><th>Channel</th><th className="n">Sold</th><th className="n wide">Last week</th><th className="n">Change</th><th className="n">To ship</th><th className="n">Late</th></tr></thead>
+        <tbody>{names.map((c) => { const s = sold.get(c), r = due.get(c); return <tr key={c}><td>{calm(c)}</td><td className="n">{num(s?.now ?? 0)}</td><td className="n wide">{num(s?.before ?? 0)}</td><td className="n"><Change of={of(s?.now ?? 0, s?.before ?? 0)} /></td><td className="n">{num(r?.today ?? 0)}</td><td className={r?.over ? 'n bad' : 'n'}>{num(r?.over ?? 0)}</td></tr>; })}
+          <tr className="sum"><td>Total</td><td className="n">{num(sum('now'))}</td><td className="n wide">{num(sum('before'))}</td><td className="n"><Change of={of(sum('now'), sum('before'))} /></td><td className="n">{num(today)}</td><td className={over ? 'n bad' : 'n'}>{num(over)}</td></tr></tbody></Table>
+      <Under>{[d.sale.cancelled === null ? '' : `${plural(d.sale.cancelled, 'unit')} cancelled today.`, id ? LATER[id] : 'Flipkart FBF and Myntra SJIT are not in it, their sale is known the next day.', d.notes.length ? `${d.notes.join('. ')}.` : ''].filter(Boolean).join(' ')}</Under>
     </>
   );
 }
@@ -98,7 +98,7 @@ const MARK = { bad: <ArrowDownRight size={20} aria-label="Needs work" className=
 function Worth({ n, id }: { n: Numbers; id?: PortalId } & Partial<Head>) {
   const all = insights(n, id), [shown, more] = useMore(all, 4);
   return (
-    <Block title="Worth a look" sub={id ? `What stands out in the numbers of ${inWords(id)}` : 'What stands out in your numbers'}>
+    <Block title="Worth a look" sub={id ? `What stands out on ${inWords(id)}` : 'What stands out in your numbers'}>
       {all.length ? <ul className="lines">{shown.map((i) => {
         const inside = <>{MARK[i.tone]}<span className="stack"><strong>{i.title}</strong><small className="quiet">{i.detail}</small></span></>;
         return <li key={i.key}>{i.to ? <Link href={i.to} className="row-link">{inside}</Link> : <div className="row-link">{inside}</div>}</li>;
