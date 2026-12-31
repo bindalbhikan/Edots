@@ -116,8 +116,6 @@ const COMMANDS = {
                if (args.length === 1 && /^\d{1,2}$/.test(args[0])) return { days: args[0] };
                return "Days must be a number, e.g. /ajiotat 3";
              } },
-  ajioreminder: { workflow: "ajio-reminder.yml", icon: "⏰", name: "AJIO SLA reminder", portal: "ajio", minutes: 1,
-                  examples: ["/ajioreminder"], inputs: none("/ajioreminder") },
   ajiospf: { workflow: "ajio-spf.yml", icon: "🧾", name: "AJIO SPF", portal: "ajio", minutes: 13,
              examples: ["/ajiospf dry", "/ajiospf master", "/ajiospf"],
              inputs: (args) => {
@@ -139,6 +137,8 @@ const COMMANDS = {
              examples: ["/morning", "/morning 2026-10-23"], inputs: oneDate("day", "/morning or /morning YYYY-MM-DD") },
   sla: { workflow: "sla.yml", icon: "⏰", name: "SLA warning", portal: "all", minutes: 2,
          examples: ["/sla"], inputs: none("/sla") },
+  slareminder: { workflow: "sla-reminder.yml", icon: "⏰", name: "SLA reminder", portal: "all", minutes: 2,
+                 examples: ["/slareminder"], inputs: none("/slareminder") },
   // every portal login the workings use (Myntra accounts + Ads, Myntra API tokens, OMSGuru, AJIO, SRM, Flipkart, ERP)
   logins: { workflow: "login-check.yml", icon: "🔐", name: "Login check", portal: "all", minutes: 3,
             examples: ["/logins"], inputs: none("/logins") },
@@ -392,8 +392,12 @@ const SCHEDULE = [
   { id: "returns-15", ist: "1:00 PM on the 15th", cron: "30 7 * * *", day: 15, cmd: "returns", label: "Return analysis second try" },
   { id: "sale", ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "sale" },
   { id: "vms", ist: "5:30 PM daily", cron: "0 12 * * *", cmd: "vms" },
-  // owner, 31 Dec 2026: 30 minutes before AJIO's 3 PM SLA, only when an order due today is not processed
-  { id: "ajioreminder", ist: "2:30 PM daily", cron: "0 9 * * *", cmd: "ajioreminder" },
+  // owner, 31 Dec 2026: every portal's pending orders 30 minutes before its SLA (the same times as SLOTS in sla/reminder.py)
+  { id: "slareminder-1130", ist: "11:30 AM daily", cron: "0 6 * * *", cmd: "slareminder" },    // Myntra 12:00
+  { id: "slareminder-1330", ist: "1:30 PM daily", cron: "0 8 * * *", cmd: "slareminder" },     // Myntra FMCC, Nykaa, Amazon Flex, Cocoblu 2:00
+  { id: "slareminder-1430", ist: "2:30 PM daily", cron: "0 9 * * *", cmd: "slareminder" },     // AJIO, Myntra EXIM 3:00
+  { id: "slareminder-1530", ist: "3:30 PM daily", cron: "0 10 * * *", cmd: "slareminder" },    // Flipkart 4:00
+  { id: "slareminder-2330", ist: "11:30 PM daily", cron: "0 18 * * *", cmd: "slareminder" },   // Meesho 11:59
   { id: "ajiotat", ist: "6:00 PM daily", cron: "30 12 * * *", cmd: "ajiotat" },   // 6 PM (owner, 25 Nov 2026; was 5:30 PM)
   // the reports that used GitHub's schedule until 25 Oct 2026
   // after the 9 AM reports batch made the Myntra order report it reads (9:30 AM until 14 Dec 2026)
@@ -534,7 +538,7 @@ const SCREENS = {
     title: "📦 <b>AJIO TAT</b>\n<i>Dispatch TAT + courier pickup</i>\n\nWhich order dates?",
     rows: [
       [["Today", "r:ajiotat"], ["Last 3 days", "r:ajiotat 3"]],
-      [["Last 7 days", "r:ajiotat 7"], ["⏰ Not processed now", "r:ajioreminder"]],
+      [["Last 7 days", "r:ajiotat 7"], ["⏰ Pending orders now", "r:slareminder"]],
       back("ajio"),
     ],
   },
@@ -678,7 +682,7 @@ const BOT_COMMANDS = [
   ["control", "Shared agent controls, settings and schedule"],
   ["sale", "Daily sale (optional: today, or from to dates)"], ["salepic", "Sale sheet photo (optional: YYYY-MM)"],
   ["vms", "Myntra VMS (optional: dates, or erp)"], ["vmspic", "VMS sheet photo (optional: YYYY-MM)"],
-  ["ajiotat", "AJIO TAT (optional: days)"], ["ajioreminder", "AJIO orders due today, not processed"], ["ajiospf", "AJIO SPF (optional: dry, master)"],
+  ["ajiotat", "AJIO TAT (optional: days)"], ["slareminder", "Pending orders, SLA close"], ["ajiospf", "AJIO SPF (optional: dry, master)"],
   ["myntraspf", "Myntra SPF master"], ["returns", "Return analysis (optional: YYYY-MM)"],
   ["invretry", "OMSGuru failed listings: push again (optional: dry)"],
   ["dashboard", "Open the dashboard"], ["help", "All commands, and how to ask eDots"],

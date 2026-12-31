@@ -29,7 +29,7 @@ workers_dev = true
 #   4:45      -> 10:15 AM failed listings retry + weekly review (Mondays only, by SCHEDULE)
 #   6:10      -> 11:40 AM Myntra courier OTP retry
 [triggers]
-crons = ["30 0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,18,19,20,21 * * *", "0 4,5,6,7,9,10,12,13 * * *", "20,31,45 4 * * *", "10 6 * * *"]
+crons = ["30 0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,18,19,20,21 * * *", "0 4,5,6,7,8,9,10,12,13,18 * * *", "20,31,45 4 * * *", "10 6 * * *"]
 
 [vars]
 # Extra Telegram users allowed to send commands: the EXTRA_CHAT_IDS secret (comma-separated chat ids,

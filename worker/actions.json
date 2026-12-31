@@ -109,14 +109,6 @@
       }
     }
   },
-  "ajioreminder": {
-    "workflow": "ajio-reminder.yml",
-    "inputs": [],
-    "about": "AJIO SLA reminder now: the AJIO orders whose SLA (3 PM) is today or passed and that are not processed yet, on Telegram; nothing to process = no message. Only reads",
-    "auto": true,
-    "chat": false,
-    "fields": {}
-  },
   "ajiospf": {
     "workflow": "ajio-spf.yml",
     "inputs": [
@@ -226,6 +218,14 @@
         "type": "string"
       }
     }
+  },
+  "slareminder": {
+    "workflow": "sla-reminder.yml",
+    "inputs": [],
+    "about": "Pending orders reminder now: every portal's orders not ready to ship whose SLA is close (30 minutes before the portal's SLA time), on Telegram; nothing pending = no message. Only reads",
+    "auto": true,
+    "chat": false,
+    "fields": {}
   },
   "logins": {
     "workflow": "login-check.yml",

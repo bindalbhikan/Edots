@@ -1,4 +1,4 @@
-name: AJIO - SLA reminder
+name: Ops - SLA reminder
 
 on:
   # Started by the Telegram worker's cron (SCHEDULE in worker/src/worker.js) or by hand: GitHub's
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ajio-reminder
+  group: sla-reminder
   cancel-in-progress: false
 
 # read-only token: the bot needs only the checkout (its own artifacts and cache need no permission)
@@ -33,7 +33,6 @@ jobs:
       OMSGURU_PASSWORD: ${{ secrets.OMSGURU_PASSWORD }}
       OMSGURU_OTP: ${{ secrets.OMSGURU_OTP }}
       SLA_ORDER_DAYS: ${{ vars.SLA_ORDER_DAYS }}
-      AJIO_CHANNEL_IDS: ${{ vars.AJIO_CHANNEL_IDS }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
       DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
@@ -42,12 +41,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - name: Run reminder
-        run: bash scripts/github/ci_run.sh ajio-reminder
+        run: bash scripts/github/ci_run.sh sla-reminder
       - name: Upload run output (encrypted)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ajio-reminder-${{ github.run_id }}
+          name: sla-reminder-${{ github.run_id }}
           path: secure/
           if-no-files-found: ignore
           retention-days: 7

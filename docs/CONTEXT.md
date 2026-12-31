@@ -21,7 +21,6 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | agent-chat | `python run.py agent-chat` | Agent chat | `agent-chat.yml` Agent - Chat | on a plain-text Telegram message from an allowed chat | `docs/bots/agent-chat.md` |
 | agent-watch | `python run.py agent-watch` | Agent watch | `agent-watch.yml` Agent - Watch runs + work schedule | as every bot workflow finishes | `docs/bots/agent-watch.md` |
 | ajio-ads | `python run.py ajio-ads` | AJIO ads / TOT gap | `ajio-ads.yml` AJIO - Ads TOT gap | 9:00 AM monthly (3rd); 9:00 AM monthly (5th) | `docs/bots/ajio-ads.md` |
-| ajio-reminder | `python run.py ajio-reminder` | AJIO SLA reminder | `ajio-reminder.yml` AJIO - SLA reminder | 2:30 PM daily | `docs/bots/ajio-reminder.md` |
 | ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO - SPF run | 10:00 AM weekly (wed, sat); 10:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
 | ajio-tat | `python run.py ajio-tat` | AJIO dispatch TAT | `ajio-tat.yml` AJIO - TAT daily update | 6:00 PM daily | `docs/bots/ajio-tat.md` |
 | bank-match | `python run.py bank-match` | Bank match | `bank-match.yml` Reports - Bank match | 7:00 PM daily | `docs/bots/bank-match.md` |
@@ -68,6 +67,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | sale | `python run.py sale` | Daily sale | `sale.yml` Reports - Daily sale | 3:30 PM daily | `docs/bots/sale.md` |
 | sku-map | `python run.py sku-map` | OMSGuru SKU mapping | `sku-map.yml` OMSGuru - SKU mapping | by hand only: Menu > Inventory push > SKU mapping, `/skumap`, the dashboard, or the workfl | `docs/bots/sku-map.md` |
 | sla | `python run.py sla` | SLA warning | `sla.yml` Ops - SLA warning | 12:00 PM daily; 3:00 PM daily | `docs/bots/sla.md` |
+| sla-reminder | `python run.py sla-reminder` | SLA reminder, every portal | `sla-reminder.yml` Ops - SLA reminder | 11:30 AM daily; 1:30 PM daily; 2:30 PM daily; 3:30 PM daily; 11:30 PM daily | `docs/bots/sla-reminder.md` |
 | stock | `python run.py stock` | Stock-out alert | `stock.yml` Ops - Stock-out alert | 10:30 AM daily | `docs/bots/stock.md` |
 | stock-update | `python run.py stock-update` | Stock update | `stock-update.yml` Ops - Stock update | 10:00 AM daily | `docs/bots/stock-update.md` |
 | ticket-followup | `python run.py ticket-followup` | Ticket follow-up | `ticket-followup.yml` Ops - Ticket follow-up | 8:00 PM daily | `docs/bots/ticket-followup.md` |

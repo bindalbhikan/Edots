@@ -65,7 +65,6 @@ AJIO portal bots.
 | Ads TOT gap | `ajio-ads.yml` |
 | SPF run | `ajio-spf.yml` |
 | TAT daily update | `ajio-tat.yml` |
-| SLA reminder | `ajio-reminder.yml` |
 
 ## Flipkart
 Flipkart portal bots.
@@ -97,6 +96,7 @@ daily checks and stock work across all channels.
 | Ready stock orders | `ready-stock-orders.yml` |
 | Order reconciliation | `order-recon.yml` |
 | SLA warning | `sla.yml` |
+| SLA reminder | `sla-reminder.yml` |
 | Returns SMS catch-up | `sms-catchup.yml` |
 | Stock update | `stock-update.yml` |
 | SKU mapping | `sku-map.yml` |

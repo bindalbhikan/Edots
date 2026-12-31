@@ -264,7 +264,8 @@ test('a command is obeyed only from an allowed sender, when senders are listed, 
 });
 
 test('/status reads the runs in one GitHub call, shows the live schedule, and every message fits Telegram', async () => {
-  const telegramWorker = (await import('../../../worker/src/worker.js' as string)).default;
+  const { default: telegramWorker, COMMANDS } = await import('../../../worker/src/worker.js' as string) as any;
+  const saleRow = (all: string[]) => all.join('\n\n').split('\n\n').find((b) => b.includes(`<b>${COMMANDS.sale.name}</b>`)) ?? assert.fail('no sale row');
   const actions = JSON.parse(readFileSync('../../worker/actions.json', 'utf8')) as Record<string, { workflow: string }>;
   const workflows = [...new Set(Object.values(actions).map((a) => a.workflow))];
   const e = { WEBHOOK_SECRET: 'hook', ALLOWED_CHAT_IDS: 'owner-chat', TELEGRAM_BOT_TOKEN: 'bot', DASHBOARD_TOKEN: 'test-token',
@@ -285,7 +286,7 @@ test('/status reads the runs in one GitHub call, shows the live schedule, and ev
   assert.ok(sent.filter((s) => s.url.includes('api.github.com')).length <= 3, 'one runs call (a few pages at most), not one per workflow');
   assert.ok(parts.length >= 1);
   for (const p of parts) assert.ok(p.length <= 4096, `a message of ${p.length} characters`);
-  assert.match(parts.join('\n'), /⏰ 3:30 PM daily/);
+  assert.match(saleRow(parts), /⏰ 3:30 PM daily/);
   assert.doesNotMatch(parts.join('\n'), /No runs yet|GitHub \d/);
 
   // the owner paused the 3:30 PM sale run in the app: /status no longer shows it
@@ -296,7 +297,7 @@ test('/status reads the runs in one GitHub call, shows the live schedule, and ev
   await db.prepare('INSERT INTO agent_schedule(id,enabled,cron,revision,updated_at,updated_by,change_id) VALUES(?,0,NULL,1,1,?,?)')
     .bind(sale.id, 'test', 'c-1').run();
   parts = await status();
-  assert.doesNotMatch(parts.join('\n'), /⏰ 3:30 PM daily/);
+  assert.doesNotMatch(saleRow(parts), /⏰ 3:30 PM daily/);
   await db.prepare('DELETE FROM agent_schedule WHERE id=?').bind(sale.id).run();
 
   // GitHub refused: every row says so, none says there were no runs

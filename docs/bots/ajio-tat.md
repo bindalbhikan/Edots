@@ -71,8 +71,7 @@
   apart, never as late. Its own Telegram message after the scorecard (last ship date, month from the 15th, what is still to be collected today) and
   `AJIO DELAY PENALTY.xlsx` next to the master: DAYS, and ORDERS (every late order with ready / due / pickup time and ticket ids, to send to AJIO).
   Days older than AJIO's report (about 30 days) stay as they were; without the report nothing is counted, and the message says so.
-* **SLA reminder** (`reminder.py`, `python run.py ajio-reminder`, owner, 31 Dec 2026): 2:30 PM daily, 30 minutes before the 3 PM SLA, its own page:
-  [ajio-reminder.md](ajio-reminder.md).
+* **SLA reminder**: orders not processed 30 minutes before the 3 PM SLA are in the all-portal reminder, [sla-reminder.md](sla-reminder.md).
 * **Pickup tickets** (on by default, `AJIO_PICKUP_TICKETS`): ONE AJIO "pickup not done" ticket per
   courier (since 27 Oct 2026; 23-26 Oct it was one per order, 317 tickets), every order of that
   courier's pickup pending list (Over and Due alike; `TICKET_ONLY_OVER=1` goes back to orders
