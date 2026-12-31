@@ -54,7 +54,7 @@ def ajio_order_report(first, last) -> pl.DataFrame:
     return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
 
 
-def ajio_report(df: pl.DataFrame, errors: list[str], since=None) -> pl.DataFrame:
+def ajio_report(df: pl.DataFrame, errors: list[str], since=None, keep: list | None = None) -> pl.DataFrame:
     """From the AJIO Dropship order report: Cust Order No (AJIO's FN... order number, matched on
     the seller order = Order ID) where missing, and the Pickup Time: AJIO's "Pickup Timestamp"
     (the report's last column, matched on AWB, else seller invoice) is THE pickup time, so it
@@ -63,7 +63,7 @@ def ajio_report(df: pl.DataFrame, errors: list[str], since=None) -> pl.DataFrame
     (AJIO_PICKUP_DAYS, 30 days back) plus older orders still missing either; every order the
     report has a pickup for takes it. An AJIO failure is noted and the courier / OMSGuru values
     stand. (23 Oct 2026: of 2,139 AJIO pickups since 1 Sep, 45 differed from the courier's scan,
-    AJIO 4 to 11 hours later.)"""
+    AJIO 4 to 11 hours later.) `keep` receives (the report, its first order date) for the delay penalty."""
     if not env("AJIO_USERNAME"):
         return df
     no_pick = pl.col("Pickup Time").is_null() & pl.col("AWB").is_not_null()
@@ -82,6 +82,8 @@ def ajio_report(df: pl.DataFrame, errors: list[str], since=None) -> pl.DataFrame
         return df
     if not rep.height:
         return df
+    if keep is not None:
+        keep.append((rep, first))
     named = rep.filter(pl.col("Cust Order No").is_not_null())
     cust = named.group_by(_key(pl.col("FWD Seller Order NO")).alias("_k"), maintain_order=True).agg(pl.col("Cust Order No").first().alias("_c1"))
     cust_awb = named.group_by(_key(pl.col("FWD AWB")).alias("_k"), maintain_order=True).agg(pl.col("Cust Order No").first().alias("_c2"))
@@ -886,6 +888,18 @@ def dashboard_data(df: pl.DataFrame) -> dict:
 
 # ------------------------------------------------------------------ main
 
+def delay_penalty(read: list, df: pl.DataFrame, folder, out: Path) -> str:
+    """The delay penalty's message (penalty.py). Without AJIO's report nothing is counted and the workbook stays as it is."""
+    from . import penalty
+    if not read:
+        return "⏱ <b>AJIO delay penalty</b>\nNot counted today: AJIO's order report was not read. The Excel keeps the last run's numbers."
+    try:
+        return penalty.update(read[0][0], df, read[0][1], folder, out=None if folder else out)
+    except Exception as exc:  # noqa: BLE001 - the TAT report is out already; this part is named, not silently missing
+        log.exception("AJIO delay penalty")
+        return f"⏱ <b>AJIO delay penalty</b>\nNot counted today: {telegram.esc(str(exc)[:200])}"
+
+
 def run(args) -> int:
     mode = env("RUN_MODE", "local")
     out = output_dir("ajio_tat")
@@ -960,8 +974,9 @@ def run(args) -> int:
         as_of = max(as_of, ev["ts"].max())
     if old_as_of is not None:
         as_of = max(as_of, old_as_of)
+    read: list = []
     merged = ajio_report(erp_labels(merged, start, errors), errors,
-                         since=datetime.now() - timedelta(days=num("AJIO_PICKUP_DAYS", 30)))
+                         since=datetime.now() - timedelta(days=num("AJIO_PICKUP_DAYS", 30)), keep=read)
     df = apply_status(merged, as_of)
     df, tickets = pickup_tickets(df, args, errors)
     if tickets:     # at once: what was posted on the portal must be told even if the master's upload then fails (3 Nov 2026)
@@ -1006,6 +1021,8 @@ def run(args) -> int:
             telegram.send(score)
         if pending:
             telegram.send_report(pending, "AJIO_pickup_pending", excel=True)   # the Excel has the ticket ids
+    late = delay_penalty(read, df, folder, out)
+    print(late) if args.no_telegram else telegram.send(late)
     dashboard.publish("ajio_tat", {**dashboard_data(df), "lookup_errors": len(errors)})
     for result, n in df.group_by("TAT Result").len().sort("len", descending=True, maintain_order=True).iter_rows():
         print(f"{result}  {n}")

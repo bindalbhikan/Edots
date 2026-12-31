@@ -238,6 +238,11 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
 * Stock: accepting moves the unit from Return Transit to Putaway; In Stock does not change until someone does the Putaway (`/sku_transaction_logs/export_form` shows each move). Undo: `/orders/revertReturnReceived/<id>`.
 * Order note: `POST /orders/addInvoiceNote/<id>` with `data[note]` and `oms_token` (the page's `csrf-token` meta).
 
+## AJIO delay penalty (mails of Dec 2026)
+
+* Rs 150 a piece not picked up by the end of its Promise Ship Date, from 15 Dec 2026 (`ajio_tat/penalty.py`). The order report's `Estimated Dispatch Date` is
+  several days after the PSD: do not use it for this. AJIO's own order-level list is the "DS Pendency Report" mail, not read by a bot.
+
 ## OMSGuru stock import - `workings/stock_update/oms.py`, `workings/portals/omsguru_import.py`
 
 * Import Data (`/import_data`), type 2 "Update InStock Qty and/or Last Purchase Price": `POST /import_data/upload` (multipart `files[]`, `oms_token` of the upload frame) holds the file for the session (`GET` lists it); `POST /import_data` with `id=2` and the page's `csrf-token` as header `X-CSRF-Token` (403 without it) gives the form, posting that form starts the import.
