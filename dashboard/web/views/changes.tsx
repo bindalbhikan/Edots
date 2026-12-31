@@ -7,6 +7,7 @@ import { can, useChanges, useMe, useSend, useSteps } from '../lib/data.ts';
 import { num, plural, took, when } from '../lib/format.ts';
 import type { Change, ChangeState, Changes as All } from '../lib/types.ts';
 import { Block, Group, PageHead } from '../ui/blocks.tsx';
+import { WorkTabs } from './work-tabs.tsx';
 import { Button, Note, Pending, State, useDo, useNow, useOver } from '../ui/kit.tsx';
 import { Rich } from '../ui/rich.tsx';
 import { StepList, stepsOf } from './run.tsx';
@@ -22,6 +23,7 @@ export function Changes() {
   return (
     <div className="page">
       <PageHead title="Changes" sub="Say what should be different. eDots builds it, tests it and shows it here. Nothing goes live until you say so." />
+      <WorkTabs at="/changes" />
       {may ? <AskBox start={params.get('text') || ''} asked={() => setParams(new URLSearchParams(), { replace: true })} /> : null}
       {!list.data ? <Pending query={list} what="the changes" /> : (
         <>

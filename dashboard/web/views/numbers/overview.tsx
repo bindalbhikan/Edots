@@ -1,4 +1,5 @@
-// The first page of a portal: every part of it with what it is for and its main figure, then its day so far and what stands out.
+// The first page of a portal: the main figure of every part of it, then its day so far and what stands out. What a part is for
+// stands on its own page, and here as the hint of its card.
 import { ChevronRight, CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
@@ -40,9 +41,8 @@ export function Overview({ area, parts, n, under, missing }: { area: Area; parts
 }
 
 const Section = ({ to, logo, label, about, value, note, bad }: { to: string; logo?: PortalId; label: string; about: string; value?: string; note: ReactNode; bad?: boolean }) => (
-  <li><Link href={to}>
+  <li><Link href={to} title={about}>
     <h2>{logo ? <Tile of={logo} /> : null}{label}{bad ? <CircleAlert size={16} className="bad" aria-label="Something failed here" /> : null}<ChevronRight size={18} aria-hidden /></h2>
-    <p className="quiet">{about}</p>
     <div><strong>{value ?? '—'}</strong><small className="quiet">{note}</small></div>
   </Link></li>
 );

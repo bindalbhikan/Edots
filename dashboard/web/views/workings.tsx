@@ -2,6 +2,7 @@
 import { Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
+import { WorkTabs } from './work-tabs.tsx';
 import { can, startWorking, useCatalog, useMe, useSend, useWorkspace } from '../lib/data.ts';
 import { score } from '../lib/commands.ts';
 import { grouped, list, num, percent, plural, rate, took, until, when } from '../lib/format.ts';
@@ -24,7 +25,8 @@ export function Workings() {
   return (
     <div className="page">
       <PageHead title="Workings" sub={about}><SearchBox label="Find a working" value={search} onChange={(e) => setSearch(e.target.value)} /></PageHead>
-      {groups.map((g) => <Works key={g.name} title={groupTitle(g.name)} list={g.list} ws={ws} />)}
+      <WorkTabs at="/workings" />
+      {groups.map((g) => <Works key={`${g.name} ${Boolean(search.trim())}`} fold={search.trim() ? 'open' : true} title={groupTitle(g.name)} list={g.list} ws={ws} />)}
       {groups.length ? null : <Block title={`No working matches “${search}”`}><div><Button onClick={() => setSearch('')}>Show all</Button></div></Block>}
       {ws && !search.trim() ? <><Reports ws={ws} /><Went ws={ws} /></> : null}
     </div>
@@ -32,11 +34,12 @@ export function Workings() {
 }
 
 /** Workings in a table: what each does, how its last run went, when it starts next, and a button to start it. */
-function Works({ title, list, ws }: { title: string; list: Working[]; ws: Workspace }) {
+function Works({ title, list, ws, fold }: { title: string; list: Working[]; ws: Workspace; fold?: boolean | 'open' }) {
+  const broke = list.filter((w) => w.status === 'failed').length, running = list.filter((w) => w.status === 'running').length;
   const catalog = useCatalog().data, open = useOpen(), now = useNow(), mayRun = can(useMe(), 'workflows.run'), said = (at: string | number | null) => when(at, now).replace(/^(Yesterday|Tomorrow)/, (d) => d.toLowerCase());
   const next = (w: Working) => { const at = Math.min(...ws.schedule.filter((s) => s.workflow === w.file).map((s) => nextStart(s, now) ?? Infinity)); return Number.isFinite(at) ? when(at, now) : null; };
   return (
-    <Block title={title}>
+    <Block title={title} fold={fold} sub={fold ? <>{plural(list.length, 'working')}{running ? `, ${num(running)} running now` : ''}{broke ? <span className="bad">, {num(broke)} failed in the last run</span> : null}</> : undefined}>
       <Table folds className="works" label={title}><thead><tr><th>Working</th><th>What it does</th><th>Last run</th><th>Next start</th><th className="do"><span className="sr">Start it</span></th></tr></thead>
         <tbody>{list.map((w) => (
           <tr key={w.id}>
@@ -67,7 +70,7 @@ const PAGE_OF: Record<string, string> = { sale: '/sale', sale_today: '/sale', vm
 function Reports({ ws }: { ws: Workspace }) {
   const now = useNow();
   return ws.reports.length ? (
-    <Block title="Latest reports">
+    <Block fold title="Latest reports">
       <Table folds label="Latest reports"><thead><tr><th>Report</th><th>Made</th><th>What to know</th></tr></thead>
         <tbody>{ws.reports.map((r) => <tr key={r.id}><td>{PAGE_OF[r.id] ? <Link href={PAGE_OF[r.id]}>{r.name}</Link> : r.name}</td><td>{r.updated ? when(r.updated, now) : <span className="faint">Not known</span>}</td><td className="quiet">{r.notes.length ? r.notes.join(' ') : <span className="faint">Nothing noted</span>}</td></tr>)}</tbody></Table>
     </Block>
@@ -84,7 +87,7 @@ function Went({ ws }: { ws: Workspace }) {
   if (!over.length) return null;
   const first = Math.min(...over.map((r) => Date.parse(r.started)));
   return (
-    <Block title="How the runs went" sub={`The last ${plural(over.length, 'run')}, the oldest from ${when(first, now)}.`}>
+    <Block fold title="How the runs went" sub={`The last ${plural(over.length, 'run')}, the oldest from ${when(first, now)}.`}>
       <Table folds label="How the runs went"><thead><tr><th>Working</th><th className="n">Runs</th><th className="n">Failed</th><th className="n">Worked</th><th className="n">Usual time</th></tr></thead>
         <tbody>{shown.map((w) => <tr key={w.name}><td>{plainName(w.name)}</td><td className="n">{num(w.runs)}</td><td className="n">{num(w.failed)}</td><td className="n">{percent(rate(w.good, w.runs))}</td><td className="n">{w.usual === null ? '—' : w.usual < 1 ? 'Under 1 min' : took(w.usual * 60_000)}</td></tr>)}</tbody></Table>{more}
     </Block>

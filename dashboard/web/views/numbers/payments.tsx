@@ -51,7 +51,7 @@ export function PaymentsPage({ r, fees, due, bank, paid, title }: { r?: Recon; f
         { label: 'Payout to check', value: r ? money(r.missing) : '—', note: r?.missing.count ? 'Not in the payment reports' : undefined },
       ]} /> : null}
       {due && (r?.window || d || Object.keys(due.failed).length) ? <ClaimNow due={due} portal={KEY} name={title} /> : null}
-      {r ? <Group title="The monthly reconciliation" sub="Every order against what was paid for it" end={<Fresh at={r.published_at} monthly />}><OnePortal r={r} daily={Boolean(d)} /></Group> : null}
+      {r ? <Group fold={d ? true : 'open'} title="The monthly reconciliation" sub="Every order against what was paid for it" end={<Fresh at={r.published_at} monthly />}><OnePortal r={r} daily={Boolean(d)} /></Group> : null}
       {fees ? <FeeCheck f={fees} name={title} /> : null}
       {bank || paid ? <Row>
         {bank ? <BankOfPortal key="bank" w={paid ? 7 : 12} b={bank} /> : null}
@@ -75,7 +75,7 @@ const left = (last: string) => { const n = Math.round((dayStart(Date.parse(`${la
 
 /** The claims still inside their days, read every day; the nearest last date first. */
 function ClaimNow({ due, portal, name }: { due: ClaimsDue; portal: string; name: string }) {
-  const all = due.orders.filter((o) => o.portal === portal && left(o.last) !== 'over'), [orders, more] = useMore(all, 15), p = due.portals.find((x) => x.portal === portal);
+  const all = due.orders.filter((o) => o.portal === portal && left(o.last) !== 'over'), [orders, more] = useMore(all, 8), p = due.portals.find((x) => x.portal === portal);
   const accounts = all.some((o) => o.account), silent = Object.keys(due.failed).filter((k) => k.split(' ')[0] === portal);
   return (
     <Block title={`Claim from ${name} in time`} sub={p && p.count > all.length ? `The ${num(all.length)} with the nearest last dates; the Excel has every one` : 'The nearest last date first. Nothing is sent to the portal'}
@@ -95,7 +95,7 @@ const Gone = ({ of }: { of: Recon['missing']['days'] }) => (<>{of.map((d) => (
 
 /** The monthly reconciliation. `daily`: the claims with a last date are in the daily list above, so here only those without one. */
 function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
-  const mine = daily ? r.orders.filter((o) => !o.last) : r.orders, [orders, more] = useMore(mine, 15), accounts = mine.some((o) => o.account), dated = mine.some((o) => o.last);
+  const mine = daily ? r.orders.filter((o) => !o.last) : r.orders, [orders, more] = useMore(mine, 8), accounts = mine.some((o) => o.account), dated = mine.some((o) => o.last);
   const claim = daily && r.undated ? r.undated : r.claim;
   return (
     <>

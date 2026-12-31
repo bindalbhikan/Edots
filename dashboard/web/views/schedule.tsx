@@ -9,6 +9,7 @@ import { daysOf, nextStart } from '../lib/schedule.ts';
 import type { Slot } from '../lib/types.ts';
 import { Block, PageHead, Row, Table } from '../ui/blocks.tsx';
 import { Button, Field, Pending, Picks, SearchBox, Sheet, Switch, useDo, useNow, useOver } from '../ui/kit.tsx';
+import { WorkTabs } from './work-tabs.tsx';
 import { timeOf } from './workings.tsx';
 
 /** "30 4 * * *" (UTC) as 10:00, India time. */
@@ -35,6 +36,7 @@ export function Schedule() {
     <div className="page">
       <PageHead title="Schedule" sub={about}><div className="filters"><Picks label="Which" of={[{ value: 'all', label: 'All' }, { value: 'paused', label: `Paused (${paused})` }]} picked={which} pick={setWhich} />
         <SearchBox label="Find a working or a time" value={search} onChange={(e) => setSearch(e.target.value)} /></div></PageHead>
+      <WorkTabs at="/schedule" />
       <Row>{halves.map((h) => (
         <Block key={h.title} title={h.title} sub={`${h.slots.length} ${h.slots.length === 1 ? 'start' : 'starts'}`}>
           <Table className="clock" label={h.title}><thead><tr><th>Time</th><th>Working</th>{may ? <th className="do"><span className="sr">Move it</span></th> : null}<th className="do"><span className="sr">On or paused</span></th></tr></thead>

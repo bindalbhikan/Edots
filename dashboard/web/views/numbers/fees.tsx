@@ -6,12 +6,12 @@ import { Fresh } from './parts.tsx';
 
 /** What one portal charged on its paid orders against the rate its calculator had on the order's day. Nothing here is sent to a portal. */
 export function FeeCheck({ f, name }: { f: Fees; name: string }) {
-  const [orders, more] = useMore(f.list, 15), accounts = f.list.some((o) => o.account);
+  const [orders, more] = useMore(f.list, 8), accounts = f.list.some((o) => o.account);
   const file = f.file ? <a className="line" href={f.file} target="_blank" rel="noreferrer">Open the file<ExternalLink size={13} aria-hidden /></a> : null;
   const which = f.judged ? 'Paid orders' : 'Invoiced orders, paid or not';     // AJIO's invoice tells what it keeps, weeks before it pays
   const span = f.from && f.to ? `${which}, ${day(f.from)} to ${day(f.to)} ${f.to.slice(0, 4)}` : which;
   return (
-    <Group title={`Fees ${name} charged`} sub={f.judged ? "Against the calculator's rate on the order's day" : null} end={<Fresh at={f.published_at} monthly />}>
+    <Group fold title={`Fees ${name} charged`} sub={f.judged ? "Against the calculator's rate on the order's day" : null} end={<Fresh at={f.published_at} monthly />}>
       {f.judged ? <Facts across={3} label={`${name} fees in short`} of={[
         { label: 'Charged more than the rate', value: rupees(f.over.amount), note: !f.over.count ? (f.checked ? 'No order was charged more' : 'No order could be checked') : `${plural(f.over.count, 'order')}${f.checked ? '' : ', above the rate the bill itself states'}` },
         { label: 'Orders checked', value: f.checked ? num(f.checked) : '—', note: f.checked ? 'A rate was saved for their day' : 'No paid order is from a day with a saved rate yet' },

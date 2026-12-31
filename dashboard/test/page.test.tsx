@@ -10,7 +10,8 @@ import { AREAS, MOVED, pathOf } from '../web/lib/pages.ts';
 import { numbersOf } from '../web/lib/portals.ts';
 import type { User } from '../web/lib/types.ts';
 
-const PLACES = ['Myntra', 'Flipkart', 'AJIO', 'Meesho', 'Amazon', 'Flex', 'Cocoblu', 'Nykaa', 'Snapdeal', 'Other portals'];
+// Flex and Cocoblu show once Amazon is open
+const PLACES = ['Myntra', 'Flipkart', 'AJIO', 'Meesho', 'Amazon', 'Nykaa', 'Snapdeal', 'Other portals'];
 
 // the afternoon of one Wednesday, whatever the real hour: the sample day's runs are always there
 const afternoon = vi.hoisted(() => { const set = () => vi.setSystemTime(new Date('2026-12-23T15:40:00+05:30')); set(); return set; });
@@ -59,7 +60,7 @@ describe('the morning brief', () => {
     cleanup(); client.clear();
     instead = (r) => (r.path === '/api/data' ? { status: 200, value: { ...numbers(), brief: { ...(numbers() as any).brief, published_at: '2026-12-22T10:02:00' } } } : undefined);
     open();
-    await screen.findByRole('heading', { name: 'The numbers, portal by portal' });
+    await screen.findByRole('table', { name: 'Portals' });
     expect(screen.queryByRole('region', { name: 'Morning brief' })).toBeNull();
   });
   test('Sign out is beside the name and on the phone\'s Menu page', async () => {
@@ -156,9 +157,9 @@ describe('the door', () => {
     as({ permissions: ['app.access', 'reports.read', 'workflows.read', 'schedule.read'] });
     open('/workings');
     await screen.findByRole('heading', { name: 'Daily sale' });
-    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', ...PLACES, 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Workings', 'Schedule', 'Settings']);
+    expect(rail().getAllByRole('link').map((a) => a.textContent)).toEqual(['eDots', 'Today', 'Workings', ...PLACES, 'Sale', 'Stuck orders', 'Returns', 'Money', 'Stock', 'Settings']);
     expect(screen.queryByRole('button', { name: /^Run / })).toBeNull();
-    fireEvent.click(rail().getByText('Schedule'));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Parts of Workings' })).getByText('Schedule'));
     await screen.findByRole('heading', { name: '10:00 AM' });
     expect(screen.queryByRole('switch')).toBeNull();
     expect(sent.some((s) => /chat|settings|keys|admin/.test(s.path) || s.method !== 'GET')).toBe(false);
@@ -811,11 +812,11 @@ describe('in the app on a phone', () => {
 });
 
 describe('portal by portal', () => {
-  test('a portal\'s first page says what each part is for, leads to it, and marks the one that failed', async () => {
+  test('a portal\'s first page has the figure of every part, leads to it, and marks the one that failed', async () => {
     open('/myntra');
     const parts = within(await screen.findByRole('list', { name: /^Parts of Myntra/ })), area = AREAS.find((a) => a.id === 'myntra')!;
     expect(parts.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([...area.parts.slice(1).map((p) => `/myntra/${p.id}`), '/settings/connections']);
-    for (const p of area.parts.slice(1)) expect(parts.getByText(p.about)).toBeTruthy();
+    for (const p of area.parts.slice(1)) expect(parts.getByTitle(p.about)).toBeTruthy();
     const card = (name: string) => within(parts.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('a')!);
     expect(card('Orders').getByText(String(numbersOf(numbers(), 'myntra').order_recon!.stuck))).toBeTruthy();
     expect(card('Ads').getByLabelText('Something failed here')).toBeTruthy();
@@ -883,11 +884,34 @@ describe('portal by portal', () => {
     await screen.findByRole('heading', { level: 1, name: 'Myntra' });
     expect(location.pathname).toBe('/myntra');
   });
-  test('Today shows each portal with its own figures', async () => {
+  test('Today has one line for each portal, and they add up to the total', async () => {
     open();
-    const mine = within(await screen.findByRole('region', { name: 'AJIO' }));
-    expect(mine.getByRole('link', { name: 'Open AJIO' }).getAttribute('href')).toBe('/ajio');
-    expect(mine.getByText('Returns delivered, not with us')).toBeTruthy();
-    expect(mine.queryByText('Spent on ads this month')).toBeNull();
+    const table = await screen.findByRole('table', { name: 'Portals' }), lines = [...table.querySelectorAll('tbody tr')].map((r) => [...(r as HTMLTableRowElement).cells].map((c) => c.textContent!));
+    expect(within(table).getByRole('link', { name: 'AJIO' }).getAttribute('href')).toBe('/ajio');
+    const count = (at: number) => lines.slice(0, -1).reduce((a, l) => a + Number(l[at].replace(/\D/g, '')), 0);
+    for (const at of [1, 2, 3]) expect(count(at), `column ${at}`).toBe(Number(lines.at(-1)![at].replace(/\D/g, '')));
+    expect(lines.find((l) => l[0] === 'Meesho')![3]).toBe('—');                                 // it has no payment report: not known, not 0
+  });
+  test('the bar of a portal is short, and every part of it is still there', async () => {
+    const seen: string[] = [];
+    open('/myntra');
+    const bar = () => within(screen.getByRole('navigation', { name: 'Parts of Myntra' })).getAllByRole('link');
+    await screen.findByRole('navigation', { name: 'Parts of Myntra' });
+    expect(bar().map((a) => a.textContent)).toEqual(['Overview', 'Sale', 'Orders', 'Returns', 'Money', 'Workings']);
+    for (let i = 0; i < 6; i++) {
+      await act(async () => { fireEvent.click(bar()[i]); });
+      const inside = screen.queryByRole('navigation', { name: /^(Orders|Returns|Money) of Myntra/ });
+      seen.push(...(inside ? within(inside).getAllByRole('link') : [bar()[i]]).map((a) => a.getAttribute('href')!));
+    }
+    const area = AREAS.find((a) => a.id === 'myntra')!;
+    expect(seen).toEqual(area.parts.map((p) => pathOf(area, p)));
+  });
+  test('what is not needed every day is folded, and opens where it is', async () => {
+    open('/myntra/payments');
+    const head = await screen.findByRole('heading', { name: 'The monthly reconciliation' }), fold = head.closest('details')!;
+    expect(fold.open).toBe(false);
+    cleanup();
+    open('/ajio/payments');                                                                       // here it is all there is to claim
+    expect((await screen.findByRole('heading', { name: 'The monthly reconciliation' })).closest('details')!.open).toBe(true);
   });
 });

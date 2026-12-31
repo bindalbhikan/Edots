@@ -3,22 +3,22 @@ import { MessageCircle, X } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'wouter';
 import { DayDots, Dot } from '../charts/day.tsx';
-import { dayParts, freshness, greeting, headlines, needs } from '../lib/brief.ts';
+import { dayParts, greeting, headlines, needs, partly, saleTotal } from '../lib/brief.ts';
 import type { Need } from '../lib/brief.ts';
 import { patch } from '../lib/api.ts';
 import { answering, can, decide, mayConnect, runAgain, useCatalog, useChanges, useChat, useMe, useNumbers, usePhones, useSend, useWorkspace } from '../lib/data.ts';
-import { calendar, clock, longDay, took, until, when } from '../lib/format.ts';
+import { calendar, day, longDay, num, until, when } from '../lib/format.ts';
 import { aboutOf, inputsOf, plainName } from '../lib/names.ts';
 import { dockChat, useChatDocked, useConnect, useOpen } from '../lib/open.ts';
 import { PORTALS } from '../lib/pages.ts';
 import { UNDER, numbersOf } from '../lib/portals.ts';
+import type { PortalId } from '../lib/portals.ts';
 import { marksOfDay } from '../lib/schedule.ts';
 import type { Mark } from '../lib/schedule.ts';
-import type { Approval, Phone, Run, Workspace } from '../lib/types.ts';
-import { Block, Facts, Group, Row, Tile } from '../ui/blocks.tsx';
-import type { Head } from '../ui/blocks.tsx';
+import type { Approval, Numbers, Phone, Workspace } from '../lib/types.ts';
+import { Block, Table, Tile, useMore } from '../ui/blocks.tsx';
 import { Button, IconButton, Note, Pending, State, useDo, useNow } from '../ui/kit.tsx';
-import { DayInNumbers, SaleAndStock } from './day.tsx';
+import { DayInNumbers } from './day.tsx';
 import { Thread } from './thread.tsx';
 
 /** What needs the owner, for the page and for the count in the tab's title. */
@@ -36,7 +36,7 @@ export function Today() {
   const chat = can(me, 'agent.chat'), last = useChat().data?.reduce((a, b) => (b.created_at > a.created_at ? b : a), { created_at: 0 } as NonNullable<ReturnType<typeof useChat>['data']>[number]);
   const docked = useChatDocked() && chat, reopened = useRef(false);
   useEffect(() => { if (!docked) reopened.current = true; }, [docked]);
-  const show = (m: Mark) => (m.run ? open({ run: m.run.id }) : open({ working: m.slot!.cmd }));
+  const [shown, more] = useMore(list, 4), show = (m: Mark) => (m.run ? open({ run: m.run.id }) : open({ working: m.slot!.cmd }));
   return (
     <div className={docked ? 'today with-thread' : 'today'}>
       <div className="page">
@@ -50,12 +50,10 @@ export function Today() {
           <>
             {ws.github && ws.github !== 'ok' ? <Note tone="warn"><p>GitHub, where the workings run, did not answer completely. Runs may be missing here for a moment.</p></Note> : null}
             <Block title={list.length ? 'Needs you' : 'Nothing needs you right now'} sub={list.length ? undefined : 'Approvals, failed workings and changes that are ready show up here.'}>
-              {list.length ? <ul className="needs">{list.map((n) => <li key={n.key}><One n={n} ws={ws} now={now} /></li>)}</ul> : null}
+              {list.length ? <ul className="needs">{shown.map((n) => <li key={n.key}><One n={n} ws={ws} now={now} /></li>)}</ul> : null}{more}
             </Block>
             <DayInNumbers now={now} marks={marks} />
-            <Figures now={now} />
-            <SaleAndStock now={now} />
-            <Row slim><Latest ws={ws} now={now} /><Coming marks={marks} now={now} /></Row>
+            <Portals />
           </>
         )}
       </div>
@@ -121,49 +119,21 @@ function Approve({ a, ws, now }: { a: Approval; ws: Workspace; now: number }) {
   );
 }
 
-/** The figures of all portals together, then each portal with its own. */
-function Figures({ now }: { now: number }) {
-  const numbers = useNumbers(), n = numbers.data, fresh = n ? freshness(latest(n), now) : null;
-  const each = useMemo(() => (n ? PORTALS.filter((a) => !UNDER[a.portal!]).map((a) => ({ a, list: headlines(numbersOf(n, a.portal!), a.portal).filter((h) => h.top) })).filter((p) => p.list.length) : []), [n]), all = n ? headlines(n).filter((h) => h.top) : [];
+/** One line for each portal, and all of them together. The rest of a portal's figures are on its own page. */
+function Portals() {
+  const numbers = useNumbers(), n = numbers.data;
+  const each = useMemo(() => (n ? PORTALS.filter((a) => !UNDER[a.portal!]).map((a) => ({ a, n: numbersOf(n, a.portal!) })).filter((p) => headlines(p.n, p.a.portal).length) : []), [n]);
   if (numbers.fetchStatus === 'idle' && numbers.isPending) return null;
+  if (!n) return <Pending query={numbers} what="the numbers" />;
+  const last = n.sale?.days.findLast((d) => saleTotal(d) > 0)?.date, of = (x: Numbers, id?: PortalId) => {
+    const d = x.sale?.days.find((y) => y.date === last), known = d && Object.values(d.gross).some((v) => v != null), figure = (key: string) => headlines(x, id).find((h) => h.key === key)?.value ?? '—';
+    return <><td className="n">{known ? `${num(saleTotal(d))}${partly(d) ? '*' : ''}` : '—'}</td><td className="n">{figure('stuck')}</td><td className="n">{figure('owed')}</td></>;
+  };
   return (
-    <Group title="The numbers, portal by portal" sub="Press one to see more" end={fresh ? <p className="fresh">{fresh.text}</p> : undefined}>
-      {!n ? <Pending query={numbers} what="the numbers" /> : all.length || each.length ? <>
-        {all.length ? <Block title="All portals together"><Facts label="All portals together, in short" of={all} /></Block> : null}
-        <div className="portals">{each.map(({ a, list }) => (
-          <Block key={a.id} title={<><Tile of={a.portal!} />{a.label}</>} end={<Link href={`/${a.id}`} aria-label={`Open ${a.label}`}>Open</Link>}>
-            <ul className="lines">{list.map((h) => <li key={h.key}><Link href={h.to} className="row-link figure"><span className="stack"><strong>{h.label}</strong><small className="quiet">{h.note}</small></span><b>{h.value}</b></Link></li>)}</ul>
-          </Block>
-        ))}</div></> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}
-    </Group>
-  );
-}
-const latest = (n: object) => Object.values(n).map((v) => (v as { published_at?: string } | null)?.published_at).filter((x): x is string => Boolean(x)).sort().at(-1);
-
-/** What is running, and what ran just before: never an empty block. */
-function Latest({ ws, now }: { ws: Workspace; now: number } & Partial<Head>) {
-  const open = useOpen(), running = ws.runs.filter((r) => r.status === 'running'), list = [...running, ...ws.runs.filter((r) => r.status !== 'running').slice(0, Math.max(0, 5 - running.length))];
-  const said = (r: Run) => (r.status === 'running' ? `${took(now - Date.parse(r.started))} so far${usual(ws.runs, r)}` : `${{ completed: 'Done', failed: 'Failed', partial: 'Stopped' }[r.status]} ${when(r.ended || r.started, now).replace(/^Yesterday/, 'yesterday')}`);
-  return (
-    <Block title={running.length ? 'Working now' : 'Last runs'} end={<Link href="/workings">All workings</Link>}>
-      {list.length ? <ul className="lines">{list.map((r) => (
-        <li key={r.id}><button type="button" className="row-link" onClick={() => open({ run: r.id })}><State of={r.status} bare /><span><strong>{plainName(r.workflow)}</strong><small className="quiet">{said(r)}</small></span></button></li>
-      ))}</ul> : <p className="quiet">Nothing has run yet.</p>}
-    </Block>
-  );
-}
-/** ", usually 4 min": the middle of its finished runs in the list. */
-function usual(runs: Run[], of: Run) {
-  const minutes = runs.filter((r) => r.workflow === of.workflow && r.status === 'completed' && r.minutes).map((r) => r.minutes!).sort((a, b) => a - b);
-  return minutes.length ? `, usually ${minutes[Math.floor(minutes.length / 2)]} min` : '';
-}
-function Coming({ marks, now }: { marks: Mark[]; now: number } & Partial<Head>) {
-  const open = useOpen(), next = marks.filter((m) => m.state === 'next');
-  return (
-    <Block title="Coming up" end={<Link href="/schedule">Whole schedule</Link>}>
-      {next.length ? <ul className="lines">{next.slice(0, 5).map((m) => (
-        <li key={m.key}><button type="button" className="row-link" onClick={() => open({ working: m.slot!.cmd })}><time>{clock(m.at)}</time><span><strong>{plainName(m.name)}</strong><small className="quiet">{until(m.at, now)}</small></span></button></li>
-      ))}</ul> : <p className="quiet">Nothing more is planned today.</p>}
+    <Block title="Portals" sub={each.length ? 'Units sold, orders stuck on their way, and money to claim' : undefined}>
+      {each.length ? <Table label="Portals"><thead><tr><th>Portal</th><th className="n">{last ? `Sold on ${day(last)}` : 'Sold'}</th><th className="n">Stuck</th><th className="n">To claim</th></tr></thead>
+        <tbody>{each.map(({ a, n: own }) => <tr key={a.id}><td><Link href={`/${a.id}`} className="portal-link"><Tile of={a.portal!} />{a.label}</Link></td>{of(own, a.portal)}</tr>)}
+          <tr className="sum"><td>Total</td>{of(n)}</tr></tbody></Table> : <p className="quiet">No numbers yet. They appear after the first runs.</p>}
     </Block>
   );
 }

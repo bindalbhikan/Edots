@@ -1,7 +1,7 @@
 // How every page is laid out: white blocks on the ground, side by side in rows. The blocks of a row are equally high and
 // their first lines stand at the same height; one that is alone takes the whole width, so no row has a hole. Every table
 // in them is the same table: its lines run from edge to edge, its numbers stand under each other.
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
 import { Children, createContext, useContext, useId, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Link } from 'wouter';
@@ -32,8 +32,16 @@ export function Row({ children, slim }: { children: ReactNode; slim?: boolean })
 export const Stack = ({ children }: { w?: Wide; children: ReactNode }) => <div className="stacked">{children}</div>;
 
 export interface Head { title: ReactNode; sub?: ReactNode; end?: ReactNode; w?: Wide }
-export function Block({ title, sub, end, children, className = '' }: Head & { children?: ReactNode; className?: string }) {
+/** `fold`: only its first line, until it is pressed: for what is not needed every day. 'open' starts unfolded. */
+type Fold = boolean | 'open';
+export function Block({ title, sub, end, children, className = '', fold }: Head & { children?: ReactNode; className?: string; fold?: Fold }) {
   const id = useId(), Title = `h${useContext(Level)}` as 'h2' | 'h3';
+  if (fold) return (
+    <details className={`block fold ${className}`} aria-labelledby={id} open={fold === 'open'}>
+      <summary><div><Title id={id}>{title}</Title>{sub ? <p className="quiet">{tied(sub)}</p> : null}</div><ChevronDown size={20} aria-hidden /></summary>
+      <div className="block-body">{end}{children}</div>
+    </details>
+  );
   return (
     <section className={`block ${className}`} aria-labelledby={id}>
       <header className="block-head"><div><Title id={id}>{title}</Title>{sub ? <p className="quiet">{tied(sub)}</p> : null}</div>{end}</header>
@@ -43,8 +51,14 @@ export function Block({ title, sub, end, children, className = '' }: Head & { ch
 }
 
 /** Rows that belong together, where a page has two sources: each says when it was read. */
-export function Group({ title, sub, end, children }: { title: string; sub?: ReactNode; end?: ReactNode; children: ReactNode }) {
+export function Group({ title, sub, end, children, fold }: { title: string; sub?: ReactNode; end?: ReactNode; children: ReactNode; fold?: Fold }) {
   const id = useId();
+  if (fold) return (
+    <details className="group fold" aria-labelledby={id} open={fold === 'open'}>
+      <summary className="block"><div><h2 id={id}>{title}</h2>{sub ? <p className="quiet">{sub}</p> : null}</div><ChevronDown size={20} aria-hidden /></summary>
+      {end}<Level value={3}>{children}</Level>
+    </details>
+  );
   return <section className="group" aria-labelledby={id}><header><div><h2 id={id}>{title}</h2>{sub ? <p className="quiet">{sub}</p> : null}</div>{end}</header><Level value={3}>{children}</Level></section>;
 }
 

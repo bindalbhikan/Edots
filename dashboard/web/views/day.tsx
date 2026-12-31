@@ -1,24 +1,21 @@
-// The parts of Today that read the numbers: the morning brief, the day so far, what is worth a look and, below the portals,
-// the channels and the stock that runs out. A part whose working has brought nothing yet is not there; only The day so far
+// The parts of Today that read the numbers: the morning brief, the day so far and what is worth a look. A part whose working has brought nothing yet is not there; only The day so far
 // always is, with its Refresh: from midnight to the first run of the morning it says that today's orders are not read yet.
 import { ArrowDownRight, ArrowUpRight, Eye, RefreshCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { Link } from 'wouter';
-import { BarCell } from '../charts/charts.tsx';
 import { can, useDayRefresh, useMe, useNumbers } from '../lib/data.ts';
-import { clock, day, dayStart, list, num, percent, plural, rate, share, tied, toTime, when } from '../lib/format.ts';
+import { clock, day, dayStart, num, percent, plural, rate, share, tied, toTime } from '../lib/format.ts';
 import { insights } from '../lib/insights.ts';
 import { calm } from '../lib/names.ts';
 import { inWords } from '../lib/portals.ts';
 import type { PortalId } from '../lib/portals.ts';
 import type { Mark } from '../lib/schedule.ts';
-import type { Brief, Day, Numbers, Stock } from '../lib/types.ts';
+import type { Brief, Day, Numbers } from '../lib/types.ts';
 import { Block, Facts, Row, Table, useMore } from '../ui/blocks.tsx';
 import type { Head } from '../ui/blocks.tsx';
 import { Button, useDo, useOver } from '../ui/kit.tsx';
 import { Rich } from '../ui/rich.tsx';
 import { Change } from './numbers/parts.tsx';
-import { Channels } from './numbers/sale.tsx';
 
 const isToday = (at: string | undefined, now: number) => { const t = toTime(at); return t !== null && dayStart(t) === dayStart(now); };
 
@@ -36,12 +33,6 @@ export function DayInNumbers({ now, marks }: { now: number; marks: Mark[] }) {
       <Row><SoFar key="day" w={6} d={today} at={n.day?.at || ''} next={nextRead(marks)} /><Worth key="worth" w={6} n={n} /></Row>
     </>
   );
-}
-
-/** Every channel of the month beside the stock that runs out: both are about all portals. */
-export function SaleAndStock({ now }: { now: number }) {
-  const n = useNumbers().data, stock = n?.stock?.styles.length ? n.stock : null, sale = n?.sale?.days?.length ? n.sale : null;
-  return sale || stock ? <Row>{sale ? <Channels key="sale" w={stock ? 7 : 12} sale={sale} end={<Link href="/sale">Sale</Link>} /> : null}{stock ? <RunsOut key="stock" w={sale ? 5 : 12} s={stock} now={now} /> : null}</Row> : null;
 }
 
 /** The same two blocks for one portal: its day so far and what stands out on it. `n` is that portal's share (`numbersOf`). */
@@ -105,25 +96,13 @@ function Sold({ d, id }: { d: Day; id?: PortalId }) {
 
 const MARK = { bad: <ArrowDownRight size={20} aria-label="Needs work" className="bad" />, look: <Eye size={20} aria-label="Worth a look" />, good: <ArrowUpRight size={20} aria-label="Good" className="good" /> };
 function Worth({ n, id }: { n: Numbers; id?: PortalId } & Partial<Head>) {
-  const all = insights(n, id), [shown, more] = useMore(all, 8);
+  const all = insights(n, id), [shown, more] = useMore(all, 4);
   return (
     <Block title="Worth a look" sub={id ? `What stands out in the numbers of ${inWords(id)}` : 'What stands out in your numbers'}>
       {all.length ? <ul className="lines">{shown.map((i) => {
         const inside = <>{MARK[i.tone]}<span className="stack"><strong>{i.title}</strong><small className="quiet">{i.detail}</small></span></>;
         return <li key={i.key}>{i.to ? <Link href={i.to} className="row-link">{inside}</Link> : <div className="row-link">{inside}</div>}</li>;
       })}</ul> : <p className="quiet">Nothing stands out right now.</p>}{more}
-    </Block>
-  );
-}
-
-export function RunsOut({ s, now }: { s: Stock; now: number } & Partial<Head>) {
-  const [shown, more] = useMore(s.styles, 7), max = Math.max(1, ...s.styles.map((x) => x.per_day));
-  return (
-    <Block title="Running out of stock" sub={`${plural(s.out, 'size')} gone, ${num(s.low)} with ${plural(s.cover, 'day')} or less. ${when(s.published_at || s.date, now)}`}>
-      <Table bars label="Running out of stock"><thead><tr><th>Style</th><th className="barcell"><span className="sr">Compared</span></th><th className="n">Sells a day</th></tr></thead>
-        <tbody>{shown.map((x) => { const gone = x.sizes.filter((z) => !z.stock).map((z) => z.size), low = x.sizes.filter((z) => z.stock).map((z) => `${z.size} (${num(z.stock)})`);
-          return <tr key={x.style}><td><span className="stack">{x.style}<small className="faint">{[gone.length ? `${list(gone)} gone` : '', low.length ? `${list(low)} left` : ''].filter(Boolean).join(', ')}</small></span></td><BarCell value={x.per_day} max={max} /><td className="n">{x.per_day.toFixed(1)}</td></tr>; })}</tbody></Table>{more}
-      {s.styles_count > s.styles.length ? <p className="under">The first {num(s.styles.length)} of {num(s.styles_count)} styles. All of them are in the Telegram message.</p> : null}
     </Block>
   );
 }

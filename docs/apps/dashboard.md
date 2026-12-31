@@ -24,16 +24,25 @@ filled in, so the page answered "Dashboard sign-in is not set up yet" to everyon
 
 ## The pages
 
+**No clutter** (owner, 31 Dec 2026: "a good SaaS product, no clutter, keep only what is needed"). Nothing was taken out; a page
+shows first what is needed every day, and the rest is one press away. Keep it so when something is added:
+
+- **Menu**: one place for each thing. Flex and Cocoblu show once Amazon is open (`under`); Workings, Schedule and Changes are one place
+  with tabs (`WORK`, `views/work-tabs.tsx`); Settings is the wheel beside the name.
+- **A portal has at most six tabs**: Overview, Sale, Orders, Returns, Money, Workings. Parts about the same thing stand under one of
+  them in a second line (`TAB_OF`, `tabsOf` in `web/lib/pages.ts`). Every part keeps its own address.
+- **Today** has only what needs you, the brief, the day so far, what stands out, and one line for each portal. Every other figure is on its own page.
+- A list starts short (`useMore`), and what is not read every day is folded (`fold` of `Block` and `Group`). A failed run or a login
+  that ended is never only inside a fold: its count stands on the fold's own line, or under Needs you.
+
 **Portal by portal** (owner, 25 Dec 2026: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what").
-The menu has three groups, and every page says in one line what it is for:
+The menu has these groups under Today and Workings, and every page says in one line what it is for:
 
 - **Portals**: Myntra, Flipkart, AJIO, Meesho, Amazon with Flex and Cocoblu under it, Nykaa, Snapdeal (owner, 25 Dec 2026: "each portal
   apart, Flex and Cocoblu under Amazon"), and Other portals for Slikk and any channel without a place of its own. All of one portal is in its own place, on tabs with the same names and in the
-  same order everywhere (Overview, Sale, Orders, Returns, Not received, SPF claims, Payments, Penalties, Whole year, Workings ...; a
-  portal has only the tabs it needs). Nothing of another portal is ever on them.
+  same order everywhere; a portal has only the parts it needs. Nothing of another portal is ever on them.
 - **All portals together**: Sale, Stuck orders, Returns, Money (To claim, Bank match, GST, Penalties), Stock (Running out, What to make).
   To compare the portals, or what belongs to none of them.
-- **eDots**: Workings, Schedule, Changes, Settings.
 
 What the smaller portals can show follows from what is read of them. Only Myntra, Flipkart and AJIO have reports of their own here
 (`hasReports` in `web/lib/portals.ts`); the others are known from OMSGuru, the couriers and the Tally bank file:
@@ -49,13 +58,13 @@ What the smaller portals can show follows from what is read of them. Only Myntra
 to the eye; the page rounds the corners. The marks are from the portals' own app icons, Amazon's from Simple Icons. Flex and Cocoblu carry
 Amazon's mark on Amazon's orange and its dark blue (no logo of Cocoblu's own was found). A new one: `python scripts/dashboard/portal_logo.py <mark.png> "#rrggbb" <portal id>`.
 
-On a phone the bar has Today, Myntra, Flipkart, AJIO and **Menu**: every page with what it is for. The bar of tabs is always in
+On a phone the bar has Today, Myntra, Flipkart, AJIO and **Menu**, the whole menu. The bar of tabs is always in
 capitals (owner, 24 Dec 2026). Menu, tabs, their words and their one line: `web/lib/pages.ts`, nowhere else.
 
 | Page | What it is for |
 |---|---|
-| **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start and has not run since (a run that was run again keeps its planned time), a login that ended), and one conversation with eDots, typed or spoken. Its close button gives the page the whole width; the device remembers that, and Ask eDots or `Ctrl K` brings it back. Then the numbers of the day (`views/day.tsx`): the morning brief, **The day so far** (sale up to now against last week's same hours, orders due and late; **Refresh** reads them anew in about 3 minutes, `docs/bots/sla.md`; the block and its button are always there: from midnight to the day's first run it says that today's orders are not read yet and when they come, never yesterday's figures), **Worth a look** (what stands out, by the rules in `lib/insights.ts`; a rule without its figures says nothing), the headline numbers of all portals together and then of each portal, the channels' month against the last one, and the styles running out of stock |
-| **A portal** | Its **Overview** has a card for each part: what it is for, its main figure, a mark when its last run failed; then the portal's logins, its day so far and what stands out on it. Its tabs show what each working brought for this portal: sale, stuck orders (`order-recon`) with how late they leave, packing videos (Myntra), pickups (AJIO), returns, returns not received, SPF claims, payments (what it still owes, the claims still in time with their last date (`claims-due`, daily) and those too late, a payout missing from its reports, the orders and the claim file, the fees it charged against the calculator's rates, what it paid and its payouts in the bank), ads, penalties and ratings, the whole year by month with its workbooks (`orders-master`), and its own workings |
+| **Today** | the day so far as dots on a clock (done, failed, running, still to come), what **needs you** (approvals, changes ready to go live, a working that failed or did not start and has not run since (a run that was run again keeps its planned time), a login that ended), and one conversation with eDots, typed or spoken. Its close button gives the page the whole width; the device remembers that, and Ask eDots or `Ctrl K` brings it back. Then the numbers of the day (`views/day.tsx`): the morning brief, **The day so far** (sale up to now against last week's same hours, orders due and late; **Refresh** reads them anew in about 3 minutes, `docs/bots/sla.md`; the block and its button are always there: from midnight to the day's first run it says that today's orders are not read yet and when they come, never yesterday's figures), **Worth a look** (what stands out, by the rules in `lib/insights.ts`; a rule without its figures says nothing), and one line for each portal: sold on the last known day, stuck orders, money to claim |
+| **A portal** | Its **Overview** has a card for each part: its main figure (what it is for is the card's hint and stands on the part's own page), a mark when its last run failed; then the portal's logins, its day so far and what stands out on it. Its tabs show what each working brought for this portal: sale, stuck orders (`order-recon`) with how late they leave, packing videos (Myntra), pickups (AJIO), returns, returns not received, SPF claims, payments (what it still owes, the claims still in time with their last date (`claims-due`, daily) and those too late, a payout missing from its reports, the orders and the claim file, the fees it charged against the calculator's rates, what it paid and its payouts in the bank), ads, penalties and ratings, the whole year by month with its workbooks (`orders-master`), and its own workings |
 | **All portals together** | the same numbers side by side, and what has no portal: the bank match (each payout against the Tally bank file, `bank-match`), GST (taxable value, GST, TCS and TDS a portal, the files still missing), stock and the reorder list |
 | **Workings** | every working with its last run; Run opens its settings (dates, accounts, dry run), its start times and last runs. A run shows its steps live, why it failed, and Stop / Run again / Ask for a fix |
 | **Schedule** | every automatic start, India time: pause, resume, move to another of the worker's trigger times |

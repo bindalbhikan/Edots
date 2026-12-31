@@ -18,7 +18,7 @@ const seesWorkings = (s: Session) => can(s.user, 'workflows.read') || can(s.user
 
 /** The tabs a portal can have, in the same order and with the same names on each of them. */
 const TABS: Record<string, (name: string, id: PortalId) => Omit<Part, 'id'>> = {
-  overview: (p) => ({ label: 'Overview', about: `Everything about ${p}: what each part is for, and how it stands now.`, bots: [], words: 'overview start' }),
+  overview: (p) => ({ label: 'Overview', about: `How ${p} stands now, part by part.`, bots: [], words: 'overview start' }),
   sale: (p, id) => ({ label: 'Sale', about: `How many units ${p} sold, day by day, against the month before.${id === 'amazon' ? ' Flex and FBA are counted in it.' : ''}`, bots: ['sale'], words: 'daily sale units sold gross channels today month' }),
   orders: (p) => ({ label: 'Orders', about: `Orders of ${p} that are stuck on their way, and what to do about each.`, bots: ['order_recon'], words: 'orders order reconciliation stuck pickup delivery courier late' }),
   videos: () => ({ label: 'Packing videos', about: 'Parcels that left without a packing video (VMS). Without one, a wrong return is hard to dispute.', bots: ['vms'], words: 'vms packing videos erp packers awb' }),
@@ -65,24 +65,42 @@ export const TOGETHER: Area[] = [
     { id: 'reorder', label: 'What to make', about: 'Which styles to make again, how many pieces, in which size.', bots: ['reorder'], words: 'reorder make production pieces sizes stock' }] },
 ];
 export const AREAS = [...PORTALS, ...TOGETHER];
+/** The bar of a portal has few tabs: parts about the same thing stand under one of them, in a second line. */
+const TAB_OF: Record<string, string> = { orders: 'Orders', videos: 'Orders', pickups: 'Orders', returns: 'Returns', 'not-received': 'Returns', claims: 'Returns', payments: 'Money', ads: 'Money', penalties: 'Money', year: 'Money' };
+export function tabsOf(area: Area, parts: Part[]): { label: string; parts: Part[] }[] {
+  const tabs: { label: string; parts: Part[] }[] = [];
+  for (const p of parts) {
+    const label = (area.portal && TAB_OF[p.id]) || p.label, last = tabs.at(-1);
+    if (last?.label === label) last.parts.push(p); else tabs.push({ label, parts: [p] });
+  }
+  return tabs.map((t) => (t.parts.length > 1 ? t : { ...t, label: t.parts[0].label }));      // alone, a part goes by its own name
+}
 export const pathOf = (area: Area, part: Part) => (part === area.parts[0] ? `/${area.id}` : `/${area.id}/${part.id}`);
 export const partsOf = (area: Area, session: Session | null | undefined) => area.parts.filter((p) => !p.may || Boolean(session && p.may(session)));
 
-/** A place in the menu. `under`: it belongs to the place above it. `quick`: in the bar at the bottom of a phone. */
-export interface Place { to: string; label: string; under?: boolean; about: string; words: string; icon?: typeof House; portal?: PortalId; quick?: boolean; may: (s: Session) => boolean }
-const placeOf = (a: Area): Place => ({ to: `/${a.id}`, label: a.id === 'flex' ? 'Flex' : a.label, under: Boolean(a.portal && UNDER[a.portal]), about: a.about, words: a.parts[0].words, icon: a.icon, portal: a.portal, quick: Boolean(a.portal && hasReports(a.portal)), may: seesNumbers });
+/** A place in the menu. `under`: the address of the place it belongs to, which shows it once it is open. `tabs`: the pages that
+    share this place. `quick`: in the bar at the bottom of a phone. */
+export interface Place { to: string; label: string; under?: string; tabs?: Place[]; about: string; words: string; icon?: typeof House; portal?: PortalId; quick?: boolean; may: (s: Session) => boolean }
+const placeOf = (a: Area): Place => ({ to: `/${a.id}`, label: a.id === 'flex' ? 'Flex' : a.label, under: a.portal && UNDER[a.portal] ? `/${UNDER[a.portal]}` : undefined, about: a.about, words: a.parts[0].words, icon: a.icon, portal: a.portal, quick: Boolean(a.portal && hasReports(a.portal)), may: seesNumbers });
+/** What eDots does by itself: three pages, one place in the menu. */
+const WORK: Place[] = [
+  { to: '/workings', label: 'Workings', about: 'Everything eDots does by itself: when it ran last, and a button to start it.', icon: ListChecks, words: 'workings bots runs', may: seesWorkings },
+  { to: '/schedule', label: 'Schedule', about: 'When each working starts by itself. Pause one, or move it to another time.', icon: CalendarClock, words: 'schedule times timing pause', may: (s) => can(s.user, 'schedule.read') },
+  { to: '/changes', label: 'Changes', about: 'Say what should be different in eDots, and make it live when it is built.', icon: WandSparkles, words: 'changes code fixes', may: (s) => can(s.user, 'agent.tools.read') },
+];
+export const workFor = (session: Session) => WORK.filter((p) => p.may(session));
 export const MENU: { title: string; places: Place[] }[] = [
-  { title: '', places: [{ to: '/', label: 'Today', about: 'The day so far, what needs you, and what stands out.', icon: House, words: 'today home brief', quick: true, may: (s) => can(s.user, 'app.access') }] },
+  { title: '', places: [{ to: '/', label: 'Today', about: 'The day so far, what needs you, and what stands out.', icon: House, words: 'today home brief', quick: true, may: (s) => can(s.user, 'app.access') }, ...WORK] },
   { title: 'Portals', places: PORTALS.map(placeOf) },
   { title: 'All portals together', places: TOGETHER.map(placeOf) },
   { title: 'eDots', places: [
-    { to: '/workings', label: 'Workings', about: 'Everything eDots does by itself: when it ran last, and a button to start it.', icon: ListChecks, words: 'workings bots runs', may: seesWorkings },
-    { to: '/schedule', label: 'Schedule', about: 'When each working starts by itself. Pause one, or move it to another time.', icon: CalendarClock, words: 'schedule times timing pause', may: (s) => can(s.user, 'schedule.read') },
-    { to: '/changes', label: 'Changes', about: 'Say what should be different in eDots, and make it live when it is built.', icon: WandSparkles, words: 'changes code fixes', may: (s) => can(s.user, 'agent.tools.read') },
     { to: '/settings', label: 'Settings', about: 'Your look and password, portal logins, keys, phones and people.', icon: Cog, words: 'settings password dark light sign out', may: (s) => can(s.user, 'app.access') },
   ] },
 ];
-export const menuFor = (session: Session) => MENU.map((g) => ({ ...g, places: g.places.filter((p) => p.may(session)) })).filter((g) => g.places.length);
+export function menuFor(session: Session) {
+  const [first, ...more] = workFor(session);
+  return MENU.map((g) => ({ ...g, places: g.places.filter((p) => p.may(session) && !more.includes(p)).map((p) => (p === first ? { ...p, tabs: [first, ...more] } : p)) })).filter((g) => g.places.length);
+}
 /** The first page of someone who may not see Today: a Telegram link opens the numbers of all portals. */
 export const homeOf = (session: Session) => (session.link ? '/sale' : '/');
 
@@ -109,7 +127,7 @@ export const settingsFor = (me?: User) => SETTINGS.filter((p) => (!p.permission 
 /** "Myntra payments", "Bank match": a tab's name where it stands alone. */
 export const nameOf = (area: Area, part: Part) => (!area.portal ? (part.label === 'Sale' ? 'Sale of all portals' : part.label === 'Penalties' ? 'Penalties of all portals' : part.id === 'claim' ? 'Money to claim' : part.label)
   : part === area.parts[0] ? area.label : `${area.label} ${/^[A-Z][a-z]/.test(part.label) ? part.label[0].toLowerCase() + part.label.slice(1) : part.label}`);
-export const pagesFor = (session: Session): Page[] => menuFor(session).flatMap((g) => g.places).flatMap((p) => {
+export const pagesFor = (session: Session): Page[] => menuFor(session).flatMap((g) => g.places).flatMap((p) => p.tabs || [p]).flatMap((p) => {
   const area = AREAS.find((a) => `/${a.id}` === p.to);
   if (area) return partsOf(area, session).map((t) => ({ to: pathOf(area, t), label: nameOf(area, t), words: `${area.portal || ''} ${t.words}` }));
   return p.to === '/settings' ? [{ to: p.to, label: p.label, words: p.words }, ...settingsFor(session.user).slice(1).map((s) => ({ to: `/settings/${s.id}`, label: s.label, words: `settings ${s.words}` }))]

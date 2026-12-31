@@ -7,7 +7,7 @@ import { Link, Redirect } from 'wouter';
 import { useNumbers, useSession } from '../../lib/data.ts';
 import { when } from '../../lib/format.ts';
 import { sentenceCase } from '../../lib/names.ts';
-import { PORTALS, partsOf, pathOf } from '../../lib/pages.ts';
+import { PORTALS, partsOf, pathOf, tabsOf } from '../../lib/pages.ts';
 import type { Area, Part } from '../../lib/pages.ts';
 import { PORTAL_NAMES, UNDER, feesOf, hasReports, inWords, mastersOf, numbersOf, reconsOf } from '../../lib/portals.ts';
 import type { PortalId } from '../../lib/portals.ts';
@@ -81,13 +81,15 @@ export function AreaPage({ area, part }: { area: Area; part?: string }) {
   const parts = partsOf(area, session), here = part ? parts.find((p) => p.id === part) : parts[0];
   if (!here || (part && here === parts[0])) return <Redirect to={`/${area.id}`} replace />;
   const v = here.id === 'overview' || here.id === 'workings' ? undefined : id ? OF_PORTAL[here.id](id) : TOGETHER[`${area.id}/${here.id}`];
+  const tabs = tabsOf(area, parts), tab = tabs.find((t) => t.parts.includes(here))!, failed = (of: Part[]) => (of.some((p) => stopped(n, p).length) ? <CircleAlert aria-label="Its last run failed" /> : null);
   return (
     <div className="page">
       <header className="page-head area-head">
         <div className="area-name">{id ? <Tile of={id} big /> : null}<div><h1>{area.label}</h1><p className="quiet">{here.about}</p></div></div>
         {n && v?.at ? <Fresh at={v.at(n)} monthly={v.monthly} /> : null}
       </header>
-      {parts.length > 1 ? <Strip className="tabs" label={`Parts of ${area.label}`} at={`${area.id}/${here.id}`}>{parts.map((p) => <Link key={p.id} href={pathOf(area, p)} aria-current={p === here ? 'page' : undefined}>{p.label}{stopped(n, p).length ? <CircleAlert aria-label="Its last run failed" /> : null}</Link>)}</Strip> : null}
+      {tabs.length > 1 ? <Strip className="tabs" label={`Parts of ${area.label}`} at={`${area.id}/${tab.label}`}>{tabs.map((t) => <Link key={t.label} href={pathOf(area, t.parts[0])} aria-current={t === tab ? 'page' : undefined}>{t.label}{failed(t.parts)}</Link>)}</Strip> : null}
+      {tab.parts.length > 1 ? <Strip className="subtabs" label={`${tab.label} of ${area.label}`} at={here.id}>{tab.parts.map((p) => <Link key={p.id} href={pathOf(area, p)} aria-current={p === here ? 'page' : undefined}>{p.label}{failed([p])}</Link>)}</Strip> : null}
       {here.id === 'workings' ? <WorkingsOf portal={area.label} /> : !n ? <Pending query={numbers} what="the numbers" /> : !v ? <Overview area={area} parts={parts} n={n} under={PORTALS.filter((a) => UNDER[a.portal!] === id).map((a) => ({ area: a, n: numbersOf(all!, a.portal!) }))} missing={(p) => missing(all!, OF_PORTAL[p.id](id!), id)} />
         : <Shown key={`${area.id}/${here.id}`} n={n} part={here} v={v} none={missing(all!, v, id)} />}
     </div>

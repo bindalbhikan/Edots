@@ -1,9 +1,9 @@
-import { LogOut, Menu as MenuIcon, MessageCircle } from 'lucide-react';
+import { LogOut, Menu as MenuIcon, MessageCircle, Settings as Cog } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wouter';
 import { can, client, mayConnect, useNumbers, useSession, useWorkspace } from './lib/data.ts';
 import { dockChat, useOpen } from './lib/open.ts';
-import { AREAS, MOVED, homeOf, menuFor, nameOf, settingsFor } from './lib/pages.ts';
+import { AREAS, MOVED, homeOf, menuFor, nameOf } from './lib/pages.ts';
 import type { Place } from './lib/pages.ts';
 import { followLook, inApp, usePhone } from './lib/phone.ts';
 import type { Session, User } from './lib/types.ts';
@@ -42,8 +42,9 @@ function Door() {
 function Shell({ session }: { session: Session }) {
   const [path] = useLocation(), open = useOpen(), [params] = useSearchParams(), chat = can(session.user, 'agent.chat');
   const menu = menuFor(session), places = menu.flatMap((g) => g.places), here = (to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
+  const inside = (p: Place) => (p.tabs || [p]).some((t) => here(t.to)), openIn = places.find((p) => p.under && here(p.to))?.under;
   const area = AREAS.find((a) => here(`/${a.id}`)), part = area?.parts.find((p) => path === `/${area.id}/${p.id}`) || area?.parts[0];
-  useTitle(area && part ? nameOf(area, part) : places.find((p) => here(p.to))?.label);
+  useTitle(area && part ? nameOf(area, part) : places.flatMap((p) => p.tabs || [p]).find((p) => here(p.to))?.label);
   useFreshPage();
   const first = useRef(true);
   // a new page starts at its top, and a screen reader goes on from there
@@ -71,7 +72,7 @@ function Shell({ session }: { session: Session }) {
   }, [chat, talk]);
   // the menu can be longer than the screen: the open page's place is always in sight
   useEffect(() => { document.querySelector('.rail-places [aria-current]')?.scrollIntoView?.({ block: 'nearest' }); }, [path]);
-  const item = (p: Place) => <Link key={p.to} href={p.to} title={p.about} className={p.under ? 'inner' : undefined} aria-current={here(p.to) ? 'page' : undefined}><Sign of={p} /><span>{p.label}</span></Link>;
+  const item = (p: Place) => <Link key={p.to} href={p.to} title={p.about} className={p.under ? 'inner' : undefined} aria-current={inside(p) ? 'page' : undefined}><Sign of={p} /><span>{p.label}</span></Link>;
   // a phone's bar has room for four and the menu: the portals first, then whatever this person may see
   const bar = [...places.filter((p) => p.quick), ...places.filter((p) => !p.quick)].slice(0, 4);
   return (
@@ -79,10 +80,10 @@ function Shell({ session }: { session: Session }) {
       <a className="skip" href="#main">Skip to the page</a>
       <nav className="rail" aria-label="Pages">
         <Link href={homeOf(session)} className="mark"><img src="/favicon.svg" alt="" width={28} height={28} />eDots</Link>
-        <div className="rail-places">{menu.map((g) => <div key={g.title} role="group" aria-label={g.title || undefined}>{g.title ? <h2>{g.title}</h2> : null}{g.places.map(item)}</div>)}</div>
+        <div className="rail-places">{menu.filter((g) => g.places.some((p) => p.to !== '/settings')).map((g) => <div key={g.title} role="group" aria-label={g.title || undefined}>{g.title ? <h2>{g.title}</h2> : null}{g.places.filter((p) => p.to !== '/settings' && (!p.under || p.under === openIn || here(p.under))).map(item)}</div>)}</div>
         <div className="rail-end">
           {chat ? <Button icon={<MessageCircle size={18} />} onClick={talk}>Ask eDots <kbd>Ctrl K</kbd></Button> : null}
-          {session.user ? <div className="who"><p><strong>{session.user.name}</strong><span className="faint">{session.user.roleName}</span></p><IconButton label="Sign out" onClick={signOut}><LogOut size={20} /></IconButton></div> : <Link href="/sign-in" className="btn btn-line">Sign in</Link>}
+          {session.user ? <div className="who"><p><strong>{session.user.name}</strong><span className="faint">{session.user.roleName}</span></p><Link href="/settings" title="Settings" className="btn btn-icon" aria-current={here('/settings') ? 'page' : undefined}><Cog size={20} aria-hidden /><span className="sr">Settings</span></Link><IconButton label="Sign out" onClick={signOut}><LogOut size={20} /></IconButton></div> : <Link href="/sign-in" className="btn btn-line">Sign in</Link>}
         </div>
       </nav>
       <main id="main" tabIndex={-1}>
@@ -106,7 +107,7 @@ function Shell({ session }: { session: Session }) {
       </main>
       <nav className="bar" aria-label="Pages">
         {bar.map(item)}
-        <Link href="/more" aria-current={bar.some((p) => here(p.to)) ? undefined : 'page'}><MenuIcon size={20} aria-hidden /><span>Menu</span></Link>
+        <Link href="/more" aria-current={bar.some(inside) ? undefined : 'page'}><MenuIcon size={20} aria-hidden /><span>Menu</span></Link>
       </nav>
       {params.get('run') ? <RunSheet key={params.get('run')} id={params.get('run')!} close={() => open()} />
         : params.get('working') ? <WorkingSheet key={params.get('working')} action={params.get('working')!} close={() => open()} />
@@ -119,12 +120,11 @@ function Shell({ session }: { session: Session }) {
 /** What a place looks like in the menu: a portal's logo, else an icon. */
 const Sign = ({ of: { portal, icon: Icon } }: { of: Place }) => (portal ? <Tile of={portal} /> : Icon ? <Icon size={20} aria-hidden /> : null);
 
-/** On a phone: the whole menu, and what each page is for. */
+/** On a phone: the whole menu. */
 const Menu = ({ menu, me }: { menu: ReturnType<typeof menuFor>; me?: User }) => (
   <div className="page menu">
-    <PageHead title="Menu" sub="Every page, and what it is for" />
-    {menu.map((g) => <Block key={g.title} title={g.title || 'Start'}><ul className="lines">{g.places.filter((p) => p.to !== '/settings').map((p) => <li key={p.to}><Link href={p.to} className={p.under ? 'row-link inner' : 'row-link'}><Sign of={p} /><span className="stack"><strong>{p.label}</strong><small className="quiet">{p.about}</small></span></Link></li>)}</ul></Block>)}
-    {me ? <Block title="Settings"><ul className="lines">{settingsFor(me).map((s) => <li key={s.id}><Link href={`/settings/${s.id}`} className="row-link"><span className="stack"><strong>{s.label}</strong><small className="quiet">{s.about}</small></span></Link></li>)}</ul></Block> : null}
+    <PageHead title="Menu" />
+    {menu.map((g) => <Block key={g.title} title={g.title || 'Start'}><ul className="lines">{g.places.map((p) => <li key={p.to}><Link href={p.to} className={p.under ? 'row-link inner' : 'row-link'}><Sign of={p} /><span><strong>{p.label}</strong></span></Link></li>)}</ul></Block>)}
     {me ? <Block title={me.name} sub={me.roleName} end={<Button look="stop" icon={<LogOut size={18} />} onClick={signOut}>Sign out</Button>} /> : <Block title="Not signed in" sub="A Telegram link shows the numbers only" end={<Link href="/sign-in" className="btn btn-line">Sign in</Link>} />}
   </div>
 );

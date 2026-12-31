@@ -16,7 +16,7 @@
   td > .stack { display: grid; }
   .brief-drops { margin: 1rem 0 0; padding-left: 1.25rem; list-style: disc; }
   .rail-end { flex: none; display: grid; gap: .875rem; padding: .875rem .75rem 0 .25rem; }
-  .who { display: flex; align-items: center; justify-content: space-between; }
+  .who { display: flex; align-items: center; } .who p { flex: 1; min-width: 0; } .rail .who a { flex: none; justify-content: center; padding: 0; }
   .rail-end p { display: grid; padding-inline: .5rem; line-height: 1.35; }
   kbd { font: inherit; font-size: .8125rem; color: var(--ink-3); }
   .bar { display: none; }
@@ -48,6 +48,7 @@
   .stacked { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; } .stacked > .block { flex: 1 0 auto; } .stacked:has(.chart) > .block:not(:has(.chart)) { flex: none; }
   .block, .facts-row { min-width: 0; border-radius: var(--round-big); background: var(--surface); }
   .block { display: flex; flex-direction: column; padding: 1.125rem var(--pad) 1.25rem; }
+  details.block { display: block; } summary.block { flex-direction: row; }
   .block-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem 1.25rem; }
   .block-head > div { min-width: 0; } .block-head > .btn, .block-head > .fresh { flex: none; } .block-head > .btn-text { margin: -.25rem -.5rem -.25rem 0; } .block-head > a { flex: none; display: inline-flex; align-items: center; gap: .25rem; font-size: .9375rem; }
   .block-head h2, .block-head h3 { font-size: 1.0625rem; line-height: 1.4; font-weight: 620; font-stretch: 104%; }
@@ -170,18 +171,14 @@
   .matches li small { grid-column: 2; } .matches li[aria-selected="true"] { background: var(--mint); } .matches svg { color: var(--ink-3); }
   .sheet:has(.thread) .sheet-body { padding: 0; display: block; overflow: hidden; }
 
-  /* ---- portals: each with its own figures on Today, and its parts as cards on its own page */
-  .portals { display: flex; flex-wrap: wrap; gap: var(--gap); } .portals > * { flex: 1 1 min(24rem, 100%); min-width: 0; }
-  .portals .block-head h2, .portals .block-head h3 { display: flex; align-items: center; gap: .625rem; }
-  .figure b { flex: none; font-size: 1.1875rem; font-weight: 630; font-variant-numeric: tabular-nums; } .figure .stack { min-width: 0; flex: 1; }
-  /* the name, what it is for and the figure of the cards in one line stand at the same height */
-  .sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr)); gap: var(--gap); }
-  .sections li, .sections a { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+  /* ---- a portal: its parts as cards on its own page */
+  /* the name and the figure of the cards in one line stand at the same height */
+  .sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--gap); }
+  .sections li, .sections a { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
   .sections a { row-gap: .375rem; padding: 1rem var(--pad) 1.125rem; border-radius: var(--round-big); background: var(--surface); color: inherit; text-decoration: none; }
   .sections a:hover { background: var(--raised); } .sections a:hover h2 { color: var(--brand); }
   .sections h2 { display: flex; align-items: center; gap: .375rem; font-size: 1.0625rem; line-height: 1.4; } .sections h2 > svg:last-child { margin-left: auto; color: var(--ink-3); }
-  .sections p { font-size: .9375rem; line-height: 1.45; }
-  .sections div { display: grid; gap: .125rem; margin-top: .5rem; padding-top: .625rem; border-top: 1px solid var(--line); align-content: start; }
+  .sections div { display: grid; gap: .125rem; align-content: start; }
   .sections strong { font-size: 1.375rem; line-height: 1.25; font-weight: 630; font-stretch: 104%; font-variant-numeric: tabular-nums; } .sections small { line-height: 1.4; }
 
   /* ---- workings, schedule, changes */

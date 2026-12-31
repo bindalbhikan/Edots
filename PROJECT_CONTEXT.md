@@ -1,7 +1,11 @@
 # Project context
 
-Updated: 29 Dec 2026.
+Updated: 31 Dec 2026.
 
+- Dashboard without clutter (31 Dec, owner: "a good SaaS product, keep only what is needed"): 20 places in the menu became 15, a portal's 12 tabs became 6 (the rest one
+  step inside), Today shows only what is needed every day, long parts are folded. No page, figure or address was removed (`docs/apps/dashboard.md`).
+- AJIO delay penalty (Rs 150 a piece, only our own delay), AJIO's SLA of 3 PM and the pending orders reminder 30 minutes before each portal's SLA (`sla-reminder`): live
+  since 31 Dec; the first scheduled reminders are on 1 Jan 2027.
 - Stuck orders (25 Dec, owner: "orders shown as stuck are already in transit"): the list went by OMSGuru's and the portals' old statuses, and most of it was
   unpaid orders. Now the couriers' own scans decide (`order_recon/couriers.py`, `docs/bots/order-recon.md`), the payment step is gone, late but moving
   parcels are counted apart, and what no courier can tell is "not judged". Open: Cocoblu's courier (no tracking we can read); the owner's word on the list.
