@@ -103,7 +103,7 @@ export interface VmsErp {
 export interface Pickup { awb: string; courier: string; ready: string | null; over: boolean }
 export interface AjioTat {
   // on_time / late: packed in time or not; ours: of the not correct ones, those we packed late (else the pickup was late)
-  // correct: in time by AJIO's 12:00 / 12:30; same_day: picked up on the due day, whatever the hour
+  // correct: in time by AJIO's SLA time; same_day: picked up on the due day, whatever the hour
   days: { date: string; orders: number; correct: number; not_correct: number; pending: number; on_time?: number; late?: number; ours?: number; same_day?: number; no_time?: number }[];
   couriers: { courier: string; orders: number; done: number; pend: number; due: number; proc: number }[];
   pickup_pending: Pickup[]; lookup_errors?: number | string; published_at?: string;

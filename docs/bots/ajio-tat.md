@@ -11,7 +11,8 @@
 * **10:10 rule**: orders from yesterday 10:00 to today 10:00 must be processed and picked up today
   (before 10:00: due the order date; from 10:00: the next day).
   Processing is on time when ready (RTS) by the END of the due date; the pickup is due by the
-  courier's pickup time that day (Promise Ship Date). Until 29 Oct 2026 processing was held to the
+  SLA time that day (Promise Ship Date): **3 PM for every courier, for ship dates from 31 Dec 2026** (owner; `SLA_FROM`, `SLA_TIME`), before it 12:00 (Xpressbees,
+  Blue Dart) / 12:30 (Shadowfax, Delhivery). A parcel ready after it is "Next Day Pickup" that day. Until 29 Oct 2026 processing was held to the
   pickup time too, so an order after 10 AM processed the next afternoon read Late.
 * OMSGuru order pages (only orders new or still open) + courier tracking for AWBs whose pickup is
   not confirmed: Process / Pickup status, TAT Result (CORRECT / NOT CORRECT / CHECK / PENDING /
@@ -57,16 +58,16 @@
 * Dashboard (`ajio_tat`): the last 45 order days without cancelled orders, the month by courier, and every parcel that waits.
   Each day counts `correct`, `not_correct`, `pending` and, of the not correct ones, `ours` (packed late by us, the scorecard's
   rule); the rest is the courier's late pickup. What is left up to `orders` was picked up without a known time (`no_time`). `same_day` (25 Dec 2026): picked
-  up on the due day at any hour. AJIO's time is 12:00 / 12:30 and the couriers come after it, so the page shows both.
+  up on the due day at any hour. AJIO's time was 12:00 / 12:30 (3 PM from 31 Dec 2026) and the couriers often come after it, so the page shows both.
 * **Never packed and cancelled** (OMSGuru Return Init / cancelled, no ready to ship, no pickup): Process and Pickup Status are Cancelled (25 Dec 2026); before,
   such an order stayed Not Processed for good.
 * **Delay penalty** (`penalty.py`, owner, 31 Dec 2026; AJIO's mails of 14-17 Dec 2026): from 15 Dec 2026 AJIO charges Rs 150 for a piece not
   picked up on its Promise Ship Date (PSD). **PENALTY RS counts only our own delay (PACKED LATE)**; a piece the courier collected late is no penalty (owner,
   31 Dec 2026) and stands under DISPUTE RS, for when AJIO charges it all the same. PSD = the due day of the 10:10 rule; a piece is late when it was not picked up by the END of that day
-  (not 12:00 / 12:30, which is the TAT Result's stricter rule). Checked against AJIO's mail: PSD 15 Dec = 109 pieces, 24 late, Rs 3,600, the same
+  (not the 3 PM SLA time, which is the TAT Result's stricter rule). Checked against AJIO's mail: PSD 15 Dec = 109 pieces, 24 late, Rs 3,600, the same
   here (one of the 24 has no known pickup time). The report's `Estimated Dispatch Date` / `SLA Status` are days later: not the PSD. Pieces come from AJIO's order
   report (`Order Qty` less cancelled), times and tickets from the master. Each late order says why: COURIER LATE (ready before the pickup time), READY AFTER
-  PICKUP TIME (ready on the ship date, but after 12:00 / 12:30), PACKED LATE (ready after the ship date: ours). A pickup without a known time is counted
+  PICKUP TIME (ready on the ship date, but after the SLA time), PACKED LATE (ready after the ship date: ours). A pickup without a known time is counted
   apart, never as late. Its own Telegram message after the scorecard (last ship date, month from the 15th, what is still to be collected today) and
   `AJIO DELAY PENALTY.xlsx` next to the master: DAYS, and ORDERS (every late order with ready / due / pickup time and ticket ids, to send to AJIO).
   Days older than AJIO's report (about 30 days) stay as they were; without the report nothing is counted, and the message says so.

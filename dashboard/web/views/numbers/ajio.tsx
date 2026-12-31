@@ -18,10 +18,10 @@ export function AjioTatPage({ tat }: { tat: AjioTat }) {
   const days = tat.days.slice(-31), split = days.length > 0 && days.every((d) => d.ours != null), last = days.at(-1), month = last ? tat.days.filter((d) => sameMonth(d.date, last.date)) : [], name = last ? monthName(last.date) : 'This month';
   const add = (k: 'on_time' | 'late' | 'correct' | 'not_correct' | 'same_day') => month.reduce((a, d) => a + (d[k] ?? 0), 0), packed = add('on_time') + add('late');
   // who made it late is known only since the working counts it; until then it is one colour, without a guess
-  // AJIO's time is 12:00 or 12:30 and the couriers come after it: a pickup later that day is told apart from one on a later day
+  // AJIO's time is 3 PM (12:00 or 12:30 before 31 Dec 2026) and the couriers come after it: a pickup later that day is told apart from one on a later day
   const sameDay = days.length > 0 && days.every((d) => d.same_day != null), after = (d: AjioTat['days'][number]) => Math.max(0, Math.min(d.not_correct, (d.same_day ?? 0) - d.correct));
   const lateBy: Series[] = sameDay ? [{ key: 'after', name: 'Later that day', color: 'var(--warn)' }, { key: 'next', name: 'Not on that day', color: 'var(--crit)' }] : split ? [{ key: 'courier', name: 'Courier picked up late', color: 'var(--warn)' }, { key: 'ours', name: 'Packed late by us', color: 'var(--crit)' }] : [{ key: 'not_correct', name: 'Too late, by us or the courier', color: 'var(--crit)' }];
-  const series: Series[] = [{ key: 'correct', name: sameDay ? "By AJIO's 12:00 or 12:30" : 'In time', color: 'var(--good)' }, ...lateBy, { key: 'open', name: 'Not known yet', color: 'var(--rest)' }];
+  const series: Series[] = [{ key: 'correct', name: sameDay ? "By AJIO's SLA time" : 'In time', color: 'var(--good)' }, ...lateBy, { key: 'open', name: 'Not known yet', color: 'var(--rest)' }];
   // picked up, but the courier gave no time: such a parcel is neither in time nor late, and the columns still add up to the orders
   const noTime = (d: AjioTat['days'][number]) => Math.max(0, d.orders - d.correct - d.not_correct - d.pending);
   return (
@@ -29,7 +29,7 @@ export function AjioTatPage({ tat }: { tat: AjioTat }) {
       <Facts label="AJIO pickups in short" of={[
         { label: 'Pickups past their time', value: num(over), note: `${num(waiting.length - over)} more are waiting, still in time` },
         { label: `Packed in time in ${name}`, value: percent(rate(add('on_time'), packed)), note: `${num(add('on_time'))} of ${num(packed)} packed orders` },
-        sameDay ? { label: 'Picked up on the due day', value: percent(rate(add('same_day'), add('correct') + add('not_correct'))), note: `${num(add('same_day'))} of ${num(add('correct') + add('not_correct'))}. By AJIO's 12:00 or 12:30: ${num(add('correct'))}` }
+        sameDay ? { label: 'Picked up on the due day', value: percent(rate(add('same_day'), add('correct') + add('not_correct'))), note: `${num(add('same_day'))} of ${num(add('correct') + add('not_correct'))}. By AJIO's SLA time: ${num(add('correct'))}` }
           : { label: `Packed and picked up in time`, value: percent(rate(add('correct'), add('correct') + add('not_correct'))), note: `${num(add('correct'))} of ${num(add('correct') + add('not_correct'))} orders of ${name}` },
         { label: `Picked up in ${name}`, value: num(sum('done')), note: `Of ${num(sum('orders'))} orders` },
       ]} />

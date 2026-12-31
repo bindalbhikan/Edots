@@ -21,7 +21,6 @@ from .tat_engine import ready_time
 log = logging.getLogger("bindal.ajio_tat")
 
 START, RATE = date(2026, 12, 15), 150
-PICKUP_HOUR = "12:00 / 12:30"
 BOOK = "AJIO DELAY PENALTY.xlsx"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 OURS, AFTER, COURIER = "PACKED LATE", "READY AFTER PICKUP TIME", "COURIER LATE"
@@ -95,7 +94,7 @@ def message(days: pl.DataFrame, x: pl.DataFrame, today: date, missing: int) -> s
         n, late, a, b, c, tick, unknown = (int(part[k].sum()) for k in ("PIECES", "BREACHED", OURS, AFTER, COURIER, "BREACHED WITH TICKET", "PICKUP TIME NOT KNOWN"))
         lines.extend(["", f"<b>{title}</b>", f"{n} pieces · {late} late · {100 * int(part['PICKED ON TIME'].sum()) / n:.1f}% on time", f"<b>Penalty {rs(a)}</b> · packed late by us {a}"])
         if b + c:
-            lines.append(f"No penalty: courier late {c}" + (f" · ready the same day, after {PICKUP_HOUR} {b}" if b else ""))
+            lines.append(f"No penalty: courier late {c}" + (f" · ready the same day, after the SLA time {b}" if b else ""))
             lines.append(f"Dispute if AJIO charges it: {rs(b + c)}")
         if late:
             lines.append(f"With an AJIO ticket {tick} of {late}")

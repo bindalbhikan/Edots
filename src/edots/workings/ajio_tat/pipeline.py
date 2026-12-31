@@ -25,7 +25,7 @@ from ..core.app import run_bot
 from ..core.config import ROOT, csv_list, env, num, output_dir
 from ..portals.omsguru import OmsGuruClient
 from .tat_engine import (NOT_PICKED_COURIER_STATUSES, OPEN_PICKUP, apply_status, apply_tracking, called_back,
-                         dispatch_deadlines, needs_oms_refresh, build_report, merge_master,
+                         dispatch_deadlines, needs_oms_refresh, next_day_after, build_report, merge_master,
                          normalize_master, pickup_times, prepare_tracking, summarize, write_excel)
 from ..core.tables import pclean_id, read_excel_text
 
@@ -851,7 +851,7 @@ def courier_scorecard(df: pl.DataFrame, now: datetime | None = None) -> str:
 def dashboard_data(df: pl.DataFrame) -> dict:
     """Day-wise TAT for the last 45 order days, the month's courier table, and every AWB
     still waiting for pickup. `ours`: the NOT CORRECT ones packed late by us, the rest is the courier's pickup
-    (the same rule as courier_scorecard). `same_day`: picked up on the due day, though most of them after AJIO's 12:00 / 12:30
+    (the same rule as courier_scorecard). `same_day`: picked up on the due day, though most of them after AJIO's SLA time (3 PM, 12:00 / 12:30 before 31 Dec 2026)
     (`correct` holds the pickup to that time); `no_time`: picked up, and the courier gave no time."""
     now = datetime.now()
     today = _today()
@@ -951,7 +951,7 @@ def run(args) -> int:
     log.info("Master loaded: %d orders", old.height)
 
     # 2) OMSGuru, date-wise: open order pages only for orders that are new or still open
-    old_status = apply_status(old, datetime.now()) if old.height else old.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Pickup Status"))
+    old_status = apply_status(old, datetime.now(), next_day_after(datetime.now())) if old.height else old.with_columns(pl.lit(None, dtype=pl.Utf8).alias("Pickup Status"))
     complete = set(old_status.filter(~needs_oms_refresh())["Order ID"].drop_nulls().cast(pl.Utf8).to_list())
     start, end = oms_window(args)
     extra = csv_list_of(args.orders) + open_before(old_status, start)
@@ -977,7 +977,7 @@ def run(args) -> int:
     read: list = []
     merged = ajio_report(erp_labels(merged, start, errors), errors,
                          since=datetime.now() - timedelta(days=num("AJIO_PICKUP_DAYS", 30)), keep=read)
-    df = apply_status(merged, as_of)
+    df = apply_status(merged, as_of, next_day_after(as_of))
     df, tickets = pickup_tickets(df, args, errors)
     if tickets:     # at once: what was posted on the portal must be told even if the master's upload then fails (3 Nov 2026)
         telegram.send_report(tickets, "AJIO_pickup_tickets", dry=args.no_telegram)

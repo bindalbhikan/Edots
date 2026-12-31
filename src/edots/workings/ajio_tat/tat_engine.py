@@ -32,6 +32,8 @@ PSD_FROM = datetime(2026, 7, 29)
 PICKUP_TIME = {"XPRESSBEES": time(12, 0), "BLUEDART": time(12, 0),
                "SHADOWFAX": time(12, 30), "DELHIVERY": time(12, 30)}
 END_OF_DAY = time(23, 59, 59)
+# Owner, 31 Dec 2026: AJIO's SLA is 3 PM now, whatever the courier: for ship dates (due days) from SLA_FROM.
+SLA_FROM, SLA_TIME = datetime(2026, 12, 31), time(15, 0)
 
 OMS_DATE_FMT = "%B %d, %Y %I:%M:%S %p"
 PENDING_PREFIX = "PENDING-"   # key used for orders that have no invoice number yet
@@ -60,7 +62,14 @@ PICKUP_SCAN = r"^(?:pickupreceived|pickup from seller)\b"
 # its Pickup Status is "Next Day Pickup", not "Pending Pickup". Next run it becomes
 # "Pending Pickup" again if still not picked.
 NEXT_DAY_PICKUP = "Next Day Pickup"
-NEXT_DAY_AFTER = time(12, 0)
+NEXT_DAY_AFTER = time(12, 0)       # Flipkart's too; AJIO's is next_day_after
+
+
+def next_day_after(as_of: datetime) -> time:
+    """AJIO's: its SLA time from SLA_FROM."""
+    return SLA_TIME if as_of >= SLA_FROM else NEXT_DAY_AFTER
+
+
 OPEN_PICKUP = ("Pending Pickup", NEXT_DAY_PICKUP)
 CANCEL_ITEM_STATUSES = re.compile(r"cancel", re.I)
 CANCEL_UNPACKED_STATUSES = re.compile(r"cancel|return init", re.I)     # never packed, and OMSGuru says Return Init: cancelled before dispatch
@@ -113,14 +122,14 @@ def as_time(e: pl.Expr, dtype) -> pl.Expr:
 
 
 def deadline(order: pl.Expr, courier: pl.Expr) -> pl.Expr:
-    """Due date (10:10 rule) at the courier's pickup time, or 23:59:59 before PSD_FROM."""
+    """Due date (10:10 rule) at 3 PM; at the courier's pickup time before SLA_FROM, or 23:59:59 before PSD_FROM."""
     day = order.dt.truncate("1d")
     due = pl.when(order.dt.time() < CUTOFF).then(day).otherwise(day.dt.offset_by("1d"))
     if SKIP_SUNDAY:
         due = pl.when(due.dt.weekday() == 7).then(due.dt.offset_by("1d")).otherwise(due)
     pick = (courier.cast(pl.Utf8).fill_null("None").str.strip_chars().str.to_uppercase()
                    .replace_strict(PICKUP_TIME, default=END_OF_DAY, return_dtype=pl.Time))
-    at = pl.when(order >= PSD_FROM).then(pick).otherwise(pl.lit(END_OF_DAY))
+    at = pl.when(due >= SLA_FROM).then(pl.lit(SLA_TIME)).when(order >= PSD_FROM).then(pick).otherwise(pl.lit(END_OF_DAY))
     return due.dt.combine(at)
 
 
@@ -326,7 +335,7 @@ def ready_time() -> pl.Expr:
     return pl.when(pl.col("RTS Time").is_not_null() & exact).then(pl.col("RTS Time")).otherwise(pl.col("Processed Time"))
 
 
-def apply_status(df: pl.DataFrame, as_of: datetime) -> pl.DataFrame:
+def apply_status(df: pl.DataFrame, as_of: datetime, next_day: time = NEXT_DAY_AFTER) -> pl.DataFrame:
     dl = pl.col("Dispatch Deadline")
     today = datetime.combine(as_of.date(), time())
     # processing is due by the END of the due date (10:10 rule); only the pickup is due by the
@@ -347,7 +356,7 @@ def apply_status(df: pl.DataFrame, as_of: datetime) -> pl.DataFrame:
                 .when(~courier.fill_null("None").is_in(sorted(NOT_PICKED_COURIER_STATUSES)) | item.str.contains(_ci(PICKED_ITEM_STATUSES)))
                 .then(pl.lit("Picked (Time N/A)"))
                 # processed in today's second half: the courier collects it on tomorrow's pickup
-                .when((ready.dt.truncate("1d") == today).fill_null(False) & (ready.dt.time() >= NEXT_DAY_AFTER).fill_null(False))
+                .when((ready.dt.truncate("1d") == today).fill_null(False) & (ready.dt.time() >= next_day).fill_null(False))
                 .then(pl.lit(NEXT_DAY_PICKUP)).otherwise(pl.lit("Pending Pickup")))
     df = df.with_columns(process.alias("Process Status"), pickup.alias("Pickup Status"))
     p, k = pl.col("Process Status"), pl.col("Pickup Status")
@@ -513,7 +522,7 @@ def summary_rows(s, as_of, source_note, title=None, rule=None):
     rows = [
         [title or "AJIO Dispatch TAT Summary"],
         [rule or "Rule (10:10): order before 10 AM -> dispatch same day; 10 AM or later -> next day. By the courier "
-         "pickup time (XB / BlueDart 12:00 PM, Shadowfax / Delhivery 12:30 PM) from 29 Jul 2026, 11:59 PM before."],
+         "pickup time (XB / BlueDart 12:00 PM, Shadowfax / Delhivery 12:30 PM) from 29 Jul 2026, 3:00 PM from 31 Dec 2026."],
         [f"Tracking as of {as_of:%d-%b-%Y %I:%M %p}  |  {source_note}" if as_of is not None
          else f"Tracking time not known  |  {source_note}"],
         [],
@@ -537,6 +546,6 @@ def summary_rows(s, as_of, source_note, title=None, rule=None):
                      c["Pending Pickup"], c["Picked (Time N/A)"], c["On Time %"]])
     rows += [[], ["Picked (Time N/A) / CHECK = courier shows shipment moved or delivered but has no pickup scan "
                   "(Shadowfax, Delhivery). RTS shown as date only = time not available in OMS."],
-             [f"{NEXT_DAY_PICKUP} = processed today after {NEXT_DAY_AFTER:%I:%M %p}, courier collects it "
+             [f"{NEXT_DAY_PICKUP} = processed today after {NEXT_DAY_AFTER if rule else next_day_after(as_of or datetime.now()):%I:%M %p}, courier collects it "
               "tomorrow; not counted as Pending Pickup."]]
     return rows
