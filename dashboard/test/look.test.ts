@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
-const styles = ['base', 'kit', 'charts', 'views'].map((name) => ({ name, text: readFileSync(`web/styles/${name}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }));
+const styles = ['base', 'kit', 'charts', 'views', 'motion'].map((name) => ({ name, text: readFileSync(`web/styles/${name}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }));
 const all = (pattern: RegExp) => styles.flatMap(({ name, text }) => [...text.matchAll(pattern)].map((m) => ({ name, at: m[0], value: m[1] })));
 
 test('type has four sizes and three weights', () => {

@@ -1,9 +1,10 @@
 // The building blocks every view uses.
 import { AlertTriangle, Ban, Check, CircleCheck, CircleDashed, CircleDot, CircleHelp, CircleMinus, CircleX, Clock3, Info, LoaderCircle, Search, Undo2, WandSparkles, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, PointerEvent, ReactNode } from 'react';
 import { ApiError, sentence } from '../lib/api.ts';
 import { tied } from '../lib/format.ts';
+import { SOFT, knock, move, slide } from '../lib/motion.ts';
 
 // ------------------------------------------------------------------ buttons
 type Look = 'main' | 'line' | 'text' | 'stop' | 'icon';
@@ -45,9 +46,10 @@ export function Strip({ label, at, className, children }: { label: string; at: s
       row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
     };
     show();
+    if (strip.current && label) slide(strip.current, label);
     // the first time the words get wider when their font arrives
     document.fonts?.ready.then(show);
-  }, [at]);
+  }, [at, label]);
   return <nav ref={strip} className={className} aria-label={label}>{children}</nav>;
 }
 
@@ -84,7 +86,7 @@ export function Pending({ query, what }: { query: { error: unknown; refetch: () 
     return <Note tone={denied ? undefined : 'bad'}><p>{denied ? `Your role does not show ${what}. An administrator can change that in Settings.` : sentence(query.error)}</p>{denied ? null : <Button small busy={query.isFetching} onClick={() => query.refetch()}>Try again</Button>}</Note>;
   }
   if (query.isPending && query.fetchStatus === 'idle') return <Note>Your role does not show {what}.</Note>;
-  return <Waiting>Loading {what}</Waiting>;
+  return <div className="shape" role="status"><span className="sr">Loading {what}</span><i /><i /><i /></div>;
 }
 
 // ------------------------------------------------------------------ over the page
@@ -96,10 +98,36 @@ export function Sheet({ title, sub, close, children, foot }: { title: ReactNode;
     if (!dialog.open) dialog.showModal();
     return () => dialog.close();
   }, []);
+  // it goes the way it came, then the page takes it away
+  const wide = () => typeof matchMedia !== 'function' || !matchMedia('(max-width: 52rem)').matches, going = useRef(false);
+  const leave = async () => {
+    if (going.current) return;
+    going.current = true;
+    const dialog = ref.current, from = dialog?.style.translate || '0 0';
+    void move(dialog, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, pseudoElement: '::backdrop', fill: 'forwards' });
+    await move(dialog, [{ translate: from, opacity: 1 }, wide() ? { translate: '32px 0', opacity: 0 } : { translate: '0 100%', opacity: 1 }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+    close();
+  };
+  // on a phone: pulled down by its head, a panel closes; let go too early, it comes back
+  const pull = (e: PointerEvent<HTMLElement>) => {
+    const dialog = ref.current, head = e.currentTarget, id = e.pointerId, y = e.clientY;
+    if (!dialog || e.pointerType !== 'touch' || wide() || (e.target as Element).closest('button, a')) return;
+    let by = 0;
+    const drag = (m: globalThis.PointerEvent) => { if (m.pointerId === id) { by = Math.max(0, m.clientY - y); dialog.style.translate = `0 ${by}px`; } };
+    const drop = (m: globalThis.PointerEvent) => {
+      if (m.pointerId !== id) return;
+      head.removeEventListener('pointermove', drag); head.removeEventListener('pointerup', drop); head.removeEventListener('pointercancel', drop);
+      if (m.type === 'pointerup' && by > 96) { void leave(); return; }
+      dialog.style.translate = '';
+      void move(dialog, [{ translate: `0 ${by}px` }, { translate: '0 0' }], { easing: SOFT });
+    };
+    head.setPointerCapture(id);
+    head.addEventListener('pointermove', drag); head.addEventListener('pointerup', drop); head.addEventListener('pointercancel', drop);
+  };
   return (
     // a press on the dark part outside closes it: only the backdrop reports the dialog itself as the target
-    <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); close(); }} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <header><div><h2 id={id}>{title}</h2>{sub ? <div className="quiet">{sub}</div> : null}</div><IconButton label="Close" onClick={close}><X size={20} /></IconButton></header>
+    <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); void leave(); }} onMouseDown={(e) => { if (e.target === e.currentTarget) void leave(); }}>
+      <header onPointerDown={pull}><div><h2 id={id}>{title}</h2>{sub ? <div className="quiet">{sub}</div> : null}</div><IconButton label="Close" onClick={leave}><X size={20} /></IconButton></header>
       <div className="sheet-body">{children}</div>
       {foot ? <footer>{foot}</footer> : null}
     </dialog>
@@ -113,13 +141,16 @@ export const useOver = () => useContext(Over);
 
 export function OverPage({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<(Question & { answer: (yes: boolean) => void }) | null>(null);
-  const [said, setSaid] = useState<(Say & { id: number })[]>([]);
+  const [said, setSaid] = useState<(Say & { id: number; leaving?: boolean })[]>([]);
   const next = useRef(1), toasts = useRef<HTMLDivElement>(null);
   const sure = useCallback((q: Question) => new Promise<boolean>((answer) => setQuestion({ ...q, answer })), []);
   const say = useCallback((s: Say | string) => {
     const id = next.current++, one = typeof s === 'string' ? { text: s } : s;
+    if (one.tone === 'bad') knock();
     setSaid((all) => [...all.slice(-2), { ...one, id }]);
-    setTimeout(() => setSaid((all) => all.filter((x) => x.id !== id)), one.tone === 'bad' || one.act ? 9000 : 5000);
+    const stays = one.tone === 'bad' || one.act ? 9000 : 5000;
+    setTimeout(() => setSaid((all) => all.map((x) => (x.id === id ? { ...x, leaving: true } : x))), stays - 180);
+    setTimeout(() => setSaid((all) => all.filter((x) => x.id !== id)), stays);
   }, []);
   // above an open sheet too: the top layer is the only place there
   useEffect(() => {
@@ -136,7 +167,7 @@ export function OverPage({ children }: { children: ReactNode }) {
       {question ? <Sure {...question} settle={settle} /> : null}
       <div ref={toasts} className="toasts" popover="manual" role="status">
         {said.map((s) => (
-          <div key={s.id} className="toast">
+          <div key={s.id} className="toast" data-tone={s.tone} data-leaving={s.leaving || undefined}>
             {s.tone === 'bad' ? <AlertTriangle size={18} aria-hidden /> : <Check size={18} aria-hidden />}<span>{s.text}</span>
             {s.act ? <button type="button" onClick={() => { s.act!.run(); setSaid((all) => all.filter((x) => x.id !== s.id)); }}>{s.act.label}</button> : null}
           </div>

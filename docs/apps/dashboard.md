@@ -46,6 +46,13 @@ shows first what is needed every day, and the rest is one press away. Keep it so
 - **Ambient light**: one still light behind everything (`--light-1..3`, `body::before`), green, a warm one and a cool one, weaker in the dark look. Who asks
   the device for less transparency gets solid blocks and no light.
 
+**How it moves** (owner, 31 Dec 2026: "micro clicks"). Every press answers, in under a third of a second (`web/styles/motion.css`, `web/lib/motion.ts`; no library):
+buttons, tabs and cards give way under the finger; the line of the tabs slides to the open one; a page's blocks come up one after the other; folds and panels open and close
+at their own pace, and on a phone a panel is pulled down by its head to close it; a done message draws its tick, a failed one shakes once; loading shows the
+shape of what comes. A figure that changes while the page is open lights up and is **never counted up**: a number on its way would be a wrong number. "Show fewer" goes back
+to the top of its list. Who asks the device for less motion gets none. New pieces get this by using `ui/kit.tsx` and `ui/blocks.tsx`; add no movement
+that answers nothing. The short tick in the hand works in the browser of an Android phone; the eDots app would need Android's `VIBRATE` permission first.
+
 **Portal by portal** (owner, 25 Dec 2026: "arrange it by portal, like a SaaS app; it is all mixed, nobody knows what is for what").
 The menu has these groups under Today and Workings, and every page says in one line what it is for:
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Link, Redirect, Route, Switch, useLocation, useSearchParams } from 'wouter';
 import { can, client, mayConnect, useNumbers, useSession, useWorkspace } from './lib/data.ts';
 import { dockChat, useOpen } from './lib/open.ts';
+import { arrive, feelPresses } from './lib/motion.ts';
 import { AREAS, MOVED, homeOf, menuFor, nameOf } from './lib/pages.ts';
 import type { Place } from './lib/pages.ts';
 import { followLook, inApp, usePhone } from './lib/phone.ts';
@@ -28,6 +29,7 @@ export function App() {
 function Door() {
   const session = useSession(), phone = usePhone(), [path] = useLocation();
   useEffect(followLook, []);
+  useEffect(feelPresses, []);
   if (session.data === undefined) return <main className="alone"><Pending query={session} what="eDots" /></main>;
   if (!session.data) {
     // nobody signed in: a phone that passes on its SMS opens with that, and never when someone is
@@ -52,6 +54,7 @@ function Shell({ session }: { session: Session }) {
     if (first.current) { first.current = false; return; }
     scrollTo(0, 0);
     document.getElementById('main')?.focus({ preventScroll: true });
+    arrive(document.getElementById('main'));
   }, [path]);
   // to the conversation: the one beside Today where there is room for it, else the panel over the page
   const talk = useCallback(() => {

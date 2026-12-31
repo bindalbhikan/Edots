@@ -2,6 +2,8 @@
 
 Updated: 31 Dec 2026.
 
+- Small movements that answer a press (31 Dec, owner: "micro clicks"): done in the shared pieces, `docs/apps/dashboard.md` (How it moves). Open: vibration inside the phone
+  app needs the `VIBRATE` permission, so a new app version (the owner's word first).
 - The look (31 Dec, owner: "visual hierarchy, 8 point grid, 4 font sizes, layered glass, ambient light"): done for every page through the shared styles, light and dark;
   the rules are in `docs/apps/dashboard.md` (How it looks) and held by `dashboard/test/look.test.ts`. Seen with sample data only.
 - Dashboard without clutter (31 Dec, owner: "a good SaaS product, keep only what is needed"): 20 places in the menu became 15, a portal's 12 tabs became 6 (the rest one

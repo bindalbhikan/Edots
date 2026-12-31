@@ -2,7 +2,7 @@
 // their first lines stand at the same height; one that is alone takes the whole width, so no row has a hole. Every table
 // in them is the same table: its lines run from edge to edge, its numbers stand under each other.
 import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
-import { Children, createContext, useContext, useId, useState } from 'react';
+import { Children, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Link } from 'wouter';
 import { num, tied } from '../lib/format.ts';
@@ -68,11 +68,27 @@ export const Table = ({ children, label, bars, folds, className = '' }: { childr
 );
 export const None = ({ of, children = 'Nothing here.' }: { of: number; children?: ReactNode }) => <tr><td colSpan={of} className="quiet">{children}</td></tr>;
 
+/** "Show fewer" far down a list: back to where the list begins, or the reader stands somewhere else on the page. */
+function backTo(button: HTMLElement) {
+  const block = button.closest('.block');
+  if (block && block.getBoundingClientRect().top < 0) block.scrollIntoView?.({ block: 'start' });
+}
+
 /** The first ones of a long list, and the button that shows them all. No list scrolls inside the page. */
 export function useMore<T>(all: T[], first = 10) {
   const [open, setOpen] = useState(false), more = all.length > first + 2;
   return [open || !more ? all : all.slice(0, first), more
-    ? <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${num(all.length)}`}</button> : null] as const;
+    ? <button type="button" className="more" aria-expanded={open} onClick={(e) => { setOpen(!open); if (open) backTo(e.currentTarget); }}>{open ? 'Show fewer' : `Show all ${num(all.length)}`}</button> : null] as const;
+}
+
+/** Marks a figure that became another one while the page was open; the figure itself is always the true one, never counted up. */
+function Changed({ children }: { children: ReactNode }) {
+  const plain = typeof children === 'string' || typeof children === 'number' ? String(children) : null, was = useRef(plain), [times, setTimes] = useState(0);
+  useEffect(() => {
+    if (plain !== null && was.current !== null && was.current !== plain) setTimes((n) => n + 1);
+    was.current = plain;
+  }, [plain]);
+  return times ? <span key={times} className="fact-new">{children}</span> : children;
 }
 
 export interface Fact { key?: string; label: string; value: ReactNode; note?: ReactNode; trend?: 'up' | 'down'; to?: string }
@@ -81,7 +97,7 @@ export function Facts({ of, label, across = 4 }: { of: Fact[]; label: string; ac
   return (
     <ul className="facts-row" data-n={Math.min(of.length, across)} aria-label={label}>{of.map((f) => {
       const inside = <><span className="quiet">{tied(f.label)}</span>
-        <strong>{f.value}{f.trend ? <span className={f.trend === 'down' ? 'bad' : 'good'}>{f.trend === 'down' ? <ArrowDown size={20} aria-label="Down" /> : <ArrowUp size={20} aria-label="Up" />}</span> : null}</strong>
+        <strong><Changed>{f.value}</Changed>{f.trend ? <span className={f.trend === 'down' ? 'bad' : 'good'}>{f.trend === 'down' ? <ArrowDown size={20} aria-label="Down" /> : <ArrowUp size={20} aria-label="Up" />}</span> : null}</strong>
         {f.note ? <small className="quiet">{tied(f.note)}</small> : null}</>;
       return <li key={f.key || f.label}>{f.to ? <Link href={f.to}>{inside}</Link> : <div>{inside}</div>}</li>;
     })}</ul>

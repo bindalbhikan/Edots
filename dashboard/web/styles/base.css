@@ -2,7 +2,7 @@
    One loud thing only, the day panel on Today; everything else stays quiet.
    The rules (docs/apps/dashboard.md, held by test/look.test.ts): space goes in steps of 8 (4 inside small things), four sizes of
    type, and sheets of glass over one soft light: the menu, then the blocks, then what floats over the page. */
-@layer base, kit, charts, views;
+@layer base, kit, charts, views, motion;
 
 @layer base {
   :root {
