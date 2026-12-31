@@ -85,6 +85,11 @@ central SKU master); the old copies in BUSINESS REPORTING and RETURN ANALYSIS/Su
   owner-approved `SAME_STYLE` list (BT-2-LACE, A-COORD-PA-1, DRESS-WH-B, LF-1 = FS-1, three supplier codes AY-SS25-... / SS24-... = the owner's
   TOP-BA-A58, SHIRT-AA-A59, TOP-BB-A57). Left as it is: any other style the MASTER SKU sheet lists itself, and one whose MASTER
   STYLE CODE is another code.
+* **COORD-R1-N5 is the right SKU** (owner, 31 Dec 2026), COORD-R-1-N5 the wrong spelling of it (`RESPELLED`): its rows are renamed, and the
+  status and size the Google Sheet has under the wrong one still count. OMSGuru itself keeps both spellings.
+* **PORTAL LISTING DATE is Myntra's on every portal** (owner, 31 Dec 2026): the day the MASTER SKU was first catalogued on any Myntra account,
+  else its MASTER STYLE CODE's. A style not on Myntra stays blank, but the RD-KNT- styles (not sold there) take their LAUNCH DATE until
+  Myntra has one (`LAUNCH_DATED`, `launch_dated`).
 * **A row whose seller SKU gives no SKU** (Cocoblu's are ASINs; owner, 3 Dec 2026) takes the SKU OMSGuru has it mapped to, when
   that is a sized SKU of a style in use (`fill_from_omsguru`); one on a dummy SKU (OUT OF STOCK, OOS NEW) stays blank.
 * **COST** (owner, 3 Dec 2026; `master_sheet/cost_sheet.py`): FINAL COST of the row's MASTER STYLE CODE in

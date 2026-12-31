@@ -232,6 +232,11 @@ def fill_from_omsguru(rows: list[list]) -> int:
 SAME_STYLE = {"BT-2-LACE": "BT-2", "A-COORD-PA-1": "COORD-PA-1", "DRESS-WH-B": "DRESS-WH-B3", "LF-1": "FS-1",
               "AY-SS25-W-SH-SW5703-03B": "TOP-BA-A58", "AY-SS25-W-TO-5804-02-01B": "SHIRT-AA-A59",     # a supplier's codes
               "SS24-W-TO-TQ4289-A": "TOP-BB-A57"}
+# One style in two spellings, the right one named by the owner (31 Dec 2026): the wrong one -> the right one
+RESPELLED = {"COORD-R-1-N5": "COORD-R1-N5"}
+SAME_STYLE.update(RESPELLED)
+# Styles not sold on Myntra: their PORTAL LISTING DATE is the LAUNCH DATE until Myntra has one (owner, 31 Dec 2026)
+LAUNCH_DATED = ("RD-KNT-",)
 SIZE_END = re.compile(r"-(?:XS|S|M|L|XL|XXL|[2-9]XL)$")
 
 
@@ -268,6 +273,25 @@ def same_style(rows: list[list], finals) -> int:
             row[final_my], row[final] = row[my], row[size]
         changed += 1
     return changed
+
+
+def keep_respelled(table: dict) -> None:
+    """What the Google Sheet has under a style's wrong spelling counts for the right one, unless that is there itself."""
+    for wrong, right in RESPELLED.items():
+        if wrong in table:
+            table.setdefault(right, table[wrong])
+
+
+def launch_dated(rows: list[list]) -> int:
+    """PORTAL LISTING DATE of the LAUNCH_DATED styles Myntra does not have: their LAUNCH DATE; how many rows. The tool writes
+    Myntra's own date over it once the style is listed there."""
+    style, launch, listed = (L.MASTER_COLUMNS.index(n) for n in ("FINAL MY SKU", "LAUNCH DATE", L.PORTAL_DATE_COLUMN))
+    filled = 0
+    for row in rows:
+        if row[listed] in (None, "") and row[launch] not in (None, "") and L.text(row[style]).upper().startswith(LAUNCH_DATED):
+            row[listed] = row[launch]
+            filled += 1
+    return filled
 
 
 def new_prefixes(rows: list[list]) -> dict[str, tuple[int, str]]:
@@ -342,6 +366,7 @@ def update(existing: list[list], inputs: Path, supporting: Path, disabled=frozen
     design_filled, two_designs = same_design(rows)
     log.info("DESIGN-NO given to the style's other rows: %d; styles with two codes: %s", design_filled, two_designs)
     L.fill_derived_columns(rows, inputs, colors)
+    log.info("PORTAL LISTING DATE from LAUNCH DATE (not on Myntra): %d rows", launch_dated(rows))
     ajio_brands = portal_files.set_ajio_brands(rows, portal_files.ajio_brands(inputs))
     combined, _ = L.combined_portal_rows(inputs, colors)
     remarks = remarks_of(rows, oms_rows, combined, disabled, unmanaged)
@@ -467,6 +492,8 @@ def run(args) -> int:
         disabled, unmanaged = omsguru_export(inputs)
         log.info("Channels disabled in OMSGuru (no new rows): %s", sorted(disabled))
     result = update(existing, inputs, supporting, disabled, unmanaged)
+    for table in (google.status, google.size):
+        keep_respelled(table)
     result["statuses"] = status_sheet.statuses_of(result["rows"], google.status)
     result["costs"] = cost_sheet.costs_of(result["rows"], costs)
     result["sizes"], size_from = status_sheet.sizes_of(result["rows"], google.size, sheets)

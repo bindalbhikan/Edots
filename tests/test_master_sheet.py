@@ -440,6 +440,34 @@ def test_one_style_has_one_my_sku():
     assert P.same_style(rows, finals) == 0
 
 
+def test_the_owners_spelling_of_a_style_is_used_and_keeps_its_status():
+    from types import SimpleNamespace
+    at = [L.MASTER_COLUMNS.index(n) for n in ("MY SKU", "SIZE SKU", "FINAL SKU", "FINAL MY SKU")]
+    rows = [[None] * len(L.MASTER_COLUMNS) for _ in range(2)]
+    for row, style in zip(rows, ("COORD-R-1-N5", "COORD-R1-N5")):
+        for i, v in zip(at, (style, style + "-L", style + "-L", style)):
+            row[i] = v
+    assert P.same_style(rows, SimpleNamespace(by_family={})) == 1
+    assert [rows[0][i] for i in at] == ["COORD-R1-N5", "COORD-R1-N5-L", "COORD-R1-N5-L", "COORD-R1-N5"] == [rows[1][i] for i in at]
+    status = {"COORD-R-1-N5": "PERMANENT INACTIVE"}
+    P.keep_respelled(status)
+    assert P.status_sheet.statuses_of(rows, status) == ["PERMANENT INACTIVE"] * 2
+    status["COORD-R1-N5"] = "ACTIVE"            # the sheet's own word for the right spelling wins
+    P.keep_respelled(status)
+    assert status["COORD-R1-N5"] == "ACTIVE"
+
+
+def test_a_style_not_on_myntra_is_dated_by_its_launch():
+    style, launch, listed = (L.MASTER_COLUMNS.index(n) for n in ("FINAL MY SKU", "LAUNCH DATE", "PORTAL LISTING DATE"))
+    day, other = datetime(2026, 11, 21), datetime(2026, 12, 5)
+    rows = [[None] * len(L.MASTER_COLUMNS) for _ in range(4)]
+    for row, (s, d, m) in zip(rows, (("RD-KNT-D1-S26-BLUE", day, None), ("RD-KNT-D1-S26-BLUE", day, other),
+                                     ("RD-KNT-D9", None, None), ("TOP-FN-1-N45", day, None))):
+        row[style], row[launch], row[listed] = s, d, m
+    assert P.launch_dated(rows) == 1
+    assert [r[listed] for r in rows] == [day, other, None, None]    # Myntra's date stays, no launch = blank, other styles blank
+
+
 def test_cost_is_the_master_styles_final_cost_next_to_master_sku(tmp_path, monkeypatch):
     from edots.workings.core import drive
     from edots.workings.master_sheet import cost_sheet as C
