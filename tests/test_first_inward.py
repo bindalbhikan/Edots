@@ -69,11 +69,13 @@ class _Client:
         self.house = house
 
     def stock_log_archives(self):
-        return [(date(2026, 7, 1), date(2026, 7, 31), "jul"), (date(2026, 8, 1), date(2026, 8, 31), "aug")]
+        return [(date(2026, 7, 1), date(2026, 7, 31), F.ARCHIVE + "jul-small", "jul-small"),
+                (date(2026, 7, 1), date(2026, 7, 31), F.ARCHIVE + "jul", "jul"),
+                (date(2026, 8, 1), date(2026, 8, 31), F.ARCHIVE + "aug", "aug")]
 
     def get(self, url):
         self.asked.append(url)
-        day = {"jul": "2026-07-05", "aug": "2026-08-05"}[url]
+        day = {"jul-small": "2026-07-20", "jul": "2026-07-05", "aug": "2026-08-05"}[url]
         return SimpleNamespace(content=_archive(("A-1-L", "Putaway", 5, f"{day} 10:00:00", "In word")))
 
     def export_stock_log(self, start, end):
@@ -86,7 +88,7 @@ class _Client:
 def test_the_logs_are_read_oldest_first_and_only_once(monkeypatch):
     client, first, read, notes = _Client(), {}, {}, []
     F.catch_up(client, first, read, date(2026, 9, 21), notes)
-    assert client.asked == ["jul", "aug", ("1", date(2026, 9, 1), date(2026, 9, 15)), ("1", date(2026, 9, 16), date(2026, 9, 20)),
+    assert client.asked == ["jul-small", "jul", "aug", ("1", date(2026, 9, 1), date(2026, 9, 15)), ("1", date(2026, 9, 16), date(2026, 9, 20)),
                             ("2", date(2026, 9, 1), date(2026, 9, 15)), ("2", date(2026, 9, 16), date(2026, 9, 20))]
     assert first["A-1-L"][0] == date(2026, 7, 5) and first["B-1-L"][0] == date(2026, 9, 1) and not notes
     client.asked = []
@@ -94,10 +96,12 @@ def test_the_logs_are_read_oldest_first_and_only_once(monkeypatch):
     assert client.asked == []
     F.catch_up(client, first, read, date(2026, 9, 22), notes)
     assert client.asked == [("1", date(2026, 9, 21), date(2026, 9, 21)), ("2", date(2026, 9, 21), date(2026, 9, 21))]
-    # a month put away after its days were exported is not read again
-    read[F.ARCHIVE], client.asked = date(2026, 7, 31), []
+    # an archive that comes late is still read, once, and an earlier day in it wins
+    del read[F.ARCHIVE + "jul"]
+    first["A-1-L"], client.asked = (date(2026, 7, 20), "", ""), []
     F.catch_up(client, first, read, date(2026, 9, 22), notes)
-    assert client.asked == [] and read[F.ARCHIVE] == date(2026, 8, 31)
+    assert client.asked == ["jul"] and first["A-1-L"][0] == date(2026, 7, 5)
+    client.asked = []
     # long behind and OMSGuru slow: the run stops asking, and says what is left
     clock = iter(range(0, 10**6, 20 * 60))
     monkeypatch.setattr(F.time, "monotonic", lambda: next(clock))

@@ -251,17 +251,18 @@ class OmsGuruClient:
         return self._queued_export("/channel_listings", 'form[action*="/skus/download_skus/"]',
                                    r"channel_listing_mapping", "Channel listing", wait_minutes, poll_seconds)
 
-    def stock_log_archives(self) -> list[tuple[date, date, str]]:
-        """Reports > Archive Logs: (first day, last day, download URL) of every stock log OMSGuru has put away, oldest first,
-        all warehouses in one file. A month goes there about four months later; Mar, May, Jun, Aug and Sep 2025 hardly did."""
+    def stock_log_archives(self) -> list[tuple[date, date, str, str]]:
+        """Reports > Archive Logs: (first day, last day, file name, download URL) of every stock log OMSGuru has put away,
+        oldest first, all warehouses in one file. Many months have two files, the second a small later one.
+        A month goes there about four months later; Mar, May, Jun, Aug and Sep 2025 hardly did."""
         out = []
         for page in range(1, 50):
             soup = parse(self.get(f"{BASE_URL}/archive_logs" + (f"/index/page:{page}" if page > 1 else "")).text)
             for tr in soup.select("table tr"):
                 a = tr.select_one('a[href*="/orders/download/"]')
-                m = re.search(r"SkuTransactionLogs-(?:\d+-)?(\d{4}-\d\d-\d\d)-(\d{4}-\d\d-\d\d)-", text_of(tr))
+                m = re.search(r"SkuTransactionLogs-(?:\d+-)?(\d{4}-\d\d-\d\d)-(\d{4}-\d\d-\d\d)-\S+", text_of(tr))
                 if a and m:
-                    out.append((date.fromisoformat(m.group(1)), date.fromisoformat(m.group(2)), str(a["href"])))
+                    out.append((date.fromisoformat(m.group(1)), date.fromisoformat(m.group(2)), m.group(0), str(a["href"])))
             if not soup.select_one(f'a[href*="page:{page + 1}"]'):
                 break
         return sorted(out)

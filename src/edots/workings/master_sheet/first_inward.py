@@ -32,10 +32,10 @@ log = logging.getLogger("bindal.master_sheet")
 COLUMN = "FIRST INWARD DATE"
 FILE = "FIRST INWARD STOCK.xlsx"
 FIRST, READ = "FIRST INWARD", "READ TO"
-ARCHIVE = "ARCHIVE LOGS"
+ARCHIVE = "SkuTransactionLogs-"     # an archive file's name starts so; READ has each one read, with its last day
 DAYS = 15               # OMSGuru's limit for one export (its page says a month)
 MINUTES = 35            # no new export after this long: OMSGuru makes them one after another, 2 minutes each (a night needs 2)
-KEPT = 115              # days back an export may start ("not older than 4 months")
+KEPT = 119              # days back an export may start ("not older than 4 months", the shortest being 120 days)
 # what puts stock in ("" = the log of 2023, which named no action for a bulk update), when it is not one of NOT_INWARD
 INWARD = ("", "Manual Adjustments", "Putaway", "Auto Putaway", "Complete Putaway", "Virtual Stock")
 NOT_INWARD = r"(?i)return|order #|revert|cancel|refold|IWT|transfer|picklist|^(un)?map "
@@ -105,16 +105,15 @@ def windows(after: date, until: date) -> list[tuple[date, date]]:
 
 
 def catch_up(client, first: First, read: dict[str, date], today: date, notes: list[str]) -> None:
-    """The logs not read yet, oldest first: the archives, then each warehouse's own days up to yesterday."""
+    """The logs not read yet, oldest first: every archive file (a month can have two, or come late), then each warehouse's own
+    days up to yesterday."""
     houses = client.warehouses()
     client.set_warehouse(next(iter(houses)))
-    behind = min([read.get(h, date.min) for h in houses], default=date.min)
-    for start, end, url in client.stock_log_archives():
-        if end > read.get(ARCHIVE, date.min):
-            if end > behind:            # else every warehouse's export had these days
-                log.info("Stock log archive %s to %s: %d new SKUs", start, end, add(first, client.get(url).content))
-            read[ARCHIVE] = end
-    archived = read.get(ARCHIVE)
+    for _, end, name, url in client.stock_log_archives():
+        if name not in read:
+            log.info("Stock log archive %s: %d new SKUs", name, add(first, client.get(url).content))
+            read[name] = end
+    archived = max((day for name, day in read.items() if name.startswith(ARCHIVE)), default=None)
     stop = time.monotonic() + MINUTES * 60
     for house, name in houses.items():
         client.set_warehouse(house)         # an export holds the chosen warehouse only
@@ -195,7 +194,7 @@ def read(work: Path, folder, rows: list[list], master: Path, notes: list[str], s
             folder.put(save(work / FILE, first, done))
         except Exception as exc:  # noqa: BLE001 - only this run's new days are lost, and read again next time
             notes.append(f"⚠️ {FILE} not saved: {type(exc).__name__}")
-    log.info("First inward: %d SKUs, read to %s", len(first), {k: str(v) for k, v in done.items()})
+    log.info("First inward: %d SKUs, read to %s", len(first), {k: str(v) for k, v in done.items() if not k.startswith(ARCHIVE)})
     return by_style(rows, first, same)
 
 
