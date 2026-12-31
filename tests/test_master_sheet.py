@@ -165,7 +165,7 @@ def test_the_owners_column_order_is_kept(tmp_path):
     out = tmp_path / "out.xlsx"
     P.write(out, {"rows": rows, "costs": [5], "remarks": ["REMARK value"], "statuses": ["ACTIVE"]}, [], order)
     head, got = CalamineWorkbook.from_path(str(out)).get_sheet_by_name("MASTER DATA").to_python()
-    assert head == order and dict(zip(head, got)) == {**dict(zip(mine, row)), "COST": 5, "STATUS": "ACTIVE", "SIZE": ""}
+    assert head == order and dict(zip(head, got)) == {**dict(zip(mine, row)), "COST": 5, "STATUS": "ACTIVE", "SIZE": "", "FIRST INWARD DATE": ""}
     assert P.column_order(out) == (order, []) and P.master_rows(out) == rows
 
 

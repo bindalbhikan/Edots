@@ -24,7 +24,7 @@ import re
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 from ..core import http
@@ -210,20 +210,22 @@ class OmsGuruClient:
 
     # ------------------------------------------------------------ exports
     def _queued_export(self, page: str, form_css: str, link_text: str, what: str,
-                       wait_minutes: float, poll_seconds: int) -> bytes:
+                       wait_minutes: float, poll_seconds: int, fields: dict | None = None) -> bytes:
         """Submit an export form; OMSGuru builds the file in the background and posts a download
-        link (whose text matches link_text) in the notifications. The zip's CSV, as bytes."""
+        link (whose text matches link_text) in the notifications. fields: what to fill in the form. The zip's CSV, as bytes."""
         page = f"{BASE_URL}{page}"
         soup = parse(self.get(page).text)
         form = soup.select_one(form_css)
         if form is None:
             raise OmsGuruError(f"No {what} export form on {page} - layout changed?")
         before = {str(a["href"]) for a in soup.select('a[href*="/orders/download/"]')}
-        data = {i["name"]: i.attr("value", "") for i in form.select("input[name]")}
-        r = self.s.post(f"{BASE_URL}{form['action']}", data=data, timeout=self.timeout,
+        data = {i["name"]: i.attr("value", "") for i in form.select("input[name]")} | (fields or {})
+        action = str(form["action"])
+        r = self.s.post(action if action.startswith(BASE_URL) else f"{BASE_URL}{action}", data=data, timeout=self.timeout,
                         headers={"Referer": page, "Origin": BASE_URL})
         if r.status_code != 200 or "queued" not in r.text.lower():
-            raise OmsGuruError(f"{what} export not queued: HTTP {r.status_code}")
+            said = next((text_of(a) for a in parse(r.text).select("div.alert")), "")
+            raise OmsGuruError(f"{what} export not queued: HTTP {r.status_code} {said}".rstrip())
         deadline = time.time() + wait_minutes * 60
         while time.time() < deadline:
             time.sleep(poll_seconds)
@@ -248,6 +250,29 @@ class OmsGuruClient:
         Reason / prices / Sync Mode ... (160,743 lines on 20 Oct 2026, ready in about 30 s)."""
         return self._queued_export("/channel_listings", 'form[action*="/skus/download_skus/"]',
                                    r"channel_listing_mapping", "Channel listing", wait_minutes, poll_seconds)
+
+    def stock_log_archives(self) -> list[tuple[date, date, str]]:
+        """Reports > Archive Logs: (first day, last day, download URL) of every stock log OMSGuru has put away, oldest first,
+        all warehouses in one file. A month goes there about four months later; Mar, May, Jun, Aug and Sep 2025 hardly did."""
+        out = []
+        for page in range(1, 50):
+            soup = parse(self.get(f"{BASE_URL}/archive_logs" + (f"/index/page:{page}" if page > 1 else "")).text)
+            for tr in soup.select("table tr"):
+                a = tr.select_one('a[href*="/orders/download/"]')
+                m = re.search(r"SkuTransactionLogs-(?:\d+-)?(\d{4}-\d\d-\d\d)-(\d{4}-\d\d-\d\d)-", text_of(tr))
+                if a and m:
+                    out.append((date.fromisoformat(m.group(1)), date.fromisoformat(m.group(2)), str(a["href"])))
+            if not soup.select_one(f'a[href*="page:{page + 1}"]'):
+                break
+        return sorted(out)
+
+    def export_stock_log(self, start: date, end: date, wait_minutes: float = 8, poll_seconds: int = 10) -> bytes:
+        """The current warehouse's stock log of these days (15 at most, the first not over 4 months ago), every SKU: a CSV of
+        Sku Code / Action / Qty / Date / New In Stock / Notes."""
+        name = "data[SkuTransactionLog][{}_date]"
+        return self._queued_export("/sku_transaction_logs/export_form", 'form[action*="/sku_transaction_logs/export_form"]',
+                                   r"sku transaction logs", "Stock log", wait_minutes, poll_seconds,
+                                   {name.format("start"): start.isoformat(), name.format("end"): end.isoformat()})
 
     def failed_listings(self) -> list[dict]:
         """Channel Listings > Failed: channel, listing id, SKUs, qty, the failure text."""

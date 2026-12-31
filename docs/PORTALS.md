@@ -365,6 +365,10 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   that a failed try did create is reused, never made twice. Creating a folder is not tried again.
 * The bot cannot delete files you own: to drop data it overwrites the file (e.g. header-only CSV).
 
+Stock log (31 Dec 2026): `/archive_logs` has a zip a month (`SkuTransactionLogs-...`, all warehouses, about four months later); newer days by the
+form of `/sku_transaction_logs/export_form` (15 days at most though it says a month, not older than 4 months, the chosen warehouse only, made one
+after another in 1 to 2 minutes, link in the notifications, which show the newest 8). `/sku_transaction_logs?filter={"sku_id":{"0":"<id>"}}` = one SKU, newer days only.
+
 The UnManaged tab (`/channel_listings/index/0`, 15 a page and at most 50 pages; `/limit:100` gives 100 a page, so 5,000 in all) holds listings linked to a SKU whose inventory OMSGuru does not manage; the mapped listings export has the Managed tab only (3 Dec 2026: 458 and 136,658).
 
 The Failed tab requires a warehouse selection. Its retry form posts selected listing IDs to /channel_listings/process_failed_listings/1. The success notice confirms queuing only.

@@ -111,7 +111,7 @@ def master_sheet_query(sql: str) -> str:
     per channel listing. Columns: "Channel Name" (MYNTRA, MYNTRA PPMP, MYNTRA DBCC, MYNTRA FMCC, MYNTRA EXIM, FLIPKART,
     AJIO API, MEESHO, AMAZON ...), "Channel Listing SKU Code", "Channel Listing Id", Brand,
     "Product SkuCode (Reference Only)" (OMSGuru SKU), "MY SKU", "SIZE SKU", "MASTER SKU", "MASTER STYLE CODE",
-    "DESIGN-NO", "LAUNCH DATE", "PORTAL LISTING DATE", "MYNTRA STYLE ID", "MYNTRA SKU CODE", "FLIPKART FSN",
+    "DESIGN-NO", "LAUNCH DATE", "PORTAL LISTING DATE", "FIRST INWARD DATE" (first stock in OMSGuru), "MYNTRA STYLE ID", "MYNTRA SKU CODE", "FLIPKART FSN",
     "MEESHO PRODUCT ID", "MEESHO CATALOG ID", "AMAZON ASIN", "AJIO JIOCODE", COLOR, "REMOVED ON" (set: no longer in
     OMSGuru). All columns are text. Up to 50 rows come back.
 

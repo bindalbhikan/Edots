@@ -31,7 +31,7 @@ from ..core.app import run_bot
 from ..core.config import num, output_dir
 from ..core.xlsx import ACCENT2_HEADER, write_sheets
 from . import legacy as L
-from . import cost_sheet, portal_files, status_sheet
+from . import cost_sheet, first_inward, portal_files, status_sheet
 from .xlcompat import load_workbook
 
 log = logging.getLogger("bindal.master_sheet")
@@ -87,7 +87,9 @@ def master_rows(path: Path) -> list[list]:
 def default_columns() -> list[str]:
     names = [SHEET_NAME.get(c, c) for c in L.MASTER_COLUMNS]
     at = names.index("DESIGN-NO") + 1
-    return [*names[:at], *AFTER_DESIGN, *names[at:], REMARK]
+    names = [*names[:at], *AFTER_DESIGN, *names[at:], REMARK]
+    names.insert(names.index(L.PORTAL_DATE_COLUMN) + 1, first_inward.COLUMN)      # owner, 31 Dec 2026
+    return names
 
 
 def column_order(path: Path) -> tuple[list[str], list[str]]:
@@ -432,14 +434,14 @@ def write(path: Path, result: dict, sheets, order=None) -> None:
     """MASTER DATA (the tool's columns under the owner's names, COST, STATUS, SIZE, REMARK) in the owner's column order, the
     owner's sheets."""
     headers = list(order or default_columns())
-    made = [SHEET_NAME.get(c, c) for c in L.MASTER_COLUMNS] + [cost_sheet.COST, REMARK, STATUS, SIZE]
+    made = [SHEET_NAME.get(c, c) for c in L.MASTER_COLUMNS] + [cost_sheet.COST, REMARK, STATUS, SIZE, first_inward.COLUMN]
     if sorted(headers) != sorted(made):
         raise ValueError(f"MASTER DATA column order is not the run's columns: {headers}")
     at = [made.index(h) for h in headers]
-    sizes = result.get("sizes") or [None] * len(result["rows"])
-    data = ([full[i] for i in at] for full in ([*row, cost, remark or None, status or None, size or None]
-                                               for row, cost, remark, status, size in
-            zip(result["rows"], result["costs"], result["remarks"], result["statuses"], sizes, strict=True)))
+    sizes, inward = (result.get(k) or [None] * len(result["rows"]) for k in ("sizes", "inward"))
+    data = ([full[i] for i in at] for full in ([*row, cost, remark or None, status or None, size or None, day]
+                                               for row, cost, remark, status, size, day in
+            zip(result["rows"], result["costs"], result["remarks"], result["statuses"], sizes, inward, strict=True)))
     out = [(ms.SHEET, headers, data)]          # no PORTAL COMBINED any more (owner, 3 Dec 2026)
     out += [(name, h, rows) for name, h, rows, _ in sheets]
     write_sheets(path, out, header_format=ACCENT2_HEADER, freeze=True, autofilter=True, date_format="mm-dd-yy",
@@ -497,7 +499,10 @@ def run(args) -> int:
     result["statuses"] = status_sheet.statuses_of(result["rows"], google.status)
     result["costs"] = cost_sheet.costs_of(result["rows"], costs)
     result["sizes"], size_from = status_sheet.sizes_of(result["rows"], google.size, sheets)
+    inward = first_inward.read(work, agent_folder(ms.FOLDER), result["rows"], src, notes, target is not None, plain_style)
+    result["inward"] = first_inward.dates_of(result["rows"], inward)
     counts = result["counts"]
+    counts["inward"] = sum(d is not None for d in result["inward"])
     style = L.MASTER_COLUMNS.index("FINAL MY SKU")
     no_cost = {L.text(row[style]) for row, cost, status in zip(result["rows"], result["costs"], result["statuses"], strict=True)
                if cost is None and status == "ACTIVE"}
@@ -556,6 +561,7 @@ def message(c: dict, files: list[str], notes: list[str], now: datetime, fresh=()
              f"COST filled: {c['costed']:,} listings"
              + (f"; ACTIVE styles without a cost: {len(c['no_cost'])} ({', '.join(c['no_cost'][:10])}"
                 + (" ..." if len(c["no_cost"]) > 10 else "") + ")" if c["no_cost"] else ""),
+             f"{first_inward.COLUMN} filled: {c['inward']:,} listings",
              f"PORTAL SHEET files: {len(files)}",
              f"Fresh from the portals: {', '.join(fresh) or 'none'}"]
     lines += notes

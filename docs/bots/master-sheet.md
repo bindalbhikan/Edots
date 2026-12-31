@@ -90,6 +90,15 @@ central SKU master); the old copies in BUSINESS REPORTING and RETURN ANALYSIS/Su
 * **PORTAL LISTING DATE is Myntra's on every portal** (owner, 31 Dec 2026): the day the MASTER SKU was first catalogued on any Myntra account,
   else its MASTER STYLE CODE's. A style not on Myntra stays blank, but the RD-KNT- styles (not sold there) take their LAUNCH DATE until
   Myntra has one (`LAUNCH_DATED`, `launch_dated`).
+* **FIRST INWARD DATE** (owner, 31 Dec 2026; right of PORTAL LISTING DATE; `master_sheet/first_inward.py`): the first day any size of the row's
+  MASTER STYLE CODE got stock in OMSGuru, the same on every size and portal. Virtual Stock counts as stock; returns, cancellations, refolds,
+  picklists, orders and warehouse transfers do not. SKUs of the log with a brand prefix (DB-WU-1-M51-XL) count for their style.
+  * Source: OMSGuru's stock log, oldest first, a SKU done with its first date: the monthly Archive Logs (Apr 2023 on), then exports of the newer
+    days per warehouse. `AGENT WORK/MASTER SHEET/FIRST INWARD STOCK.xlsx` keeps the dates and the day each log is read to, so a run reads only
+    the days since (2 minutes an export; none is started after 35 minutes, what is left is named in Telegram and read the next night). A log that fails keeps the dates.
+  * Limits of OMSGuru's log: it starts on 13 Apr 2023 (a style older than that shows a day of Apr to Jun 2023, when its stock was first entered),
+    and Mar, May, Jun, Aug, Sep 2025 are not in the archive (a style first stocked then shows its next entry). On 1 Dec 2025 Warehouse 4
+    was set up with 1 piece on each of 9,812 SKUs, taken off 7 minutes later: not stock, left out (`SET_UP`).
 * **A row whose seller SKU gives no SKU** (Cocoblu's are ASINs; owner, 3 Dec 2026) takes the SKU OMSGuru has it mapped to, when
   that is a sized SKU of a style in use (`fill_from_omsguru`); one on a dummy SKU (OUT OF STOCK, OOS NEW) stays blank.
 * **COST** (owner, 3 Dec 2026; `master_sheet/cost_sheet.py`): FINAL COST of the row's MASTER STYLE CODE in
