@@ -60,8 +60,9 @@
   up on the due day at any hour. AJIO's time is 12:00 / 12:30 and the couriers come after it, so the page shows both.
 * **Never packed and cancelled** (OMSGuru Return Init / cancelled, no ready to ship, no pickup): Process and Pickup Status are Cancelled (25 Dec 2026); before,
   such an order stayed Not Processed for good.
-* **Delay penalty** (`penalty.py`, owner, 31 Dec 2026; AJIO's mails of 14-17 Dec 2026): from 15 Dec 2026 AJIO charges Rs 150 for every piece not
-  picked up on its Promise Ship Date (PSD). PSD = the due day of the 10:10 rule; a piece is late when it was not picked up by the END of that day
+* **Delay penalty** (`penalty.py`, owner, 31 Dec 2026; AJIO's mails of 14-17 Dec 2026): from 15 Dec 2026 AJIO charges Rs 150 for a piece not
+  picked up on its Promise Ship Date (PSD). **PENALTY RS counts only our own delay (PACKED LATE)**; a piece the courier collected late is no penalty (owner,
+  31 Dec 2026) and stands under DISPUTE RS, for when AJIO charges it all the same. PSD = the due day of the 10:10 rule; a piece is late when it was not picked up by the END of that day
   (not 12:00 / 12:30, which is the TAT Result's stricter rule). Checked against AJIO's mail: PSD 15 Dec = 109 pieces, 24 late, Rs 3,600, the same
   here (one of the 24 has no known pickup time). The report's `Estimated Dispatch Date` / `SLA Status` are days later: not the PSD. Pieces come from AJIO's order
   report (`Order Qty` less cancelled), times and tickets from the master. Each late order says why: COURIER LATE (ready before the pickup time), READY AFTER

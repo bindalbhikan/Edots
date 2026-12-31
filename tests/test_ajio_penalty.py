@@ -43,10 +43,11 @@ def test_a_piece_is_late_only_after_the_end_of_its_ship_date():
     x, missing = N.pieces(r, m, TODAY)
     assert missing == 1                                    # order 6 is not in the master: named, not guessed
     d = N.day_rows(x, TODAY).row(0, named=True)
-    assert (d["PIECES"], d["PICKED ON TIME"], d["BREACHED"], d["PENALTY RS"]) == (6, 1, 4, 600)
+    assert (d["PIECES"], d["PICKED ON TIME"], d["BREACHED"], d["PENALTY RS"], d["DISPUTE RS"]) == (6, 1, 4, 150, 450)
     assert (d[N.OURS], d[N.AFTER], d[N.COURIER], d["BREACHED WITH TICKET"], d["PICKUP TIME NOT KNOWN"]) == (1, 1, 2, 2, 1)
     o = {r["ORDER ID"]: r for r in N.order_rows(x).iter_rows(named=True)}
     assert set(o) == {"2", "3", "4"} and o["2"]["PICKUP TICKET"] == "77" and o["4"]["DAYS LATE"] == 3
+    assert {k: (v["PENALTY RS"], v["DISPUTE RS"]) for k, v in o.items()} == {"2": (0, 300), "3": (150, 0), "4": (0, 150)}    # courier late: no penalty
 
 
 class Folder:
@@ -64,7 +65,7 @@ def test_todays_waiting_pieces_are_said_and_older_days_stay(tmp_path):
     m, r = _all()
     f = Folder()
     text = N.update(r, m, date(2026, 11, 20), f, datetime(2026, 12, 18, 18))
-    assert "not picked up yet: 3 pieces" in text and "₹450" in text and "6 pieces · 4 late" in text and "1 AJIO order lines" in text
+    assert "waiting for the courier: 3 pieces" in text and "Penalty ₹150</b> · packed late by us 1" in text and "charges it: ₹450" in text and "6 pieces · 4 late" in text and "1 AJIO order lines" in text
     # a later run whose report starts after those days keeps them
     g = Folder(f.put_path)
     N.update(r, m, date(2026, 12, 17), g, datetime(2026, 12, 20, 18))

@@ -1,5 +1,6 @@
 """AJIO's delay penalty (its mails of 14-17 Dec 2026): Rs 150 for every piece not picked up on its Promise Ship Date (PSD), from
-15 Dec 2026. Counts it the way AJIO does and keeps the proof of every breached order, to dispute what is not ours.
+15 Dec 2026. Owner, 31 Dec 2026: the penalty is ours only where the delay is ours (packed after the ship date); a piece the courier
+collected late is no penalty: it goes under DISPUTE RS with its proof, for when AJIO charges it all the same (its mails did).
 
 PSD = the due day of the 10:10 rule; a piece is breached when it was not picked up by the END of that day. Checked against AJIO's own
 mail: PSD 15 Dec = 109 pieces, 24 breached, Rs 3,600, the same here. The report's "Estimated Dispatch Date" is days later: not the PSD.
@@ -20,11 +21,12 @@ from .tat_engine import ready_time
 log = logging.getLogger("bindal.ajio_tat")
 
 START, RATE = date(2026, 12, 15), 150
+PICKUP_HOUR = "12:00 / 12:30"
 BOOK = "AJIO DELAY PENALTY.xlsx"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 OURS, AFTER, COURIER = "PACKED LATE", "READY AFTER PICKUP TIME", "COURIER LATE"
-DAY_HEAD = ["PSD", "PIECES", "PICKED ON TIME", "BREACHED", "COMPLIANCE %", "PENALTY RS", OURS, AFTER, COURIER, "BREACHED WITH TICKET", "PICKUP TIME NOT KNOWN"]
-ORDER_HEAD = ["PSD", "ORDER ID", "CUST ORDER NO", "AWB", "COURIER", "BRAND", "PIECES", "PENALTY RS", "ORDER TIME", "READY TIME", "PICKUP DUE",
+DAY_HEAD = ["PSD", "PIECES", "PICKED ON TIME", "BREACHED", "COMPLIANCE %", "PENALTY RS", "DISPUTE RS", OURS, AFTER, COURIER, "BREACHED WITH TICKET", "PICKUP TIME NOT KNOWN"]
+ORDER_HEAD = ["PSD", "ORDER ID", "CUST ORDER NO", "AWB", "COURIER", "BRAND", "PIECES", "PENALTY RS", "DISPUTE RS", "ORDER TIME", "READY TIME", "PICKUP DUE",
               "PICKUP TIME", "DAYS LATE", "REASON", "PICKUP TICKET"]
 
 
@@ -60,12 +62,15 @@ def day_rows(x: pl.DataFrame, today: date) -> pl.DataFrame:
                 q.sum(), of(~late & ~pl.col("_unknown")).alias("PICKED ON TIME"), of(late).alias("BREACHED"),
                 *(of(late & (pl.col("REASON") == r)).alias(r) for r in (OURS, AFTER, COURIER)),
                 of(late & (pl.col("Pickup Ticket").fill_null("") != "")).alias("BREACHED WITH TICKET"), of(pl.col("_unknown")).alias("PICKUP TIME NOT KNOWN"))
-             .with_columns((100 * pl.col("PICKED ON TIME") / pl.col("PIECES")).round(1).alias("COMPLIANCE %"), (pl.col("BREACHED") * RATE).alias("PENALTY RS"))
+             .with_columns((100 * pl.col("PICKED ON TIME") / pl.col("PIECES")).round(1).alias("COMPLIANCE %"), (pl.col(OURS) * RATE).alias("PENALTY RS"),
+                           ((pl.col("BREACHED") - pl.col(OURS)) * RATE).alias("DISPUTE RS"))
              .select(DAY_HEAD).sort("PSD"))
 
 
 def order_rows(x: pl.DataFrame) -> pl.DataFrame:
-    return (x.filter(pl.col("_late")).with_columns((pl.col("PIECES") * RATE).alias("PENALTY RS"))
+    ours = pl.col("REASON") == OURS
+    rs = pl.col("PIECES") * RATE
+    return (x.filter(pl.col("_late")).with_columns(pl.when(ours).then(rs).otherwise(0).alias("PENALTY RS"), pl.when(ours).then(0).otherwise(rs).alias("DISPUTE RS"))
              .rename({"Order ID": "ORDER ID", "Cust Order No": "CUST ORDER NO", "Courier": "COURIER", "Order Time": "ORDER TIME",
                       "Dispatch Deadline": "PICKUP DUE", "Pickup Time": "PICKUP TIME", "Pickup Ticket": "PICKUP TICKET"})
              .select(ORDER_HEAD).sort("PSD", "COURIER", "ORDER ID"))
@@ -84,13 +89,15 @@ def _saved(path: Path | None, sheet: str, like: pl.DataFrame, before: date) -> p
 def message(days: pl.DataFrame, x: pl.DataFrame, today: date, missing: int) -> str:
     """The last finished PSD, this month, and what is still to be collected today."""
     rs = lambda n: f"₹{n * RATE:,.0f}"  # noqa: E731
-    lines = ["⏱ <b>AJIO delay penalty</b>", "<i>₹150 a piece not picked up on its ship date (PSD)</i>"]
+    lines = ["⏱ <b>AJIO delay penalty</b>", "<i>₹150 a piece, only where the delay is ours</i>"]
 
     def block(part: pl.DataFrame, title: str) -> None:
         n, late, a, b, c, tick, unknown = (int(part[k].sum()) for k in ("PIECES", "BREACHED", OURS, AFTER, COURIER, "BREACHED WITH TICKET", "PICKUP TIME NOT KNOWN"))
-        lines.extend(["", f"<b>{title}</b>", f"{n} pieces · {late} late · {100 * int(part['PICKED ON TIME'].sum()) / n:.1f}% on time", f"Penalty {rs(late)}"])
+        lines.extend(["", f"<b>{title}</b>", f"{n} pieces · {late} late · {100 * int(part['PICKED ON TIME'].sum()) / n:.1f}% on time", f"<b>Penalty {rs(a)}</b> · packed late by us {a}"])
+        if b + c:
+            lines.append(f"No penalty: courier late {c}" + (f" · ready the same day, after {PICKUP_HOUR} {b}" if b else ""))
+            lines.append(f"Dispute if AJIO charges it: {rs(b + c)}")
         if late:
-            lines.append(f"Courier late {c} · ready after pickup time {b} · packed late {a}")
             lines.append(f"With an AJIO ticket {tick} of {late}")
         if unknown:
             lines.append(f"Pickup time not known {unknown}, not counted as late")
@@ -99,9 +106,12 @@ def message(days: pl.DataFrame, x: pl.DataFrame, today: date, missing: int) -> s
         block(days.filter(pl.col("PSD") == last), f"Ship date {last:%d %b}")
         first = max(START, last.replace(day=1))
         block(days.filter(pl.col("PSD") >= first), f"{first:%d %b} to {last:%d %b}")
-    wait = int(x.filter((pl.col("PSD") == today) & pl.col("Pickup Time").is_null() & ~pl.col("_unknown"))["PIECES"].sum())
-    if wait:
-        lines += ["", f"🔴 <b>Due today, not picked up yet: {wait} pieces</b>", f"{rs(wait)} if the courier does not come today"]
+    due = x.filter((pl.col("PSD") == today) & pl.col("Pickup Time").is_null() & ~pl.col("_unknown"))
+    wait, unpacked = int(due["PIECES"].sum()), int(due.filter(pl.col("READY TIME").is_null())["PIECES"].sum())
+    if unpacked:
+        lines += ["", f"🔴 <b>Due today, not packed yet: {unpacked} pieces</b>", f"{rs(unpacked)} penalty if they are not ready today"]
+    if wait - unpacked:
+        lines += ["", f"🟡 Due today, packed, waiting for the courier: {wait - unpacked} pieces"]
     if missing:
         lines += ["", f"⚠️ {missing} AJIO order lines are not in our TAT master, so not counted"]
     return "\n".join([*lines, "", f"📁 Drive: {BOOK} (every late order with its times and ticket)"])
