@@ -815,8 +815,11 @@ describe('in the app on a phone', () => {
 describe('portal by portal', () => {
   test('a portal\'s first page has the figure of every part, leads to it, and marks the one that failed', async () => {
     open('/myntra');
-    const parts = within(await screen.findByRole('list', { name: /^Parts of Myntra/ })), area = AREAS.find((a) => a.id === 'myntra')!;
-    expect(parts.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([...area.parts.slice(1).map((p) => `/myntra/${p.id}`), '/settings/connections']);
+    await screen.findByRole('list', { name: 'The main figures of Myntra' });
+    const parts = within(document.querySelector<HTMLElement>('main')!), area = AREAS.find((a) => a.id === 'myntra')!, hrefs = (list: string) => within(screen.getByRole('list', { name: list })).getAllByRole('link').map((a) => a.getAttribute('href')!);
+    // three figures stand large, every other part has one line: none is missing, none is there twice
+    expect(hrefs('The main figures of Myntra')).toEqual(['/myntra/sale', '/myntra/orders', '/myntra/payments']);
+    expect([...hrefs('The main figures of Myntra'), ...hrefs('Other parts of Myntra')].sort()).toEqual([...area.parts.slice(1).map((p) => `/myntra/${p.id}`), '/settings/connections'].sort());
     for (const p of area.parts.slice(1)) expect(parts.getByTitle(p.about)).toBeTruthy();
     const card = (name: string) => within(parts.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('a')!);
     expect(card('Orders').getByText(String(numbersOf(numbers(), 'myntra').order_recon!.stuck))).toBeTruthy();
@@ -842,8 +845,8 @@ describe('portal by portal', () => {
   });
   test('Amazon has its own place, and Flex and Cocoblu are under it', async () => {
     open('/amazon');
-    const parts = within(await screen.findByRole('list', { name: /^Parts of Amazon/ }));
-    expect(parts.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/amazon/sale', '/amazon/orders', '/amazon/not-received', '/amazon/payments', '/flex', '/cocoblu']);
+    const main = await screen.findByRole('list', { name: 'The main figures of Amazon' }), rest = screen.getByRole('list', { name: 'Other parts of Amazon' });
+    expect([main, rest].map((l) => within(l).getAllByRole('link').map((a) => a.getAttribute('href')))).toEqual([['/amazon/sale', '/amazon/orders', '/amazon/payments'], ['/amazon/not-received', '/flex', '/cocoblu']]);
     expect(rail().getAllByRole('link').filter((a) => a.className === 'inner').map((a) => a.textContent)).toEqual(['Flex', 'Cocoblu']);
     // the page, the menu and the parts show the same logo
     for (const id of ['flex', 'cocoblu']) expect(new Set([...document.querySelectorAll<HTMLImageElement>(`a[href="/${id}"] img`)].map((i) => i.getAttribute('src'))).size).toBe(1);

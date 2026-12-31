@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { day, num, plural, rupees } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
 import type { ReconPortal, ReturnRecon } from '../../lib/types.ts';
-import { Block, Facts, None, Row, Table, useMore, Under } from '../../ui/blocks.tsx';
+import { Block, Clip, Facts, None, Row, Table, Two, Under, useMore } from '../../ui/blocks.tsx';
 import { Picks, SearchBox } from '../../ui/kit.tsx';
 import { AGES } from './ajio.tsx';
 import { BarTable, CopyList, Notes } from './parts.tsx';
@@ -26,7 +26,7 @@ export function ReturnReconPage({ recon }: { recon: ReturnRecon }) {
     <>
       <Facts label="Returns not received in short" of={[
         { label: 'Pieces not received', value: known(missing), note: read ? [`Of ${num(sum(portals, (p) => p.delivered))} delivered back`, without].filter(Boolean).join('. ') : 'Not read in the last run' },
-        { label: 'Their sale value', value: valued ? rupees(sum(portals, (p) => p.value)) : '—', note: !read ? undefined : valued < missing ? `Known for ${num(valued)} of ${num(missing)}` : 'Known for all of them' },
+        { label: 'Their sale value', value: valued ? rupees(sum(portals, (p) => p.value)) : '—', note: !read ? undefined : valued < missing ? `Known for ${num(valued)} of ${num(missing)}` : 'Known for all of them', must: valued < missing },
         { label: 'With no claim yet', value: known(missing - claimed), note: read ? `${num(claimed)} have a ticket` : undefined },
         { label: 'To book in the ERP', value: known(sum(portals, (p) => p.oms_only)), note: 'Received here, but not booked in the ERP' },
       ]} />
@@ -35,16 +35,16 @@ export function ReturnReconPage({ recon }: { recon: ReturnRecon }) {
           <tbody>{portals.map((p) => <tr key={p.portal}><td>{calm(p.portal)}</td><td className="n">{num(p.delivered)}</td><td className="n">{num(p.received)}</td><td className="n"><strong>{num(p.missing)}</strong></td><td className="n">{rupees(p.value)}{some(p) ? '*' : ''}</td><td className="n">{num(p.missing - p.claimed)}</td><td className="n">{num(p.oms_only)}</td><td className="n">{num(p.check)}</td><td className="n">{num(p.waiting)}</td></tr>)}
             {recon.failed.map((name) => <tr key={name}><td>{calm(name)}, not read today</td>{Array.from({ length: 8 }, (_, i) => <td key={i} className="n">—</td>)}</tr>)}</tbody></Table>
         {portals.some((p) => p.check) ? <Under>To check: not proven missing. The warehouse booked pieces without an order number that could be these, or a source is missing. Look in the warehouse before a claim.</Under> : null}
-        {portals.some(some) ? <Under>* The sale value of some pieces is not known. It is missing here.</Under> : null}
+        {portals.some(some) ? <Under>* Without pieces whose sale value is not known.</Under> : null}
       </Block>
       <Row>
         <Block w={recon.notes.length ? 6 : 12} title="Not received, by age" sub="Days since it was delivered back"><BarTable first="Age" count="Pieces" rows={ages} empty={read ? 'Nothing is missing.' : 'Not read in the last run, so not known.'} /></Block>
         {recon.notes.length ? <Notes w={6} of={recon.notes} /> : null}
       </Row>
-      <Block title={recon.listed === null ? 'Returns to look for' : `${plural(recon.listed, 'return')} to look for`} sub={recon.listed === null || recon.listed > recon.missing.length ? `The latest ${num(recon.missing.length)} are here, all of them are in the workbook on Drive` : 'Search the warehouse first. Nothing is claimed from this list by itself.'} end={<CopyList of={[...new Set(list.map((m) => m.awb).filter(Boolean))]} />}>
+      <Block title={recon.listed === null ? 'Returns to look for' : `${plural(recon.listed, 'return')} to look for`} sub={recon.listed === null || recon.listed > recon.missing.length ? `The latest ${num(recon.missing.length)} are here, all in the workbook on Drive` : 'Search the warehouse first. Nothing is claimed from this list by itself.'} end={<CopyList of={[...new Set(list.map((m) => m.awb).filter(Boolean))]} />}>
         <div className="filters">{names.length > 1 ? <Picks label="Portal" of={[ALL, ...names].map((n) => ({ value: n, label: calm(n) }))} picked={picked} pick={setPortal} /> : null}<SearchBox label="Find an AWB, order or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <Table folds label="Returns not received"><thead><tr><th>AWB</th><th>Portal</th><th>Order</th><th>SKU</th><th className="n">Pieces</th><th>Delivered back</th><th>What is wrong</th><th>Ticket</th></tr></thead>
-          <tbody>{shown.length ? shown.map((m, i) => <tr key={`${m.awb}${m.order}${m.sku}${i}`}><td>{m.awb || '—'}</td><td data-label="Portal">{calm(m.portal)}</td><td data-label="Order">{m.order || '—'}</td><td data-label="SKU">{m.sku || '—'}</td><td className="n" data-label="Pieces">{num(m.qty)}</td><td data-label="Delivered back">{day(m.delivered)}</td><td data-label="What is wrong">{WHY[m.why] || m.why}</td><td data-label="Ticket">{m.ticket || 'None'}</td></tr>) : <None of={8}>{recon.missing.length ? 'None of them matches.' : read ? 'Every return was booked in.' : 'Not read in the last run, so not known.'}</None>}</tbody></Table>{more}
+        <Table folds className="rows" label="Returns not received"><thead><tr><th>AWB, portal</th><th>Order, SKU</th><th className="n">Pieces</th><th>Delivered back</th><th>What is wrong</th><th>Ticket</th></tr></thead>
+          <tbody>{shown.length ? shown.map((m, i) => <tr key={`${m.awb}${m.order}${m.sku}${i}`}><td><Two a={m.awb} b={calm(m.portal)} /></td><td><Two a={m.order} b={m.sku} /></td><td className="n" data-label="Pieces">{num(m.qty)}</td><td data-label="Delivered back">{day(m.delivered)}</td><td data-label="What is wrong"><Clip>{WHY[m.why] || m.why}</Clip></td><td data-label="Ticket"><Clip>{String(m.ticket || 'None')}</Clip></td></tr>) : <None of={6}>{recon.missing.length ? 'None of them matches.' : read ? 'Every return was booked in.' : 'Not read in the last run, so not known.'}</None>}</tbody></Table>{more}
       </Block>
     </>
   );

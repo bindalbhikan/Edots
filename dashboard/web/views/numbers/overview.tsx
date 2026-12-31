@@ -1,7 +1,6 @@
-// The first page of a portal: the main figure of every part of it, then its day so far and what stands out. What a part is for
+// The first page of a portal: its three main figures, a line for every other part, then its day so far and what stands out. What a part is for
 // stands on its own page, and here as the hint of its card.
-import { ChevronRight, CircleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { Link } from 'wouter';
 import { headlines } from '../../lib/brief.ts';
 import { can, useMe, useWorkspace } from '../../lib/data.ts';
@@ -17,8 +16,10 @@ import { Tile } from '../../ui/blocks.tsx';
 import { useNow } from '../../ui/kit.tsx';
 import { PortalDay } from '../day.tsx';
 
-/** Two short lines under a figure: what it is, and the first thing to know about it. The rest is on its own page. */
-const Said = ({ f }: { f: { label: string; note: string } }) => <><span className="line">{tied(f.label)}</span><span className="line faint">{tied(f.note.split(/\. (?=[A-Z₹\d])/)[0])}</span></>;
+interface Way { key: string; to: string; label: string; about: string; value?: string; says: string; note?: string; bad?: boolean; logo?: PortalId }
+const first = (s: string) => s.split(/\. (?=[A-Z₹\d])/)[0].replace(/\.$/, '');
+/** The parts whose figure stands large, in this order; a portal without one of them shows its next part instead. */
+const MAIN = ['sale', 'orders', 'payments'];
 
 /** `n` is this portal's share of the numbers (`numbersOf`), `under` the portals that sell through it with theirs, and
     `missing` says why a part has no figure. */
@@ -26,26 +27,25 @@ export function Overview({ area, parts, n, under, missing }: { area: Area; parts
   const ws = useWorkspace().data, me = useMe(), now = useNow(), id = area.portal!, figures = headlines(n, id);
   const mine = (ws?.workflows || []).filter((w) => groupOf(w.name) === area.label), broke = mine.filter((w) => w.status === 'failed').length;
   const logins = can(me, 'connections.read') ? (ws?.connections || []).filter((c) => c.state && id !== 'other' && portalOf(c.name) === id) : [], ended = logins.filter((c) => c.state === 'ended').length, soon = logins.filter((c) => c.state === 'soon').length;
+  const ways: Way[] = parts.filter((p) => p.id !== 'overview').map((p) => {
+    const f = figures.find((h) => h.part === p.id), at = { key: p.id, to: pathOf(area, p), label: p.label, about: p.about, bad: p.bots.some((b) => n[`run_${b}`]?.ok === false) };
+    if (p.id === 'workings') return { ...at, value: ws ? num(mine.length) : undefined, says: broke ? `${num(broke)} failed in the last run` : 'All worked in their last run' };
+    return { ...at, value: f?.value, says: f?.label || first(missing(p)), note: f && first(f.note) };
+  });
+  const known = ways.filter((w) => w.note !== undefined), main = [...MAIN.flatMap((k) => known.filter((w) => w.key === k)), ...known.filter((w) => !MAIN.includes(w.key))].slice(0, 3);
+  const rest: Way[] = [...ways.filter((w) => !main.includes(w)),
+    ...under.map((u) => { const f = headlines(u.n, u.area.portal)[0]; return { key: u.area.id, to: `/${u.area.id}`, logo: u.area.portal, label: u.area.label, about: u.area.about, value: f?.value, says: f?.label || 'No numbers yet' }; }),
+    ...(logins.length ? [{ key: 'logins', to: '/settings/connections', label: 'Portal logins', about: `The ${area.label} accounts eDots is signed in to. When one has ended, sign in again here.`, value: num(logins.length), bad: ended > 0,
+      says: ended || soon ? [ended ? `${num(ended)} signed out` : '', soon ? `${plural(soon, 'login')} runs out soon` : ''].filter(Boolean).join(', ') : 'All of them work' }] : [])];
   return (
     <>
-      <ul className="sections" aria-label={`Parts of ${area.label}, and what each is for`}>
-        {parts.filter((p) => p.id !== 'overview').map((p) => {
-          const f = figures.find((h) => h.part === p.id);
-          return <Section key={p.id} to={pathOf(area, p)} label={p.label} about={p.about} bad={p.bots.some((b) => n[`run_${b}`]?.ok === false)}
-            value={p.id === 'workings' ? (ws ? num(mine.length) : undefined) : f?.value} note={p.id === 'workings' ? (broke ? `${num(broke)} failed in the last run` : 'All worked in their last run') : f ? <Said f={f} /> : missing(p)} />;
-        })}
-        {under.map((u) => { const f = headlines(u.n, u.area.portal)[0]; return <Section key={u.area.id} to={`/${u.area.id}`} logo={u.area.portal} label={u.area.label} about={u.area.about} value={f?.value} note={f ? <Said f={f} /> : 'No numbers yet'} />; })}
-        {logins.length ? <Section to="/settings/connections" label="Portal logins" about={`The ${area.label} accounts eDots is signed in to. When one has ended, sign in again here.`}
-          value={num(logins.length)} bad={ended > 0} note={ended || soon ? [ended ? `${num(ended)} signed out` : '', soon ? `${plural(soon, 'login')} runs out soon` : ''].filter(Boolean).join(', ') : 'All of them work'} /> : null}
-      </ul>
+      {main.length ? <ul className="sections" aria-label={`The main figures of ${area.label}`}>{main.map((w) => (
+        <li key={w.key}><Link href={w.to} title={w.about}><Name w={w} /><div><strong>{w.value ?? '—'}</strong><small className="quiet"><span className="line">{tied(w.says)}</span><span className="line faint">{tied(w.note!)}</span></small></div></Link></li>))}</ul> : null}
+      <ul className="parts" aria-label={`Other parts of ${area.label}`}>{rest.map((w) => (
+        <li key={w.key}><Link href={w.to} title={w.about}><Name w={w} /><small className="quiet line">{tied(w.says)}</small><strong>{w.value ?? '—'}</strong></Link></li>))}</ul>
       <PortalDay n={n} id={id} now={now} marks={ws ? marksOfDay(ws, now) : []} />
     </>
   );
 }
 
-const Section = ({ to, logo, label, about, value, note, bad }: { to: string; logo?: PortalId; label: string; about: string; value?: string; note: ReactNode; bad?: boolean }) => (
-  <li><Link href={to} title={about}>
-    <h2>{logo ? <Tile of={logo} /> : null}{label}{bad ? <CircleAlert size={16} className="bad" aria-label="Something failed here" /> : null}<ChevronRight size={18} aria-hidden /></h2>
-    <div><strong>{value ?? '—'}</strong><small className="quiet">{note}</small></div>
-  </Link></li>
-);
+const Name = ({ w }: { w: Way }) => <h2>{w.logo ? <Tile of={w.logo} /> : null}{w.label}{w.bad ? <CircleAlert size={16} className="bad" aria-label="Something failed here" /> : null}</h2>;

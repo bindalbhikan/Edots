@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { day, monthOf, num, percent, plural, rupees } from '../../lib/format.ts';
 import type { Fees } from '../../lib/types.ts';
-import { Block, Facts, Group, None, Row, Table, useMore } from '../../ui/blocks.tsx';
+import { Block, Clip, Facts, Group, None, Row, Table, Two, useMore } from '../../ui/blocks.tsx';
 import { Fresh } from './parts.tsx';
 
 /** What one portal charged on its paid orders against the rate its calculator had on the order's day. Nothing here is sent to a portal. */
@@ -28,8 +28,8 @@ export function FeeCheck({ f, name }: { f: Fees; name: string }) {
         </Block> : null}
       </Row>
       {f.judged ? <Block title="Orders charged more" sub={f.over.count > f.list.length ? `The ${num(f.list.length)} with the largest amounts. The file has every order.` : 'The largest amount first'} end={file}>
-        <Table folds label="Orders charged more"><thead><tr>{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Ordered</th><th>What</th><th className="n">Charged more</th></tr></thead>
-          <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}>{accounts ? <td data-label="Account">{o.account}</td> : null}<td data-label="Order" className="line">{o.order}</td><td data-label="SKU">{o.sku || '—'}</td><td data-label="Ordered" className="line">{day(o.date)} {o.date.slice(0, 4)}</td><td data-label="What">{o.why}</td><td data-label="Charged more" className="n">{rupees(o.amount)}</td></tr>) : <None of={accounts ? 6 : 5}>No order was charged more.</None>}</tbody></Table>{more}
+        <Table folds className="rows amount" label="Orders charged more"><thead><tr>{accounts ? <th>Account</th> : null}<th>Order, SKU</th><th>Ordered</th><th>What</th><th className="n">Charged more</th></tr></thead>
+          <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}>{accounts ? <td data-label="Account">{o.account}</td> : null}<td><Two a={o.order} b={o.sku} /></td><td data-label="Ordered" className="line">{day(o.date)} {o.date.slice(0, 4)}</td><td data-label="What"><Clip>{o.why}</Clip></td><td data-label="Charged more" className="n">{rupees(o.amount)}</td></tr>) : <None of={accounts ? 5 : 4}>No order was charged more.</None>}</tbody></Table>{more}
       </Block> : null}
     </Group>
   );

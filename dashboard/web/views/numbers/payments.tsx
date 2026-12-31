@@ -2,7 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import { Link } from 'wouter';
 import { day, dayStart, list, monthOf, monthTitle, num, plural, rupees } from '../../lib/format.ts';
 import type { BankMatch, ClaimsDue, Fees, MyntraPayment, Owed, Recon } from '../../lib/types.ts';
-import { Block, Facts, Group, None, Row, Table, useMore, Under } from '../../ui/blocks.tsx';
+import { Block, Clip, Facts, Group, None, Row, Table, Two, Under, useMore } from '../../ui/blocks.tsx';
 import type { Head } from '../../ui/blocks.tsx';
 import { Note } from '../../ui/kit.tsx';
 import { BankOfPortal } from './bank.tsx';
@@ -82,8 +82,8 @@ function ClaimNow({ due, portal, name }: { due: ClaimsDue; portal: string; name:
       end={due.file ? <a className="line" href={due.file} target="_blank" rel="noreferrer">Open the list<ExternalLink size={13} aria-hidden /></a> : null}>
       <Fresh at={due.published_at} />
       {silent.length ? <Note tone="warn"><p><strong>Not read in the last run: {list(silent.map((k) => k.replace(portal, name)))}.</strong> What is shown of it is from the run before.</p></Note> : null}
-      <Table folds className="amount" label={`${name} claims in time`}><thead><tr><th>Last date</th>{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Problem</th><th className="n">Amount</th></tr></thead>
-        <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}><td data-label="Last date" className="line"><strong>{day(o.last)}</strong>{o.guess ? '*' : ''} <span className={/today|tomorrow/.test(left(o.last)) ? 'bad' : 'quiet'}>{left(o.last)}</span></td>{accounts ? <td data-label="Account">{o.account}</td> : null}<td data-label="Order" className="line">{o.order}</td><td data-label="SKU">{o.sku || '—'}</td><td data-label="Problem">{o.problem}</td><td data-label="Amount" className="n">{o.estimated ? 'about ' : ''}{rupees(o.amount)}</td></tr>) : <None of={accounts ? 6 : 5}>{p ? 'Nothing to claim now.' : 'Not known: it could not be read.'}</None>}</tbody></Table>{more}
+      <Table folds className="rows amount" label={`${name} claims in time`}><thead><tr><th>Last date</th>{accounts ? <th>Account</th> : null}<th>Order, SKU</th><th>Problem</th><th className="n">Amount</th></tr></thead>
+        <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}><td data-label="Last date" className="line"><strong>{day(o.last)}</strong>{o.guess ? '*' : ''} <span className={/today|tomorrow/.test(left(o.last)) ? 'bad' : 'quiet'}>{left(o.last)}</span></td>{accounts ? <td data-label="Account">{o.account}</td> : null}<td><Two a={o.order} b={o.sku} /></td><td data-label="Problem"><Clip>{o.problem}</Clip></td><td data-label="Amount" className="n">{o.estimated ? 'about ' : ''}{rupees(o.amount)}</td></tr>) : <None of={accounts ? 5 : 4}>{p ? 'Nothing to claim now.' : 'Not known: it could not be read.'}</None>}</tbody></Table>{more}
       {all.some((o) => o.guess) ? <Under>* Never paid, so it has no settlement. The date counts from the payout that paid the other orders delivered that day.</Under> : null}
     </Block>
   );
@@ -119,8 +119,8 @@ function OnePortal({ r, daily }: { r: Recon; daily: boolean }) {
       </Row>
       <Block title={daily ? 'To claim, no last date yet' : 'Orders to claim'} sub={daily ? 'From the monthly reconciliation' : r.claim.count > r.orders.length ? `The ${num(r.orders.length)} with the largest known amounts. The claim file has every order with a known amount.` : r.window ? 'The nearest last date first' : 'The largest amount first'}
         end={r.file ? <a className="line" href={r.file} target="_blank" rel="noreferrer">Open the claim file<ExternalLink size={13} aria-hidden /></a> : null}>
-        <Table folds className="amount" label="Orders to claim"><thead><tr>{dated ? <th>Last date</th> : null}{accounts ? <th>Account</th> : null}<th>Order</th><th>SKU</th><th>Ordered</th><th>Problem</th><th className="n">Amount</th></tr></thead>
-          <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}>{dated ? <td data-label="Last date" className="line">{o.last ? day(o.last) : '—'}</td> : null}{accounts ? <td data-label="Account">{o.account}</td> : null}<td data-label="Order" className="line">{o.order}</td><td data-label="SKU">{o.sku || '—'}</td><td data-label="Ordered" className="line">{day(o.date)} {o.date.slice(0, 4)}</td><td data-label="Problem">{o.problem}</td><td data-label="Amount" className="n">{o.estimated ? 'about ' : ''}{rupees(o.amount)}</td></tr>) : <None of={5 + Number(accounts) + Number(dated)}>No order to claim.</None>}</tbody></Table>{more}
+        <Table folds className="rows amount" label="Orders to claim"><thead><tr>{dated ? <th>Last date</th> : null}{accounts ? <th>Account</th> : null}<th>Order, SKU</th><th>Ordered</th><th>Problem</th><th className="n">Amount</th></tr></thead>
+          <tbody>{orders.length ? orders.map((o, i) => <tr key={`${o.order} ${o.sku} ${i}`}>{dated ? <td data-label="Last date" className="line">{o.last ? day(o.last) : '—'}</td> : null}{accounts ? <td data-label="Account">{o.account}</td> : null}<td><Two a={o.order} b={o.sku} /></td><td data-label="Ordered" className="line">{day(o.date)} {o.date.slice(0, 4)}</td><td data-label="Problem"><Clip>{o.problem}</Clip></td><td data-label="Amount" className="n">{o.estimated ? 'about ' : ''}{rupees(o.amount)}</td></tr>) : <None of={4 + Number(accounts) + Number(dated)}>No order to claim.</None>}</tbody></Table>{more}
       </Block>
     </>
   );

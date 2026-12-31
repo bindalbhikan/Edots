@@ -26,3 +26,9 @@ test('what blurs the page behind it says so by the one name, so it can be switch
 test('what a page is for fits one line of a phone', () => {
   expect(AREAS.flatMap((a) => a.parts).map((p) => p.about).filter((about) => about.length > 48)).toEqual([]);
 });
+
+test('no figure is large and nothing is heavy: only the page title and headings are above the size of the text', () => {
+  const base = styles.find((s) => s.name === 'base')!.text, views = styles.find((s) => s.name === 'views')!.text, token = (name: string) => Number(base.match(new RegExp(`--${name}: ([\\d.]+)`))![1]);
+  expect([token('title') <= 1.25, token('figure') <= 1.125, token('medium') <= 500, token('strong') <= 500]).toEqual([true, true, true, true]);
+  for (const figures of ['facts-row', 'sections', 'parts']) expect(views.match(new RegExp(`\\.${figures} strong \\{[^}]*font-size: var\\(--(\\w+)\\)`))![1]).toBe('body');
+});

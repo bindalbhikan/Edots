@@ -88,7 +88,7 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
   if (n.sale && sold?.length) {
     const last = sold.at(-1)!, before = sold.at(-2), change = before && !partly(last) && !partly(before) ? share(saleTotal(last) - saleTotal(before), saleTotal(before)) : null;
     const month = n.sale.days.filter((d) => sameMonth(d.date, n.sale!.day)).reduce((a, d) => a + saleTotal(d), 0);
-    add('sale', 'sale', `Units sold on ${day(last.date)}`, num(saleTotal(last)) + (partly(last) ? '*' : ''),
+    add('sale', 'sale', `Units sold on ${day(last.date)}${partly(last) ? ', not all channels' : ''}`, num(saleTotal(last)) + (partly(last) ? '*' : ''),
       `${change === null ? '' : `${percent(Math.abs(change))} ${change < 0 ? 'less' : 'more'} than the day before. `}${num(month)} this month`, { trend: change === null ? undefined : change < 0 ? 'down' : 'up', top: true });
   }
   if (n.order_recon) {
@@ -109,7 +109,7 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
   if (n.returns && rated) add('returns', 'returns', `Return rate, ${monthTitle(n.returns.month)}`, percent(rated.rate), `${num(rated.returned)} of ${num(rated.sold)} units`, { top: !id });
   if (n.return_recon?.portals.length) {
     const missing = n.return_recon.portals.reduce((a, p) => a + p.missing, 0), claimed = n.return_recon.portals.reduce((a, p) => a + p.claimed, 0);
-    add('gone', id ? 'not-received' : 'returns/not-received', 'Returned pieces not received', num(missing) + (n.return_recon.failed.length ? '*' : ''), `${num(missing - claimed)} with no claim yet`);
+    add('gone', id ? 'not-received' : 'returns/not-received', `Returned pieces not received${n.return_recon.failed.length ? ', not complete' : ''}`, num(missing) + (n.return_recon.failed.length ? '*' : ''), `${num(missing - claimed)} with no claim yet`);
   }
   if (n.ajio_spf && id) {
     const lost = n.ajio_spf.stand?.not_here, way = n.ajio_spf.stand?.on_way;
@@ -122,13 +122,13 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
     add('myntra-spf', 'claims', 'Returns to claim now', num(claim.count), `${value === '—' ? 'Their order value is not known yet' : `${value} order value${part}`}. ${num(every.final.Open || 0)} returns open`, { top: true });
   }
   const owed = toClaim(n);
-  if (owed) add('owed', id ? 'payments' : 'money', 'Money to claim', `${rupees(owed.amount)}${owed.whole || owed.amount === null ? '' : '*'}`, `${plural(owed.count, 'order')}${owed.first ? `, the nearest last date is ${day(owed.first)}` : ''}`, { top: true });
+  if (owed) add('owed', id ? 'payments' : 'money', `Money to claim${owed.whole || owed.amount === null ? '' : ', not all amounts known'}`, `${rupees(owed.amount)}${owed.whole || owed.amount === null ? '' : '*'}`, `${plural(owed.count, 'order')}${owed.first ? `, the nearest last date is ${day(owed.first)}` : ''}`, { top: true });
   // a portal without a payment report: only what the bank says is known
   const banked = id && !owed ? [...(n.bank_match?.months || [])].sort((a, b) => b.month.localeCompare(a.month)) : [];
   if (banked.length && banked.every((m) => m.paid === null)) add('banked', 'payments', `Received in the bank in ${monthName(`${banked[0].month}-01`)}`, rupees(banked.filter((m) => m.month === banked[0].month).reduce((a, m) => a + m.received, 0)), 'As in your Tally bank file');
   if (n.myntra_payment && id) {
     const paid = Object.values(n.myntra_payment.accounts), failed = Object.keys(n.myntra_payment.failed);
-    if (paid.length) add('paid', 'payments', `Paid in ${monthName(`${n.myntra_payment.month}-01`)}`, rupees(paid.reduce((a, x) => a + x.total, 0)) + (failed.length ? '*' : ''), failed.length ? `Without ${failed.join(', ')}, not read` : plural(paid.length, 'account'), { top: true });
+    if (paid.length) add('paid', 'payments', `Paid in ${monthName(`${n.myntra_payment.month}-01`)}${failed.length ? ', not all accounts' : ''}`, rupees(paid.reduce((a, x) => a + x.total, 0)) + (failed.length ? '*' : ''), failed.length ? `Without ${failed.join(', ')}, not read` : plural(paid.length, 'account'), { top: true });
   }
   if (n.myntra_ads?.accounts.length && id) {
     const spent = n.myntra_ads.accounts.reduce((a, x) => a + x.month.SPEND, 0), earned = n.myntra_ads.accounts.reduce((a, x) => a + (x.month.REVENUE || 0), 0);
@@ -137,7 +137,7 @@ export function headlines(n: Numbers, id?: PortalId): Headline[] {
   const charged = n.ajio_ads?.months.filter((m) => m.total != null) || [];
   if (charged.length && id) add('ads', 'ads', 'Charged, as a share of the sale (G4)', percent(rate(charged.reduce((a, m) => a + m.total!, 0), charged.reduce((a, m) => a + m.g4, 0))), '3% is agreed');
   const KEY = id?.toUpperCase() || '', fined = n.notices?.months.findLast((m) => m.portals[KEY]), fine = fined?.portals[KEY];
-  if (fine) add('fines', 'penalties', `Penalties in ${monthName(`${fined!.month}-01`)}`, `${rupees(fine.taken)}${fine.note ? '*' : ''}`, `${fine.note ? 'Not complete, up to' : 'Up to'} ${day(fine.through)}${fine.back ? `, and ${rupees(fine.back)} given back` : ''}`);
+  if (fine) add('fines', 'penalties', `Penalties in ${monthName(`${fined!.month}-01`)}${fine.note ? ', not complete' : ''}`, `${rupees(fine.taken)}${fine.note ? '*' : ''}`, `Up to ${day(fine.through)}${fine.back ? `, and ${rupees(fine.back)} given back` : ''}`);
   const master = id ? mastersOf(n)[0] : undefined, line = (name: string) => master?.rows.find((r) => r.name === name)?.total;
   if (master) add('year', 'year', `Orders in ${master.year}`, num(line('TOTAL ORDERS')), `${num(line('DELIVERED'))} delivered, ${num(line('CUSTOMER RETURN'))} returned`);
   return out;

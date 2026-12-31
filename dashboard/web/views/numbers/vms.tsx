@@ -3,7 +3,7 @@ import { Figure, LineChart } from '../../charts/charts.tsx';
 import { sameMonth, vmsTotals } from '../../lib/brief.ts';
 import { day, grouped, monthName, num, percent, plural, rate } from '../../lib/format.ts';
 import type { Pair, Vms, VmsErp } from '../../lib/types.ts';
-import { Block, Facts, Group, None, Row, Table, useMore } from '../../ui/blocks.tsx';
+import { Block, Facts, Group, None, Row, Table, Two, useMore } from '../../ui/blocks.tsx';
 import type { Fact } from '../../ui/blocks.tsx';
 import { Picks, SearchBox } from '../../ui/kit.tsx';
 import { BarTable, CopyList, Fresh } from './parts.tsx';
@@ -66,7 +66,7 @@ function Erp({ erp }: { erp: VmsErp }) {
     <>
       <Row>
         <Block w={7} title="Packed, and is there a video?" sub="By the account the parcel belongs to">
-          <Table label="Parcels packed and without a video"><thead>
+          <Table cards label="Parcels packed and without a video"><thead>
             <tr><th rowSpan={2} scope="col">Account</th>{days.map((d) => <th key={d.date} colSpan={2} scope="colgroup" className="n first">{day(d.date)}</th>)}<th colSpan={3} scope="colgroup" className="n first">{days.length > 1 ? 'Both days' : `${day(erp.from)} to ${day(erp.to)}`}</th></tr>
             <tr>{[...days.map((d) => d.date), 'all'].map((k) => <Cells key={k}><th className="n first">Packed</th><th className="n">No video</th></Cells>)}<th className="n">With video</th></tr></thead>
             <tbody>{codes.map((c) => <tr key={c}>{line(c, (counts) => counts[c] || [0, 0])}</tr>)}<tr className="sum">{line('Total', sum)}</tr></tbody></Table>
@@ -79,8 +79,8 @@ function Erp({ erp }: { erp: VmsErp }) {
         <div className="filters"><Picks label="Account of the parcel" of={[ALL, ...codes].map((c) => ({ value: c, label: c }))} picked={code} pick={setCode} />
           <select className="input input-small" aria-label="Packed by" value={packer} onChange={(e) => setPacker(e.target.value)}><option value={ALL}>Every packer</option>{packers.map((p) => <option key={p.name}>{p.name}</option>)}</select>
           <SearchBox label="Find an AWB or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <Table label="Parcels without a video"><thead><tr><th>AWB</th><th>SKU</th><th>Packed by</th><th>Account</th><th className="n">Day</th></tr></thead>
-          <tbody>{list.length ? shown.map((m) => <tr key={m.awb}><td>{m.awb}</td><td>{m.skus}</td><td>{who(m)}</td><td>{m.code}</td><td className="n">{day(m.date)}</td></tr>) : <None of={5} />}</tbody></Table>{more}
+        <Table folds className="rows amount" label="Parcels without a video"><thead><tr><th>AWB, SKU</th><th>Packed by</th><th>Account</th><th className="n">Day</th></tr></thead>
+          <tbody>{list.length ? shown.map((m) => <tr key={m.awb}><td><Two a={m.awb} b={m.skus} /></td><td data-label="Packed by">{who(m)}</td><td data-label="Account">{m.code}</td><td className="n">{day(m.date)}</td></tr>) : <None of={4} />}</tbody></Table>{more}
       </Block>
     </>
   );

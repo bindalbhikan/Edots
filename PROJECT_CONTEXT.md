@@ -2,6 +2,8 @@
 
 Updated: 31 Dec 2026.
 
+- Calm figures (31 Dec, owner: "KPIs are fully loaded", "order tables wrap too", "no big or bold numbers"): three figures a page and the rest behind More, three cards and one list on a
+  portal's first page, ids on one line, figures as large as the text (`docs/apps/dashboard.md`).
 - No broken lines (31 Dec, owner: "text wraps too much, mobile too"): short texts, one figure a line on a phone, wide tables as cards, long explanations folded
   (`docs/apps/dashboard.md`, No broken lines). Watch: `/returns` crashed a test browser three times while several ran at once on the 8 GB PC; 15 openings alone never did, old and new version alike.
 - Small movements that answer a press (31 Dec, owner: "micro clicks"): done in the shared pieces, `docs/apps/dashboard.md` (How it moves). Open: vibration inside the phone

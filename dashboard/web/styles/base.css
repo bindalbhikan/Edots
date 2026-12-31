@@ -28,8 +28,8 @@
     /* between two blocks, and inside one */
     --gap: 1rem; --pad: 1.5rem;
     /* four sizes of type, each with a line on the grid, and two weights beside the plain one: nothing else is used */
-    --title: 2rem; --title-line: 2.5rem; --figure: 1.5rem; --figure-line: 2rem; --body: 1rem; --body-line: 1.5rem; --small: .875rem; --small-line: 1.25rem;
-    --medium: 560; --strong: 640;
+    --title: 1.25rem; --title-line: 1.75rem; --figure: 1.125rem; --figure-line: 1.5rem; --body: 1rem; --body-line: 1.5rem; --small: .875rem; --small-line: 1.25rem;
+    --medium: 500; --strong: 500;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -83,8 +83,10 @@
   @supports not (backdrop-filter: blur(1px)) { :root:root:root { --glass-front: var(--surface); } }
   h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; border: 0; }
   ul, ol { list-style: none; }
-  h1 { font-size: var(--title); line-height: var(--title-line); font-weight: var(--strong); font-stretch: 112%; letter-spacing: -.012em; text-wrap: balance; }
+  h1 { font-size: var(--title); line-height: var(--title-line); font-weight: var(--strong); text-wrap: balance; }
   h2 { font-size: var(--body); line-height: var(--body-line); font-weight: var(--strong); letter-spacing: -.004em; }
+  /* nothing shouts: a figure or a word that matters is a little firmer than the text around it, never larger */
+  strong, b { font-weight: var(--strong); } td strong, td b { font-weight: 400; } tr.sum td, tr.sum td strong { font-weight: var(--medium); }
   h3 { font-size: var(--body); line-height: var(--body-line); font-weight: var(--strong); }
   strong, b { font-weight: var(--strong); }
   p { text-wrap: pretty; }

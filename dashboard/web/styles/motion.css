@@ -15,10 +15,9 @@
   /* under the pointer */
   .row-link strong, .sections h2, .facts-row strong, .fold > summary h2, .fold > summary h3 { transition: color .16s; }
   .facts-row a, .table tbody td, .row-link { transition: background-color .16s, opacity .16s; }
-  .sections svg, .block-head a svg { transition: translate .2s var(--soft); }
+  .block-head a svg { transition: translate .2s var(--soft); }
   @media (hover: hover) {
     .sections a:hover { translate: 0 -2px; box-shadow: var(--shadow); }
-    .sections a:hover h2 > svg:last-child { translate: 4px 0; }
     .btn-main:hover:not(:disabled) { box-shadow: 0 4px 12px -4px var(--brand); }
   }
 

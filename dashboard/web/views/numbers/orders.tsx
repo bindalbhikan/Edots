@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { day, num, percent, plural, rate, when } from '../../lib/format.ts';
 import { calm } from '../../lib/names.ts';
 import type { FlipkartTat, MyntraTat, OrderRecon } from '../../lib/types.ts';
-import { Block, Facts, Group, None, Row, Table, useMore, Under } from '../../ui/blocks.tsx';
+import { Block, Clip, Facts, Group, None, Row, Table, Two, Under, useMore } from '../../ui/blocks.tsx';
 import { SearchBox } from '../../ui/kit.tsx';
 import { BarTable, CopyList, Fresh, Notes } from './parts.tsx';
 
@@ -42,8 +42,9 @@ export function OrdersPage({ recon }: { recon: OrderRecon }) {
           <select className="input input-small" aria-label="Stuck at" value={step} onChange={(e) => setStep(e.target.value)}><option value={ALL}>Every step</option>{used.map((i) => <option key={i} value={i}>{steps[i].step}</option>)}</select>
           {channels.length > 1 ? <select className="input input-small" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}><option value={ALL}>Every channel</option>{channels.map((c) => <option key={c.channel} value={c.channel}>{calm(c.channel)}</option>)}</select> : null}
           <SearchBox label="Find an order, AWB or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <Table cards className="stuck" label="Stuck orders"><thead><tr><th>Order</th><th>AWB</th><th>SKU</th><th>Channel</th><th>Stuck at</th><th>Last word on it</th><th className="n wide">Since</th><th className="n">Days</th></tr></thead>
-          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td>{o.order}{o.new ? <strong> · new</strong> : null}</td><td data-label="AWB">{o.awb || '—'}</td><td data-label="SKU">{o.sku}</td><td>{calm(o.channel)}</td><td>{steps[o.step].step}{o.todo ? <small className="under"> {o.todo}</small> : null}</td><td>{o.status || '—'}{o.courier ? <small className="under"> {o.courier}{o.scan ? `, last scan ${day(o.scan)}` : ', no scan yet'}</small> : null}</td><td className="n wide">{o.since ? day(o.since) : '—'}</td><td className="n">{num(o.days)}</td></tr>) : <None of={8}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
+        <Table cards className="rows stuck" label="Stuck orders"><thead><tr><th>Order, SKU</th><th>AWB, courier</th><th>Channel</th><th>Stuck at</th><th>Last word on it</th><th className="n">Days</th></tr></thead>
+          <tbody>{list.length ? shown.map((o, i) => <tr key={`${o.step}${o.order}${o.awb}${i}`}><td><Two a={o.order} b={o.sku} mark={o.new ? <strong>· new</strong> : null} /></td><td data-label="AWB"><Two a={o.awb} b={o.courier ? `${o.courier}${o.scan ? `, last scan ${day(o.scan)}` : ', no scan yet'}` : null} /></td><td>{calm(o.channel)}</td>
+            <td><Two a={steps[o.step].step} b={o.todo} /></td><td><Clip>{o.status || '—'}</Clip></td><td className="n"><span className="two"><span>{num(o.days)}</span>{o.since ? <small className="quiet wide">{day(o.since)}</small> : null}</span></td></tr>) : <None of={6}>{orders.length ? 'None of them matches.' : 'Nothing is stuck.'}</None>}</tbody></Table>{more}
         {recon.not_judged ? <Under>{num(recon.not_judged)} more could not be checked: see the Excel on Drive.</Under> : null}
       </Block>
       {recon.notes.length ? <Notes of={recon.notes} /> : null}
@@ -75,7 +76,7 @@ export const FlipkartPickups = ({ t }: { t: FlipkartTat }) => (
         : { label: 'Left on their due day', value: '—', note: 'Known from the next run' },
       ...(t.from ? [{ label: 'Left on a later day', value: num((t.ours ?? 0) + (t.courier ?? 0)), note: `${num(t.ours)} packed late by us, ${num(t.courier)} picked up late` }] : []),
       { label: 'Past their pickup time', value: num(t.waiting), note: 'Ask the courier for the pickup' },
-      { label: 'Not processed', value: num(t.not_processed), note: t.failed ? `Pack them first. ${num(t.failed)} could not be looked up` : 'Pack them first' },
+      { label: 'Not processed', value: num(t.not_processed), note: t.failed ? `Pack them first. ${num(t.failed)} could not be looked up` : 'Pack them first', must: Boolean(t.failed) },
     ]} />
   </Group>
 );

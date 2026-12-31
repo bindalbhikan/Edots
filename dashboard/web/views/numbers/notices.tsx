@@ -13,7 +13,7 @@ const who = (r: { portal: string; account: string }) => `${calm(r.portal)}${r.ac
 /** Every portal side by side or, with `id`, one portal (`n` is then its share, `numbersOf`): its last three months. */
 export function NoticesPage({ n, id }: { n: Notices; id?: PortalId }) {
   const failed = Object.entries(n.failed), of = id ? [id.toUpperCase()] : PORTALS;
-  const fact = (p: string, at: Notices['months'][number] | undefined, label: string) => { const m = at?.portals[p]; return { label, value: rupees(m?.taken), note: m ? `Up to ${day(m.through)}${m.back ? `, and ${rupees(m.back)} given back` : ''}${m.note ? '. Not complete' : ''}` : 'Not read yet' }; };
+  const fact = (p: string, at: Notices['months'][number] | undefined, label: string) => { const m = at?.portals[p]; return { label, value: rupees(m?.taken), note: m ? `Up to ${day(m.through)}${m.back ? `, and ${rupees(m.back)} given back` : ''}${m.note ? '. Not complete' : ''}` : 'Not read yet', must: Boolean(m?.note) }; };
   return (
     <>
       {failed.length ? <Note tone="bad"><p><strong>Not read in the last run: {list(failed.map(([what]) => what))}.</strong> What was known before is shown.</p></Note> : null}

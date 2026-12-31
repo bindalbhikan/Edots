@@ -43,7 +43,7 @@ export function AjioTatPage({ tat }: { tat: AjioTat }) {
               <tr className="sum"><td>Total</td>{cols.map((k) => <td key={k} className="n">{num(sum(k))}</td>)}</tr></tbody></Table>
         </Block>
       </Row>
-      <Block title={`${plural(waiting.length, 'parcel')} waiting for the courier`} sub={Number(tat.lookup_errors) ? `${num(Number(tat.lookup_errors))} could not be looked up in the last run` : 'Packed, not picked up'} end={<CopyList of={list.map((p) => p.awb)} />}>
+      <Block title={`${plural(waiting.length, 'parcel')} waiting`} sub={Number(tat.lookup_errors) ? `${num(Number(tat.lookup_errors))} could not be looked up in the last run` : 'Packed, the courier has not come yet'} end={<CopyList of={list.map((p) => p.awb)} />}>
         {waiting.length ? <div className="filters"><Picks label="Which" of={[{ value: 'all', label: 'All' }, { value: 'late', label: 'Late' }, { value: 'due', label: 'Still in time' }]} picked={late} pick={setLate} />
           <select className="input input-small" aria-label="Courier" value={courier} onChange={(e) => setCourier(e.target.value)}><option value={ALL}>Every courier</option>{couriers.map((c) => <option key={c}>{c}</option>)}</select></div> : null}
         {list.length ? <ul className="awbs awbs-4" aria-label="Parcels waiting for the courier">{shown.map((p) => <li key={p.awb}><span>{p.awb}</span><span className="quiet">{p.courier}</span><time className="quiet">{p.ready ? day(p.ready) : '—'}</time><span className={p.over ? 'bad' : 'quiet'}>{p.over ? 'Late' : 'In time'}</span></li>)}</ul>

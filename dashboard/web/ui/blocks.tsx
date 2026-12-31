@@ -80,6 +80,13 @@ export function Under({ children }: { children: ReactNode }) {
   if (plain.length < 66) return <p className="under">{children}</p>;
   return <details className="why"><summary>{plain.startsWith('*') ? '* ' : ''}About these figures</summary><p className="under">{children}</p></details>;
 }
+/** One line, whatever its length: what does not fit ends in "…" and is all there on a press (and in the hint). For ids and free words in tables. */
+export function Clip({ children }: { children: string }) {
+  const [open, setOpen] = useState(false);
+  return <span className="clip" title={children} data-open={open || undefined} onClick={() => setOpen(!open)}>{children}</span>;
+}
+/** A cell of an order: the id, and under it what belongs to it. Two lines on purpose, neither ever breaks. */
+export const Two = ({ a, b, mark }: { a?: string | null; b?: string | null; mark?: ReactNode }) => <span className="two"><span className="two-first"><Clip>{a || '—'}</Clip>{mark}</span>{b ? <small className="quiet"><Clip>{b}</Clip></small> : null}</span>;
 export const None = ({ of, children = 'Nothing here.' }: { of: number; children?: ReactNode }) => <tr><td colSpan={of} className="quiet">{children}</td></tr>;
 
 /** "Show fewer" far down a list: back to where the list begins, or the reader stands somewhere else on the page. */
@@ -105,15 +112,20 @@ function Changed({ children }: { children: ReactNode }) {
   return times ? <span key={times} className="fact-new">{children}</span> : children;
 }
 
-export interface Fact { key?: string; label: string; value: ReactNode; note?: ReactNode; trend?: 'up' | 'down'; to?: string }
-/** The figures that matter most, in one block of equal cells. */
+/** `must`: the note says the figure is not the whole truth, so it always stands with it. */
+export interface Fact { key?: string; label: string; value: ReactNode; note?: ReactNode; trend?: 'up' | 'down'; to?: string; must?: boolean }
+const MAIN = 3;
+/** The three figures that matter most, the first one with its note. The others and what there is to know about each wait behind
+    "More". A figure that is not known or not whole (a dash, a *) keeps its note. */
 export function Facts({ of, label, across = 4 }: { of: Fact[]; label: string; across?: 3 | 4 }) {
+  const [open, setOpen] = useState(false), shown = open ? of : of.slice(0, MAIN), whole = (f: Fact) => f.value !== '—' && !String(f.value).endsWith('*') && !f.must;
+  const more = of.length > MAIN || of.some((f, i) => i > 0 && f.note && whole(f));
   return (
-    <ul className="facts-row" data-n={Math.min(of.length, across)} aria-label={label}>{of.map((f) => {
+    <ul className="facts-row" data-n={Math.min(shown.length, across)} aria-label={label}>{shown.map((f, i) => {
       const inside = <><span className="quiet">{tied(f.label)}</span>
         <strong><Changed>{f.value}</Changed>{f.trend ? <span className={f.trend === 'down' ? 'bad' : 'good'}>{f.trend === 'down' ? <ArrowDown size={20} aria-label="Down" /> : <ArrowUp size={20} aria-label="Up" />}</span> : null}</strong>
-        {f.note ? <small className="quiet">{tied(f.note)}</small> : null}</>;
+        {f.note && (open || i === 0 || !whole(f)) ? <small className="quiet">{typeof f.note === 'string' ? tied(f.note) : f.note}</small> : null}</>;
       return <li key={f.key || f.label}>{f.to ? <Link href={f.to}>{inside}</Link> : <div>{inside}</div>}</li>;
-    })}</ul>
+    })}{more ? <li className="facts-more"><button type="button" aria-expanded={open} aria-label={`${open ? 'Less' : 'More'}: ${label}`} onClick={() => setOpen(!open)}>{open ? 'Less' : 'More'}</button></li> : null}</ul>
   );
 }
