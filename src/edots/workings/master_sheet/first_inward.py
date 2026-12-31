@@ -73,9 +73,9 @@ def inwards(data: bytes) -> "pl.DataFrame":
 def add(first: First, data: bytes) -> int:
     """The first date of the SKUs that have none yet (an earlier one replaces a later); how many SKUs are new."""
     before = len(first)
-    for sku, time, action, note in inwards(data).unique("sku", keep="first", maintain_order=True).iter_rows():
-        if sku not in first or time.date() < first[sku][0]:
-            first[sku] = (time.date(), action, note)
+    for sku, when, action, note in inwards(data).unique("sku", keep="first", maintain_order=True).iter_rows():
+        if sku not in first or when.date() < first[sku][0]:
+            first[sku] = (when.date(), action, note)
     return len(first) - before
 
 
