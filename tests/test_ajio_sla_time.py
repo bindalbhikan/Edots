@@ -1,4 +1,4 @@
-"""AJIO's SLA time: 3 PM for ship dates from 31 Dec 2026, older days keep the rule of their time."""
+"""AJIO's SLA time: 3 PM for orders from the evening of 26 Nov 2026, older ones keep the rule of their time."""
 from datetime import datetime
 
 import polars as pl
@@ -8,11 +8,11 @@ from edots.workings.ajio_tat import tat_engine as T
 
 
 @pytest.mark.parametrize("order, courier, due", [
-    (datetime(2026, 12, 30, 9), "BLUEDART", datetime(2026, 12, 30, 12)),
-    (datetime(2026, 12, 30, 11), "BLUEDART", datetime(2026, 12, 31, 15)),
+    (datetime(2026, 11, 26, 9), "BLUEDART", datetime(2026, 11, 26, 12)),
+    (datetime(2026, 11, 26, 19), "BLUEDART", datetime(2026, 11, 27, 15)),
     (datetime(2026, 12, 31, 9), "SHADOWFAX", datetime(2026, 12, 31, 15)),
     (datetime(2026, 12, 31, 10), None, datetime(2027, 1, 1, 15)),
-    (datetime(2026, 12, 1, 9), "SHADOWFAX", datetime(2026, 12, 1, 12, 30)),
+    (datetime(2026, 11, 1, 9), "SHADOWFAX", datetime(2026, 11, 1, 12, 30)),
     (datetime(2026, 7, 1, 9), "BLUEDART", datetime(2026, 7, 1, 23, 59, 59))])
 def test_the_deadline_follows_the_ship_date(order, courier, due):
     df = pl.DataFrame({"Order Time": [order], "Courier": [courier]}, schema={"Order Time": pl.Datetime("us"), "Courier": pl.Utf8})

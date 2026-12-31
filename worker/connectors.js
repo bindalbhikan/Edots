@@ -71,7 +71,7 @@ const LOCKED_TOOLS = new Set(["gmail_send", "calendar_create", "shopify_mutation
 const WORKINGS = {
   myntra: ["vms", "myntraspf", "myntratat", "myntraads", "myntraexp", "myntrapay", "myntrareports", "myntrazerotd",
            "myntrahistory", "grouping", "mycalc"],
-  ajio: ["ajiotat", "ajiospf", "ajioads", "ticketfollowup"],
+  ajio: ["ajiotat", "ajioreminder", "ajiospf", "ajioads", "ticketfollowup"],
   flipkart: ["fktat", "fkprice", "fklisting", "fkcalc"],
 };
 

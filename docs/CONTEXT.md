@@ -21,6 +21,7 @@ Generated from `run.py`, the workflows, the work schedule (`TASKS`) and `docs/bo
 | agent-chat | `python run.py agent-chat` | Agent chat | `agent-chat.yml` Agent - Chat | on a plain-text Telegram message from an allowed chat | `docs/bots/agent-chat.md` |
 | agent-watch | `python run.py agent-watch` | Agent watch | `agent-watch.yml` Agent - Watch runs + work schedule | as every bot workflow finishes | `docs/bots/agent-watch.md` |
 | ajio-ads | `python run.py ajio-ads` | AJIO ads / TOT gap | `ajio-ads.yml` AJIO - Ads TOT gap | 9:00 AM monthly (3rd); 9:00 AM monthly (5th) | `docs/bots/ajio-ads.md` |
+| ajio-reminder | `python run.py ajio-reminder` | AJIO SLA reminder | `ajio-reminder.yml` AJIO - SLA reminder | 2:30 PM daily | `docs/bots/ajio-reminder.md` |
 | ajio-spf | `python run.py ajio-spf` | AJIO SPF | `ajio-spf.yml` AJIO - SPF run | 10:00 AM weekly (wed, sat); 10:00 AM daily (not wed, sat) | `docs/bots/ajio-spf.md` |
 | ajio-tat | `python run.py ajio-tat` | AJIO dispatch TAT | `ajio-tat.yml` AJIO - TAT daily update | 6:00 PM daily | `docs/bots/ajio-tat.md` |
 | bank-match | `python run.py bank-match` | Bank match | `bank-match.yml` Reports - Bank match | 7:00 PM daily | `docs/bots/bank-match.md` |

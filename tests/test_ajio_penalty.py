@@ -30,7 +30,7 @@ def _all():
     m = _master([{"Order ID": "1", "Invoice No": "1", **ready, "Pickup Time": _t(15, 23)},          # after 12:00, still the ship date
                  {"Order ID": "2", "Invoice No": "2", **ready, "Pickup Time": _t(16, 1), "Pickup Ticket": "77"},
                  {"Order ID": "3", "Invoice No": "3", **ready, "RTS Time": _t(16, 9), "Pickup Time": _t(16, 15)},
-                 {"Order ID": "4", "Invoice No": "4", **ready, "RTS Time": _t(15, 14)},             # still waiting
+                 {"Order ID": "4", "Invoice No": "4", **ready, "RTS Time": _t(15, 16)},             # still waiting
                  {"Order ID": "5", "Invoice No": "5", **ready, "OMS Item Status": "Delivered"},      # picked, time not known
                  {"Order ID": "7", "Invoice No": "7", **ready, "Order Time": _t(18, 8), "RTS Time": _t(18, 9)}])
     r = _report([("1", 1, "Shipped"), ("2", 2, "Shipped"), ("3", 1, "Shipped"), ("4", 1, "PO created"), ("5", 1, "Delivered"),

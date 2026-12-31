@@ -168,6 +168,7 @@ TASKS = [
     Task("Claims to raise in time", "claims-due.yml", _at(12), "DAILY", before=((date(2026, 12, 25), ()),)),    # new (owner, 24 Dec 2026)
     Task("Orders master", "orders-master.yml", _at(13), "DAILY", before=((date(2026, 12, 25), ()),)),    # new (owner, 24 Dec 2026)
     Task("Myntra colour grouping", "myntra-grouping.yml", _at(12), "EVERY 3 DAYS", days=(1, 4, 7, 10, 13, 16, 19, 22, 25, 28)),
+    Task("AJIO SLA reminder", "ajio-reminder.yml", _at(14, 30), "DAILY"),
     Task("SLA warning", "sla.yml", _at(15), "DAILY"),
     Task("Daily sale report", "sale.yml", _at(15, 30), "DAILY"),
     Task("Myntra VMS report", "vms.yml", _at(17, 30), "DAILY"),
@@ -193,7 +194,7 @@ TASKS = [
 # the PORTAL column: the portal a task works on (by its workflow; a task of another portal than its
 # workflow's by name); ALL CHANNELS = every channel together (OMSGuru / ERP / the sale report)
 PORTAL_OF_WORKFLOW = {
-    "ajio-spf.yml": "AJIO", "ajio-ads.yml": "AJIO", "ajio-tat.yml": "AJIO", "flipkart-tat.yml": "FLIPKART",
+    "ajio-spf.yml": "AJIO", "ajio-ads.yml": "AJIO", "ajio-tat.yml": "AJIO", "ajio-reminder.yml": "AJIO", "flipkart-tat.yml": "FLIPKART",
     "myntra-spf.yml": "MYNTRA", "myntra-otp.yml": "MYNTRA", "myntra-reports.yml": "MYNTRA",
     "myntra-zero-td.yml": "MYNTRA", "myntra-ads.yml": "MYNTRA", "myntra-payment.yml": "MYNTRA", "myntra-expense.yml": "MYNTRA", "myntra-tat.yml": "MYNTRA", "myntra-grouping.yml": "MYNTRA", "vms.yml": "MYNTRA", "inv-retry.yml": "OMSGURU", "stock-update.yml": "OMSGURU", "ready-stock-orders.yml": "OMSGURU", "inv-push.yml": "OMSGURU"}
 PORTAL_OF_TASK: dict[str, str] = {}   # portal-reports.yml / returns.yml: ALL CHANNELS
@@ -214,6 +215,7 @@ WORK = {
     "AJIO SPF master + disputes due": "AJIO SPF master (returns, claims) updated, and the delivery-dispute tickets due on day 6 raised on AJIO (no replies)",
     "AJIO pickup tickets (courier-wise)": "One AJIO 'pickup not done' ticket per courier (its pending orders listed + Excel), never twice for an order; follow-up every 24 h",
     "AJIO Seller Pickup Issue form": "AJIO's Microsoft Form 'Seller Pickup Issue', once a day per courier still not picked up past its deadline",
+    "AJIO SLA reminder": "AJIO orders due today and not processed yet, 30 minutes before the 3 PM SLA, on Telegram",
     "AJIO TAT daily update": "AJIO dispatch TAT master (processing / pickup on time), pickup pending list, courier pickup tickets",
     "Flipkart TAT daily update": "Flipkart dispatch TAT master (processing / Ekart pickup vs the SLA) in AGENT WORK/FLIPKART, sheet only: no ticket, no form",
     "Daily sale report": "Gross / return / cancel / net sale per channel into SALE REPORT.xlsx, Telegram day + month table",

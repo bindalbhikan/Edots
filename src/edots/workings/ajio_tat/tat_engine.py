@@ -32,8 +32,9 @@ PSD_FROM = datetime(2026, 7, 29)
 PICKUP_TIME = {"XPRESSBEES": time(12, 0), "BLUEDART": time(12, 0),
                "SHADOWFAX": time(12, 30), "DELHIVERY": time(12, 30)}
 END_OF_DAY = time(23, 59, 59)
-# Owner, 31 Dec 2026: AJIO's SLA is 3 PM now, whatever the courier: for ship dates (due days) from SLA_FROM.
-SLA_FROM, SLA_TIME = datetime(2026, 12, 31), time(15, 0)
+# Owner, 31 Dec 2026: AJIO's SLA is 3 PM now, whatever the courier. OMSGuru's SLA Date column shows it on the orders placed from
+# the evening of 26 Nov 2026 (12:00 / 12:30 before; a mix that hour).
+SLA_FROM, SLA_TIME = datetime(2026, 11, 26, 18), time(15, 0)
 
 OMS_DATE_FMT = "%B %d, %Y %I:%M:%S %p"
 PENDING_PREFIX = "PENDING-"   # key used for orders that have no invoice number yet
@@ -129,7 +130,7 @@ def deadline(order: pl.Expr, courier: pl.Expr) -> pl.Expr:
         due = pl.when(due.dt.weekday() == 7).then(due.dt.offset_by("1d")).otherwise(due)
     pick = (courier.cast(pl.Utf8).fill_null("None").str.strip_chars().str.to_uppercase()
                    .replace_strict(PICKUP_TIME, default=END_OF_DAY, return_dtype=pl.Time))
-    at = pl.when(due >= SLA_FROM).then(pl.lit(SLA_TIME)).when(order >= PSD_FROM).then(pick).otherwise(pl.lit(END_OF_DAY))
+    at = pl.when(order >= SLA_FROM).then(pl.lit(SLA_TIME)).when(order >= PSD_FROM).then(pick).otherwise(pl.lit(END_OF_DAY))
     return due.dt.combine(at)
 
 
@@ -522,7 +523,7 @@ def summary_rows(s, as_of, source_note, title=None, rule=None):
     rows = [
         [title or "AJIO Dispatch TAT Summary"],
         [rule or "Rule (10:10): order before 10 AM -> dispatch same day; 10 AM or later -> next day. By the courier "
-         "pickup time (XB / BlueDart 12:00 PM, Shadowfax / Delhivery 12:30 PM) from 29 Jul 2026, 3:00 PM from 31 Dec 2026."],
+         "pickup time (XB / BlueDart 12:00 PM, Shadowfax / Delhivery 12:30 PM) from 29 Jul 2026, 3:00 PM from 27 Nov 2026."],
         [f"Tracking as of {as_of:%d-%b-%Y %I:%M %p}  |  {source_note}" if as_of is not None
          else f"Tracking time not known  |  {source_note}"],
         [],

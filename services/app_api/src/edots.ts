@@ -70,7 +70,7 @@ const builtin = (name: string, role: string, tools: string[], actions: string[],
   ({ name, role, tools, actions, portals, tier: 'fast', daily_calls: 200, enabled: true });
 export const BUILTIN_AGENTS = [
   builtin('ajio', 'AJIO: TAT, SPF claims, pickup tickets, ERP to OMSGuru returns and the AJIO reports.', RUN,
-    ['ajiotat', 'ajiospf', 'ajioads'], ['ajio']),
+    ['ajiotat', 'ajioreminder', 'ajiospf', 'ajioads'], ['ajio']),
   builtin('myntra', 'Myntra: SPF, VMS, calculator, grouping, ads, zero TD, image update and courier OTPs.', RUN,
     ['myntraspf', 'vms', 'mycalc', 'myntraads', 'myntrazerotd', 'myntraotp', 'myntratat', 'myntraexp', 'myntrapay', 'mylisting',
       'myntrareports'], ['myntra']),
@@ -114,7 +114,7 @@ const TOOLS = [
 const TOOL_IDS = new Set(TOOLS.map((t) => t.id));
 const PORTALS = ['ajio', 'myntra', 'flipkart', 'omsguru'];
 // agent.toml [actions] (test/edots_app.test.ts checks this list against agent.toml)
-export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
+export const ACTIONS = ['mastersheet', 'sale', 'vms', 'ajiotat', 'ajioreminder', 'ajiospf', 'myntraspf', 'invpush', 'invretry', 'morning',
   'sla', 'logins', 'labels', 'orderrecon', 'stock', 'evening', 'weekly', 'deadstock', 'reorder', 'gst', 'ratingreview', 'notices', 'listings', 'mis', 'myntratat',
   'fktat', 'smscatchup', 'returns', 'ajioads', 'myntraotp', 'reports', 'myntrareports', 'myntrazerotd', 'myntraads',
   'myntraexp', 'myntrapay', 'mylisting', 'fkprice', 'fklisting', 'fkcalc', 'mycalc', 'stockupdate', 'readystock', 'skumap', 'erpomsreturn', 'returnrecon',

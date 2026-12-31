@@ -11,7 +11,7 @@
 * **10:10 rule**: orders from yesterday 10:00 to today 10:00 must be processed and picked up today
   (before 10:00: due the order date; from 10:00: the next day).
   Processing is on time when ready (RTS) by the END of the due date; the pickup is due by the
-  SLA time that day (Promise Ship Date): **3 PM for every courier, for ship dates from 31 Dec 2026** (owner; `SLA_FROM`, `SLA_TIME`), before it 12:00 (Xpressbees,
+  SLA time that day (Promise Ship Date): **3 PM for every courier, for orders from the evening of 26 Nov 2026** (owner, 31 Dec 2026; read from OMSGuru's SLA Date column; `SLA_FROM`, `SLA_TIME`), before it 12:00 (Xpressbees,
   Blue Dart) / 12:30 (Shadowfax, Delhivery). A parcel ready after it is "Next Day Pickup" that day. Until 29 Oct 2026 processing was held to the
   pickup time too, so an order after 10 AM processed the next afternoon read Late.
 * OMSGuru order pages (only orders new or still open) + courier tracking for AWBs whose pickup is
@@ -58,7 +58,7 @@
 * Dashboard (`ajio_tat`): the last 45 order days without cancelled orders, the month by courier, and every parcel that waits.
   Each day counts `correct`, `not_correct`, `pending` and, of the not correct ones, `ours` (packed late by us, the scorecard's
   rule); the rest is the courier's late pickup. What is left up to `orders` was picked up without a known time (`no_time`). `same_day` (25 Dec 2026): picked
-  up on the due day at any hour. AJIO's time was 12:00 / 12:30 (3 PM from 31 Dec 2026) and the couriers often come after it, so the page shows both.
+  up on the due day at any hour. AJIO's time was 12:00 / 12:30 (3 PM from 27 Nov 2026) and the couriers often come after it, so the page shows both.
 * **Never packed and cancelled** (OMSGuru Return Init / cancelled, no ready to ship, no pickup): Process and Pickup Status are Cancelled (25 Dec 2026); before,
   such an order stayed Not Processed for good.
 * **Delay penalty** (`penalty.py`, owner, 31 Dec 2026; AJIO's mails of 14-17 Dec 2026): from 15 Dec 2026 AJIO charges Rs 150 for a piece not
@@ -71,6 +71,8 @@
   apart, never as late. Its own Telegram message after the scorecard (last ship date, month from the 15th, what is still to be collected today) and
   `AJIO DELAY PENALTY.xlsx` next to the master: DAYS, and ORDERS (every late order with ready / due / pickup time and ticket ids, to send to AJIO).
   Days older than AJIO's report (about 30 days) stay as they were; without the report nothing is counted, and the message says so.
+* **SLA reminder** (`reminder.py`, `python run.py ajio-reminder`, owner, 31 Dec 2026): 2:30 PM daily, 30 minutes before the 3 PM SLA, its own page:
+  [ajio-reminder.md](ajio-reminder.md).
 * **Pickup tickets** (on by default, `AJIO_PICKUP_TICKETS`): ONE AJIO "pickup not done" ticket per
   courier (since 27 Oct 2026; 23-26 Oct it was one per order, 317 tickets), every order of that
   courier's pickup pending list (Over and Due alike; `TICKET_ONLY_OVER=1` goes back to orders

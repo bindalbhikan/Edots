@@ -109,6 +109,14 @@
       }
     }
   },
+  "ajioreminder": {
+    "workflow": "ajio-reminder.yml",
+    "inputs": [],
+    "about": "AJIO SLA reminder now: the AJIO orders whose SLA (3 PM) is today or passed and that are not processed yet, on Telegram; nothing to process = no message. Only reads",
+    "auto": true,
+    "chat": false,
+    "fields": {}
+  },
   "ajiospf": {
     "workflow": "ajio-spf.yml",
     "inputs": [

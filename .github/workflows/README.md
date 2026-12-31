@@ -65,6 +65,7 @@ AJIO portal bots.
 | Ads TOT gap | `ajio-ads.yml` |
 | SPF run | `ajio-spf.yml` |
 | TAT daily update | `ajio-tat.yml` |
+| SLA reminder | `ajio-reminder.yml` |
 
 ## Flipkart
 Flipkart portal bots.

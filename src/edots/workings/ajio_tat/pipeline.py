@@ -851,7 +851,7 @@ def courier_scorecard(df: pl.DataFrame, now: datetime | None = None) -> str:
 def dashboard_data(df: pl.DataFrame) -> dict:
     """Day-wise TAT for the last 45 order days, the month's courier table, and every AWB
     still waiting for pickup. `ours`: the NOT CORRECT ones packed late by us, the rest is the courier's pickup
-    (the same rule as courier_scorecard). `same_day`: picked up on the due day, though most of them after AJIO's SLA time (3 PM, 12:00 / 12:30 before 31 Dec 2026)
+    (the same rule as courier_scorecard). `same_day`: picked up on the due day, though most of them after AJIO's SLA time (3 PM, 12:00 / 12:30 before 27 Nov 2026)
     (`correct` holds the pickup to that time); `no_time`: picked up, and the courier gave no time."""
     now = datetime.now()
     today = _today()

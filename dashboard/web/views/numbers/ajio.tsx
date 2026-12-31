@@ -18,7 +18,7 @@ export function AjioTatPage({ tat }: { tat: AjioTat }) {
   const days = tat.days.slice(-31), split = days.length > 0 && days.every((d) => d.ours != null), last = days.at(-1), month = last ? tat.days.filter((d) => sameMonth(d.date, last.date)) : [], name = last ? monthName(last.date) : 'This month';
   const add = (k: 'on_time' | 'late' | 'correct' | 'not_correct' | 'same_day') => month.reduce((a, d) => a + (d[k] ?? 0), 0), packed = add('on_time') + add('late');
   // who made it late is known only since the working counts it; until then it is one colour, without a guess
-  // AJIO's time is 3 PM (12:00 or 12:30 before 31 Dec 2026) and the couriers come after it: a pickup later that day is told apart from one on a later day
+  // AJIO's time is 3 PM (12:00 or 12:30 before 27 Nov 2026) and the couriers come after it: a pickup later that day is told apart from one on a later day
   const sameDay = days.length > 0 && days.every((d) => d.same_day != null), after = (d: AjioTat['days'][number]) => Math.max(0, Math.min(d.not_correct, (d.same_day ?? 0) - d.correct));
   const lateBy: Series[] = sameDay ? [{ key: 'after', name: 'Later that day', color: 'var(--warn)' }, { key: 'next', name: 'Not on that day', color: 'var(--crit)' }] : split ? [{ key: 'courier', name: 'Courier picked up late', color: 'var(--warn)' }, { key: 'ours', name: 'Packed late by us', color: 'var(--crit)' }] : [{ key: 'not_correct', name: 'Too late, by us or the courier', color: 'var(--crit)' }];
   const series: Series[] = [{ key: 'correct', name: sameDay ? "By AJIO's SLA time" : 'In time', color: 'var(--good)' }, ...lateBy, { key: 'open', name: 'Not known yet', color: 'var(--rest)' }];
