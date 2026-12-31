@@ -1,4 +1,5 @@
 # Workings invariants
+- When final-month return cells are blank, verify the archived next-month return files for each portal and account before regenerating the regular workbooks. Reconcile the refreshed return templates against the MONTH WISE rows.
 - November 2026 reporting check: both business and return analysis read the central Myntra account list. A December 10 partial return file cannot close November's December 14 window.
 - Pipeline entrypoint run.py dispatches to src/edots/workings/<working>/pipeline.py. Shared clients/storage/reporting in workings/core; API clients in workings/portals.
 - Business Reporting builders are canonical for returns. return_analysis/reconciled.py selects/renders their order lines and check_against_business compares units before publication. Read docs/bots/returns.md and business-report.md before changes.

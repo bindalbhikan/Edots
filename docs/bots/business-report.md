@@ -3,6 +3,8 @@
 Saved Myntra order, return and payment filenames are matched against the active accounts in
 `portals/myntra.py`, including EXIM. Check the saved date of each following-month return file
 in PORTAL REPORTS when the latest month's final return figures are unavailable.
+If that file predates the 15th, complete the missing portal collection first. Rebuild return analysis
+with `--saved-reports`, then rebuild the regular business workbooks from the same archive.
 
 **When**: after every `portal-reports` run (the 2nd, back-fills; not on the 15th) and every return analysis run (the
 10th at 9:50 AM, the 15th at 1 PM: owner, 15 Dec 2026), as `workflow_run` of `business-report.yml`. By hand: Menu > Reports & MIS > Business report,
