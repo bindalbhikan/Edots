@@ -82,6 +82,30 @@ def test_omsguru_unmanaged_listings_are_marked_unmanaged():
     assert P.remarks_of(rows[:1], oms, unmanaged=oms) == [""]
 
 
+def test_more_unmanaged_listings_than_50_small_pages_are_all_read(monkeypatch):
+    import types
+
+    import pytest
+
+    from edots.portals import omsguru as O
+    urls = []
+
+    def client(total, pages):
+        def get(url):
+            urls.append(url)
+            page = int(url.rpartition("/page:")[2]) if "/page:" in url else 1
+            return types.SimpleNamespace(text=f"{page} {total if page <= pages else 0}")
+        return types.SimpleNamespace(get=get)
+    monkeypatch.setattr(O, "parse", lambda text: [int(x) for x in text.split()])
+    monkeypatch.setattr(O, "_records", lambda soup: soup[1])
+    monkeypatch.setattr(O, "unmanaged_rows", lambda soup: [{"id": str(i)} for i in range((soup[0] - 1) * 100, min(soup[0] * 100, soup[1]))])
+    assert len(O.OmsGuruClient.unmanaged_listings(client(935, 10))) == 935 and len(urls) == 10
+    assert all("/limit:100" in u for u in urls)
+    assert O.OmsGuruClient.unmanaged_listings(client(0, 0)) == []
+    with pytest.raises(O.OmsGuruError):         # a list cut short is never taken as whole
+        O.OmsGuruClient.unmanaged_listings(client(935, 5))
+
+
 def test_the_workbook_has_no_portal_combined(tmp_path):
     P.write(tmp_path / "m.xlsx", {"rows": [_row("a", "1", "AMAZON")], "costs": [None], "remarks": [""], "statuses": ["ACTIVE"], "combined": [["x"]]},
             [("FABRIC CODE", ["SKU"], [["E-18"]], [])])
@@ -244,7 +268,8 @@ def test_the_owners_files_are_not_read_once_fresh_ones_are_saved():
 
 def test_an_approved_brand_prefix_is_not_part_of_a_sku():
     from edots.workings.master_sheet import pipeline as P
-    for raw, sku in {"FYR1-TOP-FK-A33-M": "TOP-FK-A33", "MUR2-DRESS-XO-B1-XL": "DRESS-XO-B1", "LIA3-UF-1-K30-S": "LIA3-UF-1-K30",
+    for raw, sku in {"FYR1-TOP-FK-A33-M": "TOP-FK-A33", "MUR2-DRESS-XO-B1-XL": "DRESS-XO-B1", "COR-TOP-GI-BVN-11-XL": "TOP-GI-BVN-11",
+                     "MURC-COORD-JJ-A17-L": "COORD-JJ-A17", "COORD-JJ-A17-L": "COORD-JJ-A17", "LIA3-UF-1-K30-S": "LIA3-UF-1-K30",
                      "FSH-E-18-M": "E-18", "SER-4-1-L": "SER-4-1"}.items():
         assert L.parse_and_clean(raw).my_sku == sku
     at = [L.MASTER_COLUMNS.index(n) for n in ("MY SKU", "SIZE SKU", "FINAL SKU", "FINAL MY SKU")]
@@ -266,6 +291,11 @@ def test_a_new_prefix_is_asked_about_not_removed():
     rows = [row("FSH-DRESS-AQ-1-L", "DRESS-AQ-1"), row("AQ-1-L", "AQ-1"), row("FSH-DRESS-AY-1-L", "DRESS-AY-1"), row("AY-1-L", "AY-1"),
             row("LIA3-AQ-1-L", "LIA3-AQ-1"), row("LIA3-AY-1-L", "LIA3-AY-1"), row("ZZ-AQ-1-L", "ZZ-AQ-1")]
     assert P.new_prefixes(rows) == {"LIA3": (2, "LIA3-AQ-1-L")}
+    # a style in use nowhere else: OMSGuru's own SKU of the listing shows the prefix
+    new = row("QQ-TOP-GI-BVN-11-L", "QQ-TOP-GI-BVN-11")
+    new[L.MASTER_COLUMNS.index("SIZE SKU")] = "QQ-TOP-GI-BVN-11-L"
+    new[L.MASTER_COLUMNS.index("Product SkuCode (Reference Only)")] = "TOP-GI-BVN-11-L"
+    assert P.new_prefixes([*rows, new]) == {"LIA3": (2, "LIA3-AQ-1-L"), "QQ": (1, "QQ-TOP-GI-BVN-11-L")}
 
 
 def test_a_row_without_a_sku_takes_omsgurus():

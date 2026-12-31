@@ -365,6 +365,6 @@ here is a secret. Each section ends with the lessons that cost a run to learn.
   that a failed try did create is reused, never made twice. Creating a folder is not tried again.
 * The bot cannot delete files you own: to drop data it overwrites the file (e.g. header-only CSV).
 
-The UnManaged tab (`/channel_listings/index/0`, 15 a page) holds listings linked to a SKU whose inventory OMSGuru does not manage; the mapped listings export has the Managed tab only (3 Dec 2026: 458 and 136,658).
+The UnManaged tab (`/channel_listings/index/0`, 15 a page and at most 50 pages; `/limit:100` gives 100 a page, so 5,000 in all) holds listings linked to a SKU whose inventory OMSGuru does not manage; the mapped listings export has the Managed tab only (3 Dec 2026: 458 and 136,658).
 
 The Failed tab requires a warehouse selection. Its retry form posts selected listing IDs to /channel_listings/process_failed_listings/1. The success notice confirms queuing only.

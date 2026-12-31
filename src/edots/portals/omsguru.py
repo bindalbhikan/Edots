@@ -272,16 +272,18 @@ class OmsGuruClient:
     def unmanaged_listings(self) -> list[dict]:
         """Channel Listings > UnManaged: {channel (as the export's Channel Name), listing, listing_sku, sku}. Such a
         listing is linked to a product SKU but its inventory is not managed, and the mapped listings export leaves it
-        out (3 Dec 2026: 458, 373 of them Amazon). sku is "" when it has none. Raises unless every one was read."""
+        out (3 Dec 2026: 458, 373 of them Amazon). sku is "" when it has none. Raises unless every one was read.
+        100 a page: OMSGuru gives at most 50 pages of a list, 750 listings at its own 15 a page (31 Dec 2026: 935)."""
         out: dict[str, dict] = {}
         total, page = None, 1
         while True:
-            soup = parse(self.get(f"{BASE_URL}/channel_listings/index/0" + (f"/page:{page}" if page > 1 else "")).text)
+            soup = parse(self.get(f"{BASE_URL}/channel_listings/index/0/limit:100"
+                                  + (f"/page:{page}" if page > 1 else "")).text)
             total = _records(soup) if total is None else total
             rows = unmanaged_rows(soup)
             out.update((r["id"], r) for r in rows)
             page += 1
-            if not rows or not soup.select_one(f'a[href*="/index/0/page:{page}"]'):
+            if not rows or len(out) >= total:
                 break
         if len(out) != total:
             raise OmsGuruError(f"OMSGuru UnManaged listings: read {len(out)} of {total}")

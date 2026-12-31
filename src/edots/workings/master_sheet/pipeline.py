@@ -187,9 +187,10 @@ def omsguru_export(folder: Path) -> tuple[set[str], list[tuple]]:
     return disabled, unmanaged_rows(client.unmanaged_listings())
 
 
-# Brand prefixes the tool does not know, each approved by the owner (3 Dec 2026). One found by new_prefixes() is added
+# Brand prefixes the tool does not know, each approved by the owner (3 Dec 2026; COR of Myntra EXIM and MURC, a MURCC
+# typed short, 31 Dec 2026). One found by new_prefixes() is added
 # here only after the owner says so.
-APPROVED_PREFIXES = {"FYR1", "MUR2", "FSH2"}
+APPROVED_PREFIXES = {"FYR1", "MUR2", "FSH2", "COR", "MURC"}
 L.PREFIXES.update(APPROVED_PREFIXES)
 
 
@@ -272,12 +273,18 @@ def same_style(rows: list[list], finals) -> int:
 def new_prefixes(rows: list[list]) -> dict[str, tuple[int, str]]:
     """What looks like a brand prefix the code does not know: {prefix: (rows, a seller SKU)}, for the owner to approve. A
     first part of MY SKU that always starts the seller SKU too (a garment word such as DRESS also comes after FSH-), and
-    without which at least half of its SKUs, two or more, are SKUs in use."""
-    my = L.MASTER_COLUMNS.index("MY SKU")
+    without which at least half of its SKUs, two or more, are SKUs in use. Or, one SKU being enough, a first part that
+    OMSGuru's own SKU of the listing does not have (COR-TOP-GI-BVN-11-L mapped to TOP-GI-BVN-11-L): a new style is in
+    use nowhere else yet."""
+    my, size, product = (L.MASTER_COLUMNS.index(n) for n in ("MY SKU", "SIZE SKU", "Product SkuCode (Reference Only)"))
+    without = set()     # MY SKUs OMSGuru has without their first part
     families: dict[str, list] = defaultdict(list)
     for row in rows:
         if L.text(row[my]):
             families[L.text(row[my]).upper()].append(L.text(row[0]))
+            rest = L.text(row[size]).upper().partition("-")[2]
+            if rest and rest == L.normalize_text(row[product]):
+                without.add(L.text(row[my]).upper())
     found = defaultdict(list)
     for sku in families:
         first, _, rest = sku.partition("-")
@@ -287,7 +294,9 @@ def new_prefixes(rows: list[list]) -> dict[str, tuple[int, str]]:
     for first, skus in found.items():
         sellers = [s for sku, _ in skus for s in families[sku]]
         used = sum(known for _, known in skus)
-        if used >= 2 and used * 2 >= len(skus) and all(L.normalize_text(s).startswith(first + "-") for s in sellers):
+        in_oms = sum(sku in without for sku, _ in skus)
+        shown = used >= 2 and used * 2 >= len(skus) or in_oms and in_oms * 2 >= len(skus)
+        if shown and all(L.normalize_text(s).startswith(first + "-") for s in sellers):
             out[first] = (len(sellers), sellers[0])
     return out
 
