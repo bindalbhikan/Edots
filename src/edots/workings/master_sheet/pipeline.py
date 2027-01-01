@@ -22,7 +22,7 @@ import re
 import shutil
 import tempfile
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from ..core import clients, telegram
@@ -296,6 +296,19 @@ def launch_dated(rows: list[list]) -> int:
     return filled
 
 
+def launch_inward(rows: list[list], dates: dict) -> dict:
+    """MASTER STYLE CODE -> its (earliest) LAUNCH DATE, for the styles OMSGuru never had stock of (owner, 1 Jan 2027). Worked out
+    anew every run and never saved with the stock dates, so the first real stock takes its place."""
+    style, launch = (L.MASTER_COLUMNS.index(n) for n in ("FINAL MY SKU", "LAUNCH DATE"))
+    found: dict = {}
+    for row in rows:
+        code, day = L.text(row[style]).upper(), real_date(row[launch])
+        if code and code not in dates and isinstance(day, date):
+            day = day.date() if isinstance(day, datetime) else day
+            found[code] = min(day, found.get(code, day))
+    return found
+
+
 def new_prefixes(rows: list[list]) -> dict[str, tuple[int, str]]:
     """What looks like a brand prefix the code does not know: {prefix: (rows, a seller SKU)}, for the owner to approve. A
     first part of MY SKU that always starts the seller SKU too (a garment word such as DRESS also comes after FSH-), and
@@ -514,8 +527,10 @@ def run(args) -> int:
     result["costs"] = cost_sheet.costs_of(result["rows"], costs)
     result["sizes"], size_from = status_sheet.sizes_of(result["rows"], google.size, sheets)
     inward = first_inward.read(work, agent_folder(ms.FOLDER), result["rows"], src, notes, target is not None, plain_style)
-    result["inward"] = first_inward.dates_of(result["rows"], inward)
+    launched = launch_inward(result["rows"], inward)
+    result["inward"] = first_inward.dates_of(result["rows"], inward | launched)
     counts = result["counts"]
+    counts["inward_launch"] = len(launched)
     counts["inward"] = sum(d is not None for d in result["inward"])
     style = L.MASTER_COLUMNS.index("FINAL MY SKU")
     no_cost = {L.text(row[style]) for row, cost, status in zip(result["rows"], result["costs"], result["statuses"], strict=True)
@@ -575,7 +590,8 @@ def message(c: dict, files: list[str], notes: list[str], now: datetime, fresh=()
              f"COST filled: {c['costed']:,} listings"
              + (f"; ACTIVE styles without a cost: {len(c['no_cost'])} ({', '.join(c['no_cost'][:10])}"
                 + (" ..." if len(c["no_cost"]) > 10 else "") + ")" if c["no_cost"] else ""),
-             f"{first_inward.COLUMN} filled: {c['inward']:,} listings",
+             f"{first_inward.COLUMN} filled: {c['inward']:,} listings"
+             + (f"; no stock in OMSGuru yet, LAUNCH DATE shown: {c['inward_launch']} styles" if c.get("inward_launch") else ""),
              f"PORTAL SHEET files: {len(files)}",
              f"Fresh from the portals: {', '.join(fresh) or 'none'}"]
     lines += notes

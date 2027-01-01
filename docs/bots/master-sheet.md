@@ -101,7 +101,9 @@ central SKU master); the old copies in BUSINESS REPORTING and RETURN ANALYSIS/Su
     was set up with 1 piece on each of 9,812 SKUs, taken off 7 minutes later (`SET_UP`): 01-12-2025 is the date of a style only
     when the log has no other stock for it (owner, 1 Jan 2027; 337 styles then).
   * A style the log does not have takes the date of the style OMSGuru has its listings mapped to (COORD-CG-1-P1, a listing of
-    COORD-CG-1-P17). Still blank: OMSGuru never had stock of it (its log shows only listing changes with quantity 0).
+    COORD-CG-1-P17). OMSGuru never had stock of it (its log shows only listing
+    changes with quantity 0): its LAUNCH DATE until the first stock comes (owner, 1 Jan 2027; `pipeline.launch_inward`; 12 styles then;
+    not in `FIRST INWARD STOCK.xlsx`, Telegram counts them). Blank: no stock and no LAUNCH DATE.
 * **Dates and numbers** (owner, 1 Jan 2027), on every sheet of the workbook: a date is a real date shown dd-mm-yyyy, a number is a
   number (also the ids: Channel Listing SKU Code, Myntra, Meesho), so no cell has Excel's green triangle. A code a number cell would
   change (a leading zero, over 15 digits) stays text (`write_sheets(numbers=True)`).

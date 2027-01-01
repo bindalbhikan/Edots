@@ -468,6 +468,17 @@ def test_a_style_not_on_myntra_is_dated_by_its_launch():
     assert [r[listed] for r in rows] == [day, other, None, None]    # Myntra's date stays, no launch = blank, other styles blank
 
 
+def test_a_style_without_stock_takes_its_launch_date_as_first_inward_until_stock_comes():
+    style, launch = (L.MASTER_COLUMNS.index(n) for n in ("FINAL MY SKU", "LAUNCH DATE"))
+    rows = [[None] * len(L.MASTER_COLUMNS) for _ in range(6)]
+    for row, (s, d) in zip(rows, (("TOP-ED-A41", datetime(2026, 7, 1)), ("TOP-ED-A41", None), ("WU-1-M51", date(2026, 7, 1)),
+                                  ("LZ-A24", "2026-08-31"), ("K-19", None), (None, date(2026, 7, 1)))):
+        row[style], row[launch] = s, d
+    stock = {"WU-1-M51": date(2025, 4, 1)}
+    assert P.launch_inward(rows, stock) == {"TOP-ED-A41": date(2026, 7, 1), "LZ-A24": date(2026, 8, 31)}
+    assert P.launch_inward(rows, stock | {"TOP-ED-A41": date(2027, 1, 9)}) == {"LZ-A24": date(2026, 8, 31)}
+
+
 def test_cost_is_the_master_styles_final_cost_next_to_master_sku(tmp_path, monkeypatch):
     from edots.workings.core import drive
     from edots.workings.master_sheet import cost_sheet as C
