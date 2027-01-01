@@ -39,10 +39,17 @@ KEPT = 119              # days back an export may start ("not older than 4 month
 # what puts stock in ("" = the log of 2023, which named no action for a bulk update), when it is not one of NOT_INWARD
 INWARD = ("", "Manual Adjustments", "Putaway", "Auto Putaway", "Complete Putaway", "Virtual Stock")
 NOT_INWARD = r"(?i)return|order #|revert|cancel|refold|IWT|transfer|picklist|^(un)?map "
-# Not stock: Warehouse 4 set up with 1 piece on each of 9,812 SKUs, all taken off again 7 minutes later
+# Warehouse 4 set up with 1 piece on each of 9,812 SKUs, all taken off again 7 minutes later: the date of a style only when
+# the log has no other stock for it (owner, 1 Jan 2027)
+SET_UP_NOTE = "Warehouse 4 set-up"
 SET_UP = (datetime(2025, 12, 1, 16, 40), datetime(2025, 12, 1, 16, 47))
 
 First = dict[str, tuple[date, str, str]]        # SKU -> (day, action, note)
+
+
+def _rank(entry: tuple[date, str, str]) -> tuple[bool, date]:
+    """What the first entry is the least of: real stock before the set-up, then the day."""
+    return entry[2] == SET_UP_NOTE, entry[0]
 
 
 def _day(value) -> date | None:
@@ -66,16 +73,21 @@ def inwards(data: bytes) -> "pl.DataFrame":
                       qty=pl.col("Qty").cast(pl.Int64, strict=False))
             .filter((pl.col("qty") > 0) & pl.col("sku").is_not_null() & (pl.col("sku") != "")
                     & pl.col("action").is_in(INWARD) & ~pl.col("note").str.contains(NOT_INWARD))
-            .filter(~(pl.col("time").is_between(*SET_UP) & (pl.col("qty") == 1)))
+            .with_columns(note=pl.when(pl.col("time").is_between(*SET_UP) & (pl.col("qty") == 1))
+                          .then(pl.lit(SET_UP_NOTE)).otherwise(pl.col("note")))
             .drop("qty").sort("time", maintain_order=True))
 
 
 def add(first: First, data: bytes) -> int:
-    """The first date of the SKUs that have none yet (an earlier one replaces a later); how many SKUs are new."""
+    """The first date of the SKUs that have none yet (an earlier one replaces a later, real stock the set-up); how many
+    SKUs are new."""
+    import polars as pl
     before = len(first)
-    for sku, when, action, note in inwards(data).unique("sku", keep="first", maintain_order=True).iter_rows():
-        if sku not in first or when.date() < first[sku][0]:
-            first[sku] = (when.date(), action, note)
+    lines = inwards(data).with_columns(set_up=pl.col("note") == SET_UP_NOTE)
+    for sku, when, action, note, _ in lines.unique(["sku", "set_up"], keep="first", maintain_order=True).iter_rows():
+        entry = (when.date(), action, note)
+        if sku not in first or _rank(entry) < _rank(first[sku]):
+            first[sku] = entry
     return len(first) - before
 
 
@@ -152,14 +164,23 @@ def style_of(sku: str, sized: dict[str, str], plain: dict[str, str], same) -> st
 
 
 def by_style(rows: list[list], first: First, same) -> dict[str, date]:
-    """MASTER STYLE CODE -> the earliest day of any of its sizes."""
+    """MASTER STYLE CODE -> the earliest day of any of its sizes. A style the log does not have takes the date of the style
+    OMSGuru has its listings mapped to (COORD-CG-1-P1, a listing of COORD-CG-1-P17)."""
     sized, plain = style_index(rows)
-    out: dict[str, date] = {}
-    for sku, (day, _, _) in first.items():
+    best: First = {}
+    for sku, entry in first.items():
         code = style_of(sku, sized, plain, same)
-        if code and (code not in out or day < out[code]):
-            out[code] = day
-    return out
+        if code and (code not in best or _rank(entry) < _rank(best[code])):
+            best[code] = entry
+    style, product = (L.MASTER_COLUMNS.index(n) for n in ("FINAL MY SKU", "Product SkuCode (Reference Only)"))
+    mapped: First = {}
+    for row in rows:
+        code = L.text(row[style]).upper()
+        if code and code not in best and (sku := L.text(row[product]).upper()):
+            entry = best.get(style_of(sku, sized, plain, same))
+            if entry and (code not in mapped or _rank(entry) < _rank(mapped[code])):
+                mapped[code] = entry
+    return {code: entry[0] for code, entry in (best | mapped).items()}
 
 
 def saved(master: Path) -> dict[str, date]:

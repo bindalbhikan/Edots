@@ -98,7 +98,13 @@ central SKU master); the old copies in BUSINESS REPORTING and RETURN ANALYSIS/Su
     reads only the days since (2 minutes an export; none is started after 35 minutes, what is left is named in Telegram and read the next night). A log that fails keeps the dates.
   * Limits of OMSGuru's log: it starts on 13 Apr 2023 (a style older than that shows a day of Apr to Jun 2023, when its stock was first entered),
     and Mar, May, Jun, Aug, Sep 2025 are not in the archive (a style first stocked then shows its next entry). On 1 Dec 2025 Warehouse 4
-    was set up with 1 piece on each of 9,812 SKUs, taken off 7 minutes later: not stock, left out (`SET_UP`).
+    was set up with 1 piece on each of 9,812 SKUs, taken off 7 minutes later (`SET_UP`): 01-12-2025 is the date of a style only
+    when the log has no other stock for it (owner, 1 Jan 2027; 337 styles then).
+  * A style the log does not have takes the date of the style OMSGuru has its listings mapped to (COORD-CG-1-P1, a listing of
+    COORD-CG-1-P17). Still blank: OMSGuru never had stock of it (its log shows only listing changes with quantity 0).
+* **Dates and numbers** (owner, 1 Jan 2027), on every sheet of the workbook: a date is a real date shown dd-mm-yyyy, a number is a
+  number (also the ids: Channel Listing SKU Code, Myntra, Meesho), so no cell has Excel's green triangle. A code a number cell would
+  change (a leading zero, over 15 digits) stays text (`write_sheets(numbers=True)`).
 * **A row whose seller SKU gives no SKU** (Cocoblu's are ASINs; owner, 3 Dec 2026) takes the SKU OMSGuru has it mapped to, when
   that is a sized SKU of a style in use (`fill_from_omsguru`); one on a dummy SKU (OUT OF STOCK, OOS NEW) stays blank.
 * **COST** (owner, 3 Dec 2026; `master_sheet/cost_sheet.py`): FINAL COST of the row's MASTER STYLE CODE in

@@ -37,9 +37,26 @@ def test_only_new_stock_counts_and_virtual_stock_is_new_stock():
     F.add(first, _archive(("E-1-S", "Auto Putaway", 1, "2025-12-01 16:40:44", "Bulk Qty Update"),
                           ("E-1-S", "Auto Putaway", 50, "2025-12-08 11:00:00", "Bulk Qty Update")))
     assert first["E-1-S"][0] == date(2025, 12, 8)
+    # the set-up counts only while the log has nothing else, whichever is read first
+    F.add(first, _archive(("F-1-S", "Auto Putaway", 1, "2025-12-01 16:41:00", "Bulk Qty Update"),
+                          ("E-1-S", "Auto Putaway", 1, "2025-12-01 16:41:00", "Bulk Qty Update")))
+    assert first["F-1-S"] == (date(2025, 12, 1), "Auto Putaway", F.SET_UP_NOTE) and first["E-1-S"][0] == date(2025, 12, 8)
+    F.add(first, _archive(("F-1-S", "Putaway", 4, "2026-02-03 10:00:00", "In word")))
+    assert first["F-1-S"][0] == date(2026, 2, 3)
     assert F.add(first, EXPORT.encode()) == 0       # a warehouse with no entries in those days
     with pytest.raises(ValueError):
         F.inwards(b"Sku Code,Qty\nA,1\n")
+
+
+def test_the_set_up_and_the_mapped_style_only_fill_a_style_without_a_date():
+    rows = [_row("A-1", "A-1-S", "A-1"), _row("A-1", "A-1-L", "A-1"), _row("B-1", "B-1-S", "B-1"), _row("CG-1-P1", "CG-1-P1-L", "CG-1-P1"),
+            _row("CG-1-P17", "CG-1-P17-L", "CG-1-P17"), _row("D-1", "D-1-L", "D-1")]
+    product = L.MASTER_COLUMNS.index("Product SkuCode (Reference Only)")
+    rows[3][product], rows[1][product], rows[5][product] = "CG-1-P17-L", "CG-1-P17-L", "OUT OF STOCK"
+    set_up = (date(2025, 12, 1), "Auto Putaway", F.SET_UP_NOTE)
+    first = {"A-1-S": set_up, "A-1-L": (date(2026, 1, 5), "", ""), "B-1-S": set_up, "CG-1-P17-L": (date(2023, 9, 23), "", "")}
+    assert F.by_style(rows, first, P.plain_style) == {"A-1": date(2026, 1, 5), "B-1": date(2025, 12, 1),
+                                                      "CG-1-P17": date(2023, 9, 23), "CG-1-P1": date(2023, 9, 23)}
 
 
 def _row(my, size, style):

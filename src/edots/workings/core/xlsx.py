@@ -4,7 +4,7 @@ streaming writer, built for a big seller's rows). openpyxl stays only to edit an
     write_sheets(path, {"Sheet1": (headers, rows)}, bold_header=True, freeze=True, auto_width=True)
 
 rows: dicts (read by header) or lists. Dates and times come out as Excel dates (yyyy-mm-dd hh:mm:ss); None and
-NaN as empty cells; text is never turned into a number or a link. A sheet name is cut to Excel's 31
+NaN as empty cells; text is never turned into a number (but with numbers=True) or a link. A sheet name is cut to Excel's 31
 characters without the characters it refuses.
 """
 from __future__ import annotations
@@ -38,12 +38,20 @@ def _blank(v) -> bool:
 URL_LIMIT = 65_530                   # xlsxwriter's (Excel's) most links in one sheet; the rest stay text
 
 
+def number_of(text: str) -> int | float | None:
+    """The number a text is, when a number cell keeps it whole: no leading zero, no more than Excel's 15 digits."""
+    t = text.strip()
+    if not re.fullmatch(r"-?(0|[1-9][0-9]*)([.][0-9]+)?", t) or sum(c.isdigit() for c in t) > 15:
+        return None
+    return float(t) if "." in t else int(t)
+
+
 def write_sheets(path, sheets: dict | list, *, bold_header: bool = False, freeze: bool | tuple[int, int] = False,
                  auto_width: bool = False, max_width: int = 60, autofilter: bool = False,
                  column_widths: list[tuple[int, int, float]] | None = None, links: bool = False,
                  header_format: dict | None = None, constant_memory: bool = False,
                  merges: dict[str, list] | None = None, date_format: str | None = None,
-                 datetime_format: str | None = None) -> Path:
+                 datetime_format: str | None = None, numbers: bool = False) -> Path:
     """{sheet: (headers, rows)} or [(sheet, headers, rows), ...] (a name may repeat) -> one xlsx at path (its
     folder made); the path. header_format: the header row's xlsxwriter format (e.g. ACCENT2_HEADER), else bold_header
     makes it bold. freeze: True = the header row, or (rows, columns); autofilter over the header and rows;
@@ -51,10 +59,12 @@ def write_sheets(path, sheets: dict | list, *, bold_header: bool = False, freeze
     merges: sheet name -> merged ranges ((first row, first col), (last row, last col)), 0-based with the header as row
     0, as python-calamine's merged_cell_ranges gives them (an owner's sheet keeps its merged cells; not with
     constant_memory). date_format: the number format of a day (default yyyy-mm-dd); datetime_format: of a date with its time
-    (default yyyy-mm-dd hh:mm:ss)."""
+    (default yyyy-mm-dd hh:mm:ss). numbers: a text that is a number becomes one (number_of), a whole number shows every
+    digit, and what must stay text (a leading zero, over 15 digits) has no green triangle."""
     if merges and constant_memory:
         raise ValueError("merged cells cannot be written with constant_memory")
     import xlsxwriter
+    from xlsxwriter.utility import xl_rowcol_to_cell
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb = xlsxwriter.Workbook(str(path), {"constant_memory": constant_memory, "strings_to_numbers": False, "strings_to_formulas": False,
@@ -62,6 +72,7 @@ def write_sheets(path, sheets: dict | list, *, bold_header: bool = False, freeze
     head = (wb.add_format(header_format) if header_format else wb.add_format({"bold": True}) if bold_header else None)
     when = wb.add_format({"num_format": datetime_format or "yyyy-mm-dd hh:mm:ss"})
     day = wb.add_format({"num_format": date_format or "yyyy-mm-dd"})
+    whole = wb.add_format({"num_format": "0"}) if numbers else None
     taken: set[str] = set()
     items = [(n, h, r) for n, (h, r) in sheets.items()] if isinstance(sheets, dict) else list(sheets)
     for name, headers, rows in items:
@@ -81,6 +92,8 @@ def write_sheets(path, sheets: dict | list, *, bold_header: bool = False, freeze
             for c, v in enumerate(values):
                 if _blank(v):
                     continue
+                if numbers and isinstance(v, str) and (n := number_of(v)) is not None:
+                    v = n
                 if isinstance(v, datetime):
                     ws.write_datetime(r, c, v.replace(tzinfo=None), when)
                 elif isinstance(v, date):
@@ -88,7 +101,7 @@ def write_sheets(path, sheets: dict | list, *, bold_header: bool = False, freeze
                 elif isinstance(v, bool):
                     ws.write_boolean(r, c, v)
                 elif isinstance(v, (int, float)) and not isinstance(v, bool):
-                    ws.write_number(r, c, v)
+                    ws.write_number(r, c, v, whole if float(v).is_integer() else None)
                 elif links and isinstance(v, str) and v.startswith(("http://", "https://")) and n_links < URL_LIMIT \
                         and len(v) <= 2079:
                     ws.write_url(r, c, v)
@@ -97,6 +110,8 @@ def write_sheets(path, sheets: dict | list, *, bold_header: bool = False, freeze
                     ws.write_string(r, c, str(v))
                 if auto_width and c < len(widths):
                     widths[c] = max(widths[c], len(str(v)))
+        if numbers and headers and last:
+            ws.ignore_errors({"number_stored_as_text": f"A1:{xl_rowcol_to_cell(last, len(headers) - 1)}"})
         if freeze:
             ws.freeze_panes(*(freeze if isinstance(freeze, tuple) else (1, 0)))
         if autofilter and headers:

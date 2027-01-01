@@ -430,9 +430,22 @@ def remarks_of(rows: list[list], oms_rows, combined=(), disabled=frozenset(), un
     return out
 
 
+ISO_DAY = re.compile(r"\d{4}-\d\d-\d\d")
+
+
+def real_date(value):
+    """A day kept as text (2026-07-01, the LAUNCH DATE & SIZE COUNT sheet) as a date; anything else as it is."""
+    if isinstance(value, str) and ISO_DAY.fullmatch(value.strip()):
+        try:
+            return datetime.strptime(value.strip(), "%Y-%m-%d")
+        except ValueError:
+            return value
+    return value
+
+
 def write(path: Path, result: dict, sheets, order=None) -> None:
     """MASTER DATA (the tool's columns under the owner's names, COST, STATUS, SIZE, REMARK) in the owner's column order, the
-    owner's sheets."""
+    owner's sheets. Every date a date shown dd-mm-yyyy, every number a number (owner, 1 Jan 2027)."""
     headers = list(order or default_columns())
     made = [SHEET_NAME.get(c, c) for c in L.MASTER_COLUMNS] + [cost_sheet.COST, REMARK, STATUS, SIZE, first_inward.COLUMN]
     if sorted(headers) != sorted(made):
@@ -443,8 +456,9 @@ def write(path: Path, result: dict, sheets, order=None) -> None:
                                                for row, cost, remark, status, size, day in
             zip(result["rows"], result["costs"], result["remarks"], result["statuses"], sizes, inward, strict=True)))
     out = [(ms.SHEET, headers, data)]          # no PORTAL COMBINED any more (owner, 3 Dec 2026)
-    out += [(name, h, rows) for name, h, rows, _ in sheets]
-    write_sheets(path, out, header_format=ACCENT2_HEADER, freeze=True, autofilter=True, date_format="mm-dd-yy",
+    out += [(name, h, [[real_date(v) for v in row] for row in rows]) for name, h, rows, _ in sheets]
+    write_sheets(path, out, header_format=ACCENT2_HEADER, freeze=True, autofilter=True, numbers=True,
+                 date_format="dd-mm-yyyy", datetime_format="dd-mm-yyyy",
                  column_widths=[(0, len(headers) - 1, 20)], merges={name: m for name, _, _, m in sheets if m})
 
 

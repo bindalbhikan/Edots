@@ -1,7 +1,10 @@
 # Project context
 
-Updated: 31 Dec 2026.
+Updated: 1 Jan 2027.
 
+- MasterSheet (1 Jan, owner: "the stock date of these SKUs is missing", "dates dd-mm-yyyy, numbers numeric"): a style whose only stock entry is Warehouse 4's
+  set-up of 1 Dec 2025 takes that day, one the log does not have takes its mapped style's; every date dd-mm-yyyy, every number a number (`docs/bots/master-sheet.md`).
+  Of the owner's 25 styles 12 stay blank: OMSGuru never had stock of them.
 - Calm figures (31 Dec, owner: "KPIs are fully loaded", "order tables wrap too", "no big or bold numbers"): three figures a page and the rest behind More, three cards and one list on a
   portal's first page, ids on one line, figures as large as the text (`docs/apps/dashboard.md`).
 - No broken lines (31 Dec, owner: "text wraps too much, mobile too"): short texts, one figure a line on a phone, wide tables as cards, long explanations folded

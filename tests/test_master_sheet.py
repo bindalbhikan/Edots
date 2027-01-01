@@ -542,3 +542,27 @@ def test_every_row_of_a_style_gets_its_design_no():
             row("B-1", None), row(None, None)]
     assert P.same_design(rows) == (1, ["A-1"])
     assert [r[design] for r in rows] == ["D-214", "D-214", "D-1", "D-2", "", None, None]
+
+
+def test_dates_are_dd_mm_yyyy_and_numbers_are_numbers(tmp_path):
+    """Owner, 1 Jan 2027: every date dd-mm-yyyy, every number numeric, no green triangle."""
+    import zipfile
+    from datetime import date, datetime
+
+    from python_calamine import CalamineWorkbook
+    row = _row("57637306", "000123", "MYNTRA DBCC")
+    row[L.MASTER_COLUMNS.index("LAUNCH DATE")] = datetime(2026, 7, 1)
+    row[L.MASTER_COLUMNS.index("MYNTRA STYLE ID")] = "1234567890123456"
+    out = tmp_path / "m.xlsx"
+    sheets = [("LAUNCH DATE & SIZE COUNT", ["SKU", "SIZE COUNT", "DATE"], [["A-1", "5", "2024-01-10"], ["12E4", 5.5, date(2024, 1, 11)]], [])]
+    P.write(out, {"rows": [row], "costs": [5.25], "remarks": [""], "statuses": [""]}, sheets)
+    with CalamineWorkbook.from_path(str(out)) as wb:
+        head, got = wb.get_sheet_by_name("MASTER DATA").to_python()
+        launch = wb.get_sheet_by_name("LAUNCH DATE & SIZE COUNT").to_python()[1:]
+    got = dict(zip(head, got, strict=True))
+    assert got["Channel Listing SKU Code"] == 57637306.0 and got["COST"] == 5.25
+    assert got["Channel Listing Id"] == "000123" and got["MYNTRA STYLE ID"] == "1234567890123456"   # a number cell would change them
+    assert launch == [["A-1", 5.0, date(2024, 1, 10)], ["12E4", 5.5, date(2024, 1, 11)]]
+    with zipfile.ZipFile(out) as z:
+        styles, sheet = (z.read(n).decode() for n in ("xl/styles.xml", "xl/worksheets/sheet1.xml"))
+    assert "dd-mm-yyyy" in styles and "yyyy-mm-dd" not in styles and 'numberStoredAsText="1"' in sheet
